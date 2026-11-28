@@ -95,10 +95,16 @@ class PoliceChiefSelectionTests(unittest.TestCase):
 
     def test_unshortlisted_officers_do_not_need_interview_scores(self):
         result = select_chief([
-            candidate("shortlisted", 35, performance=100, interview=90),
+            candidate("shortlisted_best", 35, performance=100, interview=90),
+            candidate("shortlisted_second", 35, performance=90, interview=80),
+            candidate("shortlisted_third", 35, performance=80, interview=70),
             candidate("not_shortlisted", 35, performance=10, interview=None),
         ])
-        self.assertEqual(result.selected_personnel_id, "shortlisted")
+        self.assertEqual(
+            set(result.shortlist_personnel_ids),
+            {"shortlisted_best", "shortlisted_second", "shortlisted_third"},
+        )
+        self.assertEqual(result.selected_personnel_id, "shortlisted_best")
 
     def test_shortlisted_officers_must_have_interview_scores(self):
         with self.assertRaises(ChiefSelectionError):
