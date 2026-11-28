@@ -341,10 +341,8 @@ DECLARE
   v_reason text;
   v_source text;
   v_old_id bigint;
-  v_entity_code text;
   v_conflict text;
 BEGIN
-  SELECT entity_code INTO v_entity_code FROM sw_geo.entity WHERE spatial_id=NEW.spatial_id;
   -- Structured addresses and technical parcel/node/segment/access-point IDs are
   -- stable identities or address labels, not globally reserved proper names.
   -- SW-UNS reservations apply to named districts, neighbourhoods and roads.
