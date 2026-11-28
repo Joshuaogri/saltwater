@@ -25,11 +25,14 @@ on:
       - "db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql"
       - "db/proposals/0024_bp06_personnel_service_records.sql"
       - "db/proposals/0025_bp07_career_rank_and_post_history.sql"
+      - "db/proposals/0033_bp06_opening_personnel_cohort.sql"
+      - "db/proposals/0044_bp07_npc_career_episodes.sql"
       - "db/proposals/0042_bp05_command_succession_and_acting_command.sql"
       - "db/proposals/0043_bp05_controlled_structure_change_writer.sql"
       - "tests/pkg001/police_architecture_acceptance.sql"
       - "tests/pkg001/bp05_architecture_controls_acceptance.sql"
       - "tests/pkg001/bp05_command_succession_acceptance.sql"
+      - "tests/pkg001/bp05_command_succession_positive_path_acceptance.sql"
       - "tests/pkg001/bp05_structure_change_acceptance.sql"
       - ".github/workflows/bp05-architecture-disposable.yml"
   workflow_dispatch:
@@ -94,6 +97,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0024_bp06_personnel_service_records.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0025_bp07_career_rank_and_post_history.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0033_bp06_opening_personnel_cohort.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0043_bp05_controlled_structure_change_writer.sql
       - name: Verify the canonical 48-component establishment
@@ -102,5 +107,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_architecture_controls_acceptance.sql
       - name: Verify command succession and acting command authority
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_acceptance.sql
+      - name: Verify positive-path NPC succession and acting appointment
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
       - name: Verify controlled organisational structure changes
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_acceptance.sql
