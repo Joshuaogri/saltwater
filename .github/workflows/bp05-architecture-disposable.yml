@@ -29,6 +29,7 @@ on:
       - "db/proposals/0044_bp07_npc_career_episodes.sql"
       - "db/proposals/0042_bp05_command_succession_and_acting_command.sql"
       - "db/proposals/0043_bp05_controlled_structure_change_writer.sql"
+      - "db/proposals/0045_bp05_historical_command_authority_resolution.sql"
       - "tests/pkg001/police_architecture_acceptance.sql"
       - "tests/pkg001/bp05_architecture_controls_acceptance.sql"
       - "tests/pkg001/bp05_command_succession_acceptance.sql"
@@ -101,6 +102,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0043_bp05_controlled_structure_change_writer.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0045_bp05_historical_command_authority_resolution.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
