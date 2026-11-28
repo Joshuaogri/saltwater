@@ -46,7 +46,7 @@ business_dossier = (
 )
 ```
 
-The constructor reads each of the two required compressed datasets once, verifies their SHA-256 digests through `bp04_archive_reader`, and retains only the selected identity/navigation fields. The decoded archive documents are not retained by the lookup object. The object is read-only and process-local; rebuild it when a new static BP04 release is activated. It is not a persistent cache or write model.
+The constructor reads the required compressed world, business, tenure, security/access, building-services and facilities-operations archives once, verifies each SHA-256 digest through `bp04_archive_reader`, and retains only the selected identity/navigation fields. The decoded archive documents are not retained by the lookup object. The object is read-only and process-local; rebuild it when a new static BP04 release is activated. It is not a persistent cache or write model.
 
 ## Integrity and safety boundaries
 
@@ -54,8 +54,10 @@ The constructor reads each of the two required compressed datasets once, verifie
 - Search is bounded, deterministic and case-insensitive. It is not an unrestricted full-text search engine.
 - Stable `SWP-` parcel and `SWA-` address design IDs are derived deterministically from immutable source IDs and exposed in lookup records. They are aliases for linked BP04 property/address records, not separate duplicated records.
 - Lookup details report `bp02_design_identity_bound_operational_release_blocked`; each design identity carries an explicit not-approved operational status. A generated address label is not treated as an activated operational address.
-- This API does not implement police permissions, role-based disclosure, hidden-truth filtering or evidence provenance. Police-facing callers must use the authorised access contract when that integration is implemented.
-- This increment does not index the other BP04 operational registers (tenure, schedules, utilities, maintenance, security, valuation, development control, facilities, insurance, lifecycle, rights or capacity audit). Those remain available in the archive reader and should be added only when a gameplay query requires them.
+- Police-facing reads go through `BP04PoliceLookupAccess`, which checks the active officer session and current resource-scoped grants and records each decision in the configured audit sink. Direct `BP04Lookup` use is for trusted internal runtime code only.
+- Property dossiers now include linked occupancies, access points, doors/locks/zones/groups/assignments, utility connections, building systems/equipment/meters, and facilities contracts/schedules/zones/SLAs. Business dossiers include linked establishments, occupancies, utility responsibilities and access groups.
+- Staff/personnel employment remains authoritative in BP33. The final F01 integration item is to expose the BP33 employment/personnel reader through the same authorised police enquiry surface; BP04 does not duplicate employee/person records.
+- Other BP04 registers not listed above (maintenance, valuation, development control, insurance, lifecycle, rights and capacity audit) remain available in their source archives and are not copied into routine police dossiers unless a gameplay query needs them.
 - No Neon schema, archive or source data was changed.
 
 ## Verification
