@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
-from runtime.bp04_business_registry_audit import audit_business_registry
+from runtime.bp04_business_registry_audit import audit_business_registry, find_duplicate_business_candidates
 from runtime.property_tenure_generator import _expand_columnar
 
 
@@ -58,6 +58,31 @@ class BP04BusinessRegistryAuditTests(unittest.TestCase):
                 property_world_document=self.property_world_document,
                 geography=self.geography,
             )
+
+
+    def test_duplicate_name_candidates_are_flagged_without_automatic_merge(self):
+        registry = {
+            "businesses": [
+                {"business_id": "SWBIZ-10001", "registered_name": "Harbour Logistics Limited", "trading_name": "Harbour Logistics"},
+                {"business_id": "SWBIZ-10002", "registered_name": "Harbour Logistic Limited", "trading_name": "Harbour Logistic"},
+                {"business_id": "SWBIZ-10003", "registered_name": "Different Retail Group", "trading_name": "Different Retail"},
+            ]
+        }
+        before = copy.deepcopy(registry)
+        result = find_duplicate_business_candidates(registry, similarity_threshold=0.90)
+        self.assertEqual(result["candidate_count"], 1)
+        candidate = result["candidates"][0]
+        self.assertEqual(candidate["business_ids"], ["SWBIZ-10001", "SWBIZ-10002"])
+        self.assertTrue(candidate["requires_review"])
+        self.assertFalse(candidate["auto_merge"])
+        self.assertFalse(result["automatic_merge_performed"])
+        self.assertEqual(result["records_merged"], 0)
+        self.assertFalse(result["source_records_changed"])
+        self.assertEqual(registry, before)
+
+    def test_duplicate_candidate_threshold_rejects_invalid_values(self):
+        with self.assertRaisesRegex(ValueError, "similarity_threshold"):
+            find_duplicate_business_candidates({"businesses": []}, similarity_threshold=0)
 
     def test_duplicate_business_identity_fails_closed(self):
         registry = copy.deepcopy(self.registry)
