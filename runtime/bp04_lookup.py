@@ -569,6 +569,12 @@ class BP04Lookup:
                 key=lambda row: str(next((value for key, value in row.items() if key.endswith("_id") and key != "property_id"), "")),
             )
         ]
+        access_group_ids = {row["access_group_id"] for row in by_property("access_group")}
+        access_assignments = sorted(
+            (dict(row) for row in self._by_id["access_assignment"].values()
+             if row.get("access_group_id") in access_group_ids),
+            key=lambda row: str(row.get("access_assignment_id")),
+        )
         facility_contracts = by_property("facility_contract")
         facility_contract_ids = {row["facilities_contract_id"] for row in facility_contracts}
         service_level_agreements = sorted(
@@ -587,7 +593,7 @@ class BP04Lookup:
             "security_locks": by_property("security_lock"),
             "access_zones": by_property("access_zone"),
             "access_groups": by_property("access_group"),
-            "access_assignments": by_property("access_assignment"),
+            "access_assignments": access_assignments,
             "utility_connections": by_property("utility_connection"),
             "building_systems": by_property("building_system"),
             "equipment_assets": by_property("equipment_asset"),
