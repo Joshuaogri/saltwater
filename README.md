@@ -6,7 +6,7 @@ The Police Chief selection policy and deterministic selector shortlist the **thr
 
 ## BP05 Police Chief selection — personnel data integration audit (2026-11-28)
 
-The BP05 NPC selector is implemented as a pure decision function, but it is not yet connected to an authoritative database snapshot. The source audit confirms BP06 service engagement and service-number history, and BP07 effective-dated rank assignments/current-rank view. A safe live adapter still depends on BP07's tested service-year calculation, verified numeric substantive-rank ordering, and authoritative overall/six-dimension performance and interview assessment records. No service-year tick conversion or assessment values have been invented. The full field mapping and remaining dependencies are recorded in [the BP05 candidate data integration audit](docs/implementation/BP05-chief-selection-data-integration-audit-2026-11-28.md). No production Neon changes; 0 MB uploaded.
+The BP05 NPC selector is implemented as a pure decision function, but it is not yet connected to an authoritative database snapshot. The source audit confirms BP06 service engagement and service-number history, and BP07 effective-dated rank assignments/current-rank view. A safe live adapter still depends on BP07's tested service-year calculation and authoritative six-dimension interview assessment records. BP05's numeric substantive-rank ordering and separation of rank from the Chief position are verified. No service-year tick conversion or assessment values have been invented. The full field mapping and remaining dependencies are recorded in [the BP05 candidate data integration audit](docs/implementation/BP05-chief-selection-data-integration-audit-2026-11-28.md). No production Neon changes; 0 MB uploaded.
 
 ## BP07 — 35-year compulsory retirement alignment (2026-11-28)
 
@@ -14,11 +14,11 @@ A source audit found an obsolete Police Chief retirement exception in the BP07 c
 
 ## BP05 Chief selection — CI fixture correction (2026-11-28)
 
-The first integrated Python CI run executed all 17 Police Chief selector tests and exposed a test-fixture error: the test labelled an officer "not shortlisted" while supplying only two candidates, meaning both were correctly shortlisted. The fixture now supplies four candidates, gives interview scores to the three top performers, and leaves only the fourth-ranked candidate without interview scores. The selector logic was not changed. CI is rerunning from the corrected commit; production Neon remains untouched (0 MB uploaded).
+The corrected selector suite contains 18 tests, including the three-highest-substantive-rank shortlist rule. Python regression run 46199563675 completed successfully. The selector logic is deterministic and pure; disposable PostgreSQL validation remains separate. Production Neon remains untouched (0 MB uploaded).
 
 ## BP05 — Chief post eligibility aligned with selection rules (2026-11-28)
 
-The Chief of Police position now accepts serving sworn officers across substantive rank orders 1–9. Selection is an appointment to the Chief position and does not automatically promote the officer or rewrite their substantive rank; service-wide command authority derives from the position. This resolves the mismatch between the cohort/performance selection policy and the prior rank-9-only post eligibility. The disposable PostgreSQL acceptance test now asserts this range. No production Neon changes; 0 MB uploaded.
+The Chief of Police position now accepts serving sworn officers across substantive rank orders 1–9. Selection is an appointment to the Chief position and does not automatically promote the officer or rewrite their substantive rank; service-wide command authority derives from the position. This resolves the mismatch between the cohort/performance selection policy and the prior rank-9-only post eligibility. The disposable PostgreSQL acceptance test asserts this range. No production Neon changes; 0 MB uploaded.
 
 ## Current division status
 
