@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 BEGIN;
 INSERT INTO sw_property.stock_item(stock_item_id,owner_business_id,sku,item_name,quantity_unit,inventory_tracking_enabled,source_dataset) VALUES
 ('SWST-TRACKED','NPC-BUSINESS-001','GEN-001','General supplies','units',true,'bp04_stock_ledger_acceptance'),
