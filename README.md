@@ -2823,3 +2823,10 @@ The binding BP05 player/service rules are recorded in [the BP05 service rules an
 - The Chief interview evaluates leadership/command, operational performance, integrity/professional conduct, decision-making, staff development/welfare, and strategic/administrative performance.
 
 BP05 owns the structure and Chief-selection procedure. BP06/BP07 own authoritative service records and retirement enforcement; BP32 owns academy admission enforcement. These cross-blueprint enforcement checks remain to be implemented and tested. The policy is not represented as production-deployed. No production Neon writes were made.
+
+
+## BP05 — NPC Police Chief selection runtime (2026-11-28)
+
+Added `runtime/police_chief_selection.py`, a deterministic NPC decision function, and `tests/pkg001/test_police_chief_selection.py`. The selector checks service-year cohorts in order 35, 34, 33, 32, 31, 30, stops at the first non-empty cohort, shortlists up to three candidates using six equally weighted performance dimensions, and chooses the strongest interview performer. If all six cohorts are empty, it selects the highest-ranked serving officer. It excludes non-serving personnel, validates metric completeness/ranges, rejects duplicate identities, and uses stable tie-breakers.
+
+The GitHub Actions disposable PostgreSQL workflow now also runs the pure selector unit suite on relevant changes. This is decision logic only: it does not yet load authoritative BP06/BP07 records or persist a Chief post appointment. Production Neon remains unchanged.
