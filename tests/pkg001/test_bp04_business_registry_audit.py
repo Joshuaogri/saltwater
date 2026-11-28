@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
-from runtime.bp04_business_registry_audit import audit_business_registry, find_duplicate_business_candidates
+from runtime.bp04_business_registry_audit import audit_business_registry, find_duplicate_business_candidates, find_duplicate_organisation_candidates
 from runtime.property_tenure_generator import _expand_columnar
 
 
@@ -102,6 +102,28 @@ class BP04BusinessRegistryAuditTests(unittest.TestCase):
     def test_duplicate_candidate_threshold_rejects_invalid_values(self):
         with self.assertRaisesRegex(ValueError, "similarity_threshold"):
             find_duplicate_business_candidates({"businesses": []}, similarity_threshold=0)
+
+
+    def test_duplicate_organisation_names_are_flagged_without_automatic_merge(self):
+        organisations = [
+            {"organisation_id": "SWORG-001", "display_name": "Saltwater Port Authority"},
+            {"organisation_id": "SWORG-002", "display_name": "Saltwater Port Authorities"},
+            {"organisation_id": "SWORG-003", "display_name": "Meridian Health Trust"},
+        ]
+        before = copy.deepcopy(organisations)
+        result = find_duplicate_organisation_candidates(organisations, similarity_threshold=0.90)
+        self.assertEqual(result["candidate_count"], 1)
+        self.assertEqual(result["candidates"][0]["organisation_ids"], ["SWORG-001", "SWORG-002"])
+        self.assertTrue(result["candidates"][0]["requires_review"])
+        self.assertFalse(result["candidates"][0]["auto_merge"])
+        self.assertFalse(result["automatic_merge_performed"])
+        self.assertEqual(result["records_merged"], 0)
+        self.assertFalse(result["source_records_changed"])
+        self.assertEqual(organisations, before)
+
+    def test_duplicate_organisation_detector_rejects_invalid_threshold(self):
+        with self.assertRaisesRegex(ValueError, "similarity_threshold"):
+            find_duplicate_organisation_candidates([], similarity_threshold=0)
 
     def test_duplicate_business_identity_fails_closed(self):
         registry = copy.deepcopy(self.registry)
