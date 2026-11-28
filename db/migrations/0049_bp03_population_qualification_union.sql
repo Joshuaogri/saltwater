@@ -13,7 +13,7 @@ BEGIN
  IF to_regclass('sw_people.person') IS NULL OR to_regclass('sw_people.population_state') IS NULL
     OR to_regclass('sw_people.population_counter') IS NULL
     OR to_regclass('sw_core.simulation_event') IS NULL
-    OR to_regclass('sw_runtime.state') IS NULL OR to_regclass('sw_names.reserve_name') IS NULL THEN
+    OR to_regclass('sw_runtime.state') IS NULL OR to_regprocedure('sw_names.reserve_name(text,bigint,text,text,text,text,text,bigint,bigint)') IS NULL THEN
   RAISE EXCEPTION 'BP03 qualification union prerequisites are incomplete';
  END IF;
  SELECT count(*) INTO v_people FROM sw_people.person;
