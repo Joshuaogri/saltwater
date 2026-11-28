@@ -51,7 +51,7 @@
 | E07 | Failed multi-record transactions leave no partial authoritative state | `BP04 handover rollback test; importer transaction/idempotency tests` | 46142915466; broader cross-register rollback matrix open | PARTIAL |
 | F01 | Authorised police enquiries retrieve property/occupancy/access/staff/business/service records | `runtime/security.py; officer lookup adapters` | Partial adapter tests; complete coverage and production grants absent | PARTIAL |
 | F02 | Access logs distinguish credential/device events from verified human identity | `runtime/security.py; command handover identity tests` | Partial; full access-log semantics missing | PARTIAL |
-| F03 | Business registration/address does not prove operation or historical presence | `Business/facility operational-state tests` | 46149069870; historical presence inference regression missing | PARTIAL |
+| F03 | Business registration/address does not prove operation or historical presence | `tests/pkg001/bp04_business_operational_state_acceptance.sql` | 46176623269 (PostgreSQL 16/18) | PASS |
 | F04 | Documents, claims, estimates, observations and summaries are distinguishable | `Source provenance and uncertainty registers` | No complete BP04-wide epistemic classification test linked | PARTIAL |
 | F05 | Evidence custody remains BP23-owned | `BP04/BP23 cross-domain boundary tests` | 46142915466 | PASS |
 | F06 | Restricted keys/codes/layouts/sensitive records are not disclosed to unauthorised roles | `runtime/security.py; tests/pkg001/test_postgres_security.py` | Central default-deny tests; full sensitivity-class matrix and grants missing | PARTIAL |
@@ -78,4 +78,4 @@
 
 ## Current acceptance snapshot
 
-The companion strict audit remains the authoritative status ledger. The stock, supplier-causal-event and lifecycle attribution criteria (AC-E04–E06) now pass on PostgreSQL 16 and 18 in workflow 46176213303. Remaining incomplete evidence stays explicitly marked; AC-G05 is PARTIAL until all listed gaps are closed and every linked artefact is reproducible.
+The companion strict audit remains the authoritative status ledger. The stock, supplier-causal-event and lifecycle attribution criteria (AC-E04–E06) pass on PostgreSQL 16 and 18 in workflow 46176213303. AC-F03 also passes on PostgreSQL 16 and 18 in workflow 46176623269. Remaining incomplete evidence stays explicitly marked; AC-G05 is PARTIAL until all listed gaps are closed and every linked artefact is reproducible.
