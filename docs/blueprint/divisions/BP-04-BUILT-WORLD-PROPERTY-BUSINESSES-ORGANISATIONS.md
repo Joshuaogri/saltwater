@@ -820,6 +820,13 @@ The master blueprint and current implementation establish the following choices.
 
 NPCs make ordinary ownership, management, tenancy, consent, service and business decisions autonomously. The simulation records the actor, source, authority where applicable, effective time and recorded time. No human-player approval is required for ordinary fictional NPC decisions or routine in-game state transitions.
 
+
+## 2026-11-28 single-player database mutation boundary
+
+Saltwater is a single-player simulation. The user is the only human player and controls one officer. NPCs are simulated world entities, not accounts, external users, administrators or independent database clients. **The simulation engine is the sole writer of authoritative game records.** A player command may request an in-world action; the engine validates the command, applies the resulting state transition and persists the event/projections. NPC decisions are generated and applied by that same engine. No NPC or other person directly edits database records, and the player is not expected to perform manual record administration. There are no multi-player, player-managed business, landlord, tenant or organisation workflows.
+
+Accordingly, BP04 completion is judged by whether the accepted world data and game-facing operations support the single-player simulation, preserve identity/provenance/history and keep engine-applied state consistent. Exhaustive permutations of fictional NPC relationships, hypothetical external-user access paths, database administration interfaces, and unimplemented future high-volume stress cases are not BP04 release blockers when the authoritative engine boundary and existing acceptance evidence already cover the gameplay requirement. Do not add new tests or expand criteria solely to enumerate such permutations. Existing passing evidence is reused; remaining genuinely player-facing or world-simulation blockers are addressed directly. Production Neon deployment remains a separate release action.
+
 ## 24. Completion statement
 
 **Design status:** `DESIGNED`; the domain model and eight design choices above are resolved against the approved master blueprint and current fictional game canon.  
