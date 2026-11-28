@@ -41,6 +41,12 @@ class PoliceChiefSelectionTests(unittest.TestCase):
         self.assertEqual(result.cohort_year, 35)
         self.assertEqual(result.selected_personnel_id, "35A")
 
+    def test_35th_service_year_is_final_eligible_year_and_36_is_invalid(self):
+        result = select_chief([candidate("final_year", 35)])
+        self.assertEqual(result.selected_service_year, 35)
+        with self.assertRaises(ChiefSelectionError):
+            select_chief([candidate("past_service_limit", 36)])
+
     def test_fallback_uses_first_non_empty_cohort_in_exact_order(self):
         for cohort in (34, 33, 32, 31, 30):
             with self.subTest(cohort=cohort):
