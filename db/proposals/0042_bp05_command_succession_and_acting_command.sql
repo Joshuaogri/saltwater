@@ -82,8 +82,7 @@ RETURNS TABLE (
   candidate_source_post_id text,
   source_career_appointment_id uuid,
   substantive_rank_code text,
-  substantive_rank_order smallint,
-  service_start_tick bigint
+  substantive_rank_order smallint
 )
 LANGUAGE plpgsql STABLE
 AS $bp05$
@@ -108,7 +107,7 @@ BEGIN
   WITH eligible AS (
     SELECT DISTINCT ON (cpa.personnel_id)
       cpa.personnel_id,cpa.post_id,cpa.position_appointment_id,
-      r.rank_code,r.rank_order,se.effective_from_tick
+      r.rank_code,r.rank_order
     FROM sw_police.position_reporting_relationship rel
     JOIN sw_police.career_post_appointment cpa
       ON cpa.post_id=rel.subordinate_post_id
@@ -121,7 +120,8 @@ BEGIN
      AND se.service_state='active'
      AND se.life_status=1 AND se.scope_status=1
     JOIN sw_police.career_current_rank cr
-      ON cr.personnel_id=cpa.personnel_id
+      ON cr.career_id=cpa.career_id
+     AND cr.personnel_id=cpa.personnel_id
      AND cr.assignment_type='substantive'
      AND cr.effective_from_tick<=p_tick
     JOIN sw_police.rank_definition r ON r.rank_code=cr.rank_code
@@ -136,9 +136,9 @@ BEGIN
     ORDER BY cpa.personnel_id,cpa.effective_from_tick DESC,cpa.position_appointment_id DESC
   )
   SELECT e.personnel_id,e.post_id,e.position_appointment_id,
-         e.rank_code,e.rank_order,e.effective_from_tick
+         e.rank_code,e.rank_order
   FROM eligible e
-  ORDER BY e.rank_order DESC,e.effective_from_tick ASC,e.personnel_id;
+  ORDER BY e.rank_order DESC,e.personnel_id ASC;
 END
 $bp05$;
 
@@ -164,7 +164,7 @@ BEGIN
 
   SELECT c.candidate_personnel_id INTO v_best_personnel_id
   FROM sw_police.command_succession_candidates(NEW.command_post_id,NEW.effective_from_tick) c
-  ORDER BY c.substantive_rank_order DESC,c.service_start_tick ASC,c.candidate_personnel_id ASC
+  ORDER BY c.substantive_rank_order DESC,c.candidate_personnel_id ASC
   LIMIT 1;
   IF v_best_personnel_id IS NULL OR v_best_personnel_id<>NEW.acting_personnel_id THEN
     RAISE EXCEPTION 'acting appointee must be the highest-ranked eligible direct-report candidate at the appointment tick';
