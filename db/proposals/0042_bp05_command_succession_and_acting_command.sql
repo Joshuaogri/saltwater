@@ -164,6 +164,7 @@ BEGIN
 
   SELECT c.candidate_personnel_id INTO v_best_personnel_id
   FROM sw_police.command_succession_candidates(NEW.command_post_id,NEW.effective_from_tick) c
+  ORDER BY c.substantive_rank_order DESC,c.service_start_tick ASC,c.candidate_personnel_id ASC
   LIMIT 1;
   IF v_best_personnel_id IS NULL OR v_best_personnel_id<>NEW.acting_personnel_id THEN
     RAISE EXCEPTION 'acting appointee must be the highest-ranked eligible direct-report candidate at the appointment tick';
@@ -214,6 +215,7 @@ BEGIN
      AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=NEW.effective_from_tick)
     JOIN sw_police.personnel_service_current se
       ON se.personnel_id=cpa.personnel_id
+     AND se.personnel_category='sworn_officer'
      AND se.service_state='active'
      AND se.life_status=1 AND se.scope_status=1
     WHERE s.post_id=NEW.authoriser_post_id
@@ -309,7 +311,18 @@ DECLARE
   v_appointment sw_police.acting_command_appointment%ROWTYPE;
   v_event_id bigint;
   v_delegation_id text;
+  v_existing sw_police.acting_command_appointment_event%ROWTYPE;
 BEGIN
+  SELECT * INTO v_existing
+  FROM sw_police.acting_command_appointment_event
+  WHERE idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.acting_command_appointment_id<>p_appointment_id
+       OR v_existing.effective_tick<>p_effective_tick THEN
+      RAISE EXCEPTION 'acting command termination idempotency key conflicts with prior request';
+    END IF;
+    RETURN v_existing.acting_command_event_id;
+  END IF;
   IF length(trim(coalesce(p_actor_ref,'')))=0 OR length(trim(coalesce(p_authority_ref,'')))=0
      OR length(trim(coalesce(p_reason,'')))=0 OR length(trim(coalesce(p_source_ref,'')))=0
      OR length(trim(coalesce(p_idempotency_key,'')))=0 THEN
