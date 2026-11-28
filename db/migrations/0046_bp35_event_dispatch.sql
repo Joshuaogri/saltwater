@@ -112,7 +112,7 @@ FOR EACH ROW EXECUTE FUNCTION sw_runtime.guard_event_work_write();
 
 -- Keep pause/stop/recovery atomic with both dispatch and scheduled work.
 -- Migration 0047 supplies explicit recovery for abandoned claims.
-CREATE OR REPLACE FUNCTION sw_runtime.guard_event_work_pause() RETURNS trigger
+CREATE FUNCTION sw_runtime.guard_event_work_pause() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, sw_runtime
