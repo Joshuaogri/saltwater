@@ -167,23 +167,11 @@ Pending allegations are not findings. Any temporary promotion hold or risk restr
 ### 8.1 Ordinary mandatory retirement
 Mandatory retirement is after **35 years of police service**, not age 35. Calculate from the authoritative service commencement date plus/minus explicitly approved service-credit and excluded-interval events. The treatment of unpaid leave, suspension, prior service, career breaks, re-entry, part-time service and secondment is an open policy decision; the engine must not invent treatment.
 
-The system produces a reproducible forecast and configurable advance notice. A notice is not itself a status change. At the mandatory retirement effective instant, the employee retires unless the specific Chief exception applies. The event retains calculation inputs and policy version.
+The system produces a reproducible forecast and configurable advance notice. A notice is not itself a status change. At the mandatory retirement effective instant, **every police officer retires**, including the Police Chief, regardless of rank, appointment, acting status, command responsibility or succession circumstances. No Chief tenure or appointment creates an exception, extension or suspension of the 35-year service limit. The event retains calculation inputs and policy version.
 
-### 8.2 Police Chief exception — binding rule
-A person who formally becomes Police Chief **before completing 35 years of police service** may continue under this exception:
-- each Chief term is five years;
-- one renewal is permitted;
-- maximum total Chief tenure is ten years;
-- a renewal is explicit and is never automatic;
-- no third term is permitted;
-- the exception does not convert the service rule into an age rule;
-- eligibility requires a formal Chief appointment effective before the 35-year service threshold.
+### 8.2 No Police Chief retirement exception
 
-The career record retains formal appointment date, term start/end, renewal decision and service calculation. An acting Chief appointment does not qualify under this draft; acting status alone is not formal appointment.
-
-At the end of the permitted tenure, if 35 years of service have been reached, mandatory retirement applies. If not, the person leaves the Chief appointment and continues only under the applicable substantive rank/position and service rules. The exception never authorises a third term or more than ten years. Succession and post-Chief placement are governed by BP-05.
-
-A person who reaches 35 years before formal appointment as Chief does not qualify. A pending appointment or promotion does not suspend the ordinary retirement rule.
+The Police Chief is subject to exactly the same compulsory retirement rule as every other police officer. A formal or acting Chief appointment does not extend service, pause the service calculation, reset the service commencement date or permit a further term after completion of 35 years. The Chief selection and succession process must identify a replacement before the incumbent's retirement where operationally possible; succession planning cannot delay the retirement event.
 
 ### 8.3 Calculation integrity
 Expose a reproducible calculation: service commencement, approved credits, excluded intervals, adjustments, governing policy version and result. No manual override without authorised adjustment event, reason and provenance. The same events and policy version must produce the same result.
