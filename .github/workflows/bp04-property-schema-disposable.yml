@@ -40,6 +40,8 @@ on:
       - "db/migrations/0034_bp04_letting_authority_validation_hardening.sql"
       - "db/migrations/0035_bp04_facility_operational_state.sql"
       - "db/migrations/0036_bp04_business_operational_state.sql"
+      - "db/migrations/0037_bp04_stock_movement_ledger.sql"
+      - "tests/pkg001/bp04_stock_ledger_acceptance.sql"
       - "tests/pkg001/bp04_agreement_event_history_acceptance.sql"
       - "tests/pkg001/bp04_third_party_cross_domain_acceptance.sql"
       - "tests/pkg001/bp04_facility_health_transport_acceptance.sql"
@@ -179,6 +181,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_facility_operational_state_acceptance.sql
       - name: Verify business schedules versus actual opening, temporary closure and capacity
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_business_operational_state_acceptance.sql
+      - name: Verify optional stock movement ledger reconciliation and immutability
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_stock_ledger_acceptance.sql
       - name: Verify subletting start/end interleavings under real concurrent sessions
         run: python -m unittest tests.pkg001.test_bp04_subletting_lifecycle_concurrency -v
       - name: Benchmark 10k business substring search latency
