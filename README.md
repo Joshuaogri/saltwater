@@ -2638,3 +2638,8 @@ The BP04 business registry audit workflow [46176842709](https://github.com/Joshu
 ## BP04 historical incident-location immutability — AC-B06 passed (2026-11-28)
 
 AC-B06 now PASS. The targeted BP12 incident acceptance step in [workflow 46176507394](https://github.com/Joshuaogri/saltwater/actions/runs/46176507394) completed successfully: historical incident-location updates/deletes are rejected, and the history reader preserves the original description and location/address references. Retained evidence: [AC-B06 historical incident-location acceptance](docs/implementation/test-evidence/BP04-historical-incident-location-immutability-acceptance-0001.md). The overall PKG-001 workflow is still running a later unrelated 20,000-name reservation step; the incident acceptance step itself has passed. Current strict audit snapshot: **30 PASS / 17 PARTIAL / 0 BLOCKED / 1 NOT VERIFIED / 0 FAIL**.
+
+
+## BP04 register drift reconciliation — AC-G02 strengthened (2026-11-28)
+
+Added explicit `registry_reconciliation` and expanded `spatial_lineage` reporting to the BP04 business registry audit. The report exposes business/establishment/occupancy-link counts, distinct identity counts, lifecycle/orphan/occupancy drift counters, canonical property-world register counts, resolved business/property relationships and unresolved/drift totals. Tests are running in [workflow 46177103139](https://github.com/Joshuaogri/saltwater/actions/runs/46177103139). AC-G02 remains PARTIAL until organisation/facility and wider all-register reconciliation are included.
