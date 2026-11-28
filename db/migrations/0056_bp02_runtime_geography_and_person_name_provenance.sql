@@ -335,8 +335,26 @@ FOR EACH ROW EXECUTE FUNCTION sw_police.sync_recruit_person_name();
 CREATE OR REPLACE FUNCTION sw_names.sync_geography_name()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_names,sw_geo,sw_people,sw_core AS $geo_name$
-DECLARE v_prior sw_geo.version%ROWTYPE; v_actor text; v_reason text; v_source text; v_old_id bigint;
+DECLARE
+  v_prior sw_geo.version%ROWTYPE;
+  v_actor text;
+  v_reason text;
+  v_source text;
+  v_old_id bigint;
+  v_entity_code text;
+  v_conflict text;
 BEGIN
+  SELECT entity_code INTO v_entity_code FROM sw_geo.entity WHERE spatial_id=NEW.spatial_id;
+  -- Structured addresses and technical parcel/node/segment/access-point IDs are
+  -- stable identities or address labels, not globally reserved proper names.
+  -- SW-UNS reservations apply to named districts, neighbourhoods and roads.
+  IF NEW.source_ref LIKE 'BP02:bp02_parcel:%'
+     OR NEW.source_ref LIKE 'BP02:bp02_node:%'
+     OR NEW.source_ref LIKE 'BP02:bp02_segment:%'
+     OR NEW.source_ref LIKE 'BP02:bp02_access_point:%'
+     OR NEW.source_ref LIKE 'BP02:bp02_address:%' THEN
+    RETURN NEW;
+  END IF;
   v_actor:=NULLIF(current_setting('sw_names.actor_ref',true),'');
   v_reason:=NULLIF(current_setting('sw_names.reason',true),'');
   v_source:=COALESCE(NEW.source_ref,NULLIF(current_setting('sw_names.source_ref',true),''),
@@ -347,6 +365,17 @@ BEGIN
   SELECT * INTO v_prior FROM sw_geo.version
   WHERE spatial_id=NEW.spatial_id AND version_no<NEW.version_no
   ORDER BY version_no DESC LIMIT 1;
+  PERFORM pg_advisory_xact_lock(725101001::bigint);
+  PERFORM set_config('pg_trgm.similarity_threshold','0.90',true);
+  SELECT r.display_name INTO v_conflict
+  FROM sw_names.name_reservation r
+  WHERE r.normalized_key<>sw_names.normalize_name(NEW.name)
+    AND r.normalized_key % sw_names.normalize_name(NEW.name)
+  LIMIT 1;
+  IF FOUND THEN
+    RAISE EXCEPTION 'BP02 named geography % (source %) is a near-duplicate of registered name %; review required',
+      NEW.name,NEW.source_ref,v_conflict;
+  END IF;
   PERFORM sw_names.reserve_name('GEOGRAPHY',NEW.spatial_id,'canonical',NEW.name,
     v_source,v_actor,v_reason,NEW.effective_from_tick,NULL);
   IF v_prior.spatial_id IS NOT NULL
