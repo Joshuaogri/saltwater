@@ -2,7 +2,7 @@
 
 ## Status
 
-Preparation only. Production Neon schema changes, seed imports and database writes have not been performed. Production migration sources 0040–0047 have been adapted from disposable proposals and committed on `main`; they have not been applied.
+Preparation only. Production Neon schema changes, seed imports and database writes have not been performed. Production migration sources 0040–0049 have been adapted from disposable proposals and committed on `main`; they have not been applied.
 
 Repository: `Joshuaogri/saltwater`, branch `main`.
 Migration 0047 source commit: `c190ba908b78814d4d13c6a85f291ba5a19ef81c`; subsequent deployment-plan and README updates are also committed on `main`.
@@ -27,7 +27,7 @@ This is a point-in-time, read-only inspection, not a deployment approval.
 
 The production migration directory currently contains contiguous versions `0001` through `0039`. The deterministic runner in `scripts/migrate.py` requires contiguous versions from 0001 and verifies applied migration names and SHA-256 checksums. Existing migration files 0001–0039 must remain unchanged.
 
-The earlier draft sequence 0040–0048 was incomplete: proposal `0009_universal_name_registry.sql` explicitly declares that it follows proposals 0002–0008. Its declared prerequisite chain must not be silently skipped. The revised proposed sequence therefore reserves versions 0040–0055:
+The earlier draft sequence 0040–0049 was incomplete: proposal `0009_universal_name_registry.sql` explicitly declares that it follows proposals 0002–0008. Its declared prerequisite chain must not be silently skipped. The revised proposed sequence therefore reserves versions 0040–0055:
 
 | Proposed version | Source proposal | Purpose / dependency |
 |---|---|---|
@@ -73,7 +73,7 @@ Accepted compressed BP03 source files:
 
 Compressed source payload: **0.512 MB** (decimal) / **0.488 MiB**. This is the source-file size, not estimated Neon storage growth.
 
-The original 15 SQL proposal files total **224,817 bytes / 0.225 MB**. Proposals 0002–0009 have been adapted into production migrations 0041 (**22,166 bytes**), 0042 (**9,097 bytes**), 0043 (**17,344 bytes**), 0044 (**6,048 bytes**), 0045 (**16,170 bytes**), 0046 (**20,261 bytes**), 0047 (**29,564 bytes**) and 0048 (**33,073 bytes**). The seven remaining proposal sources total **82,095 bytes**. Migration 0040 is **1,243 bytes**. The current working SQL set is therefore **237,061 bytes / 0.237 MB** (0040–0048 plus the seven remaining proposal sources). The accepted compressed BP03 source package remains **511,826 bytes / 0.512 MB**; combined SQL and data source package is **748,887 bytes / 0.749 MB**. These are source sizes, not estimated database growth. Migrations 0047 and 0048 do not create a database backup/export; 0047 records consistency metadata, while 0048 creates the initial shared naming registry foundation. 0048 has geography/person adapters only; further SW-UNS adapters remain required. The remaining proposal sources are not production migrations yet: conversion and review may change their size.
+The original 15 SQL proposal files total **224,817 bytes / 0.225 MB**. Proposals 0002–0010 have been adapted into production migrations 0041 (**22,166 bytes**), 0042 (**9,097 bytes**), 0043 (**17,344 bytes**), 0044 (**6,048 bytes**), 0045 (**16,170 bytes**), 0046 (**20,261 bytes**), 0047 (**29,564 bytes**), 0048 (**33,073 bytes**) and 0049 (**18,434 bytes**). The six remaining proposal sources total **65,701 bytes**. Migration 0040 is **1,243 bytes**. The current working SQL set is therefore **239,002 bytes / 0.239 MB** (0040–0049 plus the six remaining proposal sources). The accepted compressed BP03 source package remains **511,826 bytes / 0.512 MB**; combined SQL and data source package is **750,828 bytes / 0.751 MB**. These are source sizes, not estimated database growth. Migrations 0047–0049 do not create a database backup/export; 0047 records consistency metadata, 0048 creates the initial shared naming registry foundation, and 0049 adds the BP03 qualification/canonical-person service. 0048 has geography/person adapters only; further SW-UNS adapters remain required. 0049's empty-person precondition is deliberate: if any person records exist before it is applied, the migration aborts instead of inferring population qualifications. The remaining proposal sources are not production migrations yet: conversion and review may change their size.
 
 The opening cohort is 9,000 civilian usual-resident candidates plus 500 police-person candidates, under a shared 10,000-person cap. The 500 police identities belong in the canonical BP03 person population; police appointments, service records, ranks and positions remain BP06 concerns. The dwelling allocation file is a candidate match only; it does not itself prove household membership or actual occupancy.
 
@@ -81,7 +81,7 @@ Neon storage growth cannot responsibly be estimated from compressed source bytes
 
 ## Required deployment order
 
-1. Review authored migrations 0040–0047 and complete the production conversion of proposal sources into migrations 0048–0055 on `main`; do not alter migrations 0001–0039.
+1. Review authored migrations 0040–0049 and complete the production conversion of remaining proposal sources into migrations 0050–0055 on `main`; do not alter migrations 0001–0039.
 2. Measure the exact converted SQL package and run the migration runner's read-only verification against the exact production branch. Confirm checksums, pending list, extension availability, role prerequisites and schema-fingerprint behaviour.
 3. Obtain explicit approval for the exact migration IDs, checksums and expected storage impact before applying any migration to production Neon.
 4. Apply the reviewed schema sequence in version order.
