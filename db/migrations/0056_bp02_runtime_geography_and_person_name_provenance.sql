@@ -23,13 +23,13 @@ BEGIN
   IF EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND (world_tick<>0 OR state<>0)) THEN
     RAISE EXCEPTION '0056 geography bridge must be installed before simulation play begins';
   END IF;
-  IF to_regclass('sw_geo.bp02_identity_map') IS NOT NULL THEN
+  IF to_regclass('sw_runtime.bp02_identity_map') IS NOT NULL THEN
     RAISE EXCEPTION '0056 bridge map already exists; reconcile before applying';
   END IF;
 END
 $preflight$;
 
-CREATE TABLE sw_geo.bp02_identity_map (
+CREATE TABLE sw_runtime.bp02_identity_map (
   bp02_table text NOT NULL CHECK (bp02_table IN (
     'bp02_district','bp02_neighbourhood','bp02_parcel','bp02_road',
     'bp02_node','bp02_segment','bp02_address','bp02_access_point'
@@ -39,7 +39,7 @@ CREATE TABLE sw_geo.bp02_identity_map (
   mapped_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   PRIMARY KEY (bp02_table,bp02_source_id)
 );
-CREATE INDEX bp02_identity_map_spatial_idx ON sw_geo.bp02_identity_map(spatial_id);
+CREATE INDEX bp02_identity_map_spatial_idx ON sw_runtime.bp02_identity_map(spatial_id);
 
 CREATE TEMP TABLE bp02_identity_seed (
   bp02_table text NOT NULL,
@@ -103,7 +103,7 @@ BEGIN
 END
 $identity_check$;
 
-INSERT INTO sw_geo.bp02_identity_map(bp02_table,bp02_source_id,spatial_id)
+INSERT INTO sw_runtime.bp02_identity_map(bp02_table,bp02_source_id,spatial_id)
 SELECT s.bp02_table,s.bp02_source_id,e.spatial_id
 FROM bp02_identity_seed s
 JOIN sw_geo.entity e ON e.entity_code=s.entity_code
@@ -113,9 +113,17 @@ DO $map_check$
 DECLARE v_expected bigint; v_actual bigint;
 BEGIN
   SELECT count(*) INTO v_expected FROM bp02_identity_seed;
-  SELECT count(*) INTO v_actual FROM sw_geo.bp02_identity_map;
+  SELECT count(*) INTO v_actual FROM sw_runtime.bp02_identity_map;
   IF v_expected<>v_actual THEN
     RAISE EXCEPTION '0056 BP02 identity map count mismatch: expected %, got %',v_expected,v_actual;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM bp02_identity_seed s
+    LEFT JOIN sw_runtime.bp02_identity_map p
+      ON p.bp02_table=s.parent_table AND p.bp02_source_id=s.parent_source_id
+    WHERE s.parent_table IS NOT NULL AND p.spatial_id IS NULL
+  ) THEN
+    RAISE EXCEPTION '0056 BP02 identity hierarchy has an unresolved parent reference';
   END IF;
 END
 $map_check$;
@@ -135,7 +143,7 @@ SELECT e.spatial_id,1,0,
 FROM bp02_identity_seed s
 JOIN sw_geo.entity e ON e.entity_code=s.entity_code
 JOIN sw_geo.entity city ON city.entity_code='saltwater-city'
-LEFT JOIN sw_geo.bp02_identity_map parent_map
+LEFT JOIN sw_runtime.bp02_identity_map parent_map
   ON parent_map.bp02_table=s.parent_table
  AND parent_map.bp02_source_id=s.parent_source_id
 ORDER BY s.entity_kind,s.bp02_table,s.bp02_source_id;
@@ -145,7 +153,7 @@ DECLARE v_expected bigint; v_actual bigint;
 BEGIN
   SELECT count(*) INTO v_expected FROM bp02_identity_seed;
   SELECT count(*) INTO v_actual
-  FROM sw_geo.bp02_identity_map m
+  FROM sw_runtime.bp02_identity_map m
   JOIN sw_geo.version v ON v.spatial_id=m.spatial_id AND v.version_no=1;
   IF v_expected<>v_actual THEN
     RAISE EXCEPTION '0056 runtime geography version count mismatch: expected %, got %',v_expected,v_actual;
@@ -158,7 +166,7 @@ $version_check$;
 CREATE FUNCTION sw_geo.resolve_bp02_location(p_location_ref text)
 RETURNS integer
 LANGUAGE plpgsql STABLE SECURITY DEFINER
-SET search_path=pg_catalog,sw_geo AS $resolve$
+SET search_path=pg_catalog,sw_geo,sw_runtime AS $resolve$
 DECLARE v_table text; v_source_id text; v_spatial_id integer;
 BEGIN
   IF p_location_ref IS NULL OR left(p_location_ref,5)<>'bp02:' THEN
@@ -172,7 +180,7 @@ BEGIN
   ) OR v_source_id='' THEN
     RAISE EXCEPTION 'unsupported or incomplete BP02 location reference';
   END IF;
-  SELECT spatial_id INTO v_spatial_id FROM sw_geo.bp02_identity_map
+  SELECT spatial_id INTO v_spatial_id FROM sw_runtime.bp02_identity_map
   WHERE bp02_table=v_table AND bp02_source_id=v_source_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'BP02 location reference does not resolve: %',p_location_ref; END IF;
   RETURN v_spatial_id;
@@ -322,8 +330,8 @@ BEGIN
 END
 $geo_name$;
 
-REVOKE ALL ON sw_geo.bp02_identity_map FROM PUBLIC,sw_game_command,sw_game_readonly;
-GRANT SELECT ON sw_geo.bp02_identity_map TO sw_game_readonly;
+REVOKE ALL ON sw_runtime.bp02_identity_map FROM PUBLIC,sw_game_command,sw_game_readonly;
+GRANT SELECT ON sw_runtime.bp02_identity_map TO sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_geo.resolve_bp02_location(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sw_geo.resolve_bp02_location(text) TO sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_people.validate_person_routine_location() FROM PUBLIC;
