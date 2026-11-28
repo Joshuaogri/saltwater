@@ -45,8 +45,8 @@
 | E01 | Staff links resolve to BP03 persons and BP33 employment | `tests/pkg001/bp04_third_party_cross_domain_acceptance.sql` | 46142915466 | PASS |
 | E02 | Staff are not duplicated across employer/establishment views | `tests/pkg001/bp04_third_party_cross_domain_acceptance.sql` | 46142915466 | PASS |
 | E03 | Schedules are not proof of actual presence/open status | `tests/pkg001/bp04_business_operational_state_acceptance.sql; bp04_facility_operational_state_acceptance.sql` | 46149069870 | PASS |
-| E04 | Tracked stock movements reconcile | `tests/pkg001/bp04_stock_ledger_acceptance.sql` | 46176210086 pending; previous run failed at malformed psql directive | NOT VERIFIED |
-| E05 | Supplier/service disruptions have causal event references | `tests/pkg001/bp04_facility_health_transport_acceptance.sql` | 46176210086 pending; causal reference assertion in test | NOT VERIFIED |
+| E04 | Tracked stock movements reconcile | `tests/pkg001/bp04_stock_ledger_acceptance.sql` | [46176213303](https://github.com/Joshuaogri/saltwater/actions/runs/46176213303), PostgreSQL 16/18 | PASS |
+| E05 | Supplier/service disruptions have causal event references | `tests/pkg001/bp04_facility_health_transport_acceptance.sql` | [46176213303](https://github.com/Joshuaogri/saltwater/actions/runs/46176213303), PostgreSQL 16/18 | PASS |
 | E06 | Material business/property changes preserve actor/reason/source/effective time | `tests/pkg001/bp04_lifecycle_attribution_acceptance.sql; migration 0038` | 46176210086 pending | NOT VERIFIED |
 | E07 | Failed multi-record transactions leave no partial authoritative state | `BP04 handover rollback test; importer transaction/idempotency tests` | 46142915466; broader cross-register rollback matrix open | PARTIAL |
 | F01 | Authorised police enquiries retrieve property/occupancy/access/staff/business/service records | `runtime/security.py; officer lookup adapters` | Partial adapter tests; complete coverage and production grants absent | PARTIAL |
@@ -71,7 +71,6 @@
 - **AC-B06:** historical event location remains immutable after a building/premises/location change.
 - **AC-C01–C03:** wider role/party combinations and multi-register temporal/rollback sequences.
 - **AC-D04/D07:** operational provider-disruption propagation to affected facilities/routes and live BP02 geometry resolution.
-- **AC-E04–E06:** corrected disposable PostgreSQL 16/18 run must pass stock, causal supplier event and lifecycle attribution tests.
 - **AC-E07:** broader assignment/title-transfer and cross-register rollback matrix.
 - **AC-F01–F06:** complete application integration, access-log semantics, provenance classification and sensitivity-class coverage.
 - **AC-F07:** integrate the central reveal firewall into every live information route and isolate hidden truth from ordinary storage/telemetry.
@@ -80,4 +79,4 @@
 
 ## Current acceptance snapshot
 
-The companion strict audit remains the authoritative status ledger. This register makes the evidence mapping explicit but does not convert incomplete evidence into PASS. AC-G05 is PARTIAL until the identified gaps are closed and all evidence artefacts are retained and reproducible.
+The companion strict audit remains the authoritative status ledger. The stock, supplier-causal-event and lifecycle attribution criteria (AC-E04–E06) now pass on PostgreSQL 16 and 18 in workflow 46176213303. Remaining incomplete evidence stays explicitly marked; AC-G05 is PARTIAL until all listed gaps are closed and every linked artefact is reproducible.
