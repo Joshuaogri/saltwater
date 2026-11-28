@@ -709,7 +709,7 @@ PKG-001 run [46078386662](https://github.com/Joshuaogri/saltwater/actions/runs/4
 
 The BP-03 completion route is deliberately bounded to the design and source data already required by the game. It does not wait for a second full 9,000-row relational materialisation when the same opening cohort and dwelling plan can be verified directly and deterministically.
 
-The dedicated workflow [BP03 Lightweight Source Acceptance](../../..//.github/workflows/bp03-source-acceptance.yml) runs the existing fast regression suites for:
+The dedicated workflow [BP03 Lightweight Source Acceptance](https://github.com/Joshuaogri/saltwater/actions/runs/46172452301) passed on 2026-11-28. Its retained evidence is [BP03 lightweight source acceptance](../../implementation/test-evidence/BP03-lightweight-source-acceptance-0001.md). It ran four fast regression suites, all passing (23/23 tests), covering:
 - exactly 500 police-subset identity candidates, stable references and unique names;
 - exactly 9,000 civilian resident candidates, stable references, unique names and disjointness from the police subset;
 - opening population arithmetic of 9,500 people against the shared 10,000-person cap, with 500 unused headroom;
@@ -719,4 +719,4 @@ The dedicated workflow [BP03 Lightweight Source Acceptance](../../..//.github/wo
 
 The source acceptance is supported by existing disposable PostgreSQL evidence: the 10,000-person concurrency boundary passed; the integrated opening-world fixture passed with 9,500 canonical people and 9,000 residents plus 500 police-subset people; the opening identity registry checks passed for all 9,500 candidates; and focused individual-simulation, residence and household acceptance has passed in its bounded test scope.
 
-The full relational residence materialiser remains available for a later disposable operational integration run. Its absence does not invalidate the verified candidate identities, opening arithmetic, unique dwelling allocation, or BP-03 design/source implementation. Production Neon provisioning remains separate and is not authorised here.
+The full relational residence materialiser remains available for a later disposable operational integration run. Its absence does not invalidate the verified candidate identities, opening arithmetic, unique dwelling allocation, or BP-03 design/source implementation. Production Neon provisioning remains separate and is not authorised here. See the [retained acceptance evidence](../../implementation/test-evidence/BP03-lightweight-source-acceptance-0001.md).
