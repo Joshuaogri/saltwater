@@ -23,6 +23,15 @@ BEGIN
   END IF;
   SELECT count(*) INTO v_positions FROM sw_police.position_definition;
   IF v_positions<>24 THEN RAISE EXCEPTION 'expected 24 position definitions, found %',v_positions; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.position_definition
+    WHERE position_code='CHIEF_OF_POLICE'
+      AND position_type='sworn'
+      AND minimum_rank_order=1
+      AND maximum_rank_order=9
+  ) THEN
+    RAISE EXCEPTION 'Chief position must accept every substantive sworn rank without forcing rank promotion';
+  END IF;
   SELECT count(*) INTO v_posts FROM sw_police.authorised_post;
   IF v_posts<>500 THEN RAISE EXCEPTION 'expected 500 authorised establishment posts, found %',v_posts; END IF;
   IF (SELECT count(*) FROM sw_police.authorised_post WHERE post_status='vacant')<>500
