@@ -5,7 +5,7 @@
 Preparation only. No production Neon schema changes, seed imports, or database writes have been performed. No disposable proposal has been promoted into `db/migrations`.
 
 Repository: `Joshuaogri/saltwater`, branch `main`.
-Latest main commit after the source-preparation changes: `4ca0e3d063d1fbed52e75e54df1ec8a9452a3580`.
+Latest main commit after the source-preparation changes: `f6fd14350ed0fe7f5e91140dc08d8ff6d480d6f3`.
 
 ## Live production-branch snapshot
 
@@ -34,7 +34,7 @@ The earlier draft sequence 0040–0048 was incomplete: proposal `0009_universal_
 | 0040 | `db/migrations/0040_game_execution_roles.sql` | Authored on `main` (1,243 bytes). Creates only the two required database execution roles as `NOLOGIN` and `NOINHERIT` (`sw_game_readonly`, `sw_game_command`) before any proposal grants to them. Existing role definitions are validated fail-closed. These are database roles, not NPC accounts or additional human players. |
 | 0041 | `db/migrations/0041_runtime_population_foundation.sql` | Authored on `main` (22,166 bytes), adapted from proposal 0002. Removes the duplicate role creation now handled by 0040 and removes the premature `storage_operation='succeeded'` record. It still requires full production review of grants, ownership, strict empty-event preconditions and BP02 coexistence. |
 | 0042 | `db/migrations/0042_actor_session_authorization.sql` | Authored on `main` (9,097 bytes), adapted from proposal 0003 and wrapped in the transaction format required by `scripts/migrate.py`. It depends on the canonical BP03 person table from 0041. NPCs receive no login accounts or authentication sessions. |
-| 0043 | `0004_recruit_entry.sql` | Player/recruit-entry and initial police-personnel workflow; depends on 0041–0042. |
+| 0043 | `db/migrations/0043_single_player_recruit_entry.sql` | Authored on `main` (17,344 bytes), adapted from proposal 0004. Adds a unique singleton index enforcing exactly one human player profile; NPCs are not player profiles or authentication principals. Recruit acceptance creates a new canonical person and active police-service population state, checks the shared 10,000 cap under lock, requires an authorised recruitment approver and an established authorised supervisor, and records lifecycle events. Depends on 0041–0042. |
 | 0044 | `0005_player_identity_activation.sql` | Accepted player identity binding; depends on 0041–0043. |
 | 0045 | `0006_bp37_tick_scheduling.sql` | Canonical tick scheduling; declared dependency on proposals 0002–0005. |
 | 0046 | `0007_bp35_event_dispatch.sql` | Durable event-work/dispatch layer; follows scheduling and the earlier runtime/player foundation. |
@@ -72,7 +72,7 @@ Accepted compressed BP03 source files:
 
 Compressed source payload: **0.512 MB** (decimal) / **0.488 MiB**. This is the source-file size, not estimated Neon storage growth.
 
-The original 15 SQL proposal files total **224,817 bytes / 0.225 MB**. Proposals 0002 and 0003 have been adapted into production migrations 0041 (**22,166 bytes**) and 0042 (**9,097 bytes**); the remaining 13 proposals total **193,365 bytes**. Migration 0040 is **1,243 bytes**. The current working SQL set is therefore **225,871 bytes / 0.226 MB** (0040–0042 plus the 13 remaining proposal sources). The remaining proposal sources are not production migrations yet: conversion and review may change their size.
+The original 15 SQL proposal files total **224,817 bytes / 0.225 MB**. Proposals 0002, 0003 and 0004 have been adapted into production migrations 0041 (**22,166 bytes**), 0042 (**9,097 bytes**) and 0043 (**17,344 bytes**); the remaining 12 proposals total **176,206 bytes**. Migration 0040 is **1,243 bytes**. The current working SQL set is therefore **226,056 bytes / 0.226 MB** (0040–0043 plus the 12 remaining proposal sources). The remaining proposal sources are not production migrations yet: conversion and review may change their size.
 
 The opening cohort is 9,000 civilian usual-resident candidates plus 500 police-person candidates, under a shared 10,000-person cap. The 500 police identities belong in the canonical BP03 person population; police appointments, service records, ranks and positions remain BP06 concerns. The dwelling allocation file is a candidate match only; it does not itself prove household membership or actual occupancy.
 
@@ -80,7 +80,7 @@ Neon storage growth cannot responsibly be estimated from compressed source bytes
 
 ## Required deployment order
 
-1. Review authored migrations 0040–0042 and complete the production conversion of proposal sources into migrations 0043–0055 on `main`; do not alter migrations 0001–0039.
+1. Review authored migrations 0040–0043 and complete the production conversion of proposal sources into migrations 0044–0055 on `main`; do not alter migrations 0001–0039.
 2. Measure the exact converted SQL package and run the migration runner's read-only verification against the exact production branch. Confirm checksums, pending list, extension availability, role prerequisites and schema-fingerprint behaviour.
 3. Obtain explicit approval for the exact migration IDs, checksums and expected storage impact before applying any migration to production Neon.
 4. Apply the reviewed schema sequence in version order.
