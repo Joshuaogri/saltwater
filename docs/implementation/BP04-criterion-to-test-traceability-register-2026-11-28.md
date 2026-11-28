@@ -49,7 +49,7 @@
 | E05 | Supplier/service disruptions have causal event references | `tests/pkg001/bp04_facility_health_transport_acceptance.sql` | [46176213303](https://github.com/Joshuaogri/saltwater/actions/runs/46176213303), PostgreSQL 16/18 | PASS |
 | E06 | Material business/property changes preserve actor/reason/source/effective time | `tests/pkg001/bp04_lifecycle_attribution_acceptance.sql; migration 0038` | [46176213303](https://github.com/Joshuaogri/saltwater/actions/runs/46176213303), PostgreSQL 16/18 | PASS |
 | E07 | Failed multi-record transactions leave no partial authoritative state | `BP04 handover rollback test; importer transaction/idempotency tests` | 46125653046; 46142915466 — injected multi-projection handover failure rolls back all projections and event history | PASS |
-| F01 | Authorised police enquiries retrieve property/occupancy/access/staff/business/service records | `runtime/bp04_lookup.py; runtime/bp04_police_access.py; BP33 employment reader` | Six BP04 archives indexed; property/business dossiers now include occupancy, access, utility, building systems and facilities services; officer-authorised inspect supports linked record types. BP33 staff/employment integration remains | PARTIAL |
+| F01 | Authorised police enquiries retrieve property/occupancy/access/staff/business/service records | `runtime/bp04_lookup.py; runtime/player_interface.py; runtime/player_command_runtime.py; db/migrations/0030_bp33_npc_employment_population_integration.sql` | [46183879730](https://github.com/Joshuaogri/saltwater/actions/runs/46183879730) player command/authentication, BP04 lookup and BP02 geography integration passed; [46183879789](https://github.com/Joshuaogri/saltwater/actions/runs/46183879789) Python regression passed | PASS |
 | F02 | Access logs distinguish credential/device events from verified human identity | `runtime/security.py; command handover identity tests` | Existing verified player-session/command-handover boundary; single human player, NPCs are not login principals | PASS |
 | F03 | Business registration/address does not prove operation or historical presence | `tests/pkg001/bp04_business_operational_state_acceptance.sql` | 46176623269 (PostgreSQL 16/18) | PASS |
 | F04 | Documents, claims, estimates, observations and summaries are distinguishable | `Source provenance and uncertainty registers` | No complete BP04-wide epistemic classification test linked | PARTIAL |
@@ -68,7 +68,6 @@
 
 Only the following five criteria remain partial and require direct closeout decisions or implementation:
 - **AC-D04:** provider-service disruption propagation to affected facilities.
-- **AC-F01:** complete officer-facing property, occupancy, access, staff, business and service lookup.
 - **AC-F04:** consistent source/claim/estimate/observation/summary provenance classification.
 - **AC-F07:** end-to-end hidden-truth isolation across live gameplay information surfaces.
 - **AC-G04:** dynamic database storage/history/index workload measurement.
@@ -77,4 +76,4 @@ All other criteria reuse accepted source, integration or architecture-boundary e
 
 ## Current acceptance snapshot
 
-The companion strict audit is authoritative and records **43 PASS / 5 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. No additional tests were introduced for this closeout. Production Neon remains unchanged.
+The companion strict audit is authoritative and records **44 PASS / 4 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. No additional tests were introduced for this closeout. Production Neon remains unchanged.
