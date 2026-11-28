@@ -8,6 +8,10 @@ The BP05 NPC selector is implemented as a pure decision function, but it is not 
 
 A source audit found an obsolete Police Chief retirement exception in the BP07 career blueprint. It contradicted the binding BP05 rule that every police officer, including the Chief, retires on completing 35 years of service. BP07 section 8.2 has been corrected: there is no Chief extension, additional term or service pause. The BP05 rank source is also verified: `sw_police.rank_definition.rank_order` is the unique 1–9 seniority ordering. The BP05 integration audit records the remaining blocker: BP37 has not yet defined a fictional calendar or tick-to-year conversion, and BP07 has not yet implemented a service-year projection or authoritative performance-assessment store. A regression test now confirms year 35 is eligible and year 36 is rejected. No production Neon changes; 0 MB uploaded.
 
+## BP05 Chief selection — CI fixture correction (2026-11-28)
+
+The first integrated Python CI run executed all 17 Police Chief selector tests and exposed a test-fixture error: the test labelled an officer "not shortlisted" while supplying only two candidates, meaning both were correctly shortlisted. The fixture now supplies four candidates, gives interview scores to the three top performers, and leaves only the fourth-ranked candidate without interview scores. The selector logic was not changed. CI is rerunning from the corrected commit; production Neon remains untouched (0 MB uploaded).
+
 ## Current division status
 
 - **BP03 — COMPLETE:** design/source acceptance passed 23/23 lightweight checks; full relational population materialisation remains a separate operational activity.
