@@ -32,7 +32,7 @@ The earlier draft sequence 0040–0048 was incomplete: proposal `0009_universal_
 | Proposed version | Source proposal | Purpose / dependency |
 |---|---|---|
 | 0040 | `db/migrations/0040_game_execution_roles.sql` | Authored on `main` (1,243 bytes). Creates only the two required database execution roles as `NOLOGIN` and `NOINHERIT` (`sw_game_readonly`, `sw_game_command`) before any proposal grants to them. Existing role definitions are validated fail-closed. These are database roles, not NPC accounts or additional human players. |
-| 0041 | `db/migrations/0041_runtime_population_foundation.sql` | Authored on `main` (22,128 bytes), adapted from proposal 0002. Removes the duplicate role creation now handled by 0040 and removes the premature `storage_operation='succeeded'` record. It still requires full production review of grants, ownership, strict empty-event preconditions and BP02 coexistence. |
+| 0041 | `db/migrations/0041_runtime_population_foundation.sql` | Authored on `main` (22,166 bytes), adapted from proposal 0002. Removes the duplicate role creation now handled by 0040 and removes the premature `storage_operation='succeeded'` record. It still requires full production review of grants, ownership, strict empty-event preconditions and BP02 coexistence. |
 | 0042 | `0003_actor_session_authorization.sql` | Actor/session authorization; declared dependency on the canonical BP03 person table from 0041. |
 | 0043 | `0004_recruit_entry.sql` | Player/recruit-entry and initial police-personnel workflow; depends on 0041–0042. |
 | 0044 | `0005_player_identity_activation.sql` | Accepted player identity binding; depends on 0041–0043. |
@@ -72,7 +72,7 @@ Accepted compressed BP03 source files:
 
 Compressed source payload: **0.512 MB** (decimal) / **0.488 MiB**. This is the source-file size, not estimated Neon storage growth.
 
-The original 15 SQL proposal files total **224,817 bytes / 0.225 MB**. Proposal 0002 has now been adapted into production migration 0041 (**22,128 bytes**); the remaining 14 proposals total **202,353 bytes**. Migration 0040 is **1,243 bytes**. The current working SQL set is therefore **225,724 bytes / 0.226 MB** (0040 + 0041 + the 14 remaining proposal sources). The remaining proposal sources are not production migrations yet: conversion and review may change their size.
+The original 15 SQL proposal files total **224,817 bytes / 0.225 MB**. Proposal 0002 has now been adapted into production migration 0041 (**22,166 bytes**); the remaining 14 proposals total **202,353 bytes**. Migration 0040 is **1,243 bytes**. The current working SQL set is therefore **225,762 bytes / 0.226 MB** (0040 + 0041 + the 14 remaining proposal sources). The remaining proposal sources are not production migrations yet: conversion and review may change their size.
 
 The opening cohort is 9,000 civilian usual-resident candidates plus 500 police-person candidates, under a shared 10,000-person cap. The 500 police identities belong in the canonical BP03 person population; police appointments, service records, ranks and positions remain BP06 concerns. The dwelling allocation file is a candidate match only; it does not itself prove household membership or actual occupancy.
 
