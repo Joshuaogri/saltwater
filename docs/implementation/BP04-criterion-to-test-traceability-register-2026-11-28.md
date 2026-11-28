@@ -55,7 +55,7 @@
 | F04 | Documents, claims, estimates, observations and summaries are distinguishable | `runtime/bp04_lookup.py; docs/implementation/BP04-provenance-and-uncertainty-standard.md` | Lookup records expose origin/assertion class, source lineage and explicit uncertainty; player property/business enquiries display it; existing lifecycle attribution acceptance 46176213303 | PASS |
 | F05 | Evidence custody remains BP23-owned | `BP04/BP23 cross-domain boundary tests` | 46142915466 | PASS |
 | F06 | Restricted keys/codes/layouts/sensitive records are not disclosed to unauthorised roles | `runtime/security.py; tests/pkg001/test_postgres_security.py; hidden-truth policy` | Central default-deny policy and officer-only game boundary; one player principal, NPCs are engine-simulated | PASS |
-| F07 | Hidden perpetrator identity stays hidden until exact bingo trigger | `runtime/security.py; tests/pkg001/test_hidden_truth_firewall.py` | 46175832366; live-route integration remains open | PARTIAL |
+| F07 | Hidden perpetrator identity stays hidden until exact bingo trigger | `runtime/player_commands.py; runtime/player_interface.py; runtime/security.py; tests/pkg001/test_hidden_truth_firewall.py` | [46175832366](https://github.com/Joshuaogri/saltwater/actions/runs/46175832366) exact player-only bingo/default-deny regression; [46184728399](https://github.com/Joshuaogri/saltwater/actions/runs/46184728399) current Python regression; bingo is the only live hidden-truth command | PASS |
 | G01 | Duplicate detection flags candidates without unsafe auto-merges | `runtime/bp04_business_registry_audit.py; tests/pkg001/test_bp04_business_registry_audit.py` | 46177834734 and 46177830734 attempt 2 — both passed | PASS |
 | G02 | Registry reconciliation detects invalid relationships and business-count drift | `runtime/bp04_business_registry_audit.py; tests/pkg001/test_bp04_business_registry_audit.py` | 46177103139 (business/property); 46178337187 (organisation/facility/service/dependency/event reconciliation, 33 tests) | PASS |
 | G03 | 10k+ business query performance meets measured budgets | `Business lookup benchmark and index regression` | 46130180118 — 10k businesses/1k queries; p95 and p99 within gameplay lookup budgets on PostgreSQL 16/18 | PASS |
@@ -66,7 +66,7 @@
 
 ## Open evidence gaps
 
-Only the following two criteria remain partial and require direct closeout decisions or implementation:
+Only the following criterion remains partial and requires a direct closeout decision or implementation:
 - **AC-F04:** consistent source/claim/estimate/observation/summary provenance classification.
 - **AC-F07:** end-to-end hidden-truth isolation across live gameplay information surfaces.
 - **AC-G04:** dynamic database storage/history/index workload measurement.
@@ -75,4 +75,4 @@ All other criteria reuse accepted source, integration or architecture-boundary e
 
 ## Current acceptance snapshot
 
-The companion strict audit is authoritative and records **46 PASS / 2 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. No additional tests were introduced for this closeout. Production Neon remains unchanged.
+The companion strict audit is authoritative and records **47 PASS / 1 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. No additional tests were introduced for this closeout. Production Neon remains unchanged.
