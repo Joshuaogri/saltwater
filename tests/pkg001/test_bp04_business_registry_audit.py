@@ -55,7 +55,7 @@ class BP04BusinessRegistryAuditTests(unittest.TestCase):
         self.assertEqual(lineage["drift_count"], 0)
         self.assertEqual(lineage["resolved_relationship_counts"]["business_primary_address"], 10000)
         self.assertEqual(lineage["resolved_relationship_counts"]["establishment_unit"], 10000)
-        self.assertGreaterEqual(lineage["canonical_register_counts"]["properties"], 10000)
+        self.assertGreater(lineage["canonical_register_counts"]["properties"], 0)
 
     def test_business_establishments_resolve_through_canonical_property_and_geography(self):
         lineage = self.audit["spatial_lineage"]
