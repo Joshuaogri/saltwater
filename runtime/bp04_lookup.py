@@ -231,8 +231,10 @@ class BP04Lookup:
     instance after a new release is activated; do not use it as a write model.
     """
 
-    def __init__(self, conn):
-        self._conn = conn
+    def __init__(self, conn, *, connection_factory=None):
+        if connection_factory is not None and not callable(connection_factory):
+            raise TypeError("connection_factory must be callable")
+        self._connection_factory = connection_factory
         self._by_id: dict[str, dict[str, dict]] = {
             kind: {} for kind in set(ALIASES.values())
         }
@@ -669,34 +671,37 @@ class BP04Lookup:
         business = self.get("business", business_id)
         if business is None:
             return None
+        if self._connection_factory is None:
+            return {"business_id": business_id, "source_status": "BP33_LOOKUP_NOT_CONNECTED", "staff": []}
         try:
-            table = self._conn.execute(
-                "SELECT to_regclass('sw_hr.employment')"
-            ).fetchone()
-            if not table or not table[0]:
-                return {"business_id": business_id, "source_status": "BP33_NOT_PROVISIONED", "staff": []}
-            cursor = self._conn.execute(
-                """SELECT e.employment_id, e.person_id,
-                          concat_ws(' ', p.given_name, p.middle_name, p.family_name) AS person_name,
-                          e.role_title, e.employment_status, e.establishment_id,
-                          e.effective_from_tick, e.effective_to_tick,
-                          e.source_ref, e.evidence_class
-                   FROM sw_hr.employment AS e
-                   JOIN sw_people.person AS p ON p.person_id=e.person_id
-                   WHERE e.employer_business_id=%s
-                   ORDER BY e.effective_from_tick, e.employment_id""",
-                (business_id,),
-            )
-            columns = [
-                item.name if hasattr(item, "name") else item[0]
-                for item in cursor.description
-            ]
-            rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
-            return {
-                "business_id": business_id,
-                "source_status": "AVAILABLE",
-                "staff": rows,
-            }
+            with self._connection_factory() as conn:
+                table = conn.execute(
+                    "SELECT to_regclass('sw_hr.employment')"
+                ).fetchone()
+                if not table or not table[0]:
+                    return {"business_id": business_id, "source_status": "BP33_NOT_PROVISIONED", "staff": []}
+                cursor = conn.execute(
+                    """SELECT e.employment_id, e.person_id,
+                              concat_ws(' ', p.given_name, p.middle_name, p.family_name) AS person_name,
+                              e.role_title, e.employment_status, e.establishment_id,
+                              e.effective_from_tick, e.effective_to_tick,
+                              e.source_ref, e.evidence_class
+                       FROM sw_hr.employment AS e
+                       JOIN sw_people.person AS p ON p.person_id=e.person_id
+                       WHERE e.employer_business_id=%s
+                       ORDER BY e.effective_from_tick, e.employment_id""",
+                    (business_id,),
+                )
+                columns = [
+                    item.name if hasattr(item, "name") else item[0]
+                    for item in cursor.description
+                ]
+                rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+                return {
+                    "business_id": business_id,
+                    "source_status": "AVAILABLE",
+                    "staff": rows,
+                }
         except Exception:
             # A personnel archive/schema outage must not hide the underlying
             # business/property dossier or be mistaken for an empty workforce.
