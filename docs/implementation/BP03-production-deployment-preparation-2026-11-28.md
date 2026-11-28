@@ -2,83 +2,93 @@
 
 ## Status
 
-Preparation only. No production Neon schema changes, seed imports, or database writes have been performed. No migration files have yet been promoted from disposable proposals into `db/migrations`.
+Preparation only. No production Neon schema changes, seed imports, or database writes have been performed. No disposable proposal has been promoted into `db/migrations`.
 
 Repository: `Joshuaogri/saltwater`, branch `main`.
-Main commit inspected: `6be5a0c0dd55b1d711cd1d6d04bda07d923f8af2`.
+Latest main commit inspected for this review: `ded9c9661f0ca8a6b0ddc16f9384751bccb79a37`.
 
 ## Live production-branch snapshot
 
 Neon project `misty-breeze-20463094`, branch `br-still-cloud-bdvaw8u4`, database `neondb`:
 
 - PostgreSQL 18.7.
-- 21 user relations in the `sw_*` schemas; no `sw_people`, `sw_names`, or `sw_runtime` relations.
-- BP02 canonical geography relations and its source archive are present.
-- BP03 people, population, residence, and household relations are absent.
-- BP04 property relations and source archive are absent.
-- `sw_core.simulation_event` and `sw_core.event_type` are both empty (0 rows each).
-- `sw_core.simulation_event` does not yet have the BP03 proposal's `world_tick` column.
+- BP02 canonical geography relations and the BP02 source archive are present.
+- BP03 people, population, residence, household and naming relations are absent.
+- BP04 property relations and property source archive are absent.
+- The BP02 schema uses `sw_geo.bp02_*` relations. There is currently no `sw_geo.entity` relation, so the proposed BP03 spatial-root table does not collide by name with the live BP02 tables.
 - `sw_ops.schema_migration` contains versions 1 and 2, both with checksums; version 2 has a schema fingerprint.
-- `pg_trgm` is available on this PostgreSQL installation but is not installed.
-- The `sw_game_readonly` and `sw_game_command` NOLOGIN roles do not yet exist.
+- `sw_game_readonly` and `sw_game_command` roles do not exist. Both are referenced by the runtime and naming proposals.
+- `pg_trgm` is available at version 1.6 but is not installed. The SW-UNS proposal requests installation into `sw_names`; extension creation permission and the exact production extension state must be rechecked in the deployment preflight.
+- BP33 migration 0030 creates employment structures against existing BP04 tables and uses a runtime `to_regclass`/dynamic-query guard for BP03 person existence. It does not require `sw_people.person` to exist while migration 0030 itself is created; the person identity must exist before employment rows are written.
 
-This is a point-in-time read-only inspection, not a deployment preflight approval.
+This is a point-in-time, read-only inspection, not a deployment approval.
 
-## Migration sequence design
+## Migration ordering and dependency correction
 
-The repository currently contains contiguous migrations `0001` through `0039`. The migration runner (`scripts/migrate.py`) requires contiguous versions from 0001 and verifies each applied migration's name and SHA-256 checksum. Existing migration filenames and contents must not be renumbered or rewritten.
+The production migration directory currently contains contiguous versions `0001` through `0039`. The deterministic runner in `scripts/migrate.py` requires contiguous versions from 0001 and verifies applied migration names and SHA-256 checksums. Existing migration files 0001–0039 must remain unchanged.
 
-The proposed BP03 production sequence is therefore appended after the current 0039 sequence:
+The earlier draft sequence 0040–0048 was incomplete: proposal `0009_universal_name_registry.sql` explicitly declares that it follows proposals 0002–0008. Its declared prerequisite chain must not be silently skipped. The revised proposed sequence therefore reserves versions 0040–0055:
 
 | Proposed version | Source proposal | Purpose / dependency |
 |---|---|---|
-| 0040 | `0002_runtime_city_population.sql` | Runtime foundation, event envelope extension, canonical person/population foundation, geography entity/version roots and event references. The current live event tables are empty, satisfying the proposal's empty-event precondition at inspection time. Must be reviewed as a production migration, not copied blindly. |
-| 0041 | `0009_universal_name_registry.sql` | SW-UNS shared name registry; requires the person and geography foundations from 0040. `pg_trgm` is available. |
-| 0042 | `0010_bp03_population_qualification_union.sql` | Qualification union and canonical person routines; requires 0040 and 0041. |
-| 0043 | `0034_bp03_person_residence.sql` | Person-to-BP02 address residence history; requires BP02 canonical address records. |
-| 0044 | `0035_bp03_household_membership.sql` | Household and BP04 dwelling/address bridge; depends on BP02 and BP04 property tables already established by the existing 0003–0039 migration sequence. |
-| 0045 | `0036_bp03_individual_simulation_promotion.sql` | Individual simulation tiers and persistent police-relevance promotion. |
-| 0046 | `0037_bp03_person_routines_and_movement.sql` | NPC routines and sourced movement history. |
-| 0047 | `0038_bp03_person_knowledge_boundary.sql` | Sourced NPC knowledge boundary. |
-| 0048 | `0039_bp03_person_attribute_claims.sql` | Sourced, effective-dated person attribute claims. |
+| 0040 | New production role-bootstrap migration | Create only the two required database execution roles as `NOLOGIN` (`sw_game_readonly`, `sw_game_command`) before any proposal grants to them. These are database roles, not NPC accounts or additional human players. |
+| 0041 | `0002_runtime_city_population.sql` | Runtime, event envelope, canonical person/population foundation and spatial root. Must be converted from disposable SQL and reviewed for production grants, ownership and BP02 coexistence. |
+| 0042 | `0003_actor_session_authorization.sql` | Actor/session authorization; declared dependency on the canonical BP03 person table from 0041. |
+| 0043 | `0004_recruit_entry.sql` | Player/recruit-entry and initial police-personnel workflow; depends on 0041–0042. |
+| 0044 | `0005_player_identity_activation.sql` | Accepted player identity binding; depends on 0041–0043. |
+| 0045 | `0006_bp37_tick_scheduling.sql` | Canonical tick scheduling; declared dependency on proposals 0002–0005. |
+| 0046 | `0007_bp35_event_dispatch.sql` | Durable event-work/dispatch layer; follows scheduling and the earlier runtime/player foundation. |
+| 0047 | `0008_bp39_checkpoint_recovery.sql` | Checkpoint and controlled event-claim recovery; declared dependency on proposals 0002–0007. |
+| 0048 | `0009_universal_name_registry.sql` | SW-UNS shared naming registry; its source explicitly requires proposals 0002–0008. |
+| 0049 | `0010_bp03_population_qualification_union.sql` | Population qualification union and canonical person services; requires 0041 and SW-UNS at 0048. |
+| 0050 | `0034_bp03_person_residence.sql` | Person-to-BP02-address residence history; requires BP02 canonical address records. |
+| 0051 | `0035_bp03_household_membership.sql` | Household and BP04 dwelling/address bridge; requires BP04 property/address/unit schema and imported canonical property records before household links are provisioned. |
+| 0052 | `0036_bp03_individual_simulation_promotion.sql` | Individual simulation tiers and persistent police-relevance promotion. |
+| 0053 | `0037_bp03_person_routines_and_movement.sql` | NPC routines and sourced movement history. |
+| 0054 | `0038_bp03_person_knowledge_boundary.sql` | Sourced NPC knowledge boundary. |
+| 0055 | `0039_bp03_person_attribute_claims.sql` | Sourced, effective-dated person attribute claims. |
 
-The existing BP33 migration 0030 creates employment records with a runtime person-register existence check. It does not create substitute people. Appending BP03 at 0040 preserves the existing migration history; the BP33 trigger can resolve canonical BP03 identities once they are installed.
+This ordering preserves all existing migration IDs and honours the explicit proposal dependency chain. It is a proposed production ordering, not a statement that these disposable SQL files are already production-ready. Every proposal still requires a production review; do not copy them unchanged into `db/migrations`.
 
-The proposals are explicitly disposable-acceptance SQL. Before promotion, each must be reviewed for production-safe ownership, grants, schema fingerprint behaviour, idempotency, existing BP02/BP04 dependencies, and the runner's single-transaction wrapper. The 0040 migration must preserve BP02's existing `sw_geo.bp02_*` tables and separate geography migration ledger.
+### Production conversion blockers to resolve before migration promotion
 
-## Import package and record boundaries
+1. Create the two `NOLOGIN` execution roles in a dedicated first migration, or provide an equivalent reviewed role-bootstrap operation. The current live database has neither role, while proposals 0041 onward grant privileges to them.
+2. Confirm `pg_trgm` extension creation in the target Neon environment. It is available but not installed at this snapshot.
+3. Review ownership, default privileges, function `search_path`, grants/revokes, extension schema placement and schema-fingerprint behaviour across the complete 0040–0055 set.
+4. Preserve the separate BP02 geography schema and migration ledger. Do not replace or rename any `sw_geo.bp02_*` relation.
+5. Reconcile the declared prerequisites of each proposal with its actual SQL references before production conversion. Keep the single-player model: database execution roles do not create NPC logins or multiplayer access.
+6. Recheck the live migration ledger, schema fingerprint, current table inventory and source checksums immediately before any production deployment.
 
-The accepted compressed BP03 source package currently consists of:
+## Source package and upload-size reporting
 
-| Source | Records | Compressed bytes |
+Accepted compressed BP03 source files:
+
+| Source | Records / allocations | Compressed bytes |
 |---|---:|---:|
 | Civilian resident candidates | 9,000 | 253,576 |
 | Police-person candidates | 500 | 14,044 |
-| Resident dwelling allocations | 9,000 | 244,206 |
-| **Total** | **18,500 source rows/allocations** | **511,826 bytes** |
+| Resident-to-dwelling candidate allocations | 9,000 | 244,206 |
+| **Total** | **18,500 source rows/allocations** | **511,826** |
 
-Total compressed source payload: **0.512 MB** (decimal) / **0.488 MiB**. This is the source-file size, not a claim about resulting Neon storage growth. PostgreSQL row, index, TOAST and WAL overhead mean the database storage increase must be measured from an approved representative/staging import before a production upload estimate is stated.
+Compressed source payload: **0.512 MB** (decimal) / **0.488 MiB**. This is the source-file size, not estimated Neon storage growth.
 
-The opening population is 9,000 civilian usual-resident candidates plus 500 police-person candidates, with a shared 10,000-person cap. The 500 police identities belong in the canonical BP03 person population; police appointments, service records, ranks and positions remain separate BP06 concerns. The dwelling allocation file is explicitly candidate matching only: it does not itself create residence or household records and must not be treated as proof of actual occupancy.
+The 15 SQL proposal files listed in the sequence (excluding the new role-bootstrap file) total **224,817 bytes / 0.225 MB** of source SQL. These files are not the final migration package: production conversion may change their size. The role-bootstrap migration size will be measured after it is authored.
+
+The opening cohort is 9,000 civilian usual-resident candidates plus 500 police-person candidates, under a shared 10,000-person cap. The 500 police identities belong in the canonical BP03 person population; police appointments, service records, ranks and positions remain BP06 concerns. The dwelling allocation file is a candidate match only; it does not itself prove household membership or actual occupancy.
+
+Neon storage growth cannot responsibly be estimated from compressed source bytes. PostgreSQL row, index, TOAST and WAL overhead must be measured from a representative import on a disposable/staging database before a production storage estimate is stated. At deployment approval time, report the current DB size, source payload MB, migration SQL MB, measured projected storage increase MB and projected post-upload DB size. After deployment, report actual DB size and delta.
 
 ## Required deployment order
 
-1. Finish production review and prepare immutable migration files 0040–0048 on `main`; do not change existing migration files.
-2. Run the migration runner's read-only verification against the exact production branch and confirm checksums, pending list and schema fingerprint behaviour.
-3. Obtain explicit approval for the exact migration set before applying it to production Neon.
-4. Import BP04 property/business source data after its schema exists and before applying BP03 dwelling-based residence/household links.
-5. Import BP03 canonical person identities, qualification/population states and SW-UNS reservations from the accepted manifests.
-6. Resolve the 9,000 candidate dwelling matches against the imported BP04/BP02 canonical identities, then create only the approved residence records. Do not infer household membership or occupancy capacity.
-7. Reconcile counts, uniqueness, provenance, population cap, migration checksums, database bytes and storage delta.
+1. Complete the production conversion and review of migrations 0040–0055 on `main`; do not alter migrations 0001–0039.
+2. Measure the exact converted SQL package and run the migration runner's read-only verification against the exact production branch. Confirm checksums, pending list, extension availability, role prerequisites and schema-fingerprint behaviour.
+3. Obtain explicit approval for the exact migration IDs, checksums and expected storage impact before applying any migration to production Neon.
+4. Apply the reviewed schema sequence in version order.
+5. Import the BP04 property/business archive and reconcile canonical BP02 address links before provisioning BP03 household/dwelling links.
+6. Import BP03 canonical people, qualification/population states and SW-UNS reservations from the accepted manifests. Do not infer unsupported demographic facts.
+7. Resolve the 9,000 candidate dwelling matches against imported BP04/BP02 canonical identities. Create only residence/household facts supported by the approved source semantics; do not treat candidate allocation as evidence of occupancy or household composition.
+8. Reconcile person counts, uniqueness, provenance, population cap, migration checksums, row counts, database bytes and actual storage delta.
 
-The schema migration runner will apply pending migrations in version order. Consequently, BP04 schema migrations 0003–0039 are created before the appended BP03 schema migrations 0040–0048. BP03 people can be imported after all schema migrations; BP04 property source data must be imported before the BP03 dwelling-linked residence/household stage.
+## Production-write boundary
 
-## Upload-size reporting requirement
-
-Before any production data upload, report separately:
-- exact compressed source payload size in MB;
-- any SQL/migration source size in MB;
-- estimated database storage increase (only when supported by a measured staging/representative import);
-- current database size and projected post-upload size.
-
-After deployment, report actual database size and storage delta. No production Neon write is authorised by this preparation record.
+This preparation record authorizes no production Neon write. No schema migration, extension installation, role creation, seed import or BP04 archive import may be applied until the exact production operation and its MB impact have been presented and explicitly approved.
