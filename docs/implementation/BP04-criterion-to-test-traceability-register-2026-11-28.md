@@ -66,7 +66,7 @@
 
 ## Open evidence gaps
 
-Only the following five criteria remain partial and require direct closeout decisions or implementation:
+Only the following three criteria remain partial and require direct closeout decisions or implementation:
 - **AC-F04:** consistent source/claim/estimate/observation/summary provenance classification.
 - **AC-F07:** end-to-end hidden-truth isolation across live gameplay information surfaces.
 - **AC-G04:** dynamic database storage/history/index workload measurement.
