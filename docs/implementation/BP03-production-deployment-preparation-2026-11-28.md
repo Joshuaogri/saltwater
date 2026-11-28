@@ -228,3 +228,14 @@ These are source bytes, not projected Neon growth. Actual production growth rema
 ### Latest validation run
 
 The latest corrected disposable PostgreSQL 18 run is [46195146627](https://github.com/Joshuaogri/saltwater/actions/runs/46195146627). Its main migration stage through 0049 has passed. The independent BP02 schema/package/import stage is still running; migration 0056 and the remaining validation steps have not yet completed. The prior run 46194487589 failed at the now-corrected 0052 apostrophe. No production write has occurred.
+
+
+## Opening population importer feasibility — 2026-11-28
+
+The BP03 import feasibility audit is recorded in `docs/implementation/BP03-opening-population-import-feasibility-2026-11-28.md`.
+
+The existing `runtime/sw_db_001_resident_residence_materializer.py` is explicitly disposable-only: it refuses databases other than `saltwater_test` and relies on `sw_test` fixture tables. It must not be used in production. The controlled `sw_people.create_person` and `sw_people.set_person_residence` functions can support a 9,000-person civilian resident import; migration 0049 now forwards the transaction-local SW-UNS generation batch ID into canonical reservations. The future importer must be fail-closed, atomic, exact-count reconciled and idempotent.
+
+The 500 police-person candidates still have no personnel category; the 400/75/25 allocation in BP06 acceptance is fixture data, not an authoritative production manifest. Defer their active-service/personnel provisioning until BP06 provides an approved category and NPC appointment manifest. The dwelling allocation candidates do not establish household composition. Household materialisation remains deferred because it requires active typed BP04 residential records and an evidence-backed BP04/BP02 address crosswalk; the current BP04 release is archive-only. No household rows should be inferred.
+
+All BP03 seed packages still declare production import authority false. No production import or upload is authorised or performed.
