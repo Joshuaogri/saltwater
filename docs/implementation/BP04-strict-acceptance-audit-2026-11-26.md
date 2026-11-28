@@ -58,6 +58,12 @@ The 95-table disposable schema/archive workflow passed on PostgreSQL 16 and 18 i
 These benchmark figures cover the in-memory archive lookup path, not database-backed query latency or write throughput. AC-G03 therefore remains PARTIAL. Broader assignment stress, subletting start/end interleavings, full BP03/BP34/BP35 cross-register integration and broader multi-register rollback remain open. Competing title-transfer concurrency now passes on PostgreSQL 16 and 18 in workflow [46138418805](https://github.com/Joshuaogri/saltwater/actions/runs/46138418805). No production Neon write occurred.
 
 
+## 2026-11-28 business and organisation operational-state acceptance — passed
+
+The implemented business/facility operational-state foundation passed on PostgreSQL 16 and 18 in [workflow 46149069870](https://github.com/Joshuaogri/saltwater/actions/runs/46149069870). All three operational acceptance suites passed on both versions: organisation/facility/healthcare/transport/dependency interfaces; facility actual availability, capacity, timetable and temporary-closure separation; and business schedules versus actual opening, closure, restoration and capacity. The business suite covers seven sectors and the facility suite covers seven facility classes. Retained evidence: [BP04 business and organisation operations acceptance](test-evidence/BP04-business-organisation-operations-acceptance-0001.md).
+
+This closes the implemented operational-state foundation and supports AC-D03. It does not change the separate 48-criterion statuses for public-authority separation (AC-D02), provider-dependency propagation (AC-D04), off-map containment (AC-D05), transport geometry/disruption propagation (AC-D07), stock ledger reconciliation (AC-E04), supplier causal-event linkage (AC-E05), complete lifecycle attribution (AC-E06), or staff attendance (AC-E03). No production Neon migration, import or write occurred. The strict criterion counts remain unchanged until those specific gaps receive evidence.
+
 ## Status meanings
 
 - **PASS** — direct implementation and repeatable test/evidence support the full criterion.
