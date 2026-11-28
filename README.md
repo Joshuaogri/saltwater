@@ -1,3 +1,7 @@
+## BP04 AC-G02 organisation/facility reconciliation — partial progress (2026-11-28)
+
+Added a fail-closed reconciliation component for organisation, facility, service, supplier-dependency and service-event identities and links. It rejects duplicate IDs and unresolved references and reports distinct counts, resolved links and drift totals without mutating source records. The complete focused business-registry audit suite passed 33 tests in [workflow 46178337187](https://github.com/Joshuaogri/saltwater/actions/runs/46178337187). Retained evidence: `docs/implementation/test-evidence/BP04-organisation-facility-reconciliation-acceptance-0001.md`. AC-G02 remains PARTIAL until the component is wired to the complete canonical organisation/facility source inventory and wider all-register reconciliation.
+
 ## BP04 AC-B06 historical incident-location immutability — passed (2026-11-28)
 
 The incident acceptance test rejects updates and deletes to historical location records and confirms that the original raw description, canonical location reference and address source reference remain unchanged. AC-B06 is PASS in [workflow 46176507394](https://github.com/Joshuaogri/saltwater/actions/runs/46176507394). The current strict audit snapshot is **30 PASS / 17 PARTIAL / 0 BLOCKED / 1 NOT VERIFIED / 0 FAIL**. The criterion-to-test register has been updated. No production Neon write occurred.
