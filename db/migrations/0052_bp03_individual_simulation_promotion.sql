@@ -32,7 +32,7 @@ END
 $bp03_simulation_preflight$;
 
 INSERT INTO sw_core.event_type(event_code,description) VALUES
- ('PERSON_DETAIL_TIER_CHANGED','A person's simulation detail tier changed'),
+ ('PERSON_DETAIL_TIER_CHANGED','A person''s simulation detail tier changed'),
  ('PERSON_PERSISTENTLY_PROMOTED','A person was permanently promoted to full simulation detail')
 ON CONFLICT(event_code) DO NOTHING;
 
