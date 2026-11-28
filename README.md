@@ -2635,7 +2635,7 @@ AC-F03 now PASS. Disposable PostgreSQL 16/18 workflow [46176623269](https://gith
 
 ## BP04 duplicate candidate review — AC-G01 passed (2026-11-28)
 
-Added `find_duplicate_business_candidates` and `find_duplicate_organisation_candidates` to flag exact or high-similarity names for review without changing source records or automatically merging identities. Organisation-specific audit workflow [46177834734](https://github.com/Joshuaogri/saltwater/actions/runs/46177834734) and full Python regression workflow [46177830734](https://github.com/Joshuaogri/saltwater/actions/runs/46177830734), attempt 2, both passed. AC-G01 is PASS; wider cross-register drift reconciliation remains under AC-G02.
+Added `find_duplicate_business_candidates` and `find_duplicate_organisation_candidates` to flag exact or high-similarity names for review without changing source records or automatically merging identities. Organisation-specific audit workflow [46177834734](https://github.com/Joshuaogri/saltwater/actions/runs/46177834734) and full Python regression workflow [46177830734](https://github.com/Joshuaogri/saltwater/actions/runs/46177830734), attempt 2, both passed. AC-G01 is PASS; retained evidence: `docs/implementation/test-evidence/BP04-duplicate-business-organisation-candidate-review-acceptance-0001.md`. Wider cross-register drift reconciliation remains under AC-G02.
 
 
 ## BP04 duplicate business candidate review — test passed (2026-11-28)
