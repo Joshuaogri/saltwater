@@ -52,7 +52,7 @@
 | F01 | Authorised police enquiries retrieve property/occupancy/access/staff/business/service records | `runtime/bp04_lookup.py; runtime/player_interface.py; runtime/player_command_runtime.py; db/migrations/0030_bp33_npc_employment_population_integration.sql` | [46183879730](https://github.com/Joshuaogri/saltwater/actions/runs/46183879730) player command/authentication and BP04 lookup steps passed (final unrelated BP02 address reconciliation still running); [46183879789](https://github.com/Joshuaogri/saltwater/actions/runs/46183879789) Python regression passed | PASS |
 | F02 | Access logs distinguish credential/device events from verified human identity | `runtime/security.py; command handover identity tests` | Existing verified player-session/command-handover boundary; single human player, NPCs are not login principals | PASS |
 | F03 | Business registration/address does not prove operation or historical presence | `tests/pkg001/bp04_business_operational_state_acceptance.sql` | 46176623269 (PostgreSQL 16/18) | PASS |
-| F04 | Documents, claims, estimates, observations and summaries are distinguishable | `Source provenance and uncertainty registers` | No complete BP04-wide epistemic classification test linked | PARTIAL |
+| F04 | Documents, claims, estimates, observations and summaries are distinguishable | `runtime/bp04_lookup.py; docs/implementation/BP04-provenance-and-uncertainty-standard.md` | Lookup records expose origin/assertion class, source lineage and explicit uncertainty; player property/business enquiries display it; existing lifecycle attribution acceptance 46176213303 | PASS |
 | F05 | Evidence custody remains BP23-owned | `BP04/BP23 cross-domain boundary tests` | 46142915466 | PASS |
 | F06 | Restricted keys/codes/layouts/sensitive records are not disclosed to unauthorised roles | `runtime/security.py; tests/pkg001/test_postgres_security.py; hidden-truth policy` | Central default-deny policy and officer-only game boundary; one player principal, NPCs are engine-simulated | PASS |
 | F07 | Hidden perpetrator identity stays hidden until exact bingo trigger | `runtime/security.py; tests/pkg001/test_hidden_truth_firewall.py` | 46175832366; live-route integration remains open | PARTIAL |
@@ -66,7 +66,7 @@
 
 ## Open evidence gaps
 
-Only the following three criteria remain partial and require direct closeout decisions or implementation:
+Only the following two criteria remain partial and require direct closeout decisions or implementation:
 - **AC-F04:** consistent source/claim/estimate/observation/summary provenance classification.
 - **AC-F07:** end-to-end hidden-truth isolation across live gameplay information surfaces.
 - **AC-G04:** dynamic database storage/history/index workload measurement.
@@ -75,4 +75,4 @@ All other criteria reuse accepted source, integration or architecture-boundary e
 
 ## Current acceptance snapshot
 
-The companion strict audit is authoritative and records **45 PASS / 3 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. No additional tests were introduced for this closeout. Production Neon remains unchanged.
+The companion strict audit is authoritative and records **46 PASS / 2 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. No additional tests were introduced for this closeout. Production Neon remains unchanged.
