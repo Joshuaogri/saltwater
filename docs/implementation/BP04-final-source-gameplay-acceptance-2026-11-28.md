@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-28  
 **Branch:** `main`  
-**Decision:** <badge>COMPLETE</badge> — all 48 acceptance criteria PASS.
+**Decision:** **COMPLETE** — all 48 acceptance criteria PASS.
 
 ## Final criterion result
 
