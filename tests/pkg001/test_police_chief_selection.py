@@ -18,7 +18,6 @@ def candidate(
     service_year,
     *,
     rank=3,
-    overall=70,
     interview=70,
     serving=True,
 ):
@@ -27,7 +26,6 @@ def candidate(
         service_number=f"SW-{ident}",
         service_year=service_year,
         rank_order=rank,
-        overall_performance=overall,
         interview_metrics=None if interview is None else metrics(interview),
         serving=serving,
     )
@@ -53,21 +51,21 @@ class PoliceChiefSelectionTests(unittest.TestCase):
 
     def test_empty_cohorts_fall_back_to_highest_rank(self):
         result = select_chief([
-            candidate("low", 29, rank=2, overall=95),
-            candidate("high", 12, rank=8, overall=60),
+            candidate("low", 29, rank=2),
+            candidate("high", 12, rank=8),
         ])
         self.assertEqual(result.selection_route, "highest_rank_below_30_years")
         self.assertEqual(result.selected_personnel_id, "high")
 
     def test_shortlist_is_three_highest_substantive_ranks_regardless_of_performance(self):
         result = select_chief([
-            candidate("rank9", 35, rank=9, overall=10, interview=60),
-            candidate("rank8", 35, rank=8, overall=20, interview=80),
-            candidate("rank7", 35, rank=7, overall=30, interview=90),
-            candidate("rank6_high_performance", 35, rank=6, overall=100, interview=100),
+            candidate("rank9", 35, rank=9, interview=60),
+            candidate("rank8", 35, rank=8, interview=80),
+            candidate("rank7", 35, rank=7, interview=90),
+            candidate("rank6_lower_rank", 35, rank=6, interview=100),
         ])
         self.assertEqual(result.shortlist_personnel_ids, ("rank9", "rank8", "rank7"))
-        self.assertNotIn("rank6_high_performance", result.shortlist_personnel_ids)
+        self.assertNotIn("rank6_lower_rank", result.shortlist_personnel_ids)
 
     def test_interview_result_selects_winner_from_rank_shortlist(self):
         result = select_chief([
@@ -116,20 +114,28 @@ class PoliceChiefSelectionTests(unittest.TestCase):
         self.assertEqual(result.selected_personnel_id, "serving")
         self.assertEqual(result.cohort_year, 34)
 
-    def test_interview_tie_uses_overall_performance_then_rank(self):
+    def test_interview_tie_uses_substantive_rank_then_stable_identity(self):
         result = select_chief([
-            candidate("better_overall", 35, overall=90, rank=2, interview=80),
-            candidate("better_rank", 35, overall=80, rank=8, interview=80),
+            candidate("lower_rank", 35, rank=2, interview=80),
+            candidate("higher_rank", 35, rank=8, interview=80),
         ])
-        self.assertEqual(result.selected_personnel_id, "better_overall")
+        self.assertEqual(result.selected_personnel_id, "higher_rank")
 
-    def test_fallback_tie_uses_rank_then_overall_performance(self):
+    def test_exact_rank_tie_uses_stable_personnel_identity(self):
         result = select_chief([
-            candidate("lower_rank", 29, rank=7, overall=99),
-            candidate("higher_rank", 10, rank=8, overall=50),
-            candidate("higher_rank_better", 5, rank=8, overall=80),
+            candidate("person_b", 35, rank=8, interview=80),
+            candidate("person_a", 35, rank=8, interview=80),
         ])
-        self.assertEqual(result.selected_personnel_id, "higher_rank_better")
+        self.assertEqual(result.shortlist_personnel_ids, ("person_a", "person_b"))
+        self.assertEqual(result.selected_personnel_id, "person_a")
+
+    def test_fallback_tie_uses_stable_identity_after_rank(self):
+        result = select_chief([
+            candidate("person_b", 29, rank=8),
+            candidate("person_a", 10, rank=8),
+            candidate("lower_rank", 5, rank=7),
+        ])
+        self.assertEqual(result.selected_personnel_id, "person_a")
 
     def test_exact_interview_metric_dimensions_are_required(self):
         broken = candidate("broken", 35, rank=9)
