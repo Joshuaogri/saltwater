@@ -43,6 +43,21 @@ BEGIN
   IF (SELECT count(*) FROM sw_police.police_function_support)<20 THEN
     RAISE EXCEPTION 'functional coverage support relationships are incomplete';
   END IF;
+  IF (SELECT count(*) FROM sw_police.position_reporting_relationship
+      WHERE relationship_type='direct_line_management' AND effective_to_tick IS NULL)<>499 THEN
+    RAISE EXCEPTION 'all 499 non-Chief authorised posts must have one current line supervisor';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM sw_police.authorised_post p
+    JOIN sw_police.position_definition d USING(position_id)
+    LEFT JOIN sw_police.position_reporting_relationship r
+      ON r.subordinate_post_id=p.post_id
+     AND r.relationship_type='direct_line_management'
+     AND r.effective_to_tick IS NULL
+    WHERE d.position_code<>'CHIEF_OF_POLICE' AND r.relationship_id IS NULL
+  ) THEN
+    RAISE EXCEPTION 'a non-Chief authorised post has no structural line supervisor';
+  END IF;
   IF (SELECT count(*) FROM sw_police.structure_change_event WHERE change_kind='initial_establishment')<>1 THEN
     RAISE EXCEPTION 'initial organisational establishment must have one immutable change event';
   END IF;
@@ -79,6 +94,46 @@ BEGIN
   END;
   IF NOT v_rejected THEN
     RAISE EXCEPTION 'overlapping duplicate reporting relationship was not rejected';
+  END IF;
+
+  -- The Deputy-to-Chief reporting chain must not be reversed into a cycle.
+  v_rejected:=false;
+  BEGIN
+    INSERT INTO sw_police.position_reporting_relationship(
+      relationship_id,subordinate_post_id,supervisor_post_id,relationship_type,
+      effective_from_tick,relationship_scope,authority_ref,actor_ref,reason,source_ref
+    ) VALUES (
+      'BP05-TEST-POST-CYCLE',
+      'SWPS-POST-SWPS-DIV-EXEC-SWPS-POS-CHIEF-001',
+      'SWPS-POST-SWPS-DIV-EXEC-SWPS-POS-DEPUTY-001',
+      'direct_line_management',0,'SERVICE_WIDE','BP05-TEST','test:bp05',
+      'cycle rejection test','BP05-TEST'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'circular post-level reporting relationship was not rejected';
+  END IF;
+
+  -- A post cannot receive two overlapping primary line supervisors.
+  v_rejected:=false;
+  BEGIN
+    INSERT INTO sw_police.position_reporting_relationship(
+      relationship_id,subordinate_post_id,supervisor_post_id,relationship_type,
+      effective_from_tick,relationship_scope,authority_ref,actor_ref,reason,source_ref
+    ) VALUES (
+      'BP05-TEST-POST-DUPLICATE',
+      'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-001',
+      'SWPS-POST-SWPS-DIV-EXEC-SWPS-POS-CHIEF-001',
+      'direct_line_management',1,'COMPONENT','BP05-TEST','test:bp05',
+      'duplicate supervisor rejection test','BP05-TEST'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'overlapping duplicate post supervisor was not rejected';
   END IF;
 
   -- A finite task/operational link appears only within its effective interval.
