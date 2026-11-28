@@ -2,6 +2,7 @@
 -- Adapted from disposable proposal db/proposals/0008_bp39_checkpoint_recovery.sql.
 -- Depends on runtime/event foundation 0041, scheduler 0045 and event dispatch 0046.
 -- Checkpoint evidence is immutable; recovery is explicit, audited and engine-only.
+-- The manifest is a consistency marker, not a database backup/export; MD5 is a corruption fingerprint, not an authenticity signature.
 -- BP37 schedule claims are a fail-closed prerequisite: this migration does not silently reset them.
 BEGIN;
 
