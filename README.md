@@ -1,3 +1,14 @@
+# Saltwater
+
+## Current division status
+
+- **BP03 — COMPLETE:** design/source acceptance passed 23/23 lightweight checks; full relational population materialisation remains a separate operational activity.
+- **BP04 — COMPLETE / VERIFIED:** source/gameplay acceptance passed all 48 criteria (**48 PASS / 0 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**). The accepted release is for the single-player NPC simulation. Production Neon migration/import remains separate and has not been applied.
+
+## Historical development notes
+
+The dated BP04 progress entries below are retained as a chronological record of earlier implementation checkpoints. Any interim criterion counts or BP04 labels such as `PARTIAL`, `IN_PROGRESS`, `NOT COMPLETE` or “remains in progress” describe the state at that historical checkpoint only; they are superseded by the current completion status above and the [final 48/48 acceptance audit](docs/implementation/BP04-strict-acceptance-audit-2026-11-26.md). They do not indicate that final acceptance was reversed.
+
 ## BP04 AC-A04 global name inventory and representative reservation — passed (2026-11-28)
 
 The focused acceptance workflow [46181712036](https://github.com/Joshuaogri/saltwater/actions/runs/46181712036) passed on `main`. It audited the complete BP04 property, building, premises and organisation source collections in memory: 420/420 properties, 1,474/1,474 buildings, 27,730/27,730 premises and 824/824 organisations had canonical names (100% coverage in each domain), with no normalized exact-name duplicates across those four domains. Representative canonical reservations for all four BP04 entity classes passed against disposable PostgreSQL, including idempotency, searchability and exact/near-duplicate cross-domain rejection against business names. The separate 20,000-business-name reservation suite remains passed.
@@ -19,8 +30,6 @@ The disposable PostgreSQL acceptance test passed on PostgreSQL 16 and 18 in [wor
 ## BP04 AC-E03 schedule-versus-actual-state acceptance — passed (2026-11-28)
 
 The existing PostgreSQL 16/18 business and facility operational-state acceptance proves that schedules and timetables are plans, not evidence of actual opening or availability. Without an observation, actual state remains `unknown`; explicit operational events establish opening, closure, restoration and capacity changes. Coverage includes seven business sectors and seven facility classes. AC-E03 is now PASS. The strict 48-criterion BP04 audit stands at **25 PASS / 17 PARTIAL / 1 BLOCKED / 5 NOT VERIFIED / 0 FAIL**. Evidence: [workflow 46149069870](https://github.com/Joshuaogri/saltwater/actions/runs/46149069870) and [retained business/organisation operations acceptance](docs/implementation/test-evidence/BP04-business-organisation-operations-acceptance-0001.md). No production Neon write occurred.
-
-# Saltwater
 
 ## BP04 AC-D05 off-map organisation containment — passed (2026-11-28)
 
