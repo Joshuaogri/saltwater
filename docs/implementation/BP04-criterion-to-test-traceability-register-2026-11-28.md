@@ -38,7 +38,7 @@
 | D01 | Organisation/facility identity, type, status, operator and location | `tests/pkg001/bp04_facility_health_transport_acceptance.sql` | 46142915466; 46176048949 facility suite passed | PASS |
 | D02 | Organisation identity does not imply public authority | `tests/pkg001/bp04_public_authority_separation_acceptance.sql` | 46174481704 | PASS |
 | D03 | Schedules, capacity, actual availability and closures are distinct | `tests/pkg001/bp04_facility_operational_state_acceptance.sql; bp04_business_operational_state_acceptance.sql` | 46149069870 | PASS |
-| D04 | Essential-service dependencies and disruption propagation | `db/migrations/0039_bp04_facility_dependency_impact_projection.sql; runtime/bp04_lookup.py; runtime/player_interface.py` | [46176213303](https://github.com/Joshuaogri/saltwater/actions/runs/46176213303) proves causal supplier event/dependency attribution; migration 0039 plus read-only lookup and property inspection now expose impact; schema workflow validation pending | PARTIAL |
+| D04 | Essential-service dependencies and disruption propagation | `db/migrations/0039_bp04_facility_dependency_impact_projection.sql; runtime/bp04_lookup.py; runtime/player_interface.py` | [46184145198](https://github.com/Joshuaogri/saltwater/actions/runs/46184145198) migration validation; [46176213303](https://github.com/Joshuaogri/saltwater/actions/runs/46176213303) causal supplier-event acceptance; [46184165145](https://github.com/Joshuaogri/saltwater/actions/runs/46184165145) player lookup regression | PASS |
 | D05 | Off-map organisations cannot create playable geography/population | `tests/pkg001/bp04_off_map_organisation_containment_acceptance.sql` | 46174789209 | PASS |
 | D06 | Healthcare capability, capacity, referral and treatment metadata | `tests/pkg001/bp04_facility_health_transport_acceptance.sql` | 46142915466 | PASS |
 | D07 | Public transport route/stop/geometry/operator/fleet/timetable/capacity/accessibility/disruption | `tests/pkg001/bp04_facility_health_transport_acceptance.sql; BP02 geometry release; BP37 timetable references` | 46142915466; 46144797735 — BP04 profile and disruption metadata; BP02 owns accepted geometry, BP37 timetables and BP35 propagation | PASS |
@@ -67,7 +67,6 @@
 ## Open evidence gaps
 
 Only the following five criteria remain partial and require direct closeout decisions or implementation:
-- **AC-D04:** provider-service disruption propagation to affected facilities.
 - **AC-F04:** consistent source/claim/estimate/observation/summary provenance classification.
 - **AC-F07:** end-to-end hidden-truth isolation across live gameplay information surfaces.
 - **AC-G04:** dynamic database storage/history/index workload measurement.
@@ -76,4 +75,4 @@ All other criteria reuse accepted source, integration or architecture-boundary e
 
 ## Current acceptance snapshot
 
-The companion strict audit is authoritative and records **44 PASS / 4 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. No additional tests were introduced for this closeout. Production Neon remains unchanged.
+The companion strict audit is authoritative and records **45 PASS / 3 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. No additional tests were introduced for this closeout. Production Neon remains unchanged.
