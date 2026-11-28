@@ -2807,3 +2807,19 @@ The 9,000-person resident source can be imported through the canonical BP03 `cre
 ## BP03 migration 0056 — SW-UNS geography naming boundary
 
 The BP02 runtime bridge now registers SW-UNS canonical names only for districts, neighbourhoods and roads. Structured address labels and technical parcel/node/segment/access-point identifiers remain runtime display/reference data, not proper names. This corrects the near-duplicate rejection found in the disposable PostgreSQL 18 run. Migrations 0050–0055 had already passed; the latest validation run [46195729489](https://github.com/Joshuaogri/saltwater/actions/runs/46195729489) is testing the corrected 0056 migration. Migrations 0040–0056 total **277,072 bytes / 0.277072 MB**; BP03 data is **0.511826 MB**; combined source package **0.788898 MB**. Production upload remains 0 MB.
+
+
+## BP05 — Police Architecture: user-directed service rules (2026-11-28)
+
+The BP05 structural foundation already exists on `main`: 48 organisational components (one department, four command portfolios, 12 divisions and 31 units), 47 parent reporting links, nine substantive ranks, 24 position definitions and 500 authorised posts. The full disposable PostgreSQL and Python regression passed in [workflow 45658350599](https://github.com/Joshuaogri/saltwater/actions/runs/45658350599). The 500 posts are initially vacant; this structure seed creates no people or personnel records.
+
+The binding BP05 player/service rules are recorded in [the BP05 service rules and NPC operating contract](docs/implementation/BP05-service-rules-and-NPC-operating-contract-2026-11-28.md):
+
+- The user is the only player; every other person is an NPC.
+- NPCs act autonomously. Routine NPC activity does not require user approval or create artificial challenges.
+- Compulsory police retirement occurs on completion of 35 years of service, with no rank or Chief exemption.
+- Academy admission is allowed through age 35 inclusive; anyone older than 35 is ineligible.
+- Police Chief selection checks service-year cohorts in order 35, 34, 33, 32, 31, 30; it interviews up to the three best candidates from the first non-empty cohort. If all six cohorts are empty, the highest-ranked serving officer is selected.
+- The Chief interview evaluates leadership/command, operational performance, integrity/professional conduct, decision-making, staff development/welfare, and strategic/administrative performance.
+
+BP05 owns the structure and Chief-selection procedure. BP06/BP07 own authoritative service records and retirement enforcement; BP32 owns academy admission enforcement. These cross-blueprint enforcement checks remain to be implemented and tested. The policy is not represented as production-deployed. No production Neon writes were made.
