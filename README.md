@@ -12,6 +12,10 @@ A source audit found an obsolete Police Chief retirement exception in the BP07 c
 
 The first integrated Python CI run executed all 17 Police Chief selector tests and exposed a test-fixture error: the test labelled an officer "not shortlisted" while supplying only two candidates, meaning both were correctly shortlisted. The fixture now supplies four candidates, gives interview scores to the three top performers, and leaves only the fourth-ranked candidate without interview scores. The selector logic was not changed. CI is rerunning from the corrected commit; production Neon remains untouched (0 MB uploaded).
 
+## BP05 — Chief post eligibility aligned with selection rules (2026-11-28)
+
+The Chief of Police position now accepts serving sworn officers across substantive rank orders 1–9. Selection is an appointment to the Chief position and does not automatically promote the officer or rewrite their substantive rank; service-wide command authority derives from the position. This resolves the mismatch between the cohort/performance selection policy and the prior rank-9-only post eligibility. The disposable PostgreSQL acceptance test now asserts this range. No production Neon changes; 0 MB uploaded.
+
 ## Current division status
 
 - **BP03 — COMPLETE:** design/source acceptance passed 23/23 lightweight checks; full relational population materialisation remains a separate operational activity.
