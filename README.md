@@ -2767,3 +2767,10 @@ Migration 0055 (db/migrations/0055_bp03_person_attribute_claims.sql) is committe
 The planned BP03 production migration source sequence 0040–0055 is now authored on main; production deployment has not occurred. A consolidated dependency/security review and disposable PostgreSQL execution remain necessary before proposing the exact production operation. Existing integration caveats include BP02 typed location validation for routines/movement, additional SW-UNS domain adapters, authenticated information-access enforcement, and BP37 schedule-claim recovery. These are not claimed complete by migration 0055.
 
 Migrations 0040–0055: 258,443 bytes / 0.258 MB. Remaining proposal conversions: 0. Accepted BP03 compressed data: 511,826 bytes / 0.512 MB. Combined source package: 770,269 bytes / 0.770 MB. Actual/projected Neon storage growth is unmeasured; production upload remains 0 MB.
+
+
+## BP03 deployment-readiness audit — 2026-11-28
+
+The consolidated read-only audit is recorded at docs/implementation/BP03-deployment-readiness-audit-2026-11-28.md. **BP03 is not ready for production deployment or population import.** Live neondb is 16,752,640 bytes / 16.753 MB; migration ledger versions 1–2 only; BP02 operational geography is present, while BP03 runtime/person and BP04 property relations are absent. The current migration source package (0040–0055) is 0.258 MB; compressed BP03 population data is 0.512 MB; combined source package is 0.770 MB. Production upload remains 0 MB.
+
+Critical blockers: the BP04-labelled release workflow invokes the all-pending migration runner (which would attempt 0003–0055); runtime geography is not bridged to BP02 operational geography; SW-UNS person-name actor attribution is generic; BP03 relational population/household import is not yet deployable; BP37 schedule recovery and the NPC knowledge-access firewall remain incomplete. No production write has been made. See the audit document for the required remediation sequence.
