@@ -1,5 +1,9 @@
 # Saltwater
 
+## BP04 business and organisation operations — cross-version acceptance passed (2026-11-28)
+
+The implemented business/facility operational-state foundation passed on both PostgreSQL 16 and 18 in [workflow 46149069870](https://github.com/Joshuaogri/saltwater/actions/runs/46149069870). All three suites passed on both versions: organisation/facility/healthcare/transport/dependency interfaces; actual service availability, capacity and temporary closure; and business schedules versus actual opening, closure, restoration and capacity. The business suite covers seven sectors; the facility suite covers seven facility classes. Full record: [BP04 business and organisation operations acceptance](docs/implementation/test-evidence/BP04-business-organisation-operations-acceptance-0001.md). This closes the operational-state foundation, not the separate remaining strict-audit criteria for authority separation, dependency propagation, stock/supplier event ledgers, lifecycle attribution or staff attendance. No production Neon write occurred.
+
 ## BP03 population and individual simulation — design/source acceptance passed (2026-11-28)
 
 BP03 design and source acceptance are complete. The lightweight acceptance workflow [passed 23/23 tests](https://github.com/Joshuaogri/saltwater/actions/runs/46172452301), verifying the 9,000 civilian and 500 police-subset candidate identities, deterministic manifests, 9,500-person opening arithmetic under the 10,000-person shared cap, and a one-to-one 9,000-resident allocation to unique active dwellings with BP02/BP04 provenance. Existing disposable PostgreSQL runs separately passed the integrated 9,500-person opening world, 10,000-person concurrent capacity boundary, SW-UNS identity reservations and focused individual-simulation/residence/household checks.
