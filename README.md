@@ -2788,3 +2788,12 @@ The migration runner now supports `--through-version`. The manual BP04 productio
 The disposable PostgreSQL 18 validation workflow now applies main migrations through 0049, installs and imports the approved BP02 operational geography package into the disposable database, then applies migrations 0050–0056. The first run exposed a PostgreSQL preflight defect in migration 0049: `to_regclass` was used to test for a function. This has been corrected to `to_regprocedure`. Migration 0056 now checks the accepted BP02 release approval and exact source row counts before bridging the 4,914 geography identities. The corrected validation run is queued; do not treat migration execution as verified until it succeeds.
 
 Current migrations 0040–0056: **275,796 bytes / 0.276 MB**. BP03 compressed data: **511,826 bytes / 0.512 MB**. Combined source package: **787,622 bytes / 0.788 MB**. Actual Neon growth is unmeasured; production upload remains **0 MB**. BP03 is still **NOT READY** for production deployment or population import.
+
+
+## BP03 deployment validation — latest corrections
+
+The migration runner and BP04 workflow are bounded: BP04 production release stops at migration **0039**, with an exact ledger check. Migration 0049 now uses `to_regprocedure` for the SW-UNS function preflight and forwards the generation-batch ID into each canonical person name reservation. Migration 0052's apostrophe syntax error was corrected after disposable PostgreSQL identified it.
+
+Migration 0056 pins the approved live BP02 production package hash `ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10` and requires its production approval flag when targeting `neondb`. The current repository BP02 package build is marked unapproved (digest `941fbecf5f06d0f5b321dde91d39d5fcfd38c2bacdf947f7185fda9d8daf8839`) and must not be used to refresh production geography. Disposable tests are permitted to use the gameplay seed without production approval.
+
+Migrations 0040–0056 total **276,020 bytes / 0.276020 MB**. BP03 compressed source data is **511,826 bytes / 0.511826 MB**. Combined source package is **787,846 bytes / 0.787846 MB**. Actual Neon growth is unmeasured; production upload remains **0 MB**. Latest disposable PostgreSQL 18 validation run [46195146627](https://github.com/Joshuaogri/saltwater/actions/runs/46195146627) has passed through migration 0049 and is still running its BP02 package/import stage. BP03 remains **NOT READY** for production deployment or population import.
