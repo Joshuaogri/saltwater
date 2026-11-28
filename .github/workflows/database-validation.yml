@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "db/migrations/**"
+      - "db/domain-migrations/bp02/**"
+      - "runtime/bp02_operational_geography_importer.py"
+      - "data/geography/**"
       - "tests/pkg001/bp04_letting_authority_acceptance.sql"
       - "db/proposals/0002_runtime_city_population.sql"
       - "db/proposals/0003_legacy_checksum_adoption.sql"
@@ -47,24 +50,34 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install migration runner dependency
-        run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Apply ordered migrations through checksum-verified runner
+        run: python -m pip install "psycopg[binary]>=3.2,<4" "shapely==2.1.2"
+      - name: Apply main migrations through 0055
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
-        run: python scripts/migrate.py --apply
+        run: python scripts/migrate.py --apply --through-version 55
+      - name: Apply BP02 operational geography independently in disposable PostgreSQL
+        env:
+          DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
+        run: |
+          python scripts/migrate_bp02.py --apply --expected-database saltwater_test
+          python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
+      - name: Apply main migration 0056 against the populated BP02 geography
+        env:
+          DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
+        run: python scripts/migrate.py --apply --through-version 56
       - name: Verify BP04 letting authority and immutable event acceptance on disposable PostgreSQL
         env:
           PGPASSWORD: test-only-password
         run: psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp04_letting_authority_acceptance.sql
-      - name: Verify migration history and checksum idempotency across independent BP02 schema
+      - name: Verify independent BP02 ledger and main migration idempotency
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
-          PGPASSWORD: test-only-password
         run: |
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -c "CREATE SCHEMA sw_geo; CREATE TABLE sw_geo.bp02_schema_migration (version integer PRIMARY KEY, migration_name text NOT NULL, checksum_sha256 char(64) NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())"
+          python scripts/migrate_bp02.py --verify --expected-database saltwater_test
+          python scripts/migrate_bp02.py --apply --expected-database saltwater_test
+          python scripts/migrate_bp02.py --verify --expected-database saltwater_test
           python scripts/migrate.py
           python scripts/migrate.py --apply
-          python scripts/migrate.py
       - name: Verify canonical world configuration and ledger constraints
         env:
           PGPASSWORD: test-only-password
