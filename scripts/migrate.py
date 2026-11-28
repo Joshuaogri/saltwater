@@ -55,6 +55,15 @@ def discover(directory: Path) -> list[Migration]:
     return found
 
 
+def select_migrations(migrations: list[Migration], through_version: int | None = None) -> list[Migration]:
+    """Return the ordered migration prefix ending at an exact known version."""
+    if through_version is None:
+        return migrations
+    if through_version < 1 or not any(m.version == through_version for m in migrations):
+        raise ValueError(f"Unknown migration upper bound: {through_version:04d}")
+    return [m for m in migrations if m.version <= through_version]
+
+
 def unwrap_transaction(sql: str) -> str:
     """Remove only a single outer BEGIN/COMMIT pair; runner owns atomicity."""
     begin = re.match(r"\A((?:\s*--[^\n]*\n)*)\s*BEGIN\s*;", sql, re.IGNORECASE)
@@ -210,7 +219,8 @@ def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> No
           (("; pending migrations: " + ", ".join(pending)) if pending else ""))
 
 
-def apply(conn, migrations: list[Migration]) -> None:
+def apply(conn, migrations: list[Migration], through_version: int | None = None) -> None:
+    selected = select_migrations(migrations, through_version)
     with conn.cursor() as cur:
         cur.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
     try:
@@ -218,12 +228,16 @@ def apply(conn, migrations: list[Migration]) -> None:
             cur.execute("SELECT to_regclass('sw_ops.schema_migration') IS NOT NULL")
             ledger_exists = cur.fetchone()[0]
         applied = ledger_rows(conn) if ledger_exists else []
+        if through_version is not None and applied and applied[-1][0] > through_version:
+            raise RuntimeError(
+                f"Database is already at migration {applied[-1][0]:04d}, beyond requested upper bound {through_version:04d}"
+            )
         by_version = {row[0]: row for row in applied}
         if applied and has_fingerprint_column(conn):
             latest = applied[-1]
             if not latest[3] or latest[3].strip().lower() != schema_fingerprint(conn):
                 raise RuntimeError('Live schema drift detected before migration')
-        for migration in migrations:
+        for migration in selected:
             existing = by_version.get(migration.version)
             if existing:
                 _, name, checksum, fingerprint = existing
@@ -270,7 +284,7 @@ def apply(conn, migrations: list[Migration]) -> None:
                     if not recorded or recorded[0] != migration.name or recorded[1].strip() != migration.checksum:
                         raise RuntimeError(f"Ledger write did not verify for {migration.filename}")
             by_version[migration.version] = (migration.version, migration.name, migration.checksum, None)
-        verify(conn, migrations)
+        verify(conn, migrations, allow_pending=through_version is not None)
     finally:
         with conn.cursor() as cur:
             cur.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
@@ -281,17 +295,20 @@ def main() -> int:
     parser.add_argument("--database-url", default=os.environ.get("DATABASE_URL"))
     parser.add_argument("--migrations", default="db/migrations")
     parser.add_argument("--apply", action="store_true", help="apply pending migrations (never implied)")
+    parser.add_argument("--through-version", type=int, help="apply only through this exact migration version; later migrations remain pending")
     parser.add_argument("--allow-pending", action="store_true", help="read-only verification may report unapplied migrations without failing")
     args = parser.parse_args()
     if not args.database_url:
         parser.error("DATABASE_URL or --database-url is required")
+    if args.through_version is not None and not args.apply:
+        parser.error("--through-version requires --apply")
     migrations = discover(Path(args.migrations))
     if not migrations:
         parser.error("No migrations found")
     try:
         with psycopg.connect(args.database_url, autocommit=True) as conn:
             if args.apply:
-                apply(conn, migrations)
+                apply(conn, migrations, through_version=args.through_version)
             else:
                 verify(conn, migrations, allow_pending=args.allow_pending)
     except Exception as exc:
