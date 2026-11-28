@@ -1,0 +1,358 @@
+\set ON_ERROR_STOP on
+-- Positive-path BP05 command succession acceptance.
+-- Run after 0023, 0041, 0024, 0025, 0033, 0044 and 0042 on disposable PostgreSQL.
+-- All identities and career records are transaction-scoped NPC fixtures.
+BEGIN;
+UPDATE sw_runtime.state
+SET state=2,player_present=true,bootstrap_open=false
+WHERE singleton=1;
+
+DO $bp05$
+DECLARE
+  v_person_created smallint;
+  v_population_changed smallint;
+  v_personnel_appointed smallint;
+  v_career_opened smallint;
+  v_rank_assigned smallint;
+  v_post_appointed smallint;
+  v_event_id bigint;
+  v_person_id integer;
+  v_director_person integer;
+  v_director_personnel uuid;
+  v_candidate1 uuid;
+  v_candidate2 uuid;
+  v_candidate3 uuid;
+  v_candidate1_career uuid;
+  v_candidate1_appointment uuid;
+  v_command_post text:='SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-UNITSUP-001';
+  v_director_post text:='SWPS-POST-SWPS-DIV-UNIFORM-SWPS-POS-DIVDIRECTOR-001';
+  v_appointment_event bigint;
+  v_end_event bigint;
+  v_rejected boolean;
+  v_count integer;
+BEGIN
+  IF to_regclass('sw_police.npc_career_episode') IS NULL THEN
+    RAISE EXCEPTION 'BP07 NPC career episode projection is missing';
+  END IF;
+
+  SELECT event_type_id INTO STRICT v_person_created
+  FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
+  SELECT event_type_id INTO STRICT v_population_changed
+  FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED';
+  SELECT event_type_id INTO STRICT v_personnel_appointed
+  FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
+  SELECT event_type_id INTO STRICT v_career_opened
+  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
+  SELECT event_type_id INTO STRICT v_rank_assigned
+  FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED';
+  SELECT event_type_id INTO STRICT v_post_appointed
+  FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED';
+
+  CREATE TEMP TABLE bp05_fixture_person(role_code text PRIMARY KEY,person_id integer NOT NULL) ON COMMIT DROP;
+  CREATE TEMP TABLE bp05_fixture_officer(
+    role_code text PRIMARY KEY,
+    person_id integer NOT NULL,
+    personnel_id uuid NOT NULL,
+    career_id uuid NOT NULL,
+    rank_code text NOT NULL,
+    post_id text NOT NULL,
+    position_id text NOT NULL,
+    position_appointment_id uuid NOT NULL
+  ) ON COMMIT DROP;
+
+  -- One non-police canonical person supervises the director's personnel record.
+  FOR v_person_id IN 1..5 LOOP
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_person_created,clock_timestamp(),0,'person',
+      'BP05-POSITIVE:PERSON:'||v_person_id,
+      jsonb_build_object('disposable_fixture',true),
+      'BP05-POSITIVE:PERSON:'||v_person_id
+    ) RETURNING event_id INTO v_event_id;
+
+    INSERT INTO sw_people.person(
+      given_name,family_name,created_tick,source_ref,last_event_id
+    ) VALUES (
+      'Fixture', 'Command-'||v_person_id,0,
+      'BP05-POSITIVE:PERSON:'||v_person_id,v_event_id
+    ) RETURNING person_id INTO v_person_id;
+
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_population_changed,clock_timestamp(),0,'person',v_person_id,
+      'BP05-POSITIVE:POP:'||v_person_id,
+      jsonb_build_object('life_status',1,'scope_status',1),
+      'BP05-POSITIVE:POP:'||v_person_id
+    ) RETURNING event_id INTO v_event_id;
+
+    INSERT INTO sw_people.population_state(
+      person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service
+    ) VALUES (v_person_id,1,1,0,v_event_id,false);
+
+    INSERT INTO bp05_fixture_person(role_code,person_id)
+    VALUES (
+      CASE v_person_id
+        WHEN 1 THEN 'director'
+        WHEN 2 THEN 'candidate1'
+        WHEN 3 THEN 'candidate2'
+        WHEN 4 THEN 'candidate3'
+        ELSE 'director_supervisor'
+      END,
+      v_person_id
+    );
+  END LOOP;
+
+  SELECT person_id INTO STRICT v_director_person
+  FROM bp05_fixture_person WHERE role_code='director';
+
+  INSERT INTO bp05_fixture_officer(
+    role_code,person_id,personnel_id,career_id,rank_code,post_id,position_id,position_appointment_id
+  )
+  SELECT x.role_code,p.person_id,gen_random_uuid(),gen_random_uuid(),
+         x.rank_code,x.post_id,x.position_id,gen_random_uuid()
+  FROM (VALUES
+    ('director','CHIEF_SUPERINTENDENT','SWPS-POST-SWPS-DIV-UNIFORM-SWPS-POS-DIVDIRECTOR-001','SWPS-POS-DIVDIRECTOR'),
+    ('candidate1','CHIEF_INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-001','SWPS-POS-PATROL'),
+    ('candidate2','INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-002','SWPS-POS-PATROL'),
+    ('candidate3','SERGEANT','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-003','SWPS-POS-PATROL')
+  ) AS x(role_code,rank_code,post_id,position_id)
+  JOIN bp05_fixture_person p ON p.role_code=x.role_code;
+
+  -- Create valid direct-entry personnel dossiers. BP06 service triggers create
+  -- the canonical active sworn-officer service projections.
+  FOR v_event_id IN SELECT 1 LOOP
+    NULL;
+  END LOOP;
+  FOR v_person_id IN
+    SELECT person_id FROM bp05_fixture_officer ORDER BY role_code
+  LOOP
+    SELECT role_code INTO STRICT v_person_id
+    FROM bp05_fixture_officer WHERE person_id=v_person_id;
+  END LOOP;
+
+  FOR v_person_id IN
+    SELECT o.person_id
+    FROM bp05_fixture_officer o
+    ORDER BY o.role_code
+  LOOP
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_personnel_appointed,clock_timestamp(),0,'person',v_person_id,
+      'BP05-POSITIVE:APPOINTMENT:'||v_person_id,
+      jsonb_build_object('standing','established','personnel_category','sworn_officer'),
+      'BP05-POSITIVE:APPOINTMENT:'||v_person_id
+    ) RETURNING event_id INTO v_appointment_event;
+
+    INSERT INTO sw_police.personnel(
+      personnel_id,person_id,service_number,service_standing,service_status,
+      personnel_category,supervisor_person_id,appointment_tick,
+      appointment_source,appointment_event_id
+    )
+    SELECT o.personnel_id,o.person_id,
+      'BP05-CI-'||o.role_code,'established','active','sworn_officer',
+      CASE WHEN o.role_code='director'
+        THEN (SELECT person_id FROM bp05_fixture_person WHERE role_code='director_supervisor')
+        ELSE v_director_person END,
+      0,'BP05 disposable positive-path acceptance',v_appointment_event
+    FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
+  END LOOP;
+
+  SELECT personnel_id INTO STRICT v_director_personnel
+  FROM bp05_fixture_officer WHERE role_code='director';
+  SELECT personnel_id INTO STRICT v_candidate1
+  FROM bp05_fixture_officer WHERE role_code='candidate1';
+  SELECT personnel_id INTO STRICT v_candidate2
+  FROM bp05_fixture_officer WHERE role_code='candidate2';
+  SELECT personnel_id INTO STRICT v_candidate3
+  FROM bp05_fixture_officer WHERE role_code='candidate3';
+
+  -- NPC career episodes are canonical BP07 records, not player-profile records.
+  FOR v_person_id IN SELECT person_id FROM bp05_fixture_officer ORDER BY person_id LOOP
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_career_opened,clock_timestamp(),0,'person',v_person_id,
+      'BP05-POSITIVE:CAREER:'||v_person_id,
+      jsonb_build_object('npc_fixture',true),
+      'BP05-POSITIVE:CAREER:'||v_person_id
+    ) RETURNING event_id INTO v_event_id;
+
+    INSERT INTO sw_police.career_episode(
+      career_id,player_id,personnel_id,episode_no,career_stage,
+      career_status,started_tick,start_event_id
+    )
+    SELECT o.career_id,NULL,o.personnel_id,1,'established','active',0,v_event_id
+    FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
+  END LOOP;
+
+  -- Assign one substantive rank and one substantive post per NPC officer.
+  FOR v_person_id IN SELECT person_id FROM bp05_fixture_officer ORDER BY person_id LOOP
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_rank_assigned,clock_timestamp(),0,'person',v_person_id,
+      'BP05-POSITIVE:RANK:'||v_person_id,
+      jsonb_build_object('npc_fixture',true),
+      'BP05-POSITIVE:RANK:'||v_person_id
+    ) RETURNING event_id INTO v_event_id;
+
+    INSERT INTO sw_police.career_rank_assignment(
+      rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
+      effective_from_tick,source_event_id,decision_ref,idempotency_key
+    )
+    SELECT gen_random_uuid(),o.career_id,o.personnel_id,o.rank_code,'substantive',
+      0,v_event_id,'BP05 disposable fixture rank authority',
+      'BP05-POSITIVE:RANK:'||v_person_id
+    FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
+
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_post_appointed,clock_timestamp(),0,'person',v_person_id,
+      'BP05-POSITIVE:POST:'||v_person_id,
+      jsonb_build_object('npc_fixture',true),
+      'BP05-POSITIVE:POST:'||v_person_id
+    ) RETURNING event_id INTO v_event_id;
+
+    INSERT INTO sw_police.career_post_appointment(
+      position_appointment_id,career_id,personnel_id,post_id,position_id,
+      appointment_type,effective_from_tick,source_event_id,authority_ref,idempotency_key
+    )
+    SELECT o.position_appointment_id,o.career_id,o.personnel_id,o.post_id,o.position_id,
+      'substantive',0,v_event_id,'BP05 disposable fixture appointment authority',
+      'BP05-POSITIVE:POST:'||v_person_id
+    FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
+  END LOOP;
+
+  IF (SELECT count(*) FROM sw_police.npc_career_episode
+      WHERE personnel_id IN (SELECT personnel_id FROM bp05_fixture_officer))<>4 THEN
+    RAISE EXCEPTION 'four NPC career episodes must resolve through the canonical BP07 projection';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM sw_police.personnel_service_current s
+    JOIN bp05_fixture_officer o USING(personnel_id)
+    WHERE s.personnel_category<>'sworn_officer'
+       OR s.service_state<>'active' OR s.life_status<>1 OR s.scope_status<>1
+  ) THEN
+    RAISE EXCEPTION 'all four fixture officers must have active eligible BP06 service projections';
+  END IF;
+
+  SELECT personnel_id INTO STRICT v_candidate1
+  FROM bp05_fixture_officer WHERE role_code='candidate1';
+  SELECT personnel_id INTO STRICT v_candidate2
+  FROM bp05_fixture_officer WHERE role_code='candidate2';
+  SELECT personnel_id INTO STRICT v_candidate3
+  FROM bp05_fixture_officer WHERE role_code='candidate3';
+  SELECT position_appointment_id INTO STRICT v_candidate1_appointment
+  FROM bp05_fixture_officer WHERE role_code='candidate1';
+
+  IF (SELECT count(*) FROM sw_police.command_succession_candidates(v_command_post,0))<>3 THEN
+    RAISE EXCEPTION 'three occupied direct-report posts must produce three eligible succession candidates';
+  END IF;
+  IF (SELECT candidate_personnel_id
+      FROM sw_police.command_succession_candidates(v_command_post,0)
+      ORDER BY substantive_rank_order DESC,candidate_personnel_id ASC LIMIT 1)<>v_candidate1 THEN
+    RAISE EXCEPTION 'highest substantive rank must be selected before lower-ranked direct reports';
+  END IF;
+  IF (SELECT substantive_rank_order
+      FROM sw_police.command_succession_candidates(v_command_post,0)
+      ORDER BY substantive_rank_order DESC,candidate_personnel_id ASC LIMIT 1)<>4 THEN
+    RAISE EXCEPTION 'rank-order selection did not preserve the top candidate rank';
+  END IF;
+
+  -- A lower-ranked candidate must not be appointed over the highest-ranked
+  -- eligible direct report, even when the proposed appointment otherwise fits.
+  v_rejected:=false;
+  BEGIN
+    INSERT INTO sw_police.acting_command_appointment(
+      acting_command_appointment_id,command_post_id,acting_personnel_id,
+      substantive_post_id,source_career_appointment_id,authoriser_personnel_id,
+      authoriser_post_id,effective_from_tick,expected_end_tick,scope_ref,
+      delegated_authorities,limitations,handover_ref,actor_ref,authority_ref,
+      reason,source_ref,idempotency_key
+    )
+    SELECT 'BP05-CI-LOWER-ACTING-001',v_command_post,v_candidate2,o.post_id,
+      o.position_appointment_id,v_director_personnel,v_director_post,5,18,
+      'SWPS-UNIT-PATROL',ARRAY['UNIT_COMMAND'],ARRAY['NO_RANK_CHANGE'],
+      'BP05-CI-LOWER-HANDOVER','npc:director','BP05:CI:AUTHORITY',
+      'Negative test for rank order','BP05:CI:LOWER','BP05-CI-LOWER-ACTING-001'
+    FROM bp05_fixture_officer o WHERE o.role_code='candidate2';
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'lower-ranked acting command candidate was incorrectly accepted';
+  END IF;
+
+  -- Correct highest-ranked direct-report candidate is appointed by the
+  -- substantive holder of the superior division-director post.
+  INSERT INTO sw_police.acting_command_appointment(
+    acting_command_appointment_id,command_post_id,acting_personnel_id,
+    substantive_post_id,source_career_appointment_id,authoriser_personnel_id,
+    authoriser_post_id,effective_from_tick,expected_end_tick,scope_ref,
+    delegated_authorities,limitations,handover_ref,actor_ref,authority_ref,
+    reason,source_ref,idempotency_key
+  )
+  SELECT 'BP05-CI-ACTING-001',v_command_post,v_candidate1,o.post_id,
+    o.position_appointment_id,v_director_personnel,v_director_post,5,20,
+    'SWPS-UNIT-PATROL',ARRAY['UNIT_COMMAND'],ARRAY['NO_SUBSTANTIVE_RANK_CHANGE'],
+    'BP05-CI-HANDOVER-001','npc:director','BP05:CI:AUTHORITY',
+    'Positive-path acting command appointment','BP05:CI:ACTING','BP05-CI-ACTING-001'
+  FROM bp05_fixture_officer o WHERE o.role_code='candidate1'
+  RETURNING acting_command_appointment_id INTO STRICT v_person_id;
+
+  IF (SELECT count(*) FROM sw_police.acting_command_authority_at_tick(5))<>1
+     OR (SELECT count(*) FROM sw_police.command_delegation_at_tick(5))<>1 THEN
+    RAISE EXCEPTION 'acting appointment must expose one acting authority and one matching command delegation';
+  END IF;
+  IF (SELECT delegate_personnel_id FROM sw_police.command_delegation_at_tick(5)
+      WHERE delegation_id='SWPS-CMD-ACT-BP05-CI-ACTING-001')<>v_candidate1 THEN
+    RAISE EXCEPTION 'command delegation does not resolve to the appointed acting officer';
+  END IF;
+  IF (SELECT rank_code FROM sw_police.career_current_rank
+      WHERE personnel_id=v_candidate1)<>'CHIEF_INSPECTOR'
+     OR (SELECT post_id FROM sw_police.career_current_post
+      WHERE personnel_id=v_candidate1)<>'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-001' THEN
+    RAISE EXCEPTION 'acting command appointment must not alter substantive rank or post';
+  END IF;
+
+  -- Natural expiry and early termination are both resolved on simulation ticks.
+  IF (SELECT count(*) FROM sw_police.acting_command_authority_at_tick(20))<>0
+     OR (SELECT count(*) FROM sw_police.command_delegation_at_tick(20))<>0 THEN
+    RAISE EXCEPTION 'acting authority must expire at its expected end tick';
+  END IF;
+  SELECT sw_police.end_acting_command_appointment(
+    'BP05-CI-ACTING-001',10,'npc:director','BP05:CI:AUTHORITY',
+    'Command handover completed','BP05:CI:EARLY-END','BP05-CI-ACTING-END-001'
+  ) INTO v_end_event;
+  IF (SELECT count(*) FROM sw_police.acting_command_authority_at_tick(9))<>1
+     OR (SELECT count(*) FROM sw_police.acting_command_authority_at_tick(10))<>0
+     OR (SELECT count(*) FROM sw_police.command_delegation_at_tick(10))<>0 THEN
+    RAISE EXCEPTION 'early termination must close acting authority and its delegation at the same tick';
+  END IF;
+  IF sw_police.end_acting_command_appointment(
+    'BP05-CI-ACTING-001',10,'npc:director','BP05:CI:AUTHORITY',
+    'Command handover completed','BP05:CI:EARLY-END','BP05-CI-ACTING-END-001'
+  )<>v_end_event THEN
+    RAISE EXCEPTION 'acting appointment termination replay must return its original event';
+  END IF;
+
+  IF (SELECT count(*) FROM sw_police.acting_command_appointment_event
+      WHERE acting_command_appointment_id='BP05-CI-ACTING-001'
+        AND event_kind='terminated')<>1
+     OR (SELECT count(*) FROM sw_police.command_delegation_termination
+      WHERE delegation_id='SWPS-CMD-ACT-BP05-CI-ACTING-001')<>1 THEN
+    RAISE EXCEPTION 'early termination must create one appointment and one delegation termination record';
+  END IF;
+END
+$bp05$;
+ROLLBACK;
+SELECT 'BP05 command succession positive-path acceptance passed' AS result;
