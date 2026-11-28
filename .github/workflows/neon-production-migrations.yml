@@ -1,4 +1,4 @@
-name: Saltwater BP04 production Neon release
+name: Saltwater BP04 production Neon release — migrations 0003–0039 only
 
 # Manual-only production release. No push, schedule or automatic deployment trigger.
 # Requires an exact confirmation value and a recorded pre-release Neon restore point.
@@ -96,10 +96,21 @@ jobs:
           echo "database_bytes_before=$BEFORE"
           echo "restore_point_reference=$RESTORE_POINT"
           echo "source_commit=$GITHUB_SHA"
-      - name: Apply ordered BP04 production migrations
+      - name: Apply BP04 production migrations through 0039 only
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python scripts/migrate.py --apply
+        run: python scripts/migrate.py --apply --through-version 39
+      - name: Prove the release stopped at BP04 migration 0039
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          latest="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc 'SELECT COALESCE(MAX(version),0) FROM sw_ops.schema_migration;')"
+          later="$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc 'SELECT count(*) FROM sw_ops.schema_migration WHERE version > 39;')"
+          echo "latest_migration_version=$latest"
+          echo "migrations_after_0039=$later"
+          test "$latest" = "39"
+          test "$later" = "0"
       - name: Store all 14 compressed BP04 datasets in Neon without typed-row expansion
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
