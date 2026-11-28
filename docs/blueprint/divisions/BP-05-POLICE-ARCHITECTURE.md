@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
 **Version:** 0.2  
-**Status:** `USER_DIRECTED_CANON` — structural baseline implemented; service-policy integration recorded  
+**Status:** `USER_DIRECTED_CANON` — architecture baseline and functional coverage implemented; cross-blueprint operational integration in progress  
 **Date:** 2026-11-22  
 **Owner:** BP-05  
 **Dependencies:** BP-01–BP-04, BP-06–BP-12, BP-25–BP-27, BP-30–BP-33, BP-35, BP-37–BP-44  
@@ -628,15 +628,17 @@ The initial organisational baseline is implemented in `db/proposals/0023_bp05_po
 - 24 position definitions;
 - 500 authorised posts, initially vacant and not falsely populated.
 
-The service-policy decisions in sections 2 and 6.5 are now fixed. BP-06/BP-07 must enforce the authoritative service-start, service-year and retirement records; BP-32 must enforce the academy admission-age boundary. BP-05 owns the Police Chief selection procedure and its command appointment result.
+Follow-on proposal `db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql` extends the baseline with effective-tick reporting snapshots, typed relationship scopes, overlap/cycle rejection for hierarchical reporting links, an immutable structure-change event ledger, and an accountable owner/performer/supervisor register for all 16 functional domains. The initial coverage map names the existing components; it does not create additional divisions, units, posts or personnel. Test coverage is in `tests/pkg001/bp05_architecture_controls_acceptance.sql`.
 
-The pure NPC decision function is implemented in `runtime/police_chief_selection.py` with acceptance tests in `tests/pkg001/test_police_chief_selection.py`. It consumes a supplied BP06/BP07 snapshot and deterministically returns the selected cohort, up-to-three shortlist and interview winner. It does not yet read the database or persist a Chief post appointment. The remaining work is integration with authoritative service/rank/performance records and the existing post-appointment writer, not further user design approval. No routine NPC action requires user approval.
+The service-policy decisions in sections 2 and 6.5 are fixed. BP-06/BP-07 own authoritative service-start, service-year, retirement, rank and post-appointment records; BP-32 owns academy admission-age enforcement. BP-05 owns the Police Chief selection procedure and the organisational meaning of the Chief position.
+
+The pure NPC decision function is implemented in `runtime/police_chief_selection.py` with tests in `tests/pkg001/test_police_chief_selection.py`. It consumes a supplied BP06/BP07 snapshot and returns the selected cohort, up-to-three shortlist and interview winner. It does not yet read the database or persist a Chief post appointment. The remaining integration is not a design-approval issue: it requires authoritative upstream service-year and interview-assessment records and the controlled post-appointment interface. No routine NPC action requires user approval.
 
 ## 22. Completion statement
 
-**Design status:** `USER_DIRECTED_CANON` — structural baseline and service-policy rules recorded.  
-**Implementation status:** structural foundation implemented in the existing BP05 proposal; service-year, retirement, academy-age and Chief-selection enforcement must be integrated by their owning blueprints.  
-**Test status:** initial structure regression passed; new cross-blueprint policy tests are outstanding.  
-**Verification status:** structural baseline verified; full policy integration not yet verified.
+**Design status:** `USER_DIRECTED_CANON` — the institutional architecture, four-command structure, 12-division/31-unit establishment, nine-rank catalogue, 24 positions, 500-post establishment, functional ownership map and Chief-selection policy are specified.  
+**Implementation status:** structural schema baseline and the BP05-owned temporal relationship/functional-coverage foundation are authored in proposals 0023 and 0041. BP05 operational controls still require controlled structure-change writers, explicit command-succession/acting interfaces and end-to-end authority resolution.  
+**Test status:** baseline and architecture-control acceptance suites are authored and wired into disposable PostgreSQL CI; the latest workflow result must be checked before claiming they pass.  
+**Verification status:** source design and structural counts are verified. Full BP05 acceptance remains open until the BP05-owned controls and the named cross-blueprint interfaces have executable acceptance evidence.
 
 No Neon schema, migration, seed, import, upload or database write is performed or authorised by this document.
