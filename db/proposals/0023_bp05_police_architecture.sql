@@ -287,7 +287,7 @@ INSERT INTO sw_police.rank_definition(rank_code,rank_title,rank_order,rank_group
 
 WITH positions(position_id,position_code,component_id,position_title,position_type,purpose,command_scope,min_rank,max_rank,post_count) AS (
  VALUES
- ('SWPS-POS-CHIEF','CHIEF_OF_POLICE','SWPS-DIV-EXEC','Chief of Police','sworn','Lead the Saltwater Police Service.','Service-wide executive command',9,9,1),
+ ('SWPS-POS-CHIEF','CHIEF_OF_POLICE','SWPS-DIV-EXEC','Chief of Police','sworn','Lead the Saltwater Police Service. Selection is an appointment to this position and does not itself change substantive rank.','Service-wide executive command',1,9,1),
  ('SWPS-POS-DEPUTY','DEPUTY_CHIEF','SWPS-DIV-EXEC','Deputy Chief','sworn','Support service-wide executive leadership.','Service-wide delegated command',8,8,1),
  ('SWPS-POS-ASSTCHIEF','ASSISTANT_CHIEF','SWPS-DIV-EXEC','Assistant Chief','sworn','Lead an executive portfolio.','Portfolio command',7,7,2),
  ('SWPS-POS-COMMANDER','COMMANDER','SWPS-CMD-OPS','Command Portfolio Commander','sworn','Lead an operational command portfolio.','Command portfolio',6,8,4),
