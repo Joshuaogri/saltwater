@@ -75,7 +75,7 @@ jobs:
             active_bp="BP04"
             if [[ -n "${EVENT_BEFORE:-}" && "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]]; then
               changed_files="$(git diff --name-only "${EVENT_BEFORE}...${GITHUB_SHA}")"
-              if grep -Eq '(^docs/blueprint/divisions/BP-05-|^docs/implementation/BP05-|^db/proposals/002[3-5]_bp0[5-7]_|^runtime/police_chief_selection\.py$|^tests/pkg001/test_police_chief_selection\.py$)' <<< "$changed_files"; then
+              if grep -Eq '(^docs/blueprint/divisions/BP-05-|^docs/implementation/BP05-|^db/proposals/002[3-5]_bp0[5-7]_|^runtime/police_chief_selection\.py$|^tests/pkg001/test_police_chief_selection\.py$|^scripts/gemini_saltwater_review\.py$)' <<< "$changed_files"; then
                 active_bp="BP05"
               elif grep -Eq '(^docs/blueprint/divisions/BP-04-|^docs/implementation/BP04-|^db/proposals/.*bp04|^runtime/.*bp04|^tests/pkg001/.*bp04)' <<< "$changed_files"; then
                 active_bp="BP04"
