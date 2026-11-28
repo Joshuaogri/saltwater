@@ -112,10 +112,6 @@ BEGIN
  PERFORM pg_advisory_xact_lock(hashtextextended('BP03-ROUTINE:'||p_person_id||':'||p_routine_code,0));
  PERFORM 1 FROM sw_people.person WHERE person_id=p_person_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'canonical person does not exist'; END IF;
- SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
- IF p_valid_from_tick<v_tick THEN
-  RAISE EXCEPTION 'new routine validity cannot begin before the current simulation tick';
- END IF;
  SELECT * INTO v_existing FROM sw_people.person_routine WHERE source_ref=p_source_ref;
  IF FOUND THEN
   IF ROW(v_existing.person_id,v_existing.routine_code,v_existing.location_ref,v_existing.schedule_spec,
@@ -126,6 +122,10 @@ BEGIN
    RAISE EXCEPTION 'routine source reference replay conflicts with original record';
   END IF;
   RETURN v_existing.routine_id;
+ END IF;
+ SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+ IF p_valid_from_tick<v_tick THEN
+  RAISE EXCEPTION 'new routine validity cannot begin before the current simulation tick';
  END IF;
  IF p_supersedes_routine_id IS NOT NULL THEN
   SELECT * INTO v_prior FROM sw_people.person_routine
