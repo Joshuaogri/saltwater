@@ -5,7 +5,7 @@
 - **BP03 — COMPLETE:** design/source acceptance passed 23/23 lightweight checks; full relational population materialisation remains a separate operational activity.
 - **BP04 — COMPLETE / VERIFIED:** source/gameplay acceptance passed all 48 criteria (**48 PASS / 0 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**). The accepted release is for the single-player NPC simulation. Production Neon migration/import remains separate and has not been applied.
 
-## BP03 production deployment preparation — migrations 0048–0050 (2026-11-28)
+## BP03 production deployment preparation — migrations 0048–0051 (2026-11-28)
 
 Migrations `0048_universal_name_registry.sql` and `0049_bp03_population_qualification_union.sql` are on `main`. Migration 0048 adapts proposal 0009 into the production migration sequence, adds fail-closed checks for the 0040 execution roles and BP02/BP03/BP04 prerequisite relations, validates `pg_trgm` extension placement, removes the proposal's premature storage-operation success write, removes `public` from the generation-preflight function search path, and explicitly revokes direct table/sequence access. It preserves immutable name reservations and event history, atomic reservations, versioned normalisation, exact/near-duplicate checks and controlled generation-manifest preflight. Initial typed adapters are geography and person only; BP04 and other SW-UNS entity adapters remain outstanding. Static source review only; no PostgreSQL execution and no production Neon write occurred.
 
@@ -33,6 +33,16 @@ Migration `0050_bp03_person_residence.sql` is on `main`. It adapts proposal 0034
 - Working SQL package: **241,184 bytes / 0.241 MB**.
 - Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
 - Combined source package: **753,010 bytes / 0.753 MB**.
+- Projected Neon storage growth: **not measured**; production upload remains **0 MB**.
+
+## BP03 production deployment preparation — household membership migration 0051 authored (2026-11-28)
+
+Migration `0051_bp03_household_membership.sql` is committed on `main`. It adds an evidence-adjudicated BP04/BP02 address crosswalk, current household/dwelling records, household membership, event provenance and immutable history. The proposal's `source_record` references were removed because the BP04 phase-one property/address schema does not define those columns. The crosswalk requires explicit evidence and actor provenance; no fuzzy address matching or automatic parcel inference is claimed. Household creation requires an active residential BP04 unit and an existing crosswalk; membership requires a living usual resident with a current residence matching the BP04/BP02 link. Candidate dwelling allocations do not create household or occupancy facts. Static source review only; no PostgreSQL execution and no production Neon write. The migration depends on the earlier BP04 core schema and cannot run against the current live snapshot before those BP04 relations exist.
+
+- Migration 0051 source: **22,535 bytes / 0.023 MB**.
+- Working SQL package: **245,711 bytes / 0.246 MB**.
+- Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
+- Combined source package: **757,537 bytes / 0.758 MB**.
 - Projected Neon storage growth: **not measured**; production upload remains **0 MB**.
 
 ## Historical development notes
