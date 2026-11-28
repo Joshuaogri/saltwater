@@ -72,7 +72,7 @@
 - **AC-C01–C03:** wider role/party combinations and multi-register temporal/rollback sequences.
 - **AC-D04/D07:** operational provider-disruption propagation to affected facilities/routes and live BP02 geometry resolution.
 - **AC-E07:** broader assignment/title-transfer and cross-register rollback matrix.
-- **AC-F01–F06:** complete application integration, access-log semantics, provenance classification and sensitivity-class coverage.
+- **AC-F01/F02/F04/F06:** complete application integration, access-log semantics, provenance classification and sensitivity-class coverage.
 - **AC-F07:** integrate the central reveal firewall into every live information route and isolate hidden truth from ordinary storage/telemetry.
 - **AC-G01/G02:** full cross-register duplicate-review and drift/reconciliation report.
 - **AC-G03/G04:** database-backed concurrency/write-throughput and dynamic history/index storage workloads.
