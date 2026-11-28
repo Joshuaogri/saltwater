@@ -2,7 +2,7 @@
 
 **Decision: NOT COMPLETE.** The former sequence-based naming defect has been remediated; AC-A04 remains PARTIAL pending complete adopted-canonical-name reconciliation across every SW-UNS-001 domain. This audit supersedes the premature closure wording in `BP04-completion-record-2026-11-26.md`. It evaluates the current BP-04 draft specification's 48 explicit acceptance criteria (AC-A01 through AC-G07) against evidence available on `main`. A successful workflow, source archive deployment or implemented adapter is not treated as proof of an entire criterion unless the test covers the stated requirement.
 
-**Current criterion-table snapshot (2026-11-28):** 48 criteria — 45 PASS, 3 PARTIAL, 0 BLOCKED, 0 NOT VERIFIED and 0 FAIL. These counts are calculated from the 48 criterion rows below. Older dated progress notes retain the counts that were accurate when those updates were written.
+**Current criterion-table snapshot (2026-11-28):** 48 criteria — 46 PASS, 2 PARTIAL, 0 BLOCKED, 0 NOT VERIFIED and 0 FAIL. These counts are calculated from the 48 criterion rows below. Older dated progress notes retain the counts that were accurate when those updates were written.
 
 **Specification authority:** `docs/blueprint/divisions/BP-04-BUILT-WORLD-PROPERTY-BUSINESSES-ORGANISATIONS.md` (`DESIGNED`; the eight design decisions are resolved in Section 23; implementation and acceptance continue).  
 **Status register:** `docs/blueprint/DIVISION-SPECIFICATION-REGISTER.md` records BP04 implementation and testing as IN_PROGRESS; verification is not complete.  
