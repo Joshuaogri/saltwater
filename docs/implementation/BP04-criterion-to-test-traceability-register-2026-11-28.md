@@ -59,20 +59,19 @@
 | G01 | Duplicate detection flags candidates without unsafe auto-merges | `runtime/bp04_business_registry_audit.py; tests/pkg001/test_bp04_business_registry_audit.py` | 46177834734 and 46177830734 attempt 2 — both passed | PASS |
 | G02 | Registry reconciliation detects invalid relationships and business-count drift | `runtime/bp04_business_registry_audit.py; tests/pkg001/test_bp04_business_registry_audit.py` | 46177103139 (business/property); 46178337187 (organisation/facility/service/dependency/event reconciliation, 33 tests) | PASS |
 | G03 | 10k+ business query performance meets measured budgets | `Business lookup benchmark and index regression` | 46130180118 — 10k businesses/1k queries; p95 and p99 within gameplay lookup budgets on PostgreSQL 16/18 | PASS |
-| G04 | Storage benchmark includes references, indexes, event history and high-entropy text | `Archive-only storage benchmark and import growth evidence` | Archive measurement retained; dynamic history/index workload matrix missing | PARTIAL |
+| G04 | Storage benchmark includes references, indexes, event history and high-entropy text | `.github/workflows/bp04-typed-import-disposable.yml; docs/implementation/test-evidence/BP04-typed-relational-storage-measurement-acceptance-0001.md` | [46184145127](https://github.com/Joshuaogri/saltwater/actions/runs/46184145127) — 14 datasets, 109 collections, 1,978,514 source rows, 113-table typed schema; PG16/18 storage and repeat-import deltas within 2 MiB; row stats unchanged | PASS |
 | G05 | Every acceptance test links to source requirements and reproducible evidence | `This 48-row criterion-to-test traceability register` | Complete 48-row matrix maps every criterion to source/test artefacts and evidence; incomplete criteria are explicitly labelled | PASS |
 | G06 | No Neon write without baseline, estimate and explicit approval | `Production release approval and storage baseline records` | Evidence retained in BP04 full acceptance audit | PASS |
 | G07 | Actual post-write growth measured against estimate | `Production database size and incremental growth measurement` | Evidence retained in BP04 full acceptance audit | PASS |
 
 ## Open evidence gaps
 
-Only the following criterion remains partial and requires a direct closeout decision or implementation:
+No acceptance criteria remain partial.
 - **AC-F04:** consistent source/claim/estimate/observation/summary provenance classification.
 - **AC-F07:** end-to-end hidden-truth isolation across live gameplay information surfaces.
-- **AC-G04:** dynamic database storage/history/index workload measurement.
 
 All other criteria reuse accepted source, integration or architecture-boundary evidence. Do not add further test matrices or reopen closed criteria. The simulation engine is the sole authoritative writer; NPCs are not independent users or database clients.
 
 ## Current acceptance snapshot
 
-The companion strict audit is authoritative and records **47 PASS / 1 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. No additional tests were introduced for this closeout. Production Neon remains unchanged.
+The companion strict audit is authoritative and records **48 PASS / 0 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. No additional tests were introduced for this closeout. Production Neon remains unchanged.
