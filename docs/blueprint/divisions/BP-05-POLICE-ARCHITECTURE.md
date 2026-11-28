@@ -630,7 +630,7 @@ The initial organisational baseline is implemented in `db/proposals/0023_bp05_po
 
 The service-policy decisions in sections 2 and 6.5 are now fixed. BP-06/BP-07 must enforce the authoritative service-start, service-year and retirement records; BP-32 must enforce the academy admission-age boundary. BP-05 owns the Police Chief selection procedure and its command appointment result.
 
-The remaining work is implementation and cross-blueprint regression of those interfaces, not further user design approval. No routine NPC action requires user approval.
+The pure NPC decision function is implemented in `runtime/police_chief_selection.py` with acceptance tests in `tests/pkg001/test_police_chief_selection.py`. It consumes a supplied BP06/BP07 snapshot and deterministically returns the selected cohort, up-to-three shortlist and interview winner. It does not yet read the database or persist a Chief post appointment. The remaining work is integration with authoritative service/rank/performance records and the existing post-appointment writer, not further user design approval. No routine NPC action requires user approval.
 
 ## 22. Completion statement
 
