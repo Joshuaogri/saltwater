@@ -217,12 +217,12 @@ An acting role does not silently change the person's substantive rank, grade, cl
 
 The Chief of Police is selected from serving sworn officers through a simple, repeatable NPC process:
 
-1. Identify serving officers in the **35th service-year cohort** and rank them by the performance metrics below.
+1. Identify serving sworn officers in the **35th service-year cohort**.
 2. If that cohort is empty, move to the 34th service-year cohort, then 33rd, 32nd, 31st and 30th, in that exact order. Stop at the first cohort containing eligible serving officers.
-3. Select the best three officers in that cohort. If the cohort contains fewer than three eligible officers, interview all available officers in it; do not pull additional candidates from a lower-priority cohort.
-4. Interview the shortlisted officers using the same six performance dimensions: leadership and command, operational performance, integrity and professional conduct, decision-making, staff development and welfare, and strategic/administrative performance.
-5. Appoint the strongest interview performer. If interview results are tied, use the officers' recorded overall service-performance result, then substantive rank, as tie-breakers.
-6. If no serving officer is in any cohort from the 35th through the 30th service year, appoint the highest-ranked serving officer. If multiple officers hold that rank, use the strongest recorded overall service-performance result.
+3. Shortlist the **three highest substantive-ranked officers** in that cohort, ordered by the canonical BP-05 rank order. If the cohort contains fewer than three eligible officers, interview all available officers in it; do not pull additional candidates from a lower-priority cohort. Performance scores must not displace a higher-ranked officer from the shortlist.
+4. Interview the shortlisted officers using the same six assessment dimensions: leadership and command, operational performance, integrity and professional conduct, decision-making, staff development and welfare, and strategic/administrative performance.
+5. Appoint the strongest interview performer. If interview results are tied, use recorded overall service performance, then substantive rank, as tie-breakers.
+6. If no serving officer is in any cohort from the 35th through the 30th service year, appoint the highest-ranked serving officer. If multiple officers hold that rank, use recorded overall service performance as the tie-breaker.
 
 The service-year cohort is determined from the authoritative police service-start record owned by BP-06/BP-07. The 35th service year means the final service year before compulsory retirement on completion of 35 years. A Chief appointment does not cancel or extend the 35-year retirement rule. The Chief post is open to serving sworn officers across substantive ranks 1–9; selection is a position appointment, not an automatic rank promotion. The selected officer retains their substantive rank unless a separate BP-07 rank decision is recorded. The Chief position's delegated service-wide command authority derives from the position, not from the officer's substantive rank. The selection process is run by NPCs and does not require user approval.
 
@@ -500,7 +500,7 @@ BP-05 defines logical records; BP-38 determines physical schemas and constraints
 | Career/rank history | Rank, service start, service-year and career transitions | BP-06/BP-07 |
 | Retirement event | Mandatory retirement on completion of 35 years of police service | BP-06/BP-07 |
 | Academy admission | Admission-age check; maximum age 35 inclusive on admission date | BP-32 |
-| Police Chief selection | Ordered service-year cohort, performance shortlist, interview and appointment | BP-05 using BP-06/BP-07 records |
+| Police Chief selection | Ordered service-year cohort, top-three substantive-rank shortlist, interview and appointment | BP-05 using BP-06/BP-07 records |
 | Duty/assignment link | Current operational deployment | BP-08 |
 | Operational command record | Incident-specific command and handover | BP-08/BP-12 |
 | Governance decision | Policy/order/delegation approval | BP-30 |
@@ -596,7 +596,7 @@ The system must preserve the last valid structure, reject invalid authority tran
 - **AC-G03:** Police retirement is compulsory at completion of 35 years of service, including for senior ranks and the Police Chief.
 - **AC-G04:** Academy admission rejects applicants older than 35 on the admission date and permits applicants aged 35 or younger.
 - **AC-G05:** Police Chief selection checks service-year cohorts in the order 35, 34, 33, 32, 31, 30 and stops at the first non-empty eligible cohort.
-- **AC-G06:** The Chief shortlist contains up to three best performers from that cohort; all available candidates are interviewed when fewer than three exist.
+- **AC-G06:** The Chief shortlist contains up to three highest substantive-ranked officers from that cohort; performance scores cannot displace a higher-ranked officer. All available candidates are interviewed when fewer than three exist.
 - **AC-G07:** If no serving officer exists in any cohort from 35 through 30, the highest-ranked serving officer is selected.
 - **AC-G08:** Chief selection and retirement rules do not create an exception to the mandatory 35-year retirement point.
 
