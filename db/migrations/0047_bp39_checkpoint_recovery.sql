@@ -137,7 +137,8 @@ BEGIN
   IF (to_jsonb(NEW)-'validation_state') IS DISTINCT FROM (to_jsonb(OLD)-'validation_state') THEN
     RAISE EXCEPTION 'checkpoint evidence is immutable; only validation state may change';
   END IF;
-  IF NOT (OLD.validation_state='captured' AND NEW.validation_state IN ('validated','failed')) THEN
+  IF NEW.validation_state IS DISTINCT FROM OLD.validation_state
+     AND NOT (OLD.validation_state='captured' AND NEW.validation_state IN ('validated','failed')) THEN
     RAISE EXCEPTION 'checkpoint validation state transition is immutable';
   END IF;
   RETURN NEW;
@@ -353,6 +354,9 @@ BEGIN
   IF EXISTS(SELECT 1 FROM sw_runtime.event_work WHERE status IN ('claimed','quarantined')) THEN
     RAISE EXCEPTION 'unresolved or quarantined event claims block recovery completion';
   END IF;
+  IF EXISTS(SELECT 1 FROM sw_runtime.schedule WHERE status='claimed') THEN
+    RAISE EXCEPTION 'BP37 schedule claims must be resolved before recovery completion';
+  END IF;
   PERFORM set_config('sw_runtime.recovery_authorized','on',true);
   UPDATE sw_runtime.state SET state=1,player_present=false WHERE singleton=1;
   PERFORM set_config('sw_runtime.recovery_authorized','off',true);
@@ -402,6 +406,9 @@ BEGIN
   END IF;
   SELECT * INTO state_row FROM sw_runtime.state WHERE singleton=1;
   IF NOT FOUND THEN RAISE EXCEPTION 'runtime singleton is missing'; END IF;
+  IF state_row.state=2 OR state_row.player_present THEN
+    RAISE EXCEPTION 'checkpoint manifest capture requires a paused or frozen runtime with no active player';
+  END IF;
   SELECT COALESCE(max(version),0) INTO schema_mark FROM sw_ops.schema_migration;
   SELECT count(*),max(event_id) INTO event_total,event_watermark FROM sw_core.simulation_event;
   SELECT COALESCE(jsonb_object_agg(status,n),'{}'::jsonb) INTO work_counts
@@ -467,7 +474,7 @@ BEGIN
     'structural_integrity',jsonb_build_object('status',CASE WHEN NOT EXISTS(SELECT 1 FROM pg_constraint WHERE contype='f' AND NOT convalidated) THEN 'pass' ELSE 'fail' END),
     'append_only_history',jsonb_build_object('status',CASE WHEN EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='event_work_attempt_immutable' AND NOT tgisinternal) AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='event_claim_recovery_immutable' AND NOT tgisinternal) THEN 'pass' ELSE 'fail' END),
     'permission_hidden_truth',jsonb_build_object('status',CASE WHEN NOT has_table_privilege('sw_game_command','sw_runtime.event_work','SELECT') AND NOT has_table_privilege('sw_game_command','sw_runtime.event_work','INSERT') AND NOT has_table_privilege('sw_game_command','sw_runtime.event_work','UPDATE') AND NOT has_table_privilege('sw_game_command','sw_runtime.event_work','DELETE') AND NOT has_table_privilege('sw_game_readonly','sw_runtime.event_work','SELECT') AND NOT has_function_privilege('sw_game_readonly','sw_runtime.submit_event_work(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,integer)','EXECUTE') THEN 'pass' ELSE 'fail' END),
-    'player_absence_freeze',jsonb_build_object('status',CASE WHEN NOT s.player_present OR s.state<>2 THEN 'pass' ELSE 'not_executed' END),
+    'player_absence_freeze',jsonb_build_object('status',CASE WHEN NOT s.player_present AND s.state<>2 THEN 'pass' ELSE 'fail' END),
     'evidence_identity',jsonb_build_object('status',CASE WHEN m.actor_ref<>'' AND m.approval_ref<>'' AND m.source_environment<>'' THEN 'pass' ELSE 'fail' END)
   );
   SELECT bool_and(value->>'status'='pass') INTO ok FROM jsonb_each(gates);
