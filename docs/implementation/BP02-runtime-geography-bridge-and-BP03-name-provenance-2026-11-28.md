@@ -74,3 +74,12 @@ The 4,914 geography bridge rows are derived from already-present BP02 production
 Migration 0056's preflight now requires the accepted `SW-BP02-OPERATIONAL-GEOGRAPHY-V1` release record, `production_seed_approved=true`, the exact accepted counts in the manifest, and exact live row counts for the eight bridged tables. It uses the typed BP02 `parcel_source_id` relationship for address-parent mapping and the source address label as the preferred display name. A read-only cross-domain normalized-name collision query across all 4,914 proposed geography identities returned zero duplicates.
 
 The migration runner now supports a bounded `--through-version` option. The BP04 production workflow is limited to version 0039 and checks the resulting ledger. The disposable validation workflow stages the main migrations through 0049, imports BP02 operational geography in disposable PostgreSQL, then applies 0050–0056. The first CI attempt exposed and fixed the `to_regclass`/function-resolution error in migration 0049; its preflight now uses `to_regprocedure`. The corrected PostgreSQL 18 workflow is queued, so full execution is not yet verified. No production writes have been made.
+
+
+## Final migration-source and production-authority correction
+
+The 0049 `create_person` function now forwards the transaction-local SW-UNS generation batch ID into each canonical reservation. Migration 0052's event description apostrophe is escaped correctly after disposable PostgreSQL identified the syntax error.
+
+Migration 0056 pins the exact approved BP02 production package SHA-256 `ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10` and requires `production_seed_approved=true` when the target database is `neondb`. The current repository package generated for disposable validation has approval false and digest `941fbecf5f06d0f5b321dde91d39d5fcfd38c2bacdf947f7185fda9d8daf8839`; it is not an approved production refresh package. The disposable migration test may use it because the target database is `saltwater_test`, while the production migration requires the already-installed approved live BP02 release record.
+
+Latest migrations 0040–0056: **276,020 bytes / 0.276020 MB**. BP03 compressed data: **511,826 bytes / 0.511826 MB**. Combined source package: **787,846 bytes / 0.787846 MB**. Production upload remains **0 MB**. The latest PostgreSQL 18 validation run 46195146627 has passed the main migration stage through 0049; BP02 package/import and migration 0056 are still pending. No production writes.
