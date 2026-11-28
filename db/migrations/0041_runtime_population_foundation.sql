@@ -178,7 +178,7 @@ BEFORE INSERT ON sw_core.simulation_event
 FOR EACH ROW EXECUTE FUNCTION sw_runtime.guard_event_insert();
 
 -- Geographic identity. No real-world coordinates, dimensions, district count,
--- CRS or geometry codec is assumed by this proposal.
+-- No real-world coordinates, dimensions, district count, CRS or geometry codec is assumed.
 CREATE TABLE sw_geo.entity (
   spatial_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   entity_code text NOT NULL UNIQUE,
