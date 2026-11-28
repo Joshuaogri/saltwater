@@ -2670,3 +2670,6 @@ Added explicit `registry_reconciliation` and expanded `spatial_lineage` reportin
 ## BP04 business/property drift report — targeted tests passed (2026-11-28)
 
 The BP04 business registry audit [workflow 46177114882](https://github.com/Joshuaogri/saltwater/actions/runs/46177114882) passed all 28 tests. The new reconciliation report validates 10,000-business identity counts, establishment/occupancy-link totals, lifecycle/orphan/occupancy drift, canonical property-world register counts and resolved spatial relationships, with zero unresolved relationships or drift in the accepted dataset. Retained evidence: [business/property register drift reconciliation](docs/implementation/test-evidence/BP04-business-property-register-drift-reconciliation-0001.md). AC-G02 remains PARTIAL pending organisation/facility and wider all-register coverage.
+
+
+BP04 AC-D04 progress: migration `0039_bp04_facility_dependency_impact_projection.sql` adds a read-only facility-service dependency impact view. It carries provider event identity and provenance into the affected facility-service view without fabricating consumer events or changing authoritative service state. Game-facing integration remains outstanding; production Neon has not been migrated.
