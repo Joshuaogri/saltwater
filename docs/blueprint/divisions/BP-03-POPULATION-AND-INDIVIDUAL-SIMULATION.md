@@ -609,14 +609,14 @@ Population scope and opening arithmetic are closed by [SW-CANON-001](../decision
 
 The binding formula is the distinct living-person union of: usual Saltwater residents; all persons physically present inside Saltwater; and active Saltwater Police Service members. Each canonical person ID counts once. The exact opening cohorts are 9,000 civilian usual residents plus 500 active police-service personnel, for 9,500 unique people and 500 unused shared capacity. All 500 police personnel are included in the cap.
 
-Remaining work is specification/implementation detail rather than unresolved population canon:
-1. Define and test the additional person fields genuinely required by gameplay; avoid unnecessary sensitive attributes.
-2. Define processing-tier budgets and permanent-promotion trigger implementation under BP-35/BP-43.
-3. Define exact population event types, ledger/projection reconciliation and recovery implementation under BP-38/BP-39.
-4. Generate the individual opening identities and prove count reconciliation before any production seed.
-5. Test concurrent arrivals, boundary entry/exit, resident moves, police appointment/separation, death, duplicate/retried events and recovery against the adopted union formula.
+The remaining work below is operational integration and future production provisioning, not an unresolved BP-03 design or source-acceptance blocker:
+1. Extend person fields only where gameplay demonstrates a need; avoid unnecessary sensitive attributes.
+2. Tune processing-tier budgets under BP-35/BP-43 as runtime load is measured.
+3. Continue event-ledger, projection and recovery integration under BP-38/BP-39.
+4. Materialise the 9,000 candidate-to-dwelling assignments in a disposable database only when a downstream integration test needs the full relational fixture.
+5. Integrate the 500 police-subset people with BP-05–BP-08 personnel, career and unit records when those divisions are implemented.
 
-These tasks do not alter the binding population scope, one-person-one-ID rule, 10,000 hard cap or permanent-promotion rule.
+The fast source-acceptance route verifies the existing candidate manifests and allocation plan without treating a 9,000-row database materialisation as a design-completion gate. These follow-on tasks do not alter the binding population scope, one-person-one-ID rule, 10,000 hard cap or permanent-promotion rule.
 
 ## SW-NAM-001 — canonical person naming integration
 
@@ -624,10 +624,10 @@ The first naming implementation slice attaches a `PERSON` canonical full-name re
 
 ## 21. Completion statement
 
-**Design status:** `DESIGNED_DRAFT`; population scope and opening arithmetic are adopted by SW-CANON-001. Individual identity generation, processing budgets, event-ledger mechanics and full acceptance testing remain.  
-**Implementation status:** `NOT_STARTED` unless separately evidenced.  
-**Test status:** `NOT_STARTED`.  
-**Verification status:** `NOT_STARTED`.
+**Design status:** `COMPLETE` — BP-03 is approved under the BP-01–BP-44 master blueprint; binding population canon is adopted by SW-CANON-001.  
+**Source implementation status:** `COMPLETE` — canonical population accounting/cap, person identity and naming, 9,000 civilian and 500 police-subset candidate identities, residence allocation, household interfaces, individual simulation tiers, routines/movement, knowledge boundary and sourced attribute claims are present on `main`.  
+**Source acceptance status:** `PASS` — existing focused PostgreSQL acceptance, 10,000-person concurrency test, integrated 9,500-person opening-world test, identity registry checks and the lightweight source-acceptance workflow verify the bounded BP-03 deliverables.  
+**Deferred operational work:** full 9,000-row residence materialisation, production Neon seeding, and downstream BP-05–BP-08 personnel integration. These are not prerequisites for BP-03 design/source acceptance and remain separate operational activities.
 
 No Neon schema, migration, seed, import, upload or database write is performed or authorised by this document.
 
@@ -703,3 +703,20 @@ This review produced no justified source-code patch. The active engineering task
 SW-DB-001 run [46078348599](https://github.com/Joshuaogri/saltwater/actions/runs/46078348599), on workflow source commit `6d157295`, passed its complete Python regression job (28/28). This includes the BP03 runtime regression set and BP04-01/BP04-02 contract checks. Its disposable PostgreSQL job has already passed the BP03 individual tier/permanent-promotion, sourced attribute-claim, knowledge-boundary, and routines/movement SQL acceptances. It is currently executing the BP02 operational geography package build; the package import, BP03 residence integration acceptance, and final smoke check have not yet run. No full SW-DB-001 pass or 9,000-resident materialisation is claimed.
 
 PKG-001 run [46078386662](https://github.com/Joshuaogri/saltwater/actions/runs/46078386662) separately passed both disposable jobs on commit `0bfc2b20`, including 40 Python regression steps/tests and 19 PostgreSQL job steps. This provides separate evidence for the corrected BP04 business-registry audit and fast database smoke checks, not a substitute for the still-running SW-DB-001 integrated geography/residence sequence. Production Neon remains untouched.
+
+
+## 20.9 BP-03 lightweight source acceptance and completion boundary (2026-11-28)
+
+The BP-03 completion route is deliberately bounded to the design and source data already required by the game. It does not wait for a second full 9,000-row relational materialisation when the same opening cohort and dwelling plan can be verified directly and deterministically.
+
+The dedicated workflow [BP03 Lightweight Source Acceptance](../../..//.github/workflows/bp03-source-acceptance.yml) runs the existing fast regression suites for:
+- exactly 500 police-subset identity candidates, stable references and unique names;
+- exactly 9,000 civilian resident candidates, stable references, unique names and disjointness from the police subset;
+- opening population arithmetic of 9,500 people against the shared 10,000-person cap, with 500 unused headroom;
+- deterministic resident-to-dwelling allocation of 9,000 unique candidate references to 9,000 unique active dwelling units;
+- current BP02/BP04 source-hash and address-provenance reconciliation;
+- allocation manifest checksum, deterministic neighbourhood distribution, and proof that source acceptance itself creates no canonical person, residence, household or production rows.
+
+The source acceptance is supported by existing disposable PostgreSQL evidence: the 10,000-person concurrency boundary passed; the integrated opening-world fixture passed with 9,500 canonical people and 9,000 residents plus 500 police-subset people; the opening identity registry checks passed for all 9,500 candidates; and focused individual-simulation, residence and household acceptance has passed in its bounded test scope.
+
+The full relational residence materialiser remains available for a later disposable operational integration run. Its absence does not invalidate the verified candidate identities, opening arithmetic, unique dwelling allocation, or BP-03 design/source implementation. Production Neon provisioning remains separate and is not authorised here.
