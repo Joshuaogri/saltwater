@@ -33,7 +33,6 @@ class ChiefCandidate:
     service_year: int
     rank_order: int
     overall_performance: float
-    performance_metrics: Mapping[str, float]
     interview_metrics: Mapping[str, float] | None = None
     serving: bool = True
 
@@ -76,9 +75,8 @@ def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
     """Select the NPC Chief using the ordered service-year cohort rules.
 
     The first non-empty cohort in 35, 34, 33, 32, 31, 30 is used. The three
-    strongest officers in that cohort are shortlisted by their recorded
-    six-dimension performance profile. Their interview profiles determine the
-    winner. If all six cohorts are empty, the highest-ranked serving officer
+    three highest substantive-ranked officers in that cohort are shortlisted.
+    Interview profiles determine the winner. If all six cohorts are empty, the highest-ranked serving officer
     is selected, with overall performance as the tie-breaker.
     """
     if not candidates:
@@ -106,7 +104,6 @@ def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
                 f"{candidate.personnel_id}: overall_performance must be between 0 and 100"
             )
         if candidate.serving:
-            _validate_metrics(candidate, "performance_metrics")
             serving.append(candidate)
 
     if not serving:
@@ -117,15 +114,12 @@ def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
         if not eligible:
             continue
 
-        # Stable final key avoids order-dependent outcomes for exact ties.
+        # Rank order alone determines shortlist eligibility. Performance scores
+        # must never displace a higher substantive rank; stable identity resolves
+        # ordering among officers holding the same rank.
         shortlist = sorted(
             eligible,
-            key=lambda person: (
-                -_mean(person.performance_metrics),
-                -float(person.overall_performance),
-                -person.rank_order,
-                person.personnel_id,
-            ),
+            key=lambda person: (-person.rank_order, person.personnel_id),
         )[:MAX_INTERVIEW_CANDIDATES]
 
         # Interview results are required only for shortlisted officers.
