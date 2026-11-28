@@ -2628,3 +2628,8 @@ AC-F03 now PASS. Disposable PostgreSQL 16/18 workflow [46176623269](https://gith
 ## BP04 duplicate candidate review — AC-G01 in progress (2026-11-28)
 
 Added `find_duplicate_business_candidates` to flag exact or high-similarity business-name pairs for review without changing source records or automatically merging identities. Regression tests verify candidate output, review requirement, zero merges and unchanged source data. [Python regression workflow 46176842790](https://github.com/Joshuaogri/saltwater/actions/runs/46176842790) is pending. AC-G01 remains PARTIAL until organisation and cross-register coverage is addressed.
+
+
+## BP04 duplicate business candidate review — test passed (2026-11-28)
+
+The BP04 business registry audit workflow [46176842709](https://github.com/Joshuaogri/saltwater/actions/runs/46176842709) passed all 26 tests, including candidate-only duplicate detection, invalid-threshold rejection, and proof that no source record is mutated or automatically merged. Retained evidence: [AC-G01 duplicate candidate review](docs/implementation/test-evidence/BP04-duplicate-business-candidate-review-acceptance-0001.md). AC-G01 remains PARTIAL because organisation-wide and all-register coverage is still open.
