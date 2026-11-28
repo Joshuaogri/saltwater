@@ -1,0 +1,333 @@
+-- Saltwater migration 0056: bridge BP02 operational geography to runtime identity
+-- and preserve real actor provenance for canonical person names.
+-- Runs after 0001-0055. Does not create or modify BP02 source records.
+BEGIN;
+
+DO $preflight$
+BEGIN
+  IF to_regclass('sw_geo.bp02_district') IS NULL
+     OR to_regclass('sw_geo.bp02_neighbourhood') IS NULL
+     OR to_regclass('sw_geo.bp02_parcel') IS NULL
+     OR to_regclass('sw_geo.bp02_address') IS NULL
+     OR to_regclass('sw_geo.bp02_road') IS NULL
+     OR to_regclass('sw_geo.bp02_node') IS NULL
+     OR to_regclass('sw_geo.bp02_segment') IS NULL
+     OR to_regclass('sw_geo.bp02_access_point') IS NULL
+     OR to_regclass('sw_geo.entity') IS NULL
+     OR to_regclass('sw_geo.version') IS NULL
+     OR to_regclass('sw_names.name_reservation') IS NULL
+     OR to_regclass('sw_people.person') IS NULL
+     OR to_regclass('sw_police.personnel') IS NULL THEN
+    RAISE EXCEPTION '0056 requires BP02, runtime geography, SW-UNS, BP03 and BP04 police foundations';
+  END IF;
+  IF EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND (world_tick<>0 OR state<>0)) THEN
+    RAISE EXCEPTION '0056 geography bridge must be installed before simulation play begins';
+  END IF;
+  IF EXISTS (SELECT 1 FROM sw_geo.bp02_identity_map) THEN
+    RAISE EXCEPTION '0056 bridge map already contains rows; reconcile before applying';
+  END IF;
+END
+$preflight$;
+
+CREATE TABLE sw_geo.bp02_identity_map (
+  bp02_table text NOT NULL CHECK (bp02_table IN (
+    'bp02_district','bp02_neighbourhood','bp02_parcel','bp02_road',
+    'bp02_node','bp02_segment','bp02_address','bp02_access_point'
+  )),
+  bp02_source_id text NOT NULL CHECK (length(btrim(bp02_source_id)) BETWEEN 1 AND 200),
+  spatial_id integer NOT NULL UNIQUE REFERENCES sw_geo.entity(spatial_id),
+  mapped_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+  PRIMARY KEY (bp02_table,bp02_source_id)
+);
+CREATE INDEX bp02_identity_map_spatial_idx ON sw_geo.bp02_identity_map(spatial_id);
+
+CREATE TEMP TABLE bp02_identity_seed (
+  bp02_table text NOT NULL,
+  bp02_source_id text NOT NULL,
+  entity_code text NOT NULL,
+  entity_kind smallint NOT NULL,
+  display_name text NOT NULL,
+  parent_table text,
+  parent_source_id text,
+  source_ref text NOT NULL
+) ON COMMIT DROP;
+
+INSERT INTO bp02_identity_seed
+SELECT 'bp02_district',d.source_id,'bp02:bp02_district:'||d.source_id,3,
+       d.name,NULL,NULL,'BP02:bp02_district:'||d.source_id
+FROM sw_geo.bp02_district d
+UNION ALL
+SELECT 'bp02_neighbourhood',n.source_id,'bp02:bp02_neighbourhood:'||n.source_id,5,
+       n.name,'bp02_district',n.district_source_id,'BP02:bp02_neighbourhood:'||n.source_id
+FROM sw_geo.bp02_neighbourhood n
+UNION ALL
+SELECT 'bp02_parcel',p.source_id,'bp02:bp02_parcel:'||p.source_id,6,
+       p.source_id,'bp02_neighbourhood',p.record->>'neighbourhood_id','BP02:bp02_parcel:'||p.source_id
+FROM sw_geo.bp02_parcel p
+UNION ALL
+SELECT 'bp02_road',r.source_id,'bp02:bp02_road:'||r.source_id,7,
+       r.name,NULL,NULL,'BP02:bp02_road:'||r.source_id
+FROM sw_geo.bp02_road r
+UNION ALL
+SELECT 'bp02_node',n.source_id,'bp02:bp02_node:'||n.source_id,8,
+       n.source_id,NULL,NULL,'BP02:bp02_node:'||n.source_id
+FROM sw_geo.bp02_node n
+UNION ALL
+SELECT 'bp02_segment',s.source_id,'bp02:bp02_segment:'||s.source_id,9,
+       s.source_id,'bp02_road',s.road_source_id,'BP02:bp02_segment:'||s.source_id
+FROM sw_geo.bp02_segment s
+UNION ALL
+SELECT 'bp02_address',a.source_id,'bp02:bp02_address:'||a.source_id,11,
+       a.source_id,'bp02_parcel',a.record->>'parcel_id','BP02:bp02_address:'||a.source_id
+FROM sw_geo.bp02_address a
+UNION ALL
+SELECT 'bp02_access_point',a.source_id,'bp02:bp02_access_point:'||a.source_id,10,
+       a.source_id,NULL,NULL,'BP02:bp02_access_point:'||a.source_id
+FROM sw_geo.bp02_access_point a;
+
+INSERT INTO sw_geo.entity(entity_code,kind)
+SELECT entity_code,entity_kind
+FROM bp02_identity_seed
+ORDER BY entity_code
+ON CONFLICT (entity_code) DO NOTHING;
+
+DO $identity_check$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM bp02_identity_seed s
+    JOIN sw_geo.entity e ON e.entity_code=s.entity_code
+    WHERE e.kind<>s.entity_kind
+  ) THEN
+    RAISE EXCEPTION '0056 found an existing runtime identity with a conflicting BP02 entity kind';
+  END IF;
+END
+$identity_check$;
+
+INSERT INTO sw_geo.bp02_identity_map(bp02_table,bp02_source_id,spatial_id)
+SELECT s.bp02_table,s.bp02_source_id,e.spatial_id
+FROM bp02_identity_seed s
+JOIN sw_geo.entity e ON e.entity_code=s.entity_code
+ORDER BY s.bp02_table,s.bp02_source_id;
+
+DO $map_check$
+DECLARE v_expected bigint; v_actual bigint;
+BEGIN
+  SELECT count(*) INTO v_expected FROM bp02_identity_seed;
+  SELECT count(*) INTO v_actual FROM sw_geo.bp02_identity_map;
+  IF v_expected<>v_actual THEN
+    RAISE EXCEPTION '0056 BP02 identity map count mismatch: expected %, got %',v_expected,v_actual;
+  END IF;
+END
+$map_check$;
+
+-- Parent hierarchy is resolved to the same runtime identity graph:
+-- city -> district -> neighbourhood -> parcel -> address;
+-- city -> road -> segment; access points and junctions are city children.
+INSERT INTO sw_geo.version(
+  spatial_id,version_no,effective_from_tick,parent_id,name,active,source_ref,reason_code
+)
+SELECT e.spatial_id,1,0,
+       COALESCE(parent_map.spatial_id,city.spatial_id),
+       s.display_name,true,s.source_ref,1
+FROM bp02_identity_seed s
+JOIN sw_geo.entity e ON e.entity_code=s.entity_code
+JOIN sw_geo.entity city ON city.entity_code='saltwater-city'
+LEFT JOIN sw_geo.bp02_identity_map parent_map
+  ON parent_map.bp02_table=s.parent_table
+ AND parent_map.bp02_source_id=s.parent_source_id
+ORDER BY s.entity_kind,s.bp02_table,s.bp02_source_id;
+
+DO $version_check$
+DECLARE v_expected bigint; v_actual bigint;
+BEGIN
+  SELECT count(*) INTO v_expected FROM bp02_identity_seed;
+  SELECT count(*) INTO v_actual
+  FROM sw_geo.bp02_identity_map m
+  JOIN sw_geo.version v ON v.spatial_id=m.spatial_id AND v.version_no=1;
+  IF v_expected<>v_actual THEN
+    RAISE EXCEPTION '0056 runtime geography version count mismatch: expected %, got %',v_expected,v_actual;
+  END IF;
+END
+$version_check$;
+
+-- Every location used by person routines and movement now resolves to a
+-- canonical BP02 source identity; no free-form or guessed location strings.
+CREATE FUNCTION sw_geo.resolve_bp02_location(p_location_ref text)
+RETURNS integer
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_geo AS $resolve$
+DECLARE v_table text; v_source_id text; v_spatial_id integer;
+BEGIN
+  IF p_location_ref IS NULL OR left(p_location_ref,5)<>'bp02:' THEN
+    RAISE EXCEPTION 'location reference must use bp02:<table>:<source_id>';
+  END IF;
+  v_table:=split_part(p_location_ref,':',2);
+  v_source_id:=substring(p_location_ref from length('bp02:'||v_table||':')+1);
+  IF v_table NOT IN (
+    'bp02_district','bp02_neighbourhood','bp02_parcel','bp02_road',
+    'bp02_node','bp02_segment','bp02_address','bp02_access_point'
+  ) OR v_source_id='' THEN
+    RAISE EXCEPTION 'unsupported or incomplete BP02 location reference';
+  END IF;
+  SELECT spatial_id INTO v_spatial_id FROM sw_geo.bp02_identity_map
+  WHERE bp02_table=v_table AND bp02_source_id=v_source_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'BP02 location reference does not resolve: %',p_location_ref; END IF;
+  RETURN v_spatial_id;
+END
+$resolve$;
+
+CREATE FUNCTION sw_people.validate_person_routine_location()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_people,sw_geo AS $routine$
+BEGIN
+  PERFORM sw_geo.resolve_bp02_location(NEW.location_ref);
+  RETURN NEW;
+END
+$routine$;
+CREATE TRIGGER person_routine_bp02_location_guard
+BEFORE INSERT OR UPDATE OF location_ref ON sw_people.person_routine
+FOR EACH ROW EXECUTE FUNCTION sw_people.validate_person_routine_location();
+
+CREATE FUNCTION sw_people.validate_person_movement_locations()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_people,sw_geo AS $movement$
+BEGIN
+  IF NEW.from_location_ref IS NOT NULL THEN
+    PERFORM sw_geo.resolve_bp02_location(NEW.from_location_ref);
+  END IF;
+  IF NEW.to_location_ref IS NOT NULL THEN
+    PERFORM sw_geo.resolve_bp02_location(NEW.to_location_ref);
+  END IF;
+  IF NEW.from_location_ref IS NULL AND NEW.to_location_ref IS NULL THEN
+    RAISE EXCEPTION 'person movement requires at least one resolvable BP02 location';
+  END IF;
+  RETURN NEW;
+END
+$movement$;
+CREATE TRIGGER person_movement_bp02_location_guard
+BEFORE INSERT OR UPDATE OF from_location_ref,to_location_ref ON sw_people.person_movement_event
+FOR EACH ROW EXECUTE FUNCTION sw_people.validate_person_movement_locations();
+
+-- Name reservations created by a person insert must be attributed by the
+-- controlled caller. create_person already calls reserve_name with its
+-- explicit actor/source/reason; recruitment is handled by the personnel
+-- appointment trigger below. Therefore the person insert trigger is removed.
+DROP TRIGGER IF EXISTS person_name_registry_sync ON sw_people.person;
+
+CREATE OR REPLACE FUNCTION sw_names.sync_person_name()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_names,sw_geo,sw_people,sw_core AS $person_name$
+DECLARE
+  v_full_name text;
+  v_tick bigint;
+  v_prior text;
+  v_actor text;
+  v_source text;
+  v_reason text;
+  v_batch bigint;
+BEGIN
+  IF TG_OP<>'UPDATE' THEN
+    RAISE EXCEPTION 'person-name synchronization is only valid for controlled profile updates';
+  END IF;
+  v_actor:=NULLIF(current_setting('sw_names.actor_ref',true),'');
+  v_source:=COALESCE(NULLIF(current_setting('sw_names.source_ref',true),''),NEW.source_ref);
+  v_reason:=NULLIF(current_setting('sw_names.reason',true),'');
+  v_batch:=NULLIF(current_setting('sw_names.generation_batch_id',true),'')::bigint;
+  IF v_actor IS NULL OR v_reason IS NULL THEN
+    RAISE EXCEPTION 'person name change requires authenticated actor and reason context';
+  END IF;
+  v_full_name:=concat_ws(' ',NULLIF(btrim(NEW.given_name),''),NULLIF(btrim(NEW.middle_name),''),NULLIF(btrim(NEW.family_name),''));
+  IF NEW.given_name IS NULL OR btrim(NEW.given_name)='' OR NEW.family_name IS NULL OR btrim(NEW.family_name)='' THEN
+    RAISE EXCEPTION 'every canonical person requires given and family names';
+  END IF;
+  SELECT world_tick INTO v_tick FROM sw_core.simulation_event WHERE event_id=NEW.last_event_id;
+  IF v_tick IS NULL THEN RAISE EXCEPTION 'person naming requires its committed event'; END IF;
+  v_prior:=concat_ws(' ',NULLIF(btrim(OLD.given_name),''),NULLIF(btrim(OLD.middle_name),''),NULLIF(btrim(OLD.family_name),''));
+  PERFORM sw_names.reserve_name('PERSON',NEW.person_id,'canonical',v_full_name,
+    v_source,v_actor,v_reason,v_tick,v_batch);
+  IF sw_names.normalize_name(v_prior)<>sw_names.normalize_name(v_full_name) THEN
+    -- reserve_name handles canonical predecessor supersession atomically.
+    NULL;
+  END IF;
+  RETURN NEW;
+END
+$person_name$;
+CREATE TRIGGER person_name_registry_sync
+AFTER UPDATE OF given_name,middle_name,family_name ON sw_people.person
+FOR EACH ROW EXECUTE FUNCTION sw_names.sync_person_name();
+
+CREATE FUNCTION sw_police.sync_recruit_person_name()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_people,sw_names,sw_core AS $recruit_name$
+DECLARE v_actor text; v_source text; v_tick bigint; v_given text; v_middle text; v_family text;
+BEGIN
+  SELECT 'principal:'||(NEW.appointment_event_id::text),
+         NEW.appointment_source,NEW.appointment_tick,
+         p.given_name,p.middle_name,p.family_name
+  INTO v_actor,v_source,v_tick,v_given,v_middle,v_family
+  FROM sw_people.person p
+  WHERE p.person_id=NEW.person_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'recruit appointment has no canonical BP03 person'; END IF;
+  -- The event stores the actual authorising principal UUID. Prefer it over the
+  -- event identifier when present; fail closed if provenance is absent.
+  SELECT 'principal:'||(e.attributes->>'authorised_by_principal_id')
+  INTO v_actor
+  FROM sw_core.simulation_event e
+  WHERE e.event_id=NEW.appointment_event_id
+    AND NULLIF(e.attributes->>'authorised_by_principal_id','') IS NOT NULL;
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'recruit appointment event lacks authorising principal provenance'; END IF;
+  PERFORM sw_names.reserve_name('PERSON',NEW.person_id,'canonical',
+    concat_ws(' ',NULLIF(btrim(v_given),''),NULLIF(btrim(v_middle),''),NULLIF(btrim(v_family),'')),
+    v_source,v_actor,'police recruit appointment',v_tick,NULL);
+  RETURN NEW;
+END
+$recruit_name$;
+CREATE TRIGGER recruit_person_name_registry_sync
+AFTER INSERT ON sw_police.personnel
+FOR EACH ROW EXECUTE FUNCTION sw_police.sync_recruit_person_name();
+
+-- Geography names use an explicit transaction-local actor/reason context.
+CREATE OR REPLACE FUNCTION sw_names.sync_geography_name()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_names,sw_geo,sw_people,sw_core AS $geo_name$
+DECLARE v_prior sw_geo.version%ROWTYPE; v_actor text; v_reason text; v_source text; v_old_id bigint;
+BEGIN
+  v_actor:=NULLIF(current_setting('sw_names.actor_ref',true),'');
+  v_reason:=NULLIF(current_setting('sw_names.reason',true),'');
+  v_source:=COALESCE(NULLIF(current_setting('sw_names.source_ref',true),''),NEW.source_ref,
+    'geography-version:'||NEW.spatial_id::text);
+  IF v_actor IS NULL OR v_reason IS NULL THEN
+    RAISE EXCEPTION 'geography name synchronization requires actor and reason context';
+  END IF;
+  SELECT * INTO v_prior FROM sw_geo.version
+  WHERE spatial_id=NEW.spatial_id AND version_no<NEW.version_no
+  ORDER BY version_no DESC LIMIT 1;
+  PERFORM sw_names.reserve_name('GEOGRAPHY',NEW.spatial_id,'canonical',NEW.name,
+    v_source,v_actor,v_reason,NEW.effective_from_tick,NULL);
+  IF v_prior.spatial_id IS NOT NULL
+     AND sw_names.normalize_name(v_prior.name)<>sw_names.normalize_name(NEW.name) THEN
+    SELECT reservation_id INTO v_old_id FROM sw_names.name_reservation
+    WHERE entity_type='GEOGRAPHY' AND entity_id=NEW.spatial_id
+      AND normalized_key=sw_names.normalize_name(v_prior.name)
+      AND name_form='canonical';
+    IF v_old_id IS NOT NULL AND sw_names.latest_status(v_old_id)='active' THEN
+      PERFORM sw_names.change_status(v_old_id,'superseded',NEW.effective_from_tick,
+        v_source,v_actor,v_reason);
+    END IF;
+  END IF;
+  RETURN NEW;
+END
+$geo_name$;
+
+REVOKE ALL ON sw_geo.bp02_identity_map FROM PUBLIC,sw_game_command,sw_game_readonly;
+GRANT SELECT ON sw_geo.bp02_identity_map TO sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_geo.resolve_bp02_location(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_geo.resolve_bp02_location(text) TO sw_game_readonly,sw_game_command;
+REVOKE ALL ON FUNCTION sw_people.validate_person_routine_location() FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_people.validate_person_movement_locations() FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_police.sync_recruit_person_name() FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_names.sync_person_name() FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_names.sync_geography_name() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_names.reserve_name(text,bigint,text,text,text,text,text,bigint,bigint) TO sw_game_command;
+
+COMMIT;
