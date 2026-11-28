@@ -2,7 +2,7 @@
 
 **Decision: NOT COMPLETE.** The former sequence-based naming defect has been remediated; AC-A04 is now PARTIAL pending complete global name reservation. This audit supersedes the premature closure wording in `BP04-completion-record-2026-11-26.md`. It evaluates the current BP-04 draft specification's 48 explicit acceptance criteria (AC-A01 through AC-G07) against evidence available on `main`. A successful workflow, source archive deployment or implemented adapter is not treated as proof of an entire criterion unless the test covers the stated requirement.
 
-**Current criterion-table snapshot (2026-11-28):** 48 criteria — 25 PASS, 17 PARTIAL, 1 BLOCKED, 5 NOT VERIFIED and 0 FAIL. These counts are calculated from the 48 criterion rows below. Older dated progress notes retain the counts that were accurate when those updates were written.
+**Current criterion-table snapshot (2026-11-28):** 48 criteria — 25 PASS, 18 PARTIAL, 1 BLOCKED, 4 NOT VERIFIED and 0 FAIL. These counts are calculated from the 48 criterion rows below. Older dated progress notes retain the counts that were accurate when those updates were written.
 
 **Specification authority:** `docs/blueprint/divisions/BP-04-BUILT-WORLD-PROPERTY-BUSINESSES-ORGANISATIONS.md` (`DESIGNED`; the eight design decisions are resolved in Section 23; implementation and acceptance continue).  
 **Status register:** `docs/blueprint/DIVISION-SPECIFICATION-REGISTER.md` records BP04 implementation and testing as IN_PROGRESS; verification is not complete.  
@@ -149,7 +149,7 @@ This closes the implemented operational-state foundation and supports AC-D03. It
 | AC-F04 — source documents, claims, estimates, observations and summaries distinguishable | PARTIAL | Source provenance and uncertainty are preserved in selected registers; full BP04-wide epistemic classification acceptance is not evidenced. |
 | AC-F05 — evidence custody remains BP23-owned | PASS | BP04 lookup/handoff boundaries do not own or bypass evidence custody; cross-domain tests preserve owner-service boundaries. |
 | AC-F06 — restricted keys/codes/layouts/sensitive records not disclosed to unauthorised roles | PARTIAL | Default-deny authorization, audit and fail-closed tests exist; production grants remain absent and complete sensitivity-class coverage is not evidenced. |
-| AC-F07 — hidden perpetrator identity never leaks before exact bingo trigger | NOT VERIFIED | No BP04-wide hidden-truth leakage acceptance artifact is linked. |
+| AC-F07 — hidden perpetrator identity never leaks before exact bingo trigger | PARTIAL | The central policy regression [46175832366](https://github.com/Joshuaogri/saltwater/actions/runs/46175832366) verifies exact player-only `bingo`, denies all other principal kinds, default-denies ordinary information surfaces and keeps protected fixture payloads out of authorization audit records. Full integration of every live query/map/notification/report/export/cache/NPC/AI route and physical hidden-truth isolation remain unverified. Evidence: `tests/pkg001/test_hidden_truth_firewall.py` and [retained evidence](test-evidence/BP04-hidden-truth-firewall-acceptance-0001.md). |
 
 ## G. Quality, scale and storage
 
