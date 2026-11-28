@@ -213,6 +213,18 @@ Temporary command arrangements must identify:
 
 An acting role does not silently change the person's substantive rank, grade, clearance or career status.
 
+**Ordinary command succession (all command posts except Police Chief):**
+
+1. Use the current direct line-management reports of the vacant or unavailable command post as the successor pool. A post without an active substantive post-holder contributes no candidate.
+2. Candidates must be serving sworn officers in active service, holding a current substantive rank and a current substantive career-post appointment. The substantive rank must fall within the target position's defined rank range.
+3. Order eligible candidates by highest substantive rank first (canonical `rank_order`, descending); break equal-rank ties by earliest authoritative service-start tick, then stable personnel UUID. Acting rank never displaces substantive rank.
+4. The first eligible candidate is the default acting command successor. If there is no eligible direct-report candidate, escalate to the next superior occupied command post; do not invent an outside appointee or change the target post's rank requirements.
+5. An acting command appointment is an explicit, time-limited authority assignment. It records the acting officer's unchanged substantive post and career appointment, target command post, authorising superior and BP-30 authority reference, start and expected end ticks, scope, delegated authorities, limitations, handover reference, actor, reason and source.
+6. The acting authority expires at its expected end tick. Early termination requires a separate append-only termination event and matching termination of its command-delegation record. Renewal is a new appointment with a new idempotency key and handover record.
+7. The acting assignment does not promote the officer, change their substantive career post, confer additional clearance or qualifications, or transfer unrelated decision powers. The Police Chief post is excluded from this generic route and always uses section 6.5.
+
+The NPC command process performs routine succession without player approval. BP-30 remains the authority source for governance/delegation decisions; this BP-05 record makes the resulting command assignment and its limits queryable.
+
 ### 6.5 Police Chief selection
 
 The Chief of Police is selected from serving sworn officers through a simple, repeatable NPC process:
@@ -632,12 +644,14 @@ Follow-on proposal `db/proposals/0041_bp05_architecture_relationships_and_functi
 
 The service-policy decisions in sections 2 and 6.5 are fixed. BP-06/BP-07 own authoritative service-start, service-year, retirement, rank and post-appointment records; BP-32 owns academy admission-age enforcement. BP-05 owns the Police Chief selection procedure and the organisational meaning of the Chief position.
 
-The pure NPC decision function is implemented in `runtime/police_chief_selection.py` with tests in `tests/pkg001/test_police_chief_selection.py`. It consumes a supplied BP06/BP07 snapshot and returns the selected cohort, up-to-three shortlist and interview winner. It does not yet read the database or persist a Chief post appointment. The remaining integration is not a design-approval issue: it requires authoritative upstream service-year and interview-assessment records and the controlled post-appointment interface. No routine NPC action requires user approval.
+The pure NPC Chief decision function is implemented in `runtime/police_chief_selection.py` with tests in `tests/pkg001/test_police_chief_selection.py`. It consumes a supplied BP06/BP07 snapshot and returns the selected cohort, up-to-three shortlist and interview winner. It does not yet read the database or persist a Chief post appointment. The remaining Chief integration requires authoritative upstream service-year and interview-assessment records and the controlled post-appointment interface.
+
+Proposal `db/proposals/0042_bp05_command_succession_and_acting_command.sql` implements ordinary non-Chief succession from occupied direct-report posts, substantive-rank eligibility and deterministic ordering, time-limited acting command authority, authorising-superior validation, handover/authority/limits provenance, early termination events and matching command-delegation termination. It explicitly excludes the Chief post. Acting command authority is an overlay on the officer's existing substantive career post and does not change rank or career history. Acceptance is in `tests/pkg001/bp05_command_succession_acceptance.sql`; the focused disposable workflow applies BP06/BP07 prerequisites before this proposal. No command successor or acting appointment is fabricated in the unstaffed opening establishment.
 
 ## 22. Completion statement
 
 **Design status:** `USER_DIRECTED_CANON` — the institutional architecture, four-command structure, 12-division/31-unit establishment, nine-rank catalogue, 24 positions, 500-post establishment, functional ownership map and Chief-selection policy are specified.  
-**Implementation status:** structural schema baseline and the BP05-owned temporal relationship/functional-coverage foundation are authored in proposals 0023 and 0041. BP05 operational controls still require controlled structure-change writers, explicit command-succession/acting interfaces and end-to-end authority resolution.  
+**Implementation status:** structural schema baseline and the BP05-owned temporal relationship/functional-coverage foundation are authored in proposals 0023 and 0041. BP05 now has a tested source implementation for non-Chief command succession and acting command authority. Controlled structure-change writers and end-to-end authority resolution remain open.  
 **Test status:** canonical baseline and temporal/function/post-reporting architecture-control acceptance suites passed in [BP05 disposable workflow 46201490020](https://github.com/Joshuaogri/saltwater/actions/runs/46201490020).  
 **Verification status:** source design and structural counts are verified. Full BP05 acceptance remains open until the BP05-owned controls and the named cross-blueprint interfaces have executable acceptance evidence.
 
