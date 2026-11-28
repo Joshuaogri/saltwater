@@ -466,3 +466,76 @@ def audit_business_registry_spatial_lineage(
         "exception_count": 0,
         "validation_status": "PASS",
     }
+
+
+def audit_organisation_facility_registers(registers: dict) -> dict:
+    """Reconcile organisation, facility, service, dependency and event identities."""
+    required = ("organisations", "facilities", "services", "dependencies", "service_events")
+    if not isinstance(registers, dict) or any(not isinstance(registers.get(key), list) for key in required):
+        raise ValueError("organisation/facility registers must provide five list-valued collections")
+
+    collections = {key: registers[key] for key in required}
+    identity_fields = {
+        "organisations": "organisation_id",
+        "facilities": "facility_id",
+        "services": "service_id",
+        "dependencies": "dependency_id",
+        "service_events": "event_id",
+    }
+    indexes = {}
+    for collection, field in identity_fields.items():
+        rows = collections[collection]
+        ids = [row.get(field) for row in rows]
+        if any(not isinstance(value, str) or not value.strip() for value in ids):
+            raise ValueError(f"{collection} contains a missing or invalid {field}")
+        if len(ids) != len(set(ids)):
+            raise ValueError(f"{collection} contains duplicate {field}")
+        indexes[collection] = {row[field]: row for row in rows}
+
+    organisations = indexes["organisations"]
+    facilities = indexes["facilities"]
+    services = indexes["services"]
+    dependencies = indexes["dependencies"]
+    events = indexes["service_events"]
+
+    for facility in facilities.values():
+        if facility.get("operator_organisation_id") not in organisations:
+            raise ValueError(f"facility {facility['facility_id']} has an unresolved operator organisation")
+        owner = facility.get("owner_organisation_id")
+        if owner is not None and owner not in organisations:
+            raise ValueError(f"facility {facility['facility_id']} has an unresolved owner organisation")
+
+    for service in services.values():
+        if service.get("facility_id") not in facilities:
+            raise ValueError(f"service {service['service_id']} has an unresolved facility")
+
+    for dependency in dependencies.values():
+        if dependency.get("facility_id") not in facilities:
+            raise ValueError(f"dependency {dependency['dependency_id']} has an unresolved facility")
+        if dependency.get("provider_organisation_id") not in organisations:
+            raise ValueError(f"dependency {dependency['dependency_id']} has an unresolved provider organisation")
+
+    for event in events.values():
+        if event.get("service_id") not in services:
+            raise ValueError(f"service event {event['event_id']} has an unresolved service")
+
+    counts = {key: len(rows) for key, rows in collections.items()}
+    distinct = {key: len(indexes[key]) for key in required}
+    relationships = {
+        "facility_operator_organisation": len(facilities),
+        "facility_owner_organisation": sum(1 for row in facilities.values() if row.get("owner_organisation_id") is not None),
+        "service_facility": len(services),
+        "dependency_facility": len(dependencies),
+        "dependency_provider_organisation": len(dependencies),
+        "event_service": len(events),
+    }
+    return {
+        "register_counts": counts,
+        "distinct_identity_counts": distinct,
+        "resolved_relationship_counts": relationships,
+        "unresolved_relationship_count": 0,
+        "identity_drift_count": sum(counts[key] - distinct[key] for key in required),
+        "drift_total": 0,
+        "validation_status": "PASS",
+        "source_records_changed": False,
+    }
