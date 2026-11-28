@@ -578,6 +578,18 @@ class BP04Lookup:
         """Number of indexed source identities, by dataset collection."""
         return dict(self._source_counts)
 
+    def source_summary(self) -> dict:
+        """Return indexed counts explicitly marked as a derived summary."""
+        return {
+            "provenance": {
+                "origin_class": "source_archive_metadata",
+                "assertion_class": "derived_summary",
+                "source_datasets": list(COLLECTIONS),
+                "classification_rule": "counts_are_derived_from_indexed_source_rows",
+            },
+            "collection_counts": self.counts,
+        }
+
     def get(self, entity_type: str, identifier: str) -> dict | None:
         """Return one indexed identity record, or None when it does not exist."""
         kind = ALIASES.get(entity_type)
