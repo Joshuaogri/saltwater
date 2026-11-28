@@ -4,8 +4,8 @@
 
 Migration `0056_bp02_runtime_geography_and_person_name_provenance.sql` has been authored on `main`.
 
-- Source size: **17,297 bytes / 0.017 MB**.
-- Git blob SHA: `72a48a242ac69fa52a24bf92dd03246618bee5fd`.
+- Source size: **18,502 bytes / 0.019 MB**.
+- Git blob SHA: `3b0b8c2bde76ed178c1af02347ff1be14695c964`.
 - This is a Git blob identifier, not the migration's SHA-256 checksum.
 - No production migration has been applied.
 
@@ -54,7 +54,7 @@ Previous migration source 0040–0055: **258,443 bytes / 0.258 MB**.
 Migration 0056: **15,998 bytes / 0.016 MB**.
 Updated migrations 0040–0056: **274,441 bytes / 0.274 MB**.
 Accepted BP03 compressed source data: **511,826 bytes / 0.512 MB**.
-Combined migration + BP03 data source package: **787,622 bytes / 0.788 MB**.
+Combined migration + BP03 data source package: **788,898 bytes / 0.789 MB**.
 
 The 4,914 geography bridge rows are derived from already-present BP02 production rows; they are not an additional uploaded data package. Actual database growth from the new identities, versions, indexes and name reservations is **unmeasured**. Production upload remains **0 MB**.
 
@@ -82,4 +82,15 @@ The 0049 `create_person` function now forwards the transaction-local SW-UNS gene
 
 Migration 0056 pins the exact approved BP02 production package SHA-256 `ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10` and requires `production_seed_approved=true` when the target database is `neondb`. The current repository package generated for disposable validation has approval false and digest `941fbecf5f06d0f5b321dde91d39d5fcfd38c2bacdf947f7185fda9d8daf8839`; it is not an approved production refresh package. The disposable migration test may use it because the target database is `saltwater_test`, while the production migration requires the already-installed approved live BP02 release record.
 
-Latest migrations 0040–0056: **276,020 bytes / 0.276020 MB**. BP03 compressed data: **511,826 bytes / 0.511826 MB**. Combined source package: **787,846 bytes / 0.787846 MB**. Production upload remains **0 MB**. The latest PostgreSQL 18 validation run 46195146627 has passed the main migration stage through 0049; BP02 package/import and migration 0056 are still pending. No production writes.
+Latest migrations 0040–0056: **277,072 bytes / 0.277072 MB**. BP03 compressed data: **511,826 bytes / 0.511826 MB**. Combined source package: **788,898 bytes / 0.788898 MB**. Production upload remains **0 MB**. The latest PostgreSQL 18 validation run 46195146627 has passed the main migration stage through 0049; BP02 package/import and migration 0056 are still pending. No production writes.
+
+
+## Geography naming-boundary correction — 2026-11-28
+
+The prior disposable PostgreSQL run successfully applied migrations 0050–0055, then migration 0056 failed because SW-UNS rejected a near-duplicate geography label. The bridge was incorrectly treating structured address labels and technical parcel/node/segment/access-point identifiers as globally reserved proper names.
+
+Migration 0056 now keeps all eight BP02 source types in the runtime identity map and version graph, but reserves SW-UNS canonical names only for named districts, neighbourhoods and roads. Structured address labels and technical IDs remain display/reference data, not proper names. For any genuine named-geography near-duplicate, the migration now reports both the candidate and conflicting registered name, rather than a generic error.
+
+Current migration 0056 source: **18,502 bytes / 0.019 MB**, Git blob SHA `3b0b8c2bde76ed178c1af02347ff1be14695c964`. Migrations 0040–0056 total **277,072 bytes / 0.277072 MB**; BP03 compressed data remains **511,826 bytes / 0.511826 MB**; combined source package **788,898 bytes / 0.788898 MB**. Actual Neon growth remains unmeasured; production upload remains **0 MB**.
+
+The latest disposable PostgreSQL 18 validation run is [46195729489](https://github.com/Joshuaogri/saltwater/actions/runs/46195729489), currently in progress. The preceding run passed migrations 0001–0055 and BP02 operational import, then exposed the 0056 near-duplicate issue now corrected. No production write has occurred.
