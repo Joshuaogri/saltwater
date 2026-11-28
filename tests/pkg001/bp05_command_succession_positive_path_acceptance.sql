@@ -17,19 +17,19 @@ DECLARE
   v_post_appointed smallint;
   v_event_id bigint;
   v_person_id integer;
+  v_i integer;
+  v_appointment_id text;
   v_director_person integer;
   v_director_personnel uuid;
   v_candidate1 uuid;
   v_candidate2 uuid;
   v_candidate3 uuid;
-  v_candidate1_career uuid;
   v_candidate1_appointment uuid;
   v_command_post text:='SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-UNITSUP-001';
   v_director_post text:='SWPS-POST-SWPS-DIV-UNIFORM-SWPS-POS-DIVDIRECTOR-001';
   v_appointment_event bigint;
   v_end_event bigint;
   v_rejected boolean;
-  v_count integer;
 BEGIN
   IF to_regclass('sw_police.npc_career_episode') IS NULL THEN
     RAISE EXCEPTION 'BP07 NPC career episode projection is missing';
@@ -61,21 +61,21 @@ BEGIN
   ) ON COMMIT DROP;
 
   -- One non-police canonical person supervises the director's personnel record.
-  FOR v_person_id IN 1..5 LOOP
+  FOR v_i IN 1..5 LOOP
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
     ) VALUES (
       v_person_created,clock_timestamp(),0,'person',
-      'BP05-POSITIVE:PERSON:'||v_person_id,
+      'BP05-POSITIVE:PERSON:'||v_i,
       jsonb_build_object('disposable_fixture',true),
-      'BP05-POSITIVE:PERSON:'||v_person_id
+      'BP05-POSITIVE:PERSON:'||v_i
     ) RETURNING event_id INTO v_event_id;
 
     INSERT INTO sw_people.person(
       given_name,family_name,created_tick,source_ref,last_event_id
     ) VALUES (
-      'Fixture', 'Command-'||v_person_id,0,
-      'BP05-POSITIVE:PERSON:'||v_person_id,v_event_id
+      'Fixture', 'Command-'||v_i,0,
+      'BP05-POSITIVE:PERSON:'||v_i,v_event_id
     ) RETURNING person_id INTO v_person_id;
 
     INSERT INTO sw_core.simulation_event(
@@ -94,7 +94,7 @@ BEGIN
 
     INSERT INTO bp05_fixture_person(role_code,person_id)
     VALUES (
-      CASE v_person_id
+      CASE v_i
         WHEN 1 THEN 'director'
         WHEN 2 THEN 'candidate1'
         WHEN 3 THEN 'candidate2'
@@ -117,22 +117,12 @@ BEGIN
     ('director','CHIEF_SUPERINTENDENT','SWPS-POST-SWPS-DIV-UNIFORM-SWPS-POS-DIVDIRECTOR-001','SWPS-POS-DIVDIRECTOR'),
     ('candidate1','CHIEF_INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-001','SWPS-POS-PATROL'),
     ('candidate2','INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-002','SWPS-POS-PATROL'),
-    ('candidate3','SERGEANT','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-003','SWPS-POS-PATROL')
+    ('candidate3','INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-003','SWPS-POS-PATROL')
   ) AS x(role_code,rank_code,post_id,position_id)
   JOIN bp05_fixture_person p ON p.role_code=x.role_code;
 
   -- Create valid direct-entry personnel dossiers. BP06 service triggers create
   -- the canonical active sworn-officer service projections.
-  FOR v_event_id IN SELECT 1 LOOP
-    NULL;
-  END LOOP;
-  FOR v_person_id IN
-    SELECT person_id FROM bp05_fixture_officer ORDER BY role_code
-  LOOP
-    SELECT role_code INTO STRICT v_person_id
-    FROM bp05_fixture_officer WHERE person_id=v_person_id;
-  END LOOP;
-
   FOR v_person_id IN
     SELECT o.person_id
     FROM bp05_fixture_officer o
@@ -307,7 +297,7 @@ BEGIN
     'BP05-CI-HANDOVER-001','npc:director','BP05:CI:AUTHORITY',
     'Positive-path acting command appointment','BP05:CI:ACTING','BP05-CI-ACTING-001'
   FROM bp05_fixture_officer o WHERE o.role_code='candidate1'
-  RETURNING acting_command_appointment_id INTO STRICT v_person_id;
+  RETURNING acting_command_appointment_id INTO STRICT v_appointment_id;
 
   IF (SELECT count(*) FROM sw_police.acting_command_authority_at_tick(5))<>1
      OR (SELECT count(*) FROM sw_police.command_delegation_at_tick(5))<>1 THEN
