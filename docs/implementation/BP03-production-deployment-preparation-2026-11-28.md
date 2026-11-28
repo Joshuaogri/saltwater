@@ -192,7 +192,7 @@ All values are decimal MB.
 | BP03 compressed source data | 511,826 | 0.511826 |
 | Combined source package | 787,622 | 0.787622 |
 
-Migration 0056 is 17,297 bytes / 0.017297 MB; current Git blob SHA is `72a48a242ac69fa52a24bf92dd03246618bee5fd`. These are source sizes, not projected database growth. Actual Neon growth remains unmeasured. Production upload remains **0 MB**.
+Migration 0056 is 17,297 bytes / 0.017297 MB; current Git blob SHA is `3b0b8c2bde76ed178c1af02347ff1be14695c964`. These are source sizes, not projected database growth. Actual Neon growth remains unmeasured. Production upload remains **0 MB**.
 
 ### Validation status
 
@@ -239,3 +239,14 @@ The existing `runtime/sw_db_001_resident_residence_materializer.py` is explicitl
 The 500 police-person candidates still have no personnel category; the 400/75/25 allocation in BP06 acceptance is fixture data, not an authoritative production manifest. Defer their active-service/personnel provisioning until BP06 provides an approved category and NPC appointment manifest. The dwelling allocation candidates do not establish household composition. Household materialisation remains deferred because it requires active typed BP04 residential records and an evidence-backed BP04/BP02 address crosswalk; the current BP04 release is archive-only. No household rows should be inferred.
 
 All BP03 seed packages still declare production import authority false. No production import or upload is authorised or performed.
+
+
+## Geography naming-boundary correction — 2026-11-28
+
+The prior disposable PostgreSQL run successfully applied migrations 0050–0055, then migration 0056 failed because SW-UNS rejected a near-duplicate geography label. The bridge was incorrectly treating structured address labels and technical parcel/node/segment/access-point identifiers as globally reserved proper names.
+
+Migration 0056 now keeps all eight BP02 source types in the runtime identity map and version graph, but reserves SW-UNS canonical names only for named districts, neighbourhoods and roads. Structured address labels and technical IDs remain display/reference data, not proper names. For any genuine named-geography near-duplicate, the migration now reports both the candidate and conflicting registered name, rather than a generic error.
+
+Current migration 0056 source: **18,502 bytes / 0.019 MB**, Git blob SHA `3b0b8c2bde76ed178c1af02347ff1be14695c964`. Migrations 0040–0056 total **277,072 bytes / 0.277072 MB**; BP03 compressed data remains **511,826 bytes / 0.511826 MB**; combined source package **788,898 bytes / 0.788898 MB**. Actual Neon growth remains unmeasured; production upload remains **0 MB**.
+
+The latest disposable PostgreSQL 18 validation run is [46195729489](https://github.com/Joshuaogri/saltwater/actions/runs/46195729489), currently in progress. The preceding run passed migrations 0001–0055 and BP02 operational import, then exposed the 0056 near-duplicate issue now corrected. No production write has occurred.
