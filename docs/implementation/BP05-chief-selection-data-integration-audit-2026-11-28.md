@@ -47,6 +47,11 @@ The Chief selector must use the current **substantive** rank, not an acting rank
 
 The BP07 career blueprint previously contained a Police Chief retirement exception (up to ten years of Chief tenure) that contradicted the binding Saltwater rule recorded in BP05: every officer, including the Police Chief, retires on completing 35 years of police service with no exception. BP07 has now been corrected to remove that exception. The 35-year limit remains universal; succession planning must not delay retirement.
 
+
+### Rank-order semantics requiring one final check
+
+The BP05 proposal seeds nine rank rows and sets `CHIEF_OF_POLICE` to `rank_order = 9`. It also separately defines the `Chief of Police` organisational position/post. BP05's conceptual model says rank and position are distinct. The numeric ordering itself is now verified, but the shared Chief label creates a semantic question: whether `CHIEF_OF_POLICE` is intended as a substantive rank or whether the office should be represented only by the position appointment. The candidate adapter must not infer substantive rank from occupying the Chief post, nor silently change the approved rank ladder. Resolve this distinction in the BP05 rank/position contract before the final DB-backed fallback selector is enabled.
+
 ## Integration rules
 
 1. Do not calculate service years from ticks until the simulation's tick-to-calendar/service-year contract and any authorised service-credit adjustments are confirmed. A tick is not a year by assumption.
