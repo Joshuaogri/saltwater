@@ -2,7 +2,7 @@
 
 This module is a pure decision function. It does not read or write PostgreSQL,
 appoint a person, or change service/rank history. Callers supply a consistent
-snapshot from the authoritative BP06/BP07 records and recorded performance data.
+snapshot from authoritative BP06/BP07 records and recorded interview assessments.
 """
 from __future__ import annotations
 
@@ -32,7 +32,6 @@ class ChiefCandidate:
     service_number: str
     service_year: int
     rank_order: int
-    overall_performance: float
     interview_metrics: Mapping[str, float] | None = None
     serving: bool = True
 
@@ -75,9 +74,10 @@ def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
     """Select the NPC Chief using the ordered service-year cohort rules.
 
     The first non-empty cohort in 35, 34, 33, 32, 31, 30 is used. The three
-    three highest substantive-ranked officers in that cohort are shortlisted.
-    Interview profiles determine the winner. If all six cohorts are empty, the highest-ranked serving officer
-    is selected, with overall performance as the tie-breaker.
+    highest substantive-ranked officers in that cohort are shortlisted.
+    Interview profiles determine the winner; substantive rank and stable identity
+    resolve ties. If all six cohorts are empty, the highest-ranked serving officer
+    is selected.
     """
     if not candidates:
         raise ChiefSelectionError("no serving officers were supplied")
@@ -95,13 +95,6 @@ def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
         if not 1 <= candidate.rank_order <= 9:
             raise ChiefSelectionError(
                 f"{candidate.personnel_id}: rank_order must be between 1 and 9"
-            )
-        if isinstance(candidate.overall_performance, bool) or not (
-            isinstance(candidate.overall_performance, (int, float))
-            and 0 <= candidate.overall_performance <= 100
-        ):
-            raise ChiefSelectionError(
-                f"{candidate.personnel_id}: overall_performance must be between 0 and 100"
             )
         if candidate.serving:
             serving.append(candidate)
@@ -134,7 +127,6 @@ def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
             shortlist,
             key=lambda person: (
                 -_mean(person.interview_metrics),
-                -float(person.overall_performance),
                 -person.rank_order,
                 person.personnel_id,
             ),
@@ -154,12 +146,11 @@ def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
         )
 
     # Final fallback: no serving officer has reached the 30th service year.
-    # Highest substantive rank wins; recorded overall performance resolves ties.
+    # Highest substantive rank wins; stable identity resolves an exact rank tie.
     fallback = sorted(
         serving,
         key=lambda person: (
             -person.rank_order,
-            -float(person.overall_performance),
             person.personnel_id,
         ),
     )[0]
