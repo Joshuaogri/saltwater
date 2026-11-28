@@ -1,0 +1,96 @@
+# BP03 deployment-readiness audit — 2026-11-28
+
+## Decision
+
+**NOT READY for production deployment or population import.** This is a read-only audit. No production SQL was executed that changes data, no migrations were applied, and no data was uploaded.
+
+The source sequence 0040–0055 is authored, but it is not yet a safe, self-contained BP03 release package. The blockers below must be resolved before an exact production operation can be proposed.
+
+## Live production baseline (read-only)
+
+Target: Neon project `misty-breeze-20463094`, default branch `br-still-cloud-bdvaw8u4` (production), database `neondb`, PostgreSQL 18.
+
+- `pg_database_size(current_database())`: **16,752,640 bytes / 16.753 MB**.
+- User relation total: **9,682,944 bytes / 9.683 MB**.
+- General migration ledger `sw_ops.schema_migration`: versions **1 and 2 only**, both have SHA-256 checksums and version 2 has a schema fingerprint.
+- Independent BP02 ledger `sw_geo.bp02_schema_migration`: versions **1 and 2 only**.
+- BP02 schema is present: 16 base tables in `sw_geo`, including address, parcel, road, segment, route and access-point relations; source archive has one record.
+- `sw_core.event_type` and `sw_core.simulation_event` are both empty. Therefore migration 0041's explicit empty-event precondition currently passes.
+- No `sw_runtime`, `sw_people`, `sw_names` or `sw_property` base tables are currently installed. The BP04 property tables and BP03 canonical people/runtime tables are absent.
+- Roles `sw_game_command` and `sw_game_readonly` are absent. The current database owner `neondb_owner` has CREATEROLE, so role bootstrap is not blocked by that privilege.
+- `pg_trgm` is available at version 1.6 but is not installed. Migration 0048 intends to install it in `sw_names`.
+- Existing `sw_core.world_config` confirms Saltwater, sovereign city-state=true, one playable city and a 10,000 living-population limit.
+
+## Source package measurements
+
+All values are decimal MB (1 MB = 1,000,000 bytes).
+
+| Package | Bytes | MB |
+|---|---:|---:|
+| Migrations 0040–0055 (16 files) | 258,443 | 0.258 |
+| Civilian resident seed compressed | 253,576 | 0.254 |
+| Police-person seed compressed | 14,044 | 0.014 |
+| Dwelling-allocation candidate data compressed | 244,206 | 0.244 |
+| BP03 compressed data total | 511,826 | 0.512 |
+| Combined migration + BP03 data source package | 770,269 | 0.770 |
+
+The accepted opening dataset describes 9,000 civilian resident candidates, 500 police-person candidates and 9,000 dwelling-allocation candidates. The compressed source package is **0.512 MB**. Source bytes are not projected database growth. Actual Neon growth from migration application and row materialisation is **unmeasured**. Production upload remains **0 MB**.
+
+## Blocking findings
+
+### 1. Production release workflow is not scoped to BP04
+
+`.github/workflows/neon-production-migrations.yml` is labelled as a BP04 release, but it invokes `python scripts/migrate.py --apply`. The runner discovers and applies every contiguous pending migration, not a selected version range. With only versions 1 and 2 in the live ledger, that command would attempt migrations **0003–0055**, including the entire BP03 runtime/population sequence. The workflow then runs the BP04 archive-only importer; it does not perform the BP03 person/residence/household relational import.
+
+Do not dispatch this workflow as a BP04-only or BP03-only release. The release process needs explicit migration-range control and separate BP04 archive and BP03 materialisation stages, with exact source hashes, target ledger checks and a recorded restore point.
+
+### 2. Runtime geography is not yet integrated with live BP02 geography
+
+Migration 0041 creates a second identity model, `sw_geo.entity` / `sw_geo.version`, and event spatial references point to that model. Production already has the operational BP02 `sw_geo.bp02_*` model. There is no canonical crosswalk in migration 0041 joining the new identity IDs to BP02 source IDs.
+
+Migration 0048's geography naming trigger is attached to `sw_geo.version`, not to BP02's operational geography records. Migration 0053 stores movement/routine locations as opaque text references without typed BP02 validation. This leaves two geography identity systems and means movement, dispatch and SW-UNS cannot yet reliably share the same authoritative location identities.
+
+Resolve the authoritative geography identity and typed BP02 mapping before claiming integrated population movement or map-aware gameplay.
+
+### 3. SW-UNS person-name actor provenance is incorrect for ordinary person creation
+
+Migration 0048's `sync_person_name()` trigger reserves a person's canonical name with actor `domain-trigger`. Migration 0049's `create_person()` then calls `reserve_name()` with the real actor, but the existing reservation is returned without replacing its original attribution. The recruit path in migration 0043 also inserts the person directly and does not supply a naming actor context. Consequently, canonical name reservations created through these paths can retain generic rather than actual actor provenance.
+
+Correct the trigger/function hand-off so the canonical reservation is created once with the actual authenticated actor, source and reason. This must be fixed before importing the population or accepting recruit creation as provenance-complete.
+
+### 4. BP03 population import and occupancy are not yet deployable as one process
+
+Migration 0051 deliberately requires active BP04 residential property/unit records and an evidence-backed BP04-to-BP02 address crosswalk. It explicitly does not turn dwelling-allocation candidates into household occupancy. The current production database has no BP04 property tables or typed property rows. The existing BP04 production workflow uses archive-only storage, which does not materialise the residential units required by household creation.
+
+A separate, deterministic BP03 import/materialisation workflow is needed. It must preserve the distinction between a dwelling allocation candidate, an assigned residence, and evidenced household occupancy. Do not fabricate household membership from allocation candidates.
+
+### 5. Recovery and NPC knowledge protections are incomplete
+
+- Migration 0047 recovers abandoned BP35 event claims but fails closed while BP37 schedule claims remain. A separate BP37 schedule-claim recovery path is still needed before full checkpoint/recovery readiness.
+- Migration 0054 stores opaque information references and provenance, but does not itself implement or enforce the authenticated NPC knowledge-access firewall. The runtime must prevent NPCs from resolving information outside their acquired knowledge and permissions.
+- Migration 0053's opaque movement/routine location references likewise need a typed BP02 resolver.
+
+These do not invalidate the tables as isolated schema components, but they prevent claiming full operational runtime readiness.
+
+## Sequence and migration-runner observations
+
+- GitHub `main` contains contiguous migrations 0001–0055.
+- The live general ledger has versions 1 and 2 only; BP04 migrations 0003–0039 and BP03 migrations 0040–0055 are not installed.
+- Migration 0041's empty `event_type` / `simulation_event` precondition passes on the current live snapshot.
+- Migration 0051's BP04 relation preconditions can only pass after migrations 0003–0039 create the required `sw_property` schema.
+- `scripts/migrate.py` has no `--through-version` or selected-range option. Its `--apply` mode applies all pending migrations in sequence. It must not be mistaken for a BP03-only deployment mechanism.
+- Migration 0048's initial typed naming adapters are not universal across the 44 divisions; BP02 and BP04 domain adapters still need to be implemented and verified.
+- The migration sources have only received static review in this audit. They have not been executed together against disposable PostgreSQL. No claim of full SQL execution acceptance is made.
+
+## Required next work before production approval
+
+1. Decide and implement one authoritative BP02/runtime geography identity bridge; wire movement and SW-UNS to it.
+2. Correct person-name actor/source/reason provenance at the trigger/function boundary.
+3. Build a release runner/workflow that applies an explicitly selected migration range and cannot silently include unrelated BP03/BP04 work.
+4. Build and validate the BP03 relational import process, including deterministic person creation, population qualifications, residence links and the evidence-gated household/address crosswalk.
+5. Complete BP37 schedule-claim recovery and enforce the NPC knowledge-access firewall before starting live simulation.
+6. Execute the exact reviewed migration set together against disposable PostgreSQL 18, then recalculate actual schema growth and representative row-materialisation growth.
+
+## Production safety
+
+**Production writes: none. Data uploaded: 0 MB.** No restore point was created, no production migration was applied, and no population records were inserted. Any future production operation must be presented as an exact migration range and exact data package with source checksums, row counts, measured disposable-database growth and a restore-point reference, then receive the user's explicit approval.
