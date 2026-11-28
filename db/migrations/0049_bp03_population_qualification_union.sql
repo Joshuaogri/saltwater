@@ -175,7 +175,8 @@ BEGIN
  VALUES(btrim(p_given_name),NULLIF(btrim(p_middle_name),''),btrim(p_family_name),v_tick,p_source_ref,v_event_id)
  RETURNING person_id INTO v_person_id;
  PERFORM sw_names.reserve_name('PERSON',v_person_id,'canonical',v_display_name,
-  p_source_ref,p_actor_ref,p_reason,v_tick,NULL);
+  p_source_ref,p_actor_ref,p_reason,v_tick,
+  NULLIF(current_setting('sw_names.generation_batch_id',true),'')::bigint);
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
  SELECT event_type_id,clock_timestamp(),v_tick,'person',v_person_id,p_source_ref||':population-initial',
   jsonb_build_object('life_status',1,'usual_resident',false,'physically_present',false,'active_police_service',false),
