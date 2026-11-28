@@ -2779,3 +2779,12 @@ Critical blockers: the BP04-labelled release workflow invokes the all-pending mi
 ## BP03 deployment preparation — follow-on remediation
 
 Migration 0056 now authors the BP02-to-runtime geography identity bridge and fixes person-name actor provenance. It maps 4,914 existing BP02 source identities, validates hierarchy/location references and uses the actual authorising principal for police recruit naming. The source is 15,998 bytes / 0.016 MB; migrations 0040–0056 total 0.274 MB; compressed BP03 data is 0.512 MB; combined source package is 0.786 MB. These are source sizes, not projected database growth. The migration has only received static review and has not been deployed or executed against PostgreSQL. Production upload remains 0 MB. BP03 is still **NOT READY**: the release workflow applies all pending migrations, population/household import remains incomplete, BP37 schedule recovery and NPC knowledge-access enforcement remain incomplete. See docs/implementation/BP02-runtime-geography-bridge-and-BP03-name-provenance-2026-11-28.md.
+
+
+## BP04 bounded deployment and BP03 validation correction — 2026-11-28
+
+The migration runner now supports `--through-version`. The manual BP04 production workflow is constrained to migrations **0003–0039** and verifies that no later migration was applied. It retains explicit release confirmation and a required restore-point reference. It has not been dispatched.
+
+The disposable PostgreSQL 18 validation workflow now applies main migrations through 0049, installs and imports the approved BP02 operational geography package into the disposable database, then applies migrations 0050–0056. The first run exposed a PostgreSQL preflight defect in migration 0049: `to_regclass` was used to test for a function. This has been corrected to `to_regprocedure`. Migration 0056 now checks the accepted BP02 release approval and exact source row counts before bridging the 4,914 geography identities. The corrected validation run is queued; do not treat migration execution as verified until it succeeds.
+
+Current migrations 0040–0056: **275,796 bytes / 0.276 MB**. BP03 compressed data: **511,826 bytes / 0.512 MB**. Combined source package: **787,622 bytes / 0.788 MB**. Actual Neon growth is unmeasured; production upload remains **0 MB**. BP03 is still **NOT READY** for production deployment or population import.
