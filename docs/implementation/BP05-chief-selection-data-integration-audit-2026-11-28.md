@@ -27,7 +27,7 @@ Proposal `db/proposals/0025_bp07_career_rank_and_post_history.sql` defines:
 - `sw_police.career_rank_assignment`: `personnel_id`, `rank_code`, `assignment_type` (substantive or acting), and effective tick interval.
 - `sw_police.career_current_rank`: current rank assignment view, including `rank_code` and `assignment_type`.
 
-The Chief selector must use the current **substantive** rank, not an acting rank. A future query must explicitly constrain `assignment_type = 'substantive'`. The reviewed proposal does not establish the numeric rank-order field needed by the selector; that mapping must be taken from the authoritative rank definition, not guessed from rank names or codes.
+The Chief selector must use the current **substantive** rank, not an acting rank. A future query must explicitly constrain `assignment_type = 'substantive'`. The authoritative BP05 proposal `db/proposals/0023_bp05_police_architecture.sql` defines `sw_police.rank_definition.rank_order` as a unique integer from 1 through 9. This is the verified source for the selector's `rank_order`; no name/code inference is needed.
 
 ## Required selector inputs versus verified sources
 
@@ -42,6 +42,10 @@ The Chief selector must use the current **substantive** rank, not an acting rank
 | Overall service-performance score | No authoritative assessment source was identified in the reviewed BP06/BP07 proposals |
 | Six performance dimensions | Defined by BP05 policy, but no authoritative recorded assessment table/source was identified in the reviewed proposals |
 | Interview scores | Must be recorded for shortlisted NPC candidates; no interview-assessment persistence source was identified in the reviewed proposals |
+
+## Canonical conflict found and corrected
+
+The BP07 career blueprint previously contained a Police Chief retirement exception (up to ten years of Chief tenure) that contradicted the binding Saltwater rule recorded in BP05: every officer, including the Police Chief, retires on completing 35 years of police service with no exception. BP07 has now been corrected to remove that exception. The 35-year limit remains universal; succession planning must not delay retirement.
 
 ## Integration rules
 
