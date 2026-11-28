@@ -2603,3 +2603,8 @@ Migrations 0035–0036 add event-derived operational-state views for facilities/
 - Added disposable PostgreSQL acceptance for property event attribution, exact idempotent replay, business event attribution and rejection of blank reasons.
 - Acceptance workflow: [run 46175627659](https://github.com/Joshuaogri/saltwater/actions/runs/46175627659) — pending at documentation time.
 - This is source implementation and disposable-database testing only; no production Neon migration or write has occurred.
+
+
+## BP04 AC-F07 hidden-truth firewall — partial acceptance (2026-11-28)
+
+The central hidden-truth authorization gate now has a passing regression suite: exact player-only lowercase `bingo` reveal, denial for non-player principals, default-deny across ordinary information surfaces, and audit records that exclude protected fixture payloads. Python regression workflow [46175832366](https://github.com/Joshuaogri/saltwater/actions/runs/46175832366) passed. Retained evidence: [BP04 AC-F07 firewall evidence](docs/implementation/test-evidence/BP04-hidden-truth-firewall-acceptance-0001.md). AC-F07 is PARTIAL, not PASS, until every live query, map, notification, report, export, cache, NPC and AI-context route is integrated and hidden truth is isolated from ordinary storage/telemetry. The strict 48-criterion snapshot is 25 PASS / 18 PARTIAL / 1 BLOCKED / 4 NOT VERIFIED / 0 FAIL. No production Neon writes occurred.
