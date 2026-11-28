@@ -163,10 +163,10 @@ $version_check$;
 
 -- Every location used by person routines and movement now resolves to a
 -- canonical BP02 source identity; no free-form or guessed location strings.
-CREATE FUNCTION sw_geo.resolve_bp02_location(p_location_ref text)
+CREATE FUNCTION sw_runtime.resolve_bp02_location(p_location_ref text)
 RETURNS integer
 LANGUAGE plpgsql STABLE SECURITY DEFINER
-SET search_path=pg_catalog,sw_geo,sw_runtime AS $resolve$
+SET search_path=pg_catalog,sw_runtime,sw_geo AS $resolve$
 DECLARE v_table text; v_source_id text; v_spatial_id integer;
 BEGIN
   IF p_location_ref IS NULL OR left(p_location_ref,5)<>'bp02:' THEN
@@ -191,7 +191,7 @@ CREATE FUNCTION sw_people.validate_person_routine_location()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_people,sw_geo AS $routine$
 BEGIN
-  PERFORM sw_geo.resolve_bp02_location(NEW.location_ref);
+  PERFORM sw_runtime.resolve_bp02_location(NEW.location_ref);
   RETURN NEW;
 END
 $routine$;
@@ -204,10 +204,10 @@ RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_people,sw_geo AS $movement$
 BEGIN
   IF NEW.from_location_ref IS NOT NULL THEN
-    PERFORM sw_geo.resolve_bp02_location(NEW.from_location_ref);
+    PERFORM sw_runtime.resolve_bp02_location(NEW.from_location_ref);
   END IF;
   IF NEW.to_location_ref IS NOT NULL THEN
-    PERFORM sw_geo.resolve_bp02_location(NEW.to_location_ref);
+    PERFORM sw_runtime.resolve_bp02_location(NEW.to_location_ref);
   END IF;
   IF NEW.from_location_ref IS NULL AND NEW.to_location_ref IS NULL THEN
     RAISE EXCEPTION 'person movement requires at least one resolvable BP02 location';
@@ -332,8 +332,8 @@ $geo_name$;
 
 REVOKE ALL ON sw_runtime.bp02_identity_map FROM PUBLIC,sw_game_command,sw_game_readonly;
 GRANT SELECT ON sw_runtime.bp02_identity_map TO sw_game_readonly;
-REVOKE ALL ON FUNCTION sw_geo.resolve_bp02_location(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION sw_geo.resolve_bp02_location(text) TO sw_game_readonly,sw_game_command;
+REVOKE ALL ON FUNCTION sw_runtime.resolve_bp02_location(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_runtime.resolve_bp02_location(text) TO sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_people.validate_person_routine_location() FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_people.validate_person_movement_locations() FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_police.sync_recruit_person_name() FROM PUBLIC;
