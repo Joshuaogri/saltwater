@@ -32,6 +32,7 @@ Proposal `db/proposals/0041_bp05_architecture_relationships_and_functional_cover
 - database rejection of overlapping duplicate typed relationships and circular administrative/command/line-management chains;
 - an immutable organisational structure-change event ledger, including the initial establishment event;
 - 16 functional-domain definitions and 16 accountable coverage records, each identifying an owner, operational performer, supervisor, escalation route and continuity plan;
+- 499 post-level direct line-management links, giving every authorised post except the Chief position a named structural supervisor post; the links do not invent post occupants.
 - explicit supporting-component links for shared functions.
 
 The coverage map uses only the existing 48 components. It adds no divisions, units, posts, personnel or playable jurisdictions. Financial posting remains BP34-owned; personnel records remain BP06/BP33-owned; permissions remain BP42-owned; case/incident and evidence custody remain with their operational owners.
