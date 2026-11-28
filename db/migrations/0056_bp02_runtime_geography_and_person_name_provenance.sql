@@ -83,7 +83,7 @@ SELECT 'bp02_segment',s.source_id,'bp02:bp02_segment:'||s.source_id,9,
 FROM sw_geo.bp02_segment s
 UNION ALL
 SELECT 'bp02_address',a.source_id,'bp02:bp02_address:'||a.source_id,11,
-       a.source_id,'bp02_parcel',a.record->>'parcel_id','BP02:bp02_address:'||a.source_id
+       COALESCE(a.record #>> '{source_address_attributes,address_label}',a.source_id),'bp02_parcel',a.parcel_source_id,'BP02:bp02_address:'||a.source_id
 FROM sw_geo.bp02_address a
 UNION ALL
 SELECT 'bp02_access_point',a.source_id,'bp02:bp02_access_point:'||a.source_id,10,
