@@ -305,7 +305,7 @@ DECLARE v_prior sw_geo.version%ROWTYPE; v_actor text; v_reason text; v_source te
 BEGIN
   v_actor:=NULLIF(current_setting('sw_names.actor_ref',true),'');
   v_reason:=NULLIF(current_setting('sw_names.reason',true),'');
-  v_source:=COALESCE(NULLIF(current_setting('sw_names.source_ref',true),''),NEW.source_ref,
+  v_source:=COALESCE(NEW.source_ref,NULLIF(current_setting('sw_names.source_ref',true),''),
     'geography-version:'||NEW.spatial_id::text);
   IF v_actor IS NULL OR v_reason IS NULL THEN
     RAISE EXCEPTION 'geography name synchronization requires actor and reason context';
