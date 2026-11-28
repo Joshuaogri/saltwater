@@ -2633,3 +2633,8 @@ Added `find_duplicate_business_candidates` to flag exact or high-similarity busi
 ## BP04 duplicate business candidate review — test passed (2026-11-28)
 
 The BP04 business registry audit workflow [46176842709](https://github.com/Joshuaogri/saltwater/actions/runs/46176842709) passed all 26 tests, including candidate-only duplicate detection, invalid-threshold rejection, and proof that no source record is mutated or automatically merged. Retained evidence: [AC-G01 duplicate candidate review](docs/implementation/test-evidence/BP04-duplicate-business-candidate-review-acceptance-0001.md). AC-G01 remains PARTIAL because organisation-wide and all-register coverage is still open.
+
+
+## BP04 historical incident-location immutability — AC-B06 passed (2026-11-28)
+
+AC-B06 now PASS. The targeted BP12 incident acceptance step in [workflow 46176507394](https://github.com/Joshuaogri/saltwater/actions/runs/46176507394) completed successfully: historical incident-location updates/deletes are rejected, and the history reader preserves the original description and location/address references. Retained evidence: [AC-B06 historical incident-location acceptance](docs/implementation/test-evidence/BP04-historical-incident-location-immutability-acceptance-0001.md). The overall PKG-001 workflow is still running a later unrelated 20,000-name reservation step; the incident acceptance step itself has passed. Current strict audit snapshot: **30 PASS / 17 PARTIAL / 0 BLOCKED / 1 NOT VERIFIED / 0 FAIL**.
