@@ -1,5 +1,11 @@
 # Saltwater
 
+## BP03 population and individual simulation — design/source acceptance passed (2026-11-28)
+
+BP03 design and source acceptance are complete. The lightweight acceptance workflow [passed 23/23 tests](https://github.com/Joshuaogri/saltwater/actions/runs/46172452301), verifying the 9,000 civilian and 500 police-subset candidate identities, deterministic manifests, 9,500-person opening arithmetic under the 10,000-person shared cap, and a one-to-one 9,000-resident allocation to unique active dwellings with BP02/BP04 provenance. Existing disposable PostgreSQL runs separately passed the integrated 9,500-person opening world, 10,000-person concurrent capacity boundary, SW-UNS identity reservations and focused individual-simulation/residence/household checks.
+
+The 9,000-row relational residence materialisation is deferred to a later operational integration run; it is not a BP03 design/source-completion blocker. Production Neon provisioning remains separate and has not been performed or authorised. Full evidence: [BP03 lightweight source acceptance](docs/implementation/test-evidence/BP03-lightweight-source-acceptance-0001.md) and [BP03 division specification](docs/blueprint/divisions/BP-03-POPULATION-AND-INDIVIDUAL-SIMULATION.md).
+
 ## BP04 naming acceptance policy — practical 90% threshold (2026-11-28)
 
 Generated fictional names are accepted when at least 90% of a reviewed sample are plausible and usable. Minor awkward wording, stylistic repetition or a small number of imperfect names are not release blockers and do not trigger another exhaustive renaming cycle. Stable entity IDs, non-empty names, source lineage and protection against exact identity collisions remain required; obvious unusable names can be corrected opportunistically. Business-world development proceeds without waiting for subjective naming perfection. The 20,000 business public-name reservation stage has passed; the remaining property/building/premises/organisation reservation check is treated as a bounded implementation check, not a reason to hold up business gameplay. No production Neon writes are implied.
