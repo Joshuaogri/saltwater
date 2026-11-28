@@ -1,5 +1,9 @@
 # Saltwater
 
+## BP05 — Police Chief top-three rank shortlist rule (2026-11-28)
+
+The Police Chief selection policy and deterministic selector shortlist the **three highest substantive-ranked serving officers** from the first non-empty service-year cohort in the order 35, 34, 33, 32, 31, 30. Performance scores cannot displace a higher-ranked officer from the shortlist. The shortlisted officers are interviewed on six dimensions; interview results determine the appointment, with recorded overall performance and substantive rank used only to break an interview tie. If no officer has reached 30 years, the highest-ranked serving officer remains the fallback. The selector remains a pure decision function pending authoritative BP06/BP07 service-year and assessment integration. No production Neon changes; 0 MB uploaded.
+
 ## BP05 Police Chief selection — personnel data integration audit (2026-11-28)
 
 The BP05 NPC selector is implemented as a pure decision function, but it is not yet connected to an authoritative database snapshot. The source audit confirms BP06 service engagement and service-number history, and BP07 effective-dated rank assignments/current-rank view. A safe live adapter still depends on BP07's tested service-year calculation, verified numeric substantive-rank ordering, and authoritative overall/six-dimension performance and interview assessment records. No service-year tick conversion or assessment values have been invented. The full field mapping and remaining dependencies are recorded in [the BP05 candidate data integration audit](docs/implementation/BP05-chief-selection-data-integration-audit-2026-11-28.md). No production Neon changes; 0 MB uploaded.
@@ -2835,7 +2839,7 @@ The binding BP05 player/service rules are recorded in [the BP05 service rules an
 - NPCs act autonomously. Routine NPC activity does not require user approval or create artificial challenges.
 - Compulsory police retirement occurs on completion of 35 years of service, with no rank or Chief exemption.
 - Academy admission is allowed through age 35 inclusive; anyone older than 35 is ineligible.
-- Police Chief selection checks service-year cohorts in order 35, 34, 33, 32, 31, 30; it interviews up to the three best candidates from the first non-empty cohort. If all six cohorts are empty, the highest-ranked serving officer is selected.
+- Police Chief selection checks service-year cohorts in order 35, 34, 33, 32, 31, 30; it interviews up to the three highest substantive-ranked candidates from the first non-empty cohort; performance cannot displace a higher rank from the shortlist. If all six cohorts are empty, the highest-ranked serving officer is selected.
 - The Chief interview evaluates leadership/command, operational performance, integrity/professional conduct, decision-making, staff development/welfare, and strategic/administrative performance.
 
 BP05 owns the structure and Chief-selection procedure. BP06/BP07 own authoritative service records and retirement enforcement; BP32 owns academy admission enforcement. These cross-blueprint enforcement checks remain to be implemented and tested. The policy is not represented as production-deployed. No production Neon writes were made.
@@ -2843,6 +2847,6 @@ BP05 owns the structure and Chief-selection procedure. BP06/BP07 own authoritati
 
 ## BP05 — NPC Police Chief selection runtime (2026-11-28)
 
-Added `runtime/police_chief_selection.py`, a deterministic NPC decision function, and `tests/pkg001/test_police_chief_selection.py`. The selector checks service-year cohorts in order 35, 34, 33, 32, 31, 30, stops at the first non-empty cohort, shortlists up to three candidates using six equally weighted performance dimensions, and chooses the strongest interview performer. If all six cohorts are empty, it selects the highest-ranked serving officer. It excludes non-serving personnel, validates metric completeness/ranges, rejects duplicate identities, and uses stable tie-breakers.
+Added `runtime/police_chief_selection.py`, a deterministic NPC decision function, and `tests/pkg001/test_police_chief_selection.py`. The selector checks service-year cohorts in order 35, 34, 33, 32, 31, 30, stops at the first non-empty cohort, shortlists the three highest substantive-ranked officers (or all available if fewer than three), and chooses the strongest interview performer. If all six cohorts are empty, it selects the highest-ranked serving officer. It excludes non-serving personnel, validates metric completeness/ranges, rejects duplicate identities, and uses stable tie-breakers.
 
 The GitHub Actions disposable PostgreSQL workflow now also runs the pure selector unit suite on relevant changes. This is decision logic only: it does not yet load authoritative BP06/BP07 records or persist a Chief post appointment. Production Neon remains unchanged.
