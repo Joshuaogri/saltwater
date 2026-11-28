@@ -831,8 +831,8 @@ Accordingly, BP04 completion is judged by whether the accepted world data and ga
 
 **Design status:** `DESIGNED`; the domain model and eight design choices above are resolved against the approved master blueprint and current fictional game canon.  
 **Implementation status:** `IN_PROGRESS`; source data, runtime interfaces and database migrations are being completed.  
-**Test status:** `PARTIALLY_ACCEPTED`; 18 of 48 criteria currently pass, with reproducible disposable PostgreSQL, Python and BP02 operational-geography evidence.  
-**Verification status:** `IN_PROGRESS`; BP04 remains incomplete until all 48 acceptance criteria pass.
+**Test status:** `PARTIALLY_ACCEPTED`; 43 of 48 criteria pass, with reproducible source, Python, disposable PostgreSQL and BP02 operational-geography evidence.  
+**Verification status:** `IN_PROGRESS`; 43 criteria pass and five remain partial: AC-D04, AC-F01, AC-F04, AC-F07 and AC-G04. Close these directly without expanding test matrices or reopening accepted criteria.
 
 No separate human approval is required for NPC decisions, ordinary fictional records or routine in-game operations. Production Neon writes remain separately controlled and require the explicit release instruction required by the project.
 
