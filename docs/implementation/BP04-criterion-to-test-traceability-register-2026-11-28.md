@@ -27,7 +27,7 @@
 | B03 | Multiple businesses share building without identity collision | `tests/pkg001/test_bp04_business_registry_audit.py` | 46134959362 | PASS |
 | B04 | One business operates multiple establishments without duplicate identity | `tests/pkg001/test_bp04_business_registry_audit.py` | 46134326123 | PASS |
 | B05 | Access points have stable IDs, locators and effective-dated status | `BP02 parcel/address/access acceptance` | 46144797735 | PASS |
-| B06 | Historical building/premises changes preserve past event locations | `tests/pkg001/incident_management_acceptance.sql` | 46176507394 — targeted historical-location immutability test passed | PASS |
+| B06 | Historical building/premises changes preserve past event locations | `tests/pkg001/incident_management_acceptance.sql` | 46176507394 — run remains in progress; successful completion not yet verified | NOT VERIFIED |
 | C01 | Owner/manager/landlord/tenant/operator/occupant remain distinct | `tests/pkg001/bp04_third_party_cross_domain_acceptance.sql; property-tenure tests` | 46152884916; 46153386533; 46142915466 | PARTIAL |
 | C02 | Multiple, disputed and time-bounded interests | `tests/pkg001/bp04_ownership_interest_acceptance.sql; bp04_occupancy_dispute_acceptance.sql; bp04_joint_title_transfer_acceptance.sql` | 46140515005 | PARTIAL |
 | C03 | Agreement dates, renewals, expiry and termination preserve history | `tests/pkg001/bp04_agreement_event_history_acceptance.sql; concurrency acceptance` | 46142915466; 46140515005 | PARTIAL |
@@ -56,7 +56,7 @@
 | F05 | Evidence custody remains BP23-owned | `BP04/BP23 cross-domain boundary tests` | 46142915466 | PASS |
 | F06 | Restricted keys/codes/layouts/sensitive records are not disclosed to unauthorised roles | `runtime/security.py; tests/pkg001/test_postgres_security.py` | Central default-deny tests; full sensitivity-class matrix and grants missing | PARTIAL |
 | F07 | Hidden perpetrator identity stays hidden until exact bingo trigger | `runtime/security.py; tests/pkg001/test_hidden_truth_firewall.py` | 46175832366; live-route integration remains open | PARTIAL |
-| G01 | Duplicate detection flags candidates without unsafe auto-merges | `Selected property/geography duplicate safeguards` | No complete business/organisation review suite linked | PARTIAL |
+| G01 | Duplicate detection flags candidates without unsafe auto-merges | `runtime/bp04_business_registry_audit.py; tests/pkg001/test_bp04_business_registry_audit.py` | 46177834734 and 46177830734 attempt 2 — both passed | PASS |
 | G02 | Registry reconciliation detects invalid relationships and business-count drift | `runtime/bp04_business_registry_audit.py; import reconciliation` | 46177103139 (business/property reconciliation tests passed); organisation/facility-wide drift report missing | PARTIAL |
 | G03 | 10k+ business query performance meets measured budgets | `Business lookup benchmark and index regression` | 46130180118 | PARTIAL |
 | G04 | Storage benchmark includes references, indexes, event history and high-entropy text | `Archive-only storage benchmark and import growth evidence` | Archive measurement retained; dynamic history/index workload matrix missing | PARTIAL |
