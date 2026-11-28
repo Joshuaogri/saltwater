@@ -23,8 +23,12 @@ on:
       - "db/proposals/0040_bp04_global_text_id_name_reservations.sql"
       - "db/proposals/0023_bp05_police_architecture.sql"
       - "db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql"
+      - "db/proposals/0024_bp06_personnel_service_records.sql"
+      - "db/proposals/0025_bp07_career_rank_and_post_history.sql"
+      - "db/proposals/0042_bp05_command_succession_and_acting_command.sql"
       - "tests/pkg001/police_architecture_acceptance.sql"
       - "tests/pkg001/bp05_architecture_controls_acceptance.sql"
+      - "tests/pkg001/bp05_command_succession_acceptance.sql"
       - ".github/workflows/bp05-architecture-disposable.yml"
   workflow_dispatch:
 
@@ -86,7 +90,12 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0024_bp06_personnel_service_records.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0025_bp07_career_rank_and_post_history.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_architecture_controls_acceptance.sql
+      - name: Verify command succession and acting command authority
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_acceptance.sql
