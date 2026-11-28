@@ -148,8 +148,19 @@ class PlayerCommandInterface:
                         row.get("trading_name") or row.get("registered_name") or row["business_id"]
                         for row in detail["businesses"]
                     ) or "none linked"),
+                    f"Occupancies: {len(detail.get('occupancies', []))}",
+                    f"Access points / doors / locks: {len(detail.get('access_points', []))} / {len(detail.get('security_doors', []))} / {len(detail.get('security_locks', []))}",
+                    f"Access zones / groups: {len(detail.get('access_zones', []))} / {len(detail.get('access_groups', []))}",
+                    f"Utility connections / building systems: {len(detail.get('utility_connections', []))} / {len(detail.get('building_systems', []))}",
+                    f"Facilities contracts / service schedules: {len(detail.get('facility_contracts', []))} / {len(detail.get('service_schedules', []))}",
                     f"Geography: {detail['geography_binding']}",
                 ]
+                for occupancy in detail.get("occupancies", [])[:10]:
+                    lines.append(
+                        f"Occupancy {occupancy.get('occupancy_id')} | unit {occupancy.get('unit_id')} | "
+                        f"{occupancy.get('occupant_business_id') or occupancy.get('occupant_type')} | "
+                        f"{occupancy.get('occupancy_status')}"
+                    )
                 return CommandResult(True, "\\n".join(lines))
             if entity_type == "address":
                 detail = lookup.address_detail(identifier)
@@ -174,7 +185,16 @@ class PlayerCommandInterface:
                     f"Sector: {business.get('sector')}",
                     f"Status: {business.get('status')}",
                     f"Establishments: {len(detail['establishments'])}",
+                    f"Staffing band: {business.get('employee_band') or 'not recorded'} (individual staff identities remain in the personnel division)",
+                    f"Occupancies: {len(detail.get('occupancies', []))}",
+                    f"Access groups: {len(detail.get('access_groups', []))}",
+                    f"Utility responsibilities: {len(detail.get('utility_responsibilities', []))}",
                 ]
+                for occupancy in detail.get("occupancies", [])[:10]:
+                    lines.append(
+                        f"Occupancy {occupancy.get('occupancy_id')} | unit {occupancy.get('unit_id')} | "
+                        f"{occupancy.get('occupancy_status')}"
+                    )
                 for row in detail["establishments"][:20]:
                     address = row.get("address") or {}
                     lines.append(
