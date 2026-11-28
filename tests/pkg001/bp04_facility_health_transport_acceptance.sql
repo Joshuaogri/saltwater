@@ -61,6 +61,14 @@ INSERT INTO sw_property.facility_service_event(
  '{"reason":"NPC operational disruption","service_impact":"reduced_frequency","availability_status":"limited","temporary_closure":false}'::jsonb
 );
 
+INSERT INTO sw_property.facility_service_event(
+ service_id,event_type,effective_tick,recorded_tick,actor_ref,source_ref,idempotency_key,event_payload
+) VALUES (
+ 'SWF-EMERGENCY-CARE','service_disrupted',12,12,'npc:utility-control',
+ 'supplier-event:SW04-POWER-OUTAGE-001','swf:clinic:power:outage:01',
+ '{"reason":"NPC utility supplier outage","causal_event_ref":"supplier-event:SW04-POWER-OUTAGE-001","affected_dependency_id":"SWF-CLINIC-POWER","provider_organisation_id":"SWF-UTILITY","dependency_type":"power","service_impact":"emergency_power_reduced"}'::jsonb
+);
+
 DO $bp04$
 DECLARE v_count integer;
 BEGIN
@@ -85,6 +93,18 @@ BEGIN
     WHERE facility_id='SWF-CLINIC' AND provider_organisation_id='SWF-UTILITY'
       AND dependency_type='power'
   ) THEN RAISE EXCEPTION 'facility essential-service dependency missing'; END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM sw_property.facility_service_event e
+    JOIN sw_property.facility_dependency d
+      ON d.dependency_id=e.event_payload->>'affected_dependency_id'
+    WHERE e.service_id='SWF-EMERGENCY-CARE'
+      AND e.event_type='service_disrupted'
+      AND e.source_ref=e.event_payload->>'causal_event_ref'
+      AND d.provider_organisation_id=e.event_payload->>'provider_organisation_id'
+      AND d.dependency_type=e.event_payload->>'dependency_type'
+      AND d.facility_id='SWF-CLINIC'
+  ) THEN RAISE EXCEPTION 'supplier disruption lacks a causal event and affected dependency link'; END IF;
   SELECT count(*) INTO v_count FROM sw_property.facility_service_event
   WHERE service_id='SWF-BUS-SERVICE' AND event_type='service_disrupted';
   IF v_count<>1 THEN RAISE EXCEPTION 'transport disruption event missing'; END IF;
