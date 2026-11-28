@@ -63,3 +63,8 @@ The constructor reads the required compressed world, business, tenure, security/
 ## Verification
 
 Dedicated tests cover exact ID lookup across all eight BP04 identity types, SWP/SWA design-ID aliases, design-ID search, address/business search, property/address/business dossier joins, missing identities, bounded search, source counts and fail-closed handling of dangling establishment links. The BP04 disposable workflow runs these tests alongside the full archive-only PostgreSQL acceptance on PostgreSQL 16 and 18.
+
+
+## Player command integration
+
+The single-player command interface consumes the shared lookup provider. `find address`, `find property` and `find business` remain bounded read-only searches; `inspect property`, `inspect address` and `inspect business` now print the linked occupancy, physical-access and service summaries returned by the expanded dossier. Business inspection reports the existing staffing band and makes clear that individual personnel identities remain owned by BP33. Read commands do not advance simulation time or write game records. The authenticated player command runtime remains the player-facing access boundary; NPCs are not separate principals or database clients.
