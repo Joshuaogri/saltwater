@@ -179,17 +179,28 @@ class PlayerCommandInterface:
                 if detail is None:
                     return CommandResult(True, "Business not found.")
                 business = detail["business"]
+                staff_reader = getattr(lookup, "business_staff_detail", None)
+                staff_detail = staff_reader(identifier) if callable(staff_reader) else {
+                    "source_status": "BP33_LOOKUP_NOT_CONNECTED", "staff": []
+                }
                 lines = [
                     f"Business: {business['business_id']}",
                     f"Name: {business.get('trading_name') or business.get('registered_name')}",
                     f"Sector: {business.get('sector')}",
                     f"Status: {business.get('status')}",
                     f"Establishments: {len(detail['establishments'])}",
-                    f"Staffing band: {business.get('employee_band') or 'not recorded'} (individual staff identities remain in the personnel division)",
+                    f"Staffing band: {business.get('employee_band') or 'not recorded'}",
+                    f"Staff records: {len(staff_detail.get('staff', []))} | source: {staff_detail.get('source_status')}",
                     f"Occupancies: {len(detail.get('occupancies', []))}",
                     f"Access groups: {len(detail.get('access_groups', []))}",
                     f"Utility responsibilities: {len(detail.get('utility_responsibilities', []))}",
                 ]
+                for staff in staff_detail.get("staff", [])[:20]:
+                    lines.append(
+                        f"Staff {staff.get('person_id')} | {staff.get('person_name') or 'name unavailable'} | "
+                        f"{staff.get('role_title')} | {staff.get('employment_status')} | "
+                        f"{staff.get('establishment_id') or 'organisation-level'}"
+                    )
                 for occupancy in detail.get("occupancies", [])[:10]:
                     lines.append(
                         f"Occupancy {occupancy.get('occupancy_id')} | unit {occupancy.get('unit_id')} | "
