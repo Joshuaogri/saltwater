@@ -1,3 +1,7 @@
+## BP05 — Police Architecture extension (2026-11-29)
+
+The BP05 baseline is verified at 1 Police Service, 4 command portfolios, 12 divisions, 31 units, 48 organisational components, 47 parent reporting relationships, 9 substantive ranks, 24 position definitions and 500 authorised posts (all initially vacant). Follow-on proposal `0041_bp05_architecture_relationships_and_functional_coverage.sql` adds effective-tick reporting snapshots, hierarchy-cycle and overlapping-link rejection, immutable structure-change provenance, and accountable owner/performer/supervisor coverage for all 16 functional domains. Disposable PostgreSQL acceptance is wired through `tests/pkg001/bp05_architecture_controls_acceptance.sql`. The architecture extension is source-complete but is not called CI-passed until its workflow succeeds. Cross-blueprint command succession, post/personnel, staffing, operational authority, security, time and Chief-selection integrations remain open. See [BP05 architecture completion audit](docs/implementation/BP05-architecture-completion-audit-2026-11-29.md). Production Neon remains unchanged; 0 MB uploaded.
+
 # Saltwater
 
 ## BP05 — Police Chief top-three rank shortlist rule (2026-11-28)
