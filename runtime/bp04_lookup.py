@@ -569,6 +569,13 @@ class BP04Lookup:
                 key=lambda row: str(next((value for key, value in row.items() if key.endswith("_id") and key != "property_id"), "")),
             )
         ]
+        facility_contracts = by_property("facility_contract")
+        facility_contract_ids = {row["facilities_contract_id"] for row in facility_contracts}
+        service_level_agreements = sorted(
+            (dict(row) for row in self._by_id["service_level_agreement"].values()
+             if row.get("facilities_contract_id") in facility_contract_ids),
+            key=lambda row: str(row.get("sla_id")),
+        )
         return {
             "property": prop,
             "address": address,
@@ -586,14 +593,10 @@ class BP04Lookup:
             "equipment_assets": by_property("equipment_asset"),
             "meters": by_property("meter"),
             "utility_responsibilities": by_property("utility_responsibility"),
-            "facility_contracts": by_property("facility_contract"),
+            "facility_contracts": facility_contracts,
             "service_schedules": by_property("service_schedule"),
             "service_zones": by_property("service_zone"),
-            "service_level_agreements": [
-                row for contract in by_property("facility_contract")
-                for row in self.get("service_level_agreement", contract["facilities_contract_id"])
-                if row
-            ] if False else [],
+            "service_level_agreements": service_level_agreements,
             "geography_binding": "bp02_canonical_gameplay_identity_bound",
             "bp02_parcel_id": prop.get("bp02_parcel_id"),
             "bp02_address_id": prop.get("bp02_address_id"),
