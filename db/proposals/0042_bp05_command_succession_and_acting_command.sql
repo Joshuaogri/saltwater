@@ -74,8 +74,8 @@ BEFORE TRUNCATE ON sw_police.acting_command_appointment_event
 FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_acting_command_history_mutation();
 
 -- Ordinary command succession is drawn from occupied direct-report posts.
--- Highest eligible substantive rank wins; service-start tick breaks rank ties,
--- then stable personnel UUID. Chief selection is expressly excluded.
+-- Highest eligible substantive rank wins; stable personnel UUID resolves rank ties.
+-- Chief selection is expressly excluded.
 CREATE FUNCTION sw_police.command_succession_candidates(p_command_post_id text,p_tick bigint)
 RETURNS TABLE (
   candidate_personnel_id uuid,
