@@ -1,0 +1,92 @@
+name: BP05 police architecture disposable acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/0001_foundation.sql"
+      - "db/proposals/0002_runtime_city_population.sql"
+      - "db/proposals/0003_actor_session_authorization.sql"
+      - "db/proposals/0004_recruit_entry.sql"
+      - "db/proposals/0005_player_identity_activation.sql"
+      - "db/proposals/0006_bp37_tick_scheduling.sql"
+      - "db/proposals/0007_bp35_event_dispatch.sql"
+      - "db/proposals/0008_bp39_checkpoint_recovery.sql"
+      - "db/proposals/0009_universal_name_registry.sql"
+      - "db/proposals/0010_bp03_population_qualification_union.sql"
+      - "db/domain-migrations/bp02/0001_source_archive.sql"
+      - "db/domain-migrations/bp02/0002_operational_geography.sql"
+      - "db/proposals/0012_bp04_canonical_property_stack.sql"
+      - "db/proposals/0030_bp04_business_text_id_naming.sql"
+      - "db/proposals/0034_bp03_person_residence.sql"
+      - "db/proposals/0035_bp03_household_membership.sql"
+      - "db/proposals/0040_bp04_global_text_id_name_reservations.sql"
+      - "db/proposals/0023_bp05_police_architecture.sql"
+      - "db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql"
+      - "tests/pkg001/police_architecture_acceptance.sql"
+      - "tests/pkg001/bp05_architecture_controls_acceptance.sql"
+      - ".github/workflows/bp05-architecture-disposable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp05-architecture-disposable-main
+  cancel-in-progress: false
+
+jobs:
+  bp05-architecture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_USER: saltwater_test
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: saltwater_test
+      PGPASSWORD: test-only
+      PGDATABASE: saltwater_test
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+      - name: Apply only the BP05 disposable prerequisites
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0004_recruit_entry.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0005_player_identity_activation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0006_bp37_tick_scheduling.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
+          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
+          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0034_bp03_person_residence.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0012_bp04_canonical_property_stack.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0035_bp03_household_membership.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0030_bp04_business_text_id_naming.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0040_bp04_global_text_id_name_reservations.sql
+      - name: Apply BP05 structural architecture
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql
+      - name: Verify the canonical 48-component establishment
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
+      - name: Verify temporal links, function coverage and post reporting
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_architecture_controls_acceptance.sql
