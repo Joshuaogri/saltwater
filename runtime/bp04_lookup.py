@@ -232,6 +232,7 @@ class BP04Lookup:
     """
 
     def __init__(self, conn):
+        self._conn = conn
         self._by_id: dict[str, dict[str, dict]] = {
             kind: {} for kind in set(ALIASES.values())
         }
@@ -658,6 +659,48 @@ class BP04Lookup:
                 key=lambda row: str(row.get("access_group_id")),
             ),
         }
+
+    def business_staff_detail(self, business_id: str) -> dict | None:
+        """Read BP33 employment and BP03 person names for one known business.
+
+        BP33 remains the authoritative employment source; this is a read-only
+        cross-division enquiry and never creates or changes people/employment.
+        """
+        business = self.get("business", business_id)
+        if business is None:
+            return None
+        try:
+            table = self._conn.execute(
+                "SELECT to_regclass('sw_hr.employment')"
+            ).fetchone()
+            if not table or not table[0]:
+                return {"business_id": business_id, "source_status": "BP33_NOT_PROVISIONED", "staff": []}
+            cursor = self._conn.execute(
+                """SELECT e.employment_id, e.person_id,
+                          concat_ws(' ', p.given_name, p.middle_name, p.family_name) AS person_name,
+                          e.role_title, e.employment_status, e.establishment_id,
+                          e.effective_from_tick, e.effective_to_tick,
+                          e.source_ref, e.evidence_class
+                   FROM sw_hr.employment AS e
+                   JOIN sw_people.person AS p ON p.person_id=e.person_id
+                   WHERE e.employer_business_id=%s
+                   ORDER BY e.effective_from_tick, e.employment_id""",
+                (business_id,),
+            )
+            columns = [
+                item.name if hasattr(item, "name") else item[0]
+                for item in cursor.description
+            ]
+            rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+            return {
+                "business_id": business_id,
+                "source_status": "AVAILABLE",
+                "staff": rows,
+            }
+        except Exception:
+            # A personnel archive/schema outage must not hide the underlying
+            # business/property dossier or be mistaken for an empty workforce.
+            return {"business_id": business_id, "source_status": "UNAVAILABLE", "staff": []}
 
     def address_detail(self, address_id: str) -> dict | None:
         """Resolve an address to its property and physical buildings."""
