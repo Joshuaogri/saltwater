@@ -145,56 +145,61 @@ class BP04GlobalNameReservationTests(unittest.TestCase):
             if len(values) == 1
         }
         cls.sample_named = {}
-        for domain in ("PROPERTY", "BUILDING", "PREMISES", "ORGANISATION"):
-            sample = next(
-                (
-                    (entity_id, name)
-                    for entity_id, name in cls.named[domain]
-                    if normalise(name) in unique_names
-                ),
-                None,
-            )
-            if sample is None:
-                raise AssertionError(f"No collision-free representative name found for {domain}")
-            cls.sample_named[domain] = [sample]
+        organisation_sample = next(
+            (
+                (entity_id, name)
+                for entity_id, name in cls.named["ORGANISATION"]
+                if normalise(name) in unique_names
+            ),
+            None,
+        )
+        if organisation_sample is None:
+            raise AssertionError("No collision-free representative name found for ORGANISATION")
 
-        # Select related property/building/premises source rows so foreign keys remain valid.
-        property_by_id = {str(row["property_id"]): row for row in cls.property_rows}
-        building_by_id = {str(row["building_id"]): row for row in cls.building_rows}
-        premises_by_id = {str(row["premises_id"]): row for row in cls.premises_rows}
         selected_property = selected_building = selected_premises = None
-        for property_id, property_name in cls.sample_named["PROPERTY"]:
-            property_row = property_by_id[property_id]
-            buildings = [
-                row for row in cls.building_rows
-                if str(row["property_id"]) == property_id
-                and str(row["building_id"]) in {entity_id for entity_id, _ in cls.sample_named["BUILDING"]}
-            ]
-            premises = [
-                row for row in cls.premises_rows
-                if str(row["property_id"]) == property_id
-                and str(row["premises_id"]) in {entity_id for entity_id, _ in cls.sample_named["PREMISES"]}
-            ]
-            if buildings and premises:
-                selected_property = property_row
-                selected_building = buildings[0]
-                matching = [
-                    row for row in premises
-                    if not row.get("building_id")
-                    or str(row.get("building_id")) == str(selected_building["building_id"])
-                ]
-                if matching:
-                    selected_premises = matching[0]
+        for property_row in cls.property_rows:
+            property_id = str(property_row["property_id"])
+            property_name = first_value(property_row, ("display_name", "property_name", "name"))
+            if not property_name or normalise(str(property_name)) not in unique_names:
+                continue
+            for building_row in cls.building_rows:
+                if str(building_row["property_id"]) != property_id:
+                    continue
+                building_name = first_value(building_row, ("display_name", "building_name", "name"))
+                if not building_name or normalise(str(building_name)) not in unique_names:
+                    continue
+                for premises_row in cls.premises_rows:
+                    if str(premises_row["property_id"]) != property_id:
+                        continue
+                    if premises_row.get("building_id") and str(premises_row["building_id"]) != str(building_row["building_id"]):
+                        continue
+                    premises_name = first_value(premises_row, ("display_name", "premises_name", "name"))
+                    if not premises_name or normalise(str(premises_name)) not in unique_names:
+                        continue
+                    selected_property, selected_building, selected_premises = (
+                        property_row, building_row, premises_row
+                    )
                     break
+                if selected_premises:
+                    break
+            if selected_premises:
+                break
         if not all((selected_property, selected_building, selected_premises)):
-            raise AssertionError("Could not select a related property/building/premises sample")
+            raise AssertionError("Could not select a related, collision-free property/building/premises sample")
+
         cls.sample_property = selected_property
         cls.sample_building = selected_building
         cls.sample_premises = selected_premises
         cls.sample_organisation = next(
             row for row in cls.organisations
-            if row["organisation_id"] == cls.sample_named["ORGANISATION"][0][0]
+            if row["organisation_id"] == organisation_sample[0]
         )
+        cls.sample_named = {
+            "PROPERTY": [(str(selected_property["property_id"]), str(first_value(selected_property, ("display_name", "property_name", "name"))))],
+            "BUILDING": [(str(selected_building["building_id"]), str(first_value(selected_building, ("display_name", "building_name", "name"))))],
+            "PREMISES": [(str(selected_premises["premises_id"]), str(first_value(selected_premises, ("display_name", "premises_name", "name"))))],
+            "ORGANISATION": [organisation_sample],
+        }
 
         # Only four representative source records are inserted into disposable PostgreSQL.
         with connect() as conn:
