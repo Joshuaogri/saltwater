@@ -19,7 +19,6 @@ def candidate(
     *,
     rank=3,
     overall=70,
-    performance=70,
     interview=70,
     serving=True,
 ):
@@ -29,7 +28,6 @@ def candidate(
         service_year=service_year,
         rank_order=rank,
         overall_performance=overall,
-        performance_metrics=metrics(performance),
         interview_metrics=None if interview is None else metrics(interview),
         serving=serving,
     )
@@ -61,59 +59,59 @@ class PoliceChiefSelectionTests(unittest.TestCase):
         self.assertEqual(result.selection_route, "highest_rank_below_30_years")
         self.assertEqual(result.selected_personnel_id, "high")
 
-    def test_shortlist_is_three_best_by_six_performance_metrics(self):
+    def test_shortlist_is_three_highest_substantive_ranks_regardless_of_performance(self):
         result = select_chief([
-            candidate("best", 35, performance=99, interview=60),
-            candidate("second", 35, performance=90, interview=80),
-            candidate("third", 35, performance=80, interview=90),
-            candidate("fourth", 35, performance=70, interview=100),
+            candidate("rank9", 35, rank=9, overall=10, interview=60),
+            candidate("rank8", 35, rank=8, overall=20, interview=80),
+            candidate("rank7", 35, rank=7, overall=30, interview=90),
+            candidate("rank6_high_performance", 35, rank=6, overall=100, interview=100),
         ])
-        self.assertEqual(set(result.shortlist_personnel_ids), {"best", "second", "third"})
-        self.assertNotIn("fourth", result.shortlist_personnel_ids)
+        self.assertEqual(result.shortlist_personnel_ids, ("rank9", "rank8", "rank7"))
+        self.assertNotIn("rank6_high_performance", result.shortlist_personnel_ids)
 
-    def test_interview_result_selects_winner_from_shortlist(self):
+    def test_interview_result_selects_winner_from_rank_shortlist(self):
         result = select_chief([
-            candidate("best_record", 35, performance=99, interview=60),
-            candidate("best_interview", 35, performance=80, interview=95),
+            candidate("highest_rank", 35, rank=9, interview=60),
+            candidate("second_rank", 35, rank=8, interview=95),
         ])
-        self.assertEqual(result.selected_personnel_id, "best_interview")
+        self.assertEqual(result.selected_personnel_id, "second_rank")
 
     def test_fewer_than_three_candidates_all_interviewed(self):
-        result = select_chief([candidate("one", 35), candidate("two", 35)])
-        self.assertEqual(set(result.shortlist_personnel_ids), {"one", "two"})
+        result = select_chief([candidate("one", 35, rank=9), candidate("two", 35, rank=8)])
+        self.assertEqual(result.shortlist_personnel_ids, ("one", "two"))
         self.assertEqual(len(result.interview_scores), 2)
 
     def test_lower_cohort_is_not_added_to_non_empty_higher_cohort(self):
         result = select_chief([
-            candidate("cohort35", 35),
-            candidate("cohort34a", 34),
-            candidate("cohort34b", 34),
-            candidate("cohort34c", 34),
+            candidate("cohort35", 35, rank=9),
+            candidate("cohort34a", 34, rank=8),
+            candidate("cohort34b", 34, rank=7),
+            candidate("cohort34c", 34, rank=6),
         ])
         self.assertEqual(result.cohort_year, 35)
         self.assertEqual(result.shortlist_personnel_ids, ("cohort35",))
 
     def test_unshortlisted_officers_do_not_need_interview_scores(self):
         result = select_chief([
-            candidate("shortlisted_best", 35, performance=100, interview=90),
-            candidate("shortlisted_second", 35, performance=90, interview=80),
-            candidate("shortlisted_third", 35, performance=80, interview=70),
-            candidate("not_shortlisted", 35, performance=10, interview=None),
+            candidate("shortlisted_best", 35, rank=9, interview=90),
+            candidate("shortlisted_second", 35, rank=8, interview=80),
+            candidate("shortlisted_third", 35, rank=7, interview=70),
+            candidate("not_shortlisted", 35, rank=6, interview=None),
         ])
         self.assertEqual(
-            set(result.shortlist_personnel_ids),
-            {"shortlisted_best", "shortlisted_second", "shortlisted_third"},
+            result.shortlist_personnel_ids,
+            ("shortlisted_best", "shortlisted_second", "shortlisted_third"),
         )
         self.assertEqual(result.selected_personnel_id, "shortlisted_best")
 
     def test_shortlisted_officers_must_have_interview_scores(self):
         with self.assertRaises(ChiefSelectionError):
-            select_chief([candidate("shortlisted", 35, interview=None)])
+            select_chief([candidate("shortlisted", 35, rank=9, interview=None)])
 
     def test_non_serving_officers_are_excluded(self):
         result = select_chief([
             candidate("retired", 35, rank=9, serving=False),
-            candidate("serving", 34, serving=True),
+            candidate("serving", 34, rank=4, serving=True),
         ])
         self.assertEqual(result.selected_personnel_id, "serving")
         self.assertEqual(result.cohort_year, 34)
@@ -133,15 +131,15 @@ class PoliceChiefSelectionTests(unittest.TestCase):
         ])
         self.assertEqual(result.selected_personnel_id, "higher_rank_better")
 
-    def test_exact_metric_dimensions_are_required(self):
-        broken = candidate("broken", 35)
+    def test_exact_interview_metric_dimensions_are_required(self):
+        broken = candidate("broken", 35, rank=9)
         object.__setattr__(broken, "interview_metrics", {"leadership_and_command": 80})
         with self.assertRaises(ChiefSelectionError):
             select_chief([broken])
 
-    def test_metric_values_must_be_in_range(self):
-        broken = candidate("broken", 35)
-        object.__setattr__(broken, "performance_metrics", metrics(101))
+    def test_interview_metric_values_must_be_in_range(self):
+        broken = candidate("broken", 35, rank=9)
+        object.__setattr__(broken, "interview_metrics", metrics(101))
         with self.assertRaises(ChiefSelectionError):
             select_chief([broken])
 
