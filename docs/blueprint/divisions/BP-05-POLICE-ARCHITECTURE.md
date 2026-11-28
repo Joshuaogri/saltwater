@@ -2,8 +2,8 @@
 
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
-**Version:** 0.1  
-**Status:** `DESIGNED_DRAFT` — user review/approval pending  
+**Version:** 0.2  
+**Status:** `USER_DIRECTED_CANON` — structural baseline implemented; service-policy integration recorded  
 **Date:** 2026-11-22  
 **Owner:** BP-05  
 **Dependencies:** BP-01–BP-04, BP-06–BP-12, BP-25–BP-27, BP-30–BP-33, BP-35, BP-37–BP-44  
@@ -46,6 +46,11 @@ BP-05 defines the structural framework within which those divisions operate. It 
 8. The organisation must continue to function when posts are vacant, personnel are absent, units are unavailable or a command role is temporarily unfilled.
 9. The department's structure cannot be changed through uncontrolled narrative generation. Reorganisation is a versioned, authorised change under BP-30/BP-44.
 10. No police staffing or personnel seed is authorised by this specification.
+11. This is a single-player simulation: the user is the only player-controlled person. All other people, including every police officer, commander, academy recruit, civilian employee and Police Chief, are NPCs.
+12. NPC police personnel act autonomously within their roles and the simulation rules. The game must not require the user to approve routine NPC appointments, staffing actions, command succession or ordinary institutional activity.
+13. Every police officer must retire compulsorily on completing 35 years of police service. No extension or exception is created by rank or appointment.
+14. Academy admission is permitted only at age 35 or younger on the admission date. Anyone older than 35 is ineligible to join the academy.
+15. Police Chief selection follows the service-year cohort and interview process in section 6.5. The process is NPC-managed; the user is not asked to approve or conduct it.
 
 ## 3. Institutional mandate and service scope
 
@@ -167,7 +172,7 @@ The department must define:
 - operational incident commanders;
 - specialist advisers and delegated authorities.
 
-Exact titles, numbers, rank equivalence and tenure rules are controlled canon decisions. BP-05 must not invent a command roster or alter the approved career/retirement rules.
+The head of service is the **Chief of Police (Police Chief)**. The existing approved organisational baseline defines the command portfolios, divisions, units, ranks and posts. The Police Chief selection procedure is fixed by section 6.5. BP-06/BP-07 own individual service and career records; BP-05 consumes those records without duplicating them.
 
 ### 6.2 Command dimensions
 Each command role must specify:
@@ -207,6 +212,21 @@ Temporary command arrangements must identify:
 - termination/extension event.
 
 An acting role does not silently change the person's substantive rank, grade, clearance or career status.
+
+### 6.5 Police Chief selection
+
+The Chief of Police is selected from serving sworn officers through a simple, repeatable NPC process:
+
+1. Identify serving officers in the **35th service-year cohort** and rank them by the performance metrics below.
+2. If that cohort is empty, move to the 34th service-year cohort, then 33rd, 32nd, 31st and 30th, in that exact order. Stop at the first cohort containing eligible serving officers.
+3. Select the best three officers in that cohort. If the cohort contains fewer than three eligible officers, interview all available officers in it; do not pull additional candidates from a lower-priority cohort.
+4. Interview the shortlisted officers using the same six performance dimensions: leadership and command, operational performance, integrity and professional conduct, decision-making, staff development and welfare, and strategic/administrative performance.
+5. Appoint the strongest interview performer. If interview results are tied, use the officers' recorded overall service-performance result, then substantive rank, as tie-breakers.
+6. If no serving officer is in any cohort from the 35th through the 30th service year, appoint the highest-ranked serving officer. If multiple officers hold that rank, use the strongest recorded overall service-performance result.
+
+The service-year cohort is determined from the authoritative police service-start record owned by BP-06/BP-07. The 35th service year means the final service year before compulsory retirement on completion of 35 years. A Chief appointment does not cancel or extend the 35-year retirement rule. The selection process is run by NPCs and does not require user approval.
+
+The process is deliberately straightforward: one cohort at a time, up to three interviews, and one appointment. It must not create artificial challenges, extra approval gates or player-facing administrative tasks.
 
 ## 7. Divisions and functional architecture
 
@@ -400,7 +420,7 @@ BP-11/BP-12 own dispatch and incident handoffs; BP-27/BP-28 own legal process/co
 
 ## 14. Governance and policy interface
 
-BP-05 defines the structural places where governance decisions are made. BP-30 owns policy lifecycle, command orders, approval, delegation and institutional governance. BP-31 owns standards, complaints and discipline. BP-32 owns training and qualifications. BP-33 owns employment processes.
+BP-05 defines the structural places where governance decisions are made. BP-30 owns policy lifecycle, command orders, delegation and institutional governance. BP-31 owns standards, complaints and discipline. BP-32 owns training and qualifications, including academy admission enforcement. BP-33 owns employment processes. Routine NPC decisions are resolved autonomously; no routine user approval is required.
 
 The organisational architecture must provide:
 - policy owner and approving authority;
@@ -431,6 +451,8 @@ The architecture must distinguish:
 A rank or position does not automatically grant unrestricted access. Clearance, task purpose, case assignment, role and explicit permissions must be evaluated by BP-42. The department's chart must not expose hidden case truth or confidential information through titles, unit names, staffing summaries or reporting metadata.
 
 ## 16. Department activity and institutional continuity
+
+The department is a single-player institution. The user is the only player; all other people are NPCs. NPCs fill and perform their roles autonomously, and the department continues operating without the user having to approve routine internal decisions.
 
 The department must function across:
 - ordinary shifts;
@@ -475,7 +497,10 @@ BP-05 defines logical records; BP-38 determines physical schemas and constraints
 | Command succession | Primary/fallback/acting command and effective interval | BP-05/BP-30 |
 | Establishment plan | Authorised/funded post totals and staffing assumptions | BP-05/BP-34 |
 | Personnel occupancy link | Person/personnel ID filling a post | BP-06 |
-| Career/rank history | Rank and career transitions | BP-06/BP-07 |
+| Career/rank history | Rank, service start, service-year and career transitions | BP-06/BP-07 |
+| Retirement event | Mandatory retirement on completion of 35 years of police service | BP-06/BP-07 |
+| Academy admission | Admission-age check; maximum age 35 inclusive on admission date | BP-32 |
+| Police Chief selection | Ordered service-year cohort, performance shortlist, interview and appointment | BP-05 using BP-06/BP-07 records |
 | Duty/assignment link | Current operational deployment | BP-08 |
 | Operational command record | Incident-specific command and handover | BP-08/BP-12 |
 | Governance decision | Policy/order/delegation approval | BP-30 |
@@ -565,7 +590,17 @@ The system must preserve the last valid structure, reject invalid authority tran
 - **AC-F05:** Historical references to retired components remain valid.
 - **AC-F06:** All tests have source requirement links and reproducible evidence.
 
-Required test classes: hierarchy integrity, circularity, authority resolution, acting-role expiry, vacancy/succession, staffing reconciliation, reorganisation migration, historical query, interagency boundary, permission enforcement, concurrent command changes, paused-clock protection, scale and regression.
+### G. Player/NPC and service-policy rules
+- **AC-G01:** The user is the only player-controlled person; all other people are NPCs.
+- **AC-G02:** NPC staffing, ordinary appointments and command succession proceed without routine user approval.
+- **AC-G03:** Police retirement is compulsory at completion of 35 years of service, including for senior ranks and the Police Chief.
+- **AC-G04:** Academy admission rejects applicants older than 35 on the admission date and permits applicants aged 35 or younger.
+- **AC-G05:** Police Chief selection checks service-year cohorts in the order 35, 34, 33, 32, 31, 30 and stops at the first non-empty eligible cohort.
+- **AC-G06:** The Chief shortlist contains up to three best performers from that cohort; all available candidates are interviewed when fewer than three exist.
+- **AC-G07:** If no serving officer exists in any cohort from 35 through 30, the highest-ranked serving officer is selected.
+- **AC-G08:** Chief selection and retirement rules do not create an exception to the mandatory 35-year retirement point.
+
+Required test classes: hierarchy integrity, circularity, authority resolution, acting-role expiry, vacancy/succession, staffing reconciliation, reorganisation migration, historical query, interagency boundary, permission enforcement, concurrent command changes, paused-clock protection, scale and regression. The service-policy integration must additionally test every cohort fallback, fewer-than-three candidates, metric ties, the below-30 highest-rank fallback, age 35/36 academy boundaries, and 35-year retirement boundaries.
 
 ## 20. Source traceability
 
@@ -580,24 +615,28 @@ Required test classes: hierarchy integrity, circularity, authority resolution, a
 
 The complete source wording and exact source pointers remain in the preserved 52-division JSON and crosswalk.
 
-## 21. Open decisions
+## 21. Resolved baseline and remaining interfaces
 
-1. Exact SPD command titles and approved rank-to-post eligibility rules.
-2. Final number and names of divisions, branches and units.
-3. Exact allocation of the approximately 500 police personnel across functions and shifts.
-4. Chief appointment/tenure and succession detail, to be reconciled with BP-07 and BP-30.
-5. Formal authority/powers matrix, sourced to BP-27/BP-30.
-6. Which functions are 24-hour, on-call, shift-based or office-hours.
-7. Exact staffing minimums, supervisory spans and establishment/funding model.
-8. Final organisational chart baseline and effective date.
+The initial organisational baseline is implemented in `db/proposals/0023_bp05_police_architecture.sql` and accepted by disposable PostgreSQL regression:
 
-No structure, rank or personnel allocation is silently invented by this draft. These decisions do not weaken the requirement for a fully functional, accountable department.
+- one Saltwater Police Service department;
+- four command portfolios;
+- 12 divisions;
+- 31 operational/support units;
+- 48 canonical organisational components and 47 parent reporting relationships;
+- nine substantive ranks (Recruit is a service standing, not a rank);
+- 24 position definitions;
+- 500 authorised posts, initially vacant and not falsely populated.
+
+The service-policy decisions in sections 2 and 6.5 are now fixed. BP-06/BP-07 must enforce the authoritative service-start, service-year and retirement records; BP-32 must enforce the academy admission-age boundary. BP-05 owns the Police Chief selection procedure and its command appointment result.
+
+The remaining work is implementation and cross-blueprint regression of those interfaces, not further user design approval. No routine NPC action requires user approval.
 
 ## 22. Completion statement
 
-**Design status:** `DESIGNED_DRAFT`; complete institutional architecture, authority distinctions, hierarchy, lifecycle, interfaces, continuity, exceptions and acceptance suite drafted. Exact command titles, unit structure and staffing allocations remain open.  
-**Implementation status:** `NOT_STARTED` unless separately evidenced.  
-**Test status:** `NOT_STARTED`.  
-**Verification status:** `NOT_STARTED`.
+**Design status:** `USER_DIRECTED_CANON` — structural baseline and service-policy rules recorded.  
+**Implementation status:** structural foundation implemented in the existing BP05 proposal; service-year, retirement, academy-age and Chief-selection enforcement must be integrated by their owning blueprints.  
+**Test status:** initial structure regression passed; new cross-blueprint policy tests are outstanding.  
+**Verification status:** structural baseline verified; full policy integration not yet verified.
 
 No Neon schema, migration, seed, import, upload or database write is performed or authorised by this document.
