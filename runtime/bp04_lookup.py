@@ -247,7 +247,18 @@ class BP04Lookup:
         self._by_property: dict[tuple[str, str], list[dict]] = {}
 
         for dataset_id, collections in COLLECTIONS.items():
-            document = load_dataset(conn, dataset_id)
+            try:
+                document = load_dataset(conn, dataset_id)
+            except KeyError:
+                # The world and business registries are the minimum viable lookup
+                # source. Additional operational archives are optional for older
+                # test fixtures and deployments; when present, they are indexed
+                # without changing the core lookup contract.
+                if dataset_id in {WORLD, BUSINESSES}:
+                    raise
+                for collection_name in collections:
+                    self._source_counts[f"{dataset_id}.{collection_name}"] = 0
+                continue
             for collection_name, (kind, id_field, retained_fields) in collections.items():
                 count = 0
                 for source_row in _rows(document, collection_name):
