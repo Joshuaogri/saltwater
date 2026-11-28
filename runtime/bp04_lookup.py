@@ -662,6 +662,47 @@ class BP04Lookup:
             ),
         }
 
+    def facility_dependency_impacts(self, property_id: str) -> dict | None:
+        """Read provider-event impacts for facilities attached to one property."""
+        prop = self.get("property", property_id)
+        if prop is None:
+            return None
+        if self._connection_factory is None:
+            return {"property_id": prop["property_id"], "source_status": "LOOKUP_NOT_CONNECTED", "impacts": []}
+        try:
+            with self._connection_factory() as conn:
+                view = conn.execute(
+                    "SELECT to_regclass('sw_property.facility_service_dependency_impact')"
+                ).fetchone()
+                if not view or not view[0]:
+                    return {"property_id": prop["property_id"], "source_status": "VIEW_NOT_PROVISIONED", "impacts": []}
+                cursor = conn.execute(
+                    """SELECT facility_id, property_id, facility_type,
+                              affected_service_id, affected_service_type,
+                              dependency_id, dependency_type, provider_organisation_id,
+                              provider_service_ref, declared_dependency_status,
+                              dependency_impact_status, impact_evidence_source,
+                              provider_event_id, provider_event_type,
+                              provider_event_effective_tick, provider_event_recorded_tick,
+                              provider_event_source_ref, provider_event_reason
+                       FROM sw_property.facility_service_dependency_impact
+                       WHERE property_id=%s
+                       ORDER BY facility_id, affected_service_id, dependency_id""",
+                    (prop["property_id"],),
+                )
+                columns = [
+                    item.name if hasattr(item, "name") else item[0]
+                    for item in cursor.description
+                ]
+                rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+                return {
+                    "property_id": prop["property_id"],
+                    "source_status": "AVAILABLE",
+                    "impacts": rows,
+                }
+        except Exception:
+            return {"property_id": prop["property_id"], "source_status": "UNAVAILABLE", "impacts": []}
+
     def business_staff_detail(self, business_id: str) -> dict | None:
         """Read BP33 employment and BP03 person names for one known business.
 
