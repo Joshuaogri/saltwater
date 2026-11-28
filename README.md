@@ -2608,3 +2608,8 @@ Migrations 0035–0036 add event-derived operational-state views for facilities/
 ## BP04 AC-F07 hidden-truth firewall — partial acceptance (2026-11-28)
 
 The central hidden-truth authorization gate now has a passing regression suite: exact player-only lowercase `bingo` reveal, denial for non-player principals, default-deny across ordinary information surfaces, and audit records that exclude protected fixture payloads. Python regression workflow [46175832366](https://github.com/Joshuaogri/saltwater/actions/runs/46175832366) passed. Retained evidence: [BP04 AC-F07 firewall evidence](docs/implementation/test-evidence/BP04-hidden-truth-firewall-acceptance-0001.md). AC-F07 is PARTIAL, not PASS, until every live query, map, notification, report, export, cache, NPC and AI-context route is integrated and hidden truth is isolated from ordinary storage/telemetry. The strict 48-criterion snapshot is 25 PASS / 18 PARTIAL / 1 BLOCKED / 4 NOT VERIFIED / 0 FAIL. No production Neon writes occurred.
+
+
+## BP04 48-criterion traceability register — partial acceptance (2026-11-28)
+
+Added [the complete 48-row BP04 criterion-to-test traceability register](docs/implementation/BP04-criterion-to-test-traceability-register-2026-11-28.md). Every criterion now has an explicit requirement, implementation/test artefact, available workflow/evidence reference and current state; gaps are labelled rather than assumed complete. AC-G05 advances from BLOCKED to PARTIAL. Current strict audit snapshot: **25 PASS / 19 PARTIAL / 0 BLOCKED / 4 NOT VERIFIED / 0 FAIL**. This is an evidence index, not a claim that every criterion has passed.
