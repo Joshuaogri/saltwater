@@ -161,6 +161,19 @@ class PlayerCommandInterface:
                         f"{occupancy.get('occupant_business_id') or occupancy.get('occupant_type')} | "
                         f"{occupancy.get('occupancy_status')}"
                     )
+                staff_reader = getattr(lookup, "business_staff_detail", None)
+                if callable(staff_reader):
+                    for business in detail["businesses"][:10]:
+                        staff_detail = staff_reader(business["business_id"])
+                        lines.append(
+                            f"Staff at {business.get('trading_name') or business.get('registered_name') or business['business_id']}: "
+                            f"{len(staff_detail.get('staff', []))} | {staff_detail.get('source_status')}"
+                        )
+                        for staff in staff_detail.get("staff", [])[:10]:
+                            lines.append(
+                                f"  {staff.get('person_name') or staff.get('person_id')} | "
+                                f"{staff.get('role_title')} | {staff.get('employment_status')}"
+                            )
                 return CommandResult(True, "\\n".join(lines))
             if entity_type == "address":
                 detail = lookup.address_detail(identifier)
