@@ -209,6 +209,58 @@ def _normalise(value: Any) -> str:
     return re.sub(r"[^a-z0-9]+", " ", str(value or "").casefold()).strip()
 
 
+def _record_provenance(
+    source_row: dict, dataset_id: str, collection_name: str, canon_status: str | None
+) -> dict:
+    """Expose source lineage, assertion kind and explicit uncertainty without guessing."""
+    evidence_class = source_row.get("evidence_class")
+    if evidence_class == "source_documented":
+        origin_class = "documented_source"
+    elif evidence_class == "gameplay_action":
+        origin_class = "gameplay_event"
+    elif evidence_class == "generated_fictional_canon" or canon_status == "CANONICAL_FICTIONAL_GAME_WORLD":
+        origin_class = "generated_fictional_canon"
+    else:
+        origin_class = "source_archive_record"
+
+    keys = set(source_row)
+    claim_fields = {"claim_status", "claim_basis", "claim_causation", "dispute_status", "dispute_ref"}
+    if keys & claim_fields:
+        assertion_class = "claim_or_dispute"
+    elif any("estimate" in key for key in keys):
+        assertion_class = "estimate"
+    elif source_row.get("actual_state_source") == "not_observed":
+        assertion_class = "unobserved_state"
+    elif any(key.startswith("observed_") or key.startswith("observation_") for key in keys):
+        assertion_class = "observation"
+    elif "summary" in collection_name.casefold():
+        assertion_class = "derived_summary"
+    else:
+        assertion_class = "canonical_record"
+
+    uncertainty_fields = (
+        "confidence", "confidence_code", "date_precision", "historical_date_known",
+        "claim_status", "dispute_status", "actual_state_source",
+        "observation_status", "estimate_confidence",
+    )
+    uncertainty = {
+        field: source_row[field]
+        for field in uncertainty_fields
+        if field in source_row
+    }
+    return {
+        "origin_class": origin_class,
+        "assertion_class": assertion_class,
+        "source_dataset": dataset_id,
+        "source_collection": collection_name,
+        "source_ref": source_row.get("source_ref"),
+        "source_basis": source_row.get("source_basis"),
+        "evidence_class": evidence_class,
+        "uncertainty": uncertainty,
+        "classification_rule": "explicit_fields_only_no_historical_fact_inference",
+    }
+
+
 def _rows(document: dict, collection_name: str) -> Iterable[dict]:
     collection = document.get("tables", {}).get(collection_name)
     if collection is None:
@@ -275,6 +327,10 @@ class BP04Lookup:
                         raise ValueError(f"Duplicate {kind} identity: {key}")
                     record = {field: source_row.get(field) for field in retained_fields}
                     record["record_type"] = kind
+                    record["provenance"] = _record_provenance(
+                        source_row, dataset_id, collection_name,
+                        document.get("canon_status") or document.get("metadata", {}).get("canon_status"),
+                    )
                     if kind == "property":
                         candidate_id = record.get("source_candidate_parcel_id")
                         if not candidate_id:
