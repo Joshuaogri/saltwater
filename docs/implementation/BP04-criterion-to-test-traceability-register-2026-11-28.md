@@ -47,7 +47,7 @@
 | E03 | Schedules are not proof of actual presence/open status | `tests/pkg001/bp04_business_operational_state_acceptance.sql; bp04_facility_operational_state_acceptance.sql` | 46149069870 | PASS |
 | E04 | Tracked stock movements reconcile | `tests/pkg001/bp04_stock_ledger_acceptance.sql` | [46176213303](https://github.com/Joshuaogri/saltwater/actions/runs/46176213303), PostgreSQL 16/18 | PASS |
 | E05 | Supplier/service disruptions have causal event references | `tests/pkg001/bp04_facility_health_transport_acceptance.sql` | [46176213303](https://github.com/Joshuaogri/saltwater/actions/runs/46176213303), PostgreSQL 16/18 | PASS |
-| E06 | Material business/property changes preserve actor/reason/source/effective time | `tests/pkg001/bp04_lifecycle_attribution_acceptance.sql; migration 0038` | 46176210086 pending | NOT VERIFIED |
+| E06 | Material business/property changes preserve actor/reason/source/effective time | `tests/pkg001/bp04_lifecycle_attribution_acceptance.sql; migration 0038` | [46176213303](https://github.com/Joshuaogri/saltwater/actions/runs/46176213303), PostgreSQL 16/18 | PASS |
 | E07 | Failed multi-record transactions leave no partial authoritative state | `BP04 handover rollback test; importer transaction/idempotency tests` | 46142915466; broader cross-register rollback matrix open | PARTIAL |
 | F01 | Authorised police enquiries retrieve property/occupancy/access/staff/business/service records | `runtime/security.py; officer lookup adapters` | Partial adapter tests; complete coverage and production grants absent | PARTIAL |
 | F02 | Access logs distinguish credential/device events from verified human identity | `runtime/security.py; command handover identity tests` | Partial; full access-log semantics missing | PARTIAL |
