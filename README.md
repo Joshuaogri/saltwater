@@ -5,14 +5,14 @@
 - **BP03 — COMPLETE:** design/source acceptance passed 23/23 lightweight checks; full relational population materialisation remains a separate operational activity.
 - **BP04 — COMPLETE / VERIFIED:** source/gameplay acceptance passed all 48 criteria (**48 PASS / 0 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**). The accepted release is for the single-player NPC simulation. Production Neon migration/import remains separate and has not been applied.
 
-## BP03 production deployment preparation — SW-UNS migration 0048 authored (2026-11-28)
+## BP03 production deployment preparation — migrations 0048–0050 (2026-11-28)
 
 Migrations `0048_universal_name_registry.sql` and `0049_bp03_population_qualification_union.sql` are now on `main`. It adapts proposal 0009 into the production migration sequence, adds fail-closed checks for the 0040 execution roles and BP02/BP03/BP04 prerequisite relations, validates `pg_trgm` extension placement, removes the proposal's premature storage-operation success write, removes `public` from the generation-preflight function search path, and explicitly revokes direct table/sequence access. It preserves immutable name reservations and event history, atomic reservations, versioned normalisation, exact/near-duplicate checks and controlled generation-manifest preflight. Initial typed adapters are geography and person only; BP04 and other SW-UNS entity adapters remain outstanding. Static source review only; no PostgreSQL execution and no production Neon write occurred.
 
 - Migration 0048 source: **33,073 bytes / 0.033 MB**.
-- Working SQL package after 0049: **239,002 bytes / 0.239 MB**.
+- Working SQL package after 0050: **241,184 bytes / 0.241 MB**.
 - Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
-- Combined source package after 0049: **750,828 bytes / 0.751 MB**.
+- Combined source package after 0050: **753,010 bytes / 0.753 MB**.
 - Projected Neon storage growth: **not yet measured**; no upload has occurred.
 
 ## BP03 production deployment preparation — qualification union migration 0049 authored (2026-11-28)
@@ -23,6 +23,16 @@ Migration `0049_bp03_population_qualification_union.sql` is on `main`. It adapts
 - Working SQL package: **239,002 bytes / 0.239 MB**.
 - Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
 - Combined source package: **750,828 bytes / 0.751 MB**.
+- Projected Neon storage growth: **not measured**; production upload remains **0 MB**.
+
+## BP03 production deployment preparation — person residence migration 0050 authored (2026-11-28)
+
+Migration `0050_bp03_person_residence.sql` is on `main`. It adapts proposal 0034 to link a canonical BP03 person to an active BP02 gameplay address, preserving current and ended residence intervals, effective ticks, source references, actor/reason provenance and immutable residence history. Set/end operations emit `POPULATION_STATE_CHANGED` events and update the usual-resident qualification through migration 0049's controlled writer. Preflight checks execution roles, BP02 address schema/columns, BP03 person/population/runtime/event relations and required event type. Person-row and source-reference locks serialize concurrent assignments and endings. Direct table writes are revoked from both game roles; the read-only role receives SELECT and the command role receives only the two writer functions. Migration 0049's malformed PL/pgSQL dollar-quote delimiters were discovered during dependency review and corrected before 0050 was committed. Static source checks only; no PostgreSQL execution and no Neon write occurred.
+
+- Migration 0050 source: **12,130 bytes / 0.012 MB**.
+- Working SQL package: **241,184 bytes / 0.241 MB**.
+- Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
+- Combined source package: **753,010 bytes / 0.753 MB**.
 - Projected Neon storage growth: **not measured**; production upload remains **0 MB**.
 
 ## Historical development notes
