@@ -43,6 +43,7 @@ on:
       - "tests/pkg001/bp04_agreement_event_history_acceptance.sql"
       - "tests/pkg001/bp04_third_party_cross_domain_acceptance.sql"
       - "tests/pkg001/bp04_facility_health_transport_acceptance.sql"
+      - "tests/pkg001/bp04_public_authority_separation_acceptance.sql"
       - "tests/pkg001/bp04_property_schema_acceptance.sql"
       - "tests/pkg001/bp04_ownership_interest_acceptance.sql"
       - "tests/pkg001/bp04_occupancy_dispute_acceptance.sql"
@@ -169,6 +170,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_third_party_cross_domain_acceptance.sql
       - name: Verify organisation, facility, healthcare, transport and service dependencies
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_facility_health_transport_acceptance.sql
+      - name: Verify organisation identity does not confer public authority
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_public_authority_separation_acceptance.sql
       - name: Verify actual availability, capacity, timetable and temporary closure separation
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_facility_operational_state_acceptance.sql
       - name: Verify business schedules versus actual opening, temporary closure and capacity
