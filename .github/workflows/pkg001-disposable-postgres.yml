@@ -37,6 +37,9 @@ on:
       - "tests/pkg001/bp05_architecture_controls_acceptance.sql"
       - "tests/pkg001/personnel_service_acceptance.sql"
       - "tests/pkg001/career_history_acceptance.sql"
+      - "tests/pkg001/bp05_command_succession_acceptance.sql"
+      - "tests/pkg001/bp05_command_succession_positive_path_acceptance.sql"
+      - "tests/pkg001/bp05_structure_change_acceptance.sql"
       - "tests/pkg001/unit_deployment_acceptance.sql"
       - "tests/pkg001/resource_readiness_acceptance.sql"
       - "tests/pkg001/incident_management_acceptance.sql"
@@ -159,6 +162,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0031_bp11_dispatch_lifecycle_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0032_bp11_authorised_deployment_creation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0033_bp06_opening_personnel_cohort.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0043_bp05_controlled_structure_change_writer.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/opening_personnel_cohort_acceptance.sql
           after_naming=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           echo "sw_nam_001_database_bytes_before=$before_naming"
@@ -190,6 +196,12 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/career_history_acceptance.sql
       - name: Verify BP05 NPC Police Chief selection rules
         run: python -m unittest tests.pkg001.test_police_chief_selection -v
+      - name: Verify BP05 empty-establishment command succession controls
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_acceptance.sql
+      - name: Verify BP05 positive-path NPC succession and acting appointment
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
+      - name: Verify BP05 controlled organisational structure changes
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_acceptance.sql
       - name: Verify BP08 unit catalogue, establishment and readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/unit_deployment_acceptance.sql
       - name: Verify BP11 dispatch lifecycle writer
