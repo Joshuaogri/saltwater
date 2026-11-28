@@ -5,7 +5,7 @@
 Preparation only. Production Neon schema changes, seed imports and database writes have not been performed. Production migration sources 0040–0045 have been adapted from disposable proposals and committed on `main`; they have not been applied.
 
 Repository: `Joshuaogri/saltwater`, branch `main`.
-Latest main commit after the source-preparation changes: `2acda016e9952c7d972f87a76ba046d0eaddac17`.
+Migration 0045 source commit: `2acda016e9952c7d972f87a76ba046d0eaddac17`; subsequent deployment-plan and README updates are also committed on `main`.
 
 ## Live production-branch snapshot
 
