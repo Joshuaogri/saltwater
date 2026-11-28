@@ -20,9 +20,9 @@ Migrations `0048_universal_name_registry.sql` and `0049_bp03_population_qualific
 Migration `0049_bp03_population_qualification_union.sql` is on `main`. It adapts proposal 0010 and follows 0041/0048. It adds three independently tracked population qualifications (usual resident, physically present, active police service) counted as a distinct-person union under the 10,000 cap; append-only qualification history; population summary; and controlled canonical person creation, qualification and death transitions. The preflight requires empty person and population-state tables and exactly one zeroed population-counter row, because legacy scope categories cannot be inferred. The person-creation writer serializes source references with a transaction advisory lock. Trigger writers use fixed-search-path SECURITY DEFINER functions; direct history access is read-only and write functions are command-role-only. Static source review only; no PostgreSQL execution and no Neon write occurred.
 
 - Migration 0049 source: **18,434 bytes / 0.018 MB**.
-- Working SQL package: **239,002 bytes / 0.239 MB**.
+- Working SQL package: **248,300 bytes / 0.248 MB**.
 - Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
-- Combined source package: **750,828 bytes / 0.751 MB**.
+- Combined source package: **760,126 bytes / 0.760 MB**.
 - Projected Neon storage growth: **not measured**; production upload remains **0 MB**.
 
 ## BP03 production deployment preparation — person residence migration 0050 authored (2026-11-28)
@@ -30,19 +30,19 @@ Migration `0049_bp03_population_qualification_union.sql` is on `main`. It adapts
 Migration `0050_bp03_person_residence.sql` is on `main`. It adapts proposal 0034 to link a canonical BP03 person to an active BP02 gameplay address, preserving current and ended residence intervals, effective ticks, source references, actor/reason provenance and immutable residence history. Set/end operations emit `POPULATION_STATE_CHANGED` events and update the usual-resident qualification through migration 0049's controlled writer. Preflight checks execution roles, BP02 address schema/columns, BP03 person/population/runtime/event relations and required event type. Person-row and source-reference locks serialize concurrent assignments and endings. Direct table writes are revoked from both game roles; the read-only role receives SELECT and the command role receives only the two writer functions. Migration 0049's malformed PL/pgSQL dollar-quote delimiters were discovered during dependency review and corrected before 0050 was committed. Static source checks only; no PostgreSQL execution and no Neon write occurred.
 
 - Migration 0050 source: **12,130 bytes / 0.012 MB**.
-- Working SQL package: **241,184 bytes / 0.241 MB**.
+- Working SQL package: **248,300 bytes / 0.248 MB**.
 - Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
-- Combined source package: **753,010 bytes / 0.753 MB**.
+- Combined source package: **760,126 bytes / 0.760 MB**.
 - Projected Neon storage growth: **not measured**; production upload remains **0 MB**.
 
 ## BP03 production deployment preparation — household membership migration 0051 authored (2026-11-28)
 
 Migration `0051_bp03_household_membership.sql` is committed on `main`. It adds an evidence-adjudicated BP04/BP02 address crosswalk, current household/dwelling records, household membership, event provenance and immutable history. The proposal's `source_record` references were removed because the BP04 phase-one property/address schema does not define those columns. The crosswalk requires explicit evidence and actor provenance; no fuzzy address matching or automatic parcel inference is claimed. Household creation requires an active residential BP04 unit and an existing crosswalk; membership requires a living usual resident with a current residence matching the BP04/BP02 link. Candidate dwelling allocations do not create household or occupancy facts. Static source review only; no PostgreSQL execution and no production Neon write. The migration depends on the earlier BP04 core schema and cannot run against the current live snapshot before those BP04 relations exist.
 
-- Migration 0051 source: **22,535 bytes / 0.023 MB**.
-- Working SQL package: **245,711 bytes / 0.246 MB**.
+- Migration 0051 source: **25,124 bytes / 0.025 MB**.
+- Working SQL package: **248,300 bytes / 0.248 MB**.
 - Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
-- Combined source package: **757,537 bytes / 0.758 MB**.
+- Combined source package: **760,126 bytes / 0.760 MB**.
 - Projected Neon storage growth: **not measured**; production upload remains **0 MB**.
 
 ## Historical development notes
