@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 BEGIN;
 INSERT INTO sw_property.property_site(property_id,display_name,use_class,lifecycle_status,source_dataset)
 VALUES('SWE06-PROP','E06 Lifecycle Attribution Property','commercial','active','bp04_e06_acceptance');
