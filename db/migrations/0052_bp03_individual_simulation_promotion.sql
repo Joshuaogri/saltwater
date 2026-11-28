@@ -19,6 +19,9 @@ BEGIN
   OR to_regclass('sw_people.person_relevance_promotion') IS NOT NULL THEN
   RAISE EXCEPTION 'BP03 simulation promotion relations already exist; reconcile before migration 0052';
  END IF;
+ IF EXISTS(SELECT 1 FROM sw_people.person) THEN
+  RAISE EXCEPTION 'BP03 simulation promotion must be installed before canonical person imports or recruit creation';
+ END IF;
  IF NOT EXISTS(SELECT 1 FROM information_schema.columns
   WHERE table_schema='sw_people' AND table_name='person' AND column_name='last_event_id')
   OR NOT EXISTS(SELECT 1 FROM information_schema.columns
