@@ -138,6 +138,7 @@ class PlayerCommandInterface:
                 if detail is None:
                     return CommandResult(True, "Property not found.")
                 prop, address = detail["property"], detail["address"]
+                provenance = prop.get("provenance", {})
                 lines = [
                     f"Property: {prop['property_id']}",
                     f"Address: {(address or {}).get('address_label', 'not recorded')}",
@@ -154,6 +155,9 @@ class PlayerCommandInterface:
                     f"Utility connections / building systems: {len(detail.get('utility_connections', []))} / {len(detail.get('building_systems', []))}",
                     f"Facilities contracts / service schedules: {len(detail.get('facility_contracts', []))} / {len(detail.get('service_schedules', []))}",
                     f"Geography: {detail['geography_binding']}",
+                    f"Record origin / assertion: {provenance.get('origin_class', 'unclassified')} / {provenance.get('assertion_class', 'unclassified')}",
+                    f"Source: {provenance.get('source_ref') or provenance.get('source_basis') or provenance.get('source_dataset') or 'not recorded'}",
+                    f"Uncertainty: {provenance.get('uncertainty') or 'none explicitly recorded'}",
                 ]
                 for occupancy in detail.get("occupancies", [])[:10]:
                     lines.append(
@@ -232,6 +236,7 @@ class PlayerCommandInterface:
                 if detail is None:
                     return CommandResult(True, "Business not found.")
                 business = detail["business"]
+                provenance = business.get("provenance", {})
                 staff_reader = getattr(lookup, "business_staff_detail", None)
                 staff_detail = staff_reader(identifier) if callable(staff_reader) else {
                     "source_status": "BP33_LOOKUP_NOT_CONNECTED", "staff": []
@@ -247,6 +252,9 @@ class PlayerCommandInterface:
                     f"Occupancies: {len(detail.get('occupancies', []))}",
                     f"Access groups: {len(detail.get('access_groups', []))}",
                     f"Utility responsibilities: {len(detail.get('utility_responsibilities', []))}",
+                    f"Record origin / assertion: {provenance.get('origin_class', 'unclassified')} / {provenance.get('assertion_class', 'unclassified')}",
+                    f"Source: {provenance.get('source_ref') or provenance.get('source_basis') or provenance.get('source_dataset') or 'not recorded'}",
+                    f"Uncertainty: {provenance.get('uncertainty') or 'none explicitly recorded'}",
                 ]
                 for staff in staff_detail.get("staff", [])[:20]:
                     lines.append(
