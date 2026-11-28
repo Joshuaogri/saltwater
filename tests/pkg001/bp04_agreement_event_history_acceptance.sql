@@ -159,6 +159,27 @@ INSERT INTO sw_property.contractual_rights_index(
  'contractual_lease_licence_or_concession','SWTEST-BUS-01','SWTEST-AGR-04',2027,'current','commercial',
  'bp04_agreement_lifecycle_acceptance',false,'bp04_agreement_lifecycle_acceptance'
 );
+INSERT INTO sw_property.occupancy_agreement(
+ agreement_id,property_id,premises_id,unit_id,landlord_organisation_id,
+ tenant_business_id,operator_business_id,establishment_id,agreement_type,
+ commencement_year,agreement_status,source_dataset
+) VALUES (
+ 'SWTEST-AGR-08','SWTEST-PROP-01','SWTEST-PREM-01','SWTEST-UNIT-01',
+ 'SWTEST-ORG-OWNER','SWTEST-BUS-01','SWTEST-BUS-01','SWTEST-EST-01',
+ 'commercial_occupancy_lease',2028,'active','bp04_agreement_lifecycle_acceptance'
+);
+INSERT INTO sw_property.contractual_rights_index(
+ property_right_id,property_id,premises_id,unit_id,right_type,holder_business_id,
+ source_agreement_id,commencement_year,right_status,permitted_use,source_of_truth,
+ new_legal_instrument_created,source_dataset
+) VALUES
+ ('SWTEST-RIGHT-LEASE-ROLLBACK','SWTEST-PROP-01','SWTEST-PREM-01','SWTEST-UNIT-01',
+  'contractual_lease_licence_or_concession','SWTEST-BUS-01','SWTEST-AGR-08',2028,
+  'current','commercial','bp04_agreement_lifecycle_acceptance',false,'bp04_agreement_lifecycle_acceptance'),
+ ('SWTEST-RIGHT-SUBLET-ROLLBACK','SWTEST-PROP-01','SWTEST-PREM-01','SWTEST-UNIT-01',
+  'subletting','SWTEST-BUS-01','SWTEST-AGR-08',2028,
+  'current','commercial','bp04_agreement_lifecycle_acceptance',false,'bp04_agreement_lifecycle_acceptance');
+
 INSERT INTO sw_property.organisation(organisation_id,display_name,organisation_type,registered_city,status,source_dataset)
 VALUES ('SWTEST-ORG-NEW','Test Successor Property Owner','property_holding_company','Saltwater','active','bp04_agreement_lifecycle_acceptance');
 INSERT INTO sw_property.ownership_interest(
@@ -580,6 +601,49 @@ BEGIN
   IF (SELECT count(*) FROM sw_property.occupancy_agreement_event
       WHERE agreement_id='SWTEST-AGR-04' AND idempotency_key='test:assignment:1')<>1 THEN
     RAISE EXCEPTION 'assignment replay created duplicate events';
+  END IF;
+
+  -- Inject failure on the second rights projection update. The event,
+  -- agreement tenant and first rights update must all roll back together.
+  EXECUTE $ddl$
+    CREATE FUNCTION pg_temp.bp04_reject_assignment_subletting_update()
+    RETURNS trigger LANGUAGE plpgsql AS $fail$
+    BEGIN
+      IF OLD.property_right_id='SWTEST-RIGHT-SUBLET-ROLLBACK' THEN
+        RAISE EXCEPTION 'injected AC-E07 agreement-assignment rollback failure';
+      END IF;
+      RETURN NEW;
+    END
+    $fail$;
+    CREATE TRIGGER bp04_ac_e07_assignment_failure
+    BEFORE UPDATE ON sw_property.contractual_rights_index
+    FOR EACH ROW EXECUTE FUNCTION pg_temp.bp04_reject_assignment_subletting_update()
+  $ddl$;
+
+  BEGIN
+    PERFORM * FROM sw_property.assign_occupancy_agreement_tenant(
+      'SWTEST-AGR-08','SWTEST-BUS-01','SWTEST-BUS-02',9,9,
+      'actor:test','source:test:assignment-rollback',
+      'test:assignment:rollback','gameplay_action'
+    );
+    RAISE EXCEPTION 'injected agreement-assignment failure was not raised';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='injected agreement-assignment failure was not raised' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%injected AC-E07 agreement-assignment rollback failure%' THEN RAISE; END IF;
+  END;
+
+  DROP TRIGGER bp04_ac_e07_assignment_failure ON sw_property.contractual_rights_index;
+
+  IF (SELECT tenant_business_id FROM sw_property.occupancy_agreement
+      WHERE agreement_id='SWTEST-AGR-08')<>'SWTEST-BUS-01'
+     OR (SELECT holder_business_id FROM sw_property.contractual_rights_index
+         WHERE property_right_id='SWTEST-RIGHT-LEASE-ROLLBACK')<>'SWTEST-BUS-01'
+     OR (SELECT right_status FROM sw_property.contractual_rights_index
+         WHERE property_right_id='SWTEST-RIGHT-SUBLET-ROLLBACK')<>'current'
+     OR EXISTS (SELECT 1 FROM sw_property.occupancy_agreement_event
+                WHERE agreement_id='SWTEST-AGR-08'
+                  AND idempotency_key='test:assignment:rollback') THEN
+    RAISE EXCEPTION 'agreement-assignment failure left partial tenant, rights or event state';
   END IF;
 
   SELECT t.lifecycle_event_id INTO v_transfer_event
