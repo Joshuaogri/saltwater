@@ -1,0 +1,83 @@
+# BP05 — Police Architecture Completion Audit
+
+**Date:** 2026-11-29  
+**Branch:** `main`  
+**Status:** Architecture baseline and BP05 functional-coverage foundation implemented; operational acceptance remains open pending executable controls and cross-blueprint interfaces.
+
+## 1. Canonical structure verified
+
+The approved BP05 baseline in `db/proposals/0023_bp05_police_architecture.sql` contains:
+
+| Element | Authored count |
+|---|---:|
+| Saltwater Police Service department | 1 |
+| Command portfolios | 4 |
+| Divisions | 12 |
+| Operational/support units | 31 |
+| Organisational components | 48 |
+| Parent reporting relationships | 47 |
+| Substantive ranks | 9 |
+| Position definitions | 24 |
+| Authorised establishment posts | 500 |
+
+All 500 posts are initially vacant. The proposal does not create personnel records or claim that 500 officers have been recruited. Recruit is a service standing, not a tenth substantive rank. Rank, position, post, authority and appointment remain separate concepts. The Chief of Police position accepts substantive ranks 1–9 and does not itself promote the appointee.
+
+## 2. BP05-owned architecture work added
+
+Proposal `db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql` adds:
+
+- effective-tick component and reporting-relationship snapshots;
+- explicit relationship scope, authority, actor and reason fields;
+- expanded typed links for line management, operational command, professional supervision, support, attachment, incident command, acting/succession and independent oversight;
+- database rejection of overlapping duplicate typed relationships and circular administrative/command/line-management chains;
+- an immutable organisational structure-change event ledger, including the initial establishment event;
+- 16 functional-domain definitions and 16 accountable coverage records, each identifying an owner, operational performer, supervisor, escalation route and continuity plan;
+- explicit supporting-component links for shared functions.
+
+The coverage map uses only the existing 48 components. It adds no divisions, units, posts, personnel or playable jurisdictions. Financial posting remains BP34-owned; personnel records remain BP06/BP33-owned; permissions remain BP42-owned; case/incident and evidence custody remain with their operational owners.
+
+## 3. Acceptance evidence authored
+
+- Existing baseline: `tests/pkg001/police_architecture_acceptance.sql`.
+- New architecture controls: `tests/pkg001/bp05_architecture_controls_acceptance.sql`.
+- Disposable PostgreSQL workflow: `.github/workflows/pkg001-disposable-postgres.yml`, applying proposal 0041 after proposal 0023 and running both BP05 acceptance suites.
+- Gemini evidence pack and push routing include the new BP05 proposal and tests.
+
+The new test checks effective-time snapshots, all 16 function-owner mappings, supporting links, initial change provenance, cycle rejection, overlapping-relationship rejection, finite relationship validity, append-only change history, and preservation of the 500 vacant posts/no-personnel seed boundary.
+
+**CI is not considered passed until the corresponding workflow run completes successfully.** The SQL has been authored and wired into the disposable PostgreSQL workflow; source creation alone is not execution evidence.
+
+## 4. Remaining BP05 acceptance work
+
+The following are genuine implementation gaps, not missing user design decisions:
+
+| Requirement | Owner / dependency | Remaining work |
+|---|---|---|
+| Controlled structural changes and effective-dated reorganisation | BP05 / BP30 / BP44 | Add authorised, idempotent structure-change command; preserve open cases, assignments, resources and historical ownership |
+| Command succession and acting appointments | BP05 / BP07 / BP30 | Define and persist role succession, acting scope, authoriser, limits, expiry and handover; no invented successor order |
+| Post occupancy and exclusive appointment reconciliation | BP06 / BP07 | Use canonical personnel and career-post records; no duplicate occupancy or rank-to-position inference |
+| Operational command and handover | BP08 / BP12 | Resolve task/incident command separately from permanent reporting lines; persist handovers and termination |
+| Staffing and deployability reconciliation | BP06 / BP08 / BP09 / BP33 | Reconcile authorised, funded, filled, active, absent, deployable and on-duty measures without duplicate headcounts |
+| Qualifications and academy eligibility | BP32 | Enforce role competence and age-35 inclusive admission boundary |
+| Finance/procurement authority | BP30 / BP34 | Keep structural ownership separate from approval and financial posting authority |
+| Complaints/standards independence | BP31 | Verify independent oversight and conflict/self-review restrictions |
+| Information security and restricted records | BP42 | Enforce clearance, task-purpose and permission boundaries; rank/position alone grants no access |
+| Paused-clock and event execution controls | BP35 / BP37 | Ensure structural/command events cannot execute while simulation time is paused |
+| Service-year and Chief selection integration | BP06 / BP07 / BP05 | Supply tested service-year cohort and recorded six-dimension interview assessments; persist appointment to Chief post |
+| Historical audit and reconciliation | BP05 / BP38 / BP44 | Reconcile component versions, reporting relationships, post occupancy and structural events with reproducible evidence |
+
+## 5. Completion gate
+
+BP05 must not be labelled fully implemented merely because the 48-component chart exists. Full completion requires:
+
+1. the 48-component/47-link/9-rank/24-position/500-vacant-post baseline to pass disposable PostgreSQL acceptance;
+2. all 16 functional domains to have exactly one accountable owner and a documented performer, supervisor, escalation route and continuity plan;
+3. temporal reporting and hierarchy-cycle controls to pass;
+4. controlled structure-change, command-succession and authority-resolution workflows to pass;
+5. post/personnel/roster/resource/security/time interfaces to pass their integration tests;
+6. Police Chief selection to consume authoritative BP06/BP07 records and persist the appointment without changing substantive rank or the 35-year retirement rule;
+7. the complete BP05 acceptance matrix to have reproducible PASS evidence, with no unreported PARTIAL, BLOCKED or NOT VERIFIED criteria.
+
+## 6. Database boundary
+
+All work in this audit is repository source and disposable-test preparation. Production Neon has not been changed. No production migration, seed, import or upload has been run. Production upload/write amount: **0 MB**.
