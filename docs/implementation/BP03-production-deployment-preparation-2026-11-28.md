@@ -2,10 +2,10 @@
 
 ## Status
 
-Preparation only. No production Neon schema changes, seed imports, or database writes have been performed. No disposable proposal has been promoted into `db/migrations`.
+Preparation only. Production Neon schema changes, seed imports and database writes have not been performed. Production migration sources 0040–0045 have been adapted from disposable proposals and committed on `main`; they have not been applied.
 
 Repository: `Joshuaogri/saltwater`, branch `main`.
-Latest main commit after the source-preparation changes: `24cd847efb123cdbc6836ffeac1bb650bfe96381`.
+Latest main commit after the source-preparation changes: `2acda016e9952c7d972f87a76ba046d0eaddac17`.
 
 ## Live production-branch snapshot
 
@@ -36,7 +36,7 @@ The earlier draft sequence 0040–0048 was incomplete: proposal `0009_universal_
 | 0042 | `db/migrations/0042_actor_session_authorization.sql` | Authored on `main` (9,097 bytes), adapted from proposal 0003 and wrapped in the transaction format required by `scripts/migrate.py`. It depends on the canonical BP03 person table from 0041. NPCs receive no login accounts or authentication sessions. |
 | 0043 | `db/migrations/0043_single_player_recruit_entry.sql` | Authored on `main` (17,344 bytes), adapted from proposal 0004. Adds a unique singleton index enforcing exactly one human player profile; NPCs are not player profiles or authentication principals. Recruit acceptance creates a new canonical person and active police-service population state, checks the shared 10,000 cap under lock, requires an authorised recruitment approver and an established authorised supervisor, and records lifecycle events. Depends on 0041–0042. |
 | 0044 | `db/migrations/0044_player_identity_activation.sql` | Authored on `main` (6,048 bytes), adapted from proposal 0005. Creates immutable one-to-one principal/player/person binding and resolves the canonical person only through an accepted active recruit career. The function is invoker-rights only; PUBLIC and ordinary game roles cannot execute it. A trusted server-side authentication/session integration must call it transactionally; this migration does not issue credentials or sessions. |
-| 0045 | `0006_bp37_tick_scheduling.sql` | Canonical tick scheduling; declared dependency on proposals 0002–0005. |
+| 0045 | `db/migrations/0045_bp37_tick_scheduling.sql` | Authored on `main` (16,170 bytes), adapted from proposal 0006. Adds indexed due-time scheduling, deterministic due/priority ordering, idempotent schedule creation, claim tokens, bounded retry metadata, recurring schedules, immutable definitions, and append-only lifecycle records. Expiration is processed one schedule at a time with an event record; internal tables/sequences and helper functions remain inaccessible, while only validated create/claim/finish functions are executable by the NOLOGIN `sw_game_command` role as SECURITY DEFINER entry points with fixed search paths. Depends on runtime/event foundation 0041. |
 | 0046 | `0007_bp35_event_dispatch.sql` | Durable event-work/dispatch layer; follows scheduling and the earlier runtime/player foundation. |
 | 0047 | `0008_bp39_checkpoint_recovery.sql` | Checkpoint and controlled event-claim recovery; declared dependency on proposals 0002–0007. |
 | 0048 | `0009_universal_name_registry.sql` | SW-UNS shared naming registry; its source explicitly requires proposals 0002–0008. |
@@ -72,7 +72,7 @@ Accepted compressed BP03 source files:
 
 Compressed source payload: **0.512 MB** (decimal) / **0.488 MiB**. This is the source-file size, not estimated Neon storage growth.
 
-The original 15 SQL proposal files total **224,817 bytes / 0.225 MB**. Proposals 0002, 0003, 0004 and 0005 have been adapted into production migrations 0041 (**22,166 bytes**), 0042 (**9,097 bytes**), 0043 (**17,344 bytes**) and 0044 (**6,048 bytes**). The 11 remaining proposal sources total **170,780 bytes**. Migration 0040 is **1,243 bytes**. The current working SQL set is therefore **226,678 bytes / 0.227 MB** (0040–0044 plus the 11 remaining proposal sources). The remaining proposal sources are not production migrations yet: conversion and review may change their size.
+The original 15 SQL proposal files total **224,817 bytes / 0.225 MB**. Proposals 0002, 0003, 0004, 0005 and 0006 have been adapted into production migrations 0041 (**22,166 bytes**), 0042 (**9,097 bytes**), 0043 (**17,344 bytes**), 0044 (**6,048 bytes**) and 0045 (**16,170 bytes**). The 10 remaining proposal sources total **157,956 bytes**. Migration 0040 is **1,243 bytes**. The current working SQL set is therefore **230,024 bytes / 0.230 MB** (0040–0045 plus the 10 remaining proposal sources). The remaining proposal sources are not production migrations yet: conversion and review may change their size.
 
 The opening cohort is 9,000 civilian usual-resident candidates plus 500 police-person candidates, under a shared 10,000-person cap. The 500 police identities belong in the canonical BP03 person population; police appointments, service records, ranks and positions remain BP06 concerns. The dwelling allocation file is a candidate match only; it does not itself prove household membership or actual occupancy.
 
@@ -80,7 +80,7 @@ Neon storage growth cannot responsibly be estimated from compressed source bytes
 
 ## Required deployment order
 
-1. Review authored migrations 0040–0044 and complete the production conversion of proposal sources into migrations 0045–0055 on `main`; do not alter migrations 0001–0039.
+1. Review authored migrations 0040–0045 and complete the production conversion of proposal sources into migrations 0046–0055 on `main`; do not alter migrations 0001–0039.
 2. Measure the exact converted SQL package and run the migration runner's read-only verification against the exact production branch. Confirm checksums, pending list, extension availability, role prerequisites and schema-fingerprint behaviour.
 3. Obtain explicit approval for the exact migration IDs, checksums and expected storage impact before applying any migration to production Neon.
 4. Apply the reviewed schema sequence in version order.
