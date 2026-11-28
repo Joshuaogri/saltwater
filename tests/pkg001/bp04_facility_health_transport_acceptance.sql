@@ -66,7 +66,7 @@ INSERT INTO sw_property.facility_service_event(
 ) VALUES (
  'SWF-EMERGENCY-CARE','service_disrupted',12,12,'npc:utility-control',
  'supplier-event:SW04-POWER-OUTAGE-001','swf:clinic:power:outage:01',
- '{"reason":"NPC utility supplier outage","causal_event_ref":"supplier-event:SW04-POWER-OUTAGE-001","affected_dependency_id":"SWF-CLINIC-POWER","provider_organisation_id":"SWF-UTILITY","dependency_type":"power","service_impact":"emergency_power_reduced"}'::jsonb
+ '{"reason":"NPC utility supplier outage","causal_event_ref":"supplier-event:SW04-POWER-OUTAGE-001","affected_dependency_id":"SWF-CLINIC-POWER","provider_organisation_id":"SWF-UTILITY","dependency_type":"power","service_impact":"emergency_power_reduced","availability_status":"limited","temporary_closure":false}'::jsonb
 );
 
 DO $bp04$
