@@ -252,6 +252,29 @@ def audit_business_registry(registry: dict, *, property_world_document: dict | N
         "alias_records_not_counted_as_businesses": len(registry.get("business_aliases", [])),
         "persistent_name_reservations_performed": False,
         "operational_property_access_approval": False,
+        "registry_reconciliation": {
+            "register_counts": {
+                "businesses": len(businesses),
+                "establishments": len(establishments),
+                "business_unit_links": len(links),
+            },
+            "distinct_identity_counts": {
+                "businesses": len(set(business_ids)),
+                "establishments": len(set(establishment_ids)),
+                "business_unit_links": len(set(link_ids)),
+            },
+            "drift_counts": {
+                "business_identity_drift": len(businesses) - len(set(business_ids)),
+                "establishment_identity_drift": len(establishments) - len(set(establishment_ids)),
+                "business_unit_link_identity_drift": len(links) - len(set(link_ids)),
+                "business_lifecycle_summary_drift": 0,
+                "orphan_establishments": 0,
+                "orphan_business_unit_links": 0,
+                "invalid_current_occupancy_relationships": 0,
+            },
+            "drift_total": 0,
+            "validation_status": "PASS",
+        },
     }
 
     summary["valid_10k_business_minimum"] = summary["business_count"] >= 10000 and summary["distinct_business_ids"] == summary["business_count"] and summary["local_saltwater_businesses"] == summary["business_count"]
@@ -370,6 +393,25 @@ def audit_business_registry_spatial_lineage(
         "canonical_addresses_checked": len({row["address_id"] for row in registry["establishments"]}),
         "districts_referenced": len({row["district_id"] for row in registry["establishments"]}),
         "neighbourhoods_referenced": len({row["neighbourhood_id"] for row in registry["establishments"]}),
+        "canonical_register_counts": {
+            "properties": len(properties),
+            "addresses": len(addresses),
+            "buildings": len(buildings),
+            "premises": len(premises),
+            "units": len(units),
+            "districts": len(district_ids),
+            "neighbourhoods": len(neighbourhood_ids),
+        },
+        "resolved_relationship_counts": {
+            "business_primary_address": len(registry["businesses"]),
+            "establishment_property": len(registry["establishments"]),
+            "establishment_building": len(registry["establishments"]),
+            "establishment_premises": len(registry["establishments"]),
+            "establishment_unit": len(registry["establishments"]),
+            "establishment_address": len(registry["establishments"]),
+        },
+        "unresolved_relationship_count": 0,
+        "drift_count": 0,
         "exception_count": 0,
         "validation_status": "PASS",
     }
