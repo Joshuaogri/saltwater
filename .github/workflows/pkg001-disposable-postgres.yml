@@ -40,6 +40,8 @@ on:
       - "tests/pkg001/incident_management_acceptance.sql"
       - "runtime/naming.py"
       - "runtime/name_generation.py"
+      - "runtime/police_chief_selection.py"
+      - "tests/pkg001/test_police_chief_selection.py"
       - "runtime/naming_inventory.py"
       - "runtime/postgres_naming.py"
       - "tests/pkg001/test_postgres_naming.py"
@@ -182,6 +184,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/personnel_service_acceptance.sql
       - name: Verify BP07 career history and recruit rank/post boundaries
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/career_history_acceptance.sql
+      - name: Verify BP05 NPC Police Chief selection rules
+        run: python -m unittest tests.pkg001.test_police_chief_selection -v
       - name: Verify BP08 unit catalogue, establishment and readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/unit_deployment_acceptance.sql
       - name: Verify BP11 dispatch lifecycle writer
