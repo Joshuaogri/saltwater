@@ -186,6 +186,20 @@ class PlayerCommandInterface:
                         f"Service schedule {schedule.get('service_schedule_id')} | "
                         f"{schedule.get('service_type')} | {schedule.get('schedule_state')}"
                     )
+                impact_reader = getattr(lookup, "facility_dependency_impacts", None)
+                if callable(impact_reader):
+                    impact_detail = impact_reader(identifier)
+                    lines.append(
+                        f"Provider disruption impacts: {len(impact_detail.get('impacts', []))} | "
+                        f"source: {impact_detail.get('source_status')}"
+                    )
+                    for impact in impact_detail.get("impacts", [])[:10]:
+                        lines.append(
+                            f"Dependency {impact.get('dependency_type')} | "
+                            f"{impact.get('dependency_impact_status')} | "
+                            f"provider {impact.get('provider_organisation_id')} | "
+                            f"event {impact.get('provider_event_id') or 'no observed event'}"
+                        )
                 staff_reader = getattr(lookup, "business_staff_detail", None)
                 if callable(staff_reader):
                     for business in detail["businesses"][:10]:
