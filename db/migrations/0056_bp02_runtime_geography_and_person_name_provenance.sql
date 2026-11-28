@@ -13,12 +13,38 @@ BEGIN
      OR to_regclass('sw_geo.bp02_node') IS NULL
      OR to_regclass('sw_geo.bp02_segment') IS NULL
      OR to_regclass('sw_geo.bp02_access_point') IS NULL
+     OR to_regclass('sw_geo.bp02_release') IS NULL
      OR to_regclass('sw_geo.entity') IS NULL
      OR to_regclass('sw_geo.version') IS NULL
      OR to_regclass('sw_names.name_reservation') IS NULL
      OR to_regclass('sw_people.person') IS NULL
      OR to_regclass('sw_police.personnel') IS NULL THEN
     RAISE EXCEPTION '0056 requires BP02, runtime geography, SW-UNS, BP03 and BP04 police foundations';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_geo.bp02_release
+    WHERE release_id='SW-BP02-OPERATIONAL-GEOGRAPHY-V1'
+      AND production_seed_approved IS TRUE
+      AND record_counts->>'districts'='8'
+      AND record_counts->>'neighbourhoods'='24'
+      AND record_counts->>'parcels'='420'
+      AND record_counts->>'roads'='42'
+      AND record_counts->>'network_nodes'='367'
+      AND record_counts->>'road_segments'='685'
+      AND record_counts->>'addresses'='420'
+      AND record_counts->>'access_points'='2948'
+  ) THEN
+    RAISE EXCEPTION '0056 requires the accepted BP02 operational geography production seed';
+  END IF;
+  IF (SELECT count(*) FROM sw_geo.bp02_district)<>8
+     OR (SELECT count(*) FROM sw_geo.bp02_neighbourhood)<>24
+     OR (SELECT count(*) FROM sw_geo.bp02_parcel)<>420
+     OR (SELECT count(*) FROM sw_geo.bp02_road)<>42
+     OR (SELECT count(*) FROM sw_geo.bp02_node)<>367
+     OR (SELECT count(*) FROM sw_geo.bp02_segment)<>685
+     OR (SELECT count(*) FROM sw_geo.bp02_address)<>420
+     OR (SELECT count(*) FROM sw_geo.bp02_access_point)<>2948 THEN
+    RAISE EXCEPTION '0056 BP02 operational geography row counts differ from the accepted seed';
   END IF;
   IF (SELECT count(*) FROM sw_runtime.state WHERE singleton=1)<>1
      OR EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND (world_tick<>0 OR state<>0)) THEN
