@@ -63,6 +63,8 @@ The player may begin as a recruit. Player and NPC careers use the same rules. Ca
 All identifiers are stable, opaque, non-semantic and never recycled. All effective dates use BP-37's canonical simulation-time representation.
 
 ### 3.1 Career episode
+
+Player and NPC career episodes use the same BP07 career, rank, post and event records. A player episode links to its player profile; an NPC episode leaves `player_id` null and remains anchored to the canonical BP06 `personnel_id`. NPC episode numbering and active-episode uniqueness are enforced against personnel identity, not a fabricated player profile. Proposal `db/proposals/0044_bp07_npc_career_episodes.sql` implements this shared model without creating personnel, careers or appointments by itself.
 Required fields:
 - career_id, personnel_id, career_sequence;
 - entry_route_id and optional recruitment/application reference;
