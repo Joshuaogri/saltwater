@@ -1,0 +1,69 @@
+# BP02 runtime geography bridge and person-name provenance — 2026-11-28
+
+## Source change
+
+Migration `0056_bp02_runtime_geography_and_person_name_provenance.sql` has been authored on `main`.
+
+- Source size: **15,998 bytes / 0.016 MB**.
+- Git blob SHA: `2ca92c024916b1efecec8cd0ba93e6da4caefe03`.
+- This is a Git blob identifier, not the migration's SHA-256 checksum.
+- No production migration has been applied.
+
+## BP02 live source inventory used to design the bridge
+
+Read-only inspection of the current production snapshot returned:
+
+| BP02 source table | Rows |
+|---|---:|
+| `bp02_district` | 8 |
+| `bp02_neighbourhood` | 24 |
+| `bp02_parcel` | 420 |
+| `bp02_road` | 42 |
+| `bp02_node` | 367 |
+| `bp02_segment` | 685 |
+| `bp02_address` | 420 |
+| `bp02_access_point` | 2,948 |
+| **Total bridge candidates** | **4,914** |
+
+The following live parent-reference checks returned zero unresolved references:
+- neighbourhood → district
+- parcel → neighbourhood
+- segment → road
+- address → parcel
+
+District, neighbourhood and road canonical display names had no duplicate lower-case values in the inspected source snapshot.
+
+## What migration 0056 does
+
+1. Adds `sw_runtime.bp02_identity_map`, a typed, composite-key crosswalk from the eight BP02 source tables to stable `sw_geo.entity.spatial_id` values. It is placed in `sw_runtime` so the authoritative migration runner's schema fingerprint includes it; BP02's independent `sw_geo` migration ledger remains untouched.
+2. Creates runtime geography identities and version-1 records for the 4,914 BP02 source rows. District/neighbourhood/parcel/address and road/segment parent relationships are resolved into the same runtime identity graph. It does not modify the original BP02 source rows.
+3. Adds `sw_runtime.resolve_bp02_location('bp02:<table>:<source_id>')` and guards person routine and movement writes so their location references must resolve to the BP02 crosswalk. Opaque, unvalidated free-form location references are no longer accepted by those writers.
+4. Replaces the person-name insert-trigger approach. The trigger no longer creates a generic `domain-trigger` reservation on person insertion. The controlled BP03 `create_person` path continues to reserve the name with its explicit actor/source/reason; accepted police recruitment now reserves the name from the appointment event's actual authorising principal and appointment source.
+5. Requires explicit actor and reason context for later canonical person-name changes. It also replaces geography name synchronization so actor/reason provenance is explicit; the bridge import itself uses the recorded migration actor and per-row BP02 source reference.
+6. Fails closed if the runtime is not exactly one stopped singleton at tick zero, if routine/movement history already exists, if prerequisites are absent, if parent references cannot be resolved, or if the expected bridge count does not match.
+
+## Static source checks
+
+The authored migration has one outer BEGIN/COMMIT pair; all ten tagged dollar-quote blocks are balanced. Static inspection confirms the typed bridge, parent-integrity guard, location resolver, routine/movement guards, explicit recruitment principal provenance and removal of the generic person-insert trigger.
+
+**Not verified:** PostgreSQL execution, trigger execution, name-registry collision behaviour, concurrency, import performance, and measured database growth. No disposable PostgreSQL 18 environment was run for this step. These are required before production approval.
+
+## Storage accounting
+
+Previous migration source 0040–0055: **258,443 bytes / 0.258 MB**.
+Migration 0056: **15,998 bytes / 0.016 MB**.
+Updated migrations 0040–0056: **274,441 bytes / 0.274 MB**.
+Accepted BP03 compressed source data: **511,826 bytes / 0.512 MB**.
+Combined migration + BP03 data source package: **786,267 bytes / 0.786 MB**.
+
+The 4,914 geography bridge rows are derived from already-present BP02 production rows; they are not an additional uploaded data package. Actual database growth from the new identities, versions, indexes and name reservations is **unmeasured**. Production upload remains **0 MB**.
+
+## Remaining release blockers
+
+- The BP04-labelled production workflow still invokes the all-pending migration runner and would attempt 0003–0056 from the current live ledger. No BP03-only range is enforced.
+- The BP03 relational population/residence/household importer is not ready.
+- BP37 schedule-claim recovery remains incomplete.
+- The authenticated NPC knowledge-access firewall remains incomplete.
+- The new migration has not yet been executed against disposable PostgreSQL 18.
+
+**Status: source remediation authored; BP03 remains NOT READY for production deployment or population import.** No production writes have been made.
