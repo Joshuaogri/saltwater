@@ -21,7 +21,7 @@ CREATE TABLE sw_runtime.schedule (
   expires_at_tick bigint CHECK (expires_at_tick IS NULL OR expires_at_tick >= due_tick),
   retry_after_tick bigint NOT NULL DEFAULT 0 CHECK (retry_after_tick >= 0),
   status text NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending','claimed','completed','failed','cancelled','expired')),
+    CHECK (status IN ('pending','claimed','completed','failed','expired')),
   attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
   claim_token uuid,
   claimed_at_tick bigint,
@@ -354,7 +354,7 @@ BEGIN
     UPDATE sw_runtime.schedule SET status='failed',
       retry_after_tick=p_retry_after_tick, claim_token=NULL,
       claimed_at_tick=NULL, last_event_id=event_id, last_error_code=p_error_code
-    WHERE sw_runtime.schedule_id=p_schedule_id;
+    WHERE sw_runtime.schedule.schedule_id=p_schedule_id;
   END IF;
   RETURN true;
 END
@@ -364,7 +364,6 @@ $$;
 -- Tables, identity sequence and internal event helper remain inaccessible directly.
 REVOKE ALL ON sw_runtime.schedule FROM PUBLIC, sw_game_readonly, sw_game_command;
 REVOKE ALL ON SEQUENCE sw_runtime.schedule_schedule_id_seq FROM PUBLIC, sw_game_readonly, sw_game_command;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_runtime FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_runtime.guard_schedule_write() FROM PUBLIC, sw_game_readonly, sw_game_command;
 REVOKE ALL ON FUNCTION sw_runtime.reject_schedule_delete() FROM PUBLIC, sw_game_readonly, sw_game_command;
 REVOKE ALL ON FUNCTION sw_runtime.insert_schedule_event(text,bigint,text) FROM PUBLIC, sw_game_readonly, sw_game_command;
