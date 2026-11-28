@@ -1,5 +1,9 @@
 # Saltwater
 
+## BP05 Police Chief selection — personnel data integration audit (2026-11-28)
+
+The BP05 NPC selector is implemented as a pure decision function, but it is not yet connected to an authoritative database snapshot. The source audit confirms BP06 service engagement and service-number history, and BP07 effective-dated rank assignments/current-rank view. A safe live adapter still depends on BP07's tested service-year calculation, verified numeric substantive-rank ordering, and authoritative overall/six-dimension performance and interview assessment records. No service-year tick conversion or assessment values have been invented. The full field mapping and remaining dependencies are recorded in [the BP05 candidate data integration audit](docs/implementation/BP05-chief-selection-data-integration-audit-2026-11-28.md). No production Neon changes; 0 MB uploaded.
+
 ## Current division status
 
 - **BP03 — COMPLETE:** design/source acceptance passed 23/23 lightweight checks; full relational population materialisation remains a separate operational activity.
