@@ -160,6 +160,7 @@ def selected_paths(scope: str) -> tuple[list[str], list[str]]:
                 "tests/pkg001/test_police_chief_selection.py",
                 "tests/pkg001/police_architecture_acceptance.sql",
                 "tests/pkg001/bp05_architecture_controls_acceptance.sql",
+                ".github/workflows/bp05-architecture-disposable.yml",
                 "tests/pkg001/career_history_acceptance.sql",
                 "tests/pkg001/personnel_service_acceptance.sql",
                 "docs/blueprint/divisions/BP-07-CAREER-SYSTEM.md",
