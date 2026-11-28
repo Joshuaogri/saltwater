@@ -68,7 +68,6 @@
 
 - **AC-A04:** complete persistent reservation against the entire adopted SW-UNS namespace; do not repeat completed name generation.
 - **AC-A07:** full 10,000-person concurrent staff/visitor cap stress.
-- **AC-B06:** historical event location remains immutable after a building/premises/location change.
 - **AC-C01–C03:** wider role/party combinations and multi-register temporal/rollback sequences.
 - **AC-D04/D07:** operational provider-disruption propagation to affected facilities/routes and live BP02 geometry resolution.
 - **AC-E07:** broader assignment/title-transfer and cross-register rollback matrix.
