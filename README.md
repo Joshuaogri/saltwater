@@ -1,5 +1,9 @@
 # Saltwater
 
+## BP04 AC-D02 public-authority separation — passed (2026-11-28)
+
+A dedicated disposable PostgreSQL acceptance test passed on PostgreSQL 16 and 18. An organisation labelled `public_authority` does not gain public powers from its organisation record: the BP04 identity schema has no authority-bearing columns or authority-grant register. AC-D02 is now PASS. The strict 48-criterion BP04 audit stands at **23 PASS / 18 PARTIAL / 1 BLOCKED / 6 NOT VERIFIED / 0 FAIL**. Evidence: [BP04 public-authority separation](docs/implementation/test-evidence/BP04-public-authority-separation-acceptance-0001.md). No production Neon write occurred.
+
 ## BP04 business and organisation operations — cross-version acceptance passed (2026-11-28)
 
 The implemented business/facility operational-state foundation passed on both PostgreSQL 16 and 18 in [workflow 46149069870](https://github.com/Joshuaogri/saltwater/actions/runs/46149069870). All three suites passed on both versions: organisation/facility/healthcare/transport/dependency interfaces; actual service availability, capacity and temporary closure; and business schedules versus actual opening, closure, restoration and capacity. The business suite covers seven sectors; the facility suite covers seven facility classes. Full record: [BP04 business and organisation operations acceptance](docs/implementation/test-evidence/BP04-business-organisation-operations-acceptance-0001.md). This closes the operational-state foundation, not the separate remaining strict-audit criteria for authority separation, dependency propagation, stock/supplier event ledgers, lifecycle attribution or staff attendance. No production Neon write occurred.
