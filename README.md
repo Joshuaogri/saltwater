@@ -1,3 +1,7 @@
+## BP04 AC-E03 schedule-versus-actual-state acceptance — passed (2026-11-28)
+
+The existing PostgreSQL 16/18 business and facility operational-state acceptance proves that schedules and timetables are plans, not evidence of actual opening or availability. Without an observation, actual state remains `unknown`; explicit operational events establish opening, closure, restoration and capacity changes. Coverage includes seven business sectors and seven facility classes. AC-E03 is now PASS. The strict 48-criterion BP04 audit stands at **25 PASS / 17 PARTIAL / 1 BLOCKED / 5 NOT VERIFIED / 0 FAIL**. Evidence: [workflow 46149069870](https://github.com/Joshuaogri/saltwater/actions/runs/46149069870) and [retained business/organisation operations acceptance](docs/implementation/test-evidence/BP04-business-organisation-operations-acceptance-0001.md). No production Neon write occurred.
+
 # Saltwater
 
 ## BP04 AC-D05 off-map organisation containment — passed (2026-11-28)
