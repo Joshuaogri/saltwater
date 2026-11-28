@@ -353,7 +353,7 @@ END $$;
 CREATE FUNCTION sw_people.close_household(
  p_household_id integer,p_source_ref text,p_actor_ref text,p_reason text
 ) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
-SET search_path=pg_catalog,sw_people,sw_runtime,sw_core AS $
+SET search_path=pg_catalog,sw_people,sw_runtime,sw_core AS $bp03_close$
 DECLARE v_household sw_people.household%ROWTYPE; v_tick bigint; v_event bigint;
 BEGIN
  IF p_household_id IS NULL OR p_source_ref IS NULL
@@ -387,7 +387,7 @@ BEGIN
   event_id,household_id,event_kind,effective_tick,source_ref,actor_ref,reason
  ) VALUES(v_event,p_household_id,'household_closed',v_tick,p_source_ref,p_actor_ref,p_reason);
  RETURN true;
-END $;
+END $bp03_close$;
 
 CREATE VIEW sw_people.household_summary AS
 SELECT h.household_id,h.household_ref,h.unit_id,h.address_source_id,
