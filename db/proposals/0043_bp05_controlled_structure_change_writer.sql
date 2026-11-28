@@ -149,10 +149,10 @@ BEGIN
     RAISE EXCEPTION 'effective tick, actor, authority, reason, source and idempotency key are required';
   END IF;
   IF jsonb_typeof(p_impact_manifest)<>'object'
-     OR p_impact_manifest->>'open_cases_preserved'<>'true'
-     OR p_impact_manifest->>'assignments_preserved'<>'true'
-     OR p_impact_manifest->>'resources_preserved'<>'true'
-     OR p_impact_manifest->>'historical_records_preserved'<>'true' THEN
+     OR p_impact_manifest->>'open_cases_preserved' IS DISTINCT FROM 'true'
+     OR p_impact_manifest->>'assignments_preserved' IS DISTINCT FROM 'true'
+     OR p_impact_manifest->>'resources_preserved' IS DISTINCT FROM 'true'
+     OR p_impact_manifest->>'historical_records_preserved' IS DISTINCT FROM 'true' THEN
     RAISE EXCEPTION 'impact manifest must explicitly confirm preservation of cases, assignments, resources and historical records';
   END IF;
 
@@ -199,6 +199,9 @@ BEGIN
     v_new_name:=trim(p_new_official_name);
     v_new_abbreviation:=trim(p_new_abbreviation);
   ELSIF p_change_kind='component_reparented' THEN
+    IF v_current.activation_status<>'active' THEN
+      RAISE EXCEPTION 'only an active component can be reparented';
+    END IF;
     IF p_new_parent_component_id IS NULL OR p_new_parent_component_id=p_component_id
        OR p_new_parent_component_id=v_current.parent_component_id THEN
       RAISE EXCEPTION 'reparent requires a different, non-self parent component';
@@ -241,8 +244,16 @@ BEGIN
       WHERE parent_component_id=p_component_id AND activation_status='active'
     ) OR EXISTS (
       SELECT 1 FROM sw_police.authorised_post WHERE component_id=p_component_id AND post_status<>'abolished'
+    ) OR EXISTS (
+      SELECT 1 FROM sw_police.police_function_coverage c
+      JOIN sw_police.police_function_definition f USING(function_code)
+      WHERE f.critical
+        AND (c.accountable_owner_component_id=p_component_id
+          OR c.operational_performer_component_id=p_component_id
+          OR c.supervisor_component_id=p_component_id)
+        AND (c.effective_to_tick IS NULL OR c.effective_to_tick>=p_effective_tick)
     ) THEN
-      RAISE EXCEPTION 'suspend child components and resolve authorised posts before suspending this component';
+      RAISE EXCEPTION 'suspend child components, resolve authorised posts and transfer critical function responsibilities before suspending this component';
     END IF;
     v_new_status:='suspended';
   ELSIF p_change_kind='component_reactivated' THEN
@@ -344,7 +355,7 @@ BEGIN
            SELECT 1 FROM sw_police.reporting_relationship_termination t
            WHERE t.relationship_id=r.relationship_id
              AND t.effective_tick=p_effective_tick
-             AND t.idempotency_key LIKE p_idempotency_key||':end:%'
+             AND t.idempotency_key=p_idempotency_key||':end:'||r.relationship_id
          )
        ORDER BY r.effective_from_tick DESC LIMIT 1),
       NULL,'SALTWATER_CITY_STATE',p_authority_ref,p_actor_ref,p_reason
