@@ -30,7 +30,7 @@ def candidate(
         rank_order=rank,
         overall_performance=overall,
         performance_metrics=metrics(performance),
-        interview_metrics=metrics(interview),
+        interview_metrics=None if interview is None else metrics(interview),
         serving=serving,
     )
 
@@ -86,6 +86,17 @@ class PoliceChiefSelectionTests(unittest.TestCase):
         ])
         self.assertEqual(result.cohort_year, 35)
         self.assertEqual(result.shortlist_personnel_ids, ("cohort35",))
+
+    def test_unshortlisted_officers_do_not_need_interview_scores(self):
+        result = select_chief([
+            candidate("shortlisted", 35, performance=100, interview=90),
+            candidate("not_shortlisted", 35, performance=10, interview=None),
+        ])
+        self.assertEqual(result.selected_personnel_id, "shortlisted")
+
+    def test_shortlisted_officers_must_have_interview_scores(self):
+        with self.assertRaises(ChiefSelectionError):
+            select_chief([candidate("shortlisted", 35, interview=None)])
 
     def test_non_serving_officers_are_excluded(self):
         result = select_chief([
