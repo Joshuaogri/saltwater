@@ -27,7 +27,7 @@
 | B03 | Multiple businesses share building without identity collision | `tests/pkg001/test_bp04_business_registry_audit.py` | 46134959362 | PASS |
 | B04 | One business operates multiple establishments without duplicate identity | `tests/pkg001/test_bp04_business_registry_audit.py` | 46134326123 | PASS |
 | B05 | Access points have stable IDs, locators and effective-dated status | `BP02 parcel/address/access acceptance` | 46144797735 | PASS |
-| B06 | Historical building/premises changes preserve past event locations | `tests/pkg001/incident_management_acceptance.sql` | 46176507394 — run remains in progress; successful completion not yet verified | NOT VERIFIED |
+| B06 | Historical building/premises changes preserve past event locations | `tests/pkg001/incident_management_acceptance.sql` | 46176507394 — full PKG-001 disposable PostgreSQL workflow passed; incident immutability step successful | PASS |
 | C01 | Owner/manager/landlord/tenant/operator/occupant remain distinct | `tests/pkg001/bp04_third_party_cross_domain_acceptance.sql; property-tenure tests` | 46152884916; 46153386533; 46142915466 | PARTIAL |
 | C02 | Multiple, disputed and time-bounded interests | `tests/pkg001/bp04_ownership_interest_acceptance.sql; bp04_occupancy_dispute_acceptance.sql; bp04_joint_title_transfer_acceptance.sql` | 46140515005 | PARTIAL |
 | C03 | Agreement dates, renewals, expiry and termination preserve history | `tests/pkg001/bp04_agreement_event_history_acceptance.sql; concurrency acceptance` | 46142915466; 46140515005 | PARTIAL |
