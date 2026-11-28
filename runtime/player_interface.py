@@ -198,7 +198,8 @@ class PlayerCommandInterface:
                             f"Dependency {impact.get('dependency_type')} | "
                             f"{impact.get('dependency_impact_status')} | "
                             f"provider {impact.get('provider_organisation_id')} | "
-                            f"event {impact.get('provider_event_id') or 'no observed event'}"
+                            f"event {impact.get('provider_event_id') or 'no observed event'} | "
+                            f"source {impact.get('provider_event_source_ref') or impact.get('impact_evidence_source')}"
                         )
                 staff_reader = getattr(lookup, "business_staff_detail", None)
                 if callable(staff_reader):
