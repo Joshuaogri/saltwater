@@ -5,7 +5,7 @@
 Preparation only. No production Neon schema changes, seed imports, or database writes have been performed. No disposable proposal has been promoted into `db/migrations`.
 
 Repository: `Joshuaogri/saltwater`, branch `main`.
-Latest main commit inspected for this review: `ded9c9661f0ca8a6b0ddc16f9384751bccb79a37`.
+Latest main commit after the source-preparation change: `f5136921f4a5d4bfab9546a64f7e994e393e9cb4`.
 
 ## Live production-branch snapshot
 
@@ -31,7 +31,7 @@ The earlier draft sequence 0040–0048 was incomplete: proposal `0009_universal_
 
 | Proposed version | Source proposal | Purpose / dependency |
 |---|---|---|
-| 0040 | New production role-bootstrap migration | Create only the two required database execution roles as `NOLOGIN` (`sw_game_readonly`, `sw_game_command`) before any proposal grants to them. These are database roles, not NPC accounts or additional human players. |
+| 0040 | `db/migrations/0040_game_execution_roles.sql` | Authored on `main` (1,243 bytes). Creates only the two required database execution roles as `NOLOGIN` and `NOINHERIT` (`sw_game_readonly`, `sw_game_command`) before any proposal grants to them. Existing role definitions are validated fail-closed. These are database roles, not NPC accounts or additional human players. |
 | 0041 | `0002_runtime_city_population.sql` | Runtime, event envelope, canonical person/population foundation and spatial root. Must be converted from disposable SQL and reviewed for production grants, ownership and BP02 coexistence. |
 | 0042 | `0003_actor_session_authorization.sql` | Actor/session authorization; declared dependency on the canonical BP03 person table from 0041. |
 | 0043 | `0004_recruit_entry.sql` | Player/recruit-entry and initial police-personnel workflow; depends on 0041–0042. |
@@ -72,7 +72,7 @@ Accepted compressed BP03 source files:
 
 Compressed source payload: **0.512 MB** (decimal) / **0.488 MiB**. This is the source-file size, not estimated Neon storage growth.
 
-The 15 SQL proposal files listed in the sequence (excluding the new role-bootstrap file) total **224,817 bytes / 0.225 MB** of source SQL. These files are not the final migration package: production conversion may change their size. The role-bootstrap migration size will be measured after it is authored.
+The 15 SQL proposal files listed in the sequence total **224,817 bytes / 0.225 MB**. The authored role-bootstrap migration 0040 is **1,243 bytes / 0.001 MB**. Combined current source SQL for the proposed sequence is **226,060 bytes / 0.226 MB**. The 15 proposal files are not production migrations yet: production conversion and review may change their size.
 
 The opening cohort is 9,000 civilian usual-resident candidates plus 500 police-person candidates, under a shared 10,000-person cap. The 500 police identities belong in the canonical BP03 person population; police appointments, service records, ranks and positions remain BP06 concerns. The dwelling allocation file is a candidate match only; it does not itself prove household membership or actual occupancy.
 
@@ -80,7 +80,7 @@ Neon storage growth cannot responsibly be estimated from compressed source bytes
 
 ## Required deployment order
 
-1. Complete the production conversion and review of migrations 0040–0055 on `main`; do not alter migrations 0001–0039.
+1. Review the authored migration 0040 and complete the production conversion of proposal sources into migrations 0041–0055 on `main`; do not alter migrations 0001–0039.
 2. Measure the exact converted SQL package and run the migration runner's read-only verification against the exact production branch. Confirm checksums, pending list, extension availability, role prerequisites and schema-fingerprint behaviour.
 3. Obtain explicit approval for the exact migration IDs, checksums and expected storage impact before applying any migration to production Neon.
 4. Apply the reviewed schema sequence in version order.
