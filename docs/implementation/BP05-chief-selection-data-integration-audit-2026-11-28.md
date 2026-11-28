@@ -38,9 +38,9 @@ The Chief selector must use the current **substantive** rank, not an acting rank
 | Serving sworn-officer eligibility | BP06 personnel category and service state; final eligibility-state rule must be made explicit in the query |
 | Service-year cohort (1–35) | Not directly supplied by the reviewed BP06/BP07 tables; BP07 must expose a tested service-year calculation |
 | Current substantive rank | BP07 current-rank view, filtered to substantive assignment |
-| Numeric rank order | Rank-definition ordering column not yet verified in the reviewed source |
-| Overall service-performance score | No authoritative assessment source was identified in the reviewed BP06/BP07 proposals |
-| Six performance dimensions | Defined by BP05 policy, but no authoritative recorded assessment table/source was identified in the reviewed proposals |
+| Numeric rank order | BP05 `rank_definition.rank_order` is the unique 1–9 substantive-rank seniority ordering |
+| Overall service-performance score | No authoritative assessment source was identified in the reviewed BP06/BP07 proposals; it is only a tie-break after equal interview results |
+| Six interview dimensions | Defined by BP05 policy, but no authoritative recorded interview-assessment table/source was identified in the reviewed proposals |
 | Interview scores | Must be recorded for shortlisted NPC candidates; no interview-assessment persistence source was identified in the reviewed proposals |
 
 ## Canonical conflict found and corrected
@@ -50,13 +50,13 @@ The BP07 career blueprint previously contained a Police Chief retirement excepti
 
 ### Rank-order semantics requiring one final check
 
-The BP05 proposal seeds nine rank rows and sets `CHIEF_OF_POLICE` to `rank_order = 9`. It also separately defines the `Chief of Police` organisational position/post. BP05's conceptual model says rank and position are distinct. The numeric ordering itself is now verified, but the shared Chief label creates a semantic question: whether `CHIEF_OF_POLICE` is intended as a substantive rank or whether the office should be represented only by the position appointment. The Chief post is now explicitly open to substantive ranks 1–9. Selection is a position appointment and does not automatically promote or otherwise alter the selected officer's substantive rank; the post itself supplies its defined service-wide command authority. This is consistent with BP05's rank/position separation and the approved cohort/performance selection rules. The candidate adapter must still read the officer's actual substantive rank for tie-breaking.
+The BP05 proposal seeds nine rank rows and sets `CHIEF_OF_POLICE` to `rank_order = 9`. It also separately defines the `Chief of Police` organisational position/post. BP05's conceptual model says rank and position are distinct. The numeric ordering itself is now verified, but the shared Chief label creates a semantic question: whether `CHIEF_OF_POLICE` is intended as a substantive rank or whether the office should be represented only by the position appointment. The Chief post is now explicitly open to substantive ranks 1–9. Selection is a position appointment and does not automatically promote or otherwise alter the selected officer's substantive rank; the post itself supplies its defined service-wide command authority. The first non-empty service-year cohort is shortlisted strictly by the three highest substantive rank orders; performance scores cannot displace a higher-ranked officer. The candidate adapter must read the officer's actual substantive rank.
 
 ## Integration rules
 
 1. Do not calculate service years from ticks until the simulation's tick-to-calendar/service-year contract and any authorised service-credit adjustments are confirmed. A tick is not a year by assumption.
 2. Do not treat acting rank as substantive rank.
-3. Do not invent performance scores, interview scores, rank order or candidate identities.
+3. Do not use performance scores to determine shortlist membership; shortlist by the three highest substantive ranks. Do not invent performance scores, interview scores, rank order or candidate identities.
 4. Do not include civilian personnel or non-serving personnel in the sworn-officer candidate set.
 5. Keep selection separate from appointment. The selector returns a decision; a later BP05/BP07 command must persist the appointment against the existing Chief of Police post and preserve effective-dated history.
 6. The selection remains autonomous NPC activity; it must not introduce a player approval gate.
@@ -65,7 +65,7 @@ The BP05 proposal seeds nine rank rows and sets `CHIEF_OF_POLICE` to `rank_order
 
 - BP07: authoritative service-year calculation, including the exact 35-year retirement boundary and any service-credit adjustments.
 - Rank definitions: expose/verify a stable numeric seniority ordering for substantive ranks.
-- Performance system: identify or implement authoritative overall and six-dimension assessments, plus interview assessment records and their provenance.
+- Performance/interview system: identify or implement authoritative six-dimension interview assessments and their provenance. Overall service-performance data is needed only as an interview-tie-break source.
 - BP05/BP07: implement a read-only candidate snapshot query and a separately controlled Chief-post appointment command.
 - Acceptance: disposable PostgreSQL integration tests proving cohort selection from real joined records, substantive-rank filtering, retirement boundary behaviour, missing-assessment fail-closed behaviour, and appointment history.
 
