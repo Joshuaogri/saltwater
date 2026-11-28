@@ -364,7 +364,7 @@ class BP04GlobalNameReservationTests(unittest.TestCase):
         near_business_id = "SWBIZ-AC-A04-CROSSDOMAIN-002"
         near_organisation_id = "SWORG-AC-A04-CROSSDOMAIN-002"
         near_business_name = "Mellifluous Quartz International Holdings and Investments"
-        near_name = "Mellifluous Quartz International Holdings and Investmants"
+        near_name = "Mellifluous Quartz International Holdings and Investment"
         with connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(
