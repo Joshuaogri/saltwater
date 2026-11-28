@@ -20,8 +20,13 @@ BEGIN
      OR to_regclass('sw_police.personnel') IS NULL THEN
     RAISE EXCEPTION '0056 requires BP02, runtime geography, SW-UNS, BP03 and BP04 police foundations';
   END IF;
-  IF EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND (world_tick<>0 OR state<>0)) THEN
-    RAISE EXCEPTION '0056 geography bridge must be installed before simulation play begins';
+  IF (SELECT count(*) FROM sw_runtime.state WHERE singleton=1)<>1
+     OR EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND (world_tick<>0 OR state<>0)) THEN
+    RAISE EXCEPTION '0056 requires exactly one stopped runtime singleton at world tick zero';
+  END IF;
+  IF EXISTS (SELECT 1 FROM sw_people.person_routine)
+     OR EXISTS (SELECT 1 FROM sw_people.person_movement_event) THEN
+    RAISE EXCEPTION '0056 must be installed before person routines or movement are recorded';
   END IF;
   IF to_regclass('sw_runtime.bp02_identity_map') IS NOT NULL THEN
     RAISE EXCEPTION '0056 bridge map already exists; reconcile before applying';
