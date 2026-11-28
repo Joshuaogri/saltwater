@@ -101,8 +101,8 @@ Migration `0051_bp03_household_membership.sql` is on `main`. It adapts proposal 
 
 The 9,000 BP03 dwelling allocations remain candidates only. No household, occupancy or crosswalk rows are generated from those allocations. Static source review only; no PostgreSQL execution and no Neon write occurred. Migration 0051 requires the earlier BP04 core schema migration(s) to be applied before it can be applied; it is not deployable against the current live snapshot where BP04 property relations are absent.
 
-- Migration 0051 source: **22,535 bytes / 0.023 MB**.
-- Working SQL package: **245,711 bytes / 0.246 MB**.
+- Migration 0051 source: **25,124 bytes / 0.025 MB**.
+- Working SQL package: **248,300 bytes / 0.248 MB**.
 - Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
-- Combined source package: **757,537 bytes / 0.758 MB**.
+- Combined source package: **760,126 bytes / 0.760 MB**.
 - Projected Neon storage growth: **not measured**; production upload remains **0 MB**.
