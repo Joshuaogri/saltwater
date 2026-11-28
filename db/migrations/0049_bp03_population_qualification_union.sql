@@ -283,9 +283,9 @@ GRANT SELECT ON sw_people.population_qualification_history,sw_people.population_
 REVOKE ALL ON FUNCTION sw_people.reject_qualification_history_mutation() FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_people.record_qualification_history() FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_people.enforce_population_cap() FROM PUBLIC,sw_game_command,sw_game_readonly;
-REVOKE ALL ON FUNCTION sw_people.create_person(text,text,text,text,text,text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_people.set_population_qualifications(integer,boolean,boolean,boolean,text,text,text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_people.record_person_death(integer,text,text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_people.create_person(text,text,text,text,text,text) FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_people.set_population_qualifications(integer,boolean,boolean,boolean,text,text,text) FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_people.record_person_death(integer,text,text,text) FROM PUBLIC,sw_game_command,sw_game_readonly;
 GRANT EXECUTE ON FUNCTION sw_people.create_person(text,text,text,text,text,text) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_people.set_population_qualifications(integer,boolean,boolean,boolean,text,text,text) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_people.record_person_death(integer,text,text,text) TO sw_game_command;
