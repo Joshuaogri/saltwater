@@ -2613,3 +2613,8 @@ The central hidden-truth authorization gate now has a passing regression suite: 
 ## BP04 48-criterion traceability register — partial acceptance (2026-11-28)
 
 Added [the complete 48-row BP04 criterion-to-test traceability register](docs/implementation/BP04-criterion-to-test-traceability-register-2026-11-28.md). Every criterion now has an explicit requirement, implementation/test artefact, available workflow/evidence reference and current state; gaps are labelled rather than assumed complete. AC-G05 advances from BLOCKED to PARTIAL. Current strict audit snapshot: **25 PASS / 19 PARTIAL / 0 BLOCKED / 4 NOT VERIFIED / 0 FAIL**. This is an evidence index, not a claim that every criterion has passed.
+
+
+## BP04 stock, supplier disruption and lifecycle acceptance — passed (2026-11-28)
+
+AC-E04, AC-E05 and AC-E06 now PASS. Disposable PostgreSQL 16 and 18 workflow [46176213303](https://github.com/Joshuaogri/saltwater/actions/runs/46176213303) passed stock movement reconciliation (65 units on hand), supplier causal-event/dependency linkage, and attributed property/business lifecycle events with exact idempotent replay. Retained evidence: [BP04 stock/supplier/lifecycle acceptance](docs/implementation/test-evidence/BP04-stock-supplier-lifecycle-acceptance-0001.md). The traceability register has been updated. Current strict audit snapshot: **28 PASS / 19 PARTIAL / 0 BLOCKED / 1 NOT VERIFIED / 0 FAIL**. No production Neon writes occurred.
