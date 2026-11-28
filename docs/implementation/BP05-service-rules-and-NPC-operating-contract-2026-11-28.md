@@ -68,3 +68,12 @@ The 35th service-year cohort means officers in their final service year before t
 | Academy admission and age check | BP32 |
 
 This addendum records policy and ownership. It does not claim that the BP06/BP07/BP32 runtime enforcement has already been implemented or tested. No production Neon write is authorised or performed by this document.
+
+
+## BP05 Police Chief selection runtime
+
+The pure decision module is `runtime/police_chief_selection.py`. It accepts a caller-supplied, consistent snapshot of serving officers and their BP06/BP07 service-year, substantive-rank and performance records. It returns the selected candidate, selected cohort, shortlist and interview-score ordering. It does not write to the database or appoint anyone by itself.
+
+The six interview dimensions are equally weighted on a 0–100 scale: leadership and command; operational performance; integrity and professional conduct; decision-making; staff development and welfare; strategic and administrative performance. Equal weighting is explicit so no hidden weighting is introduced. The three-person shortlist is selected using the same six recorded performance dimensions; the interview result determines the appointment from that shortlist. Stable identity ordering resolves otherwise exact ties reproducibly.
+
+The selector is NPC decision logic. It is not yet connected to an authoritative database snapshot or to the Chief post appointment writer. BP06/BP07 data integration and persistent appointment are separate remaining steps.
