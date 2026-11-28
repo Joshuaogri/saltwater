@@ -58,6 +58,10 @@ Saltwater has exactly one human player: the user, who controls one individual po
 
 The binding rule is recorded in the [Saltwater Master Blueprint](docs/blueprint/SALTWATER-MASTER-BLUEPRINT.md).
 
+### BP04 single-player engine-owned record boundary
+
+The user is the only human player. NPCs are simulated entities, not separate accounts or independent database writers. The simulation engine is the sole writer of authoritative game records: player commands and NPC-generated events are validated and persisted through engine-controlled state transitions. No manual NPC record administration or multiplayer business/organisation workflow is part of the game. BP04 closeout reuses existing accepted evidence and does not add tests merely to enumerate hypothetical NPC permutations. See the [BP04 single-player mutation boundary and closeout decision](docs/blueprint/divisions/BP-04-BUILT-WORLD-PROPERTY-BUSINESSES-ORGANISATIONS.md) and [current 48-criterion audit](docs/implementation/BP04-strict-acceptance-audit-2026-11-26.md).
+
 ## BP04 property security/access correction — passed (2026-11-28)
 
 The organisation access generator now selects only occupancies with a canonical business occupant, preventing non-business occupancies on the same unit from being selected as the source of a business access assignment. The focused security/access build regenerated and persisted the corrected dataset on `main`; its regression tests passed in [workflow 46165014906](https://github.com/Joshuaogri/saltwater/actions/runs/46165014906). The full Python regression suite also passed in [workflow 46165014895](https://github.com/Joshuaogri/saltwater/actions/runs/46165014895). No production Neon write occurred.
@@ -80,7 +84,7 @@ Acceptance evidence:
 
 The BP04 design decisions are resolved. NPCs make ordinary fictional decisions autonomously; no human-player approval gates are used for routine in-game activity. Production Neon writes remain separate and were not performed.
 
-**BP04 remains in progress, not complete:** the current strict 48-criterion audit records 22 PASS, 18 PARTIAL, 1 BLOCKED, 7 NOT VERIFIED and 0 FAIL. Continue from the remaining criteria; do not rebuild the accepted spatial integration. Production Neon still does not contain the BP04 relational schema/migrations.
+**BP04 remains in progress, not complete:** the current strict 48-criterion audit records **36 PASS / 12 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. The closeout reuses accepted single-player NPC-world evidence; no additional tests were added. Continue only with the remaining genuine player-facing/world-simulation gaps; do not expand exhaustive NPC permutations or rebuild accepted datasets. Production Neon still does not contain the BP04 relational schema/migrations.
 
 **BP04 NPC ownership/tenancy update — 2026-11-28:** the tenure generator now creates independent tenant/operator business pairs across every generated unit class while retaining self-operated cases. Both direct-owner and third-party manager appointments remain represented. The canonical tenure archive was regenerated on `main`; all 14 focused tests passed in [workflow 46145870349](https://github.com/Joshuaogri/saltwater/actions/runs/46145870349). AC-C01 remains PARTIAL because independent landlord/title-holder and occupant/tenant combinations still need broader coverage. No production Neon write occurred.
 
