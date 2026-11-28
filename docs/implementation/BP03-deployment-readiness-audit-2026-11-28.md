@@ -105,3 +105,44 @@ Static source checks: one outer BEGIN/COMMIT pair, ten balanced dollar-quote blo
 Updated migration source size 0040–0056: **274,441 bytes / 0.274 MB**. Accepted BP03 data remains **511,826 bytes / 0.512 MB**. Combined source package: **786,267 bytes / 0.786 MB**. Actual Neon growth remains unmeasured; production upload remains **0 MB**.
 
 Remaining blockers: the all-pending migration workflow still risks applying 0003–0056 as one release; BP03 relational population/residence/household importer is incomplete; BP37 schedule-claim recovery is incomplete; authenticated NPC knowledge-access enforcement is incomplete; and migration 0056 has not been executed against disposable PostgreSQL 18. BP03 remains **NOT READY** for production deployment or population import. Details: `docs/implementation/BP02-runtime-geography-bridge-and-BP03-name-provenance-2026-11-28.md`.
+
+
+## Bounded migration release and prerequisite correction — 2026-11-28
+
+### BP04 release scope control
+
+The migration runner now supports `--through-version N`, selecting only a contiguous, exact, known migration prefix. It refuses an unknown upper bound, refuses use without `--apply`, and refuses a target lower than the database's already-applied version. With a bounded run, final verification still checks all recorded checksums and the live schema fingerprint while explicitly allowing later migrations to remain pending.
+
+The manual BP04 production workflow now applies **through migration 0039 only** and verifies the ledger's latest version is exactly 39 with zero later versions. Its confirmation input remains `APPLY_BP04_TO_NEON`, and its restore-point reference remains mandatory. It is still a production workflow and has not been dispatched.
+
+### Disposable validation sequence
+
+The PostgreSQL 18 validation workflow is now staged to:
+1. Apply the main migration sequence through 0049.
+2. Apply the independent BP02 domain schema, build the approved operational geography package and import it into disposable PostgreSQL.
+3. Apply main migrations 0050–0056 against the now-present BP02 geography and BP04 property schemas.
+4. Verify the independent BP02 ledger and main migration runner idempotency.
+
+This ordering is necessary because migration 0050 requires BP02 addresses, and migration 0056 requires the accepted BP02 operational seed.
+
+### Defect found and corrected
+
+The first disposable PostgreSQL attempt failed at migration 0049. Its preflight used `to_regclass('sw_names.reserve_name')`, which cannot resolve a function. The preflight now uses the exact function signature through `to_regprocedure('sw_names.reserve_name(text,bigint,text,text,text,text,text,bigint,bigint)')`. Static source inspection found no other function names incorrectly passed to `to_regclass` in migrations 0040–0056.
+
+Migration 0056 now also requires the accepted BP02 operational release record, its production-seed approval, and exact accepted row counts before building the identity bridge. Address-to-parcel mapping uses the typed `parcel_source_id` column; address display names use the supplied address label when present. A read-only cross-domain name-collision query across all 4,914 proposed identities returned zero duplicates.
+
+### Current source measurements
+
+All values are decimal MB.
+
+| Package | Bytes | MB |
+|---|---:|---:|
+| Migrations 0040–0056, including corrected 0049 | 275,796 | 0.275796 |
+| BP03 compressed source data | 511,826 | 0.511826 |
+| Combined source package | 787,622 | 0.787622 |
+
+Migration 0056 is 17,297 bytes / 0.017297 MB; current Git blob SHA is `72a48a242ac69fa52a24bf92dd03246618bee5fd`. These are source sizes, not projected database growth. Actual Neon growth remains unmeasured. Production upload remains **0 MB**.
+
+### Validation status
+
+The corrected disposable PostgreSQL 18 workflow has been queued from main. Until it completes successfully, migration execution remains unverified. No production migration or data import has been run. The BP04 workflow's bounded source change is authored but not production-dispatched. BP03 remains **NOT READY** for production deployment or population import.
