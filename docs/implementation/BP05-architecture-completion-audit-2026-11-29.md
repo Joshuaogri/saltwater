@@ -55,7 +55,7 @@ The following are genuine implementation gaps, not missing user design decisions
 | Requirement | Owner / dependency | Remaining work |
 |---|---|---|
 | Controlled structural changes and effective-dated reorganisation | BP05 / BP30 / BP44 | Add authorised, idempotent structure-change command; preserve open cases, assignments, resources and historical ownership |
-| Command succession and acting appointments | BP05 / BP07 / BP30 | Define and persist role succession, acting scope, authoriser, limits, expiry and handover; no invented successor order |
+| Command succession and acting appointments | BP05 / BP06 / BP07 / BP30 | Proposal 0042 now resolves eligible direct-report successors by substantive rank then stable identity; records time-limited acting command authority, superior-post authorisation, powers/limits, handover, early termination and matching delegation closure. Disposable acceptance is wired; full positive-path personnel fixture and CI run remain to be verified |
 | Post occupancy and exclusive appointment reconciliation | BP06 / BP07 | Use canonical personnel and career-post records; no duplicate occupancy or rank-to-position inference |
 | Operational command and handover | BP08 / BP12 | Resolve task/incident command separately from permanent reporting lines; persist handovers and termination |
 | Staffing and deployability reconciliation | BP06 / BP08 / BP09 / BP33 | Reconcile authorised, funded, filled, active, absent, deployable and on-duty measures without duplicate headcounts |
@@ -67,6 +67,12 @@ The following are genuine implementation gaps, not missing user design decisions
 | Service-year and Chief selection integration | BP06 / BP07 / BP05 | Supply tested service-year cohort and recorded six-dimension interview assessments; persist appointment to Chief post |
 | Historical audit and reconciliation | BP05 / BP38 / BP44 | Reconcile component versions, reporting relationships, post occupancy and structural events with reproducible evidence |
 
+## 4A. Command succession implementation
+
+Proposal `db/proposals/0042_bp05_command_succession_and_acting_command.sql` implements a data-driven non-Chief command continuity route. It uses active sworn personnel with a current substantive rank and current substantive post, draws candidates from the command post's occupied direct-report posts, applies the target position's rank range, orders by highest substantive rank and stable personnel identity, and requires the authoriser to occupy an active superior post in the same reporting chain. The Police Chief is excluded and remains governed by the special service-year/top-three selection process.
+
+Acting command authority is an overlay on the officer's unchanged substantive post and rank. The immutable appointment records start/expected end, scope, delegated authorities, limitations, handover, authoriser, authority and source. Early termination appends an appointment event and a matching command-delegation termination event; query functions resolve both ledgers at a tick. No acting appointment or personnel is seeded in the vacant opening establishment. Tests are in `tests/pkg001/bp05_command_succession_acceptance.sql` and are wired into the focused BP05 disposable workflow. **Do not mark this layer validated until that workflow completes successfully; positive-path fixture coverage remains an additional acceptance requirement.**
+
 ## 5. Completion gate
 
 BP05 must not be labelled fully implemented merely because the 48-component chart exists. Full completion requires:
@@ -74,7 +80,7 @@ BP05 must not be labelled fully implemented merely because the 48-component char
 1. the 48-component/47-link/9-rank/24-position/500-vacant-post baseline to pass disposable PostgreSQL acceptance;
 2. all 16 functional domains to have exactly one accountable owner and a documented performer, supervisor, escalation route and continuity plan;
 3. temporal reporting and hierarchy-cycle controls to pass;
-4. controlled structure-change, command-succession and authority-resolution workflows to pass;
+4. controlled structure-change and authority-resolution workflows to pass; non-Chief succession and acting-command controls are implemented in proposal 0042 and must pass disposable acceptance;
 5. post/personnel/roster/resource/security/time interfaces to pass their integration tests;
 6. Police Chief selection to consume authoritative BP06/BP07 records and persist the appointment without changing substantive rank or the 35-year retirement rule;
 7. the complete BP05 acceptance matrix to have reproducible PASS evidence, with no unreported PARTIAL, BLOCKED or NOT VERIFIED criteria.
