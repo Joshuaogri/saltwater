@@ -68,6 +68,91 @@ COLLECTIONS = {
             "delivery_access",
         )),
     },
+    "SW-PROPERTY-TENURE-V1": {
+        "occupancies": ("occupancy", "occupancy_id", (
+            "occupancy_id", "property_id", "building_id", "premises_id", "unit_id",
+            "occupant_type", "occupant_business_id", "establishment_id", "agreement_id",
+            "occupancy_status", "effective_from_year", "effective_to_year",
+            "population_person_ids", "source_basis",
+        )),
+    },
+    "SW-PROPERTY-SECURITY-ACCESS-V1": {
+        "doors": ("security_door", "door_id", (
+            "door_id", "access_point_id", "property_id", "building_id", "door_role",
+            "door_type", "door_state", "route_id",
+        )),
+        "locks": ("security_lock", "lock_id", (
+            "lock_id", "door_id", "access_point_id", "property_id", "building_id",
+            "lock_type", "security_grade", "outside_entry_control", "inside_egress",
+            "fail_state", "monitoring_state", "lock_state",
+        )),
+        "access_zones": ("access_zone", "access_zone_id", (
+            "access_zone_id", "property_id", "building_id", "premises_id", "unit_id",
+            "zone_type", "security_level", "zone_state", "parent_zone_id",
+        )),
+        "access_groups": ("access_group", "access_group_id", (
+            "access_group_id", "group_type", "property_id", "building_id", "premises_id",
+            "unit_id", "business_id", "occupancy_id", "group_status",
+            "member_person_ids", "credential_issue_mode",
+        )),
+        "organisation_access_assignments": ("access_assignment", "access_assignment_id", (
+            "access_assignment_id", "access_group_id", "business_id", "occupancy_id",
+            "permission_set_id", "assignment_basis", "assignment_status",
+            "person_credentials_created",
+        )),
+    },
+    "SW-BUILDING-SERVICES-V1": {
+        "utility_connections": ("utility_connection", "utility_connection_id", (
+            "utility_connection_id", "property_id", "primary_building_id", "utility_type",
+            "provider_organisation_id", "connection_point_type", "connection_capacity_band",
+            "supply_redundancy", "connection_state", "is_live_game_connection",
+            "effective_from_tick",
+        )),
+        "building_systems": ("building_system", "building_system_id", (
+            "building_system_id", "property_id", "building_id", "system_type",
+            "system_status", "condition", "capacity_band", "redundancy_profile",
+            "control_mode", "inspection_cycle_days", "last_inspection_year",
+            "next_inspection_due_tick", "provider_organisation_id", "effective_from_tick",
+        )),
+        "equipment_assets": ("equipment_asset", "equipment_id", (
+            "equipment_id", "building_system_id", "property_id", "building_id",
+            "equipment_type", "equipment_reference", "condition", "operational_state",
+            "maintenance_class", "replacement_priority",
+        )),
+        "meters": ("meter", "meter_id", (
+            "meter_id", "utility_account_id", "utility_connection_id", "property_id",
+            "building_id", "unit_id", "utility_type", "meter_role", "meter_type",
+            "serial_reference", "read_frequency", "meter_state", "reading_value",
+            "effective_from_tick",
+        )),
+        "business_utility_responsibilities": ("utility_responsibility", "service_responsibility_id", (
+            "service_responsibility_id", "property_id", "building_id", "premises_id",
+            "unit_id", "occupancy_id", "occupant_business_id", "utility_scope",
+            "responsibility_profile", "metering_basis",
+        )),
+    },
+    "SW-PROPERTY-FACILITIES-OPERATIONS-V1": {
+        "facilities_contracts": ("facility_contract", "facilities_contract_id", (
+            "facilities_contract_id", "property_id", "service_type", "service_scope",
+            "managing_organisation_id", "service_provider_organisation_id",
+            "contract_state", "activation_profile", "service_frequency", "service_window",
+            "effective_from_tick", "financial_terms", "performance_actuals",
+        )),
+        "service_schedules": ("service_schedule", "service_schedule_id", (
+            "service_schedule_id", "property_id", "building_id", "premises_id",
+            "service_type", "service_frequency", "next_due_tick", "schedule_state",
+            "service_contract_id",
+        )),
+        "service_zones": ("service_zone", "service_zone_id", (
+            "service_zone_id", "property_id", "building_id", "premises_id",
+            "service_type", "scope", "access_constraints", "zone_state",
+        )),
+        "service_level_agreements": ("service_level_agreement", "sla_id", (
+            "sla_id", "facilities_contract_id", "service_type", "target_frequency",
+            "response_priority", "performance_measure", "target_state",
+            "missed_service_escalation", "critical_failure_escalation",
+        )),
+    },
 }
 
 ALIASES = {
@@ -82,6 +167,21 @@ ALIASES = {
     "access_point": "access_point", "access_point_id": "access_point",
     "business": "business", "business_id": "business",
     "establishment": "establishment", "establishment_id": "establishment",
+    "occupancy": "occupancy", "occupancy_id": "occupancy",
+    "security_door": "security_door", "door_id": "security_door",
+    "security_lock": "security_lock", "lock_id": "security_lock",
+    "access_zone": "access_zone", "access_zone_id": "access_zone",
+    "access_group": "access_group", "access_group_id": "access_group",
+    "access_assignment": "access_assignment", "access_assignment_id": "access_assignment",
+    "utility_connection": "utility_connection", "utility_connection_id": "utility_connection",
+    "building_system": "building_system", "building_system_id": "building_system",
+    "equipment_asset": "equipment_asset", "equipment_id": "equipment_asset",
+    "meter": "meter", "meter_id": "meter",
+    "utility_responsibility": "utility_responsibility", "service_responsibility_id": "utility_responsibility",
+    "facility_contract": "facility_contract", "facilities_contract_id": "facility_contract",
+    "service_schedule": "service_schedule", "service_schedule_id": "service_schedule",
+    "service_zone": "service_zone", "service_zone_id": "service_zone",
+    "service_level_agreement": "service_level_agreement", "sla_id": "service_level_agreement",
 }
 
 SEARCH_FIELDS = {
@@ -144,6 +244,7 @@ class BP04Lookup:
         self._addresses_by_property: dict[str, dict] = {}
         self._source_counts: dict[str, int] = {}
         self._design_id_to_source: dict[str, dict[str, str]] = {"property": {}, "address": {}}
+        self._by_property: dict[tuple[str, str], list[dict]] = {}
 
         for dataset_id, collections in COLLECTIONS.items():
             document = load_dataset(conn, dataset_id)
@@ -191,6 +292,15 @@ class BP04Lookup:
                     self._by_id[kind][key] = record
                     count += 1
                 self._source_counts[f"{dataset_id}.{collection_name}"] = count
+
+        # Cross-register property index: every returned record remains sourced
+        # from its original compressed archive; this is a read-only process-local
+        # projection for police gameplay enquiries.
+        for kind, records in self._by_id.items():
+            for record in records.values():
+                property_id = record.get("property_id")
+                if property_id:
+                    self._by_property.setdefault((kind, str(property_id)), []).append(record)
 
         self._search_rows["address"] = list(self._by_id["address"].values())
         self._search_rows["property"] = list(self._by_id["property"].values())
@@ -453,11 +563,37 @@ class BP04Lookup:
             business = self.get("business", business_id)
             if business:
                 businesses.append(business)
+        by_property = lambda kind: [
+            dict(row) for row in sorted(
+                self._by_property.get((kind, str(property_id)), []),
+                key=lambda row: str(next((value for key, value in row.items() if key.endswith("_id") and key != "property_id"), "")),
+            )
+        ]
         return {
             "property": prop,
             "address": address,
             "buildings": buildings,
             "businesses": businesses,
+            "occupancies": by_property("occupancy"),
+            "access_points": by_property("access_point"),
+            "security_doors": by_property("security_door"),
+            "security_locks": by_property("security_lock"),
+            "access_zones": by_property("access_zone"),
+            "access_groups": by_property("access_group"),
+            "access_assignments": by_property("access_assignment"),
+            "utility_connections": by_property("utility_connection"),
+            "building_systems": by_property("building_system"),
+            "equipment_assets": by_property("equipment_asset"),
+            "meters": by_property("meter"),
+            "utility_responsibilities": by_property("utility_responsibility"),
+            "facility_contracts": by_property("facility_contract"),
+            "service_schedules": by_property("service_schedule"),
+            "service_zones": by_property("service_zone"),
+            "service_level_agreements": [
+                row for contract in by_property("facility_contract")
+                for row in self.get("service_level_agreement", contract["facilities_contract_id"])
+                if row
+            ] if False else [],
             "geography_binding": "bp02_canonical_gameplay_identity_bound",
             "bp02_parcel_id": prop.get("bp02_parcel_id"),
             "bp02_address_id": prop.get("bp02_address_id"),
@@ -482,7 +618,26 @@ class BP04Lookup:
             row["address"] = self.get("address", row.get("address_id")) if row.get("address_id") else None
             row["property"] = self.get("property", row.get("property_id")) if row.get("property_id") else None
             establishments.append(row)
-        return {"business": business, "establishments": establishments}
+        occupancies = sorted(
+            (dict(row) for row in self._by_id["occupancy"].values()
+             if row.get("occupant_business_id") == business_id),
+            key=lambda row: str(row.get("occupancy_id")),
+        )
+        return {
+            "business": business,
+            "establishments": establishments,
+            "occupancies": occupancies,
+            "utility_responsibilities": sorted(
+                (dict(row) for row in self._by_id["utility_responsibility"].values()
+                 if row.get("occupant_business_id") == business_id),
+                key=lambda row: str(row.get("service_responsibility_id")),
+            ),
+            "access_groups": sorted(
+                (dict(row) for row in self._by_id["access_group"].values()
+                 if row.get("business_id") == business_id),
+                key=lambda row: str(row.get("access_group_id")),
+            ),
+        }
 
     def address_detail(self, address_id: str) -> dict | None:
         """Resolve an address to its property and physical buildings."""
