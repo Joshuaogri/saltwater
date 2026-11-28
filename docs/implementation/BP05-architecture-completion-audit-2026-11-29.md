@@ -41,7 +41,7 @@ The coverage map uses only the existing 48 components. It adds no divisions, uni
 
 - Existing baseline: `tests/pkg001/police_architecture_acceptance.sql`.
 - New architecture controls: `tests/pkg001/bp05_architecture_controls_acceptance.sql`.
-- Disposable PostgreSQL workflow: `.github/workflows/bp05-architecture-disposable.yml`, applying the exact disposable prerequisites and both BP05 acceptance suites independently of the longer PKG-001 benchmark. The full PKG-001 workflow also includes both BP05 tests.
+- Disposable PostgreSQL workflow: `.github/workflows/bp05-architecture-disposable.yml`, applying the exact disposable prerequisites and both BP05 acceptance suites independently of the longer PKG-001 benchmark. The full PKG-001 integration run [46201489992](https://github.com/Joshuaogri/saltwater/actions/runs/46201489992) has also completed its schema-application step (including proposal 0041 and both BP05 architecture SQL tests) and the separate BP05 Chief-selection test successfully. The overall PKG-001 job is still running its later 20,000-business-name reservation benchmark, so its overall conclusion is not yet available.
 - Gemini evidence pack and push routing include the new BP05 proposal and tests.
 
 The new test checks effective-time snapshots, all 16 function-owner mappings, supporting links, initial change provenance, cycle rejection, overlapping-relationship rejection, finite relationship validity, append-only change history, and preservation of the 500 vacant posts/no-personnel seed boundary.
