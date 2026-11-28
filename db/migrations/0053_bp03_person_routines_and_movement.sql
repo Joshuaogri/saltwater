@@ -232,7 +232,8 @@ WHERE r.valid_from_tick <= (SELECT world_tick FROM sw_runtime.state WHERE single
  AND (r.valid_to_tick IS NULL OR r.valid_to_tick>
    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1))
  AND NOT EXISTS(SELECT 1 FROM sw_people.person_routine n
-  WHERE n.supersedes_routine_id=r.routine_id);
+  WHERE n.supersedes_routine_id=r.routine_id
+   AND n.valid_from_tick <= (SELECT world_tick FROM sw_runtime.state WHERE singleton=1));
 
 CREATE VIEW sw_people.person_movement_summary AS
 SELECT person_id,count(*)::bigint AS movement_event_count,
