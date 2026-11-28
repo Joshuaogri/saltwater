@@ -47,6 +47,28 @@ SELECT 'SWD36-SCHEDULE-'||business_id,business_id,primary_establishment_id,
 FROM sw_property.business
 WHERE business_id LIKE 'SWD36-BUS-%';
 
+-- A registered business and a linked address establish identity/location only.
+-- They must not create an operational observation or prove past/present trading.
+DO $bp04$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM sw_property.business_operational_event
+  WHERE business_id LIKE 'SWD36-BUS-%';
+  IF v_count<>0 THEN
+    RAISE EXCEPTION 'business registration/address fabricated operational event history';
+  END IF;
+  SELECT count(*) INTO v_count
+  FROM sw_property.business_operational_state
+  WHERE business_id LIKE 'SWD36-BUS-%'
+    AND actual_operating_status='unknown'
+    AND actual_state_source='not_observed';
+  IF v_count<>7 THEN
+    RAISE EXCEPTION 'business registration/address was treated as proof of operation or historical presence';
+  END IF;
+END
+$bp04$;
+
 DO $bp04$
 DECLARE v_count integer;
 BEGIN
