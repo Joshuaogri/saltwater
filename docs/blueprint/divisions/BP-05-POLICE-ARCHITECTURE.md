@@ -638,7 +638,7 @@ The pure NPC decision function is implemented in `runtime/police_chief_selection
 
 **Design status:** `USER_DIRECTED_CANON` — the institutional architecture, four-command structure, 12-division/31-unit establishment, nine-rank catalogue, 24 positions, 500-post establishment, functional ownership map and Chief-selection policy are specified.  
 **Implementation status:** structural schema baseline and the BP05-owned temporal relationship/functional-coverage foundation are authored in proposals 0023 and 0041. BP05 operational controls still require controlled structure-change writers, explicit command-succession/acting interfaces and end-to-end authority resolution.  
-**Test status:** canonical baseline and temporal/function/post-reporting architecture-control acceptance suites passed in [BP05 disposable workflow 46201473309](https://github.com/Joshuaogri/saltwater/actions/runs/46201473309).  
+**Test status:** canonical baseline and temporal/function/post-reporting architecture-control acceptance suites passed in [BP05 disposable workflow 46201490020](https://github.com/Joshuaogri/saltwater/actions/runs/46201490020).  
 **Verification status:** source design and structural counts are verified. Full BP05 acceptance remains open until the BP05-owned controls and the named cross-blueprint interfaces have executable acceptance evidence.
 
 No Neon schema, migration, seed, import, upload or database write is performed or authorised by this document.
