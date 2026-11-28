@@ -2618,3 +2618,8 @@ Added [the complete 48-row BP04 criterion-to-test traceability register](docs/im
 ## BP04 stock, supplier disruption and lifecycle acceptance — passed (2026-11-28)
 
 AC-E04, AC-E05 and AC-E06 now PASS. Disposable PostgreSQL 16 and 18 workflow [46176213303](https://github.com/Joshuaogri/saltwater/actions/runs/46176213303) passed stock movement reconciliation (65 units on hand), supplier causal-event/dependency linkage, and attributed property/business lifecycle events with exact idempotent replay. Retained evidence: [BP04 stock/supplier/lifecycle acceptance](docs/implementation/test-evidence/BP04-stock-supplier-lifecycle-acceptance-0001.md). The traceability register has been updated. Current strict audit snapshot: **28 PASS / 19 PARTIAL / 0 BLOCKED / 1 NOT VERIFIED / 0 FAIL**. No production Neon writes occurred.
+
+
+## BP04 business presence inference — AC-F03 passed (2026-11-28)
+
+AC-F03 now PASS. Disposable PostgreSQL 16/18 workflow [46176623269](https://github.com/Joshuaogri/saltwater/actions/runs/46176623269) verified that seven businesses with registration/address records but no operational observations generate no operational events and remain `unknown` / `not_observed`. Registration and address therefore do not establish actual or historical trading. Retained evidence: [BP04 business presence inference acceptance](docs/implementation/test-evidence/BP04-business-presence-inference-acceptance-0001.md). Current strict audit snapshot: **29 PASS / 18 PARTIAL / 0 BLOCKED / 1 NOT VERIFIED / 0 FAIL**.
