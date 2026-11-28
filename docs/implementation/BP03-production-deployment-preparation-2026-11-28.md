@@ -197,3 +197,34 @@ Migration 0056 is 17,297 bytes / 0.017297 MB; current Git blob SHA is `72a48a242
 ### Validation status
 
 The corrected disposable PostgreSQL 18 workflow has been queued from main. Until it completes successfully, migration execution remains unverified. No production migration or data import has been run. The BP04 workflow's bounded source change is authored but not production-dispatched. BP03 remains **NOT READY** for production deployment or population import.
+
+
+## Further PostgreSQL validation corrections — 2026-11-28
+
+### Migration 0049 and SW-UNS provenance
+
+The 0049 preflight now resolves `sw_names.reserve_name` with `to_regprocedure`, not `to_regclass`. The controlled `create_person` function now reads the transaction-local `sw_names.generation_batch_id` and passes it into the canonical name reservation, so opening cohort names remain linked to their exact preflighted SW-UNS generation manifest.
+
+### Migration 0052 SQL correction
+
+The first staged PostgreSQL 18 run passed migrations 0001–0051, then stopped at 0052 because the event description `A person's simulation detail tier changed` contained an unescaped SQL apostrophe. The literal is now correctly escaped as `A person''s simulation detail tier changed`. This was a source defect, not a database or BP02 issue.
+
+### Production versus disposable BP02 seed authority
+
+The live Neon BP02 operational release record is approved and pins package SHA-256 `ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10`. The current repository's disposable package build reports `production_seed_approved=false` and a different package digest (`941fbecf5f06d0f5b321dde91d39d5fcfd38c2bacdf947f7185fda9d8daf8839`). The current source package must therefore not be used to refresh production BP02 data. Migration 0056 now requires the exact approved package hash and approval flag when connected to database `neondb`; disposable databases may use the accepted gameplay seed with production approval false. Exact row counts remain enforced in both contexts.
+
+### Current source sizes
+
+All values are decimal MB.
+
+| Package | Bytes | MB |
+|---|---:|---:|
+| Migrations 0040–0056, including the 0049/0052/0056 corrections | 276,020 | 0.276020 |
+| BP03 compressed source data | 511,826 | 0.511826 |
+| Combined source package | 787,846 | 0.787846 |
+
+These are source bytes, not projected Neon growth. Actual production growth remains unmeasured. Production upload remains **0 MB**.
+
+### Latest validation run
+
+The latest corrected disposable PostgreSQL 18 run is [46195146627](https://github.com/Joshuaogri/saltwater/actions/runs/46195146627). Its main migration stage through 0049 has passed. The independent BP02 schema/package/import stage is still running; migration 0056 and the remaining validation steps have not yet completed. The prior run 46194487589 failed at the now-corrected 0052 apostrophe. No production write has occurred.
