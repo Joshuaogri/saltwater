@@ -57,6 +57,7 @@ The constructor reads the required compressed world, business, tenure, security/
 - The actual single-player command surface goes through `PlayerCommandRuntime` and the authenticated player-command gateway. The player is the only human principal; NPCs are simulated entities and never log in or query the database independently. `BP04PoliceLookupAccess` remains available for officer-service integrations that use its resource-scoped grant and audit contract.
 - Property dossiers now include linked occupancies, access points, doors/locks/zones/groups/assignments, utility connections, building systems/equipment/meters, and facilities contracts/schedules/zones/SLAs. Business dossiers include linked establishments, occupancies, utility responsibilities and access groups.
 - Staff/personnel employment remains authoritative in BP33. The final F01 integration item is to expose the BP33 employment/personnel reader through the same authorised police enquiry surface; BP04 does not duplicate employee/person records.
+- Every indexed source record carries explicit provenance metadata: origin class, assertion class, source dataset/collection, source reference/basis, evidence class and available uncertainty fields. The player sees provenance and uncertainty for property/business records. `source_summary()` marks derived collection counts as summaries, not primary facts.
 - Other BP04 registers not listed above (maintenance, valuation, development control, insurance, lifecycle, rights and capacity audit) remain available in their source archives and are not copied into routine police dossiers unless a gameplay query needs them.
 - No Neon schema, archive or source data was changed.
 
@@ -68,3 +69,6 @@ Dedicated tests cover exact ID lookup across all eight BP04 identity types, SWP/
 ## Player command integration
 
 The single-player command interface consumes the shared lookup provider. `find address`, `find property` and `find business` remain bounded read-only searches; `inspect property`, `inspect address` and `inspect business` now print the linked occupancy, physical-access and service summaries returned by the expanded dossier. Business inspection reports the existing staffing band and makes clear that individual personnel identities remain owned by BP33. Read commands do not advance simulation time or write game records. The authenticated player command runtime remains the player-facing access boundary; NPCs are not separate principals or database clients.
+
+
+The full classification contract is recorded in [BP04 provenance and uncertainty standard](BP04-provenance-and-uncertainty-standard.md).
