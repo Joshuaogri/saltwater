@@ -3,9 +3,9 @@
 -- Run after 0023, 0041, 0024, 0025, 0033, 0044 and 0042 on disposable PostgreSQL.
 -- All identities and career records are transaction-scoped NPC fixtures.
 BEGIN;
-UPDATE sw_runtime.state
-SET state=2,player_present=true,bootstrap_open=false
-WHERE singleton=1;
+UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
+UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND world_tick=0;
+UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1 AND bootstrap_open=false;
 
 DO $bp05$
 DECLARE
