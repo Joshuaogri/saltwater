@@ -6,6 +6,63 @@ from collections import Counter
 from runtime.naming import normalize_name
 
 
+
+def find_duplicate_business_candidates(registry: dict, *, similarity_threshold: float = 0.92) -> dict:
+    """Return review candidates without changing, merging or suppressing source records.
+
+    Candidate pairs are generated from normalized registered/trading names. Exact
+    normalized matches and high-similarity pairs are review signals only: identity,
+    ownership, address or legal continuity must be established by a human/game rule
+    outside this detector. The function never mutates the supplied registry.
+    """
+    from difflib import SequenceMatcher
+
+    if not 0.0 < similarity_threshold <= 1.0:
+        raise ValueError("similarity_threshold must be greater than 0 and at most 1")
+    businesses = registry.get("businesses")
+    if not isinstance(businesses, list):
+        raise ValueError("businesses must be a list")
+
+    names = []
+    for business in businesses:
+        business_id = business.get("business_id")
+        if not isinstance(business_id, str) or not business_id.strip():
+            raise ValueError("business candidate records require a stable business_id")
+        for field in ("registered_name", "trading_name"):
+            value = business.get(field)
+            if isinstance(value, str) and value.strip():
+                names.append((business_id, field, normalize_name(value)))
+
+    candidates = {}
+    for index, left in enumerate(names):
+        for right in names[index + 1:]:
+            if left[0] == right[0]:
+                continue
+            ratio = SequenceMatcher(None, left[2], right[2]).ratio()
+            if left[2] == right[2] or ratio >= similarity_threshold:
+                pair = tuple(sorted((left[0], right[0])))
+                item = candidates.setdefault(pair, {
+                    "business_ids": list(pair),
+                    "matched_names": [],
+                    "candidate_reason": "exact_normalized_name" if left[2] == right[2] else "high_name_similarity",
+                    "similarity": round(ratio, 4),
+                    "requires_review": True,
+                    "auto_merge": False,
+                })
+                match = {"left_field": left[1], "left_name": left[2], "right_field": right[1], "right_name": right[2]}
+                if match not in item["matched_names"]:
+                    item["matched_names"].append(match)
+                if left[2] == right[2]:
+                    item["candidate_reason"] = "exact_normalized_name"
+                    item["similarity"] = 1.0
+    return {
+        "candidate_count": len(candidates),
+        "candidates": [candidates[key] for key in sorted(candidates)],
+        "source_records_changed": False,
+        "records_merged": 0,
+        "automatic_merge_performed": False,
+    }
+
 def audit_business_registry(registry: dict, *, property_world_document: dict | None = None, geography: dict | None = None) -> dict:
     """Audit distinct business identities without counting branches or names as businesses.
 
