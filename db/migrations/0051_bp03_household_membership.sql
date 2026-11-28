@@ -41,8 +41,9 @@ BEGIN
     OR to_regclass('sw_people.household_history') IS NOT NULL THEN
   RAISE EXCEPTION 'BP03 household relations already exist; reconcile before migration 0051';
  END IF;
- IF NOT EXISTS (SELECT 1 FROM sw_core.event_type WHERE event_code='HOUSEHOLD_CREATED')
-    AND EXISTS (SELECT 1 FROM sw_core.event_type WHERE event_code='HOUSEHOLD_MEMBER_ADDED') THEN
+ IF (SELECT count(*) FROM sw_core.event_type
+      WHERE event_code IN ('HOUSEHOLD_CREATED','HOUSEHOLD_MEMBER_ADDED',
+                           'HOUSEHOLD_MEMBER_ENDED','HOUSEHOLD_CLOSED')) NOT IN (0,4) THEN
   RAISE EXCEPTION 'partial BP03 household event-type installation detected';
  END IF;
 END
@@ -169,7 +170,7 @@ CREATE TABLE sw_people.household_history (
  event_id bigint PRIMARY KEY REFERENCES sw_core.simulation_event(event_id),
  household_id integer NOT NULL REFERENCES sw_people.household(household_id),
  person_id integer REFERENCES sw_people.person(person_id),
- event_kind text NOT NULL CHECK(event_kind IN ('household_created','member_added','member_ended')),
+ event_kind text NOT NULL CHECK(event_kind IN ('household_created','member_added','member_ended','household_closed')),
  prior_role text,new_role text,effective_tick bigint NOT NULL CHECK(effective_tick>=0),
  source_ref text NOT NULL,actor_ref text NOT NULL,reason text NOT NULL,
  recorded_at timestamptz NOT NULL DEFAULT transaction_timestamp()
@@ -185,7 +186,8 @@ FOR EACH ROW EXECUTE FUNCTION sw_people.reject_household_history_mutation();
 INSERT INTO sw_core.event_type(event_code,description) VALUES
  ('HOUSEHOLD_CREATED','A dwelling household was established'),
  ('HOUSEHOLD_MEMBER_ADDED','A canonical person joined a dwelling household'),
- ('HOUSEHOLD_MEMBER_ENDED','A canonical person left a dwelling household')
+ ('HOUSEHOLD_MEMBER_ENDED','A canonical person left a dwelling household'),
+ ('HOUSEHOLD_CLOSED','A dwelling household was closed after its membership ended')
 ON CONFLICT(event_code) DO NOTHING;
 
 CREATE FUNCTION sw_people.create_household(
@@ -347,6 +349,46 @@ BEGIN
  RETURN true;
 END $$;
 
+
+CREATE FUNCTION sw_people.close_household(
+ p_household_id integer,p_source_ref text,p_actor_ref text,p_reason text
+) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_people,sw_runtime,sw_core AS $
+DECLARE v_household sw_people.household%ROWTYPE; v_tick bigint; v_event bigint;
+BEGIN
+ IF p_household_id IS NULL OR p_source_ref IS NULL
+  OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
+  OR p_actor_ref IS NULL OR length(btrim(p_actor_ref)) NOT BETWEEN 1 AND 120
+  OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 240 THEN
+  RAISE EXCEPTION 'household and bounded closure provenance are required';
+ END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_source_ref,0));
+ SELECT * INTO v_household FROM sw_people.household
+  WHERE household_id=p_household_id FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'household does not exist'; END IF;
+ IF v_household.household_status='closed' THEN RETURN false; END IF;
+ IF EXISTS(SELECT 1 FROM sw_people.household_member
+  WHERE household_id=p_household_id AND membership_status='current') THEN
+  RAISE EXCEPTION 'all current household memberships must end before household closure';
+ END IF;
+ SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+ INSERT INTO sw_core.simulation_event(
+  event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+ ) SELECT event_type_id,clock_timestamp(),v_tick,'household',p_household_id,p_source_ref,
+  jsonb_build_object('actor_ref',p_actor_ref,'reason',p_reason),
+  'SW-BP03:HOUSEHOLD-CLOSE:'||p_household_id||':'||p_source_ref
+ FROM sw_core.event_type WHERE event_code='HOUSEHOLD_CLOSED'
+ RETURNING event_id INTO v_event;
+ IF v_event IS NULL THEN RAISE EXCEPTION 'HOUSEHOLD_CLOSED event type is missing'; END IF;
+ UPDATE sw_people.household SET household_status='closed',
+  effective_to_tick=GREATEST(v_tick,effective_from_tick),last_event_id=v_event
+ WHERE household_id=p_household_id;
+ INSERT INTO sw_people.household_history(
+  event_id,household_id,event_kind,effective_tick,source_ref,actor_ref,reason
+ ) VALUES(v_event,p_household_id,'household_closed',v_tick,p_source_ref,p_actor_ref,p_reason);
+ RETURN true;
+END $;
+
 CREATE VIEW sw_people.household_summary AS
 SELECT h.household_id,h.household_ref,h.unit_id,h.address_source_id,
  count(m.household_member_id) FILTER(WHERE m.membership_status='current')::integer AS current_member_count,
@@ -366,8 +408,10 @@ REVOKE ALL ON FUNCTION sw_people.reject_household_history_mutation() FROM PUBLIC
 REVOKE ALL ON FUNCTION sw_people.create_household(text,text,text,text,text,text,text) FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_people.add_household_member(integer,integer,text,text,text,text) FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_people.end_household_membership(integer,text,text,text) FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_people.close_household(integer,text,text,text) FROM PUBLIC,sw_game_command,sw_game_readonly;
 GRANT EXECUTE ON FUNCTION sw_geo.link_bp04_bp02_address(text,text,text,text,text,text) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_people.create_household(text,text,text,text,text,text,text) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_people.add_household_member(integer,integer,text,text,text,text) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_people.end_household_membership(integer,text,text,text) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_people.close_household(integer,text,text,text) TO sw_game_command;
 COMMIT;
