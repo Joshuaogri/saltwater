@@ -125,6 +125,59 @@ class BP04BusinessRegistryAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "similarity_threshold"):
             find_duplicate_organisation_candidates([], similarity_threshold=0)
 
+
+    def test_organisation_facility_registry_reconciliation_resolves_all_relationships(self):
+        from runtime.bp04_business_registry_audit import audit_organisation_facility_registers
+        registers = {
+            "organisations": [
+                {"organisation_id": "SWORG-OWNER"},
+                {"organisation_id": "SWORG-OPERATOR"},
+                {"organisation_id": "SWORG-UTILITY"},
+            ],
+            "facilities": [
+                {"facility_id": "SWFAC-001", "owner_organisation_id": "SWORG-OWNER", "operator_organisation_id": "SWORG-OPERATOR"},
+            ],
+            "services": [
+                {"service_id": "SWSVC-001", "facility_id": "SWFAC-001"},
+            ],
+            "dependencies": [
+                {"dependency_id": "SWDEP-001", "facility_id": "SWFAC-001", "provider_organisation_id": "SWORG-UTILITY"},
+            ],
+            "service_events": [
+                {"event_id": "SWEVT-001", "service_id": "SWSVC-001"},
+            ],
+        }
+        before = copy.deepcopy(registers)
+        report = audit_organisation_facility_registers(registers)
+        self.assertEqual(report["validation_status"], "PASS")
+        self.assertEqual(report["drift_total"], 0)
+        self.assertEqual(report["unresolved_relationship_count"], 0)
+        self.assertEqual(report["register_counts"], report["distinct_identity_counts"])
+        self.assertEqual(report["resolved_relationship_counts"]["facility_operator_organisation"], 1)
+        self.assertEqual(report["resolved_relationship_counts"]["service_facility"], 1)
+        self.assertEqual(report["resolved_relationship_counts"]["dependency_provider_organisation"], 1)
+        self.assertEqual(registers, before)
+        self.assertFalse(report["source_records_changed"])
+
+    def test_organisation_facility_reconciliation_rejects_orphan_provider(self):
+        from runtime.bp04_business_registry_audit import audit_organisation_facility_registers
+        registers = {
+            "organisations": [{"organisation_id": "SWORG-001"}],
+            "facilities": [{"facility_id": "SWFAC-001", "owner_organisation_id": None, "operator_organisation_id": "SWORG-MISSING"}],
+            "services": [], "dependencies": [], "service_events": [],
+        }
+        with self.assertRaisesRegex(ValueError, "unresolved operator organisation"):
+            audit_organisation_facility_registers(registers)
+
+    def test_organisation_facility_reconciliation_rejects_duplicate_register_identity(self):
+        from runtime.bp04_business_registry_audit import audit_organisation_facility_registers
+        registers = {
+            "organisations": [{"organisation_id": "SWORG-001"}, {"organisation_id": "SWORG-001"}],
+            "facilities": [], "services": [], "dependencies": [], "service_events": [],
+        }
+        with self.assertRaisesRegex(ValueError, "duplicate organisation_id"):
+            audit_organisation_facility_registers(registers)
+
     def test_duplicate_business_identity_fails_closed(self):
         registry = copy.deepcopy(self.registry)
         registry["businesses"][1]["business_id"] = registry["businesses"][0]["business_id"]
