@@ -5,7 +5,7 @@
 Preparation only. No production Neon schema changes, seed imports, or database writes have been performed. No disposable proposal has been promoted into `db/migrations`.
 
 Repository: `Joshuaogri/saltwater`, branch `main`.
-Latest main commit after the source-preparation changes: `f6fd14350ed0fe7f5e91140dc08d8ff6d480d6f3`.
+Latest main commit after the source-preparation changes: `24cd847efb123cdbc6836ffeac1bb650bfe96381`.
 
 ## Live production-branch snapshot
 
@@ -35,7 +35,7 @@ The earlier draft sequence 0040–0048 was incomplete: proposal `0009_universal_
 | 0041 | `db/migrations/0041_runtime_population_foundation.sql` | Authored on `main` (22,166 bytes), adapted from proposal 0002. Removes the duplicate role creation now handled by 0040 and removes the premature `storage_operation='succeeded'` record. It still requires full production review of grants, ownership, strict empty-event preconditions and BP02 coexistence. |
 | 0042 | `db/migrations/0042_actor_session_authorization.sql` | Authored on `main` (9,097 bytes), adapted from proposal 0003 and wrapped in the transaction format required by `scripts/migrate.py`. It depends on the canonical BP03 person table from 0041. NPCs receive no login accounts or authentication sessions. |
 | 0043 | `db/migrations/0043_single_player_recruit_entry.sql` | Authored on `main` (17,344 bytes), adapted from proposal 0004. Adds a unique singleton index enforcing exactly one human player profile; NPCs are not player profiles or authentication principals. Recruit acceptance creates a new canonical person and active police-service population state, checks the shared 10,000 cap under lock, requires an authorised recruitment approver and an established authorised supervisor, and records lifecycle events. Depends on 0041–0042. |
-| 0044 | `0005_player_identity_activation.sql` | Accepted player identity binding; depends on 0041–0043. |
+| 0044 | `db/migrations/0044_player_identity_activation.sql` | Authored on `main` (6,048 bytes), adapted from proposal 0005. Creates immutable one-to-one principal/player/person binding and resolves the canonical person only through an accepted active recruit career. The function is invoker-rights only; PUBLIC and ordinary game roles cannot execute it. A trusted server-side authentication/session integration must call it transactionally; this migration does not issue credentials or sessions. |
 | 0045 | `0006_bp37_tick_scheduling.sql` | Canonical tick scheduling; declared dependency on proposals 0002–0005. |
 | 0046 | `0007_bp35_event_dispatch.sql` | Durable event-work/dispatch layer; follows scheduling and the earlier runtime/player foundation. |
 | 0047 | `0008_bp39_checkpoint_recovery.sql` | Checkpoint and controlled event-claim recovery; declared dependency on proposals 0002–0007. |
@@ -56,8 +56,8 @@ This ordering preserves all existing migration IDs and honours the explicit prop
 2. Confirm `pg_trgm` extension creation in the target Neon environment. It is available but not installed at this snapshot; SW-UNS migration 0048 will install it into `sw_names`.
 3. Review ownership, default privileges, function `search_path`, grants/revokes, extension schema placement and schema-fingerprint behaviour across the complete 0040–0055 set. Migration 0041 revokes PUBLIC access across the shared `sw_geo` schema and grants SELECT to `sw_game_readonly`; the current BP02 tables have default ACLs and the only current BP02 function is owner-only, but this cross-division privilege effect must remain explicit in the review.
 4. Migration 0041 requires both `sw_core.simulation_event` and `sw_core.event_type` to be empty. They are empty in the current live snapshot. Recheck after the pending BP04 migrations 0003–0039 and immediately before 0041; do not rely on this earlier snapshot.
-5. Preserve the separate BP02 geography schema and migration ledger. Do not replace or rename any `sw_geo.bp02_*` relation. Reconcile the declared prerequisites of each proposal with its actual SQL references before production conversion. Keep the single-player model: database execution roles do not create NPC logins or multiplayer access.
-6. Migration 0041 no longer creates the two roles and no longer inserts a premature `storage_operation` success record; the migration runner alone records migration completion/checksum, and storage measurement is recorded only after the approved operation. Recheck the live migration ledger, schema fingerprint, current table inventory and source checksums immediately before any production deployment.
+5. The 0044 identity-binding function is deliberately not granted to ordinary game roles and does not issue sessions. Before player activation can be used end-to-end, the trusted authentication/session integration must invoke it in the same transaction as initial session issuance; verify that integration's privileged execution boundary without granting direct table/function access to player or NPC processes.\n6. Preserve the separate BP02 geography schema and migration ledger. Do not replace or rename any `sw_geo.bp02_*` relation. Reconcile the declared prerequisites of each proposal with its actual SQL references before production conversion. Keep the single-player model: database execution roles do not create NPC logins or multiplayer access.
+7. Migration 0041 no longer creates the two roles and no longer inserts a premature `storage_operation` success record; the migration runner alone records migration completion/checksum, and storage measurement is recorded only after the approved operation. Recheck the live migration ledger, schema fingerprint, current table inventory and source checksums immediately before any production deployment.
 
 ## Source package and upload-size reporting
 
@@ -72,7 +72,7 @@ Accepted compressed BP03 source files:
 
 Compressed source payload: **0.512 MB** (decimal) / **0.488 MiB**. This is the source-file size, not estimated Neon storage growth.
 
-The original 15 SQL proposal files total **224,817 bytes / 0.225 MB**. Proposals 0002, 0003 and 0004 have been adapted into production migrations 0041 (**22,166 bytes**), 0042 (**9,097 bytes**) and 0043 (**17,344 bytes**); the remaining 12 proposals total **176,206 bytes**. Migration 0040 is **1,243 bytes**. The current working SQL set is therefore **226,056 bytes / 0.226 MB** (0040–0043 plus the 12 remaining proposal sources). The remaining proposal sources are not production migrations yet: conversion and review may change their size.
+The original 15 SQL proposal files total **224,817 bytes / 0.225 MB**. Proposals 0002, 0003, 0004 and 0005 have been adapted into production migrations 0041 (**22,166 bytes**), 0042 (**9,097 bytes**), 0043 (**17,344 bytes**) and 0044 (**6,048 bytes**). The 11 remaining proposal sources total **170,780 bytes**. Migration 0040 is **1,243 bytes**. The current working SQL set is therefore **226,678 bytes / 0.227 MB** (0040–0044 plus the 11 remaining proposal sources). The remaining proposal sources are not production migrations yet: conversion and review may change their size.
 
 The opening cohort is 9,000 civilian usual-resident candidates plus 500 police-person candidates, under a shared 10,000-person cap. The 500 police identities belong in the canonical BP03 person population; police appointments, service records, ranks and positions remain BP06 concerns. The dwelling allocation file is a candidate match only; it does not itself prove household membership or actual occupancy.
 
@@ -80,7 +80,7 @@ Neon storage growth cannot responsibly be estimated from compressed source bytes
 
 ## Required deployment order
 
-1. Review authored migrations 0040–0043 and complete the production conversion of proposal sources into migrations 0044–0055 on `main`; do not alter migrations 0001–0039.
+1. Review authored migrations 0040–0044 and complete the production conversion of proposal sources into migrations 0045–0055 on `main`; do not alter migrations 0001–0039.
 2. Measure the exact converted SQL package and run the migration runner's read-only verification against the exact production branch. Confirm checksums, pending list, extension availability, role prerequisites and schema-fingerprint behaviour.
 3. Obtain explicit approval for the exact migration IDs, checksums and expected storage impact before applying any migration to production Neon.
 4. Apply the reviewed schema sequence in version order.
