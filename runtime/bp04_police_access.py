@@ -16,7 +16,12 @@ from runtime.security import AuthorizationService, PrincipalKind
 SEARCH_TYPES = frozenset({"address", "property", "business"})
 INSPECT_TYPES = frozenset({
     "property", "address", "building", "premises", "unit",
-    "access_point", "business", "establishment",
+    "access_point", "business", "establishment", "occupancy",
+    "security_door", "security_lock", "access_zone", "access_group",
+    "access_assignment", "utility_connection", "building_system",
+    "equipment_asset", "meter", "utility_responsibility",
+    "facility_contract", "service_schedule", "service_zone",
+    "service_level_agreement",
 })
 
 
