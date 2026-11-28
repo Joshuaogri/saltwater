@@ -117,6 +117,32 @@ BEGIN
       RAISE EXCEPTION 'BP12 incident location idempotency failed';
     END IF;
     BEGIN
+      UPDATE sw_incident.incident_location
+      SET raw_description='tampered historical location'
+      WHERE incident_location_id=v_location_id;
+      RAISE EXCEPTION 'historical incident location update was accepted';
+    EXCEPTION WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+      IF v_error<>'incident_location is append-only; record a new incident event' THEN RAISE; END IF;
+    END;
+    BEGIN
+      DELETE FROM sw_incident.incident_location
+      WHERE incident_location_id=v_location_id;
+      RAISE EXCEPTION 'historical incident location deletion was accepted';
+    EXCEPTION WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+      IF v_error<>'incident_location is append-only; record a new incident event' THEN RAISE; END IF;
+    END;
+    IF NOT EXISTS(
+      SELECT 1 FROM sw_incident.incident_location_history(v_incident_id)
+      WHERE incident_location_id=v_location_id
+        AND raw_description='Fictional secondary test address'
+        AND event_attributes->>'location_ref'='SWADDR-TEST-002'
+        AND event_attributes->>'address_source_ref'='bp04-address:SWADDR-TEST-002'
+    ) THEN
+      RAISE EXCEPTION 'historical incident location snapshot changed after rejected mutation attempts';
+    END IF;
+    BEGIN
       PERFORM sw_incident.add_incident_location(
         v_incident_id,'primary','canonical_spatial',NULL,NULL,
         'Missing canonical spatial identity','unknown',
