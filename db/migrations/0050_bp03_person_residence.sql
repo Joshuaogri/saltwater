@@ -69,7 +69,7 @@ CREATE TABLE sw_people.person_residence_history (
  recorded_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE FUNCTION sw_people.reject_residence_history_mutation()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $$
 BEGIN RAISE EXCEPTION 'person residence history is append-only'; END $$;
 CREATE TRIGGER person_residence_history_immutable
 BEFORE UPDATE OR DELETE ON sw_people.person_residence_history
@@ -79,7 +79,7 @@ CREATE FUNCTION sw_people.set_person_residence(
  p_person_id integer,p_address_source_id text,p_residence_kind text,
  p_source_ref text,p_actor_ref text,p_reason text
 ) RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER
-SET search_path=pg_catalog,sw_people,sw_geo,sw_runtime,sw_core AS $
+SET search_path=pg_catalog,sw_people,sw_geo,sw_runtime,sw_core AS $$
 DECLARE
  v_state sw_people.population_state%ROWTYPE; v_old sw_people.person_residence%ROWTYPE;
  v_existing sw_people.person_residence%ROWTYPE; v_tick bigint; v_event_id bigint; v_residence_id bigint;
