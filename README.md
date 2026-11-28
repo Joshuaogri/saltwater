@@ -1,6 +1,6 @@
 ## BP04 AC-B06 historical incident-location immutability — passed (2026-11-28)
 
-The incident acceptance test rejects updates and deletes to historical location records and confirms that the original raw description, canonical location reference and address source reference remain unchanged. AC-B06 is PASS in [workflow 46176507394](https://github.com/Joshuaogri/saltwater/actions/runs/46176507394). The current strict audit snapshot is **30 PASS / 18 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. The criterion-to-test register has been updated. No production Neon write occurred.
+The incident acceptance test rejects updates and deletes to historical location records and confirms that the original raw description, canonical location reference and address source reference remain unchanged. AC-B06 is PASS in [workflow 46176507394](https://github.com/Joshuaogri/saltwater/actions/runs/46176507394). The current strict audit snapshot is **30 PASS / 17 PARTIAL / 0 BLOCKED / 1 NOT VERIFIED / 0 FAIL**. The criterion-to-test register has been updated. No production Neon write occurred.
 
 ## BP04 AC-F03 business-presence inference — passed (2026-11-28)
 
@@ -2633,9 +2633,9 @@ AC-E04, AC-E05 and AC-E06 now PASS. Disposable PostgreSQL 16 and 18 workflow [46
 AC-F03 now PASS. Disposable PostgreSQL 16/18 workflow [46176623269](https://github.com/Joshuaogri/saltwater/actions/runs/46176623269) verified that seven businesses with registration/address records but no operational observations generate no operational events and remain `unknown` / `not_observed`. Registration and address therefore do not establish actual or historical trading. Retained evidence: [BP04 business presence inference acceptance](docs/implementation/test-evidence/BP04-business-presence-inference-acceptance-0001.md). Current strict audit snapshot: **29 PASS / 18 PARTIAL / 0 BLOCKED / 1 NOT VERIFIED / 0 FAIL**.
 
 
-## BP04 duplicate candidate review — AC-G01 in progress (2026-11-28)
+## BP04 duplicate candidate review — AC-G01 passed (2026-11-28)
 
-Added `find_duplicate_business_candidates` to flag exact or high-similarity business-name pairs for review without changing source records or automatically merging identities. Regression tests verify candidate output, review requirement, zero merges and unchanged source data. [Python regression workflow 46176842790](https://github.com/Joshuaogri/saltwater/actions/runs/46176842790) is pending. AC-G01 remains PARTIAL until organisation and cross-register coverage is addressed.
+Added `find_duplicate_business_candidates` and `find_duplicate_organisation_candidates` to flag exact or high-similarity names for review without changing source records or automatically merging identities. Organisation-specific audit workflow [46177834734](https://github.com/Joshuaogri/saltwater/actions/runs/46177834734) and full Python regression workflow [46177830734](https://github.com/Joshuaogri/saltwater/actions/runs/46177830734), attempt 2, both passed. AC-G01 is PASS; wider cross-register drift reconciliation remains under AC-G02.
 
 
 ## BP04 duplicate business candidate review — test passed (2026-11-28)
