@@ -32,6 +32,7 @@ on:
       - "db/proposals/0033_bp06_opening_personnel_cohort.sql"
       - "db/proposals/0042_bp05_command_succession_and_acting_command.sql"
       - "db/proposals/0043_bp05_controlled_structure_change_writer.sql"
+      - "db/proposals/0045_bp05_historical_command_authority_resolution.sql"
       - "db/proposals/0044_bp07_npc_career_episodes.sql"
       - "db/proposals/0026_bp08_unit_deployment.sql"
       - "db/proposals/0027_bp09_police_resource_readiness.sql"
@@ -170,6 +171,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0043_bp05_controlled_structure_change_writer.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0045_bp05_historical_command_authority_resolution.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/opening_personnel_cohort_acceptance.sql
           after_naming=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           echo "sw_nam_001_database_bytes_before=$before_naming"
@@ -204,6 +206,8 @@ jobs:
       - name: Verify BP05 empty-establishment command succession controls
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_acceptance.sql
       - name: Verify BP05 positive-path NPC succession and acting appointment
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
+      - name: Verify BP05 historical command authority resolution
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
       - name: Verify BP05 controlled organisational structure changes
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_acceptance.sql
