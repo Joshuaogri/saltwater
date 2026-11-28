@@ -37,12 +37,12 @@ The Chief of Police is an NPC office selected by this ordered procedure:
 1. Check active, serving officers in the 35th service-year cohort.
 2. If empty, check the 34th cohort, then 33rd, 32nd, 31st and 30th, in that order.
 3. Stop at the first cohort containing eligible serving officers.
-4. Rank officers in that cohort by the six performance dimensions: leadership and command; operational performance; integrity and professional conduct; decision-making; staff development and welfare; strategic and administrative performance.
-5. Interview the three highest-ranked officers. If fewer than three are available in the selected cohort, interview all available candidates. Do not supplement from a lower cohort.
-6. Appoint the strongest interview performer. Resolve an interview tie by recorded overall service performance, then substantive rank.
-7. If no eligible serving officer exists in any cohort from the 35th through 30th service year, appoint the highest-ranked serving officer. If tied at that rank, use recorded overall service performance.
+4. From that cohort, shortlist the **three highest substantive-ranked officers**, ordered by the canonical BP05 rank order. Performance scores must never displace a higher-ranked officer from the shortlist.
+5. Interview the shortlisted officers using six equally weighted dimensions: leadership and command; operational performance; integrity and professional conduct; decision-making; staff development and welfare; strategic and administrative performance. If fewer than three officers are available in the selected cohort, interview all available candidates. Do not supplement from a lower cohort.
+6. Appoint the strongest interview performer. Resolve an interview-score tie by higher substantive rank, then stable personnel identity.
+7. If no eligible serving officer exists in any cohort from the 35th through 30th service year, appoint the highest-ranked serving officer. If tied at that rank, use stable personnel identity.
 
-The 35th service-year cohort means officers in their final service year before the mandatory retirement transition on completion of 35 years. The Chief selection process does not change the retirement date. BP05 owns this selection rule; BP06/BP07 supply service/rank/performance records and the command appointment is recorded against the existing Chief of Police post.
+The 35th service-year cohort means officers in their final service year before the mandatory retirement transition on completion of 35 years. The Chief selection process does not change the retirement date. BP05 owns this selection rule; BP06/BP07 supply service and substantive-rank records plus the interview assessments and the command appointment is recorded against the existing Chief of Police post.
 
 ## Required boundary tests
 
@@ -72,8 +72,8 @@ This addendum records policy and ownership. It does not claim that the BP06/BP07
 
 ## BP05 Police Chief selection runtime
 
-The pure decision module is `runtime/police_chief_selection.py`. It accepts a caller-supplied, consistent snapshot of serving officers and their BP06/BP07 service-year, substantive-rank and performance records. It returns the selected candidate, selected cohort, shortlist and interview-score ordering. It does not write to the database or appoint anyone by itself.
+The pure decision module is `runtime/police_chief_selection.py`. It accepts a caller-supplied, consistent snapshot of serving officers and their BP06/BP07 service-year and substantive-rank records, plus interview assessments for shortlisted officers. It returns the selected candidate, selected cohort, shortlist and interview-score ordering. It does not write to the database or appoint anyone by itself.
 
-The six interview dimensions are equally weighted on a 0–100 scale: leadership and command; operational performance; integrity and professional conduct; decision-making; staff development and welfare; strategic and administrative performance. Equal weighting is explicit so no hidden weighting is introduced. The three-person shortlist is selected using the same six recorded performance dimensions; the interview result determines the appointment from that shortlist. Stable identity ordering resolves otherwise exact ties reproducibly.
+The six interview dimensions are equally weighted on a 0–100 scale: leadership and command; operational performance; integrity and professional conduct; decision-making; staff development and welfare; strategic and administrative performance. Equal weighting is explicit so no hidden weighting is introduced. The three-person shortlist is selected strictly by substantive rank, never by performance. The six interview dimensions determine the appointment from that shortlist. Substantive rank and stable identity resolve interview ties reproducibly.
 
 The selector is NPC decision logic. It is not yet connected to an authoritative database snapshot or to the Chief post appointment writer. BP06/BP07 data integration and persistent appointment are separate remaining steps.
