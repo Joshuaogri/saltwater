@@ -657,4 +657,6 @@ Proposal `db/proposals/0043_bp05_controlled_structure_change_writer.sql` adds an
 **Test status:** canonical baseline, temporal/function/post-reporting controls, command-succession/acting-authority controls and controlled structure-change controls passed in [BP05 disposable workflow 46202288387](https://github.com/Joshuaogri/saltwater/actions/runs/46202288387).  
 **Verification status:** source design and structural counts are verified. Full BP05 acceptance remains open until the BP05-owned controls and the named cross-blueprint interfaces have executable acceptance evidence.
 
+**Latest disposable acceptance evidence:** [BP05 workflow 46202288387](https://github.com/Joshuaogri/saltwater/actions/runs/46202288387) passed the baseline, temporal architecture, command-succession/acting-authority and controlled structure-change suites on `main`.
+
 No Neon schema, migration, seed, import, upload or database write is performed or authorised by this document.
