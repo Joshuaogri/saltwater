@@ -2623,3 +2623,8 @@ AC-E04, AC-E05 and AC-E06 now PASS. Disposable PostgreSQL 16 and 18 workflow [46
 ## BP04 business presence inference — AC-F03 passed (2026-11-28)
 
 AC-F03 now PASS. Disposable PostgreSQL 16/18 workflow [46176623269](https://github.com/Joshuaogri/saltwater/actions/runs/46176623269) verified that seven businesses with registration/address records but no operational observations generate no operational events and remain `unknown` / `not_observed`. Registration and address therefore do not establish actual or historical trading. Retained evidence: [BP04 business presence inference acceptance](docs/implementation/test-evidence/BP04-business-presence-inference-acceptance-0001.md). Current strict audit snapshot: **29 PASS / 18 PARTIAL / 0 BLOCKED / 1 NOT VERIFIED / 0 FAIL**.
+
+
+## BP04 duplicate candidate review — AC-G01 in progress (2026-11-28)
+
+Added `find_duplicate_business_candidates` to flag exact or high-similarity business-name pairs for review without changing source records or automatically merging identities. Regression tests verify candidate output, review requirement, zero merges and unchanged source data. [Python regression workflow 46176842790](https://github.com/Joshuaogri/saltwater/actions/runs/46176842790) is pending. AC-G01 remains PARTIAL until organisation and cross-register coverage is addressed.
