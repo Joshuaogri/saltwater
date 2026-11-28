@@ -63,6 +63,57 @@ def find_duplicate_business_candidates(registry: dict, *, similarity_threshold: 
         "automatic_merge_performed": False,
     }
 
+
+def find_duplicate_organisation_candidates(organisations: list[dict], *, similarity_threshold: float = 0.92) -> dict:
+    """Flag exact/near duplicate organisation names for review; never merge or mutate."""
+    from difflib import SequenceMatcher
+
+    if not 0.0 < similarity_threshold <= 1.0:
+        raise ValueError("similarity_threshold must be greater than 0 and at most 1")
+    if not isinstance(organisations, list):
+        raise ValueError("organisations must be a list")
+
+    names = []
+    for organisation in organisations:
+        organisation_id = organisation.get("organisation_id")
+        if not isinstance(organisation_id, str) or not organisation_id.strip():
+            raise ValueError("organisation candidate records require a stable organisation_id")
+        for field in ("display_name", "registered_name", "trading_name"):
+            value = organisation.get(field)
+            if isinstance(value, str) and value.strip():
+                names.append((organisation_id, field, normalize_name(value)))
+
+    candidates = {}
+    for index, left in enumerate(names):
+        for right in names[index + 1:]:
+            if left[0] == right[0]:
+                continue
+            ratio = SequenceMatcher(None, left[2], right[2]).ratio()
+            if left[2] == right[2] or ratio >= similarity_threshold:
+                pair = tuple(sorted((left[0], right[0])))
+                item = candidates.setdefault(pair, {
+                    "organisation_ids": list(pair),
+                    "matched_names": [],
+                    "candidate_reason": "exact_normalized_name" if left[2] == right[2] else "high_name_similarity",
+                    "similarity": round(ratio, 4),
+                    "requires_review": True,
+                    "auto_merge": False,
+                })
+                match = {"left_field": left[1], "left_name": left[2], "right_field": right[1], "right_name": right[2]}
+                if match not in item["matched_names"]:
+                    item["matched_names"].append(match)
+                if left[2] == right[2]:
+                    item["candidate_reason"] = "exact_normalized_name"
+                    item["similarity"] = 1.0
+    return {
+        "candidate_count": len(candidates),
+        "candidates": [candidates[key] for key in sorted(candidates)],
+        "source_records_changed": False,
+        "records_merged": 0,
+        "automatic_merge_performed": False,
+    }
+
+
 def audit_business_registry(registry: dict, *, property_world_document: dict | None = None, geography: dict | None = None) -> dict:
     """Audit distinct business identities without counting branches or names as businesses.
 
