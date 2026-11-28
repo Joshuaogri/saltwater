@@ -84,7 +84,7 @@ Acceptance evidence:
 
 The BP04 design decisions are resolved. NPCs make ordinary fictional decisions autonomously; no human-player approval gates are used for routine in-game activity. Production Neon writes remain separate and were not performed.
 
-**BP04 remains in progress, not complete:** the current strict 48-criterion audit records **45 PASS / 3 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. The closeout reuses accepted single-player NPC-world evidence; no additional tests were added. Only three genuine items remain: AC-F04, AC-F07 and AC-G04. Do not expand exhaustive NPC permutations, add test matrices or rebuild accepted datasets. Production Neon still does not contain the BP04 relational schema/migrations.
+**BP04 remains in progress, not complete:** the current strict 48-criterion audit records **46 PASS / 2 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. The closeout reuses accepted single-player NPC-world evidence; no additional tests were added. Only two genuine items remain: AC-F07 and AC-G04. Do not expand exhaustive NPC permutations, add test matrices or rebuild accepted datasets. Production Neon still does not contain the BP04 relational schema/migrations.
 
 **BP04 NPC ownership/tenancy update — 2026-11-28:** the tenure generator now creates independent tenant/operator business pairs across every generated unit class while retaining self-operated cases. Both direct-owner and third-party manager appointments remain represented. The canonical tenure archive was regenerated on `main`; all 14 focused tests passed in [workflow 46145870349](https://github.com/Joshuaogri/saltwater/actions/runs/46145870349). AC-C01 remains PARTIAL because independent landlord/title-holder and occupant/tenant combinations still need broader coverage. No production Neon write occurred.
 
@@ -2676,3 +2676,6 @@ BP04 AC-D04 progress: migration `0039_bp04_facility_dependency_impact_projection
 
 
 BP04 AC-F01 progress: the read-only gameplay lookup now reads six canonical BP04 archives and builds property/business dossiers spanning occupancies, physical access, utility connections, building systems, meters, and facilities contracts/schedules. Police inspection exposes those record types through the officer-authorised access adapter. Business enquiries now read BP33 employment records joined to BP03 person names through a fresh read-only connection; property enquiries include staff from linked businesses. Staff identities remain BP33-owned.
+
+
+BP04 AC-F04 is now PASS. Lookup records expose origin/assertion classification, source lineage and explicit uncertainty; property/business enquiries display it. The [BP04 provenance and uncertainty standard](docs/implementation/BP04-provenance-and-uncertainty-standard.md) distinguishes documented sources, generated fictional canon, gameplay events, claims/disputes, estimates, observations, unobserved states and derived summaries without inferring missing facts.
