@@ -7,13 +7,23 @@
 
 ## BP03 production deployment preparation — SW-UNS migration 0048 authored (2026-11-28)
 
-Migration `0048_universal_name_registry.sql` is now on `main`. It adapts proposal 0009 into the production migration sequence, adds fail-closed checks for the 0040 execution roles and BP02/BP03/BP04 prerequisite relations, validates `pg_trgm` extension placement, removes the proposal's premature storage-operation success write, removes `public` from the generation-preflight function search path, and explicitly revokes direct table/sequence access. It preserves immutable name reservations and event history, atomic reservations, versioned normalisation, exact/near-duplicate checks and controlled generation-manifest preflight. Initial typed adapters are geography and person only; BP04 and other SW-UNS entity adapters remain outstanding. Static source review only; no PostgreSQL execution and no production Neon write occurred.
+Migrations `0048_universal_name_registry.sql` and `0049_bp03_population_qualification_union.sql` are now on `main`. It adapts proposal 0009 into the production migration sequence, adds fail-closed checks for the 0040 execution roles and BP02/BP03/BP04 prerequisite relations, validates `pg_trgm` extension placement, removes the proposal's premature storage-operation success write, removes `public` from the generation-preflight function search path, and explicitly revokes direct table/sequence access. It preserves immutable name reservations and event history, atomic reservations, versioned normalisation, exact/near-duplicate checks and controlled generation-manifest preflight. Initial typed adapters are geography and person only; BP04 and other SW-UNS entity adapters remain outstanding. Static source review only; no PostgreSQL execution and no production Neon write occurred.
 
 - Migration 0048 source: **33,073 bytes / 0.033 MB**.
-- Working SQL package: **237,061 bytes / 0.237 MB**.
+- Working SQL package after 0049: **239,002 bytes / 0.239 MB**.
 - Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
-- Combined source package: **748,887 bytes / 0.749 MB**.
+- Combined source package after 0049: **750,828 bytes / 0.751 MB**.
 - Projected Neon storage growth: **not yet measured**; no upload has occurred.
+
+## BP03 production deployment preparation — qualification union migration 0049 authored (2026-11-28)
+
+Migration `0049_bp03_population_qualification_union.sql` is on `main`. It adapts proposal 0010 and follows 0041/0048. It adds three independently tracked population qualifications (usual resident, physically present, active police service) counted as a distinct-person union under the 10,000 cap; append-only qualification history; population summary; and controlled canonical person creation, qualification and death transitions. The preflight requires empty person and population-state tables and exactly one zeroed population-counter row, because legacy scope categories cannot be inferred. The person-creation writer serializes source references with a transaction advisory lock. Trigger writers use fixed-search-path SECURITY DEFINER functions; direct history access is read-only and write functions are command-role-only. Static source review only; no PostgreSQL execution and no Neon write occurred.
+
+- Migration 0049 source: **18,434 bytes / 0.018 MB**.
+- Working SQL package: **239,002 bytes / 0.239 MB**.
+- Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
+- Combined source package: **750,828 bytes / 0.751 MB**.
+- Projected Neon storage growth: **not measured**; production upload remains **0 MB**.
 
 ## Historical development notes
 
