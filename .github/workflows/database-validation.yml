@@ -8,6 +8,10 @@ on:
       - "db/domain-migrations/bp02/**"
       - "runtime/bp02_operational_geography_importer.py"
       - "data/geography/**"
+      - "data/property/saltwater-property-world-v1.json.gz"
+      - "runtime/geography_identity_reconciliation.py"
+      - "runtime/bp02_full_acceptance_audit.py"
+      - "runtime/bp02_operational_geography_package.py"
       - "tests/pkg001/bp04_letting_authority_acceptance.sql"
       - "db/proposals/0002_runtime_city_population.sql"
       - "db/proposals/0003_legacy_checksum_adoption.sql"
@@ -60,6 +64,7 @@ jobs:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
         run: |
           python scripts/migrate_bp02.py --apply --expected-database saltwater_test
+          python -m runtime.bp02_operational_geography_package
           python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
       - name: Apply main migration 0056 against the populated BP02 geography
         env:
