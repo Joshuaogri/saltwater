@@ -72,3 +72,8 @@ The BP05 proposal explicitly inserts `CHIEF_OF_POLICE` into `sw_police.rank_defi
 ## Verification and database impact
 
 This is a source-level audit of the named GitHub files. It is not a claim that the proposed migrations have been applied or that live personnel records exist. No production Neon query, migration, seed or write was performed. Neon upload/write volume for this step: **0 MB**.
+
+
+## Gemini review routing
+
+The repository's active-blueprint Gemini reviewer now includes a BP05-specific evidence pack covering the police architecture, Chief service rules, rank/post schema, BP06/BP07 service records, BP37 clock dependency, selector runtime, tests and CI. Push-triggered review scope is selected from changed BP05 files; changes to the BP05 reviewer evidence mapping also select BP05. The workflow is read-only and does not mutate Neon. A BP05 review is not considered complete until its workflow run succeeds and its report is available.
