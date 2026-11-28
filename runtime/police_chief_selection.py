@@ -34,7 +34,7 @@ class ChiefCandidate:
     rank_order: int
     overall_performance: float
     performance_metrics: Mapping[str, float]
-    interview_metrics: Mapping[str, float]
+    interview_metrics: Mapping[str, float] | None = None
     serving: bool = True
 
 
@@ -107,7 +107,6 @@ def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
             )
         if candidate.serving:
             _validate_metrics(candidate, "performance_metrics")
-            _validate_metrics(candidate, "interview_metrics")
             serving.append(candidate)
 
     if not serving:
@@ -128,6 +127,14 @@ def select_chief(candidates: Sequence[ChiefCandidate]) -> ChiefSelection:
                 person.personnel_id,
             ),
         )[:MAX_INTERVIEW_CANDIDATES]
+
+        # Interview results are required only for shortlisted officers.
+        for person in shortlist:
+            if person.interview_metrics is None:
+                raise ChiefSelectionError(
+                    f"{person.personnel_id}: shortlisted candidate has no interview assessment"
+                )
+            _validate_metrics(person, "interview_metrics")
 
         interviewed = sorted(
             shortlist,
