@@ -275,4 +275,152 @@ INSERT INTO sw_police.police_function_support(coverage_id,support_component_id,s
 ('SWPS-FC-015','SWPS-DIV-COMMS','Emergency communications interface','BP05:7.1'),
 ('SWPS-FC-016','SWPS-DIV-EXEC','Executive planning and review','BP05:7.1');
 
+
+-- Every authorised post receives a structural line-management supervisor.
+-- This describes post-to-post accountability only; BP07 still owns the person
+-- occupying a post, and operational command remains separately scoped.
+CREATE TABLE sw_police.position_reporting_relationship (
+  relationship_id text PRIMARY KEY,
+  subordinate_post_id text NOT NULL REFERENCES sw_police.authorised_post(post_id),
+  supervisor_post_id text NOT NULL REFERENCES sw_police.authorised_post(post_id),
+  relationship_type text NOT NULL CHECK(relationship_type IN
+    ('direct_line_management','professional_supervision','administrative_support',
+     'operational_command','functional_coordination','temporary_attachment',
+     'incident_command','acting_succession','independent_oversight')),
+  effective_from_tick bigint NOT NULL CHECK(effective_from_tick>=0),
+  effective_to_tick bigint,
+  relationship_scope text NOT NULL CHECK(relationship_scope IN
+    ('SALTWATER_CITY_STATE','SERVICE_WIDE','COMPONENT','INCIDENT','TASK')),
+  authority_ref text NOT NULL,
+  actor_ref text NOT NULL,
+  reason text NOT NULL,
+  source_ref text NOT NULL,
+  CHECK(subordinate_post_id<>supervisor_post_id),
+  CHECK(effective_to_tick IS NULL OR effective_to_tick>=effective_from_tick),
+  CHECK(length(trim(authority_ref))>0 AND length(trim(actor_ref))>0
+        AND length(trim(reason))>0 AND length(trim(source_ref))>0)
+);
+CREATE UNIQUE INDEX position_one_current_line_supervisor
+  ON sw_police.position_reporting_relationship(subordinate_post_id)
+  WHERE relationship_type='direct_line_management' AND effective_to_tick IS NULL;
+CREATE INDEX position_reporting_supervisor_history_idx
+  ON sw_police.position_reporting_relationship(supervisor_post_id,effective_from_tick DESC);
+
+CREATE FUNCTION sw_police.reject_post_reporting_conflict()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $bp05$
+DECLARE
+  v_cycle boolean;
+BEGIN
+  IF NEW.relationship_type='direct_line_management' THEN
+    WITH RECURSIVE chain(post_id,path,cycle_found) AS (
+      SELECT NEW.supervisor_post_id,ARRAY[NEW.supervisor_post_id]::text[],false
+      UNION ALL
+      SELECT r.supervisor_post_id,c.path||r.supervisor_post_id,
+             r.supervisor_post_id=NEW.subordinate_post_id
+      FROM chain c
+      JOIN sw_police.position_reporting_relationship r
+        ON r.subordinate_post_id=c.post_id
+       AND r.relationship_type='direct_line_management'
+       AND r.effective_from_tick<=coalesce(NEW.effective_to_tick,9223372036854775807)
+       AND (r.effective_to_tick IS NULL OR r.effective_to_tick>=NEW.effective_from_tick)
+       AND (TG_OP<>'UPDATE' OR r.relationship_id<>NEW.relationship_id)
+      WHERE NOT c.cycle_found
+        AND NOT r.supervisor_post_id=ANY(c.path)
+    )
+    SELECT coalesce(bool_or(cycle_found OR post_id=NEW.subordinate_post_id),false)
+      INTO v_cycle FROM chain;
+    IF v_cycle THEN
+      RAISE EXCEPTION 'post reporting relationship would create a circular line-management chain';
+    END IF;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM sw_police.position_reporting_relationship r
+    WHERE r.subordinate_post_id=NEW.subordinate_post_id
+      AND r.relationship_type=NEW.relationship_type
+      AND (TG_OP<>'UPDATE' OR r.relationship_id<>NEW.relationship_id)
+      AND r.effective_from_tick<=coalesce(NEW.effective_to_tick,9223372036854775807)
+      AND (r.effective_to_tick IS NULL OR r.effective_to_tick>=NEW.effective_from_tick)
+  ) THEN
+    RAISE EXCEPTION 'overlapping post reporting relationship is not permitted';
+  END IF;
+  RETURN NEW;
+END
+$bp05$;
+CREATE TRIGGER position_reporting_relationship_integrity
+BEFORE INSERT OR UPDATE ON sw_police.position_reporting_relationship
+FOR EACH ROW EXECUTE FUNCTION sw_police.reject_post_reporting_conflict();
+
+WITH chief AS (
+  SELECT p.post_id
+  FROM sw_police.authorised_post p
+  JOIN sw_police.position_definition d USING(position_id)
+  WHERE d.position_code='CHIEF_OF_POLICE'
+),
+targets AS (
+  SELECT p.post_id,p.position_id,p.component_id,d.position_code,
+         c.component_type,c.parent_component_id,p.slot_no
+  FROM sw_police.authorised_post p
+  JOIN sw_police.position_definition d USING(position_id)
+  JOIN sw_police.current_organisation_component c ON c.component_id=p.component_id
+),
+supervisors AS (
+  SELECT t.post_id AS subordinate_post_id,
+    CASE
+      WHEN t.position_code='CHIEF_OF_POLICE' THEN NULL
+      WHEN t.position_code IN ('DEPUTY_CHIEF','ASSISTANT_CHIEF','COMMANDER')
+        THEN (SELECT post_id FROM chief)
+      WHEN t.position_code='DIVISION_DIRECTOR' THEN (
+        SELECT p.post_id FROM sw_police.authorised_post p
+        JOIN sw_police.position_definition d USING(position_id)
+        WHERE d.position_code='COMMANDER' AND p.component_id=t.parent_component_id
+        ORDER BY p.slot_no,p.post_id LIMIT 1
+      )
+      WHEN t.position_code='BRANCH_HEAD' THEN (
+        SELECT p.post_id FROM sw_police.authorised_post p
+        JOIN sw_police.position_definition d USING(position_id)
+        WHERE d.position_code='DIVISION_DIRECTOR' AND p.component_id=t.parent_component_id
+        ORDER BY p.slot_no,p.post_id LIMIT 1
+      )
+      WHEN t.position_code='UNIT_SUPERVISOR' THEN coalesce(
+        (SELECT p.post_id FROM sw_police.authorised_post p
+         JOIN sw_police.position_definition d USING(position_id)
+         WHERE d.position_code='BRANCH_HEAD' AND p.component_id=t.component_id
+         ORDER BY p.slot_no,p.post_id LIMIT 1),
+        (SELECT p.post_id FROM sw_police.authorised_post p
+         JOIN sw_police.position_definition d USING(position_id)
+         WHERE d.position_code='DIVISION_DIRECTOR' AND p.component_id=t.parent_component_id
+         ORDER BY p.slot_no,p.post_id LIMIT 1)
+      )
+      WHEN t.component_type='unit' THEN coalesce(
+        (SELECT p.post_id FROM sw_police.authorised_post p
+         JOIN sw_police.position_definition d USING(position_id)
+         WHERE d.position_code='UNIT_SUPERVISOR' AND p.component_id=t.component_id
+         ORDER BY p.slot_no,p.post_id LIMIT 1),
+        (SELECT p.post_id FROM sw_police.authorised_post p
+         JOIN sw_police.position_definition d USING(position_id)
+         WHERE d.position_code='BRANCH_HEAD' AND p.component_id=t.component_id
+         ORDER BY p.slot_no,p.post_id LIMIT 1),
+        (SELECT p.post_id FROM sw_police.authorised_post p
+         JOIN sw_police.position_definition d USING(position_id)
+         WHERE d.position_code='DIVISION_DIRECTOR' AND p.component_id=t.parent_component_id
+         ORDER BY p.slot_no,p.post_id LIMIT 1)
+      )
+      ELSE (SELECT post_id FROM chief)
+    END AS supervisor_post_id
+  FROM targets t
+)
+INSERT INTO sw_police.position_reporting_relationship(
+  relationship_id,subordinate_post_id,supervisor_post_id,relationship_type,
+  effective_from_tick,relationship_scope,authority_ref,actor_ref,reason,source_ref
+)
+SELECT 'SWPS-POST-REL-'||s.subordinate_post_id,s.subordinate_post_id,s.supervisor_post_id,
+       'direct_line_management',0,'COMPONENT','SWPS-ORG-V1','system:structure-seed',
+       'Initial authorised-post line-management hierarchy','BP05:initial-post-reporting'
+FROM supervisors s
+WHERE s.supervisor_post_id IS NOT NULL
+  AND s.supervisor_post_id<>s.subordinate_post_id;
+
 COMMIT;
