@@ -4,8 +4,8 @@
 
 Migration `0056_bp02_runtime_geography_and_person_name_provenance.sql` has been authored on `main`.
 
-- Source size: **15,998 bytes / 0.016 MB**.
-- Git blob SHA: `2ca92c024916b1efecec8cd0ba93e6da4caefe03`.
+- Source size: **17,297 bytes / 0.017 MB**.
+- Git blob SHA: `72a48a242ac69fa52a24bf92dd03246618bee5fd`.
 - This is a Git blob identifier, not the migration's SHA-256 checksum.
 - No production migration has been applied.
 
@@ -54,7 +54,7 @@ Previous migration source 0040–0055: **258,443 bytes / 0.258 MB**.
 Migration 0056: **15,998 bytes / 0.016 MB**.
 Updated migrations 0040–0056: **274,441 bytes / 0.274 MB**.
 Accepted BP03 compressed source data: **511,826 bytes / 0.512 MB**.
-Combined migration + BP03 data source package: **786,267 bytes / 0.786 MB**.
+Combined migration + BP03 data source package: **787,622 bytes / 0.788 MB**.
 
 The 4,914 geography bridge rows are derived from already-present BP02 production rows; they are not an additional uploaded data package. Actual database growth from the new identities, versions, indexes and name reservations is **unmeasured**. Production upload remains **0 MB**.
 
@@ -67,3 +67,10 @@ The 4,914 geography bridge rows are derived from already-present BP02 production
 - The new migration has not yet been executed against disposable PostgreSQL 18.
 
 **Status: source remediation authored; BP03 remains NOT READY for production deployment or population import.** No production writes have been made.
+
+
+## Final release-scope and seed-integrity hardening
+
+Migration 0056's preflight now requires the accepted `SW-BP02-OPERATIONAL-GEOGRAPHY-V1` release record, `production_seed_approved=true`, the exact accepted counts in the manifest, and exact live row counts for the eight bridged tables. It uses the typed BP02 `parcel_source_id` relationship for address-parent mapping and the source address label as the preferred display name. A read-only cross-domain normalized-name collision query across all 4,914 proposed geography identities returned zero duplicates.
+
+The migration runner now supports a bounded `--through-version` option. The BP04 production workflow is limited to version 0039 and checks the resulting ledger. The disposable validation workflow stages the main migrations through 0049, imports BP02 operational geography in disposable PostgreSQL, then applies 0050–0056. The first CI attempt exposed and fixed the `to_regclass`/function-resolution error in migration 0049; its preflight now uses `to_regprocedure`. The corrected PostgreSQL 18 workflow is queued, so full execution is not yet verified. No production writes have been made.
