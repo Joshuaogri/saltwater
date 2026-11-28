@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.migrate import discover, unwrap_transaction
+from scripts.migrate import discover, select_migrations, unwrap_transaction
 
 
 class MigrationDiscoveryTests(unittest.TestCase):
@@ -17,6 +17,36 @@ class MigrationDiscoveryTests(unittest.TestCase):
             result = discover(root)
             self.assertEqual([m.version for m in result], [1, 2])
             self.assertEqual(result[0].checksum, hashlib.sha256(first).hexdigest())
+
+
+    def test_selects_only_the_requested_migration_prefix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for version in range(1, 5):
+                (root / f"{version:04d}_migration_{version}.sql").write_text(
+                    f"BEGIN; SELECT {version}; COMMIT;"
+                )
+            migrations = discover(root)
+            selected = select_migrations(migrations, through_version=3)
+            self.assertEqual([m.version for m in selected], [1, 2, 3])
+
+    def test_rejects_unknown_migration_upper_bound(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "0001_first.sql").write_text("BEGIN; SELECT 1; COMMIT;")
+            migrations = discover(root)
+            with self.assertRaisesRegex(ValueError, "Unknown migration upper bound"):
+                select_migrations(migrations, through_version=2)
+
+    def test_default_selection_keeps_the_full_sequence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for version in range(1, 4):
+                (root / f"{version:04d}_migration_{version}.sql").write_text(
+                    f"BEGIN; SELECT {version}; COMMIT;"
+                )
+            migrations = discover(root)
+            self.assertEqual(select_migrations(migrations), migrations)
 
     def test_rejects_version_gap(self):
         with tempfile.TemporaryDirectory() as tmp:
