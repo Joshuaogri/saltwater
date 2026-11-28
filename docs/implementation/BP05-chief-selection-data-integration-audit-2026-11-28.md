@@ -48,7 +48,7 @@ The Chief selector must use the current **substantive** rank, not an acting rank
 The BP07 career blueprint previously contained a Police Chief retirement exception (up to ten years of Chief tenure) that contradicted the binding Saltwater rule recorded in BP05: every officer, including the Police Chief, retires on completing 35 years of police service with no exception. BP07 has now been corrected to remove that exception. The 35-year limit remains universal; succession planning must not delay retirement.
 
 
-### Rank-order semantics requiring one final check
+### Rank/position distinction retained for adapter safety
 
 The BP05 proposal seeds nine rank rows and sets `CHIEF_OF_POLICE` to `rank_order = 9`. It also separately defines the `Chief of Police` organisational position/post. BP05's conceptual model says rank and position are distinct. The numeric ordering itself is now verified, but the shared Chief label creates a semantic question: whether `CHIEF_OF_POLICE` is intended as a substantive rank or whether the office should be represented only by the position appointment. The Chief post is now explicitly open to substantive ranks 1–9. Selection is a position appointment and does not automatically promote or otherwise alter the selected officer's substantive rank; the post itself supplies its defined service-wide command authority. The first non-empty service-year cohort is shortlisted strictly by the three highest substantive rank orders; performance scores cannot displace a higher-ranked officer. The candidate adapter must read the officer's actual substantive rank.
 
