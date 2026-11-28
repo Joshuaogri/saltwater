@@ -2,7 +2,7 @@
 
 ## BP05 — Police Chief top-three rank shortlist rule (2026-11-28)
 
-The Police Chief selection policy and deterministic selector shortlist the **three highest substantive-ranked serving officers** from the first non-empty service-year cohort in the order 35, 34, 33, 32, 31, 30. Performance scores cannot displace a higher-ranked officer from the shortlist. The shortlisted officers are interviewed on six dimensions; interview results determine the appointment, with recorded overall performance and substantive rank used only to break an interview tie. If no officer has reached 30 years, the highest-ranked serving officer remains the fallback. The selector remains a pure decision function pending authoritative BP06/BP07 service-year and assessment integration. No production Neon changes; 0 MB uploaded.
+The Police Chief selection policy and deterministic selector shortlist the **three highest substantive-ranked serving officers** from the first non-empty service-year cohort in the order 35, 34, 33, 32, 31, 30. Performance scores cannot displace a higher-ranked officer from the shortlist. The shortlisted officers are interviewed on six dimensions; interview results determine the appointment, with substantive rank and stable personnel identity used only to resolve an interview-score tie. If no officer has reached 30 years, the highest-ranked serving officer remains the fallback. The selector remains a pure decision function pending authoritative BP06/BP07 service-year and assessment integration. No production Neon changes; 0 MB uploaded.
 
 ## BP05 Police Chief selection — personnel data integration audit (2026-11-28)
 
