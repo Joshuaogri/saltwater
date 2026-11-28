@@ -38,6 +38,25 @@ class BP04BusinessRegistryAuditTests(unittest.TestCase):
         self.assertEqual(report["person_records_created"], 0)
         self.assertFalse(report["persistent_name_reservations_performed"])
 
+    def test_registry_drift_report_reconciles_business_registers_and_identity_counts(self):
+        report = self.audit["registry_reconciliation"]
+        self.assertEqual(report["validation_status"], "PASS")
+        self.assertEqual(report["drift_total"], 0)
+        self.assertEqual(report["register_counts"], {
+            "businesses": 10000, "establishments": 10000, "business_unit_links": 10000,
+        })
+        self.assertEqual(report["distinct_identity_counts"], report["register_counts"])
+        self.assertEqual(sum(report["drift_counts"].values()), 0)
+
+    def test_spatial_lineage_report_exposes_register_counts_and_resolved_relationships(self):
+        lineage = self.audit["spatial_lineage"]
+        self.assertEqual(lineage["validation_status"], "PASS")
+        self.assertEqual(lineage["unresolved_relationship_count"], 0)
+        self.assertEqual(lineage["drift_count"], 0)
+        self.assertEqual(lineage["resolved_relationship_counts"]["business_primary_address"], 10000)
+        self.assertEqual(lineage["resolved_relationship_counts"]["establishment_unit"], 10000)
+        self.assertGreaterEqual(lineage["canonical_register_counts"]["properties"], 10000)
+
     def test_business_establishments_resolve_through_canonical_property_and_geography(self):
         lineage = self.audit["spatial_lineage"]
         self.assertEqual(lineage["businesses_checked"], 10000)
