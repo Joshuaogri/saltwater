@@ -6,6 +6,7 @@ BEGIN;
 CREATE VIEW sw_property.facility_service_dependency_impact AS
 SELECT
   f.facility_id,
+  f.property_id,
   f.facility_type,
   consumer.service_id AS affected_service_id,
   consumer.service_type AS affected_service_type,
