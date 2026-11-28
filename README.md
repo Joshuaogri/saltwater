@@ -1,5 +1,9 @@
 # Saltwater
 
+## BP04 AC-D05 off-map organisation containment — passed (2026-11-28)
+
+A disposable PostgreSQL test passed on versions 16 and 18. It snapshots all BP02 geography and BP03 people tables, adds an off-map external-supplier organisation reference, and confirms that no playable geography or population rows are created. AC-D05 is now PASS. The strict BP04 audit stands at **24 PASS / 18 PARTIAL / 1 BLOCKED / 5 NOT VERIFIED / 0 FAIL**. Evidence: [BP04 off-map organisation containment](docs/implementation/test-evidence/BP04-off-map-organisation-containment-acceptance-0001.md). No production Neon write occurred.
+
 ## BP04 AC-D02 public-authority separation — passed (2026-11-28)
 
 A dedicated disposable PostgreSQL acceptance test passed on PostgreSQL 16 and 18. An organisation labelled `public_authority` does not gain public powers from its organisation record: the BP04 identity schema has no authority-bearing columns or authority-grant register. AC-D02 is now PASS. The strict 48-criterion BP04 audit stands at **23 PASS / 18 PARTIAL / 1 BLOCKED / 6 NOT VERIFIED / 0 FAIL**. Evidence: [BP04 public-authority separation](docs/implementation/test-evidence/BP04-public-authority-separation-acceptance-0001.md). No production Neon write occurred.
