@@ -1,5 +1,6 @@
 \set ON_ERROR_STOP on
 -- BP05 architecture controls: run after proposals 0023 and 0041 on disposable PostgreSQL.
+-- Also triggers the focused BP05-only CI workflow, independent of PKG-001's long benchmark.
 DO $bp05$
 DECLARE
   v_rejected boolean;
