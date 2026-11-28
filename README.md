@@ -2787,7 +2787,7 @@ The migration runner now supports `--through-version`. The manual BP04 productio
 
 The disposable PostgreSQL 18 validation workflow now applies main migrations through 0049, installs and imports the approved BP02 operational geography package into the disposable database, then applies migrations 0050–0056. The first run exposed a PostgreSQL preflight defect in migration 0049: `to_regclass` was used to test for a function. This has been corrected to `to_regprocedure`. Migration 0056 now checks the accepted BP02 release approval and exact source row counts before bridging the 4,914 geography identities. The corrected validation run is queued; do not treat migration execution as verified until it succeeds.
 
-Current migrations 0040–0056: **275,796 bytes / 0.276 MB**. BP03 compressed data: **511,826 bytes / 0.512 MB**. Combined source package: **787,622 bytes / 0.788 MB**. Actual Neon growth is unmeasured; production upload remains **0 MB**. BP03 is still **NOT READY** for production deployment or population import.
+Current migrations 0040–0056: **277,072 bytes / 0.277 MB**. BP03 compressed data: **511,826 bytes / 0.512 MB**. Combined source package: **788,898 bytes / 0.789 MB**. Actual Neon growth is unmeasured; production upload remains **0 MB**. BP03 is still **NOT READY** for production deployment or population import.
 
 
 ## BP03 deployment validation — latest corrections
@@ -2796,9 +2796,14 @@ The migration runner and BP04 workflow are bounded: BP04 production release stop
 
 Migration 0056 pins the approved live BP02 production package hash `ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10` and requires its production approval flag when targeting `neondb`. The current repository BP02 package build is marked unapproved (digest `941fbecf5f06d0f5b321dde91d39d5fcfd38c2bacdf947f7185fda9d8daf8839`) and must not be used to refresh production geography. Disposable tests are permitted to use the gameplay seed without production approval.
 
-Migrations 0040–0056 total **276,020 bytes / 0.276020 MB**. BP03 compressed source data is **511,826 bytes / 0.511826 MB**. Combined source package is **787,846 bytes / 0.787846 MB**. Actual Neon growth is unmeasured; production upload remains **0 MB**. Latest disposable PostgreSQL 18 validation run [46195146627](https://github.com/Joshuaogri/saltwater/actions/runs/46195146627) has passed through migration 0049 and is still running its BP02 package/import stage. BP03 remains **NOT READY** for production deployment or population import.
+Migrations 0040–0056 total **277,072 bytes / 0.277072 MB**. BP03 compressed source data is **511,826 bytes / 0.511826 MB**. Combined source package is **788,898 bytes / 0.788898 MB**. Actual Neon growth is unmeasured; production upload remains **0 MB**. Latest disposable PostgreSQL 18 validation run [46195146627](https://github.com/Joshuaogri/saltwater/actions/runs/46195146627) has passed through migration 0049 and is still running its BP02 package/import stage. BP03 remains **NOT READY** for production deployment or population import.
 
 
 ## BP03 opening population import feasibility
 
 The 9,000-person resident source can be imported through the canonical BP03 `create_person` and `set_person_residence` functions after the migration sequence is validated. The existing SW-DB-001 materialiser is disposable-only and must not be used in production. The 500 police-person candidates have no authoritative BP06 personnel category manifest yet; the tested 400/75/25 category split is fixture data only. Household materialisation is deferred because it requires typed BP04 residential records and an evidence-backed BP04/BP02 address crosswalk. All seed source flags remain `production_import_authorized=false`; production import remains disabled. See docs/implementation/BP03-opening-population-import-feasibility-2026-11-28.md.
+
+
+## BP03 migration 0056 — SW-UNS geography naming boundary
+
+The BP02 runtime bridge now registers SW-UNS canonical names only for districts, neighbourhoods and roads. Structured address labels and technical parcel/node/segment/access-point identifiers remain runtime display/reference data, not proper names. This corrects the near-duplicate rejection found in the disposable PostgreSQL 18 run. Migrations 0050–0055 had already passed; the latest validation run [46195729489](https://github.com/Joshuaogri/saltwater/actions/runs/46195729489) is testing the corrected 0056 migration. Migrations 0040–0056 total **277,072 bytes / 0.277072 MB**; BP03 data is **0.511826 MB**; combined source package **0.788898 MB**. Production upload remains 0 MB.
