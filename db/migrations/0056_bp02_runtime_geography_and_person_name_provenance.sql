@@ -23,8 +23,8 @@ BEGIN
   IF EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND (world_tick<>0 OR state<>0)) THEN
     RAISE EXCEPTION '0056 geography bridge must be installed before simulation play begins';
   END IF;
-  IF EXISTS (SELECT 1 FROM sw_geo.bp02_identity_map) THEN
-    RAISE EXCEPTION '0056 bridge map already contains rows; reconcile before applying';
+  IF to_regclass('sw_geo.bp02_identity_map') IS NOT NULL THEN
+    RAISE EXCEPTION '0056 bridge map already exists; reconcile before applying';
   END IF;
 END
 $preflight$;
@@ -123,6 +123,9 @@ $map_check$;
 -- Parent hierarchy is resolved to the same runtime identity graph:
 -- city -> district -> neighbourhood -> parcel -> address;
 -- city -> road -> segment; access points and junctions are city children.
+SELECT set_config('sw_names.actor_ref','migration:0056',true);
+SELECT set_config('sw_names.reason','BP02 authoritative runtime identity bridge',true);
+SELECT set_config('sw_names.source_ref','BP02:0056:identity-bridge',true);
 INSERT INTO sw_geo.version(
   spatial_id,version_no,effective_from_tick,parent_id,name,active,source_ref,reason_code
 )
