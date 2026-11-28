@@ -84,7 +84,7 @@ Acceptance evidence:
 
 The BP04 design decisions are resolved. NPCs make ordinary fictional decisions autonomously; no human-player approval gates are used for routine in-game activity. Production Neon writes remain separate and were not performed.
 
-**BP04 remains in progress, not complete:** the current strict 48-criterion audit records **47 PASS / 1 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. The closeout reuses accepted single-player NPC-world evidence; no additional tests were added. Only one genuine item remains: AC-G04. Do not expand exhaustive NPC permutations, add test matrices or rebuild accepted datasets. Production Neon still does not contain the BP04 relational schema/migrations.
+**BP04 source/gameplay acceptance is COMPLETE:** all 48 strict criteria pass (**48 PASS / 0 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**). The final G04 closeout reuses the existing full 113-table typed PostgreSQL 16/18 storage run; no new test matrix was added. Production Neon migrations/import remain a separate release action and have not been applied.
 
 **BP04 NPC ownership/tenancy update — 2026-11-28:** the tenure generator now creates independent tenant/operator business pairs across every generated unit class while retaining self-operated cases. Both direct-owner and third-party manager appointments remain represented. The canonical tenure archive was regenerated on `main`; all 14 focused tests passed in [workflow 46145870349](https://github.com/Joshuaogri/saltwater/actions/runs/46145870349). AC-C01 remains PARTIAL because independent landlord/title-holder and occupant/tenant combinations still need broader coverage. No production Neon write occurred.
 
@@ -2679,3 +2679,8 @@ BP04 AC-F01 progress: the read-only gameplay lookup now reads six canonical BP04
 
 
 BP04 AC-F04 is now PASS. Lookup records expose origin/assertion classification, source lineage and explicit uncertainty; property/business enquiries display it. The [BP04 provenance and uncertainty standard](docs/implementation/BP04-provenance-and-uncertainty-standard.md) distinguishes documented sources, generated fictional canon, gameplay events, claims/disputes, estimates, observations, unobserved states and derived summaries without inferring missing facts.
+
+
+### BP04 final source/gameplay acceptance — 2026-11-28
+
+BP04 is **COMPLETE — 48/48 criteria PASS** for the accepted source/gameplay release. The final storage measurement used the existing [113-table PostgreSQL 16/18 typed import workflow](https://github.com/Joshuaogri/saltwater/actions/runs/46184145127): 14 datasets, 109 collections, 1,978,514 source rows, and repeat-import storage growth of 1,171,456 bytes (PG16) / 1,163,264 bytes (PG18), both below the 2 MiB allowance. See the [retained G04 measurement](docs/implementation/test-evidence/BP04-typed-relational-storage-measurement-acceptance-0001.md), [48-criterion audit](docs/implementation/BP04-strict-acceptance-audit-2026-11-26.md), and [traceability register](docs/implementation/BP04-criterion-to-test-traceability-register-2026-11-28.md). No production Neon writes were made; deployment remains separate.
