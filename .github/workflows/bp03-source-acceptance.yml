@@ -29,7 +29,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: pip
       - name: Verify opening identity, population and residence-allocation sources
         run: |
           python -m unittest discover -s tests/pkg001 -p "test_opening_police_person_seed.py" -v
