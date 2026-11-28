@@ -41,12 +41,12 @@ The coverage map uses only the existing 48 components. It adds no divisions, uni
 
 - Existing baseline: `tests/pkg001/police_architecture_acceptance.sql`.
 - New architecture controls: `tests/pkg001/bp05_architecture_controls_acceptance.sql`.
-- Disposable PostgreSQL workflow: `.github/workflows/pkg001-disposable-postgres.yml`, applying proposal 0041 after proposal 0023 and running both BP05 acceptance suites.
+- Disposable PostgreSQL workflow: `.github/workflows/bp05-architecture-disposable.yml`, applying the exact disposable prerequisites and both BP05 acceptance suites independently of the longer PKG-001 benchmark. The full PKG-001 workflow also includes both BP05 tests.
 - Gemini evidence pack and push routing include the new BP05 proposal and tests.
 
 The new test checks effective-time snapshots, all 16 function-owner mappings, supporting links, initial change provenance, cycle rejection, overlapping-relationship rejection, finite relationship validity, append-only change history, and preservation of the 500 vacant posts/no-personnel seed boundary.
 
-**Disposable PostgreSQL acceptance passed:** [BP05 architecture workflow 46201473309](https://github.com/Joshuaogri/saltwater/actions/runs/46201473309) completed successfully on `main`. Both the canonical 48-component baseline test and the new temporal/function/post-reporting controls test completed successfully. The separate full PKG-001 workflow remains queued behind an older long-running business-name benchmark; BP05 has its own focused workflow so its acceptance is independently verified.
+**Disposable PostgreSQL acceptance passed:** [focused BP05 architecture workflow 46201490020](https://github.com/Joshuaogri/saltwater/actions/runs/46201490020) completed successfully on `main`. Both the canonical 48-component baseline test and the new temporal/function/post-reporting controls test completed successfully. The separate full PKG-001 workflow remains queued behind an older long-running business-name benchmark; BP05 has its own focused workflow so its acceptance is independently verified.
 
 ## 4. Remaining BP05 acceptance work
 
