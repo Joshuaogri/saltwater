@@ -161,6 +161,31 @@ class PlayerCommandInterface:
                         f"{occupancy.get('occupant_business_id') or occupancy.get('occupant_type')} | "
                         f"{occupancy.get('occupancy_status')}"
                     )
+                for access_point in detail.get("access_points", [])[:8]:
+                    lines.append(
+                        f"Access {access_point.get('access_point_id')} | {access_point.get('access_type')} | "
+                        f"{', '.join(access_point.get('access_modes') or [])}"
+                    )
+                for connection in detail.get("utility_connections", [])[:8]:
+                    lines.append(
+                        f"Utility {connection.get('utility_type')} | {connection.get('connection_state')} | "
+                        f"provider {connection.get('provider_organisation_id')}"
+                    )
+                for system in detail.get("building_systems", [])[:8]:
+                    lines.append(
+                        f"System {system.get('building_system_id')} | {system.get('system_type')} | "
+                        f"{system.get('system_status')} | {system.get('condition')}"
+                    )
+                for contract in detail.get("facility_contracts", [])[:8]:
+                    lines.append(
+                        f"Service {contract.get('service_type')} | {contract.get('contract_state')} | "
+                        f"provider {contract.get('service_provider_organisation_id')}"
+                    )
+                for schedule in detail.get("service_schedules", [])[:8]:
+                    lines.append(
+                        f"Service schedule {schedule.get('service_schedule_id')} | "
+                        f"{schedule.get('service_type')} | {schedule.get('schedule_state')}"
+                    )
                 staff_reader = getattr(lookup, "business_staff_detail", None)
                 if callable(staff_reader):
                     for business in detail["businesses"][:10]:
