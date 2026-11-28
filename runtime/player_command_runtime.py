@@ -132,7 +132,7 @@ class PostgresPlayerCommandRuntime:
         """Lazily load archives only after the authorised command router dispatches."""
         if self._bp04_lookup is None:
             with self._connect() as conn:
-                self._bp04_lookup = BP04Lookup(conn)
+                self._bp04_lookup = BP04Lookup(conn, connection_factory=self._connect)
         return self._bp04_lookup
 
     def execute(self, credential: str, command_text: str) -> CommandResult:
