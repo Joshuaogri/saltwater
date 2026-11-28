@@ -14,7 +14,7 @@ Added migration `db/migrations/0039_bp04_facility_dependency_impact_projection.s
 
 ## 2026-11-28 AC-F01 single-player lookup closeout
 
-The shared BP04 lookup now reads the property-world, business-registry, tenure, security/access, building-services and facilities-operations archives. The authenticated single-player command interface displays property, occupancy, access, utility, building-system, facilities-service and business records. Business/property enquiries read BP33 employment joined to BP03 person names through a fresh read-only connection. The player-command, BP04 lookup and BP02 geography integration workflow passed, as did the Python regression suite. F01 is PASS; staff/person identities remain BP33/BP03-owned. No new tests were added and production Neon was not changed.
+The shared BP04 lookup now reads the property-world, business-registry, tenure, security/access, building-services and facilities-operations archives. The authenticated single-player command interface displays property, occupancy, access, utility, building-system, facilities-service and business records. Business/property enquiries read BP33 employment joined to BP03 person names through a fresh read-only connection. The player-command/authentication and BP04 lookup steps passed in the integration workflow; its separate final BP02 address-reconciliation step is still running. The Python regression suite passed. F01 is PASS; staff/person identities remain BP33/BP03-owned. No new tests were added and production Neon was not changed.
 
 ## 2026-11-28 final scope reconciliation using accepted evidence
 
