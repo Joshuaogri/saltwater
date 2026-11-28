@@ -45,14 +45,15 @@ END
 $bp04$;
 
 INSERT INTO sw_property.organisation(
-  organisation_id,display_name,organisation_type,registered_city,status,source_dataset
+  organisation_id,display_name,organisation_type,registered_city,status,source_dataset,source_record
 ) VALUES (
   'SWD02-ORG-IDENTITY-ONLY',
   'NPC Organisation Identity-Only Acceptance Fixture',
   'public_authority',
   'Saltwater',
   'active',
-  'bp04_d02_authority_separation_acceptance'
+  'bp04_d02_authority_separation_acceptance',
+  '{"fixture":"identity-only; no public authority grant"}'::jsonb
 );
 
 DO $bp04$
