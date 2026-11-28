@@ -2594,3 +2594,12 @@ The canonical property-tenure generator now creates 8 independent head-lessee or
 ## BP04 AC-D03 — operational availability separated from schedules (2026-11-28)
 
 Migrations 0035–0036 add event-derived operational-state views for facilities/services and businesses/establishments. Planned business opening hours and BP37 timetable references are not treated as proof of actual opening or service. Actual status remains unknown until an operational event is recorded; temporary closures, restoration/reopening and capacity changes are separately recorded in immutable event history. Disposable PostgreSQL 16/18 acceptance across seven facility/provider classes and seven business sectors passed [run 46149069870](https://github.com/Joshuaogri/saltwater/actions/runs/46149069870). AC-D03 is now PASS. No production Neon writes were made.
+
+
+## BP04 lifecycle attribution — acceptance pending (2026-11-28)
+
+- Added migration `0038_bp04_lifecycle_attribution.sql` with a property lifecycle append writer that requires actor, reason, source, effective tick, recorded tick, evidence class and idempotency key.
+- Added reason and evidence-class fields to business operational events; existing actor/source/effective/recorded fields remain mandatory.
+- Added disposable PostgreSQL acceptance for property event attribution, exact idempotent replay, business event attribution and rejection of blank reasons.
+- Acceptance workflow: [run 46175627659](https://github.com/Joshuaogri/saltwater/actions/runs/46175627659) — pending at documentation time.
+- This is source implementation and disposable-database testing only; no production Neon migration or write has occurred.
