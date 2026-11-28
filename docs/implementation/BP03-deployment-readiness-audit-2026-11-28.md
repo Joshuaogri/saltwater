@@ -94,3 +94,14 @@ These do not invalidate the tables as isolated schema components, but they preve
 ## Production safety
 
 **Production writes: none. Data uploaded: 0 MB.** No restore point was created, no production migration was applied, and no population records were inserted. Any future production operation must be presented as an exact migration range and exact data package with source checksums, row counts, measured disposable-database growth and a restore-point reference, then receive the user's explicit approval.
+
+
+## Follow-on source remediation — BP02 identity bridge and SW-UNS provenance (2026-11-28)
+
+Migration **0056** has now been authored on main: `db/migrations/0056_bp02_runtime_geography_and_person_name_provenance.sql` (15,998 bytes / 0.016 MB; Git blob SHA `2ca92c024916b1efecec8cd0ba93e6da4caefe03`). It creates a typed `sw_runtime.bp02_identity_map` for eight BP02 source tables, links the live BP02 hierarchy into runtime geography, adds a BP02 location resolver and routine/movement location guards, removes generic person-insert name attribution, and records recruit-name reservations against the actual authorising principal. The bridge is designed from 4,914 existing BP02 rows. Read-only parent-reference checks returned zero unresolved links for neighbourhood→district, parcel→neighbourhood, segment→road and address→parcel. District/neighbourhood/road canonical names had no duplicate lower-case values in the inspected snapshot.
+
+Static source checks: one outer BEGIN/COMMIT pair, ten balanced dollar-quote blocks, explicit runtime/parent preconditions, typed location validation and recruitment principal attribution. This is **static review only**; no PostgreSQL execution, disposable-database validation or production write has occurred. Migration 0056 must not be treated as deployed.
+
+Updated migration source size 0040–0056: **274,441 bytes / 0.274 MB**. Accepted BP03 data remains **511,826 bytes / 0.512 MB**. Combined source package: **786,267 bytes / 0.786 MB**. Actual Neon growth remains unmeasured; production upload remains **0 MB**.
+
+Remaining blockers: the all-pending migration workflow still risks applying 0003–0056 as one release; BP03 relational population/residence/household importer is incomplete; BP37 schedule-claim recovery is incomplete; authenticated NPC knowledge-access enforcement is incomplete; and migration 0056 has not been executed against disposable PostgreSQL 18. BP03 remains **NOT READY** for production deployment or population import. Details: `docs/implementation/BP02-runtime-geography-bridge-and-BP03-name-provenance-2026-11-28.md`.
