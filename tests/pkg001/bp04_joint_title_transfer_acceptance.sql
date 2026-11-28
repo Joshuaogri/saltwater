@@ -115,6 +115,72 @@ BEGIN
     IF SQLERRM NOT LIKE '%must include every current registered interest%' THEN RAISE; END IF;
   END;
 
+  -- Inject a failure after ownership interests, title and event/instrument rows
+  -- have been changed/inserted, but before the rights schedule can be updated.
+  -- The function call must roll back every earlier write as one transaction.
+  CREATE FUNCTION pg_temp.bp04_reject_joint_rights_schedule_update()
+  RETURNS trigger LANGUAGE plpgsql AS $fail$
+  BEGIN
+    IF NEW.property_id='SWC23-PROPERTY' THEN
+      RAISE EXCEPTION 'injected AC-E07 joint-title rollback failure';
+    END IF;
+    RETURN NEW;
+  END
+  $fail$;
+  CREATE TRIGGER bp04_ac_e07_joint_title_failure
+  BEFORE UPDATE ON sw_property.property_rights_schedule
+  FOR EACH ROW EXECUTE FUNCTION pg_temp.bp04_reject_joint_rights_schedule_update();
+
+  BEGIN
+    PERFORM * FROM sw_property.transfer_joint_property_ownership(
+      'SWC23-PROPERTY',
+      '[
+        {"ownership_interest_id":"SWC23-INTEREST-A","expected_owner_organisation_id":"SWC23-OWNER-A","new_owner_organisation_id":"SWC23-BUYER-A"},
+        {"ownership_interest_id":"SWC23-INTEREST-B","expected_owner_organisation_id":"SWC23-OWNER-B","new_owner_organisation_id":"SWC23-BUYER-B"}
+      ]'::jsonb,
+      20,20,2028,2028,'npc:title-agent','fixture:SWC23:rollback',
+      'SWC23:joint-transfer:rollback','generated_fictional_canon'
+    );
+    RAISE EXCEPTION 'injected joint-title failure was not raised';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='injected joint-title failure was not raised' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%injected AC-E07 joint-title rollback failure%' THEN RAISE; END IF;
+  END;
+
+  DROP TRIGGER bp04_ac_e07_joint_title_failure ON sw_property.property_rights_schedule;
+
+  IF (SELECT registered_proprietor_organisation_id
+      FROM sw_property.property_title_register WHERE title_register_id='SWC23-TITLE')
+       <>'SWC23-OWNER-A'
+     OR (SELECT current_ownership_interest_id
+         FROM sw_property.property_title_register WHERE title_register_id='SWC23-TITLE')
+       <>'SWC23-INTEREST-A'
+     OR (SELECT count(*) FROM sw_property.ownership_interest
+         WHERE property_id='SWC23-PROPERTY'
+           AND interest_class='registered_ownership'
+           AND interest_status='current' AND effective_to_tick IS NULL)<>2
+     OR (SELECT count(*) FROM sw_property.ownership_interest
+         WHERE property_id='SWC23-PROPERTY'
+           AND interest_class='registered_ownership'
+           AND interest_status='historical')<>0
+     OR (SELECT count(*) FROM sw_property.property_lifecycle_event
+         WHERE property_id='SWC23-PROPERTY')<>0
+     OR (SELECT count(*) FROM sw_property.property_title_instrument
+         WHERE property_id='SWC23-PROPERTY')<>0
+     OR (SELECT count(*) FROM sw_property.property_transaction_index
+         WHERE property_id='SWC23-PROPERTY')<>0
+     OR (SELECT count(*) FROM sw_property.property_title_transfer_interest
+         WHERE property_id='SWC23-PROPERTY')<>0
+     OR (SELECT registered_owner_organisation_id
+         FROM sw_property.property_rights_schedule
+         WHERE property_rights_schedule_id='SWC23-RIGHTS')<>'SWC23-OWNER-A'
+     OR (SELECT count(*) FROM sw_property.property_interest_record
+         WHERE property_id='SWC23-PROPERTY' AND interest_status='current')<>2
+     OR (SELECT count(*) FROM sw_property.property_interest_record
+         WHERE property_id='SWC23-PROPERTY' AND interest_status='historical')<>0 THEN
+    RAISE EXCEPTION 'joint-title failure left partial authoritative state across title, interests, instruments, transactions or rights schedule';
+  END IF;
+
   SELECT lifecycle_event_id,lead_registered_proprietor_organisation_id
   INTO v_event_id,v_lead_owner
   FROM sw_property.transfer_joint_property_ownership(
