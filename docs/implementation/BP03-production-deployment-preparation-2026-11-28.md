@@ -5,7 +5,7 @@
 Preparation only. No production Neon schema changes, seed imports, or database writes have been performed. No disposable proposal has been promoted into `db/migrations`.
 
 Repository: `Joshuaogri/saltwater`, branch `main`.
-Latest main commit after the source-preparation change: `f5136921f4a5d4bfab9546a64f7e994e393e9cb4`.
+Latest main commit after the source-preparation changes: `6f00e0de062d31b3921a5ef27603c2621563e9aa`.
 
 ## Live production-branch snapshot
 
@@ -32,7 +32,7 @@ The earlier draft sequence 0040–0048 was incomplete: proposal `0009_universal_
 | Proposed version | Source proposal | Purpose / dependency |
 |---|---|---|
 | 0040 | `db/migrations/0040_game_execution_roles.sql` | Authored on `main` (1,243 bytes). Creates only the two required database execution roles as `NOLOGIN` and `NOINHERIT` (`sw_game_readonly`, `sw_game_command`) before any proposal grants to them. Existing role definitions are validated fail-closed. These are database roles, not NPC accounts or additional human players. |
-| 0041 | `0002_runtime_city_population.sql` | Runtime, event envelope, canonical person/population foundation and spatial root. Must be converted from disposable SQL and reviewed for production grants, ownership and BP02 coexistence. |
+| 0041 | `db/migrations/0041_runtime_population_foundation.sql` | Authored on `main` (22,128 bytes), adapted from proposal 0002. Removes the duplicate role creation now handled by 0040 and removes the premature `storage_operation='succeeded'` record. It still requires full production review of grants, ownership, strict empty-event preconditions and BP02 coexistence. |
 | 0042 | `0003_actor_session_authorization.sql` | Actor/session authorization; declared dependency on the canonical BP03 person table from 0041. |
 | 0043 | `0004_recruit_entry.sql` | Player/recruit-entry and initial police-personnel workflow; depends on 0041–0042. |
 | 0044 | `0005_player_identity_activation.sql` | Accepted player identity binding; depends on 0041–0043. |
@@ -52,12 +52,12 @@ This ordering preserves all existing migration IDs and honours the explicit prop
 
 ### Production conversion blockers to resolve before migration promotion
 
-1. Create the two `NOLOGIN` execution roles in a dedicated first migration, or provide an equivalent reviewed role-bootstrap operation. The current live database has neither role, while proposals 0041 onward grant privileges to them.
-2. Confirm `pg_trgm` extension creation in the target Neon environment. It is available but not installed at this snapshot.
-3. Review ownership, default privileges, function `search_path`, grants/revokes, extension schema placement and schema-fingerprint behaviour across the complete 0040–0055 set.
-4. Preserve the separate BP02 geography schema and migration ledger. Do not replace or rename any `sw_geo.bp02_*` relation.
-5. Reconcile the declared prerequisites of each proposal with its actual SQL references before production conversion. Keep the single-player model: database execution roles do not create NPC logins or multiplayer access.
-6. Recheck the live migration ledger, schema fingerprint, current table inventory and source checksums immediately before any production deployment.
+1. Migration 0040 now creates the two `NOLOGIN`/`NOINHERIT` execution roles. Confirm the target role state and the migration runner's ability to create cluster roles before applying it. Migration 0041 has had the duplicate unconditional `CREATE ROLE` statements removed.
+2. Confirm `pg_trgm` extension creation in the target Neon environment. It is available but not installed at this snapshot; SW-UNS migration 0048 will install it into `sw_names`.
+3. Review ownership, default privileges, function `search_path`, grants/revokes, extension schema placement and schema-fingerprint behaviour across the complete 0040–0055 set. Migration 0041 revokes PUBLIC access across the shared `sw_geo` schema and grants SELECT to `sw_game_readonly`; the current BP02 tables have default ACLs and the only current BP02 function is owner-only, but this cross-division privilege effect must remain explicit in the review.
+4. Migration 0041 requires both `sw_core.simulation_event` and `sw_core.event_type` to be empty. They are empty in the current live snapshot. Recheck after the pending BP04 migrations 0003–0039 and immediately before 0041; do not rely on this earlier snapshot.
+5. Preserve the separate BP02 geography schema and migration ledger. Do not replace or rename any `sw_geo.bp02_*` relation. Reconcile the declared prerequisites of each proposal with its actual SQL references before production conversion. Keep the single-player model: database execution roles do not create NPC logins or multiplayer access.
+6. Migration 0041 no longer creates the two roles and no longer inserts a premature `storage_operation` success record; the migration runner alone records migration completion/checksum, and storage measurement is recorded only after the approved operation. Recheck the live migration ledger, schema fingerprint, current table inventory and source checksums immediately before any production deployment.
 
 ## Source package and upload-size reporting
 
@@ -72,7 +72,7 @@ Accepted compressed BP03 source files:
 
 Compressed source payload: **0.512 MB** (decimal) / **0.488 MiB**. This is the source-file size, not estimated Neon storage growth.
 
-The 15 SQL proposal files listed in the sequence total **224,817 bytes / 0.225 MB**. The authored role-bootstrap migration 0040 is **1,243 bytes / 0.001 MB**. Combined current source SQL for the proposed sequence is **226,060 bytes / 0.226 MB**. The 15 proposal files are not production migrations yet: production conversion and review may change their size.
+The original 15 SQL proposal files total **224,817 bytes / 0.225 MB**. Proposal 0002 has now been adapted into production migration 0041 (**22,128 bytes**); the remaining 14 proposals total **202,353 bytes**. Migration 0040 is **1,243 bytes**. The current working SQL set is therefore **225,724 bytes / 0.226 MB** (0040 + 0041 + the 14 remaining proposal sources). The remaining proposal sources are not production migrations yet: conversion and review may change their size.
 
 The opening cohort is 9,000 civilian usual-resident candidates plus 500 police-person candidates, under a shared 10,000-person cap. The 500 police identities belong in the canonical BP03 person population; police appointments, service records, ranks and positions remain BP06 concerns. The dwelling allocation file is a candidate match only; it does not itself prove household membership or actual occupancy.
 
@@ -80,7 +80,7 @@ Neon storage growth cannot responsibly be estimated from compressed source bytes
 
 ## Required deployment order
 
-1. Review the authored migration 0040 and complete the production conversion of proposal sources into migrations 0041–0055 on `main`; do not alter migrations 0001–0039.
+1. Review authored migrations 0040–0041 and complete the production conversion of proposal sources into migrations 0042–0055 on `main`; do not alter migrations 0001–0039.
 2. Measure the exact converted SQL package and run the migration runner's read-only verification against the exact production branch. Confirm checksums, pending list, extension availability, role prerequisites and schema-fingerprint behaviour.
 3. Obtain explicit approval for the exact migration IDs, checksums and expected storage impact before applying any migration to production Neon.
 4. Apply the reviewed schema sequence in version order.
