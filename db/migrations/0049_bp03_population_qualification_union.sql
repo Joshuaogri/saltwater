@@ -58,14 +58,14 @@ CREATE TABLE sw_people.population_qualification_history(
 );
 
 CREATE FUNCTION sw_people.reject_qualification_history_mutation()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $$
 BEGIN RAISE EXCEPTION 'population qualification history is append-only'; END $$;
 CREATE TRIGGER population_qualification_history_immutable
 BEFORE UPDATE OR DELETE ON sw_people.population_qualification_history
 FOR EACH ROW EXECUTE FUNCTION sw_people.reject_qualification_history_mutation();
 
 CREATE OR REPLACE FUNCTION sw_people.record_qualification_history()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $$
 BEGIN
  IF TG_OP='INSERT' THEN
   IF NEW.usual_resident OR NEW.physically_present OR NEW.active_police_service THEN
@@ -102,7 +102,7 @@ FOR EACH ROW EXECUTE FUNCTION sw_people.record_qualification_history();
 
 DROP TRIGGER population_cap_guard ON sw_people.population_state;
 CREATE OR REPLACE FUNCTION sw_people.enforce_population_cap()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_people AS $$
 DECLARE current_count integer; old_count integer:=0; new_count integer:=0; adjusted_count integer;
 BEGIN
  SELECT living_included INTO current_count
