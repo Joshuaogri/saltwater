@@ -24,7 +24,10 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM sw_geo.bp02_release
     WHERE release_id='SW-BP02-OPERATIONAL-GEOGRAPHY-V1'
-      AND (current_database()<>'neondb' OR production_seed_approved IS TRUE)
+      AND (current_database()<>'neondb' OR (
+        production_seed_approved IS TRUE
+        AND rtrim(package_sha256)='ee250551239292e16808eb2d063d54dd290a04d001ab2127f2dd3773686ecc10'
+      ))
       AND record_counts->>'districts'='8'
       AND record_counts->>'neighbourhoods'='24'
       AND record_counts->>'parcels'='420'
