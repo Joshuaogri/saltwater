@@ -105,35 +105,40 @@ BEGIN
   END IF;
 
   RETURN QUERY
-  SELECT DISTINCT ON (cpa.personnel_id)
-    cpa.personnel_id,cpa.post_id,cpa.position_appointment_id,
-    r.rank_code,r.rank_order,se.effective_from_tick
-  FROM sw_police.position_reporting_relationship rel
-  JOIN sw_police.career_post_appointment cpa
-    ON cpa.post_id=rel.subordinate_post_id
-   AND cpa.appointment_type='substantive'
-   AND cpa.effective_from_tick<=p_tick
-   AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_tick)
-  JOIN sw_police.personnel_service_current se
-    ON se.personnel_id=cpa.personnel_id
-   AND se.personnel_category='sworn_officer'
-   AND se.service_state='active'
-   AND se.life_status=1 AND se.scope_status=1
-  JOIN sw_police.career_current_rank cr
-    ON cr.personnel_id=cpa.personnel_id
-   AND cr.assignment_type='substantive'
-   AND cr.effective_from_tick<=p_tick
-  JOIN sw_police.rank_definition r ON r.rank_code=cr.rank_code
-  JOIN sw_police.authorised_post target_post ON target_post.post_id=p_command_post_id
-  JOIN sw_police.position_definition target_position
-    ON target_position.position_id=target_post.position_id
-  WHERE rel.supervisor_post_id=p_command_post_id
-    AND rel.relationship_type='direct_line_management'
-    AND rel.effective_from_tick<=p_tick
-    AND (rel.effective_to_tick IS NULL OR rel.effective_to_tick>=p_tick)
-    AND r.rank_order BETWEEN target_position.minimum_rank_order AND target_position.maximum_rank_order
-  ORDER BY cpa.personnel_id,cpa.effective_from_tick DESC,cpa.position_appointment_id DESC,
-           r.rank_order DESC,se.effective_from_tick ASC;
+  WITH eligible AS (
+    SELECT DISTINCT ON (cpa.personnel_id)
+      cpa.personnel_id,cpa.post_id,cpa.position_appointment_id,
+      r.rank_code,r.rank_order,se.effective_from_tick
+    FROM sw_police.position_reporting_relationship rel
+    JOIN sw_police.career_post_appointment cpa
+      ON cpa.post_id=rel.subordinate_post_id
+     AND cpa.appointment_type='substantive'
+     AND cpa.effective_from_tick<=p_tick
+     AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_tick)
+    JOIN sw_police.personnel_service_current se
+      ON se.personnel_id=cpa.personnel_id
+     AND se.personnel_category='sworn_officer'
+     AND se.service_state='active'
+     AND se.life_status=1 AND se.scope_status=1
+    JOIN sw_police.career_current_rank cr
+      ON cr.personnel_id=cpa.personnel_id
+     AND cr.assignment_type='substantive'
+     AND cr.effective_from_tick<=p_tick
+    JOIN sw_police.rank_definition r ON r.rank_code=cr.rank_code
+    JOIN sw_police.authorised_post target_post ON target_post.post_id=p_command_post_id
+    JOIN sw_police.position_definition target_position
+      ON target_position.position_id=target_post.position_id
+    WHERE rel.supervisor_post_id=p_command_post_id
+      AND rel.relationship_type='direct_line_management'
+      AND rel.effective_from_tick<=p_tick
+      AND (rel.effective_to_tick IS NULL OR rel.effective_to_tick>=p_tick)
+      AND r.rank_order BETWEEN target_position.minimum_rank_order AND target_position.maximum_rank_order
+    ORDER BY cpa.personnel_id,cpa.effective_from_tick DESC,cpa.position_appointment_id DESC
+  )
+  SELECT e.personnel_id,e.post_id,e.position_appointment_id,
+         e.rank_code,e.rank_order,e.effective_from_tick
+  FROM eligible e
+  ORDER BY e.rank_order DESC,e.effective_from_tick ASC,e.personnel_id;
 END
 $bp05$;
 
@@ -259,6 +264,41 @@ CREATE TRIGGER acting_command_delegation_record
 AFTER INSERT ON sw_police.acting_command_appointment
 FOR EACH ROW EXECUTE FUNCTION sw_police.record_acting_command_delegation();
 
+CREATE TABLE sw_police.command_delegation_termination (
+  delegation_termination_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  delegation_id text NOT NULL REFERENCES sw_police.command_delegation(delegation_id),
+  effective_tick bigint NOT NULL CHECK(effective_tick>=0),
+  actor_ref text NOT NULL,
+  authority_ref text NOT NULL,
+  reason text NOT NULL,
+  source_ref text NOT NULL,
+  idempotency_key text NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(delegation_id),
+  CHECK(length(trim(actor_ref))>0 AND length(trim(authority_ref))>0
+    AND length(trim(reason))>0 AND length(trim(source_ref))>0)
+);
+CREATE FUNCTION sw_police.command_delegation_at_tick(p_tick bigint)
+RETURNS SETOF sw_police.command_delegation
+LANGUAGE sql STABLE
+AS $bp05$
+  SELECT d.*
+  FROM sw_police.command_delegation d
+  WHERE p_tick>=d.effective_from_tick
+    AND (d.effective_to_tick IS NULL OR p_tick<d.effective_to_tick)
+    AND NOT EXISTS (
+      SELECT 1 FROM sw_police.command_delegation_termination t
+      WHERE t.delegation_id=d.delegation_id AND t.effective_tick<=p_tick
+    )
+  ORDER BY d.delegation_id
+$bp05$;
+CREATE TRIGGER command_delegation_termination_immutable
+BEFORE UPDATE OR DELETE ON sw_police.command_delegation_termination
+FOR EACH ROW EXECUTE FUNCTION sw_police.reject_acting_command_history_mutation();
+CREATE TRIGGER command_delegation_termination_no_truncate
+BEFORE TRUNCATE ON sw_police.command_delegation_termination
+FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_acting_command_history_mutation();
+
 CREATE FUNCTION sw_police.end_acting_command_appointment(
   p_appointment_id text,p_effective_tick bigint,p_actor_ref text,
   p_authority_ref text,p_reason text,p_source_ref text,p_idempotency_key text
@@ -268,7 +308,13 @@ AS $bp05$
 DECLARE
   v_appointment sw_police.acting_command_appointment%ROWTYPE;
   v_event_id bigint;
+  v_delegation_id text;
 BEGIN
+  IF length(trim(coalesce(p_actor_ref,'')))=0 OR length(trim(coalesce(p_authority_ref,'')))=0
+     OR length(trim(coalesce(p_reason,'')))=0 OR length(trim(coalesce(p_source_ref,'')))=0
+     OR length(trim(coalesce(p_idempotency_key,'')))=0 THEN
+    RAISE EXCEPTION 'termination provenance and idempotency key are required';
+  END IF;
   SELECT * INTO v_appointment
   FROM sw_police.acting_command_appointment
   WHERE acting_command_appointment_id=p_appointment_id;
@@ -292,6 +338,13 @@ BEGIN
     p_appointment_id,'terminated',p_effective_tick,p_actor_ref,
     p_authority_ref,p_reason,p_source_ref,p_idempotency_key
   ) RETURNING acting_command_event_id INTO v_event_id;
+  v_delegation_id:='SWPS-CMD-ACT-'||v_appointment.acting_command_appointment_id;
+  INSERT INTO sw_police.command_delegation_termination(
+    delegation_id,effective_tick,actor_ref,authority_ref,reason,source_ref,idempotency_key
+  ) VALUES (
+    v_delegation_id,p_effective_tick,p_actor_ref,p_authority_ref,p_reason,
+    p_source_ref,p_idempotency_key||':delegation'
+  );
   RETURN v_event_id;
 END
 $bp05$;
