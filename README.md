@@ -5,6 +5,16 @@
 - **BP03 — COMPLETE:** design/source acceptance passed 23/23 lightweight checks; full relational population materialisation remains a separate operational activity.
 - **BP04 — COMPLETE / VERIFIED:** source/gameplay acceptance passed all 48 criteria (**48 PASS / 0 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**). The accepted release is for the single-player NPC simulation. Production Neon migration/import remains separate and has not been applied.
 
+## BP03 production deployment preparation — SW-UNS migration 0048 authored (2026-11-28)
+
+Migration `0048_universal_name_registry.sql` is now on `main`. It adapts proposal 0009 into the production migration sequence, adds fail-closed checks for the 0040 execution roles and BP02/BP03/BP04 prerequisite relations, validates `pg_trgm` extension placement, removes the proposal's premature storage-operation success write, removes `public` from the generation-preflight function search path, and explicitly revokes direct table/sequence access. It preserves immutable name reservations and event history, atomic reservations, versioned normalisation, exact/near-duplicate checks and controlled generation-manifest preflight. Initial typed adapters are geography and person only; BP04 and other SW-UNS entity adapters remain outstanding. Static source review only; no PostgreSQL execution and no production Neon write occurred.
+
+- Migration 0048 source: **33,073 bytes / 0.033 MB**.
+- Working SQL package: **237,061 bytes / 0.237 MB**.
+- Accepted BP03 compressed data: **511,826 bytes / 0.512 MB**.
+- Combined source package: **748,887 bytes / 0.749 MB**.
+- Projected Neon storage growth: **not yet measured**; no upload has occurred.
+
 ## Historical development notes
 
 The dated BP04 progress entries below are retained as a chronological record of earlier implementation checkpoints. Any interim criterion counts or BP04 labels such as `PARTIAL`, `IN_PROGRESS`, `NOT COMPLETE` or “remains in progress” describe the state at that historical checkpoint only; they are superseded by the current completion status above and the [final 48/48 acceptance audit](docs/implementation/BP04-strict-acceptance-audit-2026-11-26.md). They do not indicate that final acceptance was reversed.
