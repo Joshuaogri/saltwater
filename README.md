@@ -3139,3 +3139,10 @@ BP10 departure, arrival and completion crew-eligibility checks have passed dispo
 
 
 **BP10 attendance SQL verification update:** The first disposable run exposed an ambiguous `ON CONFLICT` target in the attendance writer. It was corrected to target the named primary-key constraint. In the corrected disposable PostgreSQL run [46322089355](https://github.com/Joshuaogri/saltwater/actions/runs/46322089355), the BP10 field-activity lifecycle/crew/attendance acceptance and the authorised current-activity/read-model table ACL acceptance both passed, including attendance table access controls. The full workflow was still progressing through later storage/calendar/NPC checks at the time of this update. Python regression [46320122351](https://github.com/Joshuaogri/saltwater/actions/runs/46320122351) also passed. Production Neon remains unchanged.
+
+
+### BP10 — field movement checkpoints (2026-11-30)
+
+Added proposal `0076_bp10_field_activity_movement.sql` for append-only movement checkpoints that connect existing location references in sequence. The writer requires an en-route activity, running player-present simulation, a monotonic world tick, a continuous from/to location chain, and an active assigned crew officer recorded present at roll-call. It records source, authority, actor and idempotency provenance; conflicting replays and discontinuous origins fail closed. Arrival must match the final checkpoint destination when movement checkpoints exist. No coordinates, GPS stream, duplicate geography or route geometry is fabricated.
+
+The SQL acceptance fixture now checks checkpoint persistence, replay, sequence continuity and arrival consistency. Table/function ACL checks and the proposal are registered in disposable PostgreSQL CI. The Python PostgreSQL port, officer-authorised BP10 service and trusted dispatcher-console command are implemented with regression tests. Verification is pending; BP10 remains PARTIAL and production Neon is unchanged.
