@@ -329,7 +329,6 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
                       (action,resource_pattern,purpose,effect,principal_id,policy_version)
                     VALUES
                       ('read_case','case/SEC-42','investigation','allow',%s,%s),
-                      ('read_case','case/*','investigation','allow',NULL,%s),
                       ('read_case','case/SEC-42','investigation','deny',%s,%s),
                       ('read_case','case/SEC-42','training','allow',%s,%s),
                       ('read_case','case/OTHER','investigation','allow',%s,%s),
@@ -337,7 +336,6 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
                     """,
                     (
                         self.principal_id,self.policy,
-                        self.policy,
                         self.principal_id,self.policy,
                         self.principal_id,self.policy,
                         self.principal_id,self.policy,
@@ -357,10 +355,11 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
                     INSERT INTO sw_auth.permission_grant
                       (action,resource_pattern,purpose,effect,role_code,policy_version)
                     VALUES
+                      ('read_case','case/*','investigation','allow','player',%s),
                       ('read_case','case/SEC-42','investigation','allow','case_supervisor',%s),
                       ('export_case','case/SEC-42','investigation','allow','player',%s)
                     """,
-                    (self.policy,self.policy),
+                    (self.policy,self.policy,self.policy),
                 )
 
         at = datetime.now(timezone.utc) + timedelta(seconds=1)
