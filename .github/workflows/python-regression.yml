@@ -107,6 +107,8 @@ jobs:
         run: python -m unittest discover -s tests/pkg001 -p "test_bp12_authorised_location_history.py" -v
       - name: Run BP10 field activity authorisation service tests
         run: python -m unittest discover -s tests/pkg001 -p "test_bp10_field_activity.py" -v
+      - name: Run BP10 authorised field activity read model tests
+        run: python -m unittest discover -s tests/pkg001 -p "test_bp10_field_activity_read.py" -v
       - name: Run BP09 resource readiness service tests
         run: python -m unittest discover -s tests/pkg001 -p "test_bp09_resource_service.py" -v
       - name: Run BP11 dispatch lifecycle tests
