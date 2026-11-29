@@ -70,6 +70,14 @@ jobs:
         env:
           DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
         run: python scripts/migrate.py --apply --through-version 56
+      - name: Apply remaining main migrations through BP42
+        env:
+          DATABASE_URL: postgresql://saltwater:test-only-password@localhost:5432/saltwater_test
+        run: python scripts/migrate.py --apply
+      - name: Verify BP42 decision-scoped permission reader on the complete migration chain
+        env:
+          PGPASSWORD: test-only-password
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql
       - name: Verify BP04 letting authority and immutable event acceptance on disposable PostgreSQL
         env:
           PGPASSWORD: test-only-password
