@@ -47,6 +47,18 @@ BEGIN
   );
   SELECT * INTO claimed FROM sw_runtime.claim_due_event_work();
   IF claimed.event_id<>v_event_id THEN RAISE EXCEPTION 'recovery fixture was not claimed'; END IF;
+  v_checkpoint_id:=sw_runtime.capture_checkpoint_manifest(
+    'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP39-01'
+  );
+  PERFORM sw_runtime.register_temporal_configuration(
+    'bp39-fixture-calendar',2,
+    jsonb_set(temporal_fixture,'{configuration_version}','2'::jsonb),
+    'test:operator','approval:BP39-01','fixture:bp39-v2'
+  );
+  PERFORM sw_runtime.activate_temporal_configuration(
+    'bp39-fixture-calendar',2,tick,'bp39-fixture-calendar-activation-v2',
+    'test:operator','approval:BP39-01'
+  );
 
   PERFORM sw_runtime.begin_event_claim_recovery('test:operator','approval:BP39-01');
   IF (SELECT state FROM sw_runtime.state WHERE singleton=1)<>4
@@ -65,6 +77,15 @@ BEGIN
        <>'domain:geography:outcome:fixture' THEN
     RAISE EXCEPTION 'recovery did not preserve the owner outcome reference';
   END IF;
+  blocked:=false;
+  BEGIN
+    PERFORM sw_runtime.finish_event_claim_recovery(v_checkpoint_id);
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='recovery checkpoint temporal configuration does not match the active configuration' THEN
+      blocked:=true;
+    ELSE RAISE; END IF;
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'recovery resumed from a checkpoint with a different calendar'; END IF;
   v_checkpoint_id:=sw_runtime.capture_checkpoint_manifest(
     'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP39-01'
   );
