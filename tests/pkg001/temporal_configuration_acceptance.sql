@@ -18,7 +18,7 @@ DECLARE
   );
   fingerprint text;
   replay_fingerprint text;
-  event_id bigint;
+  v_event_id bigint;
   replay_event_id bigint;
   tick bigint;
   blocked boolean:=false;
@@ -54,7 +54,7 @@ BEGIN
     IF SQLERRM='conflicting configuration version was accepted' THEN RAISE; END IF;
   END;
 
-  event_id:=sw_runtime.activate_temporal_configuration(
+  v_event_id:=sw_runtime.activate_temporal_configuration(
     'fixture-temporal',1,tick,'bp37-fixture-activation',
     'test:operator','approval:BP37-03'
   );
@@ -62,14 +62,14 @@ BEGIN
     'fixture-temporal',1,tick,'bp37-fixture-activation',
     'test:operator','approval:BP37-03'
   );
-  IF event_id<>replay_event_id THEN RAISE EXCEPTION 'activation replay created a second event'; END IF;
+  IF v_event_id<>replay_event_id THEN RAISE EXCEPTION 'activation replay created a second event'; END IF;
   IF (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<>tick THEN
     RAISE EXCEPTION 'configuration activation advanced the simulation clock';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM sw_runtime.active_temporal_configuration a
     WHERE a.singleton=1 AND a.configuration_id='fixture-temporal'
       AND a.configuration_version=1 AND a.activated_tick=tick
-      AND a.activation_event_id=event_id) THEN
+      AND a.activation_event_id=v_event_id) THEN
     RAISE EXCEPTION 'active temporal configuration reference is incorrect';
   END IF;
   IF (SELECT count(*) FROM sw_runtime.temporal_configuration_activation
@@ -82,12 +82,12 @@ BEGIN
     RAISE EXCEPTION 'active configuration reader did not return verified configuration';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM sw_core.simulation_event se
-      WHERE se.event_id=event_id AND se.world_tick=tick
+      WHERE se.event_id=v_event_id AND se.world_tick=tick
         AND event_type_id=(SELECT event_type_id FROM sw_core.event_type
           WHERE event_code='TEMPORAL_CONFIGURATION_ACTIVATED')) THEN
     RAISE EXCEPTION 'activation event was not recorded at the committed world tick';
   END IF;
-  IF (SELECT last_event_id FROM sw_runtime.state WHERE singleton=1)<>event_id THEN
+  IF (SELECT last_event_id FROM sw_runtime.state WHERE singleton=1)<>v_event_id THEN
     RAISE EXCEPTION 'runtime event watermark was not advanced to activation event';
   END IF;
   BEGIN
