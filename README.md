@@ -2863,7 +2863,7 @@ Added `db/proposals/0045_bp05_historical_command_authority_resolution.sql`. Non-
 
 ## BP05 — Organisational command handover (2026-11-29)
 
-Added `db/proposals/0046_bp05_organisational_command_handover.sql`. BP05 now has a dedicated append-only organisational command handover ledger and writer, separate from BP12 incident command handover. It supports substantive and acting command-post transitions, validates outgoing/incoming authority at the effective tick and a substantive superior authoriser, requires release/acceptance acknowledgements and responsibility transfer, records the decision/action registers and simulation event, and supports idempotent replay and historical post/tick lookup. Police Chief selection remains on its dedicated BP05 route. The NPC positive-path acceptance fixture now exercises an acting-command handover at tick 10, including acknowledgement and authoriser rejection tests. Disposable CI verification is pending; production Neon remains untouched.
+Added `db/proposals/0046_bp05_organisational_command_handover.sql`. BP05 now has a dedicated append-only organisational command handover ledger and writer, separate from BP12 incident command handover. It supports substantive and acting command-post transitions, validates outgoing/incoming authority at the effective tick and a substantive superior authoriser, requires release/acceptance acknowledgements and responsibility transfer, records the decision/action registers and simulation event, and supports idempotent replay and historical post/tick lookup. Police Chief selection remains on its dedicated BP05 route. The NPC positive-path acceptance fixture now exercises both acting and substantive command handovers at tick 10, including acknowledgement, authoriser rejection, idempotent replay and BP35 event-work scheduling. Focused disposable acceptance passed in [workflow 46207279193](https://github.com/Joshuaogri/saltwater/actions/runs/46207279193); integrated PKG-001 validation remains pending. Production Neon remains untouched.
 
 
 ## BP37 — Time and Scheduling (2026-11-29)
@@ -2879,12 +2879,12 @@ BP-37 remains **PARTIAL**. Timestamp provenance and uncertainty, durable tempora
 
 ## BP07 — Sequential post occupancy (2026-11-29)
 
-Added `db/proposals/0047_bp07_sequential_post_occupancy.sql` to resolve authorised-post occupancy by effective simulation tick, reject overlapping career post appointments, and support successor appointments after a predecessor's recorded end. This is the BP07 dependency required to test substantive BP05 organisational command handovers without treating a filled post as permanently unavailable. Disposable acceptance is pending; production Neon remains untouched.
+Added `db/proposals/0047_bp07_sequential_post_occupancy.sql` to resolve authorised-post occupancy by effective simulation tick, reject overlapping career post appointments, and support successor appointments after a predecessor's recorded end. This is the BP07 dependency required to test substantive BP05 organisational command handovers without treating a filled post as permanently unavailable. Focused BP05 disposable acceptance passed in [workflow 46207279193](https://github.com/Joshuaogri/saltwater/actions/runs/46207279193); integrated PKG-001 validation remains pending. Production Neon remains untouched.
 
 
 ## BP08 — Effective-tick unit membership (2026-11-29)
 
-Added `db/proposals/0048_bp08_effective_unit_membership.sql`. Unit memberships now follow BP07 career-post appointment intervals, reject overlapping post/person primary memberships, and calculate current readiness using the current simulation tick. This supports substantive command handover without duplicate unit-post membership. Disposable CI verification is pending; production Neon remains untouched.
+Added `db/proposals/0048_bp08_effective_unit_membership.sql`. Unit memberships now follow BP07 career-post appointment intervals, reject overlapping post/person primary memberships, and calculate current readiness using the current simulation tick. This supports substantive command handover without duplicate unit-post membership. Focused BP05 disposable acceptance passed in [workflow 46207279193](https://github.com/Joshuaogri/saltwater/actions/runs/46207279193); integrated PKG-001 validation remains pending. Production Neon remains untouched.
 
 
 ## BP05 — Effective-tick handover dispatch (2026-11-29)
