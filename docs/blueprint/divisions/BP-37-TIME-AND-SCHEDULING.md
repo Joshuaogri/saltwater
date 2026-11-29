@@ -4,9 +4,9 @@
 **Division:** BP-37 of the fixed 44-division master structure  
 **Version:** 1.0  
 **Specification status:** DESIGNED_DRAFT — review/approval pending  
-**Implementation:** PARTIAL — BP37-01 bounded canonical tick/scheduling slice implemented.
-**Test execution:** BP37-01 TESTED — Python and disposable PostgreSQL suites passed.
-**Verification:** BP37-01 VERIFIED — regression workflow and migration validation passed. Remaining BP-37 scope is not implemented.  
+**Implementation:** PARTIAL — BP37-01 bounded tick scheduling implemented; BP37-02 configurable calendar/timezone primitives authored.
+**Test execution:** BP37-01 TESTED — Python and disposable PostgreSQL suites passed; BP37-02 unit tests authored and wired into CI, execution pending.
+**Verification:** BP37-01 VERIFIED — regression workflow and migration validation passed; BP37-02 verification pending. Remaining BP-37 scope is not implemented.  
 **Authority:** Saltwater master blueprint, original 52-division source and authoritative 52→44 crosswalk.  
 **Database status:** This specification authorises no Neon schema, migration, seed, import or other database write.
 
@@ -408,11 +408,11 @@ These are fictional/technical configuration decisions, not permission to introdu
 ## 28. Completion status
 
 - Specification: DESIGNED_DRAFT; the 15 configuration decisions in Section 27 remain open.
-- Implementation: PARTIAL — BP37-01 tick-based scheduling is implemented; calendar, civil-time, timestamp provenance, schedule versioning and remaining contracts are outstanding.
-- Test execution: BP37-01 Python and disposable PostgreSQL acceptance passed. The 130 division-level acceptance criteria have not been executed as a complete suite.
-- Verification: BP37-01 verified by GitHub Actions runs 45310150181 (Python and disposable PostgreSQL) and 45310150194 (migration validation). No claim is made that the whole division is verified.
+- Implementation: PARTIAL — BP37-01 tick-based scheduling is implemented; BP37-02 now provides configurable calendar cycles, calendar-date conversion, versioned timezone offsets/transitions, and local-time ambiguity detection. Runtime persistence/integration and remaining BP-37 contracts are outstanding.
+- Test execution: BP37-01 Python and disposable PostgreSQL acceptance passed. BP37-02 tests cover calendar-cycle round trips, negative years, weekday mapping, fixed offsets, day-boundary crossings, timezone transitions, and ambiguous/nonexistent local times; CI execution is pending. The 130 division-level acceptance criteria have not been executed as a complete suite.
+- Verification: BP37-01 verified by GitHub Actions runs 45310150181 (Python and disposable PostgreSQL) and 45310150194 (migration validation). BP37-02 is not yet verified; no claim is made that the whole division is verified.
 - Neon: No production database write performed or authorised.
-- Next BP-37 implementation increment: BP37-02 — canonical temporal model and calendar/timezone foundation. BP-38 must not begin until BP-37 is complete.
+- Current increment: BP37-02 — complete CI verification and integrate the configurable temporal foundation with the authoritative runtime clock without selecting unapproved calendar/timezone defaults. BP-38 must not begin until BP-37 is complete.
 
 
 ## 22. BP37-01 implementation and verification record
@@ -422,3 +422,12 @@ BP37-01 implements the existing persisted monotonic `world_tick` as the sole clo
 The implementation is in `runtime/scheduling.py`; disposable SQL proposal `db/proposals/0006_bp37_tick_scheduling.sql`; tests `tests/pkg001/test_scheduling.py` and `tests/pkg001/scheduling_acceptance.sql`. Verification: [full Python and disposable PostgreSQL workflow](https://github.com/Joshuaogri/saltwater/actions/runs/45310150181) passed; [database migration validation](https://github.com/Joshuaogri/saltwater/actions/runs/45310150194) passed. Schema growth was 131,072 bytes. A 1,001-row fixture measured 466,944 bytes total heap plus indexes, approximately 466.48 bytes per schedule. Fixtures were rolled back. No production Neon schema or data was changed.
 
 This is a bounded first implementation slice, not completion of all BP-37. Calendar, civil-time, timezone, richer recurrence/exception/version semantics, occurrence history, cancellation policy, abandoned-claim recovery and domain-specific schedule policies remain outstanding. Abandoned claims are not automatically reclaimed in this increment, preventing uncertain duplicate execution.
+
+
+## 23. BP37-02 configurable temporal foundation
+
+Added `runtime/temporal.py` with immutable, versioned configuration objects for calendar, timezone and the mapping from canonical world ticks to local civil time. Calendar definitions use an explicit repeating cycle of year/month lengths, allowing leap patterns without choosing a Saltwater calendar. Date/day-index conversion supports dates before and after the configured epoch; weekday names and epoch alignment are optional explicit configuration.
+
+Timezone definitions retain an explicit initial offset and ordered transitions, expressed in canonical ticks rather than assumed minutes or seconds. UTC-to-local conversion is deterministic. Local-to-UTC resolution returns zero, one or multiple candidate instants so nonexistent and ambiguous civil times remain visible rather than being silently guessed. The configuration requires an explicit epoch tick and ticks-per-day; no Saltwater epoch, calendar, timezone, tick duration or civil-time policy has been selected.
+
+Tests are in `tests/pkg001/test_temporal.py`. They cover calendar cycle round trips, negative years, weekday mapping, fixed offsets, day-boundary crossings, exact transition boundaries, ambiguous/nonexistent local times and invalid configuration. The tests are wired into both the Python regression and disposable PostgreSQL workflows. CI execution is pending; no test pass is claimed. This increment adds no SQL migration and makes no production Neon write.
