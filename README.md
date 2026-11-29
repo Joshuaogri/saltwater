@@ -1,3 +1,7 @@
+## BP11 — NPC dispatch now requires BP09 resource readiness (2026-11-29)
+
+`runtime/postgres_npc_dispatch.py` now joins the canonical `sw_police.unit_readiness` projection and marks a unit dispatchable only when both its BP08 unit profile permits dispatch and BP09 returns `dispatch_eligible = true`. NPC dispatch can no longer select a unit based only on staffing and operational status while vehicle/device/resource readiness is missing or denied. The regression suite adds both negative (resource-unready) and positive (resource-ready) selection tests. The NPC factory remains read-only; persistent deployment lifecycle remains owned by BP11/BP08. Python and disposable PostgreSQL validation are pending. Production Neon remains unchanged.
+
 ## BP05 — atomic coordinated organisational reorganisation (2026-11-29)
 
 Proposals `0062`/`0069` and migrations `0068`/`0069` implement `sw_police.apply_coordinated_organisation_reorganisation(...)`. The command requires a running/player-present simulation at the exact committed tick and a BP30 governance decision authorising the actor, action and exact police-service scope. Its canonical manifest supports independent position-definition and authorised-post ownership transfers, immutable function-coverage replacement, component-parent version changes, component-to-component reporting-link replacement and post-to-post reporting-link replacement.
