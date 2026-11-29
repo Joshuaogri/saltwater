@@ -226,6 +226,29 @@ class TemporalConfiguration:
         day_index = self.calendar.date_to_day_index(local.date)
         return self.calendar.weekday_for_day_index(day_index)
 
+    def anniversary_tick(self, utc_tick: int, years: int) -> int:
+        """Resolve the same local month/day/time after a calendar-year interval.
+
+        Active calendar and timezone rules determine the result. Invalid dates
+        and ambiguous/nonexistent local times fail closed; no fixed
+        ticks-per-year approximation or substitute date is inferred.
+        """
+        if type(utc_tick) is not int or utc_tick < 0:
+            raise TemporalError("anniversary source tick must be a non-negative integer")
+        if type(years) is not int or years < 1:
+            raise TemporalError("anniversary interval must be a positive whole number of years")
+        source = self.to_local(utc_tick)
+        target = CivilDateTime(
+            CalendarDate(source.date.year + years, source.date.month, source.date.day),
+            source.tick_of_day,
+        )
+        candidates = self.resolve_local(target)
+        if len(candidates) != 1:
+            raise TemporalError("calendar anniversary resolves to a nonexistent or ambiguous local instant")
+        if candidates[0] <= utc_tick:
+            raise TemporalError("calendar anniversary did not advance beyond its source tick")
+        return candidates[0]
+
     def resolve_local(self, value: CivilDateTime) -> tuple[int, ...]:
         if not 0 <= value.tick_of_day < self.ticks_per_day:
             raise TemporalError("tick of day is outside the configured day")
