@@ -340,8 +340,8 @@ BEGIN
     JOIN sw_runtime.temporal_configuration c
       USING(configuration_id,configuration_version)
     WHERE a.singleton=1;
-  IF temporal_config_id IS NOT NULL AND NOT temporal_fingerprint_valid THEN
-    RAISE EXCEPTION 'active temporal configuration fingerprint is invalid';
+  IF temporal_config_id IS NULL OR NOT temporal_fingerprint_valid THEN
+    RAISE EXCEPTION 'checkpoint capture requires a valid active temporal configuration';
   END IF;
   SELECT COALESCE(max(version),0) INTO schema_mark FROM sw_ops.schema_migration;
   SELECT count(*),max(event_id) INTO event_total,event_watermark FROM sw_core.simulation_event;
@@ -428,7 +428,6 @@ BEGIN
     'event_work',jsonb_build_object('status',CASE WHEN work_now=m.event_work_counts THEN 'pass' ELSE 'fail' END),
     'schedules',jsonb_build_object('status',CASE WHEN sched_now=m.schedule_counts THEN 'pass' ELSE 'fail' END),
     'temporal_configuration',jsonb_build_object('status',CASE
-      WHEN m.temporal_configuration_id IS NULL AND temporal_config_id IS NULL THEN 'pass'
       WHEN m.temporal_configuration_id IS NOT NULL AND temporal_config_id=m.temporal_configuration_id
        AND temporal_config_version=m.temporal_configuration_version
        AND temporal_config_sha256=m.temporal_configuration_sha256
