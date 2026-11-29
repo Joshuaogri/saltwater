@@ -125,7 +125,7 @@ class PostgresServiceYearReader:
     """Resolve BP06 appointment evidence and project it with active BP37 time."""
 
     _UNSUPPORTED_STATES = {
-        "suspended", "secondment_out", "secondment_in",
+        "pending_start", "suspended", "secondment_out", "secondment_in",
         "separated", "retired", "deceased", "rescinded",
     }
 
