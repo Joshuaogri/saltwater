@@ -3086,3 +3086,6 @@ Verification run [46301584314](https://github.com/Joshuaogri/saltwater/actions/r
 ### BP42 redaction hardening follow-up (2026-11-29)
 
 The first focused run [46301584314](https://github.com/Joshuaogri/saltwater/actions/runs/46301584314) exposed an incorrect test expectation: the authorization service correctly wrote three denial audit events for an invalid credential, while the test incorrectly expected no audit records. The implementation was hardened to deep-copy allowed nested values, use the request purpose unless a field rule explicitly overrides it, and reject unsafe resource-suffix path segments. Regression tests now assert that invalid credentials return no data while all field denials are audited, and cover purpose fallback, nested-value isolation and path validation. The corrected full regression is running as [46302450605](https://github.com/Joshuaogri/saltwater/actions/runs/46302450605); result is pending. No service-wide redaction integration is claimed yet. Production Neon remains unchanged.
+
+
+**Verification update:** corrected full Python regression [46302450605](https://github.com/Joshuaogri/saltwater/actions/runs/46302450605) passed all 51 job steps on commit `1bdf199d85d7083ce3f88d1c663814863cd6fd95`; no failed steps. This verifies the helper and its focused tests only, not downstream service integration.
