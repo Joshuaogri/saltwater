@@ -31,25 +31,9 @@ def _anniversary_tick(
     anniversary_year: int,
 ) -> int:
     commencement = configuration.to_local(commencement_tick)
-    anniversary_date = CalendarDate(
-        anniversary_year,
-        commencement.date.month,
-        commencement.date.day,
+    return configuration.anniversary_tick(
+        commencement_tick, anniversary_year - commencement.date.year
     )
-    # date_to_day_index deliberately raises if this calendar year has no
-    # matching month/day. BP07 has not selected a substitute-date convention.
-    day_index = configuration.calendar.date_to_day_index(anniversary_date)
-    local_tick = (
-        configuration.epoch_tick
-        + day_index * configuration.ticks_per_day
-        + commencement.tick_of_day
-    )
-    candidates = configuration.timezone.local_to_utc_candidates(local_tick)
-    if len(candidates) != 1:
-        raise TemporalError(
-            "service anniversary resolves to a nonexistent or ambiguous local instant"
-        )
-    return candidates[0]
 
 
 def project_service_years(
