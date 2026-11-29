@@ -40,6 +40,7 @@ on:
       - "db/proposals/0048_bp08_effective_unit_membership.sql"
       - "db/proposals/0049_bp05_handover_event_dispatch.sql"
       - "db/proposals/0050_bp05_command_authority_access_controls.sql"
+      - "db/proposals/0058_bp05_structure_change_runtime_guard.sql"
       - "db/proposals/0044_bp07_npc_career_episodes.sql"
       - "db/proposals/0026_bp08_unit_deployment.sql"
       - "db/proposals/0027_bp09_police_resource_readiness.sql"
@@ -188,6 +189,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0048_bp08_effective_unit_membership.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0049_bp05_handover_event_dispatch.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0050_bp05_command_authority_access_controls.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0058_bp05_structure_change_runtime_guard.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/opening_personnel_cohort_acceptance.sql
           after_naming=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           echo "sw_nam_001_database_bytes_before=$before_naming"
