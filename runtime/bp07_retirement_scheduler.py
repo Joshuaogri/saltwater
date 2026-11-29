@@ -1,0 +1,210 @@
+"""BP07 exact-tick automatic retirement scheduling on the BP37 game clock."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+from uuid import UUID
+
+from runtime.bp07_retirement import (
+    PostgresMandatoryRetirementService,
+    RetirementBoundaryMissedError,
+    RetirementNotDueError,
+)
+from runtime.scheduling import (
+    ScheduleDefinition,
+    ScheduleExecutionResult,
+    TickScheduler,
+)
+
+_SERVING_STATES = frozenset({"active", "probationary", "leave", "notice"})
+
+
+@dataclass(frozen=True, slots=True)
+class RetirementScheduleReport:
+    examined: int
+    scheduled: int
+    unresolved: int
+    already_due_or_missed: int
+    schedule_ids: tuple[int, ...]
+
+
+class PostgresRetirementScheduleRegistrar:
+    """Register exact BP37 anniversary ticks for the currently serving workforce."""
+
+    def __init__(self, connect, service_year_reader, scheduler: TickScheduler):
+        if not callable(connect):
+            raise TypeError("connect must be a PostgreSQL connection factory")
+        if not callable(getattr(service_year_reader, "read", None)):
+            raise TypeError("service_year_reader must provide verified BP07 readings")
+        if not isinstance(scheduler, TickScheduler):
+            raise TypeError("scheduler must be a TickScheduler")
+        self._connect = connect
+        self._reader = service_year_reader
+        self._scheduler = scheduler
+
+    def schedule_personnel(self, personnel_id: UUID) -> int | None:
+        if not isinstance(personnel_id, UUID):
+            raise TypeError("personnel_id must be a UUID")
+        current_tick = self._scheduler.kernel.status().world_tick
+        reading = self._reader.read(personnel_id, current_tick)
+        return self._schedule_reading(reading, current_tick)
+
+    def _schedule_reading(self, reading, current_tick: int) -> int | None:
+        if (
+            reading.status != "resolved"
+            or reading.projection is None
+            or reading.service_state not in _SERVING_STATES
+            or not reading.configuration_id
+            or reading.configuration_version < 1
+        ):
+            return None
+        due_tick = reading.projection.thirty_fifth_anniversary_tick
+        if not isinstance(due_tick, int) or due_tick < current_tick:
+            return None
+        key = (
+            f"saltwater:bp07:retirement:{reading.personnel_id}:"
+            f"{due_tick}:{reading.configuration_version}"
+        )
+        return self._scheduler.register(ScheduleDefinition(
+            owner_domain="police",
+            subject_ref=str(reading.personnel_id),
+            due_tick=due_tick,
+            idempotency_key=key,
+            priority=1000,
+            expires_at_tick=due_tick,
+        ))
+
+    def schedule_active_workforce(self) -> RetirementScheduleReport:
+        current_tick = self._scheduler.kernel.status().world_tick
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT DISTINCT personnel_id
+                        FROM sw_police.personnel_service_engagement
+                        WHERE personnel_category='sworn_officer'
+                          AND is_primary
+                          AND service_state IN ('active','probationary','leave','notice')
+                          AND effective_from_tick<=%s
+                          AND (effective_to_tick IS NULL OR effective_to_tick>=%s)
+                        ORDER BY personnel_id
+                        """,
+                        (current_tick, current_tick),
+                    )
+                    personnel_ids = [row[0] for row in cur.fetchall()]
+        finally:
+            conn.close()
+
+        schedule_ids = []
+        unresolved = 0
+        already_due_or_missed = 0
+        for personnel_id in personnel_ids:
+            reading = self._reader.read(personnel_id, current_tick)
+            if reading.status != "resolved" or reading.projection is None:
+                unresolved += 1
+                continue
+            due_tick = reading.projection.thirty_fifth_anniversary_tick
+            if not isinstance(due_tick, int) or due_tick < current_tick:
+                already_due_or_missed += 1
+                continue
+            if reading.service_state not in _SERVING_STATES:
+                unresolved += 1
+                continue
+            schedule_id = self._schedule_reading(reading, current_tick)
+            if schedule_id is not None:
+                schedule_ids.append(schedule_id)
+        return RetirementScheduleReport(
+            examined=len(personnel_ids),
+            scheduled=len(schedule_ids),
+            unresolved=unresolved,
+            already_due_or_missed=already_due_or_missed,
+            schedule_ids=tuple(schedule_ids),
+        )
+
+
+class MandatoryRetirementScheduleHandler:
+    """Executes only at the schedule's exact BP37 retirement tick."""
+
+    def __init__(self, service, service_year_reader, registrar):
+        if not isinstance(service, PostgresMandatoryRetirementService):
+            raise TypeError("service must be PostgresMandatoryRetirementService")
+        self._service = service
+        self._reader = service_year_reader
+        self._registrar = registrar
+        self.last_retired_personnel_id: UUID | None = None
+        self.last_event_id: int | None = None
+
+    def __call__(self, schedule, *, world_tick: int) -> ScheduleExecutionResult:
+        if schedule.owner_domain != "police":
+            return ScheduleExecutionResult(False, "retirement_owner_mismatch", world_tick)
+        try:
+            personnel_id = UUID(schedule.subject_ref)
+        except (TypeError, ValueError):
+            return ScheduleExecutionResult(False, "retirement_subject_invalid", world_tick)
+        if schedule.due_tick != world_tick:
+            return ScheduleExecutionResult(False, "retirement_tick_mismatch", world_tick)
+
+        try:
+            reading = self._reader.read(personnel_id, world_tick)
+            if reading.status != "resolved" or reading.projection is None:
+                return ScheduleExecutionResult(False, "retirement_history_unresolved", world_tick)
+            current_anniversary = reading.projection.thirty_fifth_anniversary_tick
+            if current_anniversary != world_tick:
+                # The BP37 calendar configuration changed after the original
+                # schedule was made. Complete the stale schedule and replace it
+                # with the new exact tick; never retire against an old calendar.
+                self._registrar._schedule_reading(reading, world_tick)
+                return ScheduleExecutionResult(True)
+            result = self._service.retire(personnel_id)
+        except RetirementNotDueError:
+            return ScheduleExecutionResult(False, "retirement_not_due", world_tick)
+        except RetirementBoundaryMissedError:
+            return ScheduleExecutionResult(True)
+        except Exception:
+            # Keep the game on this tick; the coordinator will surface the
+            # failed outcome and allow a retry without advancing past retirement.
+            return ScheduleExecutionResult(False, "retirement_execution_failed", world_tick)
+
+        self.last_retired_personnel_id = personnel_id
+        self.last_event_id = result.event_id
+        return ScheduleExecutionResult(True)
+
+
+class RetirementTickCoordinator:
+    """Advances one game tick only after all due mandatory retirements succeed."""
+
+    def __init__(self, kernel, scheduler: TickScheduler, registrar: PostgresRetirementScheduleRegistrar):
+        self.kernel = kernel
+        self.scheduler = scheduler
+        self.registrar = registrar
+        self._prepared = False
+
+    def advance_one_tick(self, *, idempotency_key: str | None = None):
+        state = self.kernel.status()
+        if state.lifecycle.value != "running" or not state.player_present:
+            raise RuntimeError("the game must be running with the player present")
+        if not self._prepared:
+            self.registrar.schedule_active_workforce()
+            self._prepared = True
+
+        # Process work due at the current tick before moving time forward.
+        self._dispatch_due()
+        next_state = self.kernel.advance_tick(idempotency_key=idempotency_key)
+        # A retirement due at the newly committed tick runs before this method
+        # returns, so no player/NPC action can observe a post-retirement state.
+        self._dispatch_due()
+        return next_state
+
+    def _dispatch_due(self):
+        attempts = 0
+        while self.scheduler.dispatch_one():
+            attempts += 1
+            if self.scheduler.last_dispatch_succeeded is False:
+                raise RuntimeError(
+                    "mandatory retirement or another due police schedule failed; "
+                    "world time is held at this tick for retry"
+                )
+            if attempts >= 1000:
+                raise RuntimeError("due schedule batch exceeded 1,000 executions; world time is held")
