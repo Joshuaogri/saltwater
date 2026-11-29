@@ -5,6 +5,8 @@ from runtime.bp10_field_activity_read import (
     FieldActivityReadError, PostgresAuthorisedFieldActivityReader,
     PostgresFieldActivityReadPort, PostgresFieldActivityMovementReadPort,
     PostgresAuthorisedFieldActivityMovementReader,
+    PostgresFieldActivityObservationReadPort,
+    PostgresAuthorisedFieldActivityObservationReader,
 )
 from runtime.security import (
     AuthorizationService, Effect, Grant, InMemoryAuditSink, PrincipalKind,
@@ -197,6 +199,90 @@ class BP10FieldActivityMovementReadTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             service.read_history("officer-session", activity_id)
         self.assertFalse(hasattr(reader, "called"))
+
+
+
+
+class BP10FieldObservationReadTests(unittest.TestCase):
+    def test_port_reads_bounded_observation_projection_and_validates_identity(self):
+        activity_id, observation_id = uuid4(), uuid4()
+        row = (observation_id, activity_id, "road_hazard",
+               "Damaged traffic signal", "asset:SW-SIGNAL-01", "SWGEO:JUNCTION",
+               42, "officer-person:27", "command:dispatch", "Record hazard",
+               "patrol:source-1", 501)
+        conn = Connection([row])
+        result = PostgresFieldActivityObservationReadPort(lambda: conn).read_history(activity_id, limit=8)
+        self.assertEqual(result[0]["observation_id"], observation_id)
+        self.assertIn("sw_police.field_activity_observation_history", conn.cursor_value.query)
+        self.assertNotIn("FROM sw_police.field_activity_observation ", conn.cursor_value.query)
+        self.assertEqual(conn.cursor_value.params, (activity_id, 8))
+
+    def test_port_rejects_cross_activity(self):
+        activity_id = uuid4()
+        row = (uuid4(), uuid4(), "road_hazard", "Damaged signal", None,
+               "SWGEO:JUNCTION", 42, "officer-person:27", "command:dispatch",
+               "Record hazard", "patrol:source-1", 501)
+        with self.assertRaises(FieldActivityReadError):
+            PostgresFieldActivityObservationReadPort(lambda: Connection([row])).read_history(activity_id)
+
+    def test_authorised_reader_redacts_sensitive_fields_per_observation(self):
+        activity_id, observation_id = uuid4(), uuid4()
+        row = {
+            "observation_id": observation_id, "field_activity_id": activity_id,
+            "observation_type": "road_hazard", "description": "Damaged signal",
+            "subject_ref": "asset:SW-SIGNAL-01", "location_ref": "SWGEO:JUNCTION",
+            "observed_tick": 42, "actor_ref": "officer-person:27",
+            "authority_ref": "command:dispatch", "reason": "Sensitive source detail",
+            "source_ref": "patrol:source-1", "source_event_id": 501,
+        }
+        now = datetime.now(timezone.utc)
+        principal_id = uuid4()
+        session = VerifiedSession(
+            session_id=uuid4(), principal_id=principal_id, principal_kind=PrincipalKind.OFFICER,
+            principal_status=PrincipalStatus.ACTIVE, session_status=SessionStatus.ACTIVE,
+            issued_at=now-timedelta(minutes=1), expires_at=now+timedelta(hours=1),
+            active_person_id=27, roles=frozenset({"officer"}),
+        )
+        grants = [
+            Grant("bp10.field_activity.observation.read",
+                  f"field-activity:{activity_id}/observations", "police_workflow",
+                  Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+            Grant("bp10.field_activity.observation.read_field",
+                  f"field-activity:{activity_id}/observation:{observation_id}/field/reason",
+                  "police_workflow", Effect.DENY, principal_kind=PrincipalKind.OFFICER),
+            Grant("bp10.field_activity.observation.read_field", "field-activity:*",
+                  "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+        ]
+        audit = InMemoryAuditSink()
+        auth = AuthorizationService(Verifier(session), audit, grants)
+        class ObservationReader:
+            def read_history(self, requested_id, *, limit=50):
+                self.requested = requested_id
+                return [row]
+        reader = ObservationReader()
+        service = PostgresAuthorisedFieldActivityObservationReader(reader, auth, principal_id)
+        result = service.read_history("officer-session", activity_id)
+        self.assertNotIn("reason", result[0])
+        self.assertIn("description", result[0])
+        self.assertEqual(reader.requested, activity_id)
+        self.assertTrue(any(not item.allowed for item in audit.records))
+
+    def test_denied_observation_history_does_not_call_reader(self):
+        activity_id, principal_id = uuid4(), uuid4()
+        now = datetime.now(timezone.utc)
+        session = VerifiedSession(
+            session_id=uuid4(), principal_id=principal_id, principal_kind=PrincipalKind.OFFICER,
+            principal_status=PrincipalStatus.ACTIVE, session_status=SessionStatus.ACTIVE,
+            issued_at=now-timedelta(minutes=1), expires_at=now+timedelta(hours=1),
+            active_person_id=27, roles=frozenset({"officer"}),
+        )
+        class ObservationReader:
+            def read_history(self, requested_id, *, limit=50):
+                raise AssertionError("denied request must not call observation reader")
+        auth = AuthorizationService(Verifier(session), InMemoryAuditSink(), ())
+        service = PostgresAuthorisedFieldActivityObservationReader(ObservationReader(), auth, principal_id)
+        with self.assertRaises(PermissionError):
+            service.read_history("officer-session", activity_id)
 
 
 if __name__ == "__main__": unittest.main()
