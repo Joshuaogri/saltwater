@@ -3127,3 +3127,6 @@ The BP11 dispatcher console now also exposes the BP10 departure, arrival and com
 
 
 BP10 crew integrity has been tightened at the database boundary: departure, arrival and completion now require the minimum active crew assigned to the BP08 deployment, with effective membership/service checks at the command tick; the acting officer must belong to that deployment crew. Acceptance now builds a real BP08 crew fixture and checks rejection of a non-crew actor without persistence. This validates crew assignment and eligibility, not physical attendance or roll-call; a separate attendance gameplay workflow remains outstanding. Updated disposable PostgreSQL acceptance is running. BP10 remains PARTIAL.
+
+
+The BP10 SQL acceptance fixture is isolated from the empty baseline: it creates three temporary canonical people, their BP06 service records and BP07 career/post appointments, allowing the normal BP08 trigger to create a minimum-size assigned crew. The transaction rolls back all fixture identities and appointments. It then verifies non-crew rejection and the full departure/arrival/completion path with BP12 incident provenance.
