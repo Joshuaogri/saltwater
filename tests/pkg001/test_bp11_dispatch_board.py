@@ -52,7 +52,7 @@ class Connection:
         return False
 
 
-def make_board(cursor, *, grants=None, principal_kind=PrincipalKind.OFFICER):
+def make_board(cursor, *, grants=None, principal_kind=PrincipalKind.OFFICER, field_activity_reader=None):
     now = datetime.now(timezone.utc)
     principal_id = uuid4()
     session = VerifiedSession(
@@ -82,9 +82,19 @@ def make_board(cursor, *, grants=None, principal_kind=PrincipalKind.OFFICER):
         Verifier(session), audit, allowed if grants is None else grants
     )
     board = PostgresDispatchBoard(
-        lambda: Connection(cursor), auth, principal_id
+        lambda: Connection(cursor), auth, principal_id,
+        field_activity_reader=field_activity_reader,
     )
     return board, audit
+
+
+class FieldActivityReader:
+    def __init__(self, rows):
+        self.rows = rows
+        self.calls = []
+    def read_current(self, credential):
+        self.calls.append(credential)
+        return self.rows
 
 
 class BP11DispatchBoardTests(unittest.TestCase):
@@ -173,6 +183,22 @@ class BP11DispatchBoardTests(unittest.TestCase):
         self.assertEqual(result["assignments_created"], 0)
         self.assertTrue(result["snapshot_is_read_only"])
         self.assertEqual(len(cursor.calls), 2)
+
+    def test_snapshot_includes_authorised_bp10_current_field_activities(self):
+        incident = (4, "SWI-0000004", "ASSESSED", "police_call", "assault",
+                    1, "high", "Urgent", 8, 8, 8, 1, 1, None, "communications")
+        unit = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
+                "frontline", True, 2, 6, 12, 5, "available", True,
+                True, "ready", True, ["patrol"])
+        activity = {"field_activity_id": uuid4(), "status": "on_scene",
+                    "unit_id": "SWPS-UNIT-PATROL"}
+        field_reader = FieldActivityReader([activity])
+        cursor = Cursor(row_sets=[[incident], [unit]])
+        board, _ = make_board(cursor, field_activity_reader=field_reader)
+        result = board.snapshot("dispatcher-session")
+        self.assertEqual(result["field_activities"], [activity])
+        self.assertEqual(result["field_activity_count"], 1)
+        self.assertEqual(field_reader.calls, ["dispatcher-session"])
 
     def test_default_deny_blocks_database_reads(self):
         cursor = Cursor()
