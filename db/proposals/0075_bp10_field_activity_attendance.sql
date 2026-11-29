@@ -169,7 +169,7 @@ BEGIN
     p_field_activity_id,p_membership_id,p_attendance_status,p_effective_tick,
     p_actor_ref,p_reason,p_source_ref,v_event_id
   )
-  ON CONFLICT(field_activity_id,membership_id) DO UPDATE SET
+  ON CONFLICT ON CONSTRAINT field_activity_attendance_pkey DO UPDATE SET
     attendance_status=EXCLUDED.attendance_status,
     effective_tick=EXCLUDED.effective_tick,
     actor_ref=EXCLUDED.actor_ref,
