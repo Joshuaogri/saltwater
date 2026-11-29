@@ -55,6 +55,11 @@ class TemporalFoundationTests(unittest.TestCase):
         self.assertEqual(self.calendar.weekday_for_day_index(0), "C")
         self.assertEqual(self.calendar.weekday_for_day_index(-1), "B")
 
+    def test_weekday_lookup_uses_local_timezone_date(self):
+        config = self.configuration(TimeZoneDefinition("fixture/weekday", 1, 10))
+        self.assertEqual(config.weekday_at_utc_tick(-10), "C")
+        self.assertEqual(config.weekday_at_utc_tick(90), "D")
+
     def test_fixed_offset_maps_to_local_and_back(self):
         config = self.configuration(TimeZoneDefinition("fixture/positive", 1, 10))
         local = config.to_local(-5)
