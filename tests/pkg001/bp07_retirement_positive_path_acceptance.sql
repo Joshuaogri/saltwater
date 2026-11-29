@@ -28,9 +28,18 @@ DECLARE
   v_chief_appointment_id uuid;
   v_chief_retirement_event bigint;
   v_chief_post_id text := 'SWPS-POST-SWPS-DIV-EXEC-SWPS-POS-CHIEF-001';
+  v_credit_decision_id uuid := '73000000-0000-4000-8000-000000000001';
+  v_exclude_decision_id uuid := '73000000-0000-4000-8000-000000000002';
+  v_reverse_decision_id uuid := '73000000-0000-4000-8000-000000000003';
+  v_unresolved_decision_id uuid := '73000000-0000-4000-8000-000000000004';
+  v_recorded_decision_id uuid;
+  v_conflict_count integer;
 BEGIN
   IF to_regprocedure('sw_police.retire_career_at_tick(uuid,bigint,text,integer,text,text)') IS NULL THEN
     RAISE EXCEPTION 'BP07 retirement writer is missing';
+  END IF;
+  IF to_regprocedure('sw_police.record_service_credit_decision(uuid,uuid,uuid,uuid,text,bigint,bigint,bigint,uuid,text,text,text,text,text,text,text,text)') IS NULL THEN
+    RAISE EXCEPTION 'BP07 structured service-credit decision writer is missing';
   END IF;
 
   INSERT INTO sw_core.event_type(event_code,description) VALUES
@@ -307,6 +316,68 @@ BEGIN
   END IF;
 
   UPDATE sw_runtime.state SET world_tick=35 WHERE singleton=1;
+
+  -- The ledger records explicit adjudications only; it does not infer policy.
+  v_recorded_decision_id:=sw_police.record_service_credit_decision(
+    v_credit_decision_id,v_personnel_id,v_appointment_id,v_career_id,
+    'credit',5,10,5,NULL,'fixture-policy','test-v1','fixture-decision-credit',
+    'fixture-authority','fixture-evidence-credit','bp07-fixture:credit',
+    'Synthetic positive credit decision','bp07-fixture:credit'
+  );
+  IF v_recorded_decision_id<>v_credit_decision_id THEN
+    RAISE EXCEPTION 'service-credit decision writer returned the wrong identity';
+  END IF;
+  -- Replaying the same idempotency key returns the same immutable decision.
+  IF sw_police.record_service_credit_decision(
+    v_credit_decision_id,v_personnel_id,v_appointment_id,v_career_id,
+    'credit',5,10,5,NULL,'fixture-policy','test-v1','fixture-decision-credit',
+    'fixture-authority','fixture-evidence-credit','bp07-fixture:credit',
+    'Synthetic positive credit decision','bp07-fixture:credit'
+  )<>v_credit_decision_id THEN
+    RAISE EXCEPTION 'service-credit decision replay was not idempotent';
+  END IF;
+
+  PERFORM sw_police.record_service_credit_decision(
+    v_exclude_decision_id,v_personnel_id,v_appointment_id,v_career_id,
+    'exclude',5,10,NULL,NULL,'fixture-policy','test-v1','fixture-decision-exclude',
+    'fixture-authority','fixture-evidence-exclude','bp07-fixture:exclude',
+    'Synthetic conflicting exclusion decision','bp07-fixture:exclude'
+  );
+  SELECT count(*) INTO v_conflict_count
+  FROM sw_police.service_credit_decision_conflict
+  WHERE personnel_id=v_personnel_id AND appointment_id=v_appointment_id;
+  IF v_conflict_count<>1 THEN
+    RAISE EXCEPTION 'overlapping contradictory service-credit decisions were not surfaced';
+  END IF;
+
+  -- Reversal is a new immutable decision; it does not rewrite the original.
+  PERFORM sw_police.record_service_credit_decision(
+    v_reverse_decision_id,v_personnel_id,v_appointment_id,v_career_id,
+    'reverse',5,10,NULL,v_exclude_decision_id,'fixture-policy','test-v1',
+    'fixture-decision-reversal','fixture-authority','fixture-evidence-reversal',
+    'bp07-fixture:reverse-exclude','Reverse the synthetic exclusion',
+    'bp07-fixture:reverse-exclude'
+  );
+  SELECT count(*) INTO v_conflict_count
+  FROM sw_police.service_credit_decision_conflict
+  WHERE personnel_id=v_personnel_id AND appointment_id=v_appointment_id;
+  IF v_conflict_count<>0
+     OR EXISTS(SELECT 1 FROM sw_police.service_credit_decision_current
+               WHERE decision_id=v_exclude_decision_id) THEN
+    RAISE EXCEPTION 'reversal did not remove the reversed decision from the active projection';
+  END IF;
+
+  PERFORM sw_police.record_service_credit_decision(
+    v_unresolved_decision_id,v_personnel_id,v_appointment_id,v_career_id,
+    'unresolved',12,14,NULL,NULL,'fixture-policy','test-v1','fixture-decision-unresolved',
+    'fixture-authority','fixture-evidence-unresolved','bp07-fixture:unresolved',
+    'Explicitly unresolved synthetic service interval','bp07-fixture:unresolved'
+  );
+  IF NOT EXISTS(SELECT 1 FROM sw_police.service_credit_decision_current
+                WHERE decision_id=v_unresolved_decision_id
+                  AND decision_kind='unresolved' AND credited_service_ticks IS NULL) THEN
+    RAISE EXCEPTION 'unresolved service-credit decision was not preserved as unresolved';
+  END IF;
 
   -- A stale/mismatched calendar identity must be rejected.
   BEGIN
