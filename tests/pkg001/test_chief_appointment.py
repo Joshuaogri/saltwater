@@ -1,0 +1,188 @@
+"""Tests for atomic BP05 NPC Chief appointment."""
+import unittest
+from types import SimpleNamespace
+from uuid import uuid4
+
+from runtime.bp07_service_year import ServiceYearProjection, ServiceYearReading
+from runtime.chief_appointment import PostgresChiefAppointmentService, ChiefAppointmentError
+from runtime.police_chief_selection import ChiefSelection
+
+
+def selection(person_id):
+    return ChiefSelection(
+        selected_personnel_id=str(person_id),
+        selected_service_number="SW-009",
+        selected_service_year=35,
+        selection_route="service_year_interview",
+        cohort_year=35,
+        shortlist_personnel_ids=(str(person_id),),
+        interview_scores=((str(person_id), 90.0),),
+    )
+
+
+def reading(person_id):
+    return ServiceYearReading(
+        status="resolved", personnel_id=person_id, appointment_id=uuid4(),
+        service_state="active",
+        projection=ServiceYearProjection(
+            status="resolved", service_start_tick=0, evaluation_tick=55,
+            service_start_date=None, evaluation_date=None,
+            completed_service_years=34, thirty_fifth_anniversary_tick=100,
+            retirement_due=False,
+        ),
+        configuration_id="test-calendar", configuration_version=1,
+        appointment_source_ref="BP06:test",
+    )
+
+
+class FakeCursor:
+    def __init__(self, runtime_row=(55, 2, True), service_row=("sworn_officer", "active"),
+                 careers=None, posts=None, occupancy="vacant", event_type=(17,),
+                 existing_event=None, existing_appointment=None):
+        self.runtime_row = runtime_row
+        self.service_row = service_row
+        self.careers = careers or []
+        self.posts = posts or []
+        self.occupancy = occupancy
+        self.event_type = event_type
+        self.existing_event = existing_event
+        self.existing_appointment = existing_appointment
+        self.calls = []
+        self.last = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def execute(self, query, params=None):
+        self.calls.append((query, params))
+        if "FROM sw_runtime.state" in query:
+            self.last = self.runtime_row
+        elif "WHERE idempotency_key=%s" in query:
+            self.last = self.existing_event
+        elif "personnel_service_at_tick" in query:
+            self.last = self.service_row
+        elif "FROM sw_police.career_episode" in query:
+            self.last = self.careers
+        elif "FROM sw_police.authorised_post" in query:
+            self.last = self.posts
+        elif "authorised_post_occupancy_at_tick" in query:
+            self.last = (self.occupancy,)
+        elif "event_code='CAREER_POST_APPOINTED'" in query:
+            self.last = self.event_type
+        elif "INSERT INTO sw_core.simulation_event" in query:
+            self.last = (1001,)
+        elif "FROM sw_police.career_post_appointment" in query:
+            self.last = self.existing_appointment
+        else:
+            self.last = None
+
+    def fetchone(self):
+        return self.last
+
+    def fetchall(self):
+        return self.last
+
+
+class FakeConnection:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def cursor(self):
+        return self._cursor
+
+    def close(self):
+        pass
+
+
+class FakeSelectionStore:
+    def __init__(self, result):
+        self.result = result
+        self.cycles = []
+
+    def select(self, cycle_id):
+        self.cycles.append(cycle_id)
+        return self.result
+
+
+class FakeServiceReader:
+    def __init__(self, result):
+        self.result = result
+        self.calls = []
+
+    def read(self, personnel_id, tick):
+        self.calls.append((personnel_id, tick))
+        return self.result
+
+
+class ChiefAppointmentTests(unittest.TestCase):
+    def make_service(self, cursor, person_id):
+        selected = selection(person_id)
+        store = FakeSelectionStore(selected)
+        service_reader = FakeServiceReader(reading(person_id))
+        service = PostgresChiefAppointmentService(
+            lambda: FakeConnection(cursor), store, service_reader,
+            SimpleNamespace(status=lambda: SimpleNamespace(world_tick=55)),
+        )
+        return service, store, service_reader, selected
+
+    def test_selected_officer_is_appointed_to_the_canonical_vacant_post(self):
+        person_id = uuid4()
+        cursor = FakeCursor(
+            careers=[(uuid4(), 9, 1, 9)],
+            posts=[("SWPS-POST-SWPS-DIV-EXEC-SWPS-POS-CHIEF-001",
+                    "SWPS-POS-CHIEF", "vacant")],
+        )
+        service, store, service_reader, selected = self.make_service(cursor, person_id)
+        cycle = uuid4()
+
+        result = service.appoint(cycle)
+
+        self.assertEqual(result.selection, selected)
+        self.assertEqual(result.selection_cycle_id, cycle)
+        self.assertEqual(result.effective_tick, 55)
+        self.assertEqual(result.event_id, 1001)
+        self.assertEqual(store.cycles, [cycle])
+        self.assertEqual(service_reader.calls, [(person_id, 55)])
+        self.assertTrue(any("INSERT INTO sw_core.simulation_event" in q for q, _ in cursor.calls))
+        appointment_call = next((q, p) for q, p in cursor.calls if "INSERT INTO sw_police.career_post_appointment" in q)
+        self.assertEqual(appointment_call[1][2], person_id)
+        self.assertEqual(appointment_call[1][5], 55)
+
+    def test_stale_world_tick_aborts_before_writing(self):
+        person_id = uuid4()
+        cursor = FakeCursor(runtime_row=(56, 2, True))
+        service, _, _, _ = self.make_service(cursor, person_id)
+        with self.assertRaises(ChiefAppointmentError):
+            service.appoint(uuid4())
+        self.assertFalse(any("INSERT INTO sw_core.simulation_event" in q for q, _ in cursor.calls))
+
+    def test_occupied_chief_post_requires_handover_first(self):
+        person_id = uuid4()
+        cursor = FakeCursor(
+            careers=[(uuid4(), 9, 1, 9)],
+            posts=[("chief-post", "SWPS-POS-CHIEF", "filled")],
+            occupancy="filled",
+        )
+        service, _, _, _ = self.make_service(cursor, person_id)
+        with self.assertRaisesRegex(ChiefAppointmentError, "handover"):
+            service.appoint(uuid4())
+
+    def test_non_serving_candidate_is_rejected_inside_appointment_transaction(self):
+        person_id = uuid4()
+        cursor = FakeCursor(service_row=("sworn_officer", "suspended"))
+        service, _, _, _ = self.make_service(cursor, person_id)
+        with self.assertRaisesRegex(ChiefAppointmentError, "service state changed"):
+            service.appoint(uuid4())
+
+
+if __name__ == "__main__":
+    unittest.main()
