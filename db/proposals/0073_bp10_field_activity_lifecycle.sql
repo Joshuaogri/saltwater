@@ -21,6 +21,9 @@ CREATE TABLE sw_police.field_activity (
   source_ref text NOT NULL,
   start_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
   arrival_event_id bigint UNIQUE REFERENCES sw_core.simulation_event(event_id),
+  arrival_idempotency_key text UNIQUE,
+  arrival_source_ref text,
+  arrival_actor_ref text,
   completion_event_id bigint UNIQUE REFERENCES sw_core.simulation_event(event_id),
   idempotency_key text NOT NULL UNIQUE,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -182,7 +185,10 @@ BEGIN
   WHERE field_activity_id=p_field_activity_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'field activity not found'; END IF;
   IF v_activity.arrival_event_id IS NOT NULL THEN
-    IF v_activity.arrival_location_ref<>p_location_ref OR v_activity.source_ref<>v_activity.source_ref THEN
+    IF v_activity.arrival_location_ref<>p_location_ref
+       OR v_activity.arrival_source_ref<>p_source_ref
+       OR v_activity.arrival_actor_ref<>p_actor_ref
+       OR v_activity.arrival_idempotency_key<>p_idempotency_key THEN
       RAISE EXCEPTION 'field activity arrival already recorded with different details';
     END IF;
     SELECT event_id INTO v_incident_event_id FROM sw_core.simulation_event
@@ -212,7 +218,9 @@ BEGIN
   );
   UPDATE sw_police.field_activity
   SET status='on_scene',arrived_tick=p_effective_tick,
-      arrival_location_ref=p_location_ref,arrival_event_id=v_event_id
+      arrival_location_ref=p_location_ref,arrival_event_id=v_event_id,
+      arrival_idempotency_key=p_idempotency_key,arrival_source_ref=p_source_ref,
+      arrival_actor_ref=p_actor_ref
   WHERE field_activity_id=p_field_activity_id;
   INSERT INTO sw_police.field_activity_event(
     field_activity_id,source_event_id,event_kind,prior_status,resulting_status,
@@ -297,7 +305,7 @@ BEGIN
     effective_tick,actor_ref,location_ref,reason,source_ref
   ) VALUES (
     p_field_activity_id,v_event_id,'completed','on_scene','completed',
-    p_effective_tick,v_activity.actor_ref,v_activity.arrival_location_ref,p_result,p_source_ref
+    p_effective_tick,p_actor_ref,v_activity.arrival_location_ref,p_result,p_source_ref
   );
   RETURN QUERY SELECT p_field_activity_id,'completed'::text,v_event_id;
 END
