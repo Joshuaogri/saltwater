@@ -3163,3 +3163,8 @@ Added proposal `0078_bp10_field_activity_observations.sql` for append-only obser
 ### BP10 — authorised field observation history (2026-11-30)
 
 Added proposal `0079_bp10_field_observation_read_model.sql`, a bounded 1–100 row history projection scoped to one field activity. The PostgreSQL port validates observation and activity identities, controlled categories, tick, provenance fields and canonical ordering. The BP42 reader requires an officer-level activity grant and independently authorises each field on each observation; unknown or denied fields are omitted. The dispatcher console and application composition root now expose the authorised history reader. Python tests cover bounded projection use, cross-activity rejection, field redaction and default-deny. Disposable SQL acceptance checks projection output and ACLs; verification is pending. BP10 remains PARTIAL and production Neon is unchanged.
+
+
+### BP10 — integrated patrol activity review (2026-11-30)
+
+The trusted dispatcher console now provides `review_field_activity(activity_id)`. It verifies the activity is present on the authorised current BP10 board, then assembles its current redacted activity state, bounded movement checkpoints and bounded observation history. Each source remains independently authorised and field-redacted. Cross-activity history rows are rejected. Application composition and console tests cover the workflow. Python and disposable PostgreSQL verification are pending; BP10 remains PARTIAL.
