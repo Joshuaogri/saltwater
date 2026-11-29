@@ -63,3 +63,8 @@ Added `runtime/bp10_field_activity_port.py`, a concrete adapter for the three ca
 The trusted dispatcher application now composes and exposes both the authorised BP10 read model and the BP10 command service/port. The credential remains supplied by trusted host context. Added adapter contract tests for all three function calls, malformed/conflicting results, invalid ticks/arguments and error sanitisation, plus composition assertions. The main Python regression workflow now runs the adapter tests.
 
 This closes the Python persistence-adapter and composition gap. It does not yet claim that an officer-facing command parser or gameplay action routes into the service; the dispatcher console remains focused on BP11 deployment operations and the BP10 active-activity feed. SQL lifecycle acceptance remains the authority for database-side state transitions and BP12 arrival mirroring. BP10 remains **PARTIAL** pending command-surface integration, crew/attendance validation and the remaining field-operations gameplay loop. Production Neon remains unchanged.
+
+
+### Dispatcher command surface connection (2026-11-29)
+
+The trusted BP11 dispatcher console now exposes three BP10 operations: start a field activity, record actual arrival, and complete the activity. Each method delegates to the composed officer-authorised BP10 service using the credential held in trusted host context; the credential is never taken from command arguments. Calls fail closed if the service is not configured. Application-composition and console tests verify all three delegations and trusted credential use. This is a callable application surface, not yet a player/NPC text-command grammar or a full in-game patrol workflow. BP10 remains PARTIAL.
