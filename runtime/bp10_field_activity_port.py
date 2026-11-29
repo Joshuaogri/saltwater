@@ -172,6 +172,52 @@ class PostgresFieldActivityPort:
                 "BP10 attendance database command failed."
             ) from exc
 
+    def record_field_activity_movement(self, **command: Any) -> dict:
+        required = {
+            "field_activity_id", "from_location_ref", "to_location_ref", "actor_ref",
+            "reason", "source_ref", "idempotency_key", "effective_tick",
+        }
+        if set(command) != required:
+            raise ValueError("Invalid BP10 field-activity movement command.")
+        if not isinstance(command["field_activity_id"], UUID):
+            raise ValueError("field_activity_id must be a UUID.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT field_activity_id,movement_event_id,sequence_no,
+                                  from_location_ref,to_location_ref,effective_tick,event_id
+                           FROM sw_police.record_field_activity_movement(%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        (
+                            command["field_activity_id"], command["from_location_ref"],
+                            command["to_location_ref"], command["actor_ref"],
+                            command["reason"], command["source_ref"],
+                            command["idempotency_key"], command["effective_tick"],
+                        ),
+                    )
+                    row = cur.fetchone()
+            if not isinstance(row, (tuple, list)) or len(row) != 7:
+                raise PostgresFieldActivityPortError("BP10 movement writer returned a malformed result.")
+            self._identity(row[0], command["field_activity_id"], "movement activity")
+            if type(row[1]) is not int or row[1] < 1 or type(row[2]) is not int or row[2] < 1:
+                raise PostgresFieldActivityPortError("BP10 movement writer returned invalid event sequence identities.")
+            if row[3] != command["from_location_ref"] or row[4] != command["to_location_ref"]:
+                raise PostgresFieldActivityPortError("BP10 movement writer returned conflicting location references.")
+            if row[5] != command["effective_tick"]:
+                raise PostgresFieldActivityPortError("BP10 movement writer returned a conflicting effective tick.")
+            self._event_id(row[6])
+            return {
+                "field_activity_id": row[0], "movement_event_id": row[1],
+                "sequence_no": row[2], "from_location_ref": row[3],
+                "to_location_ref": row[4], "effective_tick": row[5], "event_id": row[6],
+            }
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError("BP10 movement database command failed.") from exc
+
     def complete_field_activity(self, **command: Any) -> dict:
         required = {
             "field_activity_id", "actor_ref", "result", "source_ref",
