@@ -3012,3 +3012,8 @@ The full Saltwater Python regression suite also passed for the same implementati
 ## BP05 — Coordinated multi-component reorganisation contract (2026-11-29)
 
 Source inspection found that positions and authorised posts carry direct component assignments on stable identity rows, without complete effective-dated ownership history. Rewriting those columns would damage historical ownership; recreating identities would break downstream BP06/BP07/BP08 references. Added `docs/implementation/BP05-coordinated-reorganisation-contract-2026-11-29.md` defining append-only position/post ownership history, tick-aware readers, coordinated functional-coverage/reporting changes, one atomic manifest writer, BP30 authority validation and the required disposable acceptance matrix. This is a design contract, not an implementation claim. Existing single-component safety restrictions remain active and BP05 remains PARTIAL. Production Neon remains unchanged.
+
+
+### BP05 stable-identity establishment ownership history foundation
+
+Proposal `0059` / migration `0065` add append-only position and authorised-post ownership transfer ledgers, a reorganisation header, tick-aware ownership resolvers and current-tick read views. Existing position/post identifiers and baseline component fields are preserved; direct transfer-ledger writes are withheld from application roles. The disposable acceptance checks baseline resolver parity, immutable history and read/write grants. This is the ownership-history foundation only—not yet a coordinated transfer writer, function-coverage migration or downstream reader cutover. BP05 remains PARTIAL. Production Neon remains unchanged.
