@@ -49,6 +49,7 @@ on:
       - "db/proposals/0028_bp12_incident_management.sql"
       - "db/proposals/0029_bp12_command_handover.sql"
       - "db/proposals/0073_bp10_field_activity_lifecycle.sql"
+      - "db/proposals/0074_bp10_field_activity_read_model.sql"
       - "tests/pkg001/police_architecture_acceptance.sql"
       - "tests/pkg001/bp05_architecture_controls_acceptance.sql"
       - "tests/pkg001/personnel_service_acceptance.sql"
@@ -60,6 +61,7 @@ on:
       - "tests/pkg001/resource_readiness_acceptance.sql"
       - "tests/pkg001/incident_management_acceptance.sql"
       - "tests/pkg001/bp10_field_activity_acceptance.sql"
+      - "tests/pkg001/bp10_field_activity_read_acceptance.sql"
       - "runtime/naming.py"
       - "runtime/name_generation.py"
       - "runtime/police_chief_selection.py"
@@ -184,6 +186,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0031_bp11_dispatch_lifecycle_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0032_bp11_authorised_deployment_creation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0073_bp10_field_activity_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0074_bp10_field_activity_read_model.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0033_bp06_opening_personnel_cohort.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
