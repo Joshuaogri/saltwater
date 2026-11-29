@@ -194,7 +194,7 @@ BEGIN
         prior.activated_tick,prior.actor_ref,prior.approval_ref)
        IS DISTINCT FROM
        (p_configuration_id,p_configuration_version,config_row.content_sha256,
-        state_row.world_tick,p_actor_ref,p_approval_ref) THEN
+        p_expected_world_tick,p_actor_ref,p_approval_ref) THEN
       RAISE EXCEPTION 'activation idempotency key conflicts with prior activation';
     END IF;
     RETURN prior.activation_event_id;
