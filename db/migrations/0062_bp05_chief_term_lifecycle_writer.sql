@@ -29,6 +29,7 @@ DECLARE
   v_event_type smallint;
   v_event_id bigint;
   v_effective_tick bigint;
+  v_existing_key text;
 BEGIN
   IF p_term_id IS NULL
      OR p_event_kind IS NULL
@@ -81,6 +82,12 @@ BEGIN
        OR v_existing.actor_ref<>p_actor_ref
        OR v_existing.reason<>p_reason THEN
       RAISE EXCEPTION 'Chief term event source reference is already bound to different content';
+    END IF;
+    SELECT idempotency_key INTO v_existing_key
+    FROM sw_core.simulation_event
+    WHERE event_id=v_existing.source_event_id;
+    IF v_existing_key IS DISTINCT FROM 'SW-BP05:CHIEF-TERM:'||p_idempotency_key THEN
+      RAISE EXCEPTION 'Chief term event source reference is bound to a different idempotency key';
     END IF;
     RETURN v_existing.source_event_id;
   END IF;
