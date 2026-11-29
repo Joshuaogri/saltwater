@@ -3130,3 +3130,6 @@ BP10 crew integrity has been tightened at the database boundary: departure, arri
 
 
 The BP10 SQL acceptance fixture is isolated from the empty baseline: it creates three temporary canonical people, their BP06 service records and BP07 career/post appointments, allowing the normal BP08 trigger to create a minimum-size assigned crew. The transaction rolls back all fixture identities and appointments. It then verifies non-crew rejection and the full departure/arrival/completion path with BP12 incident provenance.
+
+
+BP10 now has explicit crew roll-call: present, absent and excused states are recorded against the canonical BP08 deployment memberships, with immutable attendance history and idempotent corrections. Arrival is blocked until every active assigned member has an attendance record, minimum crew strength is present, and the arriving officer is recorded present. The officer-authorised attendance command is available through the trusted dispatcher console. Disposable PostgreSQL acceptance covers the attendance gate; production Neon remains unchanged.
