@@ -77,6 +77,8 @@ def build_service(cursor, *, grants=None, active_person_id=42):
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
         Grant("bp12.incident.create", "incidents:intake", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+        Grant("bp12.incident.transition", "incident:*", "police_workflow",
+              Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
         Grant("bp12.incident.read_field", "incident:*", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
     )
@@ -314,6 +316,78 @@ class BP12IncidentServiceTests(unittest.TestCase):
         self.assertEqual(cursor.calls, [])
         self.assertEqual(audit.records, [])
 
+
+
+    def test_transition_calls_canonical_lifecycle_function_with_verified_actor(self):
+        cursor = FakeCursor(one=(901,))
+        service, audit, connection = build_service(cursor)
+        event_id = service.transition(
+            "officer-session", 7, new_status="AWAITING_TRIAGE",
+            reason="Communications review started",
+            idempotency_key="incident:7:triage:1",
+        )
+        query, params = cursor.calls[0]
+        self.assertIn("sw_incident.transition_incident", query)
+        self.assertEqual(event_id, 901)
+        self.assertEqual(params, (
+            7, "AWAITING_TRIAGE", "officer-person:42",
+            "officer-authority:42", "Communications review started",
+            "incident:7:triage:1", None, None,
+        ))
+        self.assertTrue(connection.committed)
+        self.assertTrue(audit.records[-1].allowed)
+
+    def test_transition_default_deny_prevents_database_write(self):
+        cursor = FakeCursor(one=(901,))
+        service, audit, connection = build_service(cursor, grants=())
+        with self.assertRaises(PermissionError):
+            service.transition(
+                "officer-session", 7, new_status="ASSESSED",
+                reason="Assessment completed",
+                idempotency_key="incident:7:assess:1",
+            )
+        self.assertEqual(cursor.calls, [])
+        self.assertFalse(connection.committed)
+        self.assertFalse(audit.records[-1].allowed)
+
+    def test_transition_rejects_invalid_status_and_duplicate_target_before_access(self):
+        cursor = FakeCursor(one=(901,))
+        service, audit, _ = build_service(cursor)
+        invalid = (
+            {"new_status": "UNKNOWN"},
+            {"new_status": "DUPLICATE_LINKED"},
+            {"new_status": "CLOSED", "duplicate_of_incident_id": 8},
+            {"new_status": "DUPLICATE_LINKED", "duplicate_of_incident_id": 7},
+            {"new_status": "DUPLICATE_LINKED", "duplicate_of_incident_id": 0},
+            {"new_status": "RESOLVED", "reason": "   "},
+            {"new_status": "RESOLVED", "idempotency_key": "bad key"},
+        )
+        for overrides in invalid:
+            with self.subTest(overrides=overrides):
+                args = {
+                    "new_status": "RESOLVED",
+                    "reason": "Resolved after review",
+                    "idempotency_key": "incident:7:resolve:1",
+                }
+                args.update(overrides)
+                with self.assertRaises(ValueError):
+                    service.transition("officer-session", 7, **args)
+        self.assertEqual(cursor.calls, [])
+        self.assertEqual(audit.records, [])
+
+    def test_transition_rejects_database_failure_without_commit(self):
+        class FailingCursor(FakeCursor):
+            def execute(self, query, params=None):
+                raise RuntimeError("simulated transition failure")
+        cursor = FailingCursor()
+        service, _, connection = build_service(cursor)
+        with self.assertRaises(IncidentServiceError):
+            service.transition(
+                "officer-session", 7, new_status="RESOLVED",
+                reason="Resolved after review",
+                idempotency_key="incident:7:resolve:2",
+            )
+        self.assertFalse(connection.committed)
 
 if __name__ == "__main__":
     unittest.main()
