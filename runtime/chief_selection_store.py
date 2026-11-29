@@ -39,10 +39,16 @@ class PostgresChiefSelectionStore:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        SELECT ra.personnel_id, sn.service_number, rd.rank_order
+                        SELECT DISTINCT ra.personnel_id, sn.service_number, rd.rank_order
                         FROM sw_police.career_rank_assignment ra
                         JOIN sw_police.rank_definition rd
                           ON rd.rank_code=ra.rank_code
+                        JOIN sw_police.personnel_service_engagement se
+                          ON se.personnel_id=ra.personnel_id
+                         AND se.personnel_category='sworn_officer'
+                         AND se.is_primary
+                         AND se.effective_from_tick<=%s
+                         AND (se.effective_to_tick IS NULL OR se.effective_to_tick>%s)
                         JOIN sw_police.career_episode ce
                           ON ce.career_id=ra.career_id
                          AND ce.personnel_id=ra.personnel_id
@@ -61,7 +67,7 @@ class PostgresChiefSelectionStore:
                           AND ce.started_tick<=%s
                         ORDER BY ra.personnel_id
                         """,
-                        (tick, tick, tick, tick),
+                        (tick, tick, tick, tick, tick, tick),
                     )
                     candidate_rows = cur.fetchall()
                     cur.execute(
