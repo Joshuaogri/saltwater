@@ -122,6 +122,18 @@ class BP12AuthorisedLocationHistoryTests(unittest.TestCase):
         self.assertEqual(reader.calls, [])
         self.assertEqual(audit.records[-1].reason, "principal_kind_mismatch")
 
+    def test_cross_incident_location_row_is_rejected(self):
+        mismatched = [dict(self.rows[0], incident_id=8)]
+        service, reader, _, _ = build(mismatched)
+        with self.assertRaisesRegex(ValueError, "conflicting incident identity"):
+            service.read("officer-session", 7)
+        self.assertEqual(reader.calls, [7])
+
+    def test_non_dictionary_location_row_is_rejected(self):
+        service, _, _, _ = build([None])
+        with self.assertRaisesRegex(ValueError, "invalid row"):
+            service.read("officer-session", 7)
+
     def test_invalid_incident_id_is_rejected_before_authorization(self):
         service, reader, audit, _ = build(self.rows)
         with self.assertRaises(ValueError):

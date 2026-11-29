@@ -84,6 +84,10 @@ class PostgresAuthorisedIncidentLocationHistoryReader:
         rows = self._reader.read(incident_id)
         result = []
         for row in rows:
+            if not isinstance(row, dict):
+                raise ValueError("Incident location history contains an invalid row.")
+            if row.get("incident_id") != incident_id:
+                raise ValueError("Incident location history contains a conflicting incident identity.")
             location_id = row.get("incident_location_id")
             if type(location_id) is not int or location_id < 1:
                 raise ValueError("Incident location history identity is invalid.")
