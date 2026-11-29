@@ -73,6 +73,123 @@ CREATE TRIGGER organisation_command_handover_no_truncate
 BEFORE TRUNCATE ON sw_police.organisation_command_handover
 FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_organisation_command_handover_mutation();
 
+CREATE FUNCTION sw_police.organisation_command_outgoing_authority_valid(
+  p_command_post_id text,p_personnel_id uuid,p_authority_type text,
+  p_position_appointment_id uuid,p_acting_appointment_id text,p_effective_tick bigint
+) RETURNS boolean
+LANGUAGE sql STABLE
+AS $bp05$
+  SELECT CASE WHEN p_authority_type='substantive' THEN EXISTS (
+    SELECT 1
+    FROM sw_police.career_post_appointment cpa
+    JOIN sw_police.position_definition pd ON pd.position_id=cpa.position_id
+    JOIN LATERAL sw_police.personnel_service_at_tick(cpa.personnel_id,p_effective_tick-1) svc
+      ON svc.personnel_category='sworn_officer' AND svc.service_state='active'
+    JOIN LATERAL (
+      SELECT ce.resulting_status
+      FROM sw_police.career_event ce
+      WHERE ce.career_id=cpa.career_id AND ce.effective_tick<=p_effective_tick-1
+        AND ce.resulting_status IS NOT NULL
+      ORDER BY ce.effective_tick DESC,ce.career_event_id DESC LIMIT 1
+    ) cs ON cs.resulting_status='active'
+    JOIN LATERAL (
+      SELECT ra.rank_code
+      FROM sw_police.career_rank_assignment ra
+      WHERE ra.career_id=cpa.career_id AND ra.personnel_id=cpa.personnel_id
+        AND ra.assignment_type='substantive'
+        AND ra.effective_from_tick<=p_effective_tick-1
+        AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>=p_effective_tick-1)
+      ORDER BY ra.effective_from_tick DESC,ra.rank_assignment_id DESC LIMIT 1
+    ) rr ON true
+    JOIN sw_police.rank_definition rd ON rd.rank_code=rr.rank_code
+    WHERE cpa.position_appointment_id=p_position_appointment_id
+      AND cpa.personnel_id=p_personnel_id
+      AND cpa.post_id=p_command_post_id
+      AND cpa.appointment_type='substantive'
+      AND cpa.effective_from_tick<=p_effective_tick-1
+      AND cpa.effective_to_tick=p_effective_tick-1
+      AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order
+  ) ELSE EXISTS (
+    SELECT 1
+    FROM sw_police.acting_command_appointment a
+    WHERE a.acting_command_appointment_id=p_acting_appointment_id
+      AND a.command_post_id=p_command_post_id
+      AND a.acting_personnel_id=p_personnel_id
+      AND a.effective_from_tick<p_effective_tick
+      AND a.expected_end_tick>=p_effective_tick
+      AND (a.expected_end_tick=p_effective_tick OR EXISTS (
+        SELECT 1 FROM sw_police.acting_command_appointment_event ended
+        WHERE ended.acting_command_appointment_id=a.acting_command_appointment_id
+          AND ended.event_kind='terminated' AND ended.effective_tick=p_effective_tick
+      ))
+      AND EXISTS (
+        SELECT 1 FROM sw_police.personnel_service_at_tick(p_personnel_id,p_effective_tick-1) svc
+        WHERE svc.personnel_category='sworn_officer' AND svc.service_state='active'
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM sw_police.acting_command_appointment_event e
+        WHERE e.acting_command_appointment_id=a.acting_command_appointment_id
+          AND e.event_kind='terminated' AND e.effective_tick<p_effective_tick
+      )
+  ) END
+$bp05$;
+
+CREATE FUNCTION sw_police.organisation_command_incoming_authority_valid(
+  p_command_post_id text,p_personnel_id uuid,p_authority_type text,
+  p_position_appointment_id uuid,p_acting_appointment_id text,p_effective_tick bigint
+) RETURNS boolean
+LANGUAGE sql STABLE
+AS $bp05$
+  SELECT CASE WHEN p_authority_type='substantive' THEN EXISTS (
+    SELECT 1
+    FROM sw_police.career_post_appointment cpa
+    JOIN sw_police.position_definition pd ON pd.position_id=cpa.position_id
+    JOIN LATERAL sw_police.personnel_service_at_tick(cpa.personnel_id,p_effective_tick) svc
+      ON svc.personnel_category='sworn_officer' AND svc.service_state='active'
+    JOIN LATERAL (
+      SELECT ce.resulting_status
+      FROM sw_police.career_event ce
+      WHERE ce.career_id=cpa.career_id AND ce.effective_tick<=p_effective_tick
+        AND ce.resulting_status IS NOT NULL
+      ORDER BY ce.effective_tick DESC,ce.career_event_id DESC LIMIT 1
+    ) cs ON cs.resulting_status='active'
+    JOIN LATERAL (
+      SELECT ra.rank_code
+      FROM sw_police.career_rank_assignment ra
+      WHERE ra.career_id=cpa.career_id AND ra.personnel_id=cpa.personnel_id
+        AND ra.assignment_type='substantive'
+        AND ra.effective_from_tick<=p_effective_tick
+        AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>=p_effective_tick)
+      ORDER BY ra.effective_from_tick DESC,ra.rank_assignment_id DESC LIMIT 1
+    ) rr ON true
+    JOIN sw_police.rank_definition rd ON rd.rank_code=rr.rank_code
+    WHERE cpa.position_appointment_id=p_position_appointment_id
+      AND cpa.personnel_id=p_personnel_id
+      AND cpa.post_id=p_command_post_id
+      AND cpa.appointment_type='substantive'
+      AND cpa.effective_from_tick=p_effective_tick
+      AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_effective_tick)
+      AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order
+  ) ELSE EXISTS (
+    SELECT 1
+    FROM sw_police.acting_command_appointment a
+    WHERE a.acting_command_appointment_id=p_acting_appointment_id
+      AND a.command_post_id=p_command_post_id
+      AND a.acting_personnel_id=p_personnel_id
+      AND a.effective_from_tick=p_effective_tick
+      AND a.expected_end_tick>p_effective_tick
+      AND EXISTS (
+        SELECT 1 FROM sw_police.personnel_service_at_tick(p_personnel_id,p_effective_tick) svc
+        WHERE svc.personnel_category='sworn_officer' AND svc.service_state='active'
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM sw_police.acting_command_appointment_event e
+        WHERE e.acting_command_appointment_id=a.acting_command_appointment_id
+          AND e.event_kind='terminated' AND e.effective_tick<=p_effective_tick
+      )
+  ) END
+$bp05$;
+
 CREATE FUNCTION sw_police.record_organisation_command_handover(
   p_command_post_id text,
   p_handover_ref text,
@@ -226,113 +343,18 @@ BEGIN
     RAISE EXCEPTION 'organisational handover target must be a canonical non-Chief command post; Chief selection is handled by the dedicated BP05 procedure';
   END IF;
 
-  -- Resolve the outgoing holder at the tick immediately before transfer.
-  SELECT CASE WHEN p_outgoing_authority_type='substantive' THEN EXISTS (
-    SELECT 1
-    FROM sw_police.career_post_appointment cpa
-    JOIN sw_police.position_definition pd ON pd.position_id=cpa.position_id
-    WHERE cpa.position_appointment_id=p_outgoing_position_appointment_id
-      AND cpa.personnel_id=p_outgoing_personnel_id
-      AND cpa.post_id=p_command_post_id
-      AND cpa.appointment_type='substantive'
-      AND cpa.effective_from_tick<=p_effective_tick-1
-      AND cpa.effective_to_tick=p_effective_tick-1
-      AND EXISTS (
-        SELECT 1 FROM sw_police.personnel_service_at_tick(cpa.personnel_id,p_effective_tick-1) svc
-        WHERE svc.personnel_category='sworn_officer' AND svc.service_state='active'
-      )
-      AND (
-        SELECT ce.resulting_status FROM sw_police.career_event ce
-        WHERE ce.career_id=cpa.career_id AND ce.effective_tick<=p_effective_tick-1
-          AND ce.resulting_status IS NOT NULL
-        ORDER BY ce.effective_tick DESC,ce.career_event_id DESC LIMIT 1
-      )='active'
-      AND EXISTS (
-        SELECT 1
-        FROM sw_police.career_rank_assignment ra
-        JOIN sw_police.rank_definition rd ON rd.rank_code=ra.rank_code
-        WHERE ra.career_id=cpa.career_id AND ra.personnel_id=cpa.personnel_id
-          AND ra.assignment_type='substantive'
-          AND ra.effective_from_tick<=p_effective_tick-1
-          AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>=p_effective_tick-1)
-          AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order
-      )
-  ) ELSE EXISTS (
-    SELECT 1
-    FROM sw_police.acting_command_appointment a
-    WHERE a.acting_command_appointment_id=p_outgoing_acting_appointment_id
-      AND a.command_post_id=p_command_post_id
-      AND a.acting_personnel_id=p_outgoing_personnel_id
-      AND a.effective_from_tick<p_effective_tick
-      AND a.expected_end_tick>=p_effective_tick
-      AND (a.expected_end_tick=p_effective_tick OR EXISTS (
-        SELECT 1 FROM sw_police.acting_command_appointment_event ended
-        WHERE ended.acting_command_appointment_id=a.acting_command_appointment_id
-          AND ended.event_kind='terminated' AND ended.effective_tick=p_effective_tick
-      ))
-      AND EXISTS (
-        SELECT 1 FROM sw_police.personnel_service_at_tick(p_outgoing_personnel_id,p_effective_tick-1) svc
-        WHERE svc.personnel_category='sworn_officer' AND svc.service_state='active'
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM sw_police.acting_command_appointment_event e
-        WHERE e.acting_command_appointment_id=a.acting_command_appointment_id
-          AND e.event_kind='terminated' AND e.effective_tick<p_effective_tick
-      )
-  ) END INTO v_outgoing_ok;
+  SELECT sw_police.organisation_command_outgoing_authority_valid(
+    p_command_post_id,p_outgoing_personnel_id,p_outgoing_authority_type,
+    p_outgoing_position_appointment_id,p_outgoing_acting_appointment_id,p_effective_tick
+  ) INTO v_outgoing_ok;
   IF NOT v_outgoing_ok THEN
     RAISE EXCEPTION 'outgoing commander must hold the command post immediately before the handover tick';
   END IF;
 
-  -- Resolve the incoming holder from the transfer tick.
-  SELECT CASE WHEN p_incoming_authority_type='substantive' THEN EXISTS (
-    SELECT 1
-    FROM sw_police.career_post_appointment cpa
-    JOIN sw_police.position_definition pd ON pd.position_id=cpa.position_id
-    WHERE cpa.position_appointment_id=p_incoming_position_appointment_id
-      AND cpa.personnel_id=p_incoming_personnel_id
-      AND cpa.post_id=p_command_post_id
-      AND cpa.appointment_type='substantive'
-      AND cpa.effective_from_tick=p_effective_tick
-      AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_effective_tick)
-      AND EXISTS (
-        SELECT 1 FROM sw_police.personnel_service_at_tick(cpa.personnel_id,p_effective_tick) svc
-        WHERE svc.personnel_category='sworn_officer' AND svc.service_state='active'
-      )
-      AND (
-        SELECT ce.resulting_status FROM sw_police.career_event ce
-        WHERE ce.career_id=cpa.career_id AND ce.effective_tick<=p_effective_tick
-          AND ce.resulting_status IS NOT NULL
-        ORDER BY ce.effective_tick DESC,ce.career_event_id DESC LIMIT 1
-      )='active'
-      AND EXISTS (
-        SELECT 1
-        FROM sw_police.career_rank_assignment ra
-        JOIN sw_police.rank_definition rd ON rd.rank_code=ra.rank_code
-        WHERE ra.career_id=cpa.career_id AND ra.personnel_id=cpa.personnel_id
-          AND ra.assignment_type='substantive'
-          AND ra.effective_from_tick<=p_effective_tick
-          AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>=p_effective_tick)
-          AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order
-      )
-  ) ELSE EXISTS (
-    SELECT 1
-    FROM sw_police.acting_command_appointment a
-    WHERE a.acting_command_appointment_id=p_incoming_acting_appointment_id
-      AND a.command_post_id=p_command_post_id
-      AND a.acting_personnel_id=p_incoming_personnel_id
-      AND a.effective_from_tick=p_effective_tick
-      AND a.expected_end_tick>p_effective_tick
-      AND EXISTS (
-        SELECT 1 FROM sw_police.personnel_service_at_tick(p_incoming_personnel_id,p_effective_tick) svc
-        WHERE svc.personnel_category='sworn_officer' AND svc.service_state='active'
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM sw_police.acting_command_appointment_event e
-        WHERE e.acting_command_appointment_id=a.acting_command_appointment_id
-          AND e.event_kind='terminated' AND e.effective_tick<=p_effective_tick
-      )
-  ) END INTO v_incoming_ok;
+  SELECT sw_police.organisation_command_incoming_authority_valid(
+    p_command_post_id,p_incoming_personnel_id,p_incoming_authority_type,
+    p_incoming_position_appointment_id,p_incoming_acting_appointment_id,p_effective_tick
+  ) INTO v_incoming_ok;
   IF NOT v_incoming_ok THEN
     RAISE EXCEPTION 'incoming commander must hold the command post from the handover tick';
   END IF;
