@@ -28,6 +28,11 @@ from runtime.bp07_retirement_scheduler import (
     RetirementTickCoordinator,
 )
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
+from runtime.bp10_field_activity_read import PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort
+from runtime.bp11_dispatch_board import PostgresDispatchBoard
+from runtime.bp11_dispatch_lifecycle import PostgresDispatchLifecycle
+from runtime.bp11_dispatcher_console import PostgresDispatcherConsole
+from runtime.postgres_deployment_port import PostgresDeploymentPort
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +58,16 @@ class PostgresPlayerApplication:
         return self.retirement_tick_coordinator.advance_one_tick(
             idempotency_key=idempotency_key
         )
+
+
+@dataclass(frozen=True, slots=True)
+class PostgresDispatcherApplication:
+    """Officer-facing dispatch console composed over BP08, BP10 and BP12."""
+    console: PostgresDispatcherConsole
+    board: PostgresDispatchBoard
+    field_activity_reader: PostgresAuthorisedFieldActivityReader
+    deployment_port: PostgresDeploymentPort
+    lifecycle: PostgresDispatchLifecycle
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,4 +182,41 @@ def bind_authorized_player_commands(
         authorization=authorization,
         principal_id=principal_id,
         player_resource=f"player:{application.commands.profile.player_id}",
+    )
+
+
+def create_postgres_dispatcher_application(
+    connect: Callable[[], Any],
+    authorization: AuthorizationService,
+    principal_id: UUID,
+    credential: str,
+) -> PostgresDispatcherApplication:
+    """Compose the officer dispatch console and authorised BP10 activity feed.
+
+    The credential is trusted host context, never model/player command input.
+    Construction is lazy and performs no database writes or migrations.
+    """
+    if not callable(connect):
+        raise TypeError("connect must be a trusted PostgreSQL connection factory")
+    if not isinstance(authorization, AuthorizationService):
+        raise TypeError("authorization must be an AuthorizationService")
+    if not isinstance(principal_id, UUID):
+        raise TypeError("principal_id must be a UUID")
+    if not isinstance(credential, str) or not credential.strip():
+        raise ValueError("a trusted officer credential is required")
+    field_port = PostgresFieldActivityReadPort(connect)
+    field_reader = PostgresAuthorisedFieldActivityReader(
+        field_port, authorization, principal_id
+    )
+    board = PostgresDispatchBoard(
+        connect, authorization, principal_id, field_activity_reader=field_reader
+    )
+    deployment_port = PostgresDeploymentPort(connect)
+    lifecycle = PostgresDispatchLifecycle(
+        authorization, principal_id, deployment_port
+    )
+    console = PostgresDispatcherConsole(board, lifecycle, credential)
+    return PostgresDispatcherApplication(
+        console=console, board=board, field_activity_reader=field_reader,
+        deployment_port=deployment_port, lifecycle=lifecycle,
     )
