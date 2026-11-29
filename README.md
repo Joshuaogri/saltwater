@@ -3168,3 +3168,6 @@ Added proposal `0079_bp10_field_observation_read_model.sql`, a bounded 1–100 r
 ### BP10 — integrated patrol activity review (2026-11-30)
 
 The trusted dispatcher console now provides `review_field_activity(activity_id)`. It verifies the activity is present on the authorised current BP10 board, then assembles its current redacted activity state, bounded movement checkpoints and bounded observation history. Each source remains independently authorised and field-redacted. Cross-activity history rows are rejected. Application composition and console tests cover the workflow. Python and disposable PostgreSQL verification are pending; BP10 remains PARTIAL.
+
+
+The BP10 review workflow now has a text presentation: the dispatch board displays active activity IDs, and `render_field_activity_review(review)` formats the authorised activity state, movement checkpoints and field observations for officer review. Sensitive values remain subject to upstream field redaction.
