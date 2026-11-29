@@ -573,3 +573,106 @@ class PostgresIncidentCommandHandoverHistoryReader:
             raise
         except Exception as exc:
             raise RuntimeError("Command handover history is unavailable.") from exc
+
+
+# Explicit allowlists for the recipient-facing incident chronology.
+_TIMELINE_FIELDS = {
+    "event_id": None,
+    "incident_id": None,
+    "event_code": None,
+    "occurred_at": None,
+    "world_tick": None,
+    "source_ref": None,
+    "attributes": None,
+}
+_TIMELINE_ATTRIBUTE_FIELDS = (
+    "source_ref", "actor_ref", "authority_ref", "dispatch_ref",
+    "unit_ref", "assignment_ref", "field_activity_ref",
+)
+
+
+class PostgresAuthorisedIncidentOperationalTimelineReader:
+    """Officer-authorised, field-redacted boundary for the BP12 event timeline.
+
+    The underlying timeline reader remains a data adapter. This wrapper owns
+    incident-scoped authorization and recipient-specific field disclosure.
+    """
+
+    def __init__(self, reader: Any, authorization: Any, principal_id: Any,
+                 *, purpose: str = "police_workflow"):
+        from uuid import UUID
+        from runtime.security import AuthorizationService
+        if not callable(getattr(reader, "read", None)):
+            raise TypeError("reader must provide read")
+        if not isinstance(authorization, AuthorizationService):
+            raise TypeError("authorization must be an AuthorizationService")
+        if not isinstance(principal_id, UUID):
+            raise TypeError("principal_id must be a UUID")
+        if purpose != "police_workflow":
+            raise ValueError("incident timeline purpose must be police_workflow")
+        self._reader = reader
+        self._authorization = authorization
+        self._principal_id = principal_id
+        self._purpose = purpose
+
+    def read(self, credential: str, incident_id: int) -> list[dict]:
+        from runtime.security import PrincipalKind
+        from runtime.redaction import FieldAccessRule, redact_record
+
+        if type(incident_id) is not int or incident_id < 1:
+            raise ValueError("A positive incident ID is required.")
+        decision = self._authorization.decide(
+            credential,
+            action="bp12.incident.timeline.read",
+            resource=f"incident:{incident_id}/timeline",
+            purpose=self._purpose,
+            expected_principal_id=self._principal_id,
+            expected_principal_kind=PrincipalKind.OFFICER,
+        )
+        if not decision.allowed:
+            raise PermissionError("Access denied.")
+
+        rows = self._reader.read(incident_id)
+        result = []
+        for row in rows:
+            event_id = row.get("event_id")
+            if type(event_id) is not int or event_id < 1:
+                raise ValueError("Incident timeline event identity is invalid.")
+            resource = f"incident:{incident_id}/event:{event_id}"
+            top_rules = {
+                name: FieldAccessRule(action="bp12.incident.timeline.read_field")
+                for name in (
+                    "event_id", "incident_id", "event_code", "occurred_at",
+                    "world_tick", "source_ref",
+                )
+            }
+            visible = redact_record(
+                row,
+                credential=credential,
+                resource=resource,
+                purpose=self._purpose,
+                authorization=self._authorization,
+                field_rules=top_rules,
+            )
+            attributes = row.get("attributes")
+            if not isinstance(attributes, dict):
+                raise ValueError("Incident timeline attributes are invalid.")
+            attribute_rules = {
+                name: FieldAccessRule(
+                    action="bp12.incident.timeline.read_field",
+                    resource_suffix=f"attribute/{name}",
+                )
+                for name in _TIMELINE_ATTRIBUTE_FIELDS
+            }
+            visible_attributes = redact_record(
+                attributes,
+                credential=credential,
+                resource=resource,
+                purpose=self._purpose,
+                authorization=self._authorization,
+                field_rules=attribute_rules,
+            )
+            if visible_attributes:
+                visible["attributes"] = visible_attributes
+            result.append(visible)
+        return result
