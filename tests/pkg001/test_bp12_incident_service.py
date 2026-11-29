@@ -221,6 +221,46 @@ class BP12IncidentServiceTests(unittest.TestCase):
         self.assertFalse(connection.committed)
         self.assertFalse(audit.records[-1].allowed)
 
+
+    def test_create_rejects_untyped_enum_and_location_reference_values(self):
+        cursor = FakeCursor(one=(71,))
+        service, audit, _ = build_service(cursor)
+        invalid_calls = (
+            {"source_type": ["police_call"]},
+            {"caller_identity_state": ["anonymous"]},
+            {"severity_code": ["high"]},
+            {"location_raw": "at the station", "location_type": ["raw"]},
+            {"location_raw": "at the station", "location_confidence": ["high"]},
+            {"location_raw": "at the station", "location_ref": "   "},
+        )
+        for overrides in invalid_calls:
+            with self.subTest(overrides=overrides):
+                kwargs = {
+                    "source_type": "police_call",
+                    "source_record_id": "CALL-71",
+                    "narrative": "Report",
+                    "idempotency_key": "incident:CALL-71",
+                }
+                kwargs.update(overrides)
+                with self.assertRaises(ValueError):
+                    service.create("officer-session", **kwargs)
+        self.assertEqual(cursor.calls, [])
+        self.assertEqual(audit.records, [])
+
+    def test_create_database_failure_does_not_commit(self):
+        class FailingCursor(FakeCursor):
+            def execute(self, query, params=None):
+                raise RuntimeError("simulated database failure")
+        cursor = FailingCursor()
+        service, _, connection = build_service(cursor)
+        with self.assertRaises(IncidentServiceError):
+            service.create(
+                "officer-session", source_type="police_call",
+                source_record_id="CALL-72", narrative="Report",
+                idempotency_key="incident:CALL-72",
+            )
+        self.assertFalse(connection.committed)
+
     def test_create_requires_verified_active_person(self):
         cursor = FakeCursor(one=(71,))
         service, _, _ = build_service(cursor, active_person_id=None)
