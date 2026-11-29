@@ -1,0 +1,127 @@
+import unittest
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+from runtime.bp10_field_activity_read import (
+    FieldActivityReadError, PostgresAuthorisedFieldActivityReader,
+    PostgresFieldActivityReadPort,
+)
+from runtime.security import (
+    AuthorizationService, Effect, Grant, InMemoryAuditSink, PrincipalKind,
+    PrincipalStatus, SessionStatus, VerifiedSession,
+)
+
+class Verifier:
+    def __init__(self, session): self.session = session
+    def verify(self, credential): return self.session if credential == "officer-session" else None
+
+class Cursor:
+    def __init__(self, rows): self.rows, self.query, self.params = rows, None, None
+    def __enter__(self): return self
+    def __exit__(self, *args): return False
+    def execute(self, query, params): self.query, self.params = query, params
+    def fetchall(self): return self.rows
+
+class Connection:
+    def __init__(self, rows): self.cursor_value = Cursor(rows)
+    def __enter__(self): return self
+    def __exit__(self, *args): return False
+    def cursor(self): return self.cursor_value
+
+class Reader:
+    def __init__(self, rows): self.rows, self.calls = rows, []
+    def read_current(self, *, limit=50): self.calls.append(limit); return self.rows
+
+def activity_row():
+    return {
+        "field_activity_id": uuid4(), "deployment_id": uuid4(),
+        "unit_id": "UNIT-OPS-01", "activity_type": "incident_response",
+        "status": "on_scene", "started_tick": 20, "arrived_tick": 24,
+        "start_location_ref": "SWGEO:STATION",
+        "arrival_location_ref": "SWGEO:INCIDENT-SITE",
+        "actor_ref": "officer-person:27", "authority_ref": "command:dispatch",
+    }
+
+def build(rows, *, grants=None, kind=PrincipalKind.OFFICER):
+    now = datetime.now(timezone.utc)
+    principal_id = uuid4()
+    session = VerifiedSession(
+        session_id=uuid4(), principal_id=principal_id, principal_kind=kind,
+        principal_status=PrincipalStatus.ACTIVE, session_status=SessionStatus.ACTIVE,
+        issued_at=now-timedelta(minutes=1), expires_at=now+timedelta(hours=1),
+        active_person_id=27, roles=frozenset({"officer"}),
+    )
+    default_grants = [
+        Grant("bp10.field_activity.board.read", "field-activities:current",
+              "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.field_activity.read_field", "field-activity:*",
+              "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+    ]
+    audit = InMemoryAuditSink()
+    auth = AuthorizationService(Verifier(session), audit,
+                                default_grants if grants is None else grants)
+    reader = Reader(rows)
+    service = PostgresAuthorisedFieldActivityReader(reader, auth, principal_id)
+    return service, reader, audit, auth
+
+class BP10FieldActivityReadTests(unittest.TestCase):
+    def test_authorised_reader_returns_current_activity_projection(self):
+        source = activity_row()
+        service, reader, audit, _ = build([source])
+        result = service.read_current("officer-session", limit=12)
+        self.assertEqual(reader.calls, [12])
+        self.assertEqual(result[0]["field_activity_id"], source["field_activity_id"])
+        self.assertEqual(result[0]["status"], "on_scene")
+        self.assertTrue(all(item.allowed for item in audit.records))
+
+    def test_field_denial_omits_only_restricted_location(self):
+        source = activity_row()
+        service, _, audit, auth = build([source])
+        auth._grants += (Grant(
+            "bp10.field_activity.read_field",
+            f"field-activity:{source['field_activity_id']}/field/arrival_location_ref",
+            "police_workflow", Effect.DENY, principal_kind=PrincipalKind.OFFICER,
+        ),)
+        result = service.read_current("officer-session")
+        self.assertNotIn("arrival_location_ref", result[0])
+        self.assertIn("status", result[0])
+        self.assertTrue(any(not item.allowed for item in audit.records))
+
+    def test_default_deny_prevents_reader_call(self):
+        service, reader, audit, _ = build([activity_row()], grants=())
+        with self.assertRaises(PermissionError): service.read_current("officer-session")
+        self.assertEqual(reader.calls, [])
+        self.assertFalse(audit.records[-1].allowed)
+
+    def test_player_principal_cannot_read_operational_activity(self):
+        service, reader, audit, _ = build([activity_row()], kind=PrincipalKind.PLAYER)
+        with self.assertRaises(PermissionError): service.read_current("officer-session")
+        self.assertEqual(reader.calls, [])
+        self.assertEqual(audit.records[-1].reason, "principal_kind_mismatch")
+
+    def test_malformed_identity_fails_closed(self):
+        service, _, _, _ = build([{"field_activity_id": "not-a-uuid"}])
+        with self.assertRaises(ValueError): service.read_current("officer-session")
+
+    def test_postgres_port_uses_bounded_function_not_table(self):
+        source = activity_row()
+        keys = ("field_activity_id","deployment_id","unit_id","activity_type","status",
+                "started_tick","arrived_tick","start_location_ref","arrival_location_ref",
+                "actor_ref","authority_ref")
+        conn = Connection([tuple(source[key] for key in keys)])
+        result = PostgresFieldActivityReadPort(lambda: conn).read_current(limit=9)
+        self.assertEqual(result[0]["field_activity_id"], source["field_activity_id"])
+        self.assertIn("sw_police.current_field_activities", conn.cursor_value.query)
+        self.assertNotIn("FROM sw_police.field_activity ", conn.cursor_value.query)
+        self.assertEqual(conn.cursor_value.params, (9,))
+
+    def test_postgres_port_rejects_malformed_rows(self):
+        with self.assertRaises(FieldActivityReadError):
+            PostgresFieldActivityReadPort(lambda: Connection([("bad",)])).read_current()
+
+    def test_invalid_limit_rejected_before_database_call(self):
+        conn = Connection([])
+        with self.assertRaises(ValueError):
+            PostgresFieldActivityReadPort(lambda: conn).read_current(limit=True)
+        self.assertIsNone(conn.cursor_value.query)
+
+if __name__ == "__main__": unittest.main()
