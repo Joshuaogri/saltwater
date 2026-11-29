@@ -107,3 +107,15 @@ Proposal `0053` and migration source `0059` add `sw_police.retire_career_at_tick
 The runtime adapter `PostgresMandatoryRetirementService` invokes the writer only when the BP37/BP06 reading is resolved and the current tick equals the exact 35th-anniversary tick. It refuses early, late, suspended or otherwise unresolved service histories; it does not backdate a missed boundary. Completed retirement is idempotently readable. Chief appointment records now set their authorised-post effective end to the 35th-anniversary tick minus one, preserving the exact vacancy boundary.
 
 The BP05 disposable PostgreSQL workflow now applies proposal `0051` (BP37 active configuration), proposal `0053`, and checks the retirement function contract. The Python regression workflow covers the runtime adapter. This does not resolve BP07's open service-credit rules for unpaid leave, suspension, prior service, career breaks, re-entry, part-time service or secondment. Saltwater's actual calendar remains unselected. No production Neon migration has been deployed.
+
+
+## 9. Automatic exact-tick retirement scheduling — 2026-11-29
+
+Added `runtime/bp07_retirement_scheduler.py`:
+- `PostgresRetirementScheduleRegistrar` discovers currently serving primary sworn engagements with no pending BP07 schedule, resolves the exact 35-year anniversary using the active BP37 configuration, and registers one-shot `police` schedules with `due_tick=expires_at_tick=anniversary_tick`.
+- The registrar is refreshed before each coordinated tick advance, so newly appointed NPC officers are picked up. Existing pending schedules are not re-read/recreated.
+- `MandatoryRetirementScheduleHandler` re-reads the service history and active calendar at dispatch. It retires only when the current committed tick equals the currently resolved anniversary. If the active calendar changed, the stale schedule is completed and replaced with a schedule for the newly resolved tick. Unsupported or unresolved service histories are not retired.
+- `RetirementTickCoordinator` dispatches due schedules at the current tick before advancing, then dispatches work due at the newly committed tick before returning. A failed retirement holds the world at that exact tick and permits retry; the simulation does not advance past a failed mandatory transition.
+- `PostgresPlayerApplication.advance_one_tick()` exposes this coordinated tick path. The game host must use it rather than calling `kernel.advance_tick()` directly.
+
+The schedule uses the existing BP37 `sw_runtime.schedule` persistence and lifecycle functions; no new database migration is required. New tests cover workforce discovery, schedule idempotency, exact-tick handler execution, unresolved histories, successful coordination and same-tick retry. Production Neon remains untouched.
