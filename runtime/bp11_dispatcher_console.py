@@ -15,7 +15,7 @@ class PostgresDispatcherConsole:
     The credential is supplied by trusted host context, never by player text.
     """
 
-    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None):
+    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None, field_activity_movement_reader: Any = None):
         if not callable(getattr(board, "snapshot", None)):
             raise TypeError("board must provide snapshot")
         if not callable(getattr(lifecycle, "transition", None)):
@@ -30,7 +30,7 @@ class PostgresDispatcherConsole:
             for name in ("start", "arrive", "complete", "record_attendance", "record_movement")
         ):
             raise TypeError("field_activity_service must provide start, arrive and complete")
-        self._field_activity_service = field_activity_service
+        self._field_activity_service = field_activity_service\n        if field_activity_movement_reader is not None and not callable(\n            getattr(field_activity_movement_reader, "read_history", None)\n        ):\n            raise TypeError("field_activity_movement_reader must provide read_history")\n        self._field_activity_movement_reader = field_activity_movement_reader
 
     def snapshot(self, *, incident_limit: int = 25) -> dict:
         try:
@@ -91,6 +91,16 @@ class PostgresDispatcherConsole:
             return self._field_activity_service.record_movement(self._credential, **command)
         except Exception as exc:
             raise DispatcherConsoleError("Field activity movement checkpoint was not recorded.") from exc
+
+    def read_field_activity_movement_history(self, field_activity_id: UUID, *, limit: int = 50) -> list[dict]:
+        if self._field_activity_movement_reader is None:
+            raise DispatcherConsoleError("Movement history reader is not configured.")
+        try:
+            return self._field_activity_movement_reader.read_history(
+                self._credential, field_activity_id, limit=limit
+            )
+        except Exception as exc:
+            raise DispatcherConsoleError("Field activity movement history is unavailable.") from exc
 
     def complete_field_activity(self, **command: Any) -> dict:
         if self._field_activity_service is None:
