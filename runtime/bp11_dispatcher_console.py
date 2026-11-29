@@ -193,6 +193,47 @@ class PostgresDispatcherConsole:
             raise DispatcherConsoleError("Field activity attendance was not recorded.") from exc
 
     @staticmethod
+    def render_field_activity_review(review: dict) -> str:
+        if not isinstance(review, dict) or review.get("review_state") != "active":
+            raise DispatcherConsoleError("Field activity review is incomplete.")
+        activity = review.get("activity")
+        movement = review.get("movement_history")
+        observations = review.get("observations")
+        if not isinstance(activity, dict) or not isinstance(movement, list) or not isinstance(observations, list):
+            raise DispatcherConsoleError("Field activity review is malformed.")
+        lines = [
+            "SALTWATER FIELD ACTIVITY REVIEW",
+            f"Activity: {activity.get('field_activity_id') or 'Withheld'}",
+            f"Unit: {activity.get('unit_id') or 'Withheld'}",
+            f"Type: {activity.get('activity_type') or 'Withheld'}",
+            f"Status: {activity.get('status') or 'Withheld'}",
+            f"Started tick: {activity.get('started_tick') if activity.get('started_tick') is not None else 'Withheld'}",
+            f"Arrival tick: {activity.get('arrived_tick') if activity.get('arrived_tick') is not None else 'Not recorded'}",
+            "",
+            "MOVEMENT CHECKPOINTS",
+        ]
+        if not movement:
+            lines.append("No movement checkpoints recorded.")
+        for item in movement:
+            lines.append(
+                f"#{item.get('sequence_no', 'Withheld')} | "
+                f"{item.get('from_location_ref') or 'Origin withheld'} -> "
+                f"{item.get('to_location_ref') or 'Destination withheld'} | "
+                f"tick {item.get('effective_tick', 'Withheld')}"
+            )
+        lines.extend(("", "FIELD OBSERVATIONS"))
+        if not observations:
+            lines.append("No field observations recorded.")
+        for item in observations:
+            lines.append(
+                f"{item.get('observation_type') or 'Type withheld'} | "
+                f"{item.get('description') or 'Description withheld'} | "
+                f"{item.get('location_ref') or 'Location withheld'} | "
+                f"tick {item.get('observed_tick', 'Withheld')}"
+            )
+        return "\\n".join(lines)
+
+    @staticmethod
     def render(snapshot: dict) -> str:
         incidents = snapshot.get("incidents")
         units = snapshot.get("dispatchable_unit_profiles")
@@ -232,7 +273,9 @@ class PostgresDispatcherConsole:
         if not activities:
             lines.append("No active field activities returned.")
         for activity in activities:
+            activity_id = activity.get("field_activity_id")
             lines.append(
+                f"{activity_id or 'Activity ID withheld'} | "
                 f"{activity.get('unit_id') or 'Unit withheld'} | "
                 f"{activity.get('status') or 'Status withheld'} | "
                 f"{activity.get('activity_type') or 'Activity withheld'}"
