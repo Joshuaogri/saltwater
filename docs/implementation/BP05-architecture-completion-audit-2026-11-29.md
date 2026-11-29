@@ -266,3 +266,18 @@ Added proposal `0061` and migration `0067` as a narrow BP30 governance-record fo
 This is an authority-record/resolver foundation, not a complete BP30 governance runtime or a completed BP05 reorganisation writer. BP30 controlled record-creation workflows, initial canonically sourced grant setup, BP05 writer integration, manifest validation, position/post/function transfer execution, downstream reader migration and cross-blueprint acceptance remain. BP05 remains **PARTIAL**. Production Neon remains unchanged; migration 0067 is source-only.
 
 **Verification:** focused BP05 disposable workflow [run 46288854072](https://github.com/Joshuaogri/saltwater/actions/runs/46288854072) passed. Source commits: proposal `269d0fdd39cd4a3a3fee9a2a4671eac41b3986dc`, migration `b07a2ef5a43867072e0abe263854cc422ba5fbb5`, acceptance `e56e436bfaec6c4147d4b0c6369a6c67e2fa2d97`.
+
+
+## BP08 temporal post-ownership reader integration — 2026-11-29
+
+Proposal and migration `0070_bp08_temporal_post_ownership_readers.sql` replace the remaining BP08 baseline-owner reads in three places:
+
+- `unit_establishment` resolves each authorised post's owner at the committed BP37 world tick before counting authorised, vacant and filled posts.
+- `unit_readiness` resolves the owning unit from each membership's post at the current tick, while preserving membership effective intervals and BP06 service-state eligibility.
+- `create_unit_membership_from_post()` derives the unit from the post-owner resolver at the career appointment's effective tick, rather than reading the baseline component column.
+
+The BP05 coordinated-reorganisation acceptance now checks the transfer of a Recruitment Unit post to the Performance Unit inside its rollback-scoped transaction and verifies that both unit establishment counts change at the effective tick. The separate BP08 acceptance checks all 31 unit rows, reconciles the 480 unit-authorised-post total to the resolved owner ledger, and inspects the three reader/writer definitions for resolver use. This avoids the false assumption that the BP05 reorganisation fixture persists beyond its deliberate ROLLBACK.
+
+**Verification:** BP05 architecture disposable workflow [run 46292488089](https://github.com/Joshuaogri/saltwater/actions/runs/46292488089) completed successfully; all 23 job steps passed at commit `8f898a53c07a6c131e6880907c967a80b8747103`. Python regression and migration-ledger checks are tracked separately. Production Neon remains unchanged; migration 0070 is source-only.
+
+**Remaining downstream interfaces:** BP06 personnel-supervision/post-reporting readers and BP42 purpose/scope-filtered read APIs have not yet been reconciled to the new temporal ownership and reporting resolvers. BP05 remains **PARTIAL**; no completion claim is made for those integrations or for the full concurrency/rollback acceptance matrix.
