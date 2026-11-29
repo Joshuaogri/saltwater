@@ -1,6 +1,6 @@
 # BP37-03 — Temporal configuration persistence design
 
-**Status:** design findings recorded; implementation and acceptance pending  
+**Status:** registry, activation and BP39 checkpoint/recovery binding implemented and passed isolated disposable PostgreSQL acceptance; runtime calendar reader and calendar policy remain pending  
 **Blueprint:** BP-37 Time and Scheduling  
 **Dependency:** BP-39 checkpoint and controlled recovery  
 **Scope:** disposable proposal and test design only; no production Neon write
@@ -22,8 +22,8 @@
 4. Represent the active configuration as one controlled runtime reference to a configuration ID/version. Enforce a foreign key to the immutable registry and a single active selection.
 5. Activation must be a controlled, idempotent, provenance-bearing operation. It must not bypass `guard_state_update`, the simulation-event lifecycle guard, or BP35/BP39 recovery controls. Event insertion must use an explicitly authorised temporal-configuration event path and preserve the current committed `world_tick`.
 6. Extend the existing BP-39 checkpoint manifest with the active configuration ID, version and SHA-256 fingerprint. Include all three fields in its digest and validation gate. Do not duplicate `world_tick` or `last_event_id`.
-7. Checkpoint capture must fail closed if no active configuration exists or if its stored fingerprint does not match the canonical payload. Validation must fail if the active configuration identity/version/fingerprint differs from the captured values or if the captured registry record is missing.
-8. Recovery/resume must validate the checkpoint's exact temporal configuration before returning the runtime to a playable state. A missing or changed configuration must leave the runtime safely unavailable; it must never silently substitute a newer version.
+7. Checkpoint capture fails closed if no active configuration exists or if its stored fingerprint does not match the canonical payload. Validation fails if the active configuration identity/version/fingerprint/activation tick/event differs from the captured values or if the captured registry record or activation evidence is missing.
+8. Recovery/resume now requires a checkpoint ID and validates its exact temporal configuration, activation evidence and unchanged world tick before returning the runtime to ready/player-absent state. A missing or changed configuration leaves the runtime in recovery; it never silently substitutes a newer version.
 9. Keep the calendar epoch, calendar pattern, timezone, tick duration, civil-time policy and all other unresolved Saltwater choices as explicit configuration content. This persistence work must not select defaults for them.
 10. Restrict registry, active-reference and checkpoint writes to controlled database functions/roles. Revoke direct public mutation. Preserve append-only activation history and actor/approval/source provenance.
 
@@ -43,10 +43,21 @@
 
 ## Implementation sequence
 
-1. Add the immutable temporal-configuration registry and append-only activation history.
-2. Add a controlled active-configuration reference and event-audited activation function, respecting the existing lifecycle/event guards.
-3. Extend the existing BP-39 checkpoint manifest capture, digest and validation routines.
-4. Add disposable PostgreSQL acceptance tests and an isolated workflow if the integrated workflow is blocked by unrelated failures.
-5. Update the BP-37 specification and README only after the implementation and test evidence are verified.
+1. **Implemented:** immutable temporal-configuration registry and append-only activation history.
+2. **Implemented:** controlled active-configuration reference, event-audited activation and verified active-configuration reader.
+3. **Implemented:** BP-39 checkpoint fields, manifest digest and validation gate for configuration ID/version/SHA-256/activation tick/event.
+4. **Implemented:** recovery completion now requires a checkpoint reference and refuses mismatched calendar identity or world tick.
+5. **Passed:** isolated disposable PostgreSQL workflow covering registration, activation, checkpoint pinning, version mismatch, recovery refusal/resume, and Python adapter contracts.
+6. **Pending:** runtime calendar reader integration, full configuration schema semantics and calendar policy; do not activate a real Saltwater calendar until those choices are explicitly defined.
 
-**Completion is not claimed by this design note.** BP37-03 remains in progress until the database proposal, runtime integration, checkpoint/recovery checks and acceptance tests have passed.
+## Verified implementation increment (2026-11-29)
+
+- Proposal: `db/proposals/0051_bp37_temporal_configuration_persistence.sql`.
+- Migration source: `db/migrations/0057_bp37_temporal_configuration_persistence.sql` (not deployed to Neon).
+- Checkpoint binding stores the active configuration ID, version, SHA-256, activation tick and activation event ID; all are covered by the manifest digest and an explicit validation gate.
+- Checkpoint capture requires a valid active configuration. Recovery completion requires a checkpoint ID and rejects changed configuration identity or world tick.
+- [Isolated BP37/BP39 disposable PostgreSQL acceptance, run 46261379007](https://github.com/Joshuaogri/saltwater/actions/runs/46261379007): PASS, including SQL checkpoint/recovery acceptance and Python adapter tests.
+- Only synthetic calendar fixtures were used in disposable PostgreSQL. No Saltwater calendar, epoch or timezone policy was selected.
+- Production Neon remains untouched.
+
+**BP37-03 remains PARTIAL.** The persistence and recovery-binding increment is implemented and tested, but the runtime calendar reader and calendar policy are not yet complete.
