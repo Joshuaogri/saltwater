@@ -6,8 +6,10 @@ rule is invented here. Unsupported histories return an explicit unresolved resul
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any, Callable
+from uuid import UUID
 
-from runtime.temporal import CalendarDate, TemporalConfiguration, TemporalError
+from runtime.temporal import ActiveTemporalConfiguration, CalendarDate, TemporalConfiguration, TemporalError
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,3 +105,144 @@ def project_service_years(
         thirty_fifth_anniversary_tick=retirement_tick,
         retirement_due=evaluation_tick >= retirement_tick,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class ServiceYearReading:
+    """History-verified projection for one canonical BP06 personnel identity."""
+    status: str
+    personnel_id: UUID
+    appointment_id: UUID | None
+    service_state: str | None
+    projection: ServiceYearProjection | None
+    configuration_id: str
+    configuration_version: int
+    appointment_source_ref: str | None
+    reason: str | None = None
+
+
+class PostgresServiceYearReader:
+    """Resolve BP06 appointment evidence and project it with active BP37 time."""
+
+    _UNSUPPORTED_STATES = {
+        "suspended", "secondment_out", "secondment_in",
+        "separated", "retired", "deceased", "rescinded",
+    }
+
+    def __init__(self, connect: Callable[[], Any], temporal_store, runtime):
+        if not callable(connect):
+            raise TypeError("connect must be a PostgreSQL connection factory")
+        if not callable(getattr(temporal_store, "load_active", None)):
+            raise TypeError("temporal_store must load the active BP37 configuration")
+        if not callable(getattr(runtime, "status", None)):
+            raise TypeError("runtime must provide the committed game tick")
+        self._connect = connect
+        self._temporal_store = temporal_store
+        self._runtime = runtime
+
+    def read(self, personnel_id: UUID, evaluation_tick: int | None = None) -> ServiceYearReading:
+        if not isinstance(personnel_id, UUID):
+            raise TypeError("personnel_id must be a UUID")
+        active: ActiveTemporalConfiguration = self._temporal_store.load_active()
+        if evaluation_tick is None:
+            evaluation_tick = self._runtime.status().world_tick
+        if not isinstance(evaluation_tick, int) or evaluation_tick < 0:
+            raise TemporalError("evaluation tick must be a non-negative integer")
+
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT e.appointment_id, e.personnel_category,
+                               e.effective_from_tick, e.appointment_event_id,
+                               e.source_ref, s.service_event_id, s.event_id,
+                               s.event_kind, s.new_state, s.effective_tick,
+                               s.source_ref
+                        FROM sw_police.personnel_service_engagement e
+                        LEFT JOIN sw_police.personnel_service_event s
+                          ON s.appointment_id=e.appointment_id
+                        WHERE e.personnel_id=%s
+                        ORDER BY e.effective_from_tick, s.effective_tick,
+                                 s.service_event_id
+                        """,
+                        (personnel_id,),
+                    )
+                    rows = cur.fetchall()
+        finally:
+            conn.close()
+
+        engagements = {}
+        for row in rows:
+            (appointment_id, category, start_tick, appointment_event_id,
+             source_ref, service_event_id, event_id, event_kind, new_state,
+             effective_tick, event_source_ref) = row
+            item = engagements.setdefault(appointment_id, {
+                "category": category, "start_tick": start_tick,
+                "appointment_event_id": appointment_event_id,
+                "source_ref": source_ref, "events": [],
+            })
+            if service_event_id is not None and effective_tick <= evaluation_tick:
+                item["events"].append(
+                    (event_id, event_kind, new_state, effective_tick, event_source_ref)
+                )
+
+        def unresolved(reason, appointment_id=None, state=None):
+            return ServiceYearReading(
+                "unresolved", personnel_id, appointment_id, state, None,
+                active.configuration.configuration_id, active.configuration.version,
+                None, reason,
+            )
+
+        eligible = [(key, value) for key, value in engagements.items()
+                    if value["start_tick"] <= evaluation_tick]
+        if not eligible:
+            return unresolved("no sworn service engagement exists at the evaluation tick")
+        if len(eligible) != 1:
+            return unresolved(
+                "multiple prior service engagements require an explicit prior-service and career-break rule"
+            )
+
+        appointment_id, engagement = eligible[0]
+        if engagement["category"] != "sworn_officer":
+            return unresolved("the canonical engagement is not a sworn police service engagement", appointment_id)
+
+        events = engagement["events"]
+        appointed = [
+            event for event in events
+            if event[0] == engagement["appointment_event_id"]
+            and event[1] == "appointed"
+            and event[3] == engagement["start_tick"]
+            and event[4] == engagement["source_ref"]
+        ]
+        if len(appointed) != 1:
+            return unresolved(
+                "canonical commencement lacks one matching append-only BP06 appointed event",
+                appointment_id,
+            )
+
+        state = appointed[0][2]
+        for event_id, kind, new_state, effective_tick, _ in events:
+            if kind == "service_state_changed":
+                if new_state in self._UNSUPPORTED_STATES:
+                    return unresolved(
+                        f"service history contains unsupported state '{new_state}'",
+                        appointment_id, new_state,
+                    )
+                if new_state in {"active", "probationary", "leave", "notice"}:
+                    state = new_state
+            elif kind == "appointment_rescinded":
+                return unresolved("appointment was rescinded before the evaluation tick", appointment_id, "rescinded")
+            elif kind == "category_changed":
+                return unresolved(
+                    "service category changed; sworn-service continuity is unresolved",
+                    appointment_id, state,
+                )
+
+        projection = project_service_years(active.configuration, engagement["start_tick"], evaluation_tick)
+        return ServiceYearReading(
+            projection.status, personnel_id, appointment_id, state, projection,
+            active.configuration.configuration_id, active.configuration.version,
+            engagement["source_ref"], projection.reason,
+        )
