@@ -90,27 +90,43 @@ if __name__ == "__main__":
 
 
 class _FakeCursor:
-    def __init__(self, rows):
+    def __init__(self, rows, ledger_available=False, decisions=(), conflicts=()):
         self.rows = rows
+        self.ledger_available = ledger_available
+        self.decisions = decisions
+        self.conflicts = conflicts
+        self.result = rows
     def __enter__(self):
         return self
     def __exit__(self, *_):
         return False
-    def execute(self, *_):
-        pass
+    def execute(self, query, *_):
+        if "to_regclass" in query:
+            self.result = [(self.ledger_available,)]
+        elif "service_credit_decision_current" in query:
+            self.result = list(self.decisions)
+        elif "service_credit_decision_conflict" in query:
+            self.result = list(self.conflicts)
+        else:
+            self.result = self.rows
     def fetchall(self):
-        return self.rows
+        return self.result
+    def fetchone(self):
+        return self.result[0]
 
 
 class _FakeConnection:
-    def __init__(self, rows):
+    def __init__(self, rows, ledger_available=False, decisions=(), conflicts=()):
         self.rows = rows
+        self.ledger_available = ledger_available
+        self.decisions = decisions
+        self.conflicts = conflicts
     def __enter__(self):
         return self
     def __exit__(self, *_):
         return False
     def cursor(self):
-        return _FakeCursor(self.rows)
+        return _FakeCursor(self.rows,self.ledger_available,self.decisions,self.conflicts)
     def close(self):
         pass
 
@@ -140,13 +156,13 @@ class ServiceYearHistoryReaderTests(unittest.TestCase):
             activation_event_id=1,
         )
 
-    def _reader(self, rows, tick=None):
+    def _reader(self, rows, tick=None, ledger_available=False, decisions=(), conflicts=()):
         from runtime.bp07_service_year import PostgresServiceYearReader
         class Store:
             def load_active(inner):
                 return self.active
         return PostgresServiceYearReader(
-            lambda: _FakeConnection(rows), Store(),
+            lambda: _FakeConnection(rows,ledger_available,decisions,conflicts), Store(),
             _FakeRuntime(self.evaluation if tick is None else tick),
         )
 
@@ -187,6 +203,25 @@ class ServiceYearHistoryReaderTests(unittest.TestCase):
         result = self._reader([self._row(appointment_type="secondment_in", is_primary=False)]).read(self.personnel_id)
         self.assertEqual(result.status, "unresolved")
         self.assertIn("non-primary or secondment", result.reason)
+
+    def test_service_credit_decision_without_policy_application_is_unresolved(self):
+        result = self._reader(
+            [self._row()],
+            ledger_available=True,
+            decisions=[("decision-1","credit")],
+        ).read(self.personnel_id)
+        self.assertEqual(result.status, "unresolved")
+        self.assertIn("no approved BP07 calculation policy", result.reason)
+
+    def test_conflicting_service_credit_decisions_are_unresolved(self):
+        result = self._reader(
+            [self._row()],
+            ledger_available=True,
+            decisions=[("decision-1","credit"),("decision-2","exclude")],
+            conflicts=[("decision-1","decision-2")],
+        ).read(self.personnel_id)
+        self.assertEqual(result.status, "unresolved")
+        self.assertIn("decisions conflict", result.reason)
 
     def test_suspension_history_is_not_silently_credited(self):
         suspended = (
