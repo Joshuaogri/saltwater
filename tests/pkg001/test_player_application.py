@@ -113,8 +113,10 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                                       field_activity_reader=reader.return_value)
         deployment.assert_called_once_with(connect)
         lifecycle.assert_called_once_with(authorization, principal_id, deployment.return_value)
-        console.assert_called_once_with(board.return_value, lifecycle.return_value,
-                                        "trusted-officer-session")
+        console.assert_called_once_with(
+            board.return_value, lifecycle.return_value, "trusted-officer-session",
+            field_activity_service=command_service.return_value,
+        )
         self.assertIs(result.field_activity_reader, reader.return_value)
         self.assertIs(result.field_activity_port, command_port.return_value)
         self.assertIs(result.field_activity_service, command_service.return_value)
