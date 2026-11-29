@@ -535,3 +535,18 @@ These decisions do not prevent the core data model, identity linkage, lifecycle,
 - Neon schema, migration, seed or data write: none authorised or performed by this document.
 
 BP-06 is not complete merely because this file exists. It becomes `DESIGNED` only after the user approves the specification and its open decisions are resolved or explicitly accepted as deferred. Implementation, testing and verification require separate artefacts and evidence.
+
+
+## Implementation evidence — temporal supervision and reporting readers (2026-11-29)
+
+BP06 temporal read interfaces are implemented in proposal/migration `0071_bp06_temporal_personnel_reporting_readers.sql`:
+
+1. `personnel_supervision_links_at_tick(p_tick)` resolves BP06's person-to-person supervision links at a requested effective tick. This includes individually recorded recruit-supervisor, line-supervisor, acting-supervisor, mentor and assessor links.
+2. `personnel_reporting_at_tick(p_tick)` resolves BP05's post-to-post reporting relationships and joins them to BP07 career-post appointments and BP06 primary service engagements at the same tick, exposing the actual people occupying subordinate and supervisor posts.
+3. `personnel_supervision_current` and `personnel_reporting_current` expose committed-tick views. A vacant supervisor post remains visible as a structural reporting relationship with no occupying supervisor person.
+
+The two sources remain distinct: structural post reporting does not create or replace individual supervision authorisations. Both functions use fixed search paths, SECURITY DEFINER, no PUBLIC execute permission and explicit game-role grants.
+
+**Verification:** BP05 disposable architecture workflow [46294096845](https://github.com/Joshuaogri/saltwater/actions/runs/46294096845) passed all 25 steps, including BP06 acceptance. Python regression [46294091789](https://github.com/Joshuaogri/saltwater/actions/runs/46294091789) passed all 50 steps. Database migration-runner validation was still in progress when recorded; no production Neon migration or data write was performed.
+
+This is implementation/test evidence for the temporal reader slice, not a claim that the entire BP06 blueprint is complete. Broader BP06 lifecycle and BP42 access-filtered interfaces remain subject to their own implementation and acceptance evidence.
