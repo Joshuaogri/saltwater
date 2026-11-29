@@ -111,7 +111,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_architecture_controls_acceptance.sql
       - name: Verify command succession and acting command authority
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_acceptance.sql
-      - name: Verify positive-path NPC succession and acting appointment
+      - name: Verify positive-path NPC succession, acting command and organisational handover
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
       - name: Verify controlled organisational structure changes
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_acceptance.sql
