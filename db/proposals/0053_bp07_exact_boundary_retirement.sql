@@ -122,12 +122,15 @@ BEGIN
   -- Vacate posts whose effective appointment ended immediately before this
   -- exact retirement tick. The appointment itself remains immutable.
   FOR v_post IN
-    SELECT DISTINCT p.post_id
-    FROM sw_police.career_post_appointment cpa
-    JOIN sw_police.authorised_post p ON p.post_id=cpa.post_id
-    WHERE cpa.career_id=v_career.career_id
-      AND cpa.effective_to_tick=v_runtime.world_tick-1
-      AND p.post_status='filled'
+    SELECT p.post_id
+    FROM sw_police.authorised_post p
+    WHERE p.post_status='filled'
+      AND EXISTS (
+        SELECT 1 FROM sw_police.career_post_appointment cpa
+        WHERE cpa.career_id=v_career.career_id
+          AND cpa.post_id=p.post_id
+          AND cpa.effective_to_tick=v_runtime.world_tick-1
+      )
     FOR UPDATE OF p
   LOOP
     UPDATE sw_police.authorised_post
