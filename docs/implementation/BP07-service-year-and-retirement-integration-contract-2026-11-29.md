@@ -119,3 +119,8 @@ Added `runtime/bp07_retirement_scheduler.py`:
 - `PostgresPlayerApplication.advance_one_tick()` exposes this coordinated tick path. The game host must use it rather than calling `kernel.advance_tick()` directly.
 
 The schedule uses the existing BP37 `sw_runtime.schedule` persistence and lifecycle functions; no new database migration is required. New tests cover workforce discovery, schedule idempotency, exact-tick handler execution, unresolved histories, successful coordination and same-tick retry; all passed in [Python regression run 46267541308](https://github.com/Joshuaogri/saltwater/actions/runs/46267541308). Production Neon remains untouched.
+
+
+### Append-only post-occupancy retirement boundary
+
+ The retirement writer now uses the immutable BP07 `career_ended` event as the effective end boundary for every authorised-post appointment in the retiring career. This preserves the append-only `career_post_appointment` history while making the existing occupancy-at-tick function resolve those posts as vacant at the retirement tick; the transaction then records the post-vacancy events. Officers no longer need every existing post appointment to have been pre-populated with an end tick. The disposable PostgreSQL acceptance now verifies the occupancy function honours `career_ended` and the retirement writer does not reject an officer merely because a post appointment has no pre-scheduled end tick.
