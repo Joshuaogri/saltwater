@@ -15,7 +15,7 @@ class PostgresDispatcherConsole:
     The credential is supplied by trusted host context, never by player text.
     """
 
-    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None, field_activity_movement_reader: Any = None):
+    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None, field_activity_movement_reader: Any = None, field_activity_observation_reader: Any = None):
         if not callable(getattr(board, "snapshot", None)):
             raise TypeError("board must provide snapshot")
         if not callable(getattr(lifecycle, "transition", None)):
@@ -36,6 +36,11 @@ class PostgresDispatcherConsole:
         ):
             raise TypeError("field_activity_movement_reader must provide read_history")
         self._field_activity_movement_reader = field_activity_movement_reader
+        if field_activity_observation_reader is not None and not callable(
+            getattr(field_activity_observation_reader, "read_history", None)
+        ):
+            raise TypeError("field_activity_observation_reader must provide read_history")
+        self._field_activity_observation_reader = field_activity_observation_reader
 
     def snapshot(self, *, incident_limit: int = 25) -> dict:
         try:
@@ -106,6 +111,18 @@ class PostgresDispatcherConsole:
             )
         except Exception as exc:
             raise DispatcherConsoleError("Field activity movement history is unavailable.") from exc
+
+    def read_field_activity_observations(
+        self, field_activity_id: UUID, *, limit: int = 50
+    ) -> list[dict]:
+        if self._field_activity_observation_reader is None:
+            raise DispatcherConsoleError("Field observation history is not configured.")
+        try:
+            return self._field_activity_observation_reader.read_history(
+                self._credential, field_activity_id, limit=limit
+            )
+        except Exception as exc:
+            raise DispatcherConsoleError("Field observation history is unavailable.") from exc
 
     def record_field_activity_observation(self, **command: Any) -> dict:
         if self._field_activity_service is None:
