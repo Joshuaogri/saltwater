@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29  
 **Branch:** `main`  
-**Status:** BP37-backed projection, BP06 appointment-history reader, BP05 Chief selection/appointment and BP06/BP07 exact-boundary retirement writer implemented; service-credit ledger and live retirement execution acceptance remain outstanding  
+**Status:** BP37-backed projection, BP06 appointment-history reader, BP05 Chief selection/appointment and BP06/BP07 exact-boundary retirement writer implemented; service-credit ledger and a live positive-path retirement execution fixture remain outstanding  
 **Owners:** BP06 service identity/history; BP07 service calculation/retirement; BP37 canonical time  
 **Production database:** read-only; no production migration or write
 
