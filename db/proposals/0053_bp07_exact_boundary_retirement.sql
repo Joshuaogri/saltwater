@@ -182,6 +182,18 @@ BEGIN
     'BP07:mandatory-35-year-retirement',p_source_ref||':career',p_reason
   );
 
+  -- End the BP08 unit membership created from each immutable post appointment.
+  -- Without this, a retired NPC would still occupy an active unit-membership slot.
+  UPDATE sw_police.unit_membership
+  SET actual_end_tick=v_runtime.world_tick
+  WHERE personnel_id=p_personnel_id
+    AND actual_end_tick IS NULL
+    AND position_appointment_id IN (
+      SELECT position_appointment_id
+      FROM sw_police.career_post_appointment
+      WHERE career_id=v_career.career_id
+    );
+
   -- The immutable career_ended event is the effective end boundary for every
   -- appointment in this career. Reconcile all filled posts only after it exists.
   FOR v_post IN
