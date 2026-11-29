@@ -1,6 +1,6 @@
 # BP10 — Field Activity Lifecycle
 
-**Status:** Lifecycle, crew eligibility, explicit attendance, and authorised current-read slices implemented on `main`; movement and broader patrol gameplay remain outstanding  
+**Status:** Lifecycle, crew eligibility, explicit attendance, and authorised current-read slices implemented; movement checkpoint slice added on `main` and awaiting disposable SQL/Python verification; broader patrol gameplay remains outstanding  
 **Dependencies:** BP08 deployment ledger; BP12 incident timeline; BP37 runtime clock; BP42 authorisation boundary  
 **Production Neon:** unchanged
 
@@ -89,3 +89,12 @@ Added the officer-authorised Python service and PostgreSQL port, and exposed att
 ### Attendance SQL verification correction (2026-11-30)
 
 The first attendance acceptance run found an ambiguous conflict target in `record_field_activity_attendance(...)`. The upsert now names the `field_activity_attendance_pkey` constraint explicitly. In corrected disposable PostgreSQL run [46322089355](https://github.com/Joshuaogri/saltwater/actions/runs/46322089355), the complete BP10 field-activity lifecycle/crew/attendance acceptance step passed, and the authorised current-activity read-model/table-ACL step passed with attendance-table SELECT restrictions and writer-function grants verified. The full workflow was still running its later storage/calendar/NPC checks at documentation time. Python regression [46320122351](https://github.com/Joshuaogri/saltwater/actions/runs/46320122351) passed. This validates the attendance slice in disposable PostgreSQL only; production Neon remains unchanged.
+
+
+### Field movement checkpoints (2026-11-30)
+
+Proposal `0076_bp10_field_activity_movement.sql` adds append-only `sw_police.field_activity_movement_event` records. A checkpoint records the previous and next existing location references, sequence number, effective world tick, verified officer actor, BP08-derived authority, reason, source and idempotency key. It creates no coordinates, GPS stream, duplicate location, road segment or route geometry.
+
+The SECURITY DEFINER writer accepts checkpoints only while the activity is `en_route`, the simulation is running and player-present, and the effective tick is not earlier than the committed world clock or departure. The supplied origin must equal the recorded start location or the preceding checkpoint destination; the actor must be an active assigned BP08 crew member with explicit `present` BP10 attendance. The activity row is locked while the next sequence is allocated. Conflicting idempotency replay, discontinuous movement and backward ticks are rejected. Movement history is immutable, and game roles cannot directly SELECT the event table; only the trusted command role can execute the writer.
+
+A second guard requires an arrival location to match the last recorded movement destination when checkpoints exist. The disposable acceptance fixture now tests checkpoint creation, idempotent replay, rejection of a discontinuous origin, sequential history and arrival at the final checkpoint. The movement proposal and ACL checks are wired into disposable PostgreSQL CI. The Python command port, officer-authorised service and trusted dispatcher-console operation are also added, with regression tests registered. Verification is pending; BP10 remains PARTIAL and production Neon remains unchanged.
