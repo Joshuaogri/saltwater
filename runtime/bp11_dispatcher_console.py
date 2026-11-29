@@ -30,7 +30,12 @@ class PostgresDispatcherConsole:
             for name in ("start", "arrive", "complete", "record_attendance", "record_movement")
         ):
             raise TypeError("field_activity_service must provide start, arrive and complete")
-        self._field_activity_service = field_activity_service\n        if field_activity_movement_reader is not None and not callable(\n            getattr(field_activity_movement_reader, "read_history", None)\n        ):\n            raise TypeError("field_activity_movement_reader must provide read_history")\n        self._field_activity_movement_reader = field_activity_movement_reader
+        self._field_activity_service = field_activity_service
+        if field_activity_movement_reader is not None and not callable(
+            getattr(field_activity_movement_reader, "read_history", None)
+        ):
+            raise TypeError("field_activity_movement_reader must provide read_history")
+        self._field_activity_movement_reader = field_activity_movement_reader
 
     def snapshot(self, *, incident_limit: int = 25) -> dict:
         try:
