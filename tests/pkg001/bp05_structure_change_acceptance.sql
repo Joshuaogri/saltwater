@@ -6,6 +6,7 @@ DECLARE
   v_event_id bigint;
   v_replay_id bigint;
   v_rejected boolean;
+  v_tick bigint;
   v_manifest jsonb:=jsonb_build_object(
     'open_cases_preserved',true,
     'assignments_preserved',true,
@@ -14,7 +15,15 @@ DECLARE
     'review_ref','BP05-TEST-IMPACT-REVIEW'
   );
 BEGIN
+  -- Structural writes are game actions: initialise the disposable runtime in
+  -- running/player-present state and advance only through committed ticks.
+  UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1;
+  UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+
   -- Rename is effective-dated; prior snapshots retain the former name.
+  WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<5 LOOP
+    UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  END LOOP;
   SELECT sw_police.apply_organisation_component_change(
     'SWPS-UNIT-PERF','component_renamed',5,NULL,
     'Performance Assurance Test Name','PATN',
@@ -58,6 +67,9 @@ BEGIN
 
   -- A leaf component with no posts/positions can be reparented without
   -- orphaning personnel posts or active child components.
+  WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<10 LOOP
+    UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  END LOOP;
   SELECT sw_police.apply_organisation_component_change(
     'SWPS-UNIT-PERF','component_reparented',10,'SWPS-DIV-EXEC',
     NULL,NULL,'npc:structure-test','BP30:TEST-AUTHORITY',
@@ -92,6 +104,9 @@ BEGIN
 
   -- Reparenting a staffed or positioned component is blocked until a
   -- separate post/position migration has been implemented.
+  WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<11 LOOP
+    UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  END LOOP;
   v_rejected:=false;
   BEGIN
     PERFORM sw_police.apply_organisation_component_change(
@@ -106,6 +121,10 @@ BEGIN
   IF NOT v_rejected THEN
     RAISE EXCEPTION 'reparenting a component with authorised posts was not blocked';
   END IF;
+
+  WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<12 LOOP
+    UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  END LOOP;
 
   -- Create an isolated, unstaffed leaf team in the disposable fixture.
   -- It has no positions, posts or critical functional responsibilities, so
@@ -139,6 +158,10 @@ BEGIN
     'BP30:TEST-AUTHORITY','test:bp05','Disposable lifecycle fixture parent'
   );
 
+  WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<15 LOOP
+    UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  END LOOP;
+
   -- Suspension, reactivation and closure are effective-dated lifecycle
   -- operations for a component with no remaining posts or active children.
   SELECT sw_police.apply_organisation_component_change(
@@ -154,6 +177,10 @@ BEGIN
     RAISE EXCEPTION 'component suspension did not preserve the prior state and apply at its effective tick';
   END IF;
 
+  WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<20 LOOP
+    UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  END LOOP;
+
   -- A suspended component can return to service under an active parent.
   SELECT sw_police.apply_organisation_component_change(
     'SWPS-TEST-LIFECYCLE','component_reactivated',20,NULL,NULL,NULL,
@@ -167,6 +194,10 @@ BEGIN
       WHERE component_id='SWPS-TEST-LIFECYCLE')<>'active' THEN
     RAISE EXCEPTION 'component reactivation did not resolve at its effective tick';
   END IF;
+
+  WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<25 LOOP
+    UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  END LOOP;
 
   -- A leaf component with no posts, positions or critical function ownership
   -- can close; its historical identity and previous snapshots remain intact.
@@ -190,11 +221,15 @@ BEGIN
     RAISE EXCEPTION 'closed component retained an active organisational reporting link';
   END IF;
 
+  WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<26 LOOP
+    UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  END LOOP;
+
   -- Missing impact confirmations must prevent any structural write.
   v_rejected:=false;
   BEGIN
     PERFORM sw_police.apply_organisation_component_change(
-      'SWPS-UNIT-PERF','component_renamed',15,NULL,
+      'SWPS-UNIT-PERF','component_renamed',26,NULL,
       'Unsafe Rename','UNSAFE',
       'npc:structure-test','BP30:TEST-AUTHORITY','Missing impact confirmation',
       jsonb_build_object('open_cases_preserved',true),
@@ -206,6 +241,10 @@ BEGIN
   IF NOT v_rejected THEN
     RAISE EXCEPTION 'structure change without complete impact manifest was accepted';
   END IF;
+
+  WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<30 LOOP
+    UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  END LOOP;
 
   -- Closing a component that still owns authorised posts is blocked.
   v_rejected:=false;
@@ -221,6 +260,64 @@ BEGIN
   END;
   IF NOT v_rejected THEN
     RAISE EXCEPTION 'closing a component with authorised posts was not blocked';
+  END IF;
+
+  -- Future-effective requests are rejected even while running.
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.apply_organisation_component_change(
+      'SWPS-UNIT-PERF','component_renamed',31,NULL,
+      'Future Rename','FUT',
+      'npc:structure-test','BP30:TEST-AUTHORITY','Future tick must not execute',
+      v_manifest,'BP05:TEST:FUTURE','BP05-FUTURE-0001'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected OR EXISTS(
+    SELECT 1 FROM sw_police.structure_change_event
+    WHERE idempotency_key='BP05-FUTURE-0001'
+  ) THEN
+    RAISE EXCEPTION 'future-effective structural change was not atomically rejected';
+  END IF;
+
+  -- Paused and player-absent runtimes cannot execute structural changes.
+  UPDATE sw_runtime.state SET state=3 WHERE singleton=1;
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.apply_organisation_component_change(
+      'SWPS-UNIT-PERF','component_renamed',30,NULL,
+      'Paused Rename','PAU',
+      'npc:structure-test','BP30:TEST-AUTHORITY','Paused clock must freeze changes',
+      v_manifest,'BP05:TEST:PAUSED','BP05-PAUSED-0001'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected OR EXISTS(
+    SELECT 1 FROM sw_police.structure_change_event
+    WHERE idempotency_key='BP05-PAUSED-0001'
+  ) THEN
+    RAISE EXCEPTION 'paused structural change was not atomically rejected';
+  END IF;
+
+  UPDATE sw_runtime.state SET state=1,player_present=false WHERE singleton=1;
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.apply_organisation_component_change(
+      'SWPS-UNIT-PERF','component_renamed',30,NULL,
+      'Absent Rename','ABS',
+      'npc:structure-test','BP30:TEST-AUTHORITY','Absent player must freeze changes',
+      v_manifest,'BP05:TEST:ABSENT','BP05-ABSENT-0001'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected OR EXISTS(
+    SELECT 1 FROM sw_police.structure_change_event
+    WHERE idempotency_key='BP05-ABSENT-0001'
+  ) THEN
+    RAISE EXCEPTION 'player-absent structural change was not atomically rejected';
   END IF;
 
   IF (SELECT count(*) FROM sw_police.structure_change_event
