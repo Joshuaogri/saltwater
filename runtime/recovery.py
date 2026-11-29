@@ -154,12 +154,14 @@ class PostgresRecoveryStore:
         finally:
             conn.close()
 
-    def finish_claim_recovery(self) -> bool:
+    def finish_claim_recovery(self, checkpoint_id: UUID) -> bool:
+        if not isinstance(checkpoint_id, UUID):
+            raise RecoveryError("recovery checkpoint ID must be a UUID")
         conn = self._connect()
         try:
             with conn:
                 with conn.cursor() as cur:
-                    cur.execute("SELECT sw_runtime.finish_event_claim_recovery()")
+                    cur.execute("SELECT sw_runtime.finish_event_claim_recovery(%s)", (checkpoint_id,))
                     return bool(cur.fetchone()[0])
         finally:
             conn.close()
