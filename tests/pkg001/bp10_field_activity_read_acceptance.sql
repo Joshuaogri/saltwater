@@ -16,8 +16,9 @@ BEGIN
        'sw_police.current_field_activities(integer)','EXECUTE')
      OR NOT has_function_privilege('sw_game_command',
        'sw_police.current_field_activities(integer)','EXECUTE')
-     OR has_function_privilege('PUBLIC',
-       'sw_police.current_field_activities(integer)','EXECUTE') THEN
+     OR EXISTS (SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(p.proacl) a
+                WHERE p.oid='sw_police.current_field_activities(integer)'::regprocedure
+                  AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN
     RAISE EXCEPTION 'BP10 current field-activity reader grants are incorrect';
   END IF;
   SELECT count(*) INTO v_count FROM sw_police.current_field_activities(25);
