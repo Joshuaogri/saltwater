@@ -423,6 +423,11 @@ BEGIN
       SELECT 1 FROM sw_police.organisation_component_at_tick(p_effective_tick) p
       WHERE p.component_id=v_item.to_parent_component_id AND p.activation_status='active'
     ) THEN RAISE EXCEPTION 'new parent component must exist and be active'; END IF;
+    IF (SELECT count(*) FROM sw_police.organisation_reporting_at_tick(p_effective_tick) r
+        WHERE r.from_component_id=v_item.component_id
+          AND r.relationship_type IN ('administrative','command'))<>1 THEN
+      RAISE EXCEPTION 'component % must have exactly one active parent reporting link before reparenting',v_item.component_id;
+    END IF;
   END LOOP;
 
   -- Validate the complete proposed component-parent graph, not isolated moves.
