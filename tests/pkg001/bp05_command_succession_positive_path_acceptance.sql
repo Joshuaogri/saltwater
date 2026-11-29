@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 -- Positive-path BP05 command succession acceptance.
--- Run after 0023, 0041, 0024, 0025, 0033, 0044, 0042, 0045, 0046, 0047, 0048 and 0049 on disposable PostgreSQL.
+-- Run after 0023, 0041, 0024, 0025, 0033, 0044, 0042, 0045, 0046, 0047, 0048, 0049 and 0050 on disposable PostgreSQL.
 -- All identities and career records are transaction-scoped NPC fixtures.
 BEGIN;
 UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
