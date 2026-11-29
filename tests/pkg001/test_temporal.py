@@ -164,6 +164,7 @@ class TemporalFoundationTests(unittest.TestCase):
         self.assertEqual(view.calendar_version, 1)
         self.assertEqual(view.timezone_version, 7)
         self.assertEqual(view.configuration_version, 1)
+        self.assertEqual(view.configuration_sha256, config.sha256)
         self.assertFalse(view.active)
 
     def test_timezone_transitions_must_be_ordered(self):
