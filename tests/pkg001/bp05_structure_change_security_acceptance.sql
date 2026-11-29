@@ -14,7 +14,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'structure-change writer must be SECURITY DEFINER with the fixed trusted search path';
   END IF;
-  IF has_function_privilege('public',v_signature,'EXECUTE') THEN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p,
+         LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+    WHERE p.oid=v_signature
+      AND acl.grantee=0
+      AND acl.privilege_type='EXECUTE'
+  ) THEN
     RAISE EXCEPTION 'PUBLIC must not execute the structure-change writer';
   END IF;
   IF has_function_privilege('sw_game_readonly',v_signature,'EXECUTE') THEN
