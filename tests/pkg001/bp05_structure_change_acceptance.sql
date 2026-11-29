@@ -107,52 +107,84 @@ BEGIN
     RAISE EXCEPTION 'reparenting a component with authorised posts was not blocked';
   END IF;
 
+  -- Create an isolated, unstaffed leaf team in the disposable fixture.
+  -- It has no positions, posts or critical functional responsibilities, so
+  -- lifecycle transitions can be tested without disabling a live baseline unit.
+  INSERT INTO sw_police.structure_version(
+    structure_version_id,version_no,effective_tick,change_reason,source_ref
+  ) VALUES (
+    'SWPS-ORG-TEST-LIFECYCLE',3,12,'Disposable lifecycle fixture','BP05:TEST:LIFECYCLE'
+  );
+  INSERT INTO sw_police.organisation_component(
+    component_id,component_code,component_type,created_tick,source_ref
+  ) VALUES (
+    'SWPS-TEST-LIFECYCLE','TEST_LIFECYCLE','team',12,'BP05:TEST:LIFECYCLE'
+  );
+  INSERT INTO sw_police.organisation_component_version(
+    component_id,version_no,structure_version_id,parent_component_id,
+    official_name,abbreviation,mission,functional_remit,geographic_scope,
+    activation_status,effective_from_tick,source_ref
+  ) VALUES (
+    'SWPS-TEST-LIFECYCLE',1,'SWPS-ORG-TEST-LIFECYCLE','SWPS-DIV-EXEC',
+    'Disposable Lifecycle Test Team','DLTT','Test-only lifecycle fixture',
+    'No production function ownership','SALTWATER_CITY_STATE',
+    'active',12,'BP05:TEST:LIFECYCLE'
+  );
+  INSERT INTO sw_police.reporting_relationship(
+    relationship_id,from_component_id,to_component_id,relationship_type,
+    effective_from_tick,relationship_scope,source_ref,authority_ref,actor_ref,reason
+  ) VALUES (
+    'BP05-TEST-LIFECYCLE-PARENT','SWPS-TEST-LIFECYCLE','SWPS-DIV-EXEC',
+    'administrative',12,'COMPONENT','BP05:TEST:LIFECYCLE',
+    'BP30:TEST-AUTHORITY','test:bp05','Disposable lifecycle fixture parent'
+  );
+
   -- Suspension, reactivation and closure are effective-dated lifecycle
   -- operations for a component with no remaining posts or active children.
   SELECT sw_police.apply_organisation_component_change(
-    'SWPS-UNIT-PERF','component_suspended',15,NULL,NULL,NULL,
+    'SWPS-TEST-LIFECYCLE','component_suspended',15,NULL,NULL,NULL,
     'npc:structure-test','BP30:TEST-AUTHORITY',
     'Disposable acceptance suspension',v_manifest,
     'BP05:TEST:SUSPEND','BP05-SUSPEND-0001'
   ) INTO v_event_id;
   IF (SELECT activation_status FROM sw_police.organisation_component_at_tick(14)
-      WHERE component_id='SWPS-UNIT-PERF')<>'active'
+      WHERE component_id='SWPS-TEST-LIFECYCLE')<>'active'
      OR (SELECT activation_status FROM sw_police.organisation_component_at_tick(15)
-      WHERE component_id='SWPS-UNIT-PERF')<>'suspended' THEN
+      WHERE component_id='SWPS-TEST-LIFECYCLE')<>'suspended' THEN
     RAISE EXCEPTION 'component suspension did not preserve the prior state and apply at its effective tick';
   END IF;
 
   -- A suspended component can return to service under an active parent.
   SELECT sw_police.apply_organisation_component_change(
-    'SWPS-UNIT-PERF','component_reactivated',20,NULL,NULL,NULL,
+    'SWPS-TEST-LIFECYCLE','component_reactivated',20,NULL,NULL,NULL,
     'npc:structure-test','BP30:TEST-AUTHORITY',
     'Disposable acceptance reactivation',v_manifest,
     'BP05:TEST:REACTIVATE','BP05-REACTIVATE-0001'
   ) INTO v_event_id;
   IF (SELECT activation_status FROM sw_police.organisation_component_at_tick(19)
-      WHERE component_id='SWPS-UNIT-PERF')<>'suspended'
+      WHERE component_id='SWPS-TEST-LIFECYCLE')<>'suspended'
      OR (SELECT activation_status FROM sw_police.organisation_component_at_tick(20)
-      WHERE component_id='SWPS-UNIT-PERF')<>'active' THEN
+      WHERE component_id='SWPS-TEST-LIFECYCLE')<>'active' THEN
     RAISE EXCEPTION 'component reactivation did not resolve at its effective tick';
   END IF;
 
   -- A leaf component with no posts, positions or critical function ownership
   -- can close; its historical identity and previous snapshots remain intact.
   SELECT sw_police.apply_organisation_component_change(
-    'SWPS-UNIT-PERF','component_closed',25,NULL,NULL,NULL,
+    'SWPS-TEST-LIFECYCLE','component_closed',25,NULL,NULL,NULL,
     'npc:structure-test','BP30:TEST-AUTHORITY',
     'Disposable acceptance closure',v_manifest,
     'BP05:TEST:CLOSE-SAFE','BP05-CLOSE-SAFE-01'
   ) INTO v_event_id;
   IF (SELECT activation_status FROM sw_police.organisation_component_at_tick(24)
-      WHERE component_id='SWPS-UNIT-PERF')<>'active'
+      WHERE component_id='SWPS-TEST-LIFECYCLE')<>'active'
      OR (SELECT activation_status FROM sw_police.organisation_component_at_tick(25)
-      WHERE component_id='SWPS-UNIT-PERF')<>'closed' THEN
+      WHERE component_id='SWPS-TEST-LIFECYCLE')<>'closed' THEN
     RAISE EXCEPTION 'component closure did not preserve history and apply at its effective tick';
   END IF;
   IF EXISTS (
     SELECT 1 FROM sw_police.organisation_reporting_at_tick(25)
-    WHERE from_component_id='SWPS-UNIT-PERF'
+    WHERE from_component_id='SWPS-TEST-LIFECYCLE'
       AND relationship_type IN ('administrative','command')
   ) THEN
     RAISE EXCEPTION 'closed component retained an active organisational reporting link';
@@ -179,7 +211,7 @@ BEGIN
   v_rejected:=false;
   BEGIN
     PERFORM sw_police.apply_organisation_component_change(
-      'SWPS-UNIT-PATROL','component_closed',15,NULL,NULL,NULL,
+      'SWPS-UNIT-PATROL','component_closed',30,NULL,NULL,NULL,
       'npc:structure-test','BP30:TEST-AUTHORITY',
       'Must be blocked while authorised posts remain',v_manifest,
       'BP05:TEST:CLOSE','BP05-CLOSE-0001'
