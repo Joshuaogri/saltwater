@@ -101,6 +101,7 @@ DECLARE
   v_event_id bigint;
   v_handover_id bigint;
   v_position_code text;
+  v_command_post_ok boolean:=false;
   v_outgoing_ok boolean:=false;
   v_incoming_ok boolean:=false;
   v_authoriser_ok boolean:=false;
@@ -212,19 +213,22 @@ BEGIN
     RAISE EXCEPTION 'organisational command handover cannot be effective before the current simulation tick';
   END IF;
 
-  SELECT d.position_code INTO v_position_code
-  FROM sw_police.authorised_post p
-  JOIN sw_police.position_definition d USING(position_id)
-  WHERE p.post_id=p_command_post_id;
-  IF coalesce(v_position_code,'') NOT IN
-    ('DEPUTY_CHIEF','ASSISTANT_CHIEF','COMMANDER',
-     'DIVISION_DIRECTOR','BRANCH_HEAD','UNIT_SUPERVISOR') THEN
+  SELECT EXISTS (
+    SELECT 1
+    FROM sw_police.authorised_post p
+    JOIN sw_police.position_definition d USING(position_id)
+    WHERE p.post_id=p_command_post_id
+      AND d.position_code IN
+        ('DEPUTY_CHIEF','ASSISTANT_CHIEF','COMMANDER',
+         'DIVISION_DIRECTOR','BRANCH_HEAD','UNIT_SUPERVISOR')
+  ) INTO v_command_post_ok;
+  IF v_command_post_ok IS NOT TRUE THEN
     RAISE EXCEPTION 'organisational handover target must be a canonical non-Chief command post; Chief selection is handled by the dedicated BP05 procedure';
   END IF;
 
-  -- Outgoing authority must remain valid through the tick immediately before transfer.
-  IF p_outgoing_authority_type='substantive' THEN
-    PERFORM 1
+  -- Resolve the outgoing holder at the tick immediately before transfer.
+  SELECT CASE WHEN p_outgoing_authority_type='substantive' THEN EXISTS (
+    SELECT 1
     FROM sw_police.career_post_appointment cpa
     JOIN sw_police.position_definition pd ON pd.position_id=cpa.position_id
     WHERE cpa.position_appointment_id=p_outgoing_position_appointment_id
@@ -252,10 +256,9 @@ BEGIN
           AND ra.effective_from_tick<=p_effective_tick-1
           AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>=p_effective_tick-1)
           AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order
-      );
-    v_outgoing_ok:=FOUND;
-  ELSE
-    PERFORM 1
+      )
+  ) ELSE EXISTS (
+    SELECT 1
     FROM sw_police.acting_command_appointment a
     WHERE a.acting_command_appointment_id=p_outgoing_acting_appointment_id
       AND a.command_post_id=p_command_post_id
@@ -275,16 +278,15 @@ BEGIN
         SELECT 1 FROM sw_police.acting_command_appointment_event e
         WHERE e.acting_command_appointment_id=a.acting_command_appointment_id
           AND e.event_kind='terminated' AND e.effective_tick<p_effective_tick
-      );
-    v_outgoing_ok:=FOUND;
-  END IF;
+      )
+  ) END INTO v_outgoing_ok;
   IF NOT v_outgoing_ok THEN
     RAISE EXCEPTION 'outgoing commander must hold the command post immediately before the handover tick';
   END IF;
 
-  -- Incoming authority must be valid from the transfer tick.
-  IF p_incoming_authority_type='substantive' THEN
-    PERFORM 1
+  -- Resolve the incoming holder from the transfer tick.
+  SELECT CASE WHEN p_incoming_authority_type='substantive' THEN EXISTS (
+    SELECT 1
     FROM sw_police.career_post_appointment cpa
     JOIN sw_police.position_definition pd ON pd.position_id=cpa.position_id
     WHERE cpa.position_appointment_id=p_incoming_position_appointment_id
@@ -312,10 +314,9 @@ BEGIN
           AND ra.effective_from_tick<=p_effective_tick
           AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>=p_effective_tick)
           AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order
-      );
-    v_incoming_ok:=FOUND;
-  ELSE
-    PERFORM 1
+      )
+  ) ELSE EXISTS (
+    SELECT 1
     FROM sw_police.acting_command_appointment a
     WHERE a.acting_command_appointment_id=p_incoming_acting_appointment_id
       AND a.command_post_id=p_command_post_id
@@ -330,9 +331,8 @@ BEGIN
         SELECT 1 FROM sw_police.acting_command_appointment_event e
         WHERE e.acting_command_appointment_id=a.acting_command_appointment_id
           AND e.event_kind='terminated' AND e.effective_tick<=p_effective_tick
-      );
-    v_incoming_ok:=FOUND;
-  END IF;
+      )
+  ) END INTO v_incoming_ok;
   IF NOT v_incoming_ok THEN
     RAISE EXCEPTION 'incoming commander must hold the command post from the handover tick';
   END IF;
