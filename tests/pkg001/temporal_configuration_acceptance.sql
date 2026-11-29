@@ -1,6 +1,7 @@
 -- BP37-03 temporal configuration registry and activation acceptance.
 -- Disposable PostgreSQL only. All fixtures roll back.
 BEGIN;
+SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 
 DO $bp37$
 DECLARE
@@ -20,6 +21,8 @@ DECLARE
   replay_fingerprint text;
   v_event_id bigint;
   replay_event_id bigint;
+  v_checkpoint_id uuid;
+  checkpoint_report jsonb;
   tick bigint;
   blocked boolean:=false;
 BEGIN
@@ -29,6 +32,13 @@ BEGIN
     WHERE singleton=1 AND bootstrap_open=true;
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
   SELECT world_tick INTO tick FROM sw_runtime.state WHERE singleton=1;
+  v_checkpoint_id:=sw_runtime.capture_checkpoint_manifest(
+    'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP37-03'
+  );
+  checkpoint_report:=sw_runtime.validate_checkpoint_manifest(v_checkpoint_id);
+  IF checkpoint_report->'gates'->'temporal_configuration'->>'status'<>'pass' THEN
+    RAISE EXCEPTION 'checkpoint without an active calendar was not pinned correctly: %',checkpoint_report;
+  END IF;
 
   fingerprint:=sw_runtime.register_temporal_configuration(
     'fixture-temporal',1,cfg,'test:operator','approval:BP37-03','fixture:source'
@@ -89,6 +99,39 @@ BEGIN
   END IF;
   IF (SELECT last_event_id FROM sw_runtime.state WHERE singleton=1)<>v_event_id THEN
     RAISE EXCEPTION 'runtime event watermark was not advanced to activation event';
+  END IF;
+  checkpoint_report:=sw_runtime.validate_checkpoint_manifest(v_checkpoint_id);
+  IF checkpoint_report->'gates'->'temporal_configuration'->>'status'<>'fail' THEN
+    RAISE EXCEPTION 'checkpoint created before calendar activation did not reject the changed temporal configuration: %',checkpoint_report;
+  END IF;
+  v_checkpoint_id:=sw_runtime.capture_checkpoint_manifest(
+    'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP37-03'
+  );
+  checkpoint_report:=sw_runtime.validate_checkpoint_manifest(v_checkpoint_id);
+  IF checkpoint_report->'gates'->'temporal_configuration'->>'status'<>'pass' THEN
+    RAISE EXCEPTION 'checkpoint did not pin the active temporal configuration: %',checkpoint_report;
+  END IF;
+  IF NOT EXISTS(SELECT 1 FROM sw_runtime.checkpoint_manifest m
+      WHERE m.checkpoint_id=v_checkpoint_id
+        AND m.temporal_configuration_id='fixture-temporal'
+        AND m.temporal_configuration_version=1
+        AND m.temporal_configuration_sha256=fingerprint
+        AND m.temporal_configuration_activated_tick=tick
+        AND m.temporal_configuration_activation_event_id=v_event_id) THEN
+    RAISE EXCEPTION 'checkpoint manifest omitted temporal configuration identity';
+  END IF;
+  PERFORM sw_runtime.register_temporal_configuration(
+    'fixture-temporal',2,
+    jsonb_set(cfg,'{configuration_version}','2'::jsonb),
+    'test:operator','approval:BP37-03','fixture:source-v2'
+  );
+  PERFORM sw_runtime.activate_temporal_configuration(
+    'fixture-temporal',2,tick,'bp37-fixture-activation-v2',
+    'test:operator','approval:BP37-03'
+  );
+  checkpoint_report:=sw_runtime.validate_checkpoint_manifest(v_checkpoint_id);
+  IF checkpoint_report->'gates'->'temporal_configuration'->>'status'<>'fail' THEN
+    RAISE EXCEPTION 'checkpoint did not reject a different active calendar version: %',checkpoint_report;
   END IF;
   BEGIN
     PERFORM sw_runtime.activate_temporal_configuration(
