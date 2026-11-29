@@ -85,7 +85,7 @@ class RetirementScheduleTests(unittest.TestCase):
         person_a, person_b, person_c = uuid4(), uuid4(), uuid4()
         reader = FakeReader({
             person_a: make_reading(person_a, 12),
-            person_b: make_reading(person_b, 0),
+            person_b: make_reading(person_b, -1),
             person_c: make_reading(person_c, 20, status="unresolved"),
         })
         connection = FakeConnection([(person_a,), (person_b,), (person_c,)])
@@ -121,7 +121,8 @@ class RetirementScheduleTests(unittest.TestCase):
             calls.append((schedule.subject_ref, world_tick))
             return ScheduleExecutionResult(True)
         self.scheduler.handlers["police"] = handler
-        self.scheduler.register(__import__("runtime.scheduling", fromlist=["ScheduleDefinition"]).ScheduleDefinition(
+        from runtime.scheduling import ScheduleDefinition
+        self.scheduler.register(ScheduleDefinition(
             "police", str(uuid4()), 1, "retire-at-one", expires_at_tick=1, priority=1000
         ))
         class Registrar:
