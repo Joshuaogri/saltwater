@@ -87,3 +87,107 @@ class ServiceYearProjectionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class _FakeCursor:
+    def __init__(self, rows):
+        self.rows = rows
+    def __enter__(self):
+        return self
+    def __exit__(self, *_):
+        return False
+    def execute(self, *_):
+        pass
+    def fetchall(self):
+        return self.rows
+
+
+class _FakeConnection:
+    def __init__(self, rows):
+        self.rows = rows
+    def __enter__(self):
+        return self
+    def __exit__(self, *_):
+        return False
+    def cursor(self):
+        return _FakeCursor(self.rows)
+    def close(self):
+        pass
+
+
+class _FakeRuntime:
+    def __init__(self, tick):
+        self.tick = tick
+    def status(self):
+        from types import SimpleNamespace
+        return SimpleNamespace(world_tick=self.tick)
+
+
+class ServiceYearHistoryReaderTests(unittest.TestCase):
+    def setUp(self):
+        from uuid import uuid4
+        from runtime.temporal import ActiveTemporalConfiguration
+        self.personnel_id = uuid4()
+        self.appointment_id = uuid4()
+        self.temporal = config()
+        self.start = self.temporal.calendar.date_to_day_index(CalendarDate(2000, 2, 10)) * 24 + 7
+        self.evaluation = self.temporal.calendar.date_to_day_index(CalendarDate(2001, 2, 10)) * 24 + 7
+        self.source_ref = "BP06:personnel-appointment:test"
+        self.active = ActiveTemporalConfiguration(
+            configuration=self.temporal,
+            content_sha256="fixture-fingerprint",
+            activated_tick=0,
+            activation_event_id=1,
+        )
+
+    def _reader(self, rows, tick=None):
+        from runtime.bp07_service_year import PostgresServiceYearReader
+        class Store:
+            def load_active(inner):
+                return self.active
+        return PostgresServiceYearReader(
+            lambda: _FakeConnection(rows), Store(),
+            _FakeRuntime(self.evaluation if tick is None else tick),
+        )
+
+    def _row(self, event_kind="appointed", new_state="active", event_source=None,
+             appointment_id=None, start=None, event_id=101, service_event_id=1):
+        return (
+            appointment_id or self.appointment_id, "sworn_officer",
+            self.start if start is None else start, 101, self.source_ref,
+            service_event_id, event_id, event_kind, new_state,
+            self.start if start is None else start,
+            self.source_ref if event_source is None else event_source,
+        )
+
+    def test_reads_commencement_from_matching_bp06_event_and_runtime_tick(self):
+        result = self._reader([self._row()]).read(self.personnel_id)
+        self.assertEqual(result.status, "resolved")
+        self.assertEqual(result.projection.completed_service_years, 1)
+        self.assertEqual(result.appointment_source_ref, self.source_ref)
+        self.assertEqual(result.projection.evaluation_tick, self.evaluation)
+
+    def test_mismatched_appointment_event_provenance_is_unresolved(self):
+        result = self._reader([self._row(event_source="different-source")]).read(self.personnel_id)
+        self.assertEqual(result.status, "unresolved")
+        self.assertIn("matching append-only BP06 appointed event", result.reason)
+
+    def test_multiple_prior_engagements_are_unresolved(self):
+        from uuid import uuid4
+        rows = [
+            self._row(),
+            self._row(appointment_id=uuid4(), event_id=102, service_event_id=2),
+        ]
+        result = self._reader(rows).read(self.personnel_id)
+        self.assertEqual(result.status, "unresolved")
+        self.assertIn("multiple prior service engagements", result.reason)
+
+    def test_suspension_history_is_not_silently_credited(self):
+        suspended = (
+            self.appointment_id, "sworn_officer", self.start, 101, self.source_ref,
+            2, 102, "service_state_changed", "suspended",
+            self.start + 1, "BP06:suspension:test",
+        )
+        result = self._reader([self._row(), suspended]).read(self.personnel_id)
+        self.assertEqual(result.status, "unresolved")
+        self.assertIn("suspended", result.reason)
