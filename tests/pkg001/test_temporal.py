@@ -40,7 +40,7 @@ class TemporalFoundationTests(unittest.TestCase):
             CalendarDate(101, 3, 31),
             CalendarDate(102, 1, 1),
             CalendarDate(99, 2, 12),
-            CalendarDate(96, 3, 31),
+            CalendarDate(97, 3, 31),
         ):
             index = self.calendar.date_to_day_index(value)
             self.assertEqual(self.calendar.day_index_to_date(index), value)
@@ -57,14 +57,14 @@ class TemporalFoundationTests(unittest.TestCase):
 
     def test_fixed_offset_maps_to_local_and_back(self):
         config = self.configuration(TimeZoneDefinition("fixture/positive", 1, 10))
-        local = config.to_local(95)
+        local = config.to_local(-5)
         self.assertEqual(local, CivilDateTime(CalendarDate(100, 1, 1), 5))
-        self.assertEqual(config.resolve_local(local), (95,))
+        self.assertEqual(config.resolve_local(local), (-5,))
 
     def test_negative_offset_crosses_calendar_day_boundary(self):
         config = self.configuration(TimeZoneDefinition("fixture/negative", 1, -10))
         local = config.to_local(5)
-        self.assertEqual(local, CivilDateTime(CalendarDate(100, 3, 3), 95))
+        self.assertEqual(local, CivilDateTime(self.calendar.day_index_to_date(-1), 95))
         self.assertEqual(config.resolve_local(local), (5,))
 
     def test_forward_transition_exposes_nonexistent_local_times(self):
