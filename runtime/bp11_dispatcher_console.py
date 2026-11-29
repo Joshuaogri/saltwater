@@ -95,5 +95,17 @@ class PostgresDispatcherConsole:
                 f"{'ELIGIBLE' if eligible else 'NOT ELIGIBLE'} | "
                 f"{row.get('readiness_reason') or 'No reason supplied'}"
             )
+        activities = snapshot.get("field_activities", [])
+        if not isinstance(activities, list):
+            raise DispatcherConsoleError("Field activity projection is invalid.")
+        lines.extend(("", "CURRENT FIELD ACTIVITIES"))
+        if not activities:
+            lines.append("No active field activities returned.")
+        for activity in activities:
+            lines.append(
+                f"{activity.get('unit_id') or 'Unit withheld'} | "
+                f"{activity.get('status') or 'Status withheld'} | "
+                f"{activity.get('activity_type') or 'Activity withheld'}"
+            )
         lines.extend(("", "Board is read-only; deployments change only through authorised BP11 commands."))
         return "\n".join(lines)
