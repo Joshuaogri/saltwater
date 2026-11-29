@@ -37,6 +37,14 @@ class FieldActivityPort:
     def complete_field_activity(self, **kwargs):
         return self._call("complete", "completed", **kwargs)
 
+    def record_field_activity_movement(self, **kwargs):
+        self.calls.append(("movement", kwargs))
+        if self.fail:
+            raise self.fail
+        return {"field_activity_id": kwargs["field_activity_id"],
+                "from_location_ref": kwargs["from_location_ref"],
+                "to_location_ref": kwargs["to_location_ref"], "sequence_no": 1}
+
     def record_field_activity_attendance(self, **kwargs):
         self.calls.append(("attendance", kwargs))
         if self.fail:
@@ -59,7 +67,7 @@ def make_service(port=None, *, principal_kind=PrincipalKind.OFFICER, grants=None
         expires_at=now+timedelta(hours=1), active_person_id=27,
         roles=frozenset({"officer"}),
     )
-    actions = ("start", "arrive", "complete", "attendance")
+    actions = ("start", "arrive", "complete", "attendance", "move")
     allowed = [
         Grant(f"bp10.field_activity.{action}", "*", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
@@ -102,6 +110,19 @@ class BP10FieldActivityServiceTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "on_scene")
         self.assertEqual(self.port.calls[0][1]["actor_ref"], "officer-person:27")
+        self.assertEqual(self.audit.records[-1].resource, f"field-activity:{self.activity_id}")
+
+    def test_movement_checkpoint_is_separately_authorised_and_actor_is_derived(self):
+        result = self.service.record_movement(
+            "officer-session", field_activity_id=self.activity_id,
+            from_location_ref="SWGEO:STATION", to_location_ref="SWGEO:CHECKPOINT-1",
+            reason="Recorded movement checkpoint", source_ref="CAD:INC-100",
+            idempotency_key="bp10-movement-001", effective_tick=43,
+        )
+        self.assertEqual(result["sequence_no"], 1)
+        method, args = self.port.calls[0]
+        self.assertEqual(method, "movement")
+        self.assertEqual(args["actor_ref"], "officer-person:27")
         self.assertEqual(self.audit.records[-1].resource, f"field-activity:{self.activity_id}")
 
     def test_completion_is_separately_authorised(self):
