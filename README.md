@@ -2889,4 +2889,4 @@ Added `db/proposals/0048_bp08_effective_unit_membership.sql`. Unit memberships n
 
 ## BP05 — Effective-tick handover dispatch (2026-11-29)
 
-Added `db/proposals/0049_bp05_handover_event_dispatch.sql`. Accepted organisational handovers now enqueue a confidential BP35 event-work item due at the handover's effective simulation tick. BP35 retains responsibility for claiming, retrying and completing the work. Disposable acceptance is pending; production Neon remains untouched.
+Added `db/proposals/0049_bp05_handover_event_dispatch.sql`. Accepted organisational handovers now enqueue a confidential BP35 event-work item due at the handover's effective simulation tick. BP35 retains responsibility for claiming, retrying and completing the work. Focused BP05 disposable acceptance passed in [workflow 46207279193](https://github.com/Joshuaogri/saltwater/actions/runs/46207279193); integrated PKG-001 validation remains pending. Production Neon remains untouched.
