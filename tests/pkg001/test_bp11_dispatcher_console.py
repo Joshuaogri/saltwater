@@ -37,6 +37,9 @@ class FieldActivityService:
     def complete(self, credential, **command):
         self.calls.append(("complete", credential, command))
         return {"status": "completed"}
+    def record_attendance(self, credential, **command):
+        self.calls.append(("attendance", credential, command))
+        return {"attendance_status": command["attendance_status"]}
 
 
 class BP11DispatcherConsoleTests(unittest.TestCase):
@@ -79,6 +82,22 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertEqual([call[0] for call in service.calls],
                          ["start", "arrive", "complete"])
         self.assertTrue(all(call[1] == "trusted-session" for call in service.calls))
+
+    def test_attendance_command_uses_trusted_credential(self):
+        service = FieldActivityService()
+        console = PostgresDispatcherConsole(
+            Board(), Lifecycle(), "trusted-session",
+            field_activity_service=service,
+        )
+        result = console.record_field_activity_attendance(
+            field_activity_id=uuid4(), membership_id=uuid4(),
+            attendance_status="present", reason="Crew check-in",
+            source_ref="CAD:1", idempotency_key="attendance:1",
+            effective_tick=5,
+        )
+        self.assertEqual(result["attendance_status"], "present")
+        self.assertEqual(service.calls[-1][0], "attendance")
+        self.assertEqual(service.calls[-1][1], "trusted-session")
 
     def test_field_activity_commands_fail_closed_when_not_composed(self):
         console = PostgresDispatcherConsole(Board(), Lifecycle(), "trusted-session")
