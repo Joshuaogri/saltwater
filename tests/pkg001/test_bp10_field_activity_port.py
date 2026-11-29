@@ -126,6 +126,29 @@ class PortTests(unittest.TestCase):
         self.assertIn("sw_police.record_field_activity_movement",
                       self.connection.cursor_value.sql)
 
+    def test_observation_calls_canonical_function_and_validates_both_identities(self):
+        observation_id = uuid4()
+        self.connection.cursor_value.row = (
+            observation_id, self.activity_id, "road_hazard", 106,
+        )
+        result = self.port.record_field_activity_observation(
+            observation_id=observation_id,
+            field_activity_id=self.activity_id,
+            observation_type="road_hazard",
+            description="Damaged signal at junction",
+            subject_ref="asset:SW-SIGNAL-01",
+            location_ref=None,
+            actor_ref="officer-person:41",
+            reason="Record hazard",
+            source_ref="patrol:source-1",
+            idempotency_key="observation:1",
+            effective_tick=20,
+        )
+        self.assertEqual(result["observation_id"], observation_id)
+        self.assertEqual(result["field_activity_id"], self.activity_id)
+        self.assertIn("sw_police.record_field_activity_observation",
+                      self.connection.cursor_value.sql)
+
     def test_completion_calls_canonical_function(self):
         self.connection.cursor_value.row = (self.activity_id, "completed", 103)
         result = self.port.complete_field_activity(
