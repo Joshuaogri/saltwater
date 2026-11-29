@@ -1,0 +1,237 @@
+"""Atomic BP05 NPC Chief appointment to the authorised Chief of Police post."""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from typing import Any, Callable
+from uuid import UUID, uuid4
+
+from runtime.police_chief_selection import ChiefSelection, ChiefSelectionError
+
+
+class ChiefAppointmentError(ChiefSelectionError):
+    """The selected NPC cannot be appointed to the canonical Chief post."""
+
+
+@dataclass(frozen=True, slots=True)
+class ChiefAppointmentResult:
+    selection: ChiefSelection
+    selection_cycle_id: UUID
+    post_id: str
+    position_appointment_id: UUID
+    event_id: int
+    effective_tick: int
+
+
+class PostgresChiefAppointmentService:
+    """Select and appoint the NPC Chief in one guarded database transaction."""
+
+    CHIEF_POSITION_ID = "SWPS-POS-CHIEF"
+    CHIEF_COMPONENT_ID = "SWPS-DIV-EXEC"
+    AUTHORITY_REF = "BP05:service-year-chief-selection"
+
+    def __init__(
+        self,
+        connect: Callable[[], Any],
+        selection_store,
+        service_year_reader,
+        runtime,
+    ):
+        if not callable(connect):
+            raise TypeError("connect must be a PostgreSQL connection factory")
+        if not callable(getattr(selection_store, "select", None)):
+            raise TypeError("selection_store must provide authoritative Chief selection")
+        if not callable(getattr(service_year_reader, "read", None)):
+            raise TypeError("service_year_reader must provide BP07 service verification")
+        if not callable(getattr(runtime, "status", None)):
+            raise TypeError("runtime must provide the committed world tick")
+        self._connect = connect
+        self._selection_store = selection_store
+        self._service_year_reader = service_year_reader
+        self._runtime = runtime
+
+    def appoint(self, selection_cycle_id: UUID) -> ChiefAppointmentResult:
+        if not isinstance(selection_cycle_id, UUID):
+            raise TypeError("selection_cycle_id must be a UUID")
+
+        selection = self._selection_store.select(selection_cycle_id)
+        try:
+            winner_id = UUID(selection.selected_personnel_id)
+        except (TypeError, ValueError) as exc:
+            raise ChiefAppointmentError("Chief selector returned an invalid personnel identity") from exc
+
+        tick = self._runtime.status().world_tick
+        if not isinstance(tick, int) or tick < 0:
+            raise ChiefAppointmentError("committed world tick is invalid")
+        reading = self._service_year_reader.read(winner_id, tick)
+        if (
+            reading.status != "resolved"
+            or reading.projection is None
+            or reading.projection.retirement_due
+            or reading.service_state not in {"active", "probationary", "leave", "notice"}
+        ):
+            raise ChiefAppointmentError("selected officer is no longer eligible at the committed world tick")
+
+        position_appointment_id = uuid4()
+        idempotency_key = f"BP05:chief-appointment:{selection_cycle_id}"
+        source_ref = f"BP05:chief-selection:{selection_cycle_id}"
+
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    # Serialise appointment attempts against the same committed
+                    # game tick and reject a stale selection snapshot.
+                    cur.execute(
+                        """
+                        SELECT world_tick,state,player_present
+                        FROM sw_runtime.state
+                        WHERE singleton=1
+                        FOR UPDATE
+                        """
+                    )
+                    runtime_row = cur.fetchone()
+                    if runtime_row is None:
+                        raise ChiefAppointmentError("runtime state singleton is missing")
+                    committed_tick, runtime_state, player_present = runtime_row
+                    if committed_tick != tick:
+                        raise ChiefAppointmentError("world tick changed after Chief selection; rerun the selection cycle")
+                    if runtime_state != 2 or not player_present:
+                        raise ChiefAppointmentError("Chief appointment requires the running, player-present game")
+
+                    cur.execute(
+                        """
+                        SELECT event_id,attributes
+                        FROM sw_core.simulation_event
+                        WHERE idempotency_key=%s
+                        """,
+                        (idempotency_key,),
+                    )
+                    existing_event = cur.fetchone()
+                    if existing_event is not None:
+                        event_id, attributes = existing_event
+                        if not isinstance(attributes, dict):
+                            raise ChiefAppointmentError("existing selection event has invalid attributes")
+                        if attributes.get("selected_personnel_id") != str(winner_id):
+                            raise ChiefAppointmentError("selection cycle was already used for a different Chief")
+                        cur.execute(
+                            """
+                            SELECT position_appointment_id,post_id,effective_from_tick
+                            FROM sw_police.career_post_appointment
+                            WHERE source_event_id=%s
+                            """,
+                            (event_id,),
+                        )
+                        existing_appointment = cur.fetchone()
+                        if existing_appointment is None:
+                            raise ChiefAppointmentError("selection event exists without its Chief post appointment")
+                        appointment_id, post_id, effective_tick = existing_appointment
+                        return ChiefAppointmentResult(
+                            selection, selection_cycle_id, post_id, appointment_id,
+                            event_id, effective_tick,
+                        )
+
+                    cur.execute(
+                        """
+                        SELECT ce.career_id,rd.rank_order,pd.minimum_rank_order,pd.maximum_rank_order
+                        FROM sw_police.career_episode ce
+                        JOIN sw_police.career_rank_assignment ra
+                          ON ra.career_id=ce.career_id AND ra.personnel_id=ce.personnel_id
+                         AND ra.assignment_type='substantive'
+                         AND ra.effective_from_tick<=%s
+                         AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>%s)
+                        JOIN sw_police.rank_definition rd ON rd.rank_code=ra.rank_code
+                        JOIN sw_police.position_definition pd
+                          ON pd.position_id=%s
+                        WHERE ce.personnel_id=%s
+                          AND ce.career_status='active'
+                          AND ce.started_tick<=%s
+                        ORDER BY ce.started_tick DESC,ce.career_id
+                        """,
+                        (tick, tick, self.CHIEF_POSITION_ID, winner_id, tick),
+                    )
+                    careers = cur.fetchall()
+                    if len(careers) != 1:
+                        raise ChiefAppointmentError("selected officer must have exactly one active career and substantive rank")
+                    career_id, rank_order, minimum_rank, maximum_rank = careers[0]
+                    if not minimum_rank <= rank_order <= maximum_rank:
+                        raise ChiefAppointmentError("selected officer's substantive rank is outside the Chief post range")
+
+                    cur.execute(
+                        """
+                        SELECT post_id,position_id,post_status
+                        FROM sw_police.authorised_post
+                        WHERE position_id=%s AND component_id=%s AND slot_no=1
+                        FOR UPDATE
+                        """,
+                        (self.CHIEF_POSITION_ID, self.CHIEF_COMPONENT_ID),
+                    )
+                    posts = cur.fetchall()
+                    if len(posts) != 1:
+                        raise ChiefAppointmentError("canonical Chief of Police authorised post is missing or duplicated")
+                    post_id, position_id, post_status = posts[0]
+                    if position_id != self.CHIEF_POSITION_ID or post_status in {"frozen", "abolished"}:
+                        raise ChiefAppointmentError("canonical Chief post is not available")
+                    cur.execute(
+                        "SELECT sw_police.authorised_post_occupancy_at_tick(%s,%s,NULL)",
+                        (post_id, tick),
+                    )
+                    occupancy = cur.fetchone()[0]
+                    if occupancy != "vacant":
+                        raise ChiefAppointmentError("Chief post is occupied; the incumbent handover must be completed first")
+
+                    cur.execute(
+                        "SELECT event_type_id FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED'"
+                    )
+                    event_type = cur.fetchone()
+                    if event_type is None:
+                        raise ChiefAppointmentError("CAREER_POST_APPOINTED event type is missing")
+
+                    attributes = {
+                        "selection_cycle_id": str(selection_cycle_id),
+                        "selected_personnel_id": str(winner_id),
+                        "selected_service_number": selection.selected_service_number,
+                        "selected_service_year": selection.selected_service_year,
+                        "selection_route": selection.selection_route,
+                        "cohort_year": selection.cohort_year,
+                        "shortlist_personnel_ids": list(selection.shortlist_personnel_ids),
+                        "interview_scores": [
+                            {"personnel_id": person_id, "mean_score": score}
+                            for person_id, score in selection.interview_scores
+                        ],
+                        "post_id": post_id,
+                    }
+                    cur.execute(
+                        """
+                        INSERT INTO sw_core.simulation_event(
+                          event_type_id,occurred_at,world_tick,subject_kind,
+                          source_ref,attributes,correlation_id,idempotency_key
+                        ) VALUES (%s,now(),%s,'personnel',%s,%s::jsonb,%s,%s)
+                        RETURNING event_id
+                        """,
+                        (
+                            event_type[0], tick, source_ref, json.dumps(attributes),
+                            selection_cycle_id, idempotency_key,
+                        ),
+                    )
+                    event_id = cur.fetchone()[0]
+                    cur.execute(
+                        """
+                        INSERT INTO sw_police.career_post_appointment(
+                          position_appointment_id,career_id,personnel_id,post_id,
+                          position_id,appointment_type,effective_from_tick,
+                          source_event_id,authority_ref,idempotency_key
+                        ) VALUES (%s,%s,%s,%s,%s,'substantive',%s,%s,%s,%s)
+                        """,
+                        (
+                            position_appointment_id, career_id, winner_id, post_id,
+                            position_id, tick, event_id, self.AUTHORITY_REF,
+                            idempotency_key,
+                        ),
+                    )
+            return ChiefAppointmentResult(
+                selection, selection_cycle_id, post_id,
+                position_appointment_id, event_id, tick,
+            )
+        finally:
+            conn.close()
