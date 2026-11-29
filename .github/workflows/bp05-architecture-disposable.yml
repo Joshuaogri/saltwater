@@ -40,6 +40,8 @@ on:
       - "db/proposals/0051_bp37_temporal_configuration_persistence.sql"
       - "db/proposals/0052_bp05_chief_interview_assessment_persistence.sql"
       - "db/proposals/0053_bp07_exact_boundary_retirement.sql"
+      - "db/proposals/0054_bp07_service_credit_decision_ledger.sql"
+      - "db/migrations/0060_bp07_service_credit_decision_ledger.sql"
       - "tests/pkg001/bp05_chief_interview_assessment_acceptance.sql"
       - "tests/pkg001/bp07_retirement_contract_acceptance.sql"
       - "tests/pkg001/bp07_retirement_positive_path_acceptance.sql"
@@ -126,6 +128,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0051_bp37_temporal_configuration_persistence.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0052_bp05_chief_interview_assessment_persistence.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0053_bp07_exact_boundary_retirement.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0054_bp07_service_credit_decision_ledger.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
