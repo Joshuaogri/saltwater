@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29  
 **Branch:** `main`  
-**Status:** BP37-backed single-engagement service-year projection implemented; authoritative history resolution, service-credit ledger and retirement writer remain outstanding  
+**Status:** BP37-backed projection and BP06 appointment-history reader implemented; disposable PostgreSQL acceptance, service-credit ledger, Chief-selector integration and retirement writer remain outstanding  
 **Owners:** BP06 service identity/history; BP07 service calculation/retirement; BP37 canonical time  
 **Production database:** read-only; no production migration or write
 
@@ -84,7 +84,7 @@ The eventual BP07 service projection must:
 - BP06 stores the initial appointment tick and append-only appointment event; it does not store a separate civil commencement date (which would duplicate BP37 projection).
 - BP37-03 durable configuration registration/activation, checkpoint binding, recovery validation and the fingerprint-verified PostgreSQL runtime reader are implemented and passed disposable PostgreSQL acceptance.
 - `runtime/bp07_service_year.py` now projects a single uninterrupted engagement through the supplied BP37 temporal configuration. It calculates completed calendar service years and the exact 35th anniversary without assuming ticks per year. It preserves the commencement local time-of-day and returns `unresolved` if the anniversary date is absent or maps to an ambiguous/nonexistent local instant.
-- The BP07 calculator is deliberately a pure projection. It does not yet resolve BP06 appointment/event history, service-state intervals, previous engagements, service credits or a current authoritative database snapshot.
+- `PostgresServiceYearReader` now resolves the BP06 engagement and matching append-only `appointed` event for one personnel identity, uses the committed runtime tick by default, and records the active BP37 configuration identity/version alongside the result. It does not trust the mutable current engagement state as historical commencement evidence.
 - BP07 still has no structured service-credit adjustment ledger or atomic retirement writer that updates BP06 and BP07 together.
 - The pure BP05 Chief selector still receives a caller-supplied service-year value; it is not yet connected to a trusted BP06/BP07 snapshot.
 - Production Neon has no deployed BP05/BP06/BP07 police schema; all database acceptance must run on disposable PostgreSQL.
@@ -93,4 +93,4 @@ The eventual BP07 service projection must:
 
 Do not mark BP05 service-year/retirement integration complete until the missing service-credit and anniversary policies are resolved, BP37 configuration is durably selectable, the BP07 calculation and retirement transition are implemented, the Chief selector consumes the authoritative result, and disposable PostgreSQL plus runtime regression tests pass.
 
-**The pure BP07 calendar projection is implemented; full BP06/BP07 history integration and retirement execution remain incomplete. No production deployment is claimed.**
+**The BP37 calculator and BP06 history-reader adapter are implemented. Full database acceptance, structured service-credit policy, Chief-selector integration and retirement execution remain incomplete. No production deployment is claimed.**
