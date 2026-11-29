@@ -158,8 +158,8 @@ class PostgresServiceYearReader:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        SELECT e.appointment_id, e.personnel_category,
-                               e.effective_from_tick, e.appointment_event_id,
+                        SELECT e.appointment_id, e.personnel_category, e.appointment_type,
+                               e.is_primary, e.effective_from_tick, e.appointment_event_id,
                                e.source_ref, s.service_event_id, s.event_id,
                                s.event_kind, s.new_state, s.effective_tick,
                                s.source_ref
@@ -178,11 +178,12 @@ class PostgresServiceYearReader:
 
         engagements = {}
         for row in rows:
-            (appointment_id, category, start_tick, appointment_event_id,
-             source_ref, service_event_id, event_id, event_kind, new_state,
-             effective_tick, event_source_ref) = row
+            (appointment_id, category, appointment_type, is_primary, start_tick,
+             appointment_event_id, source_ref, service_event_id, event_id,
+             event_kind, new_state, effective_tick, event_source_ref) = row
             item = engagements.setdefault(appointment_id, {
-                "category": category, "start_tick": start_tick,
+                "category": category, "appointment_type": appointment_type,
+                "is_primary": is_primary, "start_tick": start_tick,
                 "appointment_event_id": appointment_event_id,
                 "source_ref": source_ref, "events": [],
             })
@@ -213,6 +214,8 @@ class PostgresServiceYearReader:
         appointment_id, engagement = eligible[0]
         if engagement["category"] != "sworn_officer":
             return unresolved("the canonical engagement is not a sworn police service engagement", appointment_id)
+        if not engagement["is_primary"] or engagement["appointment_type"] == "secondment_in":
+            return unresolved("non-primary or secondment engagement cannot establish canonical sworn-service commencement", appointment_id)
 
         events = engagement["events"]
         appointed = [
