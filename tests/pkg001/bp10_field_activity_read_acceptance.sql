@@ -1,0 +1,27 @@
+\set ON_ERROR_STOP on
+BEGIN;
+DO $bp10$
+DECLARE v_count integer;
+BEGIN
+  IF to_regprocedure('sw_police.current_field_activities(integer)') IS NULL THEN
+    RAISE EXCEPTION 'BP10 current field-activity read function is missing';
+  END IF;
+  IF has_table_privilege('sw_game_readonly','sw_police.field_activity','SELECT')
+     OR has_table_privilege('sw_game_command','sw_police.field_activity','SELECT')
+     OR has_table_privilege('sw_game_readonly','sw_police.field_activity_event','SELECT')
+     OR has_table_privilege('sw_game_command','sw_police.field_activity_event','SELECT') THEN
+    RAISE EXCEPTION 'BP10 field-activity tables must remain inaccessible to game roles';
+  END IF;
+  IF NOT has_function_privilege('sw_game_readonly',
+       'sw_police.current_field_activities(integer)','EXECUTE')
+     OR NOT has_function_privilege('sw_game_command',
+       'sw_police.current_field_activities(integer)','EXECUTE')
+     OR has_function_privilege('PUBLIC',
+       'sw_police.current_field_activities(integer)','EXECUTE') THEN
+    RAISE EXCEPTION 'BP10 current field-activity reader grants are incorrect';
+  END IF;
+  SELECT count(*) INTO v_count FROM sw_police.current_field_activities(25);
+  IF v_count<0 THEN RAISE EXCEPTION 'BP10 read model returned invalid count'; END IF;
+END
+$bp10$;
+ROLLBACK;
