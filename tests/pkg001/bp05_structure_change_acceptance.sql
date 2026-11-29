@@ -1,4 +1,6 @@
 \set ON_ERROR_STOP on
+-- All runtime/structure fixture changes are transactional and leave later suites pristine.
+BEGIN;
 -- BP05 controlled structure-change writer acceptance.
 -- Run after proposals 0023, 0041 and 0043 on disposable PostgreSQL.
 DO $bp05$
@@ -334,3 +336,4 @@ BEGIN
 END
 $bp05$;
 SELECT 'BP05 controlled structure-change acceptance passed' AS result;
+ROLLBACK;
