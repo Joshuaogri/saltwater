@@ -385,3 +385,14 @@ The runtime `PostgresGrantProvider` now calls this scoped database function usin
 **Acceptance:** `tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql` tests exact and prefix resource matching, purpose isolation, principal isolation, principal-kind isolation, role matching, explicit deny retention, role revocation, session revocation, fixed search path and database role boundaries. BP05 disposable architecture workflow [run 46294897511](https://github.com/Joshuaogri/saltwater/actions/runs/46294897511) passed all 26 steps, including BP05, BP08, BP06 and BP42 acceptance. Full Python regression [run 46294805306](https://github.com/Joshuaogri/saltwater/actions/runs/46294805306) passed all 50 steps, including PostgreSQL adapter tests.
 
 **Remaining BP-42 work:** this is not the full security implementation. Principal/session lifecycle APIs, comprehensive role and grant governance, field/record-level redaction, search/count/cache/export/notification/media controls, hidden-truth path coverage, incident response, audit review, service-identity boundaries and the full acceptance matrix remain to be completed. Production Neon remains unchanged; migration 0072 is source-only.
+
+
+## 25. Implementation evidence — recipient-specific field redaction slice (2026-11-29)
+
+Added `runtime/redaction.py` as a reusable authoritative read-boundary primitive. The owning service must first authorize access to the record; the helper then independently authorizes each explicitly configured field using its action, resource and purpose. Only allowed fields are returned. Unknown/unconfigured fields and malformed rules are omitted, explicit deny remains effective, invalid credentials return an empty result, and the source mapping is not mutated. Each field decision is recorded through the existing authorization audit sink. The integration contract requires redaction before data enters any recipient-visible response, cache, queue, export, map, notification or media derivative.
+
+Added `tests/pkg001/test_redaction.py` and registered it in the main-branch Python regression workflow. Coverage includes field-specific allow/deny, unknown-field omission, source immutability, invalid credentials, unsafe resource suffixes and malformed rules.
+
+**Verification status:** workflow [46301584314](https://github.com/Joshuaogri/saltwater/actions/runs/46301584314) was pending when this evidence was recorded. No passing result is claimed until the workflow completes.
+
+**Scope limitation:** this helper does not itself migrate every BP domain reader or search, count, cache, export, notification, media and hidden-truth surface. Each owning service must integrate it and provide its own acceptance. Principal/session lifecycle APIs, comprehensive role/grant governance, incident response, audit review, service-identity boundaries and the full BP42 acceptance matrix remain outstanding. BP42 remains PARTIAL. Production Neon is unchanged.
