@@ -32,6 +32,7 @@ DECLARE
   v_runtime sw_runtime.state%ROWTYPE;
   v_prior sw_police.career_post_appointment%ROWTYPE;
   v_occupancy text;
+  v_current_occupancy text;
 BEGIN
   SELECT * INTO v_career FROM sw_police.career_episode
   WHERE career_id=NEW.career_id FOR SHARE;
@@ -92,8 +93,11 @@ BEGIN
   END IF;
 
   SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1;
-  IF NEW.effective_from_tick<=coalesce(v_runtime.world_tick,0) THEN
-    UPDATE sw_police.authorised_post SET post_status='filled'
+  v_current_occupancy:=sw_police.authorised_post_occupancy_at_tick(
+    NEW.post_id,coalesce(v_runtime.world_tick,0),NULL
+  );
+  IF v_current_occupancy IN ('vacant','filled') THEN
+    UPDATE sw_police.authorised_post SET post_status=v_current_occupancy
     WHERE post_id=NEW.post_id;
   END IF;
 
