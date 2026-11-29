@@ -183,3 +183,8 @@ Proposal 0056 and migration 0062 add `sw_police.record_chief_term_event`, a comm
 ## General organisational lifecycle acceptance expansion — 2026-11-29
 
 Expanded `tests/pkg001/bp05_structure_change_acceptance.sql` beyond rename/reparent and unsafe-change rejection. The disposable acceptance now also exercises effective-dated component suspension, reactivation under an active parent, and safe closure of a leaf component with no posts, positions, active children or critical function ownership. It verifies pre-change history, exact effective-tick status, and termination of the closed component's active administrative/command reporting link. This is test coverage only; it does not claim that coordinated multi-component reorganisation or post/position/function migration is implemented. CI verification is pending.
+
+
+## Controlled structure-change writer security boundary — 2026-11-29
+
+Added proposal `0057_bp05_structure_change_access_controls.sql` and migration `0063_bp05_structure_change_access_controls.sql`. The single-component organisational change entry point now runs as SECURITY DEFINER under a fixed search path, is executable only by `sw_game_command`, and is unavailable to PUBLIC and `sw_game_readonly`. Direct table writes remain withheld; trigger-only integrity helpers are not exposed as application entry points. Added a disposable ACL/security acceptance and wired it into the focused BP05 workflow. This secures the existing controlled writer; it does not yet implement coordinated multi-component reorganisation or validate every BP30 authority reference against a complete governance decision record. CI verification is pending.
