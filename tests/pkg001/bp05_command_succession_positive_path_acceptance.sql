@@ -25,6 +25,10 @@ DECLARE
   v_candidate2 uuid;
   v_candidate3 uuid;
   v_candidate4 uuid;
+  v_candidate5 uuid;
+  v_candidate6 uuid;
+  v_substantive_handover_id bigint;
+  v_substantive_handover_document jsonb;
   v_command_post text:='SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-UNITSUP-001';
   v_director_post text:='SWPS-POST-SWPS-DIV-UNIFORM-SWPS-POS-DIVDIRECTOR-001';
   v_appointment_event bigint;
@@ -65,7 +69,7 @@ BEGIN
   ) ON COMMIT DROP;
 
   -- One non-police canonical person supervises the director's personnel record.
-  FOR v_i IN 1..6 LOOP
+  FOR v_i IN 1..8 LOOP
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
     ) VALUES (
@@ -104,6 +108,8 @@ BEGIN
         WHEN 3 THEN 'candidate2'
         WHEN 4 THEN 'candidate3'
         WHEN 5 THEN 'candidate4'
+        WHEN 6 THEN 'candidate5'
+        WHEN 7 THEN 'candidate6'
         ELSE 'director_supervisor'
       END,
       v_person_id
@@ -123,7 +129,9 @@ BEGIN
     ('candidate1','CHIEF_INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-001','SWPS-POS-PATROL'),
     ('candidate2','INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-002','SWPS-POS-PATROL'),
     ('candidate3','INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-003','SWPS-POS-PATROL'),
-    ('candidate4','CONSTABLE','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-004','SWPS-POS-PATROL')
+    ('candidate4','CONSTABLE','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-004','SWPS-POS-PATROL'),
+    ('candidate5','CHIEF_INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001','SWPS-POS-BRANCHHEAD'),
+    ('candidate6','CHIEF_INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001','SWPS-POS-BRANCHHEAD')
   ) AS x(role_code,rank_code,post_id,position_id)
   JOIN bp05_fixture_person p ON p.role_code=x.role_code;
 
@@ -168,6 +176,10 @@ BEGIN
   FROM bp05_fixture_officer WHERE role_code='candidate3';
   SELECT personnel_id INTO STRICT v_candidate4
   FROM bp05_fixture_officer WHERE role_code='candidate4';
+  SELECT personnel_id INTO STRICT v_candidate5
+  FROM bp05_fixture_officer WHERE role_code='candidate5';
+  SELECT personnel_id INTO STRICT v_candidate6
+  FROM bp05_fixture_officer WHERE role_code='candidate6';
 
   -- NPC career episodes are canonical BP07 records, not player-profile records.
   FOR v_person_id IN SELECT person_id FROM bp05_fixture_officer ORDER BY person_id LOOP
@@ -223,10 +235,13 @@ BEGIN
 
     INSERT INTO sw_police.career_post_appointment(
       position_appointment_id,career_id,personnel_id,post_id,position_id,
-      appointment_type,effective_from_tick,source_event_id,authority_ref,idempotency_key
+      appointment_type,effective_from_tick,effective_to_tick,source_event_id,authority_ref,idempotency_key
     )
     SELECT o.position_appointment_id,o.career_id,o.personnel_id,o.post_id,o.position_id,
-      'substantive',0,v_event_id,'BP05 disposable fixture appointment authority',
+      'substantive',
+      CASE WHEN o.role_code='candidate6' THEN 10 ELSE 0 END,
+      CASE WHEN o.role_code='candidate5' THEN 9 ELSE NULL END,
+      v_event_id,'BP05 disposable fixture appointment authority',
       'BP05-POSITIVE:POST:'||v_person_id
     FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
   END LOOP;
@@ -274,7 +289,7 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM sw_police.npc_career_episode
-      WHERE personnel_id IN (SELECT personnel_id FROM bp05_fixture_officer))<>5 THEN
+      WHERE personnel_id IN (SELECT personnel_id FROM bp05_fixture_officer))<>7 THEN
     RAISE EXCEPTION 'four NPC career episodes must resolve through the canonical BP07 projection';
   END IF;
   IF EXISTS (
@@ -604,6 +619,64 @@ BEGIN
       WHERE command_post_id=v_command_post)<>1
      OR (SELECT count(*) FROM sw_police.organisation_command_handover_history(v_command_post))<>1 THEN
     RAISE EXCEPTION 'organisational handover must create one immutable post history record';
+  END IF;
+
+  -- A substantive command post transition is independently supported. The
+  -- outgoing Branch Head holds the post through tick 9; the successor begins
+  -- the same post at tick 10, with the Division Director authorising transfer.
+  v_substantive_handover_document:=jsonb_build_object(
+    'handover_ref','BP05-ORG-HANDOVER-SUBSTANTIVE-001',
+    'command_post_id','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
+    'outgoing_personnel_id',v_candidate5::text,
+    'incoming_personnel_id',v_candidate6::text,
+    'prepared_by_ref','npc:director',
+    'authority_ref','BP05:ORG:BRANCH:AUTHORITY',
+    'source_ref','BP05:ORG:BRANCH:HANDOVER-001',
+    'effective_tick',10,
+    'record_status','PROJECTED_NOT_PERSISTED',
+    'read_only',true,
+    'handover_ready',true,
+    'commander_decisions',jsonb_build_array(
+      jsonb_build_object('decision_ref','BP05:ORG:BRANCH:DECISION-001','decision','SUCCESSION_ACCEPTED')
+    ),
+    'outstanding_actions',jsonb_build_array(),
+    'responsibility_transfers',jsonb_build_array(
+      jsonb_build_object(
+        'from_ref',v_candidate5::text,'to_ref',v_candidate6::text,
+        'command_post_id','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
+        'responsibilities',jsonb_build_array('BRANCH_COMMAND')
+      )
+    ),
+    'acknowledgements',jsonb_build_array(
+      jsonb_build_object('recipient_ref',v_candidate5::text,
+        'acknowledgement','RELEASED','handover_ref','BP05-ORG-HANDOVER-SUBSTANTIVE-001'),
+      jsonb_build_object('recipient_ref',v_candidate6::text,
+        'acknowledgement','ACCEPTED','handover_ref','BP05-ORG-HANDOVER-SUBSTANTIVE-001')
+    )
+  );
+
+  SELECT sw_police.record_organisation_command_handover(
+    'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
+    'BP05-ORG-HANDOVER-SUBSTANTIVE-001',
+    v_candidate5,v_candidate6,'substantive','substantive',
+    (SELECT position_appointment_id FROM bp05_fixture_officer WHERE role_code='candidate5'),
+    (SELECT position_appointment_id FROM bp05_fixture_officer WHERE role_code='candidate6'),
+    NULL,NULL,v_director_personnel,v_director_post,'npc:director',
+    'BP05:ORG:BRANCH:AUTHORITY','BP05:ORG:BRANCH:HANDOVER-001',10,
+    v_substantive_handover_document,'BP05-ORG-HANDOVER-SUBSTANTIVE-IDEM-001'
+  ) INTO v_substantive_handover_id;
+
+  IF (SELECT count(*) FROM sw_police.organisation_command_handover_at_tick(
+        'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',9))<>0
+     OR (SELECT incoming_personnel_id
+       FROM sw_police.organisation_command_handover_at_tick(
+         'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',10))<>v_candidate6 THEN
+    RAISE EXCEPTION 'substantive organisational handover must resolve the new Branch Head only from tick 10';
+  END IF;
+  IF (SELECT count(*) FROM sw_police.organisation_command_handover
+      WHERE command_post_id='SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001')<>1
+     OR v_substantive_handover_id IS NULL THEN
+    RAISE EXCEPTION 'substantive organisational handover must persist its own immutable command-post record';
   END IF;
 
 END
