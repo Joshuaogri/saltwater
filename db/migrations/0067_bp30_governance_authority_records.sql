@@ -2,6 +2,7 @@
 -- This is a narrow, additive authority-validation contract, not a full BP30 runtime.
 BEGIN;
 CREATE SCHEMA IF NOT EXISTS sw_governance;
+GRANT USAGE ON SCHEMA sw_governance TO sw_game_command;
 
 CREATE TABLE sw_governance.authority_grant (
   authority_grant_id text PRIMARY KEY,
@@ -51,6 +52,13 @@ AS $bp30$
 DECLARE
   v_previous sw_governance.authority_grant_event%ROWTYPE;
 BEGIN
+  PERFORM 1 FROM sw_governance.authority_grant
+  WHERE authority_grant_id=NEW.authority_grant_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'unknown authority grant %',NEW.authority_grant_id;
+  END IF;
+
   SELECT * INTO v_previous
   FROM sw_governance.authority_grant_event
   WHERE authority_grant_id=NEW.authority_grant_id
