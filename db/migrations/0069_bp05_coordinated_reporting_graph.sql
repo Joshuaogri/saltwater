@@ -42,6 +42,8 @@ CREATE TABLE sw_police.reorganisation_reporting_relationship_change (
   UNIQUE(reorganisation_id,prior_relationship_id)
 );
 
+DROP INDEX IF EXISTS sw_police.position_one_current_line_supervisor;
+
 CREATE TABLE sw_police.position_reporting_relationship_termination (
   termination_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   relationship_id text NOT NULL UNIQUE REFERENCES sw_police.position_reporting_relationship(relationship_id),
@@ -86,6 +88,9 @@ FOR EACH ROW EXECUTE FUNCTION sw_police.reject_reorganisation_item_mutation();
 CREATE TRIGGER position_reporting_relationship_termination_immutable
 BEFORE UPDATE OR DELETE ON sw_police.position_reporting_relationship_termination
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_reorganisation_item_mutation();
+CREATE TRIGGER position_reporting_relationship_termination_no_truncate
+BEFORE TRUNCATE ON sw_police.position_reporting_relationship_termination
+FOR EACH STATEMENT EXECUTE FUNCTION sw_police.reject_reorganisation_item_mutation();
 CREATE TRIGGER reorganisation_post_reporting_change_immutable
 BEFORE UPDATE OR DELETE ON sw_police.reorganisation_post_reporting_change
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_reorganisation_item_mutation();
@@ -660,7 +665,7 @@ BEGIN
     INSERT INTO sw_police.organisation_reorganisation_item(
       reorganisation_id,item_sequence,item_type,source_item_id,replacement_item_id,effective_tick,item_payload
     ) VALUES (p_reorganisation_id,v_item_sequence,'component_parent',v_item.component_id,
-      p_item.replacement_relationship_id,p_effective_tick,
+      p_reorganisation_id||':PARENT:'||v_item.component_id,p_effective_tick,
       jsonb_build_object('from_parent',v_item.from_parent_component_id,'to_parent',v_item.to_parent_component_id,
                          'prior_component_version',v_prior_component.version_no,
                          'resulting_component_version',v_result_component_version));
