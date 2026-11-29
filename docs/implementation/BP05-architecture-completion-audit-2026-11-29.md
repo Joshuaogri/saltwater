@@ -308,3 +308,12 @@ The first downstream BP42 read-scope integration is implemented in proposal/migr
 **Verification:** BP05 disposable architecture workflow [46294897511](https://github.com/Joshuaogri/saltwater/actions/runs/46294897511) passed all 26 steps, including BP08, BP06 and BP42 acceptance. Python regression [46294805306](https://github.com/Joshuaogri/saltwater/actions/runs/46294805306) passed all 50 steps. Production Neon remains unchanged; migration 0072 is source-only.
 
 This is a narrow BP42 read-boundary implementation, not full BP42 completion. Field/record redaction, search/count/cache/export/notification/media controls, hidden-truth path coverage, permission lifecycle governance and the full acceptance matrix remain open. BP05 remains PARTIAL.
+
+
+## BP42 — recipient-specific field redaction slice (2026-11-29)
+
+Added `runtime/redaction.py` with an explicit field-access rule and `redact_record(...)` read-boundary helper. It returns only configured fields whose individual `read_field` authorization decision succeeds; unknown and unconfigured fields are omitted, explicit denies remain effective, each configured field is independently audited through the existing authorization service, invalid credentials return an empty result, and the source record is not mutated. The helper's contract requires the owning service to complete record-level authorization first and to call redaction before data enters any recipient-visible response, cache, queue, export, map, notification or media derivative.
+
+Added `tests/pkg001/test_redaction.py` covering per-field allow/deny, omission of unknown fields, source immutability, invalid credentials, unsafe resource suffixes and malformed rule entries. Added the test to the main-branch Python regression workflow.
+
+**Verification status:** GitHub Actions run [46301584314](https://github.com/Joshuaogri/saltwater/actions/runs/46301584314) was created for commit `4f389a1195a4cf4610068c9245e480171847adcf`; at the time of this note it was still pending, so no pass is claimed. This is a reusable field-redaction primitive, not proof that all owning services, search, counts, caches, exports, notifications, media and hidden-truth paths invoke it. BP42 and BP05 remain PARTIAL; production Neon is unchanged.
