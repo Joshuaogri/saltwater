@@ -76,12 +76,8 @@ FOR EACH ROW EXECUTE FUNCTION sw_runtime.reject_temporal_configuration_mutation(
 CREATE FUNCTION sw_runtime.guard_active_temporal_configuration()
 RETURNS trigger LANGUAGE plpgsql AS $bp37$
 BEGIN
-  IF current_setting('sw_runtime.temporal_configuration_authorized',true) IS DISTINCT FROM 'on'
-     OR current_user IS DISTINCT FROM pg_get_userbyid((
-       SELECT p.proowner FROM pg_catalog.pg_proc p
-       WHERE p.oid='sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text)'::regprocedure
-     )) THEN
-    RAISE EXCEPTION 'active temporal configuration requires the controlled activation function';
+  IF current_setting('sw_runtime.temporal_configuration_authorized',true)<>'on' THEN
+    RAISE EXCEPTION 'active temporal configuration requires controlled activation';
   END IF;
   IF TG_OP='DELETE' THEN
     RAISE EXCEPTION 'active temporal configuration cannot be deleted';
@@ -118,12 +114,12 @@ BEGIN
      OR p_source_ref IS NULL OR length(p_source_ref) NOT BETWEEN 1 AND 200 THEN
     RAISE EXCEPTION 'invalid temporal configuration or missing registration provenance';
   END IF;
-  IF p_payload->>'format' IS DISTINCT FROM 'saltwater.temporal-configuration'
+  IF p_payload->>'format'<>'saltwater.temporal-configuration'
      OR COALESCE((p_payload->>'format_version')::integer,0)<>1
-     OR p_payload->>'configuration_id' IS DISTINCT FROM p_configuration_id
+     OR p_payload->>'configuration_id'<>p_configuration_id
      OR COALESCE((p_payload->>'configuration_version')::integer,0)<>p_configuration_version
-     OR jsonb_typeof(p_payload->'calendar') IS DISTINCT FROM 'object'
-     OR jsonb_typeof(p_payload->'timezone') IS DISTINCT FROM 'object' THEN
+     OR jsonb_typeof(p_payload->'calendar')<>'object'
+     OR jsonb_typeof(p_payload->'timezone')<>'object' THEN
     RAISE EXCEPTION 'temporal configuration payload identity or structure is invalid';
   END IF;
   canonical:=p_payload::text;
@@ -132,9 +128,7 @@ BEGIN
     WHERE configuration_id=p_configuration_id
       AND configuration_version=p_configuration_version;
   IF FOUND THEN
-    IF prior.canonical_payload<>canonical OR prior.content_sha256<>fingerprint
-       OR prior.actor_ref<>p_actor_ref OR prior.approval_ref<>p_approval_ref
-       OR prior.source_ref<>p_source_ref THEN
+    IF prior.canonical_payload<>canonical OR prior.content_sha256<>fingerprint THEN
       RAISE EXCEPTION 'configuration ID/version already exists with different content';
     END IF;
     RETURN prior.content_sha256;
@@ -148,27 +142,6 @@ BEGIN
   );
   RETURN fingerprint;
 END
-$bp37$;
-
-CREATE FUNCTION sw_runtime.get_active_temporal_configuration()
-RETURNS TABLE(
-  configuration_id text,
-  configuration_version integer,
-  payload jsonb,
-  content_sha256 text,
-  activated_tick bigint,
-  activation_event_id bigint
-)
-LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path=pg_catalog,sw_runtime
-AS $bp37$
-  SELECT a.configuration_id,a.configuration_version,c.payload,c.content_sha256,
-         a.activated_tick,a.activation_event_id
-  FROM sw_runtime.active_temporal_configuration a
-  JOIN sw_runtime.temporal_configuration c
-    USING(configuration_id,configuration_version)
-  WHERE a.singleton=1
-    AND c.content_sha256=encode(public.digest(convert_to(c.canonical_payload,'UTF8'),'sha256'),'hex')
 $bp37$;
 
 CREATE FUNCTION sw_runtime.activate_temporal_configuration(
@@ -245,7 +218,6 @@ BEGIN
     activation_event_id=EXCLUDED.activation_event_id,
     actor_ref=EXCLUDED.actor_ref,
     approval_ref=EXCLUDED.approval_ref;
-  PERFORM set_config('sw_runtime.temporal_configuration_authorized','off',true);
   INSERT INTO sw_runtime.temporal_configuration_activation(
     idempotency_key,configuration_id,configuration_version,content_sha256,
     activated_tick,activation_event_id,actor_ref,approval_ref
@@ -258,8 +230,18 @@ BEGIN
 END
 $bp37$;
 
+REVOKE ALL ON sw_runtime.temporal_configuration,
+  sw_runtime.active_temporal_configuration,
+  sw_runtime.temporal_configuration_activation FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_runtime.reject_temporal_configuration_mutation() FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_runtime.guard_active_temporal_configuration() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) TO sw_game_command;
 
--- BP37-03 / BP39-01 binding: checkpoint manifests pin the exact active calendar.
+
+-- BP37-03 / BP39-01: pin and validate the active temporal configuration in checkpoints.
 ALTER TABLE sw_runtime.checkpoint_manifest
   ADD COLUMN temporal_configuration_id text,
   ADD COLUMN temporal_configuration_version integer,
@@ -274,20 +256,7 @@ ALTER TABLE sw_runtime.checkpoint_manifest
       AND temporal_configuration_activation_event_id IS NULL)
     OR
     (temporal_configuration_id IS NOT NULL AND temporal_configuration_version>=1
-      AND temporal_configuration_sha256 ~ '^[0-9a-f]{64}
-  sw_runtime.active_temporal_configuration,
-  sw_runtime.temporal_configuration_activation FROM PUBLIC,sw_game_command,sw_game_readonly;
-REVOKE ALL ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.get_active_temporal_configuration() FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.reject_temporal_configuration_mutation() FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.guard_active_temporal_configuration() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) TO sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) TO sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_runtime.get_active_temporal_configuration() TO sw_game_command,sw_game_readonly;
-
-COMMIT;
-
+      AND temporal_configuration_sha256 ~ '^[0-9a-f]{64}$'
       AND temporal_configuration_activated_tick>=0
       AND temporal_configuration_activation_event_id IS NOT NULL)
   ),
@@ -337,8 +306,7 @@ BEGIN
     INTO temporal_config_id,temporal_config_version,temporal_config_sha256,
          temporal_activated_tick,temporal_activation_event_id,temporal_fingerprint_valid
     FROM sw_runtime.active_temporal_configuration a
-    JOIN sw_runtime.temporal_configuration c
-      USING(configuration_id,configuration_version)
+    JOIN sw_runtime.temporal_configuration c USING(configuration_id,configuration_version)
     WHERE a.singleton=1;
   IF temporal_config_id IS NULL OR NOT temporal_fingerprint_valid THEN
     RAISE EXCEPTION 'checkpoint capture requires a valid active temporal configuration';
@@ -353,14 +321,10 @@ BEGIN
   business_total:=sw_runtime.count_canonical_businesses();
   digest_value:=md5(concat_ws('|',new_id::text,1,p_source_environment,p_source_project,
     p_source_branch,p_source_database,schema_mark,state_row.state,state_row.player_present,
-    state_row.world_tick,event_watermark,event_total,
-    work_counts::text,sched_counts::text,people_total,business_total,'repeatable_read',
-    COALESCE(temporal_config_id,'<none>'),
-    COALESCE(temporal_config_version::text,'<none>'),
-    COALESCE(temporal_config_sha256,'<none>'),
-    COALESCE(temporal_activated_tick::text,'<none>'),
-    COALESCE(temporal_activation_event_id::text,'<none>'),
-    p_actor_ref,p_approval_ref));
+    state_row.world_tick,event_watermark,event_total,work_counts::text,sched_counts::text,
+    people_total,business_total,'repeatable_read',temporal_config_id,
+    temporal_config_version::text,temporal_config_sha256,
+    temporal_activated_tick::text,temporal_activation_event_id::text,p_actor_ref,p_approval_ref));
   INSERT INTO sw_runtime.checkpoint_manifest(
     checkpoint_id,source_environment,source_project,source_branch,source_database,
     schema_watermark,runtime_state,player_present,world_tick,last_event_id,event_count,
@@ -373,8 +337,7 @@ BEGIN
     schema_mark,state_row.state,state_row.player_present,state_row.world_tick,
     event_watermark,event_total,work_counts,sched_counts,people_total,business_total,
     temporal_config_id,temporal_config_version,temporal_config_sha256,
-    temporal_activated_tick,temporal_activation_event_id,
-    digest_value,p_actor_ref,p_approval_ref
+    temporal_activated_tick,temporal_activation_event_id,digest_value,p_actor_ref,p_approval_ref
   );
   RETURN new_id;
 END
@@ -383,7 +346,8 @@ $bp39$;
 CREATE OR REPLACE FUNCTION sw_runtime.validate_checkpoint_manifest(p_checkpoint_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql AS $bp39$
-DECLARE m sw_runtime.checkpoint_manifest%ROWTYPE;
+DECLARE
+  m sw_runtime.checkpoint_manifest%ROWTYPE;
   s sw_runtime.state%ROWTYPE;
   temporal_config_id text;
   temporal_config_version integer;
@@ -406,12 +370,11 @@ BEGIN
   SELECT * INTO s FROM sw_runtime.state WHERE singleton=1;
   SELECT a.configuration_id,a.configuration_version,c.content_sha256,
          a.activated_tick,a.activation_event_id,
-         (c.content_sha256=encode(public.digest(convert_to(c.canonical_payload,'UTF8'),'sha256'),'hex')) AS fingerprint_valid
+         (c.content_sha256=encode(public.digest(convert_to(c.canonical_payload,'UTF8'),'sha256'),'hex'))
     INTO temporal_config_id,temporal_config_version,temporal_config_sha256,
          temporal_activated_tick,temporal_activation_event_id,temporal_fingerprint_valid
     FROM sw_runtime.active_temporal_configuration a
-    JOIN sw_runtime.temporal_configuration c
-      USING(configuration_id,configuration_version)
+    JOIN sw_runtime.temporal_configuration c USING(configuration_id,configuration_version)
     WHERE a.singleton=1;
   SELECT COALESCE(max(version),0) INTO schema_now FROM sw_ops.schema_migration;
   SELECT count(*),max(event_id) INTO event_now,event_max FROM sw_core.simulation_event;
@@ -428,7 +391,8 @@ BEGIN
     'event_work',jsonb_build_object('status',CASE WHEN work_now=m.event_work_counts THEN 'pass' ELSE 'fail' END),
     'schedules',jsonb_build_object('status',CASE WHEN sched_now=m.schedule_counts THEN 'pass' ELSE 'fail' END),
     'temporal_configuration',jsonb_build_object('status',CASE
-      WHEN m.temporal_configuration_id IS NOT NULL AND temporal_config_id=m.temporal_configuration_id
+      WHEN m.temporal_configuration_id IS NOT NULL
+       AND temporal_config_id=m.temporal_configuration_id
        AND temporal_config_version=m.temporal_configuration_version
        AND temporal_config_sha256=m.temporal_configuration_sha256
        AND temporal_activated_tick=m.temporal_configuration_activated_tick
@@ -443,7 +407,7 @@ BEGIN
       THEN 'pass' ELSE 'fail' END),
     'population_cap',jsonb_build_object('status',CASE WHEN people_now=m.population_count AND people_now<=10000 THEN 'pass' ELSE 'fail' END),
     'business_minimum',jsonb_build_object('status',CASE WHEN business_total IS NULL THEN 'not_executed' WHEN business_total>=10000 AND business_total=m.business_count THEN 'pass' ELSE 'fail' END),
-    'manifest_identity',jsonb_build_object('status',CASE WHEN m.manifest_digest=md5(concat_ws('|',m.checkpoint_id::text,m.format_version,m.source_environment,m.source_project,m.source_branch,m.source_database,m.schema_watermark,m.runtime_state,m.player_present,m.world_tick,m.last_event_id,m.event_count,m.event_work_counts::text,m.schedule_counts::text,m.population_count,m.business_count,'repeatable_read',COALESCE(m.temporal_configuration_id,'<none>'),COALESCE(m.temporal_configuration_version::text,'<none>'),COALESCE(m.temporal_configuration_sha256,'<none>'),COALESCE(m.temporal_configuration_activated_tick::text,'<none>'),COALESCE(m.temporal_configuration_activation_event_id::text,'<none>'),m.actor_ref,m.approval_ref)) THEN 'pass' ELSE 'fail' END),
+    'manifest_identity',jsonb_build_object('status',CASE WHEN m.manifest_digest=md5(concat_ws('|',m.checkpoint_id::text,m.format_version,m.source_environment,m.source_project,m.source_branch,m.source_database,m.schema_watermark,m.runtime_state,m.player_present,m.world_tick,m.last_event_id,m.event_count,m.event_work_counts::text,m.schedule_counts::text,m.population_count,m.business_count,'repeatable_read',m.temporal_configuration_id,m.temporal_configuration_version::text,m.temporal_configuration_sha256,m.temporal_configuration_activated_tick::text,m.temporal_configuration_activation_event_id::text,m.actor_ref,m.approval_ref)) THEN 'pass' ELSE 'fail' END),
     'structural_integrity',jsonb_build_object('status',CASE WHEN NOT EXISTS(SELECT 1 FROM pg_constraint WHERE contype='f' AND NOT convalidated) THEN 'pass' ELSE 'fail' END),
     'append_only_history',jsonb_build_object('status',CASE WHEN EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='event_work_attempt_immutable' AND NOT tgisinternal) AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='event_claim_recovery_immutable' AND NOT tgisinternal) THEN 'pass' ELSE 'fail' END),
     'permission_hidden_truth',jsonb_build_object('status','not_executed'),
@@ -458,7 +422,6 @@ END
 $bp39$;
 
 DROP FUNCTION sw_runtime.finish_event_claim_recovery();
-
 CREATE FUNCTION sw_runtime.finish_event_claim_recovery(p_checkpoint_id uuid) RETURNS boolean
 LANGUAGE plpgsql AS $bp37$
 DECLARE
@@ -470,8 +433,7 @@ BEGIN
   IF NOT FOUND OR state_row.state<>4 OR state_row.player_present THEN
     RAISE EXCEPTION 'runtime is not in frozen recovery state';
   END IF;
-  SELECT * INTO manifest_row FROM sw_runtime.checkpoint_manifest
-    WHERE checkpoint_id=p_checkpoint_id;
+  SELECT * INTO manifest_row FROM sw_runtime.checkpoint_manifest WHERE checkpoint_id=p_checkpoint_id;
   IF NOT FOUND OR manifest_row.temporal_configuration_id IS NULL THEN
     RAISE EXCEPTION 'recovery requires a checkpoint pinned to an active temporal configuration';
   END IF;
@@ -492,17 +454,5 @@ BEGIN
 END
 $bp37$;
 REVOKE ALL ON FUNCTION sw_runtime.finish_event_claim_recovery(uuid) FROM PUBLIC;
-
-REVOKE ALL ON sw_runtime.temporal_configuration,
-  sw_runtime.active_temporal_configuration,
-  sw_runtime.temporal_configuration_activation FROM PUBLIC,sw_game_command,sw_game_readonly;
-REVOKE ALL ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.get_active_temporal_configuration() FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.reject_temporal_configuration_mutation() FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.guard_active_temporal_configuration() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) TO sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) TO sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_runtime.get_active_temporal_configuration() TO sw_game_command,sw_game_readonly;
 
 COMMIT;
