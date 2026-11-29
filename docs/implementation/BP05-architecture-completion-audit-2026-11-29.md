@@ -282,3 +282,18 @@ The BP05 coordinated-reorganisation acceptance now checks the transfer of a Recr
 **Verification:** BP05 architecture disposable workflow [run 46292488089](https://github.com/Joshuaogri/saltwater/actions/runs/46292488089) completed successfully; all 23 job steps passed at commit `8f898a53c07a6c131e6880907c967a80b8747103`. Python regression and migration-ledger checks are tracked separately. Production Neon remains unchanged; migration 0070 is source-only.
 
 **Remaining downstream interfaces:** BP06 personnel-supervision/post-reporting readers and BP42 purpose/scope-filtered read APIs have not yet been reconciled to the new temporal ownership and reporting resolvers. BP05 remains **PARTIAL**; no completion claim is made for those integrations or for the full concurrency/rollback acceptance matrix.
+
+
+## BP06 temporal personnel supervision and post-reporting integration — 2026-11-29
+
+Proposal/migration `0071_bp06_temporal_personnel_reporting_readers.sql` add two read interfaces without conflating individual supervision authority with structural post reporting:
+
+- `personnel_supervision_links_at_tick(p_tick)` resolves the existing BP06 person-to-person supervision ledger at the requested tick using its effective interval. This preserves the separate recruit-supervisor, line-supervisor, acting-supervisor, mentor and assessor relationship records.
+- `personnel_reporting_at_tick(p_tick)` resolves BP05's `position_reporting_at_tick(p_tick)`, then joins each subordinate and supervisor authorised post to BP07 `career_post_appointment` and BP06 primary `personnel_service_engagement` intervals. It returns the personnel occupying the posts at that tick. A vacant supervisor post remains visible with a null supervisor personnel identifier; an unoccupied subordinate post does not appear as a person-to-person reporting row.
+- `personnel_supervision_current` and `personnel_reporting_current` expose the two read APIs at the committed runtime tick.
+
+Both functions are SECURITY DEFINER with fixed `pg_catalog,sw_police` search paths; PUBLIC execution is revoked and only `sw_game_readonly` and `sw_game_command` are granted execution. Current views are granted to those roles only. The acceptance checks direct-link effective intervals, structural post-to-person joins, current views, historical tick-zero resolution, duplicate rows and function ACL/security configuration.
+
+**Verification:** BP05 disposable architecture workflow [run 46294096845](https://github.com/Joshuaogri/saltwater/actions/runs/46294096845) passed all 25 steps, including BP08 temporal ownership and the new BP06 temporal supervision/reporting acceptance. Full Python regression [run 46294091789](https://github.com/Joshuaogri/saltwater/actions/runs/46294091789) passed all 50 steps. Database migration-runner validation was still in progress at documentation time. Production Neon remains unchanged; migration 0071 is source-only.
+
+**Remaining:** BP42 purpose/scope-filtered read interfaces have not yet been integrated. Coordinated dependency reconciliation, multiple simultaneous graph changes, concurrency serialization and injected late-failure rollback acceptance also remain. BP05 remains **PARTIAL**.
