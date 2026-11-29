@@ -1,0 +1,292 @@
+\set ON_ERROR_STOP on
+
+-- Full positive-path BP06/BP07 retirement exercise in disposable PostgreSQL.
+-- All identities and the 35-tick calendar below are synthetic test fixtures.
+DO $test$
+DECLARE
+  v_person_id integer;
+  v_supervisor_id integer;
+  v_personnel_id uuid := '70000000-0000-4000-8000-000000000007';
+  v_career_id uuid := '71000000-0000-4000-8000-000000000007';
+  v_appointment_id uuid;
+  v_post_id text := 'TEST-POST-BP07';
+  v_position_id text := 'TEST-POSITION-BP07';
+  v_component_id text := 'TEST-COMPONENT-BP07';
+  v_config_id text := 'bp07-retirement-fixture';
+  v_config_version integer := 1;
+  v_config_payload jsonb;
+  v_config_hash text;
+  v_event_type smallint;
+  v_event_id bigint;
+  v_retirement_event bigint;
+  v_repeat_event bigint;
+  v_tick integer;
+  v_count integer;
+BEGIN
+  IF to_regprocedure('sw_police.retire_career_at_tick(uuid,bigint,text,integer,text,text)') IS NULL THEN
+    RAISE EXCEPTION 'BP07 retirement writer is missing';
+  END IF;
+
+  INSERT INTO sw_core.event_type(event_code,description) VALUES
+    ('BP07_FIXTURE_CREATED','Disposable BP07 integration fixture event'),
+    ('CAREER_EPISODE_OPENED','Career episode opened'),
+    ('CAREER_POST_APPOINTED','Career post appointment recorded')
+  ON CONFLICT(event_code) DO NOTHING;
+
+  -- Put the disposable runtime into the normal running/player-present state.
+  UPDATE sw_runtime.state SET state=1 WHERE singleton=1;
+  UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1;
+  UPDATE sw_runtime.state SET player_present=true WHERE singleton=1;
+  UPDATE sw_runtime.state SET state=2 WHERE singleton=1;
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='BP07_FIXTURE_CREATED';
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person','bp07-fixture:supervisor',
+    jsonb_build_object('fixture',true),'bp07-fixture:supervisor'
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES ('Fixture','Supervisor',0,'bp07-fixture:supervisor',v_event_id)
+  RETURNING person_id INTO v_supervisor_id;
+
+  INSERT INTO sw_people.population_state(
+    person_id,life_status,scope_status,effective_tick,last_event_id,
+    usual_resident,physically_present,active_police_service
+  ) VALUES(v_supervisor_id,1,0,0,v_event_id,false,false,false);
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person','bp07-fixture:officer',
+    jsonb_build_object('fixture',true),'bp07-fixture:officer'
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES ('Fixture','Retiring Officer',0,'bp07-fixture:officer',v_event_id)
+  RETURNING person_id INTO v_person_id;
+
+  INSERT INTO sw_people.population_state(
+    person_id,life_status,scope_status,effective_tick,last_event_id,
+    usual_resident,physically_present,active_police_service
+  ) VALUES(v_person_id,1,0,0,v_event_id,false,false,false);
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person',v_person_id,'bp07-fixture:appointment',
+    jsonb_build_object('fixture',true),'bp07-fixture:appointment'
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_police.personnel(
+    personnel_id,person_id,service_number,service_standing,service_status,
+    supervisor_person_id,appointment_tick,appointment_source,appointment_event_id
+  ) VALUES (
+    v_personnel_id,v_person_id,'SW-TEST-0007','established','active',
+    v_supervisor_id,0,'BP07 disposable fixture',v_event_id
+  );
+
+  SELECT appointment_id INTO STRICT v_appointment_id
+  FROM sw_police.personnel_service_engagement
+  WHERE personnel_id=v_personnel_id AND is_primary;
+
+  -- Open a synthetic NPC career; no player profile is involved.
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person',v_person_id,'bp07-fixture:career-open',
+    jsonb_build_object('fixture',true),'bp07-fixture:career-open'
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_police.career_episode(
+    career_id,player_id,personnel_id,episode_no,career_stage,career_status,
+    started_tick,start_event_id
+  ) VALUES (
+    v_career_id,NULL,v_personnel_id,1,'established','active',0,v_event_id
+  );
+
+  INSERT INTO sw_police.organisation_component(
+    component_id,component_code,component_type,created_tick,source_ref
+  ) VALUES(v_component_id,'TEST-BP07-COMPONENT','unit',0,'bp07-fixture');
+
+  INSERT INTO sw_police.position_definition(
+    position_id,position_code,component_id,position_title,position_type,
+    purpose,command_scope,minimum_rank_order,maximum_rank_order,source_ref
+  ) VALUES(
+    v_position_id,'TEST-BP07-POSITION',v_component_id,'Fixture Officer','sworn',
+    'Disposable retirement test position','fixture',1,9,'bp07-fixture'
+  );
+
+  INSERT INTO sw_police.authorised_post(
+    post_id,post_code,position_id,component_id,slot_no,post_status,authorised_tick,source_ref
+  ) VALUES(
+    v_post_id,'TEST-BP07-POST',v_position_id,v_component_id,1,'vacant',0,'bp07-fixture'
+  );
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED';
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person',v_person_id,'bp07-fixture:post-appointment',
+    jsonb_build_object('fixture',true),'bp07-fixture:post-appointment'
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_police.career_post_appointment(
+    position_appointment_id,career_id,personnel_id,post_id,position_id,
+    appointment_type,effective_from_tick,source_event_id,authority_ref,idempotency_key
+  ) VALUES (
+    '72000000-0000-4000-8000-000000000007',v_career_id,v_personnel_id,
+    v_post_id,v_position_id,'substantive',0,v_event_id,'fixture authority',
+    'bp07-fixture:post-appointment'
+  );
+
+  IF (SELECT post_status FROM sw_police.authorised_post WHERE post_id=v_post_id)<>'filled' THEN
+    RAISE EXCEPTION 'fixture post was not filled by its appointment trigger';
+  END IF;
+
+  -- Synthetic test-only temporal configuration. It is not the Saltwater calendar.
+  v_config_payload:=jsonb_build_object(
+    'format','saltwater.temporal-configuration',
+    'format_version',1,
+    'configuration_id',v_config_id,
+    'configuration_version',v_config_version,
+    'calendar',jsonb_build_object(
+      'calendar_id','bp07-fixture-calendar',
+      'epoch_date','2000-01-01',
+      'ticks_per_year',1
+    ),
+    'timezone',jsonb_build_object('timezone_id','fixture/UTC')
+  );
+
+  v_config_hash:=sw_runtime.register_temporal_configuration(
+    v_config_id,v_config_version,v_config_payload,
+    'test:bp07','test-only','bp07-fixture:temporal-config'
+  );
+
+  PERFORM sw_runtime.activate_temporal_configuration(
+    v_config_id,v_config_version,0,'bp07-fixture:activate',
+    'test:bp07','test-only'
+  );
+
+  -- In this synthetic calendar, tick 35 is the 35-year anniversary.
+  FOR v_tick IN 1..34 LOOP
+    UPDATE sw_runtime.state SET world_tick=v_tick WHERE singleton=1;
+  END LOOP;
+
+  -- An early call must fail and leave the NPC and post unchanged.
+  BEGIN
+    PERFORM sw_police.retire_career_at_tick(
+      v_personnel_id,35,v_config_id,v_config_version,
+      'bp07-fixture:early','Early retirement must be rejected'
+    );
+    RAISE EXCEPTION 'early retirement unexpectedly succeeded';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%exact committed 35-year anniversary tick%' THEN
+      RAISE;
+    END IF;
+  END;
+
+  IF (SELECT service_state FROM sw_police.personnel_service_engagement
+      WHERE appointment_id=v_appointment_id)<>'active'
+     OR (SELECT post_status FROM sw_police.authorised_post WHERE post_id=v_post_id)<>'filled' THEN
+    RAISE EXCEPTION 'early retirement attempt changed service or post state';
+  END IF;
+
+  UPDATE sw_runtime.state SET world_tick=35 WHERE singleton=1;
+
+  -- A stale/mismatched calendar identity must be rejected.
+  BEGIN
+    PERFORM sw_police.retire_career_at_tick(
+      v_personnel_id,35,'bp07-wrong-calendar',v_config_version,
+      'bp07-fixture:wrong-config','Mismatched calendar must be rejected'
+    );
+    RAISE EXCEPTION 'mismatched temporal configuration unexpectedly succeeded';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%BP37 temporal configuration changed%' THEN
+      RAISE;
+    END IF;
+  END;
+
+  v_retirement_event:=sw_police.retire_career_at_tick(
+    v_personnel_id,35,v_config_id,v_config_version,
+    'bp07-fixture:retirement','Mandatory retirement at synthetic anniversary'
+  );
+
+  IF (SELECT service_state FROM sw_police.personnel_service_engagement
+      WHERE appointment_id=v_appointment_id)<>'retired'
+     OR (SELECT effective_to_tick FROM sw_police.personnel_service_engagement
+      WHERE appointment_id=v_appointment_id)<>35 THEN
+    RAISE EXCEPTION 'BP06 engagement did not retire at tick 35';
+  END IF;
+
+  IF (SELECT career_status FROM sw_police.career_episode
+      WHERE career_id=v_career_id)<>'ended' THEN
+    RAISE EXCEPTION 'BP07 career episode was not ended';
+  END IF;
+
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.career_event
+    WHERE career_id=v_career_id AND event_kind='career_ended'
+      AND effective_tick=35 AND event_id=v_retirement_event
+  ) THEN
+    RAISE EXCEPTION 'append-only career-ended event was not recorded at tick 35';
+  END IF;
+
+  IF sw_police.authorised_post_occupancy_at_tick(v_post_id,35,NULL)<>'vacant'
+     OR sw_police.authorised_post_occupancy_at_tick(v_post_id,36,NULL)<>'vacant'
+     OR (SELECT post_status FROM sw_police.authorised_post WHERE post_id=v_post_id)<>'vacant' THEN
+    RAISE EXCEPTION 'authorised post was not vacated at and after retirement';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM sw_police.authorised_post_event
+  WHERE post_id=v_post_id AND event_code='vacated' AND effective_tick=35;
+  IF v_count<>1 THEN
+    RAISE EXCEPTION 'retirement must write exactly one post-vacated event; got %',v_count;
+  END IF;
+
+  -- Replaying the same command is idempotent and returns the original event.
+  v_repeat_event:=sw_police.retire_career_at_tick(
+    v_personnel_id,35,v_config_id,v_config_version,
+    'bp07-fixture:retirement','Mandatory retirement at synthetic anniversary'
+  );
+  IF v_repeat_event<>v_retirement_event THEN
+    RAISE EXCEPTION 'retirement replay did not return the original event';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM sw_core.simulation_event
+  WHERE idempotency_key='SW-BP07:RETIREMENT:bp07-fixture:retirement';
+  IF v_count<>1 THEN
+    RAISE EXCEPTION 'retirement replay duplicated the retirement event';
+  END IF;
+
+  -- A late/wrong-boundary call must fail even after the successful transaction.
+  BEGIN
+    PERFORM sw_police.retire_career_at_tick(
+      v_personnel_id,34,v_config_id,v_config_version,
+      'bp07-fixture:late','Late retirement must be rejected'
+    );
+    RAISE EXCEPTION 'late retirement unexpectedly succeeded';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%exact committed 35-year anniversary tick%' THEN
+      RAISE;
+    END IF;
+  END;
+
+  RAISE NOTICE 'BP07 full NPC retirement positive path passed: personnel %, career %, event %, post %',
+    v_personnel_id,v_career_id,v_retirement_event,v_post_id;
+END
+$test$;
