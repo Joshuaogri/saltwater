@@ -243,6 +243,22 @@ BEGIN
     RAISE EXCEPTION 'post ownership history did not resolve before and at the reorganisation tick';
   END IF;
 
+  -- BP08 establishment must move the authorised post with its BP05 owner at tick 5.
+  IF (SELECT authorised_posts FROM sw_police.unit_establishment
+      WHERE unit_id='SWPS-UNIT-PERF') <>
+     (SELECT count(*) FROM sw_police.authorised_post p
+      WHERE sw_police.authorised_post_component_owner_at(p.post_id,5)='SWPS-UNIT-PERF')
+     OR (SELECT authorised_posts FROM sw_police.unit_establishment
+         WHERE unit_id='SWPS-UNIT-RECRUIT') <>
+     (SELECT count(*) FROM sw_police.authorised_post p
+      WHERE sw_police.authorised_post_component_owner_at(p.post_id,5)='SWPS-UNIT-RECRUIT') THEN
+    RAISE EXCEPTION 'BP08 establishment did not follow the coordinated BP05 post-owner transfer';
+  END IF;
+  IF position('authorised_post_component_owner_at' IN
+       pg_get_viewdef('sw_police.unit_readiness'::regclass,true))=0 THEN
+    RAISE EXCEPTION 'BP08 readiness still reads stale unit membership ownership';
+  END IF;
+
   IF (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(4)
       WHERE component_id='SWPS-UNIT-RECRUIT')<>v_old_component_parent
      OR (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(5)
