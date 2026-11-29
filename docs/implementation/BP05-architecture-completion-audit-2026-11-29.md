@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29  
 **Branch:** `main`  
-**Status:** Architecture baseline and BP05 functional-coverage foundation implemented; operational acceptance remains open pending executable controls and cross-blueprint interfaces.
+**Status:** Architecture baseline, core structural controls, NPC succession/acting command, command handover, BP37-backed service-year reading and persistent interview-assessment storage are implemented; BP05 remains PARTIAL pending Chief appointment/tenure lifecycle and remaining cross-blueprint operational acceptance.
 
 ## 1. Canonical structure verified
 
@@ -64,7 +64,7 @@ The following are genuine implementation gaps, not missing user design decisions
 | Complaints/standards independence | BP31 | Verify independent oversight and conflict/self-review restrictions |
 | Information security and restricted records | BP42 | Enforce clearance, task-purpose and permission boundaries; rank/position alone grants no access |
 | Paused-clock and event execution controls | BP35 / BP37 | Ensure structural/command events cannot execute while simulation time is paused |
-| Service-year and Chief selection integration | BP06 / BP07 / BP05 | Supply tested service-year cohort and recorded six-dimension interview assessments; persist appointment to Chief post |
+| Service-year and Chief selection integration | BP06 / BP07 / BP05 | BP37-backed service-year reader, authoritative candidate snapshot adapter and append-only six-dimension interview-assessment storage are now present. Still required: controlled Chief appointment writer, five-year term and renewal lifecycle, and full end-to-end appointment acceptance |
 | Historical audit and reconciliation | BP05 / BP38 / BP44 | Reconcile component versions, reporting relationships, post occupancy and structural events with reproducible evidence |
 
 ## 4A. Command succession implementation
@@ -147,3 +147,19 @@ These passes validate repository migrations on disposable PostgreSQL only. They 
 **Current status: PARTIAL —** baseline, temporal structure controls, NPC succession/acting authority, organisational command handover, effective-tick BP35 dispatch, and narrow command-role write access have passed focused and integrated disposable acceptance. Chief-selection data/appointment integration and the named cross-blueprint interfaces remain incomplete.
 
 Production Neon remains unchanged; production upload/write amount: **0 MB**.
+
+## 8. Current BP05 status and five-year Chief tenure — 2026-11-29
+
+The implementation state has advanced beyond the earlier dependency notes above:
+
+- **Service-year input:** BP07 now reads service history against the active BP37 temporal configuration. The BP05 bridge derives the 35→30 service-year cohort from verified BP07 readings and refuses unresolved service histories. The structured BP07 service-credit ledger is now present; because no complete credit-calculation policy has been approved, applicable adjudications correctly leave service-year readings unresolved rather than being silently applied.
+- **Interview assessments:** proposal 0052 / migration 0058 persist immutable six-dimension Chief interview assessments. PostgresChiefSelectionStore reads the candidate/rank/service-number snapshot and assessments at a committed tick and delegates to the deterministic top-three substantive-rank selector. Python regression covers the store and selection bridge.
+- **Still missing in Chief lifecycle:** there is not yet a controlled database writer that persists the chosen Chief appointment to the canonical Chief post. There is also no persistent five-year term ledger, final-day renewal offer, incumbent NPC accept/reject decision, accepted renewal term, or rejection-to-vacancy/new-selection transaction. The five-year renewable rule is now binding canon in BP-05 section 6.6 and the NPC operating contract; implementation and acceptance are outstanding.
+- **Historical eligibility:** a canonical BP03 historical life/scope-at-tick reader is still required for complete historical candidate eligibility.
+- **Security:** BP42 purpose- and scope-filtered read APIs are still required; broad direct access remains intentionally withheld.
+- **Structure/change acceptance:** complex multi-component reorganisation with coordinated post/position/function migration, concurrent-change acceptance, paused-clock/event-execution acceptance, and a complete BP05 acceptance matrix remain outstanding.
+- **Other interfaces:** finish and prove the BP05 integration contracts with BP06/BP07 personnel/post occupancy, BP08 roster/unit deployment, BP09 resource readiness, BP30 authority/governance, BP31 independence, BP32 academy eligibility, BP33 staffing, BP35/BP37 time/event execution, BP38/BP44 audit/reconciliation as applicable.
+
+**Current status: PARTIAL — not complete.** The police architecture itself exists and the structural baseline is accepted. The remaining work is to make the whole organisation and its Chief office operate end-to-end under the simulation clock, authoritative personnel records, security boundaries and lifecycle rules.
+
+**Latest verification:** BP05/BP07 disposable PostgreSQL acceptance passed in [run 46270813423](https://github.com/Joshuaogri/saltwater/actions/runs/46270813423); the full Python regression passed in [run 46270813395](https://github.com/Joshuaogri/saltwater/actions/runs/46270813395). The read-only Neon migration inventory passed in [run 46270718584](https://github.com/Joshuaogri/saltwater/actions/runs/46270718584). Production Neon remains unchanged; migrations 0057–0060 are pending and no production write was performed.
