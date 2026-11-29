@@ -722,3 +722,12 @@ This is a design draft, not approved fictional law, implemented functionality or
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-31 — Professional Standards**. BP-30 owns institutional governance and oversight architecture; BP-31 owns professional standards, complaint/misconduct case lifecycle, investigation, findings and disciplinary process.
+
+
+## BP30 authority records — BP05 governance-validation interface (2026-11-29)
+
+Added proposal `0061` and migration `0067` as a narrow BP30 governance-record foundation consumed by the planned BP05 coordinated reorganisation writer. The additive `sw_governance` schema defines immutable authority grants, append-only grant suspension/reactivation/revocation events, immutable governance decisions, and a command-role-only `decision_authorises` resolver. Validation binds the approving actor, decision class/action, exact scope, effective tick, expiry and grant recipient/action/scope; suspended and revoked grants fail closed. Grant transitions advance effective time, and revocation is terminal. The disposable acceptance uses synthetic test-only grant/decision records and checks valid approval, wrong actor/action, pre-effective use, suspension, reactivation, revocation, terminal revocation and role boundaries. No fictional Saltwater authority grants or decisions have been seeded.
+
+This is an authority-record/resolver foundation, not a complete BP30 governance runtime or a completed BP05 reorganisation writer. BP30 controlled record-creation workflows, initial canonically sourced grant setup, BP05 writer integration, manifest validation, position/post/function transfer execution, downstream reader migration and cross-blueprint acceptance remain. BP05 remains **PARTIAL**. Production Neon remains unchanged; migration 0067 is source-only.
+
+**Verification:** focused BP05 disposable workflow [run 46288741950](https://github.com/Joshuaogri/saltwater/actions/runs/46288741950) is pending; no pass is claimed yet. Source commits: proposal `9b8622f9c21b7bf47d9ffccd46a11fa3cf2efb41`, migration `30ba0d083f288800922ed192670d6084604280e6`, acceptance `e56e436bfaec6c4147d4b0c6369a6c67e2fa2d97`.
