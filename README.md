@@ -3121,3 +3121,6 @@ Integrated the shared BP42 field-redaction boundary into BP09 unit-readiness and
 ## BP10 — concrete field-activity command persistence (2026-11-29)
 
 Added a concrete PostgreSQL adapter for BP10 departure, actual arrival and completion, calling the canonical lifecycle functions and validating returned identities, states and event references. Wired the adapter and officer-authorised service into the trusted dispatcher application alongside the existing BP10 current-activity feed. Added command-port and application-composition regression tests and registered them in the main Python workflow. The adapter receives actor identity only from the authorised service boundary; it does not accept player-supplied actor references. BP10 remains PARTIAL: officer command-surface integration, crew/attendance checks and the broader field-operations gameplay loop remain. Production Neon is unchanged.
+
+
+The BP11 dispatcher console now also exposes the BP10 departure, arrival and completion operations through the trusted officer-authorised service. The console does not accept credentials or actor identities from player command text; unconfigured field-activity commands fail closed. The service is now connected through the trusted application composition, with console and composition regression coverage. This is not yet the complete patrol/player command workflow.
