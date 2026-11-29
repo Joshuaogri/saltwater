@@ -3002,3 +3002,4 @@ Proposal `0057` / migration `0063` restrict the organisational component-change 
 
 
 BP05 focused disposable acceptance passed with the expanded component lifecycle and structure-writer access-control checks at commit `505b0ca566ce047251fda3e84ba0e1b4700e093c` ([workflow](https://github.com/Joshuaogri/saltwater/actions/runs/46285347557)). Full Python regression is still pending for that commit.
+The full Saltwater Python regression suite also passed for the same implementation commit ([run 46285347617](https://github.com/Joshuaogri/saltwater/actions/runs/46285347617)).
