@@ -77,3 +77,10 @@ This is a source-level audit of the named GitHub files. It is not a claim that t
 ## Gemini review routing
 
 The repository's active-blueprint Gemini reviewer now includes a BP05-specific evidence pack covering the police architecture, Chief service rules, rank/post schema, BP06/BP07 service records, BP37 clock dependency, selector runtime, tests and CI. Push-triggered review scope is selected from changed BP05 files; changes to the BP05 reviewer evidence mapping also select BP05. The workflow is read-only and does not mutate Neon. A BP05 review is not considered complete until its workflow run succeeds and its report is available.
+
+
+## BP07-backed cohort bridge update — 2026-11-29
+
+Implemented `runtime/chief_selection_integration.py`. It consumes canonical personnel identity, service number and substantive rank order alongside a BP07 `ServiceYearReading`; computes the BP05 cohort from `completed_service_years + 1`; excludes known non-serving states and candidates already at the retirement boundary; and refuses to select if a potentially serving officer has unresolved service history. It delegates the exact first-nonempty-cohort, top-three substantive-rank shortlist and six-dimension interview winner logic to the existing BP05 selector.
+
+The bridge does not yet fetch the candidate snapshot from PostgreSQL. The reviewed BP06/BP07 schema has no interview-assessment persistence table, so recorded interview metrics must be supplied by a future authoritative interview adapter. The database-backed snapshot and interview-record source remain explicit dependencies; no scores or NPC identities are fabricated. The new bridge tests are included in the Python regression workflow.
