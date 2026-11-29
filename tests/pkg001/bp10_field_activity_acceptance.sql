@@ -39,9 +39,9 @@ BEGIN
   SELECT u.unit_id INTO v_unit_id
   FROM sw_police.unit_profile u
   JOIN sw_police.unit_readiness readiness USING(unit_id)
-  WHERE readiness.dispatch_eligible IS TRUE
+  WHERE readiness.staffing_eligible IS TRUE AND u.dispatchable
   ORDER BY u.unit_id LIMIT 1;
-  IF v_unit_id IS NULL THEN RAISE EXCEPTION 'BP10 acceptance requires a dispatch-ready unit fixture'; END IF;
+  IF v_unit_id IS NULL THEN RAISE EXCEPTION 'BP10 acceptance requires a staffed dispatch-unit fixture'; END IF;
 
   SELECT p.person_id INTO v_actor_person_id
   FROM sw_police.unit_membership m
