@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 -- BP05 structure-change writer privilege boundary.
 -- Run after proposals 0043 and 0050 and proposal 0057 on disposable PostgreSQL.
 DO $bp05$
