@@ -115,6 +115,19 @@ class PostgresChiefAppointmentService:
                         raise ChiefAppointmentError("world tick changed after Chief selection; rerun the selection cycle")
                     if runtime_state != 2 or not player_present:
                         raise ChiefAppointmentError("Chief appointment requires the running, player-present game")
+                    cur.execute(
+                        """
+                        SELECT configuration_id,configuration_version
+                        FROM sw_runtime.active_temporal_configuration
+                        WHERE singleton=1
+                        FOR SHARE
+                        """
+                    )
+                    active_row = cur.fetchone()
+                    if active_row is None or active_row != (
+                        configuration.configuration_id, configuration.version
+                    ):
+                        raise ChiefAppointmentError("active BP37 calendar changed after Chief term calculation; retry selection")
 
                     cur.execute(
                         """
