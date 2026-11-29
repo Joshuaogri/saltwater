@@ -237,19 +237,6 @@ BEGIN
 END
 $bp37$;
 
-REVOKE ALL ON sw_runtime.temporal_configuration,
-  sw_runtime.active_temporal_configuration,
-  sw_runtime.temporal_configuration_activation FROM PUBLIC,sw_game_command,sw_game_readonly;
-REVOKE ALL ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.get_active_temporal_configuration() FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.reject_temporal_configuration_mutation() FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_runtime.guard_active_temporal_configuration() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) TO sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) TO sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_runtime.get_active_temporal_configuration() TO sw_game_command,sw_game_readonly;
-
-
 CREATE OR REPLACE FUNCTION sw_runtime.get_active_temporal_configuration()
 RETURNS TABLE(
   configuration_id text,
@@ -269,6 +256,19 @@ AS $bp37$
   WHERE a.singleton=1
     AND c.content_sha256=encode(public.digest(convert_to(c.canonical_payload,'UTF8'),'sha256'),'hex')
 $bp37$;
+
+REVOKE ALL ON sw_runtime.temporal_configuration,
+  sw_runtime.active_temporal_configuration,
+  sw_runtime.temporal_configuration_activation FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_runtime.get_active_temporal_configuration() FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_runtime.reject_temporal_configuration_mutation() FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_runtime.guard_active_temporal_configuration() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_runtime.get_active_temporal_configuration() TO sw_game_command,sw_game_readonly;
+
 
 -- BP37-03 / BP39-01: pin and validate the active temporal configuration in checkpoints.
 ALTER TABLE sw_runtime.checkpoint_manifest
