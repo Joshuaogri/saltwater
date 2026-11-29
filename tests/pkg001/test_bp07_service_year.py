@@ -153,7 +153,7 @@ class ServiceYearHistoryReaderTests(unittest.TestCase):
     def _row(self, event_kind="appointed", new_state="active", event_source=None,
              appointment_id=None, start=None, event_id=101, service_event_id=1):
         return (
-            appointment_id or self.appointment_id, "sworn_officer",
+            appointment_id or self.appointment_id, "sworn_officer", "recruit_entry", True,
             self.start if start is None else start, 101, self.source_ref,
             service_event_id, event_id, event_kind, new_state,
             self.start if start is None else start,
@@ -184,7 +184,7 @@ class ServiceYearHistoryReaderTests(unittest.TestCase):
 
     def test_suspension_history_is_not_silently_credited(self):
         suspended = (
-            self.appointment_id, "sworn_officer", self.start, 101, self.source_ref,
+            self.appointment_id, "sworn_officer", "recruit_entry", True, self.start, 101, self.source_ref,
             2, 102, "service_state_changed", "suspended",
             self.start + 1, "BP06:suspension:test",
         )
