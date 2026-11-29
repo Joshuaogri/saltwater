@@ -1,0 +1,318 @@
+-- BP10 field-activity lifecycle over canonical BP08 deployments.
+-- BP08 remains assignment/deployment authority; BP10 records actual field work.
+-- BP12 receives only the incident chronology mirror for a verified arrival.
+BEGIN;
+
+CREATE TABLE sw_police.field_activity (
+  field_activity_id uuid PRIMARY KEY,
+  deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
+  activity_type text NOT NULL CHECK(activity_type IN
+    ('incident_response','general_patrol','directed_patrol','foot_patrol','mobile_patrol',
+     'public_contact','welfare_check','traffic_activity','scene_security','assistance','other')),
+  status text NOT NULL CHECK(status IN ('en_route','on_scene','completed','cancelled','handed_over','unable')),
+  started_tick bigint NOT NULL CHECK(started_tick>=0),
+  arrived_tick bigint,
+  completed_tick bigint,
+  start_location_ref text,
+  arrival_location_ref text,
+  actor_ref text NOT NULL,
+  authority_ref text NOT NULL,
+  reason text NOT NULL,
+  source_ref text NOT NULL,
+  start_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
+  arrival_event_id bigint UNIQUE REFERENCES sw_core.simulation_event(event_id),
+  completion_event_id bigint UNIQUE REFERENCES sw_core.simulation_event(event_id),
+  idempotency_key text NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK(arrived_tick IS NULL OR arrived_tick>=started_tick),
+  CHECK(completed_tick IS NULL OR completed_tick>=coalesce(arrived_tick,started_tick)),
+  CHECK((status='en_route' AND arrived_tick IS NULL AND completed_tick IS NULL)
+     OR (status='on_scene' AND arrived_tick IS NOT NULL AND completed_tick IS NULL)
+     OR (status IN ('completed','cancelled','handed_over','unable') AND completed_tick IS NOT NULL))
+);
+CREATE UNIQUE INDEX field_activity_one_open_per_deployment
+  ON sw_police.field_activity(deployment_id)
+  WHERE status IN ('en_route','on_scene');
+CREATE INDEX field_activity_deployment_history_idx
+  ON sw_police.field_activity(deployment_id,started_tick,field_activity_id);
+
+CREATE TABLE sw_police.field_activity_event (
+  field_activity_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  field_activity_id uuid NOT NULL REFERENCES sw_police.field_activity(field_activity_id),
+  source_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
+  event_kind text NOT NULL CHECK(event_kind IN ('started','arrived','completed')),
+  prior_status text,
+  resulting_status text NOT NULL,
+  effective_tick bigint NOT NULL CHECK(effective_tick>=0),
+  actor_ref text NOT NULL,
+  location_ref text,
+  reason text NOT NULL,
+  source_ref text NOT NULL,
+  UNIQUE(field_activity_id,event_kind)
+);
+
+CREATE FUNCTION sw_police.reject_field_activity_history_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $bp10$
+BEGIN
+  RAISE EXCEPTION '% is append-only; record a new field activity event',TG_TABLE_NAME;
+END
+$bp10$;
+CREATE TRIGGER field_activity_event_immutable
+BEFORE UPDATE OR DELETE ON sw_police.field_activity_event
+FOR EACH ROW EXECUTE FUNCTION sw_police.reject_field_activity_history_mutation();
+
+INSERT INTO sw_core.event_type(event_code,description) VALUES
+ ('FIELD_ACTIVITY_STARTED','Police field activity departure recorded'),
+ ('FIELD_ACTIVITY_ARRIVED','Police field activity arrival recorded'),
+ ('FIELD_ACTIVITY_COMPLETED','Police field activity completion recorded')
+ON CONFLICT(event_code) DO NOTHING;
+
+CREATE FUNCTION sw_police.start_field_activity(
+  p_field_activity_id uuid,
+  p_deployment_id uuid,
+  p_activity_type text,
+  p_actor_ref text,
+  p_start_location_ref text,
+  p_reason text,
+  p_source_ref text,
+  p_idempotency_key text,
+  p_effective_tick bigint
+) RETURNS TABLE(field_activity_id uuid,status text,event_id bigint)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_core,sw_runtime
+AS $bp10$
+DECLARE
+  v_deployment sw_police.unit_deployment%ROWTYPE;
+  v_runtime sw_runtime.state%ROWTYPE;
+  v_existing sw_police.field_activity%ROWTYPE;
+  v_event_id bigint;
+BEGIN
+  IF p_field_activity_id IS NULL OR p_deployment_id IS NULL
+     OR p_activity_type NOT IN ('incident_response','general_patrol','directed_patrol',
+       'foot_patrol','mobile_patrol','public_contact','welfare_check','traffic_activity',
+       'scene_security','assistance','other')
+     OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
+     OR p_start_location_ref IS NOT NULL AND length(trim(p_start_location_ref))=0
+     OR p_reason IS NULL OR length(trim(p_reason))=0 OR length(p_reason)>500
+     OR p_source_ref IS NULL OR length(trim(p_source_ref))=0 OR length(p_source_ref)>200
+     OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
+     OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
+    RAISE EXCEPTION 'invalid field activity start request';
+  END IF;
+  SELECT * INTO v_existing FROM sw_police.field_activity
+  WHERE idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.field_activity_id<>p_field_activity_id
+       OR v_existing.deployment_id<>p_deployment_id
+       OR v_existing.activity_type<>p_activity_type
+       OR v_existing.actor_ref<>p_actor_ref
+       OR v_existing.source_ref<>p_source_ref THEN
+      RAISE EXCEPTION 'field activity start idempotency key conflicts with prior record';
+    END IF;
+    RETURN QUERY SELECT v_existing.field_activity_id,v_existing.status,v_existing.start_event_id;
+    RETURN;
+  END IF;
+  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present THEN
+    RAISE EXCEPTION 'field activity requires running player-present simulation';
+  END IF;
+  IF p_effective_tick<v_runtime.world_tick THEN
+    RAISE EXCEPTION 'field activity start is behind world clock';
+  END IF;
+  SELECT * INTO v_deployment FROM sw_police.unit_deployment
+  WHERE deployment_id=p_deployment_id FOR UPDATE;
+  IF NOT FOUND OR v_deployment.status<>'active' THEN
+    RAISE EXCEPTION 'field activity requires an active BP08 deployment';
+  END IF;
+  v_event_id:=sw_runtime.submit_event_work(
+    'FIELD_ACTIVITY_STARTED','police','bp10:field-activity:start',1,1,
+    p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
+    p_source_ref,NULL,p_field_activity_id,'police_operational',5
+  );
+  INSERT INTO sw_police.field_activity(
+    field_activity_id,deployment_id,activity_type,status,started_tick,
+    start_location_ref,actor_ref,authority_ref,reason,source_ref,
+    start_event_id,idempotency_key
+  ) VALUES (
+    p_field_activity_id,p_deployment_id,p_activity_type,'en_route',p_effective_tick,
+    p_start_location_ref,p_actor_ref,v_deployment.authority_ref,p_reason,p_source_ref,
+    v_event_id,p_idempotency_key
+  );
+  INSERT INTO sw_police.field_activity_event(
+    field_activity_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,location_ref,reason,source_ref
+  ) VALUES (
+    p_field_activity_id,v_event_id,'started',NULL,'en_route',
+    p_effective_tick,p_actor_ref,p_start_location_ref,p_reason,p_source_ref
+  );
+  RETURN QUERY SELECT p_field_activity_id,'en_route'::text,v_event_id;
+END
+$bp10$;
+
+CREATE FUNCTION sw_police.record_field_activity_arrival(
+  p_field_activity_id uuid,
+  p_actor_ref text,
+  p_location_ref text,
+  p_reason text,
+  p_source_ref text,
+  p_idempotency_key text,
+  p_effective_tick bigint
+) RETURNS TABLE(field_activity_id uuid,status text,event_id bigint,incident_event_id bigint)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_core,sw_runtime,sw_incident
+AS $bp10$
+DECLARE
+  v_activity sw_police.field_activity%ROWTYPE;
+  v_deployment sw_police.unit_deployment%ROWTYPE;
+  v_runtime sw_runtime.state%ROWTYPE;
+  v_event_id bigint;
+  v_incident_id integer;
+  v_incident_event_id bigint;
+BEGIN
+  IF p_field_activity_id IS NULL
+     OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
+     OR p_location_ref IS NULL OR length(trim(p_location_ref))=0 OR length(p_location_ref)>200
+     OR p_reason IS NULL OR length(trim(p_reason))=0 OR length(p_reason)>500
+     OR p_source_ref IS NULL OR length(trim(p_source_ref))=0 OR length(p_source_ref)>200
+     OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
+     OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
+    RAISE EXCEPTION 'invalid field activity arrival request';
+  END IF;
+  SELECT * INTO v_activity FROM sw_police.field_activity
+  WHERE field_activity_id=p_field_activity_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'field activity not found'; END IF;
+  IF v_activity.arrival_event_id IS NOT NULL THEN
+    IF v_activity.arrival_location_ref<>p_location_ref OR v_activity.source_ref<>v_activity.source_ref THEN
+      RAISE EXCEPTION 'field activity arrival already recorded with different details';
+    END IF;
+    SELECT event_id INTO v_incident_event_id FROM sw_core.simulation_event
+    WHERE idempotency_key='bp12:field-arrival:'||md5(p_idempotency_key);
+    RETURN QUERY SELECT p_field_activity_id,v_activity.status,v_activity.arrival_event_id,v_incident_event_id;
+    RETURN;
+  END IF;
+  IF v_activity.status<>'en_route' THEN
+    RAISE EXCEPTION 'field activity must be en route before arrival';
+  END IF;
+  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present THEN
+    RAISE EXCEPTION 'field activity arrival requires running player-present simulation';
+  END IF;
+  IF p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_activity.started_tick THEN
+    RAISE EXCEPTION 'field activity arrival is earlier than the committed clock or departure';
+  END IF;
+  SELECT * INTO v_deployment FROM sw_police.unit_deployment
+  WHERE deployment_id=v_activity.deployment_id FOR UPDATE;
+  IF NOT FOUND OR v_deployment.status<>'active' THEN
+    RAISE EXCEPTION 'arrival requires the linked BP08 deployment to remain active';
+  END IF;
+  v_event_id:=sw_runtime.submit_event_work(
+    'FIELD_ACTIVITY_ARRIVED','police','bp10:field-activity:arrival',1,1,
+    p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
+    p_source_ref,NULL,p_field_activity_id,'police_operational',5
+  );
+  UPDATE sw_police.field_activity
+  SET status='on_scene',arrived_tick=p_effective_tick,
+      arrival_location_ref=p_location_ref,arrival_event_id=v_event_id
+  WHERE field_activity_id=p_field_activity_id;
+  INSERT INTO sw_police.field_activity_event(
+    field_activity_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,location_ref,reason,source_ref
+  ) VALUES (
+    p_field_activity_id,v_event_id,'arrived','en_route','on_scene',
+    p_effective_tick,p_actor_ref,p_location_ref,p_reason,p_source_ref
+  );
+  IF v_deployment.deployment_type='incident' THEN
+    SELECT incident_id INTO v_incident_id FROM sw_incident.incident
+    WHERE incident_ref=v_deployment.task_ref FOR UPDATE;
+    IF v_incident_id IS NULL THEN
+      RAISE EXCEPTION 'incident deployment has no matching BP12 incident';
+    END IF;
+    v_incident_event_id:=sw_incident.record_operational_timeline_event(
+      v_incident_id,'UNIT_ARRIVED',p_actor_ref,v_activity.authority_ref,
+      p_source_ref,'deployment:'||v_deployment.deployment_id::text,
+      v_deployment.unit_id,v_deployment.deployment_id::text,
+      v_activity.field_activity_id::text,p_reason,
+      'bp12:field-arrival:'||md5(p_idempotency_key)
+    );
+  END IF;
+  RETURN QUERY SELECT p_field_activity_id,'on_scene'::text,v_event_id,v_incident_event_id;
+END
+$bp10$;
+
+CREATE FUNCTION sw_police.complete_field_activity(
+  p_field_activity_id uuid,
+  p_actor_ref text,
+  p_result text,
+  p_source_ref text,
+  p_idempotency_key text,
+  p_effective_tick bigint
+) RETURNS TABLE(field_activity_id uuid,status text,event_id bigint)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_core,sw_runtime
+AS $bp10$
+DECLARE
+  v_activity sw_police.field_activity%ROWTYPE;
+  v_runtime sw_runtime.state%ROWTYPE;
+  v_event_id bigint;
+BEGIN
+  IF p_field_activity_id IS NULL
+     OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
+     OR p_result IS NULL OR length(trim(p_result))=0 OR length(p_result)>1000
+     OR p_source_ref IS NULL OR length(trim(p_source_ref))=0 OR length(p_source_ref)>200
+     OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
+     OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
+    RAISE EXCEPTION 'invalid field activity completion request';
+  END IF;
+  SELECT * INTO v_activity FROM sw_police.field_activity
+  WHERE field_activity_id=p_field_activity_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'field activity not found'; END IF;
+  IF v_activity.status='completed' AND v_activity.completion_event_id IS NOT NULL THEN
+    IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE event_id=v_activity.completion_event_id
+              AND idempotency_key=p_idempotency_key) THEN
+      RETURN QUERY SELECT p_field_activity_id,v_activity.status,v_activity.completion_event_id;
+      RETURN;
+    END IF;
+    RAISE EXCEPTION 'field activity has already been completed';
+  END IF;
+  IF v_activity.status<>'on_scene' THEN
+    RAISE EXCEPTION 'field activity must be on scene before completion';
+  END IF;
+  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present THEN
+    RAISE EXCEPTION 'field activity completion requires running player-present simulation';
+  END IF;
+  IF p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_activity.arrived_tick THEN
+    RAISE EXCEPTION 'field activity completion is earlier than the committed clock or arrival';
+  END IF;
+  v_event_id:=sw_runtime.submit_event_work(
+    'FIELD_ACTIVITY_COMPLETED','police','bp10:field-activity:complete',1,1,
+    p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
+    p_source_ref,NULL,p_field_activity_id,'police_operational',5
+  );
+  UPDATE sw_police.field_activity
+  SET status='completed',completed_tick=p_effective_tick,completion_event_id=v_event_id
+  WHERE field_activity_id=p_field_activity_id;
+  INSERT INTO sw_police.field_activity_event(
+    field_activity_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,location_ref,reason,source_ref
+  ) VALUES (
+    p_field_activity_id,v_event_id,'completed','on_scene','completed',
+    p_effective_tick,v_activity.actor_ref,v_activity.arrival_location_ref,p_result,p_source_ref
+  );
+  RETURN QUERY SELECT p_field_activity_id,'completed'::text,v_event_id;
+END
+$bp10$;
+
+REVOKE ALL ON TABLE sw_police.field_activity,sw_police.field_activity_event FROM PUBLIC,sw_game_readonly,sw_game_command;
+REVOKE ALL ON FUNCTION sw_police.start_field_activity(uuid,uuid,text,text,text,text,text,text,bigint)
+  FROM PUBLIC,sw_game_readonly,sw_game_command;
+REVOKE ALL ON FUNCTION sw_police.record_field_activity_arrival(uuid,text,text,text,text,text,bigint)
+  FROM PUBLIC,sw_game_readonly,sw_game_command;
+REVOKE ALL ON FUNCTION sw_police.complete_field_activity(uuid,text,text,text,text,bigint)
+  FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.start_field_activity(uuid,uuid,text,text,text,text,text,text,bigint),
+  sw_police.record_field_activity_arrival(uuid,text,text,text,text,text,bigint),
+  sw_police.complete_field_activity(uuid,text,text,text,text,bigint)
+  TO sw_game_command;
+
+COMMIT;
