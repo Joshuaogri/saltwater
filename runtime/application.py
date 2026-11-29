@@ -223,7 +223,9 @@ def create_postgres_dispatcher_application(
     lifecycle = PostgresDispatchLifecycle(
         authorization, principal_id, deployment_port
     )
-    console = PostgresDispatcherConsole(board, lifecycle, credential)
+    console = PostgresDispatcherConsole(
+        board, lifecycle, credential, field_activity_service=field_activity_service
+    )
     return PostgresDispatcherApplication(
         console=console, board=board, field_activity_reader=field_reader,
         field_activity_port=field_activity_port,
