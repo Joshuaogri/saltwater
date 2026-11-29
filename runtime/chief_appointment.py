@@ -36,6 +36,7 @@ class PostgresChiefAppointmentService:
         selection_store,
         service_year_reader,
         runtime,
+        temporal_configuration_store,
     ):
         if not callable(connect):
             raise TypeError("connect must be a PostgreSQL connection factory")
@@ -45,10 +46,13 @@ class PostgresChiefAppointmentService:
             raise TypeError("service_year_reader must provide BP07 service verification")
         if not callable(getattr(runtime, "status", None)):
             raise TypeError("runtime must provide the committed world tick")
+        if not callable(getattr(temporal_configuration_store, "load_active", None)):
+            raise TypeError("temporal_configuration_store must provide the active BP37 calendar")
         self._connect = connect
         self._selection_store = selection_store
         self._service_year_reader = service_year_reader
         self._runtime = runtime
+        self._temporal_configuration_store = temporal_configuration_store
 
     def appoint(self, selection_cycle_id: UUID) -> ChiefAppointmentResult:
         if not isinstance(selection_cycle_id, UUID):
@@ -63,6 +67,12 @@ class PostgresChiefAppointmentService:
         tick = self._runtime.status().world_tick
         if not isinstance(tick, int) or tick < 0:
             raise ChiefAppointmentError("committed world tick is invalid")
+        active_temporal = self._temporal_configuration_store.load_active()
+        configuration = active_temporal.configuration
+        try:
+            five_year_boundary = configuration.anniversary_tick(tick, 5)
+        except Exception as exc:
+            raise ChiefAppointmentError(f"five-year Chief term boundary is unresolved in the active BP37 calendar: {exc}") from exc
         reading = self._service_year_reader.read(winner_id, tick)
         if (
             reading.status != "resolved"
@@ -75,7 +85,11 @@ class PostgresChiefAppointmentService:
         if not isinstance(retirement_tick, int) or retirement_tick <= tick:
             raise ChiefAppointmentError("selected officer's exact 35-year retirement tick is unresolved or already due")
 
+        term_end_exclusive = min(retirement_tick, five_year_boundary)
+        if term_end_exclusive <= tick:
+            raise ChiefAppointmentError("Chief term has no valid interval before the retirement boundary")
         position_appointment_id = uuid4()
+        term_id = uuid4()
         idempotency_key = f"BP05:chief-appointment:{selection_cycle_id}"
         source_ref = f"BP05:chief-selection:{selection_cycle_id}"
 
@@ -129,6 +143,12 @@ class PostgresChiefAppointmentService:
                         if existing_appointment is None:
                             raise ChiefAppointmentError("selection event exists without its Chief post appointment")
                         appointment_id, post_id, effective_tick = existing_appointment
+                        cur.execute(
+                            "SELECT term_id FROM sw_police.chief_term WHERE position_appointment_id=%s",
+                            (appointment_id,),
+                        )
+                        if cur.fetchone() is None:
+                            raise ChiefAppointmentError("existing Chief appointment has no atomic five-year term ledger record")
                         return ChiefAppointmentResult(
                             selection, selection_cycle_id, post_id, appointment_id,
                             event_id, effective_tick,
@@ -215,6 +235,9 @@ class PostgresChiefAppointmentService:
                         ],
                         "post_id": post_id,
                         "retirement_tick": retirement_tick,
+                        "chief_term_end_exclusive": term_end_exclusive,
+                        "temporal_configuration_id": configuration.configuration_id,
+                        "temporal_configuration_version": configuration.version,
                     }
                     cur.execute(
                         """
@@ -240,8 +263,29 @@ class PostgresChiefAppointmentService:
                         """,
                         (
                             position_appointment_id, career_id, winner_id, post_id,
-                            position_id, tick, retirement_tick - 1, event_id,
+                            position_id, tick, term_end_exclusive - 1, event_id,
                             self.AUTHORITY_REF, idempotency_key,
+                        ),
+                    )
+                    cur.execute(
+                        "SELECT COALESCE(max(term_number),0)+1 FROM sw_police.chief_term WHERE post_id=%s",
+                        (post_id,),
+                    )
+                    term_number = cur.fetchone()[0]
+                    cur.execute(
+                        """
+                        INSERT INTO sw_police.chief_term(
+                          term_id,personnel_id,position_appointment_id,post_id,
+                          term_number,renewal_of_term_id,starts_at_tick,
+                          ends_at_tick_exclusive,temporal_configuration_id,
+                          temporal_configuration_version,source_event_id,source_ref
+                        ) VALUES (%s,%s,%s,%s,%s,NULL,%s,%s,%s,%s,%s,%s)
+                        """,
+                        (
+                            term_id, winner_id, position_appointment_id, post_id,
+                            term_number, tick, term_end_exclusive,
+                            configuration.configuration_id, configuration.version,
+                            event_id, f"BP05:chief-term-start:{selection_cycle_id}",
                         ),
                     )
             return ChiefAppointmentResult(
