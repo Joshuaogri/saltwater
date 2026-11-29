@@ -42,6 +42,44 @@ CREATE TABLE sw_governance.authority_grant_event (
 CREATE INDEX authority_grant_event_history_idx
   ON sw_governance.authority_grant_event(authority_grant_id,effective_tick,authority_grant_event_id);
 
+CREATE FUNCTION sw_governance.validate_authority_grant_event()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_governance
+AS $bp30$
+DECLARE
+  v_previous sw_governance.authority_grant_event%ROWTYPE;
+BEGIN
+  SELECT * INTO v_previous
+  FROM sw_governance.authority_grant_event
+  WHERE authority_grant_id=NEW.authority_grant_id
+  ORDER BY effective_tick DESC,authority_grant_event_id DESC
+  LIMIT 1
+  FOR UPDATE;
+
+  IF FOUND THEN
+    IF NEW.effective_tick<=v_previous.effective_tick THEN
+      RAISE EXCEPTION 'authority grant events must advance effective time';
+    END IF;
+    IF v_previous.event_kind='revoked' THEN
+      RAISE EXCEPTION 'a revoked authority grant cannot be reactivated or changed';
+    ELSIF v_previous.event_kind='suspended' AND NEW.event_kind<>'reactivated' THEN
+      RAISE EXCEPTION 'a suspended authority grant must be reactivated before another transition';
+    ELSIF v_previous.event_kind IN ('reactivated') AND NEW.event_kind='reactivated' THEN
+      RAISE EXCEPTION 'an active authority grant cannot be reactivated twice';
+    END IF;
+  ELSIF NEW.event_kind='reactivated' THEN
+    RAISE EXCEPTION 'an authority grant cannot be reactivated before suspension';
+  END IF;
+  RETURN NEW;
+END
+$bp30$;
+
+CREATE TRIGGER authority_grant_event_validate
+BEFORE INSERT ON sw_governance.authority_grant_event
+FOR EACH ROW EXECUTE FUNCTION sw_governance.validate_authority_grant_event();
+
 CREATE TABLE sw_governance.governance_decision (
   decision_id text PRIMARY KEY,
   decision_class text NOT NULL,
@@ -151,7 +189,8 @@ REVOKE ALL ON sw_governance.authority_grant,
   sw_governance.authority_grant_event,
   sw_governance.governance_decision
   FROM PUBLIC,sw_game_readonly,sw_game_command;
-REVOKE ALL ON FUNCTION sw_governance.reject_authority_record_mutation(),
+REVOKE ALL ON FUNCTION sw_governance.validate_authority_grant_event(),
+  sw_governance.reject_authority_record_mutation(),
   sw_governance.decision_authorises(text,text,text,text,text,bigint)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint)
