@@ -168,6 +168,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0069_bp05_coordinated_reporting_graph.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0070_bp08_temporal_post_ownership_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0071_bp06_temporal_personnel_reporting_readers.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
@@ -190,6 +191,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_temporal_post_ownership_acceptance.sql
       - name: Verify BP06 temporal personnel supervision and reporting readers
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_temporal_personnel_reporting_acceptance.sql
+      - name: Verify BP42 decision-scoped permission grant reader
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql
       - name: Verify persistent Chief interview assessment contract
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_interview_assessment_acceptance.sql
       - name: Verify persistent Chief term ledger schema
