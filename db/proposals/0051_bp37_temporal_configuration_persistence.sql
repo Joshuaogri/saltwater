@@ -76,7 +76,11 @@ FOR EACH ROW EXECUTE FUNCTION sw_runtime.reject_temporal_configuration_mutation(
 CREATE FUNCTION sw_runtime.guard_active_temporal_configuration()
 RETURNS trigger LANGUAGE plpgsql AS $bp37$
 BEGIN
-  IF current_setting('sw_runtime.temporal_configuration_authorized',true)<>'on' THEN
+  IF current_setting('sw_runtime.temporal_configuration_authorized',true) IS DISTINCT FROM 'on'
+     OR current_user IS DISTINCT FROM pg_get_userbyid((
+       SELECT p.proowner FROM pg_catalog.pg_proc p
+       WHERE p.oid='sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text)'::regprocedure
+     )) THEN
     RAISE EXCEPTION 'active temporal configuration requires controlled activation';
   END IF;
   IF TG_OP='DELETE' THEN
@@ -114,12 +118,12 @@ BEGIN
      OR p_source_ref IS NULL OR length(p_source_ref) NOT BETWEEN 1 AND 200 THEN
     RAISE EXCEPTION 'invalid temporal configuration or missing registration provenance';
   END IF;
-  IF p_payload->>'format'<>'saltwater.temporal-configuration'
+  IF p_payload->>'format' IS DISTINCT FROM 'saltwater.temporal-configuration'
      OR COALESCE((p_payload->>'format_version')::integer,0)<>1
-     OR p_payload->>'configuration_id'<>p_configuration_id
+     OR p_payload->>'configuration_id' IS DISTINCT FROM p_configuration_id
      OR COALESCE((p_payload->>'configuration_version')::integer,0)<>p_configuration_version
-     OR jsonb_typeof(p_payload->'calendar')<>'object'
-     OR jsonb_typeof(p_payload->'timezone')<>'object' THEN
+     OR jsonb_typeof(p_payload->'calendar') IS DISTINCT FROM 'object'
+     OR jsonb_typeof(p_payload->'timezone') IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'temporal configuration payload identity or structure is invalid';
   END IF;
   canonical:=p_payload::text;
@@ -128,7 +132,9 @@ BEGIN
     WHERE configuration_id=p_configuration_id
       AND configuration_version=p_configuration_version;
   IF FOUND THEN
-    IF prior.canonical_payload<>canonical OR prior.content_sha256<>fingerprint THEN
+    IF prior.canonical_payload<>canonical OR prior.content_sha256<>fingerprint
+       OR prior.actor_ref<>p_actor_ref OR prior.approval_ref<>p_approval_ref
+       OR prior.source_ref<>p_source_ref THEN
       RAISE EXCEPTION 'configuration ID/version already exists with different content';
     END IF;
     RETURN prior.content_sha256;
@@ -218,6 +224,7 @@ BEGIN
     activation_event_id=EXCLUDED.activation_event_id,
     actor_ref=EXCLUDED.actor_ref,
     approval_ref=EXCLUDED.approval_ref;
+  PERFORM set_config('sw_runtime.temporal_configuration_authorized','off',true);
   INSERT INTO sw_runtime.temporal_configuration_activation(
     idempotency_key,configuration_id,configuration_version,content_sha256,
     activated_tick,activation_event_id,actor_ref,approval_ref
@@ -232,14 +239,36 @@ $bp37$;
 
 REVOKE ALL ON sw_runtime.temporal_configuration,
   sw_runtime.active_temporal_configuration,
-  sw_runtime.temporal_configuration_activation FROM PUBLIC;
+  sw_runtime.temporal_configuration_activation FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_runtime.get_active_temporal_configuration() FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_runtime.reject_temporal_configuration_mutation() FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_runtime.guard_active_temporal_configuration() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_runtime.get_active_temporal_configuration() TO sw_game_command,sw_game_readonly;
 
+
+CREATE OR REPLACE FUNCTION sw_runtime.get_active_temporal_configuration()
+RETURNS TABLE(
+  configuration_id text,
+  configuration_version integer,
+  payload jsonb,
+  content_sha256 text,
+  activated_tick bigint,
+  activation_event_id bigint
+)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_runtime
+AS $bp37$
+  SELECT a.configuration_id,a.configuration_version,c.payload,c.content_sha256,
+         a.activated_tick,a.activation_event_id
+  FROM sw_runtime.active_temporal_configuration a
+  JOIN sw_runtime.temporal_configuration c USING(configuration_id,configuration_version)
+  WHERE a.singleton=1
+    AND c.content_sha256=encode(public.digest(convert_to(c.canonical_payload,'UTF8'),'sha256'),'hex')
+$bp37$;
 
 -- BP37-03 / BP39-01: pin and validate the active temporal configuration in checkpoints.
 ALTER TABLE sw_runtime.checkpoint_manifest
