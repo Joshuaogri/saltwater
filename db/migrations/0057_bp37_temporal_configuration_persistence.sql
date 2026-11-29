@@ -240,6 +240,7 @@ BEGIN
     activation_event_id=EXCLUDED.activation_event_id,
     actor_ref=EXCLUDED.actor_ref,
     approval_ref=EXCLUDED.approval_ref;
+  PERFORM set_config('sw_runtime.temporal_configuration_authorized','off',true);
   INSERT INTO sw_runtime.temporal_configuration_activation(
     idempotency_key,configuration_id,configuration_version,content_sha256,
     activated_tick,activation_event_id,actor_ref,approval_ref
