@@ -1,0 +1,172 @@
+import unittest
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
+from runtime.bp10_field_activity import FieldActivityError, PostgresFieldActivityService
+from runtime.security import (
+    AuthorizationService, Effect, Grant, InMemoryAuditSink, PrincipalKind,
+    PrincipalStatus, SessionStatus, VerifiedSession,
+)
+
+
+class Verifier:
+    def __init__(self, session):
+        self.session = session
+
+    def verify(self, credential):
+        return self.session if credential == "officer-session" else None
+
+
+class FieldActivityPort:
+    def __init__(self):
+        self.calls = []
+        self.fail = None
+
+    def _call(self, method, status, **kwargs):
+        self.calls.append((method, kwargs))
+        if self.fail:
+            raise self.fail
+        return {"status": status, "field_activity_id": kwargs["field_activity_id"]}
+
+    def start_field_activity(self, **kwargs):
+        return self._call("start", "en_route", **kwargs)
+
+    def record_field_activity_arrival(self, **kwargs):
+        return self._call("arrive", "on_scene", **kwargs)
+
+    def complete_field_activity(self, **kwargs):
+        return self._call("complete", "completed", **kwargs)
+
+
+def make_service(port=None, *, principal_kind=PrincipalKind.OFFICER, grants=None):
+    now = datetime.now(timezone.utc)
+    principal_id = uuid4()
+    session = VerifiedSession(
+        session_id=uuid4(), principal_id=principal_id,
+        principal_kind=principal_kind, principal_status=PrincipalStatus.ACTIVE,
+        session_status=SessionStatus.ACTIVE, issued_at=now-timedelta(minutes=1),
+        expires_at=now+timedelta(hours=1), active_person_id=27,
+        roles=frozenset({"officer"}),
+    )
+    actions = ("start", "arrive", "complete")
+    allowed = [
+        Grant(f"bp10.field_activity.{action}", "*", "police_workflow",
+              Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
+        for action in actions
+    ]
+    audit = InMemoryAuditSink()
+    auth = AuthorizationService(Verifier(session), audit, allowed if grants is None else grants)
+    port = port or FieldActivityPort()
+    service = PostgresFieldActivityService(auth, principal_id, port)
+    return service, port, audit
+
+
+class BP10FieldActivityServiceTests(unittest.TestCase):
+    def setUp(self):
+        self.service, self.port, self.audit = make_service()
+        self.activity_id = uuid4()
+        self.deployment_id = uuid4()
+
+    def test_start_records_verified_actor_and_deployment_scope(self):
+        result = self.service.start(
+            "officer-session", field_activity_id=self.activity_id,
+            deployment_id=self.deployment_id, activity_type="incident_response",
+            reason="Begin incident response movement", source_ref="CAD:INC-100",
+            idempotency_key="bp10-start-001", effective_tick=42,
+            start_location_ref="SWGEO:STATION",
+        )
+        self.assertEqual(result["status"], "en_route")
+        method, args = self.port.calls[0]
+        self.assertEqual(method, "start")
+        self.assertEqual(args["actor_ref"], "officer-person:27")
+        self.assertEqual(args["deployment_id"], self.deployment_id)
+        self.assertEqual(self.audit.records[-1].resource, f"dispatch-deployment:{self.deployment_id}")
+
+    def test_arrival_is_separately_authorised_for_activity(self):
+        result = self.service.arrive(
+            "officer-session", field_activity_id=self.activity_id,
+            location_ref="SWGEO:INCIDENT-SITE", reason="Reached incident access point",
+            source_ref="CAD:INC-100", idempotency_key="bp10-arrive-001",
+            effective_tick=43,
+        )
+        self.assertEqual(result["status"], "on_scene")
+        self.assertEqual(self.port.calls[0][1]["actor_ref"], "officer-person:27")
+        self.assertEqual(self.audit.records[-1].resource, f"field-activity:{self.activity_id}")
+
+    def test_completion_is_separately_authorised(self):
+        result = self.service.complete(
+            "officer-session", field_activity_id=self.activity_id,
+            result_text="Attendance activity completed", source_ref="CAD:INC-100",
+            idempotency_key="bp10-complete-001", effective_tick=44,
+        )
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(self.port.calls[0][1]["result"], "Attendance activity completed")
+
+    def test_default_deny_prevents_port_call(self):
+        service, port, audit = make_service(grants=())
+        with self.assertRaises(PermissionError):
+            service.start(
+                "officer-session", field_activity_id=self.activity_id,
+                deployment_id=self.deployment_id, activity_type="incident_response",
+                reason="Start", source_ref="CAD:INC-100",
+                idempotency_key="bp10-start-denied", effective_tick=42,
+            )
+        self.assertEqual(port.calls, [])
+        self.assertFalse(audit.records[-1].allowed)
+
+    def test_player_principal_cannot_start_field_activity(self):
+        service, port, audit = make_service(principal_kind=PrincipalKind.PLAYER)
+        with self.assertRaises(PermissionError):
+            service.start(
+                "officer-session", field_activity_id=self.activity_id,
+                deployment_id=self.deployment_id, activity_type="incident_response",
+                reason="Start", source_ref="CAD:INC-100",
+                idempotency_key="bp10-start-player", effective_tick=42,
+            )
+        self.assertEqual(port.calls, [])
+        self.assertEqual(audit.records[-1].reason, "principal_kind_mismatch")
+
+    def test_invalid_tick_rejected_before_authorisation_or_write(self):
+        with self.assertRaises(ValueError):
+            self.service.start(
+                "officer-session", field_activity_id=self.activity_id,
+                deployment_id=self.deployment_id, activity_type="incident_response",
+                reason="Start", source_ref="CAD:INC-100",
+                idempotency_key="bp10-start-invalid", effective_tick=True,
+            )
+        self.assertEqual(self.port.calls, [])
+
+    def test_unknown_activity_type_rejected(self):
+        with self.assertRaises(ValueError):
+            self.service.start(
+                "officer-session", field_activity_id=self.activity_id,
+                deployment_id=self.deployment_id, activity_type="covert_surveillance",
+                reason="Start", source_ref="CAD:INC-100",
+                idempotency_key="bp10-start-invalid-type", effective_tick=42,
+            )
+        self.assertEqual(self.port.calls, [])
+
+    def test_invalid_activity_identity_rejected(self):
+        with self.assertRaises(ValueError):
+            self.service.arrive(
+                "officer-session", field_activity_id="not-a-uuid",
+                location_ref="SWGEO:INCIDENT-SITE", reason="Arrived",
+                source_ref="CAD:INC-100", idempotency_key="bp10-arrive-invalid",
+                effective_tick=43,
+            )
+        self.assertEqual(self.port.calls, [])
+
+    def test_database_failure_is_wrapped_without_leaking_details(self):
+        self.port.fail = RuntimeError("private database details")
+        with self.assertRaises(FieldActivityError) as raised:
+            self.service.arrive(
+                "officer-session", field_activity_id=self.activity_id,
+                location_ref="SWGEO:INCIDENT-SITE", reason="Arrived",
+                source_ref="CAD:INC-100", idempotency_key="bp10-arrive-failure",
+                effective_tick=43,
+            )
+        self.assertNotIn("private database details", str(raised.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()
