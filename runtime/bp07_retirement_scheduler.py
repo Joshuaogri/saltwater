@@ -89,6 +89,12 @@ class PostgresRetirementScheduleRegistrar:
                           AND service_state IN ('active','probationary','leave','notice')
                           AND effective_from_tick<=%s
                           AND (effective_to_tick IS NULL OR effective_to_tick>=%s)
+                          AND NOT EXISTS (
+                            SELECT 1 FROM sw_runtime.schedule scheduled
+                            WHERE scheduled.owner_domain='police'
+                              AND scheduled.subject_ref=personnel_service_engagement.personnel_id::text
+                              AND scheduled.status IN ('pending','claimed','failed')
+                          )
                         ORDER BY personnel_id
                         """,
                         (current_tick, current_tick),
@@ -149,9 +155,13 @@ class MandatoryRetirementScheduleHandler:
         try:
             reading = self._reader.read(personnel_id, world_tick)
             if reading.status != "resolved" or reading.projection is None:
-                return ScheduleExecutionResult(False, "retirement_history_unresolved", world_tick)
+                # Unsupported service-credit histories are not silently retired
+                # and must not freeze the entire fictional city clock.
+                return ScheduleExecutionResult(True)
             current_anniversary = reading.projection.thirty_fifth_anniversary_tick
-            if current_anniversary != world_tick:
+            if current_anniversary is None or current_anniversary < world_tick:
+                return ScheduleExecutionResult(True)
+            if current_anniversary > world_tick:
                 # The BP37 calendar configuration changed after the original
                 # schedule was made. Complete the stale schedule and replace it
                 # with the new exact tick; never retire against an old calendar.
@@ -179,15 +189,14 @@ class RetirementTickCoordinator:
         self.kernel = kernel
         self.scheduler = scheduler
         self.registrar = registrar
-        self._prepared = False
 
     def advance_one_tick(self, *, idempotency_key: str | None = None):
         state = self.kernel.status()
         if state.lifecycle.value != "running" or not state.player_present:
             raise RuntimeError("the game must be running with the player present")
-        if not self._prepared:
-            self.registrar.schedule_active_workforce()
-            self._prepared = True
+        # Discover newly appointed NPC officers as well as the opening cohort.
+        # The registrar excludes officers that already have pending schedules.
+        self.registrar.schedule_active_workforce()
 
         # Process work due at the current tick before moving time forward.
         self._dispatch_due()
