@@ -231,7 +231,7 @@ class PostgresDispatcherConsole:
                 f"{item.get('location_ref') or 'Location withheld'} | "
                 f"tick {item.get('observed_tick', 'Withheld')}"
             )
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     @staticmethod
     def render(snapshot: dict) -> str:
