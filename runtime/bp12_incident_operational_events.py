@@ -575,6 +575,123 @@ class PostgresIncidentCommandHandoverHistoryReader:
             raise RuntimeError("Command handover history is unavailable.") from exc
 
 
+class PostgresAuthorisedIncidentCommandHandoverHistoryReader:
+    """Officer-authorised, field-redacted boundary for persisted handover history.
+
+    The low-level PostgreSQL reader is a trusted data adapter. This wrapper
+    owns recipient access and deliberately excludes nested decision/action/
+    transfer/acknowledgement registers until their own field policies exist.
+    """
+
+    _DOCUMENT_FIELDS = (
+        "handover_ref", "incident_id", "outgoing_commander_ref",
+        "incoming_commander_ref", "prepared_by_ref", "authority_ref",
+        "source_ref", "effective_world_tick", "handover_ready",
+        "record_status", "read_only",
+    )
+    _ROW_FIELDS = (
+        "command_handover_id", "handover_ref", "incident_id",
+        "outgoing_commander_ref", "incoming_commander_ref", "prepared_by_ref",
+        "authority_ref", "source_ref", "effective_world_tick",
+        "source_event_id", "occurred_at", "event_world_tick",
+    )
+
+    def __init__(self, reader: Any, authorization: Any, principal_id: Any,
+                 *, purpose: str = "police_workflow"):
+        from uuid import UUID
+        from runtime.security import AuthorizationService
+        if not callable(getattr(reader, "read", None)):
+            raise TypeError("reader must provide read")
+        if not isinstance(authorization, AuthorizationService):
+            raise TypeError("authorization must be an AuthorizationService")
+        if not isinstance(principal_id, UUID):
+            raise TypeError("principal_id must be a UUID")
+        if purpose != "police_workflow":
+            raise ValueError("command handover purpose must be police_workflow")
+        self._reader = reader
+        self._authorization = authorization
+        self._principal_id = principal_id
+        self._purpose = purpose
+
+    def read(self, credential: str, incident_id: int) -> list[dict]:
+        from runtime.security import PrincipalKind
+        from runtime.redaction import FieldAccessRule, redact_record
+
+        if type(incident_id) is not int or incident_id < 1:
+            raise ValueError("A positive incident ID is required.")
+        decision = self._authorization.decide(
+            credential,
+            action="bp12.incident.command_handover.read",
+            resource=f"incident:{incident_id}/command-handovers",
+            purpose=self._purpose,
+            expected_principal_id=self._principal_id,
+            expected_principal_kind=PrincipalKind.OFFICER,
+        )
+        if not decision.allowed:
+            raise PermissionError("Access denied.")
+
+        rows = self._reader.read(incident_id)
+        if not isinstance(rows, list):
+            raise ValueError("Command handover history rows are invalid.")
+        result = []
+        previous = None
+        for row in rows:
+            if not isinstance(row, dict):
+                raise ValueError("Command handover history contains an invalid row.")
+            document = row.get("handover_document")
+            if not isinstance(document, dict):
+                raise ValueError("Command handover document is invalid.")
+            if row.get("incident_id") != incident_id or document.get("incident_id") != incident_id:
+                raise ValueError("Command handover history contains a conflicting incident identity.")
+            record_id = row.get("command_handover_id")
+            event_id = row.get("source_event_id")
+            tick = row.get("effective_world_tick")
+            event_tick = row.get("event_world_tick")
+            if (type(record_id) is not int or record_id < 1
+                    or type(event_id) is not int or event_id < 1
+                    or type(tick) is not int or tick < 0
+                    or type(event_tick) is not int or event_tick < 0):
+                raise ValueError("Command handover history identity or chronology is invalid.")
+            if document.get("record_status") != "PERSISTED" or document.get("read_only") is not True:
+                raise ValueError("Command handover document provenance is inconsistent.")
+            for key in ("handover_ref", "outgoing_commander_ref", "incoming_commander_ref",
+                        "prepared_by_ref", "authority_ref", "source_ref"):
+                value = row.get(key)
+                if not isinstance(value, str) or not value.strip() or document.get(key) != value:
+                    raise ValueError("Command handover row and document provenance do not reconcile.")
+            order = (tick, record_id)
+            if previous is not None and order < previous:
+                raise ValueError("Command handover history is not in canonical order.")
+            previous = order
+
+            resource = f"incident:{incident_id}/command-handover:{record_id}"
+            row_rules = {
+                name: FieldAccessRule(action="bp12.incident.command_handover.read_field")
+                for name in self._ROW_FIELDS
+            }
+            visible = redact_record(
+                row, credential=credential, resource=resource,
+                purpose=self._purpose, authorization=self._authorization,
+                field_rules=row_rules,
+            )
+            document_rules = {
+                name: FieldAccessRule(
+                    action="bp12.incident.command_handover.read_field",
+                    resource_suffix=f"document/{name}",
+                )
+                for name in self._DOCUMENT_FIELDS
+            }
+            visible_document = redact_record(
+                document, credential=credential, resource=resource,
+                purpose=self._purpose, authorization=self._authorization,
+                field_rules=document_rules,
+            )
+            if visible_document:
+                visible["handover_document"] = visible_document
+            result.append(visible)
+        return result
+
+
 # Explicit allowlists for the recipient-facing incident chronology.
 _TIMELINE_FIELDS = {
     "event_id": None,
