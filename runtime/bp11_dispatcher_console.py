@@ -27,7 +27,7 @@ class PostgresDispatcherConsole:
         self._credential = credential
         if field_activity_service is not None and not all(
             callable(getattr(field_activity_service, name, None))
-            for name in ("start", "arrive", "complete", "record_attendance", "record_movement")
+            for name in ("start", "arrive", "complete", "record_attendance", "record_movement", "record_observation")
         ):
             raise TypeError("field_activity_service must provide start, arrive and complete")
         self._field_activity_service = field_activity_service
@@ -106,6 +106,14 @@ class PostgresDispatcherConsole:
             )
         except Exception as exc:
             raise DispatcherConsoleError("Field activity movement history is unavailable.") from exc
+
+    def record_field_activity_observation(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.record_observation(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Field activity observation was not recorded.") from exc
 
     def complete_field_activity(self, **command: Any) -> dict:
         if self._field_activity_service is None:
