@@ -7,7 +7,6 @@ REVOKE ALL ON SCHEMA sw_police FROM PUBLIC;
 GRANT USAGE ON SCHEMA sw_police TO sw_game_readonly,sw_game_command;
 
 REVOKE ALL ON ALL TABLES IN SCHEMA sw_police FROM PUBLIC,sw_game_readonly,sw_game_command;
-GRANT SELECT ON ALL TABLES IN SCHEMA sw_police TO sw_game_readonly,sw_game_command;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA sw_police FROM PUBLIC,sw_game_readonly,sw_game_command;
 
 ALTER FUNCTION sw_police.record_organisation_command_handover(
@@ -40,19 +39,7 @@ REVOKE ALL ON FUNCTION sw_police.organisation_command_handover_authoriser_valid(
   text,uuid,text,bigint
 ) FROM PUBLIC,sw_game_readonly,sw_game_command;
 
-GRANT EXECUTE ON FUNCTION sw_police.organisation_command_handover_history(text)
-  TO sw_game_readonly,sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_police.organisation_command_handover_at_tick(text,bigint)
-  TO sw_game_readonly,sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_police.personnel_service_at_tick(uuid,bigint)
-  TO sw_game_readonly,sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_police.command_succession_candidates_at_tick(text,bigint)
-  TO sw_game_readonly,sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_police.command_succession_candidates(text,bigint)
-  TO sw_game_readonly,sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_police.acting_command_authority_at_tick(bigint)
-  TO sw_game_readonly,sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_police.authorised_post_occupancy_at_tick(text,bigint,uuid)
-  TO sw_game_readonly,sw_game_command;
+-- Read APIs remain closed until BP42 provides purpose- and scope-filtered access.
+-- No broad personnel or command-history read grant is issued here.
 
 COMMIT;
