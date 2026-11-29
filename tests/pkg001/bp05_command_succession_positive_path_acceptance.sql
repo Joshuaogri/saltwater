@@ -725,5 +725,52 @@ BEGIN
 
 END
 $bp05$;
+
+-- Exercise the writer through the actual command role. The SECURITY DEFINER
+-- function performs the idempotent replay without granting ledger table DML.
+SELECT
+  command_post_id AS command_post_id,
+  handover_ref AS handover_ref,
+  outgoing_personnel_id AS outgoing_personnel_id,
+  incoming_personnel_id AS incoming_personnel_id,
+  outgoing_authority_type AS outgoing_authority_type,
+  incoming_authority_type AS incoming_authority_type,
+  outgoing_position_appointment_id AS outgoing_position_appointment_id,
+  incoming_position_appointment_id AS incoming_position_appointment_id,
+  outgoing_acting_appointment_id AS outgoing_acting_appointment_id,
+  incoming_acting_appointment_id AS incoming_acting_appointment_id,
+  authoriser_personnel_id AS authoriser_personnel_id,
+  authoriser_post_id AS authoriser_post_id,
+  prepared_by_ref AS prepared_by_ref,
+  authority_ref AS authority_ref,
+  source_ref AS source_ref,
+  effective_tick AS effective_tick,
+  jsonb_set(handover_document,'{record_status}','"PROJECTED_NOT_PERSISTED"'::jsonb,true)::text AS handover_document,
+  idempotency_key AS idempotency_key
+FROM sw_police.organisation_command_handover
+WHERE handover_ref='BP05-ORG-HANDOVER-001'
+\gset h_
+SET ROLE sw_game_command;
+SELECT sw_police.record_organisation_command_handover(
+  :'h_command_post_id',
+  :'h_handover_ref',
+  :'h_outgoing_personnel_id'::uuid,
+  :'h_incoming_personnel_id'::uuid,
+  :'h_outgoing_authority_type',
+  :'h_incoming_authority_type',
+  NULLIF(:'h_outgoing_position_appointment_id','')::uuid,
+  NULLIF(:'h_incoming_position_appointment_id','')::uuid,
+  :'h_outgoing_acting_appointment_id',
+  :'h_incoming_acting_appointment_id',
+  :'h_authoriser_personnel_id'::uuid,
+  :'h_authoriser_post_id',
+  :'h_prepared_by_ref',
+  :'h_authority_ref',
+  :'h_source_ref',
+  :'h_effective_tick'::bigint,
+  :'h_handover_document'::jsonb,
+  :'h_idempotency_key'
+) AS command_role_replay;
+RESET ROLE;
 ROLLBACK;
 SELECT 'BP05 succession, acting command and organisational handover acceptance passed' AS result;
