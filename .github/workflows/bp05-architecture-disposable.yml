@@ -42,6 +42,7 @@ on:
       - "db/proposals/0053_bp07_exact_boundary_retirement.sql"
       - "tests/pkg001/bp05_chief_interview_assessment_acceptance.sql"
       - "tests/pkg001/bp07_retirement_contract_acceptance.sql"
+      - "tests/pkg001/bp07_retirement_positive_path_acceptance.sql"
       - "tests/pkg001/police_architecture_acceptance.sql"
       - "tests/pkg001/bp05_architecture_controls_acceptance.sql"
       - "tests/pkg001/bp05_command_succession_acceptance.sql"
@@ -139,3 +140,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_interview_assessment_acceptance.sql
       - name: Verify coordinated BP06/BP07 mandatory retirement contract
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_retirement_contract_acceptance.sql
+      - name: Execute full NPC mandatory-retirement positive path
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_retirement_positive_path_acceptance.sql
