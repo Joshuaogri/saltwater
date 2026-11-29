@@ -20,19 +20,32 @@ class PostgresNPCDispatchFactory:
         SELECT p.personnel_id::text, p.service_number,
                person.given_name, person.family_name,
                p.service_standing, service.service_state, service.personnel_category,
-               membership.unit_id, membership.post_id,
+               current_unit.unit_id, membership.post_id,
                position.position_title, position.position_type
         FROM sw_police.personnel p
         JOIN sw_police.personnel_service_current service
           ON service.personnel_id = p.personnel_id
         JOIN sw_people.person person ON person.person_id = p.person_id
+        CROSS JOIN LATERAL (
+            SELECT world_tick FROM sw_runtime.state WHERE singleton = 1
+        ) runtime
         LEFT JOIN sw_police.unit_membership membership
           ON membership.personnel_id = p.personnel_id
          AND membership.membership_type = 'primary'
-         AND membership.actual_end_tick IS NULL
+         AND membership.effective_from_tick <= runtime.world_tick
+         AND (membership.actual_end_tick IS NULL OR membership.actual_end_tick >= runtime.world_tick)
+         AND (membership.planned_end_tick IS NULL OR membership.planned_end_tick >= runtime.world_tick)
+        LEFT JOIN LATERAL (
+            SELECT sw_police.authorised_post_component_owner_at(
+                membership.post_id, runtime.world_tick
+            ) AS component_id
+        ) resolved_owner ON membership.membership_id IS NOT NULL
+        LEFT JOIN sw_police.unit_profile current_unit
+          ON current_unit.unit_id = resolved_owner.component_id
         LEFT JOIN sw_police.career_post_appointment appointment
           ON appointment.position_appointment_id = membership.position_appointment_id
-         AND appointment.effective_to_tick IS NULL
+         AND appointment.effective_from_tick <= runtime.world_tick
+         AND (appointment.effective_to_tick IS NULL OR appointment.effective_to_tick >= runtime.world_tick)
         LEFT JOIN sw_police.position_definition position
           ON position.position_id = appointment.position_id
         WHERE service.life_status = 1 AND service.scope_status = 1
