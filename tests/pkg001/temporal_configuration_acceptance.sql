@@ -76,6 +76,30 @@ BEGIN
       WHERE idempotency_key='bp37-fixture-activation')<>1 THEN
     RAISE EXCEPTION 'activation history is not idempotent';
   END IF;
+  IF NOT EXISTS(SELECT 1 FROM sw_runtime.get_active_temporal_configuration()
+      WHERE configuration_id='fixture-temporal' AND configuration_version=1
+        AND content_sha256=fingerprint AND activation_event_id=event_id) THEN
+    RAISE EXCEPTION 'active configuration reader did not return verified configuration';
+  END IF;
+  IF NOT EXISTS(SELECT 1 FROM sw_core.simulation_event
+      WHERE event_id=event_id AND world_tick=tick
+        AND event_type_id=(SELECT event_type_id FROM sw_core.event_type
+          WHERE event_code='TEMPORAL_CONFIGURATION_ACTIVATED')) THEN
+    RAISE EXCEPTION 'activation event was not recorded at the committed world tick';
+  END IF;
+  IF (SELECT last_event_id FROM sw_runtime.state WHERE singleton=1)<>event_id THEN
+    RAISE EXCEPTION 'runtime event watermark was not advanced to activation event';
+  END IF;
+  BEGIN
+    PERFORM sw_runtime.activate_temporal_configuration(
+      'fixture-temporal',1,tick+1,'bp37-stale-tick-activation',
+      'test:operator','approval:BP37-03'
+    );
+    RAISE EXCEPTION 'stale activation tick was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='stale activation tick was accepted' THEN RAISE; END IF;
+    IF SQLERRM<>'temporal configuration activation tick is stale' THEN RAISE; END IF;
+  END;
 
   BEGIN
     UPDATE sw_runtime.temporal_configuration SET actor_ref='tampered'
