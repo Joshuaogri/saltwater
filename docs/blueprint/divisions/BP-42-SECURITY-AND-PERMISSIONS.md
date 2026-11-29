@@ -405,3 +405,6 @@ The first focused regression [46301584314](https://github.com/Joshuaogri/saltwat
 The helper now deep-copies authorized nested values so a recipient cannot mutate nested objects retained by the source record. FieldAccessRule.purpose is optional; the request purpose is used by default, with explicit field-level purpose override supported. Resource suffixes reject absolute paths, backslashes, empty/dot/dot-dot path segments. Added regression cases for all three behaviours.
 
 Corrected full Python regression [46302450605](https://github.com/Joshuaogri/saltwater/actions/runs/46302450605) is pending. The helper remains a primitive; downstream record-view, list/search/count, cache, export, notification, media and hidden-truth paths still require integration and their own acceptance. BP42 remains PARTIAL. Production Neon is unchanged.
+
+
+**Verification update:** corrected full Python regression [46302450605](https://github.com/Joshuaogri/saltwater/actions/runs/46302450605) passed all 51 job steps on commit `1bdf199d85d7083ce3f88d1c663814863cd6fd95`. This is focused primitive-level evidence only; the downstream service integration and complete BP42 acceptance remain open.
