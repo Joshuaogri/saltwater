@@ -124,3 +124,6 @@ The schedule uses the existing BP37 `sw_runtime.schedule` persistence and lifecy
 ### Append-only post-occupancy retirement boundary
 
  The retirement writer now uses the immutable BP07 `career_ended` event as the effective end boundary for every authorised-post appointment in the retiring career. This preserves the append-only `career_post_appointment` history while making the existing occupancy-at-tick function resolve those posts as vacant at the retirement tick; the transaction then records the post-vacancy events. Officers no longer need every existing post appointment to have been pre-populated with an end tick. The disposable PostgreSQL acceptance now verifies the occupancy function honours `career_ended` and the retirement writer does not reject an officer merely because a post appointment has no pre-scheduled end tick.
+
+
+**Verification:** Final verification: the Python regression passed in [run 46267858448](https://github.com/Joshuaogri/saltwater/actions/runs/46267858448), and the disposable PostgreSQL BP05/BP07 schema acceptance passed in [run 46267858475](https://github.com/Joshuaogri/saltwater/actions/runs/46267858475).
