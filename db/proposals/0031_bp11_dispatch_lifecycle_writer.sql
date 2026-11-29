@@ -21,6 +21,7 @@ DECLARE
   new_event_id bigint;
   event_code text;
   current_tick bigint;
+  linked_incident_id integer;
 BEGIN
   IF p_deployment_id IS NULL
      OR p_expected_status IS NULL OR p_resulting_status IS NULL
@@ -113,6 +114,26 @@ BEGIN
     p_deployment_id,new_event_id,p_event_kind,p_expected_status,p_resulting_status,
     p_effective_tick,p_actor_ref,deployment_row.authority_ref,p_reason,p_source_ref
   );
+
+  -- Mirror an incident deployment acknowledgement into BP12 in this same
+  -- transaction. BP08 remains the deployment source of truth; BP12 receives
+  -- only the chronological incident event and its deployment provenance.
+  IF p_event_kind='acknowledged' AND deployment_row.deployment_type='incident' THEN
+    SELECT i.incident_id INTO linked_incident_id
+    FROM sw_incident.incident i
+    WHERE i.incident_ref=deployment_row.task_ref
+    FOR UPDATE;
+    IF linked_incident_id IS NULL THEN
+      RAISE EXCEPTION 'incident deployment has no matching BP12 incident';
+    END IF;
+    PERFORM sw_incident.record_operational_timeline_event(
+      linked_incident_id,'DISPATCH_ACKNOWLEDGED',p_actor_ref,
+      deployment_row.authority_ref,p_source_ref,
+      'deployment:'||p_deployment_id::text,deployment_row.unit_id,
+      p_deployment_id::text,NULL,p_reason,
+      'bp12:dispatch-ack:'||md5(p_idempotency_key)
+    );
+  END IF;
 
   RETURN QUERY SELECT p_deployment_id,p_resulting_status,new_event_id;
 END
