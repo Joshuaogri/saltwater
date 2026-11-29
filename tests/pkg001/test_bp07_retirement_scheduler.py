@@ -3,11 +3,15 @@ import unittest
 from uuid import uuid4
 
 from runtime.bp07_retirement_scheduler import (
+    MandatoryRetirementScheduleHandler,
     PostgresRetirementScheduleRegistrar,
     RetirementTickCoordinator,
 )
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
-from runtime.scheduling import InMemoryScheduleStore, ScheduleExecutionResult, TickScheduler
+from runtime.scheduling import DueSchedule, InMemoryScheduleStore, ScheduleExecutionResult, TickScheduler
+from runtime.bp07_retirement import PostgresMandatoryRetirementService
+from types import SimpleNamespace
+from unittest.mock import patch
 
 
 class FakeCursor:
@@ -103,6 +107,48 @@ class RetirementScheduleTests(unittest.TestCase):
         self.assertEqual(schedule.due_tick, 12)
         self.assertEqual(schedule.expires_at_tick, 12)
         self.assertEqual(schedule.priority, 1000)
+
+    def test_handler_invokes_retirement_only_at_exact_scheduled_tick(self):
+        person_id = uuid4()
+        reader = FakeReader({person_id: make_reading(person_id, 5)})
+        service = PostgresMandatoryRetirementService(
+            lambda: None, reader, SimpleNamespace(status=lambda: SimpleNamespace(world_tick=5))
+        )
+        registrar = PostgresRetirementScheduleRegistrar(
+            lambda: FakeConnection([]), reader, self.scheduler
+        )
+        handler = MandatoryRetirementScheduleHandler(service, reader, registrar)
+        schedule = DueSchedule(
+            schedule_id=7, owner_domain="police", subject_ref=str(person_id),
+            due_tick=5, interval_ticks=None, priority=1000, attempt_count=1,
+            claim_token=uuid4(), idempotency_key="retirement-test",
+        )
+        with patch.object(service, "retire", return_value=SimpleNamespace(event_id=88)) as retire:
+            result = handler(schedule, world_tick=5)
+        self.assertTrue(result.success)
+        self.assertEqual(handler.last_retired_personnel_id, person_id)
+        self.assertEqual(handler.last_event_id, 88)
+        retire.assert_called_once_with(person_id)
+
+    def test_handler_does_not_retire_on_a_stale_or_unresolved_reading(self):
+        person_id = uuid4()
+        reader = FakeReader({person_id: make_reading(person_id, 10, status="unresolved")})
+        service = PostgresMandatoryRetirementService(
+            lambda: None, reader, SimpleNamespace(status=lambda: SimpleNamespace(world_tick=5))
+        )
+        registrar = PostgresRetirementScheduleRegistrar(
+            lambda: FakeConnection([]), reader, self.scheduler
+        )
+        handler = MandatoryRetirementScheduleHandler(service, reader, registrar)
+        schedule = DueSchedule(
+            schedule_id=8, owner_domain="police", subject_ref=str(person_id),
+            due_tick=5, interval_ticks=None, priority=1000, attempt_count=1,
+            claim_token=uuid4(), idempotency_key="retirement-unresolved",
+        )
+        with patch.object(service, "retire") as retire:
+            result = handler(schedule, world_tick=5)
+        self.assertTrue(result.success)
+        retire.assert_not_called()
 
     def test_schedule_registration_is_idempotent(self):
         person_id = uuid4()
