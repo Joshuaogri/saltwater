@@ -102,6 +102,7 @@ SET search_path=pg_catalog,sw_police,sw_runtime,sw_core
 AS $bp07$
 DECLARE
   v_tick bigint;
+  v_person_id integer;
   v_event_type smallint;
   v_event_id bigint;
   v_existing sw_police.service_credit_decision%ROWTYPE;
@@ -150,6 +151,8 @@ BEGIN
     RETURN v_existing.decision_id;
   END IF;
 
+  SELECT person_id INTO STRICT v_person_id
+  FROM sw_police.personnel WHERE personnel_id=p_personnel_id;
   SELECT * INTO STRICT v_engagement
   FROM sw_police.personnel_service_engagement
   WHERE appointment_id=p_appointment_id AND personnel_id=p_personnel_id
@@ -183,7 +186,7 @@ BEGIN
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
     attributes,idempotency_key
   ) VALUES (
-    v_event_type,clock_timestamp(),v_tick,'personnel',p_personnel_id,p_source_ref,
+    v_event_type,clock_timestamp(),v_tick,'person',v_person_id,p_source_ref,
     jsonb_build_object(
       'decision_id',p_decision_id,'appointment_id',p_appointment_id,
       'career_id',p_career_id,'decision_kind',p_decision_kind,
