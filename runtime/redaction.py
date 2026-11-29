@@ -2,10 +2,12 @@
 
 Call this after record-level authorization and before data enters a response,
 cache, queue, export, map, notification, or other recipient-visible surface.
-Unknown fields are omitted by default. The source mapping is never mutated.
+Unknown fields are omitted by default. Authorized values are deep-copied so a
+recipient cannot mutate nested objects retained by the source record.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Mapping, Any
 
@@ -17,16 +19,22 @@ class FieldAccessRule:
     """Authorization request required before one top-level field is disclosed."""
 
     action: str = "read_field"
-    purpose: str = "record_view"
+    purpose: str | None = None
     resource_suffix: str | None = None
 
     def __post_init__(self) -> None:
-        if not self.action.strip() or not self.purpose.strip():
-            raise ValueError("field access action and purpose are required")
+        if not isinstance(self.action, str) or not self.action.strip():
+            raise ValueError("field access action is required")
+        if self.purpose is not None and (
+            not isinstance(self.purpose, str) or not self.purpose.strip()
+        ):
+            raise ValueError("field access purpose must be non-empty when supplied")
         if self.resource_suffix is not None and (
-            not self.resource_suffix.strip()
+            not isinstance(self.resource_suffix, str)
+            or not self.resource_suffix.strip()
             or self.resource_suffix.startswith("/")
-            or ".." in self.resource_suffix.split("/")
+            or "\\" in self.resource_suffix
+            or any(part in {"", ".", ".."} for part in self.resource_suffix.split("/"))
         ):
             raise ValueError("field resource suffix must be a safe relative path")
 
@@ -46,6 +54,7 @@ def redact_record(
     The record-level read must already have been authorized by the owning
     service. Each configured field receives an independent authorization
     decision and audit event. Unknown fields are omitted, not copied through.
+    The request purpose is the default; a field rule may explicitly override it.
     """
     if not isinstance(record, Mapping):
         raise TypeError("record must be a mapping")
@@ -73,9 +82,9 @@ def redact_record(
             credential,
             action=rule.action,
             resource=field_resource,
-            purpose=rule.purpose or purpose,
+            purpose=rule.purpose if rule.purpose is not None else purpose,
             now=now,
         )
         if decision.allowed:
-            result[field_name] = record[field_name]
+            result[field_name] = deepcopy(record[field_name])
     return result
