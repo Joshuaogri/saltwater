@@ -214,6 +214,10 @@ class TemporalFoundationTests(unittest.TestCase):
         class Cursor:
             def __init__(self):
                 self.query = None
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
             def execute(self, query):
                 self.query = query
             def fetchone(self):
@@ -242,6 +246,10 @@ class TemporalFoundationTests(unittest.TestCase):
         payload = self.payload()
         canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         class Cursor:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
             def execute(self, query):
                 pass
             def fetchone(self):
