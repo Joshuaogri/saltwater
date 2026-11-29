@@ -92,6 +92,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             "runtime.application.PostgresFieldActivityReadPort",
             "runtime.application.PostgresFieldActivityMovementReadPort",
             "runtime.application.PostgresAuthorisedFieldActivityMovementReader",
+            "runtime.application.PostgresFieldActivityObservationReadPort",
+            "runtime.application.PostgresAuthorisedFieldActivityObservationReader",
             "runtime.application.PostgresFieldActivityPort",
             "runtime.application.PostgresFieldActivityService",
             "runtime.application.PostgresAuthorisedFieldActivityReader",
@@ -105,11 +107,13 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             result = create_postgres_dispatcher_application(
                 connect, authorization, principal_id, "trusted-officer-session"
             )
-        port, movement_port, movement_reader, command_port, command_service, reader, board, deployment, lifecycle, console = mocks
+        port, movement_port, movement_reader, observation_port, observation_reader, command_port, command_service, reader, board, deployment, lifecycle, console = mocks
         self.assertIsInstance(result, PostgresDispatcherApplication)
         port.assert_called_once_with(connect)
         movement_port.assert_called_once_with(connect)
         movement_reader.assert_called_once_with(movement_port.return_value, authorization, principal_id)
+        observation_port.assert_called_once_with(connect)
+        observation_reader.assert_called_once_with(observation_port.return_value, authorization, principal_id)
         command_port.assert_called_once_with(connect)
         command_service.assert_called_once_with(authorization, principal_id, command_port.return_value)
         reader.assert_called_once_with(port.return_value, authorization, principal_id)
@@ -121,11 +125,13 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             board.return_value, lifecycle.return_value, "trusted-officer-session",
             field_activity_service=command_service.return_value,
             field_activity_movement_reader=movement_reader.return_value,
+            field_activity_observation_reader=observation_reader.return_value,
         )
         self.assertIs(result.field_activity_reader, reader.return_value)
         self.assertIs(result.field_activity_port, command_port.return_value)
         self.assertIs(result.field_activity_service, command_service.return_value)
         self.assertIs(result.field_activity_movement_reader, movement_reader.return_value)
+        self.assertIs(result.field_activity_observation_reader, observation_reader.return_value)
 
     def test_dispatcher_factory_rejects_untrusted_inputs(self):
         with self.assertRaises(TypeError):
