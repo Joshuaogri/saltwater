@@ -133,6 +133,17 @@ class PostgresChiefAppointmentService:
 
                     cur.execute(
                         """
+                        SELECT personnel_category,service_state
+                        FROM sw_police.personnel_service_at_tick(%s,%s)
+                        """,
+                        (winner_id, tick),
+                    )
+                    service_row = cur.fetchone()
+                    if service_row is None or service_row[0] != 'sworn_officer' or service_row[1] not in {"active", "probationary", "leave", "notice"}:
+                        raise ChiefAppointmentError("selected officer's BP06 service state changed before appointment")
+
+                    cur.execute(
+                        """
                         SELECT ce.career_id,rd.rank_order,pd.minimum_rank_order,pd.maximum_rank_order
                         FROM sw_police.career_episode ce
                         JOIN sw_police.career_rank_assignment ra
