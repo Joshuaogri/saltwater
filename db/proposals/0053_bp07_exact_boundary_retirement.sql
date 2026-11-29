@@ -6,6 +6,35 @@ INSERT INTO sw_core.event_type(event_code,description)
 VALUES ('CAREER_ENDED','Police career ended through a recorded career transition')
 ON CONFLICT(event_code) DO NOTHING;
 
+-- An append-only career_ended event closes every post appointment in that
+-- career at its effective tick without mutating immutable appointment rows.
+CREATE OR REPLACE FUNCTION sw_police.authorised_post_occupancy_at_tick(
+  p_post_id text,p_tick bigint,p_exclude_appointment_id uuid DEFAULT NULL
+) RETURNS text
+LANGUAGE sql STABLE
+AS $bp07$
+  SELECT CASE
+    WHEN p.post_status IN ('frozen','abolished') THEN p.post_status
+    WHEN EXISTS (
+      SELECT 1
+      FROM sw_police.career_post_appointment cpa
+      WHERE cpa.post_id=p.post_id
+        AND cpa.position_appointment_id IS DISTINCT FROM p_exclude_appointment_id
+        AND cpa.effective_from_tick<=p_tick
+        AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_tick)
+        AND NOT EXISTS (
+          SELECT 1 FROM sw_police.career_event ended
+          WHERE ended.career_id=cpa.career_id
+            AND ended.event_kind='career_ended'
+            AND ended.effective_tick<=p_tick
+        )
+    ) THEN 'filled'
+    ELSE 'vacant'
+  END
+  FROM sw_police.authorised_post p
+  WHERE p.post_id=p_post_id
+$bp07$;
+
 CREATE FUNCTION sw_police.retire_career_at_tick(
   p_personnel_id uuid,
   p_expected_retirement_tick bigint,
@@ -110,43 +139,6 @@ BEGIN
     RAISE EXCEPTION 'multiple active BP07 career episodes prevent retirement';
   END IF;
 
-  IF EXISTS (
-    SELECT 1 FROM sw_police.career_post_appointment
-    WHERE career_id=v_career.career_id
-      AND effective_from_tick<=v_runtime.world_tick
-      AND (effective_to_tick IS NULL OR effective_to_tick>=v_runtime.world_tick)
-  ) THEN
-    RAISE EXCEPTION 'active authorised post must have its end tick scheduled before mandatory retirement';
-  END IF;
-
-  -- Vacate posts whose effective appointment ended immediately before this
-  -- exact retirement tick. The appointment itself remains immutable.
-  FOR v_post IN
-    SELECT p.post_id
-    FROM sw_police.authorised_post p
-    WHERE p.post_status='filled'
-      AND EXISTS (
-        SELECT 1 FROM sw_police.career_post_appointment cpa
-        WHERE cpa.career_id=v_career.career_id
-          AND cpa.post_id=p.post_id
-          AND cpa.effective_to_tick=v_runtime.world_tick-1
-      )
-    FOR UPDATE OF p
-  LOOP
-    UPDATE sw_police.authorised_post
-    SET post_status='vacant'
-    WHERE post_id=v_post.post_id AND post_status='filled';
-    INSERT INTO sw_police.authorised_post_event(
-      post_id,event_code,prior_status,new_status,effective_tick,
-      source_ref,actor_ref,reason
-    ) VALUES (
-      v_post.post_id,'vacated','filled','vacant',v_runtime.world_tick,
-      p_source_ref||':post-vacated:'||v_post.post_id,
-      'system:bp07-retirement',
-      'Authorised post vacated at the exact mandatory retirement boundary'
-    );
-  END LOOP;
-
   v_service_result:=sw_police.transition_personnel_service_engagement(
     v_engagement.appointment_id,'retired',p_source_ref||':service',
     'system:bp07-retirement',p_reason
@@ -178,6 +170,36 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'BP07 career episode changed before retirement could be recorded';
   END IF;
+
+  -- The immutable career_ended event is the effective end boundary for every
+  -- appointment in this career. Reconcile all filled posts only after it exists.
+  FOR v_post IN
+    SELECT p.post_id
+    FROM sw_police.authorised_post p
+    WHERE p.post_status='filled'
+      AND EXISTS (
+        SELECT 1 FROM sw_police.career_post_appointment cpa
+        WHERE cpa.career_id=v_career.career_id
+          AND cpa.post_id=p.post_id
+      )
+      AND sw_police.authorised_post_occupancy_at_tick(
+        p.post_id,v_runtime.world_tick,NULL
+      )='vacant'
+    FOR UPDATE OF p
+  LOOP
+    UPDATE sw_police.authorised_post
+    SET post_status='vacant'
+    WHERE post_id=v_post.post_id AND post_status='filled';
+    INSERT INTO sw_police.authorised_post_event(
+      post_id,event_code,prior_status,new_status,effective_tick,
+      source_ref,actor_ref,reason
+    ) VALUES (
+      v_post.post_id,'vacated','filled','vacant',v_runtime.world_tick,
+      p_source_ref||':post-vacated:'||v_post.post_id,
+      'system:bp07-retirement',
+      'Authorised post vacated at the exact mandatory retirement boundary'
+    );
+  END LOOP;
 
   INSERT INTO sw_police.career_event(
     event_id,career_id,personnel_id,event_kind,prior_stage,resulting_stage,
