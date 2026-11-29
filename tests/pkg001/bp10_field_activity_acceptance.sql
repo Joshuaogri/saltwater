@@ -18,10 +18,14 @@ DECLARE
   v_error text;
   v_status text;
 BEGIN
-  UPDATE sw_runtime.state
-  SET state=2,player_present=true,bootstrap_open=false
-  WHERE singleton=1;
-  IF NOT FOUND THEN RAISE EXCEPTION 'BP10 acceptance requires runtime singleton'; END IF;
+  UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
+  UPDATE sw_runtime.state SET bootstrap_open=false
+  WHERE singleton=1 AND state=1 AND bootstrap_open;
+  UPDATE sw_runtime.state SET state=2,player_present=true
+  WHERE singleton=1 AND state=1;
+  IF NOT EXISTS(SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND state=2 AND player_present) THEN
+    RAISE EXCEPTION 'BP10 acceptance requires running player-present runtime';
+  END IF;
 
   v_incident_id:=sw_incident.create_incident(
     'system','BP10-ACCEPTANCE-INCIDENT-001',
