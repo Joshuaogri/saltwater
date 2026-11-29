@@ -114,12 +114,12 @@ BEGIN
      OR p_source_ref IS NULL OR length(p_source_ref) NOT BETWEEN 1 AND 200 THEN
     RAISE EXCEPTION 'invalid temporal configuration or missing registration provenance';
   END IF;
-  IF p_payload->>'format'<>'saltwater.temporal-configuration'
+  IF p_payload->>'format' IS DISTINCT FROM 'saltwater.temporal-configuration'
      OR COALESCE((p_payload->>'format_version')::integer,0)<>1
-     OR p_payload->>'configuration_id'<>p_configuration_id
+     OR p_payload->>'configuration_id' IS DISTINCT FROM p_configuration_id
      OR COALESCE((p_payload->>'configuration_version')::integer,0)<>p_configuration_version
-     OR jsonb_typeof(p_payload->'calendar')<>'object'
-     OR jsonb_typeof(p_payload->'timezone')<>'object' THEN
+     OR jsonb_typeof(p_payload->'calendar') IS DISTINCT FROM 'object'
+     OR jsonb_typeof(p_payload->'timezone') IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'temporal configuration payload identity or structure is invalid';
   END IF;
   canonical:=p_payload::text;
@@ -128,7 +128,9 @@ BEGIN
     WHERE configuration_id=p_configuration_id
       AND configuration_version=p_configuration_version;
   IF FOUND THEN
-    IF prior.canonical_payload<>canonical OR prior.content_sha256<>fingerprint THEN
+    IF prior.canonical_payload<>canonical OR prior.content_sha256<>fingerprint
+       OR prior.actor_ref<>p_actor_ref OR prior.approval_ref<>p_approval_ref
+       OR prior.source_ref<>p_source_ref THEN
       RAISE EXCEPTION 'configuration ID/version already exists with different content';
     END IF;
     RETURN prior.content_sha256;
