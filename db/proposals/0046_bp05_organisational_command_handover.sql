@@ -248,7 +248,12 @@ BEGIN
       AND a.command_post_id=p_command_post_id
       AND a.acting_personnel_id=p_outgoing_personnel_id
       AND a.effective_from_tick<p_effective_tick
-      AND a.expected_end_tick=p_effective_tick
+      AND a.expected_end_tick>=p_effective_tick
+      AND (a.expected_end_tick=p_effective_tick OR EXISTS (
+        SELECT 1 FROM sw_police.acting_command_appointment_event ended
+        WHERE ended.acting_command_appointment_id=a.acting_command_appointment_id
+          AND ended.event_kind='terminated' AND ended.effective_tick=p_effective_tick
+      ))
       AND EXISTS (
         SELECT 1 FROM sw_police.personnel_service_at_tick(p_outgoing_personnel_id,p_effective_tick-1) s
         WHERE s.personnel_category='sworn_officer' AND s.service_state='active'
