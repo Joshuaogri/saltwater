@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29  
 **Branch:** `main`  
-**Status:** Architecture baseline, core structural controls, NPC succession/acting command, command handover, BP37-backed service-year reading and persistent interview-assessment storage are implemented; BP05 remains PARTIAL pending Chief appointment/tenure lifecycle and remaining cross-blueprint operational acceptance.
+**Status:** Architecture baseline, core structural controls, NPC succession/acting command, command handover, BP37-backed service-year reading, persistent interview-assessment storage, initial Chief appointment/term creation, controlled Chief-term lifecycle events, append-only ownership history, BP30 authority resolution and the first atomic coordinated position/post/function reorganisation writer are implemented. BP05 remains PARTIAL pending reporting-graph/component migration, BP42 purpose/scope-filtered readers, Chief renewal scheduling and decision integration, and full cross-blueprint operational acceptance.
 
 ## 1. Canonical structure verified
 
@@ -48,13 +48,29 @@ The new test checks effective-time snapshots, all 16 function-owner mappings, su
 
 **Disposable PostgreSQL acceptance passed:** [focused BP05 architecture workflow 46201490020](https://github.com/Joshuaogri/saltwater/actions/runs/46201490020) completed successfully on `main`. Both the canonical 48-component baseline test and the new temporal/function/post-reporting controls test completed successfully. The separate full PKG-001 workflow remains queued behind an older long-running business-name benchmark; BP05 has its own focused workflow so its acceptance is independently verified.
 
+## 5. Coordinated ownership and functional-responsibility reorganisation writer
+
+Proposal `db/proposals/0062_bp05_coordinated_reorganisation_writer.sql` and migration `db/migrations/0068_bp05_coordinated_reorganisation_writer.sql` add the first controlled atomic reorganisation writer:
+
+- `sw_police.apply_coordinated_organisation_reorganisation(...)` is SECURITY DEFINER with a fixed trusted search path; only `sw_game_command` may execute it, while direct ledger inserts remain unavailable to game roles.
+- The writer locks the runtime singleton and a transaction advisory key, requires a running simulation/player-present state, and requires the effective tick to equal the committed world tick and advance the structure version.
+- It validates BP30 `decision_authorises` against the approving actor, the `organisation_reorganisation` action, exact `police_service / SWPS-DEP-001` scope and effective tick.
+- A canonical JSON manifest may contain position-definition transfers, individual authorised-post transfers and function-coverage replacements. Each transfer validates the expected prior owner and active destination. Position catalogue ownership and individual post ownership are resolved independently; a post retains its stable `position_id` and is not forced to move with the catalogue definition.
+- Position and post transfers append to the 0065 ownership ledgers. Function coverage is cloned into a consecutive immutable version with new accountable owner, performer and supervisor, existing support rows are copied, and the 0066 supersession ledger selects the new version at the effective tick.
+- The writer records one immutable structure-change event, a reorganisation header and SHA-256 manifest digest in the same transaction. Identical replay returns the original event; reuse of the idempotency key with different content fails. Any failure rolls back all writes.
+- Disposable acceptance verifies wrong-actor rejection with no partial header, a combined position/post/function change, historical resolution immediately before and at the boundary, support-row preservation, idempotent replay, conflicting replay rejection, and role boundaries.
+
+**Verification:** the full focused BP05 disposable PostgreSQL workflow [46290206076](https://github.com/Joshuaogri/saltwater/actions/runs/46290206076) passed all 23 steps on `main`, including the new coordinated reorganisation acceptance, existing BP05 suites, and the full BP07 NPC retirement positive path. The first test attempt exposed an extension-schema side effect; the final implementation uses a schema-qualified `public.digest` call without relocating pgcrypto, and the complete suite then passed. Production Neon remains unchanged; migration 0068 is source-only.
+
+**Remaining scope:** this is the first ownership/function writer, not complete organisational reorganisation. It does not yet move component parent/reporting graphs or transfer position-reporting links, and downstream BP06/BP08/BP42 readers still need tick-aware integration. Full manifest dependency reconciliation, concurrency/late-failure rollback tests and the complete cross-blueprint matrix remain outstanding. BP05 remains PARTIAL.
+
 ## 4. Remaining BP05 acceptance work
 
 The following are genuine implementation gaps, not missing user design decisions:
 
 | Requirement | Owner / dependency | Remaining work |
 |---|---|---|
-| Controlled structural changes and effective-dated reorganisation | BP05 / BP30 / BP44 | Proposal 0043 implements idempotent rename/reparent/suspend/reactivate/close commands, immutable version/event provenance, historical reporting-link termination and mandatory impact-manifest safeguards. Complex multi-component changes and post/position/function migration remain blocked until separately implemented |
+| Controlled structural changes and effective-dated reorganisation | BP05 / BP30 / BP44 | Proposal 0043 implements idempotent rename/reparent/suspend/reactivate/close commands, immutable version/event provenance, historical reporting-link termination and mandatory impact-manifest safeguards. the coordinated position/post/function writer now exists (section 5); component-parent/reporting-graph migration and position-reporting-link transfer remain open |
 | Command succession and acting appointments | BP05 / BP06 / BP07 / BP30 | Proposal 0042 now resolves eligible direct-report successors by substantive rank then stable identity; records time-limited acting command authority, superior-post authorisation, powers/limits, handover, early termination and matching delegation closure. BP07 proposal 0044 supplies shared NPC career episodes; positive-path personnel fixtures cover rank eligibility, stable tie-break, authorising superior, acting appointment, overlap rejection, expiry and early handover. All suites passed in [focused BP05 disposable workflow 46203068324](https://github.com/Joshuaogri/saltwater/actions/runs/46203068324) |
 | Post occupancy and exclusive appointment reconciliation | BP06 / BP07 | Use canonical personnel and career-post records; no duplicate occupancy or rank-to-position inference |
 | Operational command and handover | BP08 / BP12 | Resolve task/incident command separately from permanent reporting lines; persist handovers and termination |
@@ -64,7 +80,7 @@ The following are genuine implementation gaps, not missing user design decisions
 | Complaints/standards independence | BP31 | Verify independent oversight and conflict/self-review restrictions |
 | Information security and restricted records | BP42 | Enforce clearance, task-purpose and permission boundaries; rank/position alone grants no access |
 | Paused-clock and event execution controls | BP35 / BP37 | Ensure structural/command events cannot execute while simulation time is paused |
-| Service-year and Chief selection integration | BP06 / BP07 / BP05 | BP37-backed service-year reader, authoritative candidate snapshot adapter and append-only six-dimension interview-assessment storage are now present. The controlled Chief appointment writer is already implemented in `runtime/chief_appointment.py` and covered by `tests/pkg001/test_chief_appointment.py`; it atomically checks current eligibility, canonical vacant post, selection provenance and idempotency. Still required: persistent five-year term ledger, BP37-derived term boundary scheduling, player/NPC renewal decision routing (player-controlled incumbent decides personally; NPC-controlled incumbent uses the established NPC decision system), accepted renewal/rejection-to-vacancy lifecycle, and full end-to-end acceptance including a user-associated candidate with no selection advantage or disadvantage. |
+| Service-year and Chief selection integration | BP06 / BP07 / BP05 | BP37-backed service-year reader, authoritative candidate snapshot adapter and append-only six-dimension interview-assessment storage are now present. The controlled Chief appointment writer is already implemented in `runtime/chief_appointment.py` and covered by `tests/pkg001/test_chief_appointment.py`; it atomically checks current eligibility, canonical vacant post, selection provenance and idempotency. Still required: BP37-derived term boundary scheduling, player/NPC renewal decision routing (player-controlled incumbent decides personally; NPC-controlled incumbent uses the established NPC decision system), accepted renewal/rejection-to-vacancy lifecycle, and full end-to-end acceptance including a user-associated candidate with no selection advantage or disadvantage. |
 | Historical audit and reconciliation | BP05 / BP38 / BP44 | Reconcile component versions, reporting relationships, post occupancy and structural events with reproducible evidence |
 
 ## 4A. Command succession implementation
