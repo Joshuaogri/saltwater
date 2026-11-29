@@ -1,0 +1,132 @@
+"""Tests for the PostgreSQL-backed BP05 Chief selection snapshot."""
+import unittest
+from types import SimpleNamespace
+from uuid import uuid4
+
+from runtime.bp07_service_year import ServiceYearProjection, ServiceYearReading
+from runtime.chief_selection_store import PostgresChiefSelectionStore
+from runtime.police_chief_selection import ChiefSelectionError, INTERVIEW_METRICS
+
+
+def metrics(score):
+    return {key: score for key in INTERVIEW_METRICS}
+
+
+def service_reading(personnel_id, completed=34):
+    return ServiceYearReading(
+        status="resolved",
+        personnel_id=personnel_id,
+        appointment_id=uuid4(),
+        service_state="active",
+        projection=ServiceYearProjection(
+            status="resolved", service_start_tick=0, evaluation_tick=55,
+            service_start_date=None, evaluation_date=None,
+            completed_service_years=completed,
+            thirty_fifth_anniversary_tick=100,
+            retirement_due=False,
+        ),
+        configuration_id="test-calendar",
+        configuration_version=1,
+        appointment_source_ref="BP06:test",
+    )
+
+
+class FakeCursor:
+    def __init__(self, candidate_rows, assessment_rows):
+        self.candidate_rows = candidate_rows
+        self.assessment_rows = assessment_rows
+        self.calls = []
+        self.current = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def execute(self, query, params):
+        self.calls.append((query, params))
+        self.current = self.candidate_rows if len(self.calls) == 1 else self.assessment_rows
+
+    def fetchall(self):
+        return self.current
+
+
+class FakeConnection:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def cursor(self):
+        return self._cursor
+
+    def close(self):
+        pass
+
+
+class FakeServiceReader:
+    def __init__(self, readings):
+        self.readings = readings
+        self.calls = []
+
+    def read(self, personnel_id, tick):
+        self.calls.append((personnel_id, tick))
+        return self.readings[personnel_id]
+
+
+class ChiefSelectionStoreTests(unittest.TestCase):
+    def make_store(self, candidates, assessments, readings):
+        cursor = FakeCursor(candidates, assessments)
+        reader = FakeServiceReader(readings)
+        store = PostgresChiefSelectionStore(
+            lambda: FakeConnection(cursor),
+            reader,
+            SimpleNamespace(status=lambda: SimpleNamespace(world_tick=55)),
+        )
+        return store, cursor, reader
+
+    def test_reads_candidate_rank_and_cycle_assessments_at_committed_tick(self):
+        person = uuid4()
+        store, cursor, reader = self.make_store(
+            [(person, "SW-001", 9)],
+            [(person, metrics(88))],
+            {person: service_reading(person)},
+        )
+        result = store.select(uuid4())
+        self.assertEqual(result.selected_personnel_id, str(person))
+        self.assertEqual(result.cohort_year, 35)
+        self.assertEqual(reader.calls, [(person, 55)])
+        self.assertEqual(cursor.calls[0][1], (55, 55, 55, 55))
+        self.assertEqual(cursor.calls[1][1][1], 55)
+
+    def test_missing_shortlisted_interview_fails_closed(self):
+        person = uuid4()
+        store, _, _ = self.make_store(
+            [(person, "SW-002", 8)], [], {person: service_reading(person)}
+        )
+        with self.assertRaises(ChiefSelectionError):
+            store.select(uuid4())
+
+    def test_duplicate_candidate_identity_fails_closed(self):
+        person = uuid4()
+        store, _, _ = self.make_store(
+            [(person, "SW-003", 8), (person, "SW-003", 8)],
+            [(person, metrics(80))],
+            {person: service_reading(person)},
+        )
+        with self.assertRaises(ChiefSelectionError):
+            store.select(uuid4())
+
+    def test_cycle_id_must_be_uuid(self):
+        store, _, _ = self.make_store([], [], {})
+        with self.assertRaises(TypeError):
+            store.select("not-a-uuid")
+
+
+if __name__ == "__main__":
+    unittest.main()
