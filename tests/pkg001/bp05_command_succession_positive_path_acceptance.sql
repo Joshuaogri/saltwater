@@ -232,7 +232,7 @@ BEGIN
   END LOOP;
 
   -- Candidate4 is a constable through tick 9, then receives a substantive
-  -- Chief Inspector rank effective at tick 10. The prior rank row remains
+  -- Superintendent rank effective at tick 10. The prior rank row remains
   -- immutable and its end tick is part of the original assignment.
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,
