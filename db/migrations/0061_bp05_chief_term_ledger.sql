@@ -10,6 +10,7 @@ CREATE TABLE sw_police.chief_term (
     REFERENCES sw_police.career_post_appointment(position_appointment_id),
   post_id text NOT NULL REFERENCES sw_police.authorised_post(post_id),
   term_number integer NOT NULL CHECK (term_number >= 1),
+  renewal_of_term_id uuid REFERENCES sw_police.chief_term(term_id),
   starts_at_tick bigint NOT NULL CHECK (starts_at_tick >= 0),
   ends_at_tick_exclusive bigint NOT NULL,
   temporal_configuration_id text NOT NULL,
@@ -33,6 +34,8 @@ AS $function$
 DECLARE
   v_post sw_police.authorised_post%ROWTYPE;
   v_appointment sw_police.career_post_appointment%ROWTYPE;
+  v_prior sw_police.chief_term%ROWTYPE;
+  v_next_number integer;
 BEGIN
   SELECT * INTO STRICT v_post
   FROM sw_police.authorised_post
@@ -64,14 +67,22 @@ BEGIN
     RAISE EXCEPTION 'Chief term intervals cannot overlap';
   END IF;
 
-  IF NEW.term_number > 1 AND NOT EXISTS (
-    SELECT 1 FROM sw_police.chief_term prior
-    WHERE prior.post_id=NEW.post_id
-      AND prior.term_number=NEW.term_number-1
-      AND prior.personnel_id=NEW.personnel_id
-      AND prior.ends_at_tick_exclusive=NEW.starts_at_tick
-  ) THEN
-    RAISE EXCEPTION 'a renewed Chief term must immediately follow the incumbent prior term';
+  SELECT COALESCE(max(term_number),0)+1 INTO v_next_number
+  FROM sw_police.chief_term WHERE post_id=NEW.post_id;
+  IF NEW.term_number<>v_next_number THEN
+    RAISE EXCEPTION 'Chief term numbers must increase sequentially for the canonical post';
+  END IF;
+
+  IF NEW.renewal_of_term_id IS NOT NULL THEN
+    SELECT * INTO STRICT v_prior
+    FROM sw_police.chief_term
+    WHERE term_id=NEW.renewal_of_term_id AND post_id=NEW.post_id
+    FOR UPDATE;
+    IF v_prior.personnel_id<>NEW.personnel_id
+       OR v_prior.term_number+1<>NEW.term_number
+       OR v_prior.ends_at_tick_exclusive<>NEW.starts_at_tick THEN
+      RAISE EXCEPTION 'a renewed Chief term must immediately follow the same incumbent prior term';
+    END IF;
   END IF;
 
   RETURN NEW;
@@ -132,6 +143,10 @@ BEGIN
   IF NEW.effective_tick < v_term.starts_at_tick
      OR NEW.effective_tick > v_term.ends_at_tick_exclusive THEN
     RAISE EXCEPTION 'Chief term lifecycle event is outside its term interval';
+  END IF;
+  IF NEW.event_kind IN ('renewal_offered','renewal_accepted','renewal_rejected')
+     AND NEW.effective_tick<>v_term.ends_at_tick_exclusive-1 THEN
+    RAISE EXCEPTION 'Chief renewal offer and decision must occur on the final day of the term';
   END IF;
 
   SELECT event_kind INTO v_prior_kind
