@@ -37,6 +37,17 @@ class FieldActivityPort:
     def complete_field_activity(self, **kwargs):
         return self._call("complete", "completed", **kwargs)
 
+    def record_field_activity_attendance(self, **kwargs):
+        self.calls.append(("attendance", kwargs))
+        if self.fail:
+            raise self.fail
+        return {
+            "field_activity_id": kwargs["field_activity_id"],
+            "membership_id": kwargs["membership_id"],
+            "attendance_status": kwargs["attendance_status"],
+            "event_id": 991,
+        }
+
 
 def make_service(port=None, *, principal_kind=PrincipalKind.OFFICER, grants=None):
     now = datetime.now(timezone.utc)
@@ -48,7 +59,7 @@ def make_service(port=None, *, principal_kind=PrincipalKind.OFFICER, grants=None
         expires_at=now+timedelta(hours=1), active_person_id=27,
         roles=frozenset({"officer"}),
     )
-    actions = ("start", "arrive", "complete")
+    actions = ("start", "arrive", "complete", "attendance")
     allowed = [
         Grant(f"bp10.field_activity.{action}", "*", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
@@ -101,6 +112,21 @@ class BP10FieldActivityServiceTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "completed")
         self.assertEqual(self.port.calls[0][1]["result"], "Attendance activity completed")
+
+    def test_attendance_is_separately_authorised_and_actor_is_derived(self):
+        membership_id = uuid4()
+        result = self.service.record_attendance(
+            "officer-session", field_activity_id=self.activity_id,
+            membership_id=membership_id, attendance_status="present",
+            reason="Crew member checked in", source_ref="CAD:INC-100",
+            idempotency_key="bp10-attendance-001", effective_tick=43,
+        )
+        self.assertEqual(result["attendance_status"], "present")
+        method, args = self.port.calls[0]
+        self.assertEqual(method, "attendance")
+        self.assertEqual(args["membership_id"], membership_id)
+        self.assertEqual(args["actor_ref"], "officer-person:27")
+        self.assertEqual(self.audit.records[-1].resource, f"field-activity:{self.activity_id}")
 
     def test_default_deny_prevents_port_call(self):
         service, port, audit = make_service(grants=())
