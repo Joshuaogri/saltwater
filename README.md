@@ -2885,3 +2885,8 @@ Added `db/proposals/0047_bp07_sequential_post_occupancy.sql` to resolve authoris
 ## BP08 — Effective-tick unit membership (2026-11-29)
 
 Added `db/proposals/0048_bp08_effective_unit_membership.sql`. Unit memberships now follow BP07 career-post appointment intervals, reject overlapping post/person primary memberships, and calculate current readiness using the current simulation tick. This supports substantive command handover without duplicate unit-post membership. Disposable CI verification is pending; production Neon remains untouched.
+
+
+## BP05 — Effective-tick handover dispatch (2026-11-29)
+
+Added `db/proposals/0049_bp05_handover_event_dispatch.sql`. Accepted organisational handovers now enqueue a confidential BP35 event-work item due at the handover's effective simulation tick. BP35 retains responsibility for claiming, retrying and completing the work. Disposable acceptance is pending; production Neon remains untouched.
