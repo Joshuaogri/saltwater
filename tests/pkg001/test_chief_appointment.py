@@ -179,8 +179,8 @@ class ChiefAppointmentTests(unittest.TestCase):
         self.assertEqual(term_call[1][1], person_id)
         self.assertEqual(term_call[1][5], 55)
         self.assertEqual(term_call[1][6], 100)
-        self.assertEqual(term_call[1][8], "test-calendar")
-        self.assertEqual(term_call[1][9], 1)
+        self.assertEqual(term_call[1][7], "test-calendar")
+        self.assertEqual(term_call[1][8], 1)
 
     def test_stale_world_tick_aborts_before_writing(self):
         person_id = uuid4()
