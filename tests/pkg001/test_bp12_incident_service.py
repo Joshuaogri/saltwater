@@ -77,6 +77,8 @@ def build_service(cursor, *, grants=None, active_person_id=42):
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
         Grant("bp12.incident.create", "incidents:intake", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+        Grant("bp12.incident.read_field", "incident:*", "police_workflow",
+              Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
     )
     authorization = AuthorizationService(
         FakeVerifier(session), audit, default_grants if grants is None else grants
@@ -113,6 +115,45 @@ class BP12IncidentServiceTests(unittest.TestCase):
         self.assertEqual(result["incident_id"], 7)
         self.assertEqual(result["locations"][0]["raw_description"], "outside the terminal")
         self.assertEqual(len(cursor.calls), 2)
+
+    def test_inspect_redacts_denied_incident_and_location_fields(self):
+        incident = (7, "SWI-0000007", 1, "RECEIVED", "police_call", "CALL-7",
+                    "anonymous", "Sensitive report text", "Operational summary",
+                    "unclassified", None, "unassessed", None, 3, 3, 3,
+                    "communications", None, None, None, None, None, 1, 1)
+        location = (10, "primary", "raw", None, None, "sensitive location detail",
+                    "unverified", 3, 91, "police_call:CALL-7")
+        cursor = FakeCursor(one=incident, many=[location])
+        service, audit, _ = build_service(cursor)
+        service._authorization._grants += (
+            Grant("bp12.incident.read_field", "incident:7/field/original_report_text",
+                  "police_workflow", Effect.DENY, principal_kind=PrincipalKind.OFFICER),
+            Grant("bp12.incident.read_field",
+                  "incident:7/location:10/field/raw_description",
+                  "police_workflow", Effect.DENY, principal_kind=PrincipalKind.OFFICER),
+        )
+        result = service.inspect("officer-session", 7)
+        self.assertNotIn("original_report_text", result)
+        self.assertEqual(result["operational_summary"], "Operational summary")
+        self.assertNotIn("raw_description", result["locations"][0])
+        self.assertIn("location_type", result["locations"][0])
+        self.assertTrue(any(
+            entry.action == "bp12.incident.read_field" and not entry.allowed
+            for entry in audit.records
+        ))
+
+    def test_list_open_redacts_denied_queue_fields(self):
+        row = (7, "SWI-0000007", "RECEIVED", "police_call", "unclassified",
+               2, "unassessed", "sensitive priority rationale", 3, 3, 3, 1, 1)
+        cursor = FakeCursor(many=[row])
+        service, _, _ = build_service(cursor)
+        service._authorization._grants += (
+            Grant("bp12.incident.read_field", "incident:7/field/priority_rationale",
+                  "police_workflow", Effect.DENY, principal_kind=PrincipalKind.OFFICER),
+        )
+        result = service.list_open("officer-session", limit=5)
+        self.assertNotIn("priority_rationale", result[0])
+        self.assertEqual(result[0]["incident_ref"], "SWI-0000007")
 
     def test_create_uses_verified_officer_person_id_and_bp12_function(self):
         cursor = FakeCursor(one=(71,))
