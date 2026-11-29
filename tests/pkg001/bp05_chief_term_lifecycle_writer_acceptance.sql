@@ -25,10 +25,15 @@ BEGIN
        'sw_police.record_chief_term_event(uuid,text,text,text,text,text)',
        'EXECUTE'
      )
-     OR has_function_privilege(
-       'PUBLIC',
-       'sw_police.record_chief_term_event(uuid,text,text,text,text,text)',
-       'EXECUTE'
+     OR EXISTS (
+       SELECT 1
+       FROM pg_proc p
+       CROSS JOIN LATERAL aclexplode(
+         COALESCE(p.proacl,acldefault('f',p.proowner))
+       ) acl
+       WHERE p.oid=v_function
+         AND acl.grantee=0
+         AND acl.privilege_type='EXECUTE'
      ) THEN
     RAISE EXCEPTION 'Chief term lifecycle writer must be command-role-only';
   END IF;
