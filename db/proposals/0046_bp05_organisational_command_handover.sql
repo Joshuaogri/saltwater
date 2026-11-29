@@ -224,24 +224,8 @@ BEGIN
 
   -- Outgoing authority must remain valid through the tick immediately before transfer.
   IF p_outgoing_authority_type='substantive' THEN
-    SELECT cpa.post_id,cpa.position_id INTO v_outgoing_post,v_outgoing_position
+    PERFORM 1
     FROM sw_police.career_post_appointment cpa
-    JOIN LATERAL sw_police.personnel_service_at_tick(cpa.personnel_id,p_effective_tick-1) s
-      ON s.personnel_category='sworn_officer' AND s.service_state='active'
-    JOIN LATERAL (
-      SELECT ce.resulting_status FROM sw_police.career_event ce
-      WHERE ce.career_id=cpa.career_id AND ce.effective_tick<=p_effective_tick-1
-        AND ce.resulting_status IS NOT NULL
-      ORDER BY ce.effective_tick DESC,ce.career_event_id DESC LIMIT 1
-    ) cs ON cs.resulting_status='active'
-    JOIN LATERAL (
-      SELECT ra.rank_code FROM sw_police.career_rank_assignment ra
-      WHERE ra.career_id=cpa.career_id AND ra.personnel_id=cpa.personnel_id
-        AND ra.assignment_type='substantive' AND ra.effective_from_tick<=p_effective_tick-1
-        AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>=p_effective_tick-1)
-      ORDER BY ra.effective_from_tick DESC,ra.rank_assignment_id DESC LIMIT 1
-    ) rr ON true
-    JOIN sw_police.rank_definition rd ON rd.rank_code=rr.rank_code
     JOIN sw_police.position_definition pd ON pd.position_id=cpa.position_id
     WHERE cpa.position_appointment_id=p_outgoing_position_appointment_id
       AND cpa.personnel_id=p_outgoing_personnel_id
@@ -249,10 +233,29 @@ BEGIN
       AND cpa.appointment_type='substantive'
       AND cpa.effective_from_tick<=p_effective_tick-1
       AND cpa.effective_to_tick=p_effective_tick-1
-      AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order;
+      AND EXISTS (
+        SELECT 1 FROM sw_police.personnel_service_at_tick(cpa.personnel_id,p_effective_tick-1) svc
+        WHERE svc.personnel_category='sworn_officer' AND svc.service_state='active'
+      )
+      AND (
+        SELECT ce.resulting_status FROM sw_police.career_event ce
+        WHERE ce.career_id=cpa.career_id AND ce.effective_tick<=p_effective_tick-1
+          AND ce.resulting_status IS NOT NULL
+        ORDER BY ce.effective_tick DESC,ce.career_event_id DESC LIMIT 1
+      )='active'
+      AND EXISTS (
+        SELECT 1
+        FROM sw_police.career_rank_assignment ra
+        JOIN sw_police.rank_definition rd ON rd.rank_code=ra.rank_code
+        WHERE ra.career_id=cpa.career_id AND ra.personnel_id=cpa.personnel_id
+          AND ra.assignment_type='substantive'
+          AND ra.effective_from_tick<=p_effective_tick-1
+          AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>=p_effective_tick-1)
+          AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order
+      );
     v_outgoing_ok:=FOUND;
   ELSE
-    SELECT a.command_post_id INTO v_outgoing_post
+    PERFORM 1
     FROM sw_police.acting_command_appointment a
     WHERE a.acting_command_appointment_id=p_outgoing_acting_appointment_id
       AND a.command_post_id=p_command_post_id
@@ -265,8 +268,8 @@ BEGIN
           AND ended.event_kind='terminated' AND ended.effective_tick=p_effective_tick
       ))
       AND EXISTS (
-        SELECT 1 FROM sw_police.personnel_service_at_tick(p_outgoing_personnel_id,p_effective_tick-1) s
-        WHERE s.personnel_category='sworn_officer' AND s.service_state='active'
+        SELECT 1 FROM sw_police.personnel_service_at_tick(p_outgoing_personnel_id,p_effective_tick-1) svc
+        WHERE svc.personnel_category='sworn_officer' AND svc.service_state='active'
       )
       AND NOT EXISTS (
         SELECT 1 FROM sw_police.acting_command_appointment_event e
@@ -281,24 +284,8 @@ BEGIN
 
   -- Incoming authority must be valid from the transfer tick.
   IF p_incoming_authority_type='substantive' THEN
-    SELECT cpa.post_id,cpa.position_id INTO v_incoming_post,v_incoming_position
+    PERFORM 1
     FROM sw_police.career_post_appointment cpa
-    JOIN LATERAL sw_police.personnel_service_at_tick(cpa.personnel_id,p_effective_tick) s
-      ON s.personnel_category='sworn_officer' AND s.service_state='active'
-    JOIN LATERAL (
-      SELECT ce.resulting_status FROM sw_police.career_event ce
-      WHERE ce.career_id=cpa.career_id AND ce.effective_tick<=p_effective_tick
-        AND ce.resulting_status IS NOT NULL
-      ORDER BY ce.effective_tick DESC,ce.career_event_id DESC LIMIT 1
-    ) cs ON cs.resulting_status='active'
-    JOIN LATERAL (
-      SELECT ra.rank_code FROM sw_police.career_rank_assignment ra
-      WHERE ra.career_id=cpa.career_id AND ra.personnel_id=cpa.personnel_id
-        AND ra.assignment_type='substantive' AND ra.effective_from_tick<=p_effective_tick
-        AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>=p_effective_tick)
-      ORDER BY ra.effective_from_tick DESC,ra.rank_assignment_id DESC LIMIT 1
-    ) rr ON true
-    JOIN sw_police.rank_definition rd ON rd.rank_code=rr.rank_code
     JOIN sw_police.position_definition pd ON pd.position_id=cpa.position_id
     WHERE cpa.position_appointment_id=p_incoming_position_appointment_id
       AND cpa.personnel_id=p_incoming_personnel_id
@@ -306,10 +293,29 @@ BEGIN
       AND cpa.appointment_type='substantive'
       AND cpa.effective_from_tick=p_effective_tick
       AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_effective_tick)
-      AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order;
+      AND EXISTS (
+        SELECT 1 FROM sw_police.personnel_service_at_tick(cpa.personnel_id,p_effective_tick) svc
+        WHERE svc.personnel_category='sworn_officer' AND svc.service_state='active'
+      )
+      AND (
+        SELECT ce.resulting_status FROM sw_police.career_event ce
+        WHERE ce.career_id=cpa.career_id AND ce.effective_tick<=p_effective_tick
+          AND ce.resulting_status IS NOT NULL
+        ORDER BY ce.effective_tick DESC,ce.career_event_id DESC LIMIT 1
+      )='active'
+      AND EXISTS (
+        SELECT 1
+        FROM sw_police.career_rank_assignment ra
+        JOIN sw_police.rank_definition rd ON rd.rank_code=ra.rank_code
+        WHERE ra.career_id=cpa.career_id AND ra.personnel_id=cpa.personnel_id
+          AND ra.assignment_type='substantive'
+          AND ra.effective_from_tick<=p_effective_tick
+          AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>=p_effective_tick)
+          AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order
+      );
     v_incoming_ok:=FOUND;
   ELSE
-    SELECT a.command_post_id INTO v_incoming_post
+    PERFORM 1
     FROM sw_police.acting_command_appointment a
     WHERE a.acting_command_appointment_id=p_incoming_acting_appointment_id
       AND a.command_post_id=p_command_post_id
@@ -317,8 +323,8 @@ BEGIN
       AND a.effective_from_tick=p_effective_tick
       AND a.expected_end_tick>p_effective_tick
       AND EXISTS (
-        SELECT 1 FROM sw_police.personnel_service_at_tick(p_incoming_personnel_id,p_effective_tick) s
-        WHERE s.personnel_category='sworn_officer' AND s.service_state='active'
+        SELECT 1 FROM sw_police.personnel_service_at_tick(p_incoming_personnel_id,p_effective_tick) svc
+        WHERE svc.personnel_category='sworn_officer' AND svc.service_state='active'
       )
       AND NOT EXISTS (
         SELECT 1 FROM sw_police.acting_command_appointment_event e
