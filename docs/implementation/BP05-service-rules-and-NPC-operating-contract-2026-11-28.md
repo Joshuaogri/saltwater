@@ -44,6 +44,18 @@ The Chief of Police is an NPC office selected by this ordered procedure:
 
 The 35th service-year cohort means officers in their final service year before the mandatory retirement transition on completion of 35 years. The Chief selection process does not change the retirement date. BP05 owns this selection rule; BP06/BP07 supply service and substantive-rank records plus the interview assessments and the command appointment is recorded against the existing Chief of Police post.
 
+## Police Chief tenure and renewal
+
+- Every substantive Chief appointment lasts **five years**.
+- On the final day of the term, the incumbent NPC Chief is offered another renewable five-year term and chooses to accept or reject.
+- Acceptance starts the next five-year term immediately after the current term, with no gap or overlap.
+- Rejection ends the incumbent's Chief appointment at the term boundary; the post becomes vacant and the normal BP05 selection process chooses the next Chief.
+- The offer and accept/reject decision recur at the end of each accepted five-year term. There is no fixed renewal limit.
+- The Chief is an NPC, so this is an autonomous in-world decision, not a player approval prompt.
+- The 35-year compulsory retirement rule always takes precedence. A five-year Chief term or renewal cannot extend police service beyond the 35-year retirement boundary; an earlier retirement or terminal service event ends the appointment.
+- Term boundaries and renewal events use BP37's active temporal calendar and are recorded as effective-dated, attributable events. No fixed tick/year conversion is assumed.
+
+
 ## Required boundary tests
 
 - Age 35 admission: allowed.
@@ -56,6 +68,9 @@ The 35th service-year cohort means officers in their final service year before t
 - Candidates in a lower cohort are not added when a higher-priority cohort is non-empty.
 - No candidates in all six cohorts: choose the highest-ranked serving officer.
 - Chief appointment never postpones retirement.
+- Each Chief term is five years; a renewable five-year offer is made on its final day, and the NPC incumbent accepts or rejects.
+- Acceptance creates a consecutive term; rejection triggers the ordinary Chief selection process.
+- Chief renewal never extends service beyond 35 years.
 - All non-player personnel remain NPCs and ordinary NPC decisions proceed without player approval.
 
 ## Implementation ownership
@@ -76,4 +91,4 @@ The pure decision module is `runtime/police_chief_selection.py`. It accepts a ca
 
 The six interview dimensions are equally weighted on a 0–100 scale: leadership and command; operational performance; integrity and professional conduct; decision-making; staff development and welfare; strategic and administrative performance. Equal weighting is explicit so no hidden weighting is introduced. The three-person shortlist is selected strictly by substantive rank, never by performance. The six interview dimensions determine the appointment from that shortlist. Substantive rank and stable identity resolve interview ties reproducibly.
 
-The selector is NPC decision logic. It is not yet connected to an authoritative database snapshot or to the Chief post appointment writer. BP06/BP07 data integration and persistent appointment are separate remaining steps.
+The selector is NPC decision logic. A PostgreSQL candidate/assessment snapshot adapter and BP07 verified service-year bridge are now present, and interview assessments have an append-only persistence schema. The selection result still lacks a controlled writer that persists the Chief appointment and its five-year term, plus the term-end offer/accept/reject and renewal/vacancy lifecycle.
