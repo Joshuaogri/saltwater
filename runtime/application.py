@@ -29,7 +29,8 @@ from runtime.bp07_retirement_scheduler import (
 )
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
 from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort,
-    PostgresAuthorisedFieldActivityMovementReader, PostgresFieldActivityMovementReadPort)
+    PostgresAuthorisedFieldActivityMovementReader, PostgresFieldActivityMovementReadPort,
+    PostgresAuthorisedFieldActivityObservationReader, PostgresFieldActivityObservationReadPort)
 from runtime.bp10_field_activity import PostgresFieldActivityService
 from runtime.bp10_field_activity_port import PostgresFieldActivityPort
 from runtime.bp11_dispatch_board import PostgresDispatchBoard
@@ -70,6 +71,7 @@ class PostgresDispatcherApplication:
     board: PostgresDispatchBoard
     field_activity_reader: PostgresAuthorisedFieldActivityReader
     field_activity_movement_reader: PostgresAuthorisedFieldActivityMovementReader
+    field_activity_observation_reader: PostgresAuthorisedFieldActivityObservationReader
     field_activity_port: PostgresFieldActivityPort
     field_activity_service: PostgresFieldActivityService
     deployment_port: PostgresDeploymentPort
@@ -218,6 +220,10 @@ def create_postgres_dispatcher_application(
     movement_reader = PostgresAuthorisedFieldActivityMovementReader(
         movement_port, authorization, principal_id
     )
+    observation_port = PostgresFieldActivityObservationReadPort(connect)
+    observation_reader = PostgresAuthorisedFieldActivityObservationReader(
+        observation_port, authorization, principal_id
+    )
     board = PostgresDispatchBoard(
         connect, authorization, principal_id, field_activity_reader=field_reader
     )
@@ -232,10 +238,12 @@ def create_postgres_dispatcher_application(
     console = PostgresDispatcherConsole(
         board, lifecycle, credential, field_activity_service=field_activity_service,
         field_activity_movement_reader=movement_reader,
+        field_activity_observation_reader=observation_reader,
     )
     return PostgresDispatcherApplication(
         console=console, board=board, field_activity_reader=field_reader,
         field_activity_movement_reader=movement_reader,
+        field_activity_observation_reader=observation_reader,
         field_activity_port=field_activity_port,
         field_activity_service=field_activity_service,
         deployment_port=deployment_port, lifecycle=lifecycle,
