@@ -10,10 +10,6 @@ AS $bp08$
 DECLARE
   v_unit_id text;
 BEGIN
-  SELECT p.component_id INTO v_unit_id
-  FROM sw_police.authorised_post p
-  WHERE p.post_id=NEW.post_id;
-
   -- BP05 post ownership is independent of reusable position-definition ownership.
   v_unit_id:=sw_police.authorised_post_component_owner_at(
     NEW.post_id,NEW.effective_from_tick
