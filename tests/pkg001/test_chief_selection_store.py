@@ -101,7 +101,7 @@ class ChiefSelectionStoreTests(unittest.TestCase):
         self.assertEqual(result.selected_personnel_id, str(person))
         self.assertEqual(result.cohort_year, 35)
         self.assertEqual(reader.calls, [(person, 55)])
-        self.assertEqual(cursor.calls[0][1], (55, 55, 55, 55))
+        self.assertEqual(cursor.calls[0][1], (55, 55, 55, 55, 55, 55))
         self.assertEqual(cursor.calls[1][1][1], 55)
 
     def test_missing_shortlisted_interview_fails_closed(self):
