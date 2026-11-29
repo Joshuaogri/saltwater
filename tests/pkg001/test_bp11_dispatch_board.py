@@ -70,6 +70,12 @@ def make_board(cursor, *, grants=None, principal_kind=PrincipalKind.OFFICER):
         Grant("bp11.dispatch.units.read", "dispatch-board:units",
               "police_workflow", Effect.ALLOW,
               principal_kind=PrincipalKind.OFFICER),
+        Grant("bp11.dispatch.read_field", "dispatch-board:incident:*",
+              "police_workflow", Effect.ALLOW,
+              principal_kind=PrincipalKind.OFFICER),
+        Grant("bp11.dispatch.read_field", "dispatch-board:unit:*",
+              "police_workflow", Effect.ALLOW,
+              principal_kind=PrincipalKind.OFFICER),
     )
     audit = InMemoryAuditSink()
     auth = AuthorizationService(
@@ -109,6 +115,48 @@ class BP11DispatchBoardTests(unittest.TestCase):
                          "resource_shortage_or_unverified")
         self.assertFalse(units[0]["resources_ready"])
         self.assertTrue(audit.records[-1].allowed)
+
+    def test_incident_queue_omits_individually_denied_fields(self):
+        row = (4, "SWI-0000004", "ASSESSED", "police_call", "assault",
+               1, "high", "Sensitive rationale", 8, 8, 8, 1, 2,
+               None, "communications")
+        cursor = Cursor([row])
+        board, audit = make_board(cursor)
+        board._authorization._grants += (
+            Grant("bp11.dispatch.read_field",
+                  "dispatch-board:incident:4/field/priority_rationale",
+                  "police_workflow", Effect.DENY,
+                  principal_kind=PrincipalKind.OFFICER),
+        )
+        queue = board.incident_queue("dispatcher-session")
+        self.assertNotIn("priority_rationale", queue[0])
+        self.assertEqual(queue[0]["incident_ref"], "SWI-0000004")
+        self.assertTrue(any(
+            item.action == "bp11.dispatch.read_field" and not item.allowed
+            for item in audit.records
+        ))
+
+    def test_unit_readiness_omits_denied_capabilities_and_snapshot_handles_it(self):
+        row = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
+               "frontline", True, 2, 6, 12, 5, "available", True,
+               True, "ready", True, ["patrol", "first_response"])
+        cursor = Cursor(row_sets=[[], [row]])
+        board, _ = make_board(cursor)
+        board._authorization._grants += (
+            Grant("bp11.dispatch.read_field",
+                  "dispatch-board:unit:SWPS-UNIT-PATROL/field/capability_codes",
+                  "police_workflow", Effect.DENY,
+                  principal_kind=PrincipalKind.OFFICER),
+            Grant("bp11.dispatch.read_field",
+                  "dispatch-board:unit:SWPS-UNIT-PATROL/field/dispatch_eligible",
+                  "police_workflow", Effect.DENY,
+                  principal_kind=PrincipalKind.OFFICER),
+        )
+        result = board.snapshot("dispatcher-session")
+        unit = result["dispatchable_unit_profiles"][0]
+        self.assertNotIn("capability_codes", unit)
+        self.assertNotIn("dispatch_eligible", unit)
+        self.assertEqual(result["eligible_unit_count"], 0)
 
     def test_snapshot_reports_zero_assignments_and_eligible_count(self):
         incident = (4, "SWI-0000004", "ASSESSED", "police_call", "assault",
