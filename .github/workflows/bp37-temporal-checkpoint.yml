@@ -14,9 +14,13 @@ on:
       - "db/proposals/0008_bp39_checkpoint_recovery.sql"
       - "db/proposals/0051_bp37_temporal_configuration_persistence.sql"
       - "runtime/recovery.py"
+      - "runtime/temporal.py"
+      - "runtime/application.py"
       - "tests/pkg001/temporal_configuration_acceptance.sql"
       - "tests/pkg001/bp39_recovery_acceptance.sql"
       - "tests/pkg001/test_recovery.py"
+      - "tests/pkg001/test_temporal.py"
+      - "tests/pkg001/test_player_application.py"
       - ".github/workflows/bp37-temporal-checkpoint.yml"
   workflow_dispatch:
 
@@ -74,4 +78,4 @@ jobs:
       - name: Verify recovery Python adapter contracts
         run: |
           python -m pip install "psycopg[binary]>=3.2,<4"
-          python -m unittest tests.pkg001.test_recovery -v
+          python -m unittest tests.pkg001.test_recovery tests.pkg001.test_temporal tests.pkg001.test_player_application -v
