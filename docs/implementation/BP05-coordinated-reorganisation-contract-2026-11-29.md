@@ -1,0 +1,71 @@
+# BP05 coordinated reorganisation — implementation contract
+
+**Date:** 2026-11-29  
+**Branch:** `main`  
+**Status:** Design contract; no coordinated reorganisation writer is implemented by this document.
+
+## Purpose
+
+BP05 must support one atomic organisational reorganisation affecting multiple components and the linked establishment. A reorganisation must preserve the old structure for historical reads while moving the authorised posts, position definitions and functional responsibilities to their new owners at one committed simulation tick.
+
+The existing `apply_organisation_component_change` writer is intentionally single-component. Its reparent path rejects components that own authorised posts or position definitions, and suspension/closure rejects unresolved child, post and critical-function dependencies. Those safeguards must remain in place until the coordinated writer exists.
+
+## Source-schema finding
+
+The current schema stores `position_definition.component_id` and `authorised_post.component_id` directly on their identity rows. The current functional coverage table is append-only and has effective tick columns, but its support-component rows are attached to a coverage version. The existing component and reporting relationship histories are effective-dated. There is no complete effective-dated assignment history for positions and posts.
+
+Consequently, updating the direct component columns would rewrite the apparent owner of historical positions and posts. Creating new position/post identities for every move would instead break stable identifiers and downstream BP06/BP07/BP08 references. Neither approach is acceptable.
+
+## Required persistence model
+
+Implement additive, append-only ownership history without changing stable position, post or personnel identifiers:
+
+1. **Position ownership history** — one immutable assignment record per position and effective interval, with source reorganisation ID, source event, actor, authority and reason.
+2. **Post ownership history** — the same for each authorised post. Position and post ownership must resolve consistently at a requested tick; a post cannot be assigned to a component different from its position's resolved owner unless the blueprint explicitly permits that arrangement.
+3. **Functional coverage history** — retain the existing immutable coverage versions and create a coordinated replacement version whenever accountable owner, operational performer, supervisor or support-component ownership changes. Close the previous version at the boundary without updating/deleting immutable history; if the existing schema cannot express this, add a supersession/termination ledger and resolve coverage through a tick-aware view.
+4. **Reorganisation batch and item ledger** — an immutable batch record plus ordered component, position, post, reporting-link and function-coverage transfer items. All items share one effective tick and one source event.
+5. **Stable identity and history views** — provide tick-aware views for position owner and post owner, and update runtime readers to consume those views instead of treating the direct component columns as temporal truth.
+
+The direct component columns remain the baseline/creation attributes for compatibility until all runtime readers have migrated. They must not be rewritten as a shortcut.
+
+## Atomic command contract
+
+The future controlled writer must:
+
+- accept one complete, canonical reorganisation manifest and idempotency key;
+- lock the runtime singleton and the organisation-wide structural advisory lock;
+- require running state, player presence and exact equality with the committed world tick;
+- lock all affected components and linked establishment rows in deterministic identifier order;
+- validate the complete before/after graph before writing any item;
+- reject duplicate IDs, missing items, stale source versions, overlapping ownership intervals, hierarchy cycles, orphaned posts/positions, and broken reporting/function coverage;
+- validate all authority references against the authoritative BP30 governance decision/record interface, not arbitrary non-empty text;
+- preserve active personnel appointments, BP06 career history, BP08 unit memberships, cases, assignments, resources and historical event provenance;
+- write the batch, all ownership/coverage/reporting history, and one canonical simulation event in one transaction;
+- rely on transaction rollback so any failed item leaves no partial batch;
+- enforce command-role-only execution with SECURITY DEFINER and a fixed search path; direct table writes remain revoked;
+- replay idempotently only when the full canonical request payload matches.
+
+## Required read and integration work
+
+Before enabling transfers, inventory every runtime/database reader of `position_definition.component_id` and `authorised_post.component_id`. Migrate relevant BP05, BP06, BP07, BP08 and BP09 reads to tick-aware ownership resolution. BP42 must expose purpose- and scope-filtered read APIs rather than broad table access.
+
+## Acceptance matrix
+
+Disposable PostgreSQL acceptance must cover:
+
+- a multi-component move with multiple positions and posts;
+- transfer of accountable, performing, supervising and support function roles;
+- a complete reporting-graph reparent with no cycles;
+- historical reads immediately before, at and after the effective tick;
+- stable position, post, personnel and appointment identifiers;
+- preservation of occupied posts and personnel/unit assignments;
+- stale manifest/version, omitted dependency, duplicate item and invalid BP30 authority rejection;
+- overlapping transfer and concurrent writer serialization;
+- paused, player-absent and future-tick rejection;
+- full rollback after an injected failure late in the manifest;
+- idempotent identical replay and conflicting replay rejection;
+- BP05/BP06/BP07/BP08/BP09/BP30/BP35/BP37/BP42/BP44 integration.
+
+## Completion rule
+
+Do not mark coordinated reorganisation complete when only batch tables or a manifest validator exist. Completion requires the controlled writer, temporal ownership readers, governance validation, security boundary and the full acceptance matrix to pass. Until then BP05 remains **PARTIAL**, and the existing single-component restrictions remain active.
