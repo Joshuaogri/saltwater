@@ -28,7 +28,7 @@ from runtime.bp07_retirement_scheduler import (
     RetirementTickCoordinator,
 )
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
-from runtime.bp10_field_activity_read import PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort
+from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort,\n    PostgresAuthorisedFieldActivityMovementReader, PostgresFieldActivityMovementReadPort)
 from runtime.bp10_field_activity import PostgresFieldActivityService
 from runtime.bp10_field_activity_port import PostgresFieldActivityPort
 from runtime.bp11_dispatch_board import PostgresDispatchBoard
@@ -227,7 +227,7 @@ def create_postgres_dispatcher_application(
         board, lifecycle, credential, field_activity_service=field_activity_service
     )
     return PostgresDispatcherApplication(
-        console=console, board=board, field_activity_reader=field_reader,
+        console=console, board=board, field_activity_reader=field_reader,\n        field_activity_movement_reader=movement_reader,
         field_activity_port=field_activity_port,
         field_activity_service=field_activity_service,
         deployment_port=deployment_port, lifecycle=lifecycle,
