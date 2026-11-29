@@ -120,6 +120,16 @@ BEGIN
     component_id,component_code,component_type,created_tick,source_ref
   ) VALUES(v_component_id,'TEST-BP07-COMPONENT','unit',0,'bp07-fixture');
 
+  INSERT INTO sw_police.unit_profile(
+    unit_id,unit_type_code,functional_domain,mandate,prohibited_functions,
+    dispatchable,minimum_crew_size,target_crew_size,maximum_crew_size,
+    capability_codes,geographic_scope,lifecycle_state,source_ref
+  ) VALUES(
+    v_component_id,'fixture_unit','frontline','Disposable retirement fixture unit',
+    'No operational authority; test fixture only',false,1,1,1,
+    ARRAY['fixture'],'SALTWATER_CITY_STATE','active','bp07-fixture'
+  );
+
   INSERT INTO sw_police.position_definition(
     position_id,position_code,component_id,position_title,position_type,
     purpose,command_scope,minimum_rank_order,maximum_rank_order,source_ref
@@ -244,6 +254,11 @@ BEGIN
       AND effective_tick=35 AND event_id=v_retirement_event
   ) THEN
     RAISE EXCEPTION 'append-only career-ended event was not recorded at tick 35';
+  END IF;
+
+  IF (SELECT actual_end_tick FROM sw_police.unit_membership
+      WHERE position_appointment_id='72000000-0000-4000-8000-000000000007')<>35 THEN
+    RAISE EXCEPTION 'BP08 unit membership was not ended at the retirement tick';
   END IF;
 
   IF sw_police.authorised_post_occupancy_at_tick(v_post_id,35,NULL)<>'vacant'
