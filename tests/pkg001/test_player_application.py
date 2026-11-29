@@ -89,7 +89,9 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         authorization = Mock(spec=AuthorizationService)
         principal_id = uuid4()
         targets = [
-            "runtime.application.PostgresFieldActivityReadPort",\n            "runtime.application.PostgresFieldActivityMovementReadPort",\n            "runtime.application.PostgresAuthorisedFieldActivityMovementReader",
+            "runtime.application.PostgresFieldActivityReadPort",
+            "runtime.application.PostgresFieldActivityMovementReadPort",
+            "runtime.application.PostgresAuthorisedFieldActivityMovementReader",
             "runtime.application.PostgresFieldActivityPort",
             "runtime.application.PostgresFieldActivityService",
             "runtime.application.PostgresAuthorisedFieldActivityReader",
@@ -106,7 +108,9 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         port, movement_port, movement_reader, command_port, command_service, reader, board, deployment, lifecycle, console = mocks
         self.assertIsInstance(result, PostgresDispatcherApplication)
         port.assert_called_once_with(connect)
-        movement_port.assert_called_once_with(connect)\n        movement_reader.assert_called_once_with(movement_port.return_value, authorization, principal_id)\n        command_port.assert_called_once_with(connect)
+        movement_port.assert_called_once_with(connect)
+        movement_reader.assert_called_once_with(movement_port.return_value, authorization, principal_id)
+        command_port.assert_called_once_with(connect)
         command_service.assert_called_once_with(authorization, principal_id, command_port.return_value)
         reader.assert_called_once_with(port.return_value, authorization, principal_id)
         board.assert_called_once_with(connect, authorization, principal_id,
@@ -119,7 +123,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         )
         self.assertIs(result.field_activity_reader, reader.return_value)
         self.assertIs(result.field_activity_port, command_port.return_value)
-        self.assertIs(result.field_activity_service, command_service.return_value)\n        self.assertIs(result.field_activity_movement_reader, movement_reader.return_value)
+        self.assertIs(result.field_activity_service, command_service.return_value)
+        self.assertIs(result.field_activity_movement_reader, movement_reader.return_value)
 
     def test_dispatcher_factory_rejects_untrusted_inputs(self):
         with self.assertRaises(TypeError):
