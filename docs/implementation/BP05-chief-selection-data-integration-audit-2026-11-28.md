@@ -104,3 +104,6 @@ Added BP37-backed persistent scheduling for mandatory retirement. Active primary
 ### BP07 post-occupancy correction — 2026-11-29
 
  The retirement writer now uses the immutable BP07 `career_ended` event as the effective end boundary for every authorised-post appointment in the retiring career. This preserves the append-only `career_post_appointment` history while making the existing occupancy-at-tick function resolve those posts as vacant at the retirement tick; the transaction then records the post-vacancy events. Officers no longer need every existing post appointment to have been pre-populated with an end tick. The disposable SQL acceptance has been expanded to assert this contract.
+
+
+**Verification:** Final verification: the Python regression passed in [run 46267858448](https://github.com/Joshuaogri/saltwater/actions/runs/46267858448), and the disposable PostgreSQL BP05/BP07 schema acceptance passed in [run 46267858475](https://github.com/Joshuaogri/saltwater/actions/runs/46267858475).
