@@ -239,8 +239,7 @@ BEGIN
       AND cpa.appointment_type='substantive'
       AND cpa.effective_from_tick<=p_effective_tick-1
       AND cpa.effective_to_tick=p_effective_tick-1
-      AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order
-    INTO v_outgoing_post,v_outgoing_position;
+      AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order;
     v_outgoing_ok:=FOUND;
   ELSE
     SELECT a.command_post_id INTO v_outgoing_post
@@ -292,8 +291,7 @@ BEGIN
       AND cpa.appointment_type='substantive'
       AND cpa.effective_from_tick=p_effective_tick
       AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_effective_tick)
-      AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order
-    INTO v_incoming_post,v_incoming_position;
+      AND rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order;
     v_incoming_ok:=FOUND;
   ELSE
     SELECT a.command_post_id INTO v_incoming_post
