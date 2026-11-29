@@ -50,6 +50,7 @@ class PostgresDispatchBoard:
         principal_id: UUID,
         *,
         purpose: str = "police_workflow",
+        field_activity_reader: Any | None = None,
     ):
         if not callable(connect):
             raise TypeError("connect must be a trusted connection factory")
@@ -62,7 +63,12 @@ class PostgresDispatchBoard:
         self._connect = connect
         self._authorization = authorization
         self._principal_id = principal_id
+        if field_activity_reader is not None and not callable(
+            getattr(field_activity_reader, "read_current", None)
+        ):
+            raise TypeError("field_activity_reader must implement read_current")
         self._purpose = purpose
+        self._field_activity_reader = field_activity_reader
 
     def _require(self, credential: str, action: str, resource: str) -> None:
         decision = self._authorization.decide(
@@ -186,9 +192,15 @@ class PostgresDispatchBoard:
         """Compose an incident queue and actual BP08 unit readiness snapshot."""
         incidents = self.incident_queue(credential, limit=incident_limit)
         units = self.unit_readiness(credential)
+        field_activities = (
+            self._field_activity_reader.read_current(credential)
+            if self._field_activity_reader is not None else []
+        )
         return {
             "incidents": incidents,
             "dispatchable_unit_profiles": units,
+            "field_activities": field_activities,
+            "field_activity_count": len(field_activities),
             "incident_count": len(incidents),
             "unit_profile_count": len(units),
             "eligible_unit_count": sum(
