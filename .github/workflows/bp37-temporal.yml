@@ -1,0 +1,31 @@
+name: BP37 temporal foundation tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "runtime/temporal.py"
+      - "tests/pkg001/test_temporal.py"
+      - ".github/workflows/bp37-temporal.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp37-temporal-main
+  cancel-in-progress: false
+
+jobs:
+  temporal-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP37-02 temporal modules
+        run: python -m compileall -q runtime/temporal.py tests/pkg001/test_temporal.py
+      - name: Run BP37-02 calendar and timezone foundation tests
+        run: python -m unittest tests.pkg001.test_temporal -v
