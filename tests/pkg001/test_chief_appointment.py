@@ -209,6 +209,26 @@ class ChiefAppointmentTests(unittest.TestCase):
             service.appoint(uuid4())
 
 
+    def test_service_year_and_term_calendars_must_match(self):
+        person_id = uuid4()
+        cursor = FakeCursor()
+        service, _, service_reader, _ = self.make_service(cursor, person_id)
+        service_reader.result = ServiceYearReading(
+            status="resolved", personnel_id=person_id, appointment_id=uuid4(),
+            service_state="active",
+            projection=ServiceYearProjection(
+                status="resolved", service_start_tick=0, evaluation_tick=55,
+                service_start_date=None, evaluation_date=None,
+                completed_service_years=34, thirty_fifth_anniversary_tick=100,
+                retirement_due=False,
+            ),
+            configuration_id="different-calendar", configuration_version=2,
+            appointment_source_ref="BP06:test",
+        )
+        with self.assertRaisesRegex(ChiefAppointmentError, "different BP37 calendar"):
+            service.appoint(uuid4())
+        self.assertFalse(any("INSERT INTO sw_core.simulation_event" in q for q, _ in cursor.calls))
+
     def test_five_year_term_is_shortened_by_earlier_retirement_boundary(self):
         person_id = uuid4()
         service = self.make_service(
