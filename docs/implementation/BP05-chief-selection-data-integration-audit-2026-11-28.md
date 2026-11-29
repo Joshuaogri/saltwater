@@ -99,3 +99,8 @@ The BP07 mandatory-retirement service and coordinated BP06/BP07 writer have now 
 ## BP07 automatic NPC retirement scheduling — 2026-11-29
 
 Added BP37-backed persistent scheduling for mandatory retirement. Active primary sworn NPCs without an existing pending retirement schedule are discovered before each coordinated game-tick advance and assigned a one-shot schedule for their exact BP37-resolved 35-year anniversary. The handler rechecks BP06 history and BP37 configuration at the due tick, replaces stale calendar schedules, and refuses to retire unresolved histories. The coordinated application tick path dispatches due retirements before returning control and holds the clock on execution failure for same-tick retry. This uses existing BP37 schedule persistence and does not require a new migration. The game host must advance time through `PostgresPlayerApplication.advance_one_tick()` rather than calling the kernel directly. Tests and CI coverage passed in [Python regression run 46267541308](https://github.com/Joshuaogri/saltwater/actions/runs/46267541308).
+
+
+### BP07 post-occupancy correction — 2026-11-29
+
+ The retirement writer now uses the immutable BP07 `career_ended` event as the effective end boundary for every authorised-post appointment in the retiring career. This preserves the append-only `career_post_appointment` history while making the existing occupancy-at-tick function resolve those posts as vacant at the retirement tick; the transaction then records the post-vacancy events. Officers no longer need every existing post appointment to have been pre-populated with an end tick. The disposable SQL acceptance has been expanded to assert this contract.
