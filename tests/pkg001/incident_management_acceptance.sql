@@ -245,6 +245,78 @@ BEGIN
       GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
       IF v_error NOT LIKE 'invalid incident state transition:%' THEN RAISE; END IF;
     END;
+
+    -- Exercise resolution, closure and reopening against the canonical lifecycle.
+    PERFORM sw_incident.transition_incident(
+      v_incident_id,'ASSESSED','test:bp12','test-authority',
+      'Assessment complete','BP12-ACCEPTANCE-ASSESS-TRANSITION-001'
+    );
+    PERFORM sw_incident.transition_incident(
+      v_incident_id,'RESOLVED','test:bp12','test-authority',
+      'Incident resolved after assessment','BP12-ACCEPTANCE-RESOLVE-001',
+      NULL,'resolved_no_further_action'
+    );
+    IF (SELECT status FROM sw_incident.incident WHERE incident_id=v_incident_id)<>'RESOLVED'
+       OR (SELECT resolution_code FROM sw_incident.incident WHERE incident_id=v_incident_id)
+          <>'resolved_no_further_action' THEN
+      RAISE EXCEPTION 'BP12 resolution state/code projection failed';
+    END IF;
+    PERFORM sw_incident.transition_incident(
+      v_incident_id,'CLOSED','test:bp12','test-authority',
+      'Administrative closure complete','BP12-ACCEPTANCE-CLOSE-001'
+    );
+    IF (SELECT closed_tick FROM sw_incident.incident WHERE incident_id=v_incident_id) IS NULL
+       OR (SELECT closure_reason FROM sw_incident.incident WHERE incident_id=v_incident_id)
+          <>'Administrative closure complete' THEN
+      RAISE EXCEPTION 'BP12 closure tick/reason projection failed';
+    END IF;
+    PERFORM sw_incident.transition_incident(
+      v_incident_id,'REOPENED','test:bp12','test-authority',
+      'New evidence requires renewed action','BP12-ACCEPTANCE-REOPEN-001'
+    );
+    IF (SELECT status FROM sw_incident.incident WHERE incident_id=v_incident_id)<>'REOPENED'
+       OR (SELECT closed_tick FROM sw_incident.incident WHERE incident_id=v_incident_id) IS NOT NULL
+       OR (SELECT closure_reason FROM sw_incident.incident WHERE incident_id=v_incident_id) IS NOT NULL THEN
+      RAISE EXCEPTION 'BP12 reopening did not clear terminal closure projection';
+    END IF;
+    IF (SELECT count(*) FROM sw_incident.incident_event WHERE incident_id=v_incident_id
+        AND event_kind='state_changed')<>5 THEN
+      RAISE EXCEPTION 'BP12 lifecycle event history does not reconcile with state changes';
+    END IF;
+
+    -- A duplicate link must point to a distinct existing incident and be retained in source history.
+    v_second_id:=sw_incident.create_incident(
+      'system','BP12-ACCEPTANCE-DUPLICATE-002',
+      'Fictional second incident used for duplicate-link acceptance.',
+      'test:bp12','BP12-ACCEPTANCE-DUPLICATE-CREATE-002',NULL,'unknown',
+      'unclassified',NULL,'unassessed',NULL,NULL,NULL,'unknown',NULL
+    );
+    PERFORM sw_incident.transition_incident(
+      v_second_id,'DUPLICATE_LINKED','test:bp12','test-authority',
+      'Duplicate of the earlier incident','BP12-ACCEPTANCE-DUPLICATE-LINK-002',
+      v_incident_id
+    );
+    IF (SELECT status FROM sw_incident.incident WHERE incident_id=v_second_id)<>'DUPLICATE_LINKED'
+       OR (SELECT duplicate_of_incident_id FROM sw_incident.incident WHERE incident_id=v_second_id)
+          <>v_incident_id
+       OR NOT EXISTS(
+         SELECT 1 FROM sw_incident.incident_source_link
+         WHERE incident_id=v_second_id AND link_type='duplicate'
+           AND source_record_id='incident:'||v_incident_id::text
+       ) THEN
+      RAISE EXCEPTION 'BP12 duplicate incident linkage projection/history failed';
+    END IF;
+    BEGIN
+      PERFORM sw_incident.transition_incident(
+        v_second_id,'REOPENED','test:bp12','test-authority',
+        'Attempt to reopen duplicate-linked record','BP12-ACCEPTANCE-DUPLICATE-REOPEN-002'
+      );
+      RAISE EXCEPTION 'BP12 duplicate-linked terminal record was reopened';
+    EXCEPTION WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+      IF v_error NOT LIKE 'invalid incident state transition:%' THEN RAISE; END IF;
+    END;
+
     v_handover_document:=jsonb_build_object(
       'handover_ref','BP12-HANDOVER-TEST-001',
       'incident_id',v_incident_id,
