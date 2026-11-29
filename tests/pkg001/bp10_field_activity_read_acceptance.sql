@@ -9,8 +9,21 @@ BEGIN
   IF has_table_privilege('sw_game_readonly','sw_police.field_activity','SELECT')
      OR has_table_privilege('sw_game_command','sw_police.field_activity','SELECT')
      OR has_table_privilege('sw_game_readonly','sw_police.field_activity_event','SELECT')
-     OR has_table_privilege('sw_game_command','sw_police.field_activity_event','SELECT') THEN
-    RAISE EXCEPTION 'BP10 field-activity tables must remain inaccessible to game roles';
+     OR has_table_privilege('sw_game_command','sw_police.field_activity_event','SELECT')
+     OR has_table_privilege('sw_game_readonly','sw_police.field_activity_attendance','SELECT')
+     OR has_table_privilege('sw_game_command','sw_police.field_activity_attendance','SELECT')
+     OR has_table_privilege('sw_game_readonly','sw_police.field_activity_attendance_event','SELECT')
+     OR has_table_privilege('sw_game_command','sw_police.field_activity_attendance_event','SELECT') THEN
+    RAISE EXCEPTION 'BP10 field-activity and attendance tables must remain inaccessible to game roles';
+  END IF;
+  IF NOT has_function_privilege('sw_game_command',
+       'sw_police.record_field_activity_attendance(uuid,uuid,text,text,text,text,text,bigint)','EXECUTE')
+     OR has_function_privilege('sw_game_readonly',
+       'sw_police.record_field_activity_attendance(uuid,uuid,text,text,text,text,text,bigint)','EXECUTE')
+     OR EXISTS (SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(p.proacl) a
+                WHERE p.oid='sw_police.record_field_activity_attendance(uuid,uuid,text,text,text,text,text,bigint)'::regprocedure
+                  AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN
+    RAISE EXCEPTION 'BP10 attendance writer grants are incorrect';
   END IF;
   IF NOT has_function_privilege('sw_game_readonly',
        'sw_police.current_field_activities(integer)','EXECUTE')
