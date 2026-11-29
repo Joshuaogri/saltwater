@@ -235,8 +235,8 @@ class TemporalConfiguration:
         """
         if type(utc_tick) is not int or utc_tick < 0:
             raise TemporalError("anniversary source tick must be a non-negative integer")
-        if type(years) is not int or years < 1:
-            raise TemporalError("anniversary interval must be a positive whole number of years")
+        if type(years) is not int or years < 0:
+            raise TemporalError("anniversary interval must be a non-negative whole number of years")
         source = self.to_local(utc_tick)
         target = CivilDateTime(
             CalendarDate(source.date.year + years, source.date.month, source.date.day),
@@ -245,8 +245,8 @@ class TemporalConfiguration:
         candidates = self.resolve_local(target)
         if len(candidates) != 1:
             raise TemporalError("calendar anniversary resolves to a nonexistent or ambiguous local instant")
-        if candidates[0] <= utc_tick:
-            raise TemporalError("calendar anniversary did not advance beyond its source tick")
+        if candidates[0] < utc_tick:
+            raise TemporalError("calendar anniversary precedes its source tick")
         return candidates[0]
 
     def resolve_local(self, value: CivilDateTime) -> tuple[int, ...]:
