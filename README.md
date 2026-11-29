@@ -2973,3 +2973,8 @@ Added proposal `0054` and migration source `0060` for an append-only service-cre
 
 
 The BP07 PostgreSQL service-year reader now checks the active ledger projection and fails closed whenever an applicable adjudication exists but no approved calculation policy applies it; overlapping conflicts receive a distinct unresolved result. This prevents the existing service-year/retirement path from ignoring ledger entries. Older schemas without the ledger retain the pre-ledger path until migration `0060` is applied.
+
+
+## BP05 player/NPC Chief parity update (2026-11-29)
+
+The user may participate through a police character that is either directly player-controlled or operating autonomously as an NPC. Player association and control mode do not change Chief eligibility or selection: the same BP06/BP07 service record, substantive-rank cohort rules, top-three shortlist, six-dimension interview, appointment checks and 35-year retirement boundary apply. A player-controlled Chief personally accepts or rejects a five-year renewal offer; an NPC-controlled Chief's decision is resolved by NPC behaviour. This is now explicit in the BP05 blueprint and operating contract. The controlled Chief appointment writer already exists; the persistent five-year term/renewal runtime remains outstanding.
