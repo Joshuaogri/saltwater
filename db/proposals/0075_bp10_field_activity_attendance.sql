@@ -148,9 +148,9 @@ BEGIN
     RAISE EXCEPTION 'attendance recorder is not an active member of this deployment crew';
   END IF;
 
-  SELECT attendance_status,effective_tick INTO v_prior_status,v_prior_tick
-  FROM sw_police.field_activity_attendance
-  WHERE field_activity_id=p_field_activity_id AND membership_id=p_membership_id
+  SELECT a.attendance_status,a.effective_tick INTO v_prior_status,v_prior_tick
+  FROM sw_police.field_activity_attendance AS a
+  WHERE a.field_activity_id=p_field_activity_id AND a.membership_id=p_membership_id
   FOR UPDATE;
   IF v_prior_tick IS NOT NULL AND p_effective_tick<v_prior_tick THEN
     RAISE EXCEPTION 'attendance effective tick cannot move backwards';
