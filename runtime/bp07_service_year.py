@@ -144,10 +144,13 @@ class PostgresServiceYearReader:
         if not isinstance(personnel_id, UUID):
             raise TypeError("personnel_id must be a UUID")
         active: ActiveTemporalConfiguration = self._temporal_store.load_active()
+        committed_tick = self._runtime.status().world_tick
         if evaluation_tick is None:
-            evaluation_tick = self._runtime.status().world_tick
+            evaluation_tick = committed_tick
         if not isinstance(evaluation_tick, int) or evaluation_tick < 0:
             raise TemporalError("evaluation tick must be a non-negative integer")
+        if evaluation_tick > committed_tick:
+            raise TemporalError("service cannot be projected beyond the committed world tick")
 
         conn = self._connect()
         try:
@@ -184,9 +187,12 @@ class PostgresServiceYearReader:
                 "source_ref": source_ref, "events": [],
             })
             if service_event_id is not None and effective_tick <= evaluation_tick:
-                item["events"].append(
-                    (event_id, event_kind, new_state, effective_tick, event_source_ref)
-                )
+                if effective_tick < start_tick:
+                    item["events"].append((event_id, "invalid_pre_commencement_event", new_state, effective_tick, event_source_ref))
+                else:
+                    item["events"].append(
+                        (event_id, event_kind, new_state, effective_tick, event_source_ref)
+                    )
 
         def unresolved(reason, appointment_id=None, state=None):
             return ServiceYearReading(
@@ -224,6 +230,8 @@ class PostgresServiceYearReader:
 
         state = appointed[0][2]
         for event_id, kind, new_state, effective_tick, _ in events:
+            if kind == "invalid_pre_commencement_event":
+                return unresolved("service event predates canonical commencement", appointment_id, state)
             if kind == "service_state_changed":
                 if new_state in self._UNSUPPORTED_STATES:
                     return unresolved(
