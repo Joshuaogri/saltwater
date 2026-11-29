@@ -3007,3 +3007,8 @@ Proposal `0057` / migration `0063` restrict the organisational component-change 
 
 BP05 focused disposable acceptance passed with the expanded component lifecycle and structure-writer access-control checks at commit `505b0ca566ce047251fda3e84ba0e1b4700e093c` ([workflow](https://github.com/Joshuaogri/saltwater/actions/runs/46285347557)). Full Python regression is still pending for that commit.
 The full Saltwater Python regression suite also passed for the same implementation commit ([run 46285347617](https://github.com/Joshuaogri/saltwater/actions/runs/46285347617)).
+
+
+## BP05 — Coordinated multi-component reorganisation contract (2026-11-29)
+
+Source inspection found that positions and authorised posts carry direct component assignments on stable identity rows, without complete effective-dated ownership history. Rewriting those columns would damage historical ownership; recreating identities would break downstream BP06/BP07/BP08 references. Added `docs/implementation/BP05-coordinated-reorganisation-contract-2026-11-29.md` defining append-only position/post ownership history, tick-aware readers, coordinated functional-coverage/reporting changes, one atomic manifest writer, BP30 authority validation and the required disposable acceptance matrix. This is a design contract, not an implementation claim. Existing single-component safety restrictions remain active and BP05 remains PARTIAL. Production Neon remains unchanged.
