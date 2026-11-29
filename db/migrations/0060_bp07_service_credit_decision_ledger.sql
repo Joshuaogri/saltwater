@@ -173,6 +173,10 @@ BEGIN
       AND personnel_id=p_personnel_id AND appointment_id=p_appointment_id
       AND career_id=p_career_id
       AND decision_kind<>'reverse';
+    IF v_target.effective_from_tick<>p_effective_from_tick
+       OR v_target.effective_to_tick IS DISTINCT FROM p_effective_to_tick THEN
+      RAISE EXCEPTION 'reversal must preserve the original decision interval';
+    END IF;
     IF EXISTS(SELECT 1 FROM sw_police.service_credit_decision
               WHERE decision_kind='reverse' AND reverses_decision_id=p_reverses_decision_id) THEN
       RAISE EXCEPTION 'service-credit decision has already been reversed';
@@ -228,6 +232,8 @@ GRANT EXECUTE ON FUNCTION sw_police.record_service_credit_decision(uuid,uuid,uui
 REVOKE ALL ON sw_police.service_credit_decision FROM PUBLIC;
 REVOKE ALL ON sw_police.service_credit_decision_current FROM PUBLIC;
 REVOKE ALL ON sw_police.service_credit_decision_conflict FROM PUBLIC;
+GRANT SELECT ON sw_police.service_credit_decision_current TO sw_game_command;
+GRANT SELECT ON sw_police.service_credit_decision_conflict TO sw_game_command;
 
 COMMENT ON TABLE sw_police.service_credit_decision IS
   'Append-only BP07 adjudication ledger. Persists explicit outcomes and provenance; does not define or automatically apply service-credit policy.';
