@@ -14,6 +14,9 @@ DECLARE
   v_movement_replay_id bigint;
   v_second_movement_event_id bigint;
   v_movement_count integer;
+  v_observation_id uuid:=gen_random_uuid();
+  v_observation_event_id bigint;
+  v_observation_replay_id bigint;
   v_person_created_type smallint;
   v_population_changed_type smallint;
   v_personnel_appointed_type smallint;
@@ -404,6 +407,51 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'BP10 arrival did not atomically mirror correct provenance into BP12';
   END IF;
+
+  SELECT event_id INTO v_observation_event_id
+  FROM sw_police.record_field_activity_observation(
+    v_observation_id,v_activity_id,'road_hazard',
+    'A damaged traffic signal is causing conflicting movements at the junction.',
+    'asset:SW-TEST-SIGNAL-01',NULL,v_actor_ref,
+    'Record a road safety hazard during field attendance',
+    'test:bp10:observation:road-hazard','BP10-ACCEPTANCE-OBSERVATION-001',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  SELECT event_id INTO v_observation_replay_id
+  FROM sw_police.record_field_activity_observation(
+    v_observation_id,v_activity_id,'road_hazard',
+    'A damaged traffic signal is causing conflicting movements at the junction.',
+    'asset:SW-TEST-SIGNAL-01',NULL,v_actor_ref,
+    'Record a road safety hazard during field attendance',
+    'test:bp10:observation:road-hazard','BP10-ACCEPTANCE-OBSERVATION-001',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  IF v_observation_event_id<>v_observation_replay_id
+     OR NOT EXISTS(
+       SELECT 1 FROM sw_police.field_activity_observation
+       WHERE observation_id=v_observation_id
+         AND field_activity_id=v_activity_id
+         AND observation_type='road_hazard'
+         AND location_ref='SWGEO-TEST-INCIDENT-SITE'
+         AND actor_ref=v_actor_ref
+         AND subject_ref='asset:SW-TEST-SIGNAL-01'
+     ) THEN
+    RAISE EXCEPTION 'BP10 field observation persistence or idempotent replay failed';
+  END IF;
+
+  BEGIN
+    PERFORM * FROM sw_police.record_field_activity_observation(
+      gen_random_uuid(),v_activity_id,'road_hazard',
+      'Conflicting duplicate observation payload',NULL,NULL,v_actor_ref,
+      'Conflicting replay','test:bp10:observation:road-hazard',
+      'BP10-ACCEPTANCE-OBSERVATION-CONFLICT-001',
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+    );
+    RAISE EXCEPTION 'BP10 accepted a conflicting field observation replay';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+    IF v_error<>'field activity observation idempotency key conflicts with prior record' THEN RAISE; END IF;
+  END;
 
   SELECT event_id INTO v_completion_event_id
   FROM sw_police.complete_field_activity(
