@@ -2890,3 +2890,8 @@ Added `db/proposals/0048_bp08_effective_unit_membership.sql`. Unit memberships n
 ## BP05 — Effective-tick handover dispatch (2026-11-29)
 
 Added `db/proposals/0049_bp05_handover_event_dispatch.sql`. Accepted organisational handovers now enqueue a confidential BP35 event-work item due at the handover's effective simulation tick. BP35 retains responsibility for claiming, retrying and completing the work. Focused BP05 disposable acceptance passed in [workflow 46207279193](https://github.com/Joshuaogri/saltwater/actions/runs/46207279193); integrated PKG-001 validation remains pending. Production Neon remains untouched.
+
+
+## BP05 — Command-role access controls (2026-11-29)
+
+Added `db/proposals/0050_bp05_command_authority_access_controls.sql`. The organisational handover writer is a fixed-search-path SECURITY DEFINER function executable only by `sw_game_command`; game roles have no direct write access to the handover ledger, and the event-work enqueue trigger is internal. Broad police-record reads remain withheld pending BP42 scoped read APIs. Disposable privilege acceptance is pending; production Neon remains untouched.
