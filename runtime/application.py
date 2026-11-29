@@ -118,7 +118,7 @@ def create_postgres_player_application(
     service_years = PostgresServiceYearReader(connect, temporal_store, kernel)
     chief_selection = PostgresChiefSelectionStore(connect, service_years, kernel)
     chief_appointment = PostgresChiefAppointmentService(
-        connect, chief_selection, service_years, kernel
+        connect, chief_selection, service_years, kernel, temporal_store
     )
     mandatory_retirement = PostgresMandatoryRetirementService(
         connect, service_years, kernel
