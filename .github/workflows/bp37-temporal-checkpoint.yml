@@ -17,9 +17,11 @@ on:
       - "runtime/temporal.py"
       - "runtime/application.py"
       - "tests/pkg001/temporal_configuration_acceptance.sql"
+      - "tests/pkg001/temporal_runtime_reader_fixture.sql"
       - "tests/pkg001/bp39_recovery_acceptance.sql"
       - "tests/pkg001/test_recovery.py"
       - "tests/pkg001/test_temporal.py"
+      - "tests/pkg001/test_temporal_postgres.py"
       - "tests/pkg001/test_player_application.py"
       - ".github/workflows/bp37-temporal-checkpoint.yml"
   workflow_dispatch:
@@ -75,7 +77,11 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_configuration_acceptance.sql
       - name: Verify checkpoint-bound event-claim recovery
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp39_recovery_acceptance.sql
-      - name: Verify recovery Python adapter contracts
-        run: |
-          python -m pip install "psycopg[binary]>=3.2,<4"
-          python -m unittest tests.pkg001.test_recovery tests.pkg001.test_temporal tests.pkg001.test_player_application -v
+      - name: Install PostgreSQL Python driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Seed synthetic active calendar for runtime-reader integration
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
+      - name: Verify runtime calendar reader against PostgreSQL
+        run: python -m unittest tests.pkg001.test_temporal_postgres -v
+      - name: Verify Python temporal and recovery contracts
+        run: python -m unittest tests.pkg001.test_recovery tests.pkg001.test_temporal tests.pkg001.test_player_application -v
