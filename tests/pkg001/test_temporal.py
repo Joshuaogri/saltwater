@@ -129,7 +129,7 @@ class TemporalFoundationTests(unittest.TestCase):
         forward = TemporalConfiguration("forward", 1, 0, 100, calendar,
             TimeZoneDefinition("forward", 1, 0, (ZoneTransition(3010, 20),)))
         backward = TemporalConfiguration("backward", 1, 0, 100, calendar,
-            TimeZoneDefinition("backward", 1, 20, (ZoneTransition(3000, 0),)))
+            TimeZoneDefinition("backward", 1, 20, (ZoneTransition(3020, 0),)))
         with self.assertRaises(TemporalError):
             forward.anniversary_tick(10, 1)
         with self.assertRaises(TemporalError):
