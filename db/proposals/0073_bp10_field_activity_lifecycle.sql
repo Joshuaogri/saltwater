@@ -183,8 +183,8 @@ BEGIN
      OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
     RAISE EXCEPTION 'invalid field activity arrival request';
   END IF;
-  SELECT * INTO v_activity FROM sw_police.field_activity
-  WHERE field_activity_id=p_field_activity_id FOR UPDATE;
+  SELECT fa.* INTO v_activity FROM sw_police.field_activity AS fa
+  WHERE fa.field_activity_id=p_field_activity_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'field activity not found'; END IF;
   IF v_activity.arrival_event_id IS NOT NULL THEN
     IF v_activity.arrival_location_ref<>p_location_ref
@@ -197,8 +197,8 @@ BEGIN
            AND e.actor_ref=p_actor_ref) THEN
       RAISE EXCEPTION 'field activity arrival already recorded with different details';
     END IF;
-    SELECT event_id INTO v_incident_event_id FROM sw_core.simulation_event
-    WHERE idempotency_key='bp12:field-arrival:'||md5(p_idempotency_key);
+    SELECT se.event_id INTO v_incident_event_id FROM sw_core.simulation_event AS se
+    WHERE se.idempotency_key='bp12:field-arrival:'||md5(p_idempotency_key);
     RETURN QUERY SELECT p_field_activity_id,v_activity.status,v_activity.arrival_event_id,v_incident_event_id;
     RETURN;
   END IF;
@@ -222,12 +222,12 @@ BEGIN
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
   );
-  UPDATE sw_police.field_activity
+  UPDATE sw_police.field_activity AS fa
   SET status='on_scene',arrived_tick=p_effective_tick,
       arrival_location_ref=p_location_ref,arrival_event_id=v_event_id,
       arrival_idempotency_key=p_idempotency_key,arrival_source_ref=p_source_ref,
       arrival_actor_ref=p_actor_ref
-  WHERE field_activity_id=p_field_activity_id;
+  WHERE fa.field_activity_id=p_field_activity_id;
   INSERT INTO sw_police.field_activity_event(
     field_activity_id,source_event_id,event_kind,prior_status,resulting_status,
     effective_tick,actor_ref,location_ref,reason,source_ref
@@ -306,9 +306,9 @@ BEGIN
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
   );
-  UPDATE sw_police.field_activity
+  UPDATE sw_police.field_activity AS fa
   SET status='completed',completed_tick=p_effective_tick,completion_event_id=v_event_id
-  WHERE field_activity_id=p_field_activity_id;
+  WHERE fa.field_activity_id=p_field_activity_id;
   INSERT INTO sw_police.field_activity_event(
     field_activity_id,source_event_id,event_kind,prior_status,resulting_status,
     effective_tick,actor_ref,location_ref,reason,source_ref
