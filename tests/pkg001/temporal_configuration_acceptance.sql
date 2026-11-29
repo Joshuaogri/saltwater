@@ -20,6 +20,7 @@ DECLARE
   fingerprint text;
   replay_fingerprint text;
   v_event_id bigint;
+  v2_event_id bigint;
   replay_event_id bigint;
   v_checkpoint_id uuid;
   checkpoint_report jsonb;
@@ -123,7 +124,7 @@ BEGIN
     jsonb_set(cfg,'{configuration_version}','2'::jsonb),
     'test:operator','approval:BP37-03','fixture:source-v2'
   );
-  PERFORM sw_runtime.activate_temporal_configuration(
+  v2_event_id:=sw_runtime.activate_temporal_configuration(
     'fixture-temporal',2,tick,'bp37-fixture-activation-v2',
     'test:operator','approval:BP37-03'
   );
@@ -176,6 +177,15 @@ BEGIN
     ELSE RAISE; END IF;
   END;
   IF NOT blocked THEN RAISE EXCEPTION 'activation was not blocked while paused'; END IF;
+  UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+  UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  replay_event_id:=sw_runtime.activate_temporal_configuration(
+    'fixture-temporal',2,tick,'bp37-fixture-activation-v2',
+    'test:operator','approval:BP37-03'
+  );
+  IF replay_event_id<>v2_event_id THEN
+    RAISE EXCEPTION 'activation idempotency failed after the world tick advanced';
+  END IF;
 END
 $bp37$;
 
