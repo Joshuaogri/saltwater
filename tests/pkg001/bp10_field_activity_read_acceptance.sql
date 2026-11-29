@@ -45,6 +45,16 @@ BEGIN
                   AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN
     RAISE EXCEPTION 'BP10 current field-activity reader grants are incorrect';
   END IF;
+  IF to_regprocedure('sw_police.current_field_activity_movements(uuid,integer)') IS NULL
+     OR NOT has_function_privilege('sw_game_readonly',
+       'sw_police.current_field_activity_movements(uuid,integer)','EXECUTE')
+     OR NOT has_function_privilege('sw_game_command',
+       'sw_police.current_field_activity_movements(uuid,integer)','EXECUTE')
+     OR EXISTS (SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(p.proacl) a
+                WHERE p.oid='sw_police.current_field_activity_movements(uuid,integer)'::regprocedure
+                  AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN
+    RAISE EXCEPTION 'BP10 movement history read grants are incorrect';
+  END IF;
   SELECT count(*) INTO v_count FROM sw_police.current_field_activities(25);
   IF v_count<0 THEN RAISE EXCEPTION 'BP10 read model returned invalid count'; END IF;
 END
