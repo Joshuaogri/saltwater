@@ -180,6 +180,12 @@ class TemporalConfiguration:
         day_index, tick_of_day = divmod(local_tick - self.epoch_tick, self.ticks_per_day)
         return CivilDateTime(self.calendar.day_index_to_date(day_index), tick_of_day)
 
+    def weekday_at_utc_tick(self, utc_tick: int) -> str | None:
+        """Return the configured weekday for an instant, or None if undefined."""
+        local = self.to_local(utc_tick)
+        day_index = self.calendar.date_to_day_index(local.date)
+        return self.calendar.weekday_for_day_index(day_index)
+
     def resolve_local(self, value: CivilDateTime) -> tuple[int, ...]:
         if not 0 <= value.tick_of_day < self.ticks_per_day:
             raise TemporalError("tick of day is outside the configured day")
