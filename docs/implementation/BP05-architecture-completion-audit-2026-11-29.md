@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29  
 **Branch:** `main`  
-**Status:** Architecture baseline, core structural controls, NPC succession/acting command, command handover, BP37-backed service-year reading, persistent interview-assessment storage, initial Chief appointment/term creation, controlled Chief-term lifecycle events, append-only ownership history, BP30 authority resolution and the first atomic coordinated position/post/function reorganisation writer are implemented. BP05 remains PARTIAL pending reporting-graph/component migration, BP42 purpose/scope-filtered readers, Chief renewal scheduling and decision integration, and full cross-blueprint operational acceptance.
+**Status:** Architecture baseline, core structural controls, NPC succession/acting command, command handover, BP37-backed service-year reading, persistent interview-assessment storage, initial Chief appointment/term creation, controlled Chief-term lifecycle events, append-only ownership history, BP30 authority resolution and an atomic coordinated reorganisation writer covering position/post/function ownership, component-parent changes and component/post reporting-link replacement are implemented. BP05 remains PARTIAL pending downstream BP06/BP08/BP42 temporal-reader integration, Chief renewal scheduling and decision integration, dependency reconciliation, concurrency/late-rollback acceptance and full cross-blueprint operational acceptance.
 
 ## 1. Canonical structure verified
 
@@ -64,13 +64,29 @@ Proposal `db/proposals/0062_bp05_coordinated_reorganisation_writer.sql` and migr
 
 **Remaining scope:** this is the first ownership/function writer, not complete organisational reorganisation. It does not yet move component parent/reporting graphs or transfer position-reporting links, and downstream BP06/BP08/BP42 readers still need tick-aware integration. Full manifest dependency reconciliation, concurrency/late-failure rollback tests and the complete cross-blueprint matrix remain outstanding. BP05 remains PARTIAL.
 
+## 3B. Coordinated component hierarchy and reporting-graph transfers
+
+Proposal `db/proposals/0069_bp05_coordinated_reporting_graph.sql` and migration `db/migrations/0069_bp05_coordinated_reporting_graph.sql` extend the 0062 writer manifest with:
+
+- `component_parents`: expected current parent and proposed new parent for each component. The writer validates active components, stale-parent protection, root protection and the complete resulting parent graph for cycles. It creates a new immutable `organisation_component_version` tied to the same structure version; it never updates the old component version.
+- `reporting_relationships`: explicit component-to-component relationship replacement. The old link is ended through the existing append-only `reporting_relationship_termination` ledger and a new typed, scoped and provenance-bearing link supersedes it.
+- `post_reporting_relationships`: explicit post-to-post relationship replacement. The old link is ended in a new append-only `position_reporting_relationship_termination` ledger and the replacement keeps the same subordinate post identity while changing the supervisor/relationship details as declared.
+- `organisation_reorganisation_item`: one ordered immutable item ledger now records position-owner, post-owner, function-coverage, component-parent, component-reporting and post-reporting items under the single reorganisation header and effective tick.
+- `position_reporting_at_tick(tick)`: a temporal reader resolves post-to-post relationships while excluding links terminated at or before the requested tick. The direct-line-manager unique index was replaced by trigger-enforced interval validation that understands the termination ledger, allowing a legitimate successor link without rewriting the old row.
+
+All these changes run inside the same 0062 command transaction and share the BP30 decision, committed simulation tick, structure version, canonical event, manifest hash and idempotency key. A failed hierarchy or relationship operation rolls back the ownership/function changes already staged by that transaction.
+
+**Acceptance:** the disposable test now combines position and post ownership transfers, function coverage supersession, one component reparent, one explicit component reporting-link replacement and one post-to-post reporting-link replacement. It checks historical resolution immediately before and at the effective tick, item-ledger completeness, replacement/termination records, BP30 actor rejection, idempotent replay, conflicting replay rejection and writer role boundaries. Full BP05 disposable workflow [46291132059](https://github.com/Joshuaogri/saltwater/actions/runs/46291132059) passed all steps on `main`, including the existing BP05 suites and BP07 NPC retirement positive path.
+
+**Remaining:** the acceptance is not yet the full graph migration matrix. Multiple simultaneous component moves, deliberate cycle/duplicate/omitted-dependency rejection, injected late-failure rollback, concurrent writer tests and downstream BP06/BP08/BP42 reader migration remain. Existing runtime readers may still use baseline component columns and must be audited/cut over before these transfers are considered operationally complete. BP05 remains PARTIAL; production Neon is unchanged and migration 0069 is source-only.
+
 ## 4. Remaining BP05 acceptance work
 
 The following are genuine implementation gaps, not missing user design decisions:
 
 | Requirement | Owner / dependency | Remaining work |
 |---|---|---|
-| Controlled structural changes and effective-dated reorganisation | BP05 / BP30 / BP44 | Proposal 0043 implements idempotent rename/reparent/suspend/reactivate/close commands, immutable version/event provenance, historical reporting-link termination and mandatory impact-manifest safeguards. the coordinated position/post/function writer now exists (section 5); component-parent/reporting-graph migration and position-reporting-link transfer remain open |
+| Controlled structural changes and effective-dated reorganisation | BP05 / BP30 / BP44 | Proposal 0043 implements idempotent rename/reparent/suspend/reactivate/close commands, immutable version/event provenance, historical reporting-link termination and mandatory impact-manifest safeguards. the coordinated position/post/function writer now exists (section 5); the first component-parent and component/post reporting-link writer slice now exists (section 3B); multi-component graph dependency reconciliation, full failure/concurrency acceptance and downstream temporal-reader cutover remain open |
 | Command succession and acting appointments | BP05 / BP06 / BP07 / BP30 | Proposal 0042 now resolves eligible direct-report successors by substantive rank then stable identity; records time-limited acting command authority, superior-post authorisation, powers/limits, handover, early termination and matching delegation closure. BP07 proposal 0044 supplies shared NPC career episodes; positive-path personnel fixtures cover rank eligibility, stable tie-break, authorising superior, acting appointment, overlap rejection, expiry and early handover. All suites passed in [focused BP05 disposable workflow 46203068324](https://github.com/Joshuaogri/saltwater/actions/runs/46203068324) |
 | Post occupancy and exclusive appointment reconciliation | BP06 / BP07 | Use canonical personnel and career-post records; no duplicate occupancy or rank-to-position inference |
 | Operational command and handover | BP08 / BP12 | Resolve task/incident command separately from permanent reporting lines; persist handovers and termination |
