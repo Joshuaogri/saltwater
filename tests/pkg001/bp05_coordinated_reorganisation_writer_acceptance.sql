@@ -203,9 +203,8 @@ BEGIN
       WHERE component_id='SWPS-UNIT-RECRUIT')<>'SWPS-DIV-RES' THEN
     RAISE EXCEPTION 'component hierarchy did not resolve historically before and at the effective tick';
   END IF;
-  IF EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(4)
-             WHERE relationship_id=v_old_component_relationship)
-     IS FALSE
+  IF NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(4)
+                 WHERE relationship_id=v_old_component_relationship)
      OR EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
                 WHERE relationship_id=v_old_component_relationship)
      OR NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
