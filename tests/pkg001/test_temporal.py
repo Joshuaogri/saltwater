@@ -1,5 +1,7 @@
 """BP37-02 configurable calendar and timezone foundation tests."""
 import unittest
+import hashlib
+import json
 
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 
@@ -12,6 +14,8 @@ from runtime.temporal import (
     TimeZoneDefinition,
     ZoneTransition,
     RuntimeTemporalClock,
+    PostgresTemporalConfigurationStore,
+    temporal_configuration_from_payload,
 )
 
 
@@ -166,6 +170,92 @@ class TemporalFoundationTests(unittest.TestCase):
         self.assertEqual(view.configuration_version, 1)
         self.assertEqual(view.configuration_sha256, config.sha256)
         self.assertFalse(view.active)
+
+    def payload(self):
+        return {
+            "format": "saltwater.temporal-configuration",
+            "format_version": 1,
+            "configuration_id": "fixture-temporal",
+            "configuration_version": 1,
+            "epoch_tick": 0,
+            "ticks_per_day": 100,
+            "calendar": {
+                "calendar_id": "fixture-calendar",
+                "version": 1,
+                "epoch_year": 100,
+                "month_cycle": [[30, 30, 30]],
+            },
+            "timezone": {
+                "timezone_id": "fixture-zone",
+                "version": 1,
+                "initial_offset_ticks": 0,
+                "transitions": [],
+            },
+        }
+
+    def test_persisted_payload_builds_the_calendar_engine_configuration(self):
+        config = temporal_configuration_from_payload(self.payload())
+        self.assertEqual(config.configuration_id, "fixture-temporal")
+        self.assertEqual(config.calendar.day_index_to_date(0), CalendarDate(100, 1, 1))
+        self.assertEqual(config.to_local(125), CivilDateTime(CalendarDate(100, 1, 2), 25))
+
+    def test_persisted_payload_rejects_invalid_calendar_shapes(self):
+        payload = self.payload()
+        payload["calendar"]["month_cycle"] = "not-a-cycle"
+        with self.assertRaises(TemporalError):
+            temporal_configuration_from_payload(payload)
+
+    def test_postgres_store_loads_verified_active_configuration(self):
+        payload = self.payload()
+        canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        fingerprint = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+        class Cursor:
+            def __init__(self):
+                self.query = None
+            def execute(self, query):
+                self.query = query
+            def fetchone(self):
+                return ("fixture-temporal", 1, payload, fingerprint, 0, 42, canonical)
+        class Connection:
+            def __init__(self):
+                self.cursor_value = Cursor()
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def cursor(self):
+                return self.cursor_value
+            def close(self):
+                pass
+
+        connection = Connection()
+        active = PostgresTemporalConfigurationStore(lambda: connection).load_active()
+        self.assertEqual(active.configuration.configuration_id, "fixture-temporal")
+        self.assertEqual(active.content_sha256, fingerprint)
+        self.assertEqual(active.activated_tick, 0)
+        self.assertEqual(active.activation_event_id, 42)
+        self.assertIn("get_active_temporal_configuration()", connection.cursor_value.query)
+
+    def test_postgres_store_rejects_fingerprint_mismatch(self):
+        payload = self.payload()
+        canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        class Cursor:
+            def execute(self, query):
+                pass
+            def fetchone(self):
+                return ("fixture-temporal", 1, payload, "0" * 64, 0, 42, canonical)
+        class Connection:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def cursor(self):
+                return Cursor()
+            def close(self):
+                pass
+        with self.assertRaises(TemporalError):
+            PostgresTemporalConfigurationStore(Connection).load_active()
 
     def test_timezone_transitions_must_be_ordered(self):
         with self.assertRaises(TemporalError):
