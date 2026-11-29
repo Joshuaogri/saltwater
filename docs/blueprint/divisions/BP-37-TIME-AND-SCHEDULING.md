@@ -407,12 +407,12 @@ These are fictional/technical configuration decisions, not permission to introdu
 
 ## 28. Completion status
 
-- Specification: DESIGNED_DRAFT; review/approval pending.
-- Implementation: NOT_STARTED.
-- Test execution: NOT_STARTED. The 130 criteria are not execution evidence.
-- Verification: NOT_STARTED.
-- Neon: No database write performed or authorised.
-- Next division in fixed numeric order: BP-38 — Records and Databases.
+- Specification: DESIGNED_DRAFT; the 15 configuration decisions in Section 27 remain open.
+- Implementation: PARTIAL — BP37-01 tick-based scheduling is implemented; calendar, civil-time, timestamp provenance, schedule versioning and remaining contracts are outstanding.
+- Test execution: BP37-01 Python and disposable PostgreSQL acceptance passed. The 130 division-level acceptance criteria have not been executed as a complete suite.
+- Verification: BP37-01 verified by GitHub Actions runs 45310150181 (Python and disposable PostgreSQL) and 45310150194 (migration validation). No claim is made that the whole division is verified.
+- Neon: No production database write performed or authorised.
+- Next BP-37 implementation increment: BP37-02 — canonical temporal model and calendar/timezone foundation. BP-38 must not begin until BP-37 is complete.
 
 
 ## 22. BP37-01 implementation and verification record
