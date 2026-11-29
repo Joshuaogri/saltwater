@@ -78,14 +78,19 @@ SELECT u.unit_id,c.official_name,u.unit_type_code,u.functional_domain,u.dispatch
        (u.lifecycle_state='active' AND u.dispatchable
          AND s.operational_status='available'
          AND coalesce(m.active_members,0)>=u.minimum_crew_size) AS staffing_eligible,
-       false AS dispatch_eligible,
+       (u.lifecycle_state='active' AND u.dispatchable
+         AND s.operational_status='available'
+         AND coalesce(m.active_members,0)>=u.minimum_crew_size
+         AND coalesce(r.resources_ready,false)) AS dispatch_eligible,
        CASE
          WHEN u.lifecycle_state<>'active' THEN 'unit_not_active'
          WHEN NOT u.dispatchable THEN 'not_a_dispatch_unit'
          WHEN s.operational_status<>'available' THEN 'unit_not_verified_available'
          WHEN coalesce(m.active_members,0)<u.minimum_crew_size THEN 'below_minimum_crew'
-         ELSE 'resource_readiness_not_integrated'
-       END AS readiness_reason
+         WHEN coalesce(r.resources_ready,false)=false THEN 'resource_shortage_or_unverified'
+         ELSE 'ready'
+       END AS readiness_reason,
+       coalesce(r.resources_ready,false) AS resources_ready
 FROM sw_police.unit_profile u
 JOIN sw_police.current_organisation_component c ON c.component_id=u.unit_id
 JOIN sw_police.unit_current_status s USING(unit_id)
@@ -101,6 +106,7 @@ LEFT JOIN LATERAL (
     AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=runtime.world_tick)
     AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=runtime.world_tick)
     AND p.service_state IN ('active','probationary')
-) m ON true;
+) m ON true
+LEFT JOIN sw_police.unit_resource_readiness r USING(unit_id);
 
 COMMIT;
