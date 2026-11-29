@@ -396,3 +396,12 @@ Added `tests/pkg001/test_redaction.py` and registered it in the main-branch Pyth
 **Verification status:** workflow [46301584314](https://github.com/Joshuaogri/saltwater/actions/runs/46301584314) was pending when this evidence was recorded. No passing result is claimed until the workflow completes.
 
 **Scope limitation:** this helper does not itself migrate every BP domain reader or search, count, cache, export, notification, media and hidden-truth surface. Each owning service must integrate it and provide its own acceptance. Principal/session lifecycle APIs, comprehensive role/grant governance, incident response, audit review, service-identity boundaries and the full BP42 acceptance matrix remain outstanding. BP42 remains PARTIAL. Production Neon is unchanged.
+
+
+## 26. Redaction hardening and regression correction (2026-11-29)
+
+The first focused regression [46301584314](https://github.com/Joshuaogri/saltwater/actions/runs/46301584314) failed on a test assertion, not on an authorization leak: the test expected zero audit entries for an invalid credential, but the existing authorization service correctly audited the three per-field denials. The test now verifies fail-closed output and retained denial audit events.
+
+The helper now deep-copies authorized nested values so a recipient cannot mutate nested objects retained by the source record. FieldAccessRule.purpose is optional; the request purpose is used by default, with explicit field-level purpose override supported. Resource suffixes reject absolute paths, backslashes, empty/dot/dot-dot path segments. Added regression cases for all three behaviours.
+
+Corrected full Python regression [46302450605](https://github.com/Joshuaogri/saltwater/actions/runs/46302450605) is pending. The helper remains a primitive; downstream record-view, list/search/count, cache, export, notification, media and hidden-truth paths still require integration and their own acceptance. BP42 remains PARTIAL. Production Neon is unchanged.
