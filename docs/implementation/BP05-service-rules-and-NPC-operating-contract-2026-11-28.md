@@ -70,7 +70,7 @@ The 35th service-year cohort means officers in their final service year before t
 - Candidates in a lower cohort are not added when a higher-priority cohort is non-empty.
 - No candidates in all six cohorts: choose the highest-ranked serving officer.
 - Chief appointment never postpones retirement.
-- Each Chief term is five years; a renewable five-year offer is made on its final day, and the NPC incumbent accepts or rejects.
+- Each Chief term is five years; a renewable five-year offer is made on its final day, and the incumbent accepts or rejects according to character-control mode.
 - Acceptance creates a consecutive term; rejection triggers the ordinary Chief selection process.
 - Chief renewal never extends service beyond 35 years.
 - All non-player personnel remain NPCs and ordinary NPC decisions proceed without player approval.
@@ -93,4 +93,4 @@ The pure decision module is `runtime/police_chief_selection.py`. It accepts a ca
 
 The six interview dimensions are equally weighted on a 0–100 scale: leadership and command; operational performance; integrity and professional conduct; decision-making; staff development and welfare; strategic and administrative performance. Equal weighting is explicit so no hidden weighting is introduced. The three-person shortlist is selected strictly by substantive rank, never by performance. The six interview dimensions determine the appointment from that shortlist. Substantive rank and stable identity resolve interview ties reproducibly.
 
-The selector is NPC decision logic. A PostgreSQL candidate/assessment snapshot adapter and BP07 verified service-year bridge are now present, and interview assessments have an append-only persistence schema. The selection result still lacks a controlled writer that persists the Chief appointment and its five-year term, plus the term-end offer/accept/reject and renewal/vacancy lifecycle.
+The selector is simulation decision logic; the selected officer may be player-controlled or NPC-controlled without changing the selection rules. A PostgreSQL candidate/assessment snapshot adapter and BP07 verified service-year bridge are now present, and interview assessments have an append-only persistence schema. The selection result still lacks a controlled writer that persists the Chief appointment and its five-year term, plus the term-end offer/accept/reject and renewal/vacancy lifecycle.
