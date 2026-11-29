@@ -456,7 +456,7 @@ BEGIN
       gen_random_uuid(),v_activity_id,'road_hazard',
       'Conflicting duplicate observation payload',NULL,NULL,v_actor_ref,
       'Conflicting replay','test:bp10:observation:road-hazard',
-      'BP10-ACCEPTANCE-OBSERVATION-CONFLICT-001',
+      'BP10-ACCEPTANCE-OBSERVATION-001',
       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
     );
     RAISE EXCEPTION 'BP10 accepted a conflicting field observation replay';
