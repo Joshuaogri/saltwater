@@ -15,7 +15,7 @@ class PostgresDispatcherConsole:
     The credential is supplied by trusted host context, never by player text.
     """
 
-    def __init__(self, board: Any, lifecycle: Any, credential: str):
+    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None):
         if not callable(getattr(board, "snapshot", None)):
             raise TypeError("board must provide snapshot")
         if not callable(getattr(lifecycle, "transition", None)):
@@ -25,6 +25,12 @@ class PostgresDispatcherConsole:
         self._board = board
         self._lifecycle = lifecycle
         self._credential = credential
+        if field_activity_service is not None and not all(
+            callable(getattr(field_activity_service, name, None))
+            for name in ("start", "arrive", "complete")
+        ):
+            raise TypeError("field_activity_service must provide start, arrive and complete")
+        self._field_activity_service = field_activity_service
 
     def snapshot(self, *, incident_limit: int = 25) -> dict:
         try:
@@ -61,6 +67,30 @@ class PostgresDispatcherConsole:
             )
         except Exception as exc:
             raise DispatcherConsoleError("Dispatch command was not completed.") from exc
+
+    def start_field_activity(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.start(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Field activity departure was not recorded.") from exc
+
+    def record_field_activity_arrival(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.arrive(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Field activity arrival was not recorded.") from exc
+
+    def complete_field_activity(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.complete(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Field activity completion was not recorded.") from exc
 
     @staticmethod
     def render(snapshot: dict) -> str:
