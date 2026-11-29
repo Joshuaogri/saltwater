@@ -270,7 +270,8 @@ DECLARE
   v_incoming_position text;
 BEGIN
   IF p_command_post_id IS NULL OR length(trim(p_command_post_id))=0
-     OR p_handover_ref IS NULL OR p_handover_ref !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}     OR p_outgoing_personnel_id IS NULL OR p_incoming_personnel_id IS NULL
+     OR p_handover_ref IS NULL OR p_handover_ref !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
+     OR p_outgoing_personnel_id IS NULL OR p_incoming_personnel_id IS NULL
      OR p_outgoing_personnel_id=p_incoming_personnel_id
      OR p_outgoing_authority_type NOT IN ('substantive','acting')
      OR p_incoming_authority_type NOT IN ('substantive','acting')
