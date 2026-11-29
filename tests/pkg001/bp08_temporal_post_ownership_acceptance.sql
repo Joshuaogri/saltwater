@@ -26,7 +26,10 @@ BEGIN
 
   SELECT count(*) INTO v_expected
   FROM sw_police.authorised_post p
-  WHERE sw_police.authorised_post_component_owner_at(p.post_id,v_tick) IS NOT NULL;
+  WHERE EXISTS (
+    SELECT 1 FROM sw_police.unit_profile u
+    WHERE u.unit_id=sw_police.authorised_post_component_owner_at(p.post_id,v_tick)
+  );
 
   SELECT sum(authorised_posts) INTO v_actual
   FROM sw_police.unit_establishment;
