@@ -244,13 +244,14 @@ RETURNS TABLE(
   payload jsonb,
   content_sha256 text,
   activated_tick bigint,
-  activation_event_id bigint
+  activation_event_id bigint,
+  canonical_payload text
 )
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path=pg_catalog,sw_runtime
 AS $bp37$
   SELECT a.configuration_id,a.configuration_version,c.payload,c.content_sha256,
-         a.activated_tick,a.activation_event_id
+         a.activated_tick,a.activation_event_id,c.canonical_payload
   FROM sw_runtime.active_temporal_configuration a
   JOIN sw_runtime.temporal_configuration c USING(configuration_id,configuration_version)
   WHERE a.singleton=1
