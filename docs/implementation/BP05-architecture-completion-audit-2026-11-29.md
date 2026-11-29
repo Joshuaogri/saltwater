@@ -120,3 +120,30 @@ BP05 must not be labelled fully implemented merely because the 48-component char
 ## 6. Database boundary
 
 All work in this audit is repository source and disposable-test preparation. Production Neon has not been changed. No production migration, seed, import or upload has been run. Production upload/write amount: **0 MB**.
+
+
+## 7. Latest organisational handover and access-control verification — 2026-11-29
+
+The BP05 organisational command handover implementation is now included in disposable integration validation:
+
+- Proposal `0046_bp05_organisational_command_handover.sql` records append-only substantive and acting command-post transitions, with effective-tick history, superior authorisation, release/acceptance acknowledgements, transferred responsibilities, outstanding actions, provenance and idempotent replay. It remains distinct from BP12 incident command handover.
+- Proposal `0049_bp05_handover_event_dispatch.sql` schedules the confidential effective-tick BP35 event-work item; BP35 retains queue claiming, retries and completion.
+- Proposal `0050_bp05_command_authority_access_controls.sql` restricts the handover writer to `sw_game_command` through a fixed-search-path SECURITY DEFINER entry point and withholds direct table access.
+- Positive-path acceptance covers acting and substantive transitions, historical visibility before/at the effective tick, idempotency, missing acknowledgement rejection, non-superior authoriser rejection, BP35 event-work creation and command-role privilege boundaries.
+
+**Focused BP05 acceptance:** [workflow 46208124395](https://github.com/Joshuaogri/saltwater/actions/runs/46208124395) — PASS.  
+**Integrated PKG-001 disposable PostgreSQL validation:** [workflow 46208124392](https://github.com/Joshuaogri/saltwater/actions/runs/46208124392) — PASS. The integrated run applied proposal 0050 and passed the BP05 Chief-selection, succession, positive-path organisational handover, structure-change, BP08/BP09/BP11/BP12, BP37-02, BP04 naming benchmark, NPC dispatch integration and database smoke checks.
+
+These passes validate repository migrations on disposable PostgreSQL only. They do not authorise or imply a production Neon migration.
+
+### Remaining BP05 completion dependencies
+
+1. BP06/BP07 must provide a canonical service-year calculation from the BP37 temporal configuration and service-credit history; a tick must never be assumed to equal a year.
+2. The six Chief interview dimensions need authoritative, attributable assessment records. The current pure selector and unit tests do not load candidate records from PostgreSQL or persist the Chief appointment.
+3. BP03 needs a historical life/scope-at-tick interface before BP05 can claim complete historical candidate eligibility.
+4. BP42 must provide purpose- and scope-filtered read APIs; this work intentionally does not grant broad personnel or command-history reads.
+5. Complex multi-component reorganisation, full concurrent-change and paused-clock acceptance, and the complete BP05 acceptance matrix remain open.
+
+**Current status: PARTIAL —** baseline, temporal structure controls, NPC succession/acting authority, organisational command handover, effective-tick BP35 dispatch, and narrow command-role write access have passed focused and integrated disposable acceptance. Chief-selection data/appointment integration and the named cross-blueprint interfaces remain incomplete.
+
+Production Neon remains unchanged; production upload/write amount: **0 MB**.
