@@ -129,6 +129,14 @@ class RecoveryContractTests(unittest.TestCase):
         self.assertEqual(result["gates"]["schema_watermark"]["status"], "pass")
         self.assertEqual(result["gates"]["business_minimum"]["status"], "not_executed")
 
+    def test_recovery_completion_requires_checkpoint_identity(self):
+        checkpoint_id = uuid4()
+        conn = FakeConnection([(True,)])
+        store = PostgresRecoveryStore(lambda: conn)
+        self.assertTrue(store.finish_claim_recovery(checkpoint_id))
+        self.assertIn("finish_event_claim_recovery(%s)", conn.cursor_value.calls[0][0])
+        self.assertEqual(conn.cursor_value.calls[0][1], (checkpoint_id,))
+
     def test_invalid_event_identity_rejected_before_database_access(self):
         with self.assertRaises(RecoveryError):
             ClaimReconciliation(
