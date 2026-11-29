@@ -151,9 +151,10 @@ class ServiceYearHistoryReaderTests(unittest.TestCase):
         )
 
     def _row(self, event_kind="appointed", new_state="active", event_source=None,
-             appointment_id=None, start=None, event_id=101, service_event_id=1):
+             appointment_id=None, start=None, event_id=101, service_event_id=1,
+             appointment_type="recruit_entry", is_primary=True):
         return (
-            appointment_id or self.appointment_id, "sworn_officer", "recruit_entry", True,
+            appointment_id or self.appointment_id, "sworn_officer", appointment_type, is_primary,
             self.start if start is None else start, 101, self.source_ref,
             service_event_id, event_id, event_kind, new_state,
             self.start if start is None else start,
@@ -181,6 +182,11 @@ class ServiceYearHistoryReaderTests(unittest.TestCase):
         result = self._reader(rows).read(self.personnel_id)
         self.assertEqual(result.status, "unresolved")
         self.assertIn("multiple prior service engagements", result.reason)
+
+    def test_non_primary_secondment_cannot_establish_service_commencement(self):
+        result = self._reader([self._row(appointment_type="secondment_in", is_primary=False)]).read(self.personnel_id)
+        self.assertEqual(result.status, "unresolved")
+        self.assertIn("non-primary or secondment", result.reason)
 
     def test_suspension_history_is_not_silently_credited(self):
         suspended = (
