@@ -1,0 +1,198 @@
+"""BP10 authorised field-activity commands over the canonical BP08 deployment port."""
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID
+
+from runtime.security import AuthorizationService, PrincipalKind
+
+
+class FieldActivityError(RuntimeError):
+    """A field-activity command could not be completed."""
+
+
+class PostgresFieldActivityService:
+    """Officer-authorised BP10 lifecycle boundary; persistence remains in PostgreSQL."""
+
+    def __init__(
+        self,
+        authorization: AuthorizationService,
+        principal_id: UUID,
+        field_activity_port: Any,
+        *,
+        purpose: str = "police_workflow",
+    ):
+        if not isinstance(authorization, AuthorizationService):
+            raise TypeError("authorization must be an AuthorizationService")
+        if not isinstance(principal_id, UUID):
+            raise TypeError("principal_id must be a UUID")
+        required = (
+            "start_field_activity",
+            "record_field_activity_arrival",
+            "complete_field_activity",
+        )
+        if not all(callable(getattr(field_activity_port, name, None)) for name in required):
+            raise TypeError("field_activity_port does not implement the BP10 command contract")
+        if purpose != "police_workflow":
+            raise ValueError("field activity purpose must be police_workflow")
+        self._authorization = authorization
+        self._principal_id = principal_id
+        self._port = field_activity_port
+        self._purpose = purpose
+
+    @staticmethod
+    def _uuid(value: UUID, name: str) -> UUID:
+        if not isinstance(value, UUID):
+            raise ValueError(f"{name} must be a UUID")
+        return value
+
+    @staticmethod
+    def _text(value: str, name: str, maximum: int = 500, *, optional: bool = False):
+        if optional and value is None:
+            return None
+        if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+            raise ValueError(f"{name} is required")
+        return value.strip()
+
+    @staticmethod
+    def _tick(value: int) -> int:
+        if type(value) is not int or value < 0:
+            raise ValueError("effective_tick must be a non-negative integer")
+        return value
+
+    def _actor(self, credential: str, action: str, resource: str) -> str:
+        decision = self._authorization.decide(
+            credential,
+            action=action,
+            resource=resource,
+            purpose=self._purpose,
+            expected_principal_id=self._principal_id,
+            expected_principal_kind=PrincipalKind.OFFICER,
+        )
+        if not decision.allowed or type(decision.active_person_id) is not int or decision.active_person_id < 1:
+            raise PermissionError("Access denied.")
+        return f"officer-person:{decision.active_person_id}"
+
+    def start(
+        self,
+        credential: str,
+        *,
+        field_activity_id: UUID,
+        deployment_id: UUID,
+        activity_type: str,
+        reason: str,
+        source_ref: str,
+        idempotency_key: str,
+        effective_tick: int,
+        start_location_ref: str | None = None,
+    ) -> dict:
+        activity_id = self._uuid(field_activity_id, "field_activity_id")
+        deployment_id = self._uuid(deployment_id, "deployment_id")
+        if activity_type not in {
+            "incident_response", "general_patrol", "directed_patrol", "foot_patrol",
+            "mobile_patrol", "public_contact", "welfare_check", "traffic_activity",
+            "scene_security", "assistance", "other",
+        }:
+            raise ValueError("Unsupported field activity type")
+        reason = self._text(reason, "reason")
+        source_ref = self._text(source_ref, "source_ref", 200)
+        idempotency_key = self._text(idempotency_key, "idempotency_key", 128)
+        tick = self._tick(effective_tick)
+        if start_location_ref is not None:
+            start_location_ref = self._text(start_location_ref, "start_location_ref", 200)
+        actor_ref = self._actor(
+            credential, "bp10.field_activity.start",
+            f"dispatch-deployment:{deployment_id}",
+        )
+        try:
+            result = self._port.start_field_activity(
+                field_activity_id=activity_id,
+                deployment_id=deployment_id,
+                activity_type=activity_type,
+                actor_ref=actor_ref,
+                start_location_ref=start_location_ref,
+                reason=reason,
+                source_ref=source_ref,
+                idempotency_key=idempotency_key,
+                effective_tick=tick,
+            )
+            if not isinstance(result, dict) or result.get("status") != "en_route":
+                raise FieldActivityError("BP10 start writer returned an invalid result")
+            return result
+        except (PermissionError, ValueError, FieldActivityError):
+            raise
+        except Exception as exc:
+            raise FieldActivityError("Field activity departure could not be recorded") from exc
+
+    def arrive(
+        self,
+        credential: str,
+        *,
+        field_activity_id: UUID,
+        location_ref: str,
+        reason: str,
+        source_ref: str,
+        idempotency_key: str,
+        effective_tick: int,
+    ) -> dict:
+        activity_id = self._uuid(field_activity_id, "field_activity_id")
+        location_ref = self._text(location_ref, "location_ref", 200)
+        reason = self._text(reason, "reason")
+        source_ref = self._text(source_ref, "source_ref", 200)
+        idempotency_key = self._text(idempotency_key, "idempotency_key", 128)
+        tick = self._tick(effective_tick)
+        actor_ref = self._actor(
+            credential, "bp10.field_activity.arrive", f"field-activity:{activity_id}"
+        )
+        try:
+            result = self._port.record_field_activity_arrival(
+                field_activity_id=activity_id,
+                actor_ref=actor_ref,
+                location_ref=location_ref,
+                reason=reason,
+                source_ref=source_ref,
+                idempotency_key=idempotency_key,
+                effective_tick=tick,
+            )
+            if not isinstance(result, dict) or result.get("status") != "on_scene":
+                raise FieldActivityError("BP10 arrival writer returned an invalid result")
+            return result
+        except (PermissionError, ValueError, FieldActivityError):
+            raise
+        except Exception as exc:
+            raise FieldActivityError("Field activity arrival could not be recorded") from exc
+
+    def complete(
+        self,
+        credential: str,
+        *,
+        field_activity_id: UUID,
+        result_text: str,
+        source_ref: str,
+        idempotency_key: str,
+        effective_tick: int,
+    ) -> dict:
+        activity_id = self._uuid(field_activity_id, "field_activity_id")
+        result_text = self._text(result_text, "result_text", 1000)
+        source_ref = self._text(source_ref, "source_ref", 200)
+        idempotency_key = self._text(idempotency_key, "idempotency_key", 128)
+        tick = self._tick(effective_tick)
+        actor_ref = self._actor(
+            credential, "bp10.field_activity.complete", f"field-activity:{activity_id}"
+        )
+        try:
+            result = self._port.complete_field_activity(
+                field_activity_id=activity_id,
+                actor_ref=actor_ref,
+                result=result_text,
+                source_ref=source_ref,
+                idempotency_key=idempotency_key,
+                effective_tick=tick,
+            )
+            if not isinstance(result, dict) or result.get("status") != "completed":
+                raise FieldActivityError("BP10 completion writer returned an invalid result")
+            return result
+        except (PermissionError, ValueError, FieldActivityError):
+            raise
+        except Exception as exc:
+            raise FieldActivityError("Field activity completion could not be recorded") from exc
