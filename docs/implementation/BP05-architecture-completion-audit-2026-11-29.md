@@ -275,6 +275,7 @@ Proposal and migration `0070_bp08_temporal_post_ownership_readers.sql` replace t
 - `unit_establishment` resolves each authorised post's owner at the committed BP37 world tick before counting authorised, vacant and filled posts.
 - `unit_readiness` resolves the owning unit from each membership's post at the current tick, while preserving membership effective intervals and BP06 service-state eligibility.
 - `create_unit_membership_from_post()` derives the unit from the post-owner resolver at the career appointment's effective tick, rather than reading the baseline component column.
+- `PostgresNPCDispatchFactory.STAFF_SQL` resolves each active primary membership's unit at the committed tick, filters the membership and career-post appointment by their effective intervals, and does not use the stale stored `unit_id` as current ownership.
 
 The BP05 coordinated-reorganisation acceptance now checks the transfer of a Recruitment Unit post to the Performance Unit inside its rollback-scoped transaction and verifies that both unit establishment counts change at the effective tick. The separate BP08 acceptance checks all 31 unit rows, reconciles the 480 unit-authorised-post total to the resolved owner ledger, and inspects the three reader/writer definitions for resolver use. This avoids the false assumption that the BP05 reorganisation fixture persists beyond its deliberate ROLLBACK.
 
