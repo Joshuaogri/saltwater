@@ -2,10 +2,7 @@
 -- Adds the first atomic writer over the append-only ownership/supersession ledgers.
 BEGIN;
 
-CREATE SCHEMA IF NOT EXISTS sw_crypto;
-REVOKE ALL ON SCHEMA sw_crypto FROM PUBLIC,sw_game_readonly,sw_game_command;
-CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA sw_crypto;
-ALTER EXTENSION pgcrypto SET SCHEMA sw_crypto;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE OR REPLACE FUNCTION sw_police.apply_coordinated_organisation_reorganisation(
   p_reorganisation_id text,
@@ -19,7 +16,7 @@ CREATE OR REPLACE FUNCTION sw_police.apply_coordinated_organisation_reorganisati
 ) RETURNS bigint
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path=pg_catalog,sw_police,sw_runtime,sw_governance,sw_crypto
+SET search_path=pg_catalog,sw_police,sw_runtime,sw_governance
 AS $bp05$
 DECLARE
   v_runtime_state smallint;
@@ -220,7 +217,7 @@ BEGIN
   SELECT coalesce(max(version_no),0)+1 INTO v_structure_version_no
   FROM sw_police.structure_version;
   v_structure_version_id:='SWPS-ORG-V'||v_structure_version_no;
-  v_manifest_hash:=encode(digest(convert_to(p_manifest::text,'UTF8'),'sha256'),'hex');
+  v_manifest_hash:=encode(public.digest(convert_to(p_manifest::text,'UTF8'),'sha256'),'hex');
 
   INSERT INTO sw_police.structure_version(
     structure_version_id,version_no,effective_tick,change_reason,source_ref
