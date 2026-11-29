@@ -317,3 +317,10 @@ Added `runtime/redaction.py` with an explicit field-access rule and `redact_reco
 Added `tests/pkg001/test_redaction.py` covering per-field allow/deny, omission of unknown fields, source immutability, invalid credentials, unsafe resource suffixes and malformed rule entries. Added the test to the main-branch Python regression workflow.
 
 **Verification status:** GitHub Actions run [46301584314](https://github.com/Joshuaogri/saltwater/actions/runs/46301584314) was created for commit `4f389a1195a4cf4610068c9245e480171847adcf`; at the time of this note it was still pending, so no pass is claimed. This is a reusable field-redaction primitive, not proof that all owning services, search, counts, caches, exports, notifications, media and hidden-truth paths invoke it. BP42 and BP05 remain PARTIAL; production Neon is unchanged.
+
+
+## BP42 — field-redaction hardening follow-up (2026-11-29)
+
+The first regression [46301584314](https://github.com/Joshuaogri/saltwater/actions/runs/46301584314) identified a faulty test expectation: invalid credentials correctly produce audited per-field denials, so the expected audit count is three rather than zero. The corrected test now asserts both an empty recipient result and retained denial audit events. runtime/redaction.py now deep-copies authorized nested values, defaults field authorization to the request purpose unless explicitly overridden, and rejects unsafe suffix path segments. Added tests cover purpose fallback, nested mutation isolation and path traversal/absolute/backslash/empty-segment rejection.
+
+Corrected full Python regression [46302450605](https://github.com/Joshuaogri/saltwater/actions/runs/46302450605) is pending; no pass is claimed. This remains a primitive and is not yet integrated into BP12 incident views or other downstream recipient surfaces. Production Neon remains unchanged; BP05 and BP42 remain PARTIAL.
