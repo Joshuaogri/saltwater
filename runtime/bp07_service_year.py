@@ -173,6 +173,34 @@ class PostgresServiceYearReader:
                         (personnel_id,),
                     )
                     rows = cur.fetchall()
+                    cur.execute(
+                        "SELECT to_regclass('sw_police.service_credit_decision_current') IS NOT NULL"
+                    )
+                    ledger_available = bool(cur.fetchone()[0])
+                    credit_decisions = []
+                    credit_conflicts = []
+                    if ledger_available:
+                        cur.execute(
+                            """
+                            SELECT decision_id,decision_kind
+                            FROM sw_police.service_credit_decision_current
+                            WHERE personnel_id=%s
+                              AND effective_from_tick<=%s
+                              AND (effective_to_tick IS NULL OR effective_to_tick>%s)
+                            ORDER BY effective_from_tick,decision_id
+                            """,
+                            (personnel_id,evaluation_tick,0),
+                        )
+                        credit_decisions = cur.fetchall()
+                        cur.execute(
+                            """
+                            SELECT decision_a,decision_b
+                            FROM sw_police.service_credit_decision_conflict
+                            WHERE personnel_id=%s
+                            """,
+                            (personnel_id,),
+                        )
+                        credit_conflicts = cur.fetchall()
         finally:
             conn.close()
 
@@ -250,6 +278,17 @@ class PostgresServiceYearReader:
                     "service category changed; sworn-service continuity is unresolved",
                     appointment_id, state,
                 )
+
+        if credit_conflicts:
+            return unresolved(
+                "overlapping service-credit decisions conflict; BP07 adjudication must be reconciled",
+                appointment_id,state,
+            )
+        if credit_decisions:
+            return unresolved(
+                "explicit service-credit decisions exist but no approved BP07 calculation policy applies them yet",
+                appointment_id,state,
+            )
 
         projection = project_service_years(active.configuration, engagement["start_tick"], evaluation_tick)
         return ServiceYearReading(
