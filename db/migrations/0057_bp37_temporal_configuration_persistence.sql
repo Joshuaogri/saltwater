@@ -75,7 +75,7 @@ FOR EACH ROW EXECUTE FUNCTION sw_runtime.reject_temporal_configuration_mutation(
 CREATE FUNCTION sw_runtime.guard_active_temporal_configuration()
 RETURNS trigger LANGUAGE plpgsql AS $bp37$
 BEGIN
-  IF current_setting('sw_runtime.temporal_configuration_authorized',true)<>'on' THEN
+  IF current_setting('sw_runtime.temporal_configuration_authorized',true) IS DISTINCT FROM 'on' THEN
     RAISE EXCEPTION 'active temporal configuration requires controlled activation';
   END IF;
   IF TG_OP='DELETE' THEN
@@ -141,6 +141,27 @@ BEGIN
   );
   RETURN fingerprint;
 END
+$bp37$;
+
+CREATE FUNCTION sw_runtime.get_active_temporal_configuration()
+RETURNS TABLE(
+  configuration_id text,
+  configuration_version integer,
+  payload jsonb,
+  content_sha256 text,
+  activated_tick bigint,
+  activation_event_id bigint
+)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_runtime
+AS $bp37$
+  SELECT a.configuration_id,a.configuration_version,c.payload,c.content_sha256,
+         a.activated_tick,a.activation_event_id
+  FROM sw_runtime.active_temporal_configuration a
+  JOIN sw_runtime.temporal_configuration c
+    USING(configuration_id,configuration_version)
+  WHERE a.singleton=1
+    AND c.content_sha256=encode(public.digest(convert_to(c.canonical_payload,'UTF8'),'sha256'),'hex')
 $bp37$;
 
 CREATE FUNCTION sw_runtime.activate_temporal_configuration(
@@ -234,10 +255,12 @@ REVOKE ALL ON sw_runtime.temporal_configuration,
   sw_runtime.temporal_configuration_activation FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_runtime.get_active_temporal_configuration() FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_runtime.reject_temporal_configuration_mutation() FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_runtime.guard_active_temporal_configuration() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_runtime.get_active_temporal_configuration() TO sw_game_command,sw_game_readonly;
 
 INSERT INTO sw_ops.schema_migration(version,migration_name)
 VALUES (57,'bp37_temporal_configuration_persistence')
