@@ -302,7 +302,7 @@ BEGIN
     RAISE EXCEPTION 'paused structural change was not atomically rejected';
   END IF;
 
-  UPDATE sw_runtime.state SET state=1,player_present=false WHERE singleton=1;
+  UPDATE sw_runtime.state SET state=0,player_present=false WHERE singleton=1;
   v_rejected:=false;
   BEGIN
     PERFORM sw_police.apply_organisation_component_change(
