@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
+from typing import Any, Callable
 
 
 class TemporalError(ValueError):
@@ -233,6 +234,112 @@ class TemporalConfiguration:
         return self.timezone.local_to_utc_candidates(local_tick)
 
 
+def temporal_configuration_from_payload(payload: dict[str, Any]) -> TemporalConfiguration:
+    """Build the calendar engine configuration from a persisted JSON payload."""
+    if not isinstance(payload, dict):
+        raise TemporalError("persisted temporal payload must be an object")
+    if payload.get("format") != "saltwater.temporal-configuration" or payload.get("format_version") != 1:
+        raise TemporalError("unsupported persisted temporal configuration format")
+    try:
+        calendar_data = payload["calendar"]
+        timezone_data = payload["timezone"]
+        if not isinstance(calendar_data, dict) or not isinstance(timezone_data, dict):
+            raise TypeError("calendar and timezone must be objects")
+        transitions_data = timezone_data.get("transitions", [])
+        if not isinstance(transitions_data, list):
+            raise TypeError("timezone transitions must be a list")
+        transitions = tuple(
+            ZoneTransition(
+                at_utc_tick=item["at_utc_tick"],
+                offset_after_ticks=item["offset_after_ticks"],
+            )
+            for item in transitions_data
+            if isinstance(item, dict)
+        )
+        if len(transitions) != len(transitions_data):
+            raise TypeError("each timezone transition must be an object")
+        month_cycle_data = calendar_data["month_cycle"]
+        if not isinstance(month_cycle_data, list) or any(not isinstance(year, list) for year in month_cycle_data):
+            raise TypeError("calendar month_cycle must be a list of month-length lists")
+        weekday_names = calendar_data.get("weekday_names", [])
+        if not isinstance(weekday_names, list) or any(not isinstance(name, str) for name in weekday_names):
+            raise TypeError("weekday_names must be a list of strings")
+        calendar = CalendarDefinition(
+            calendar_id=calendar_data["calendar_id"],
+            version=calendar_data["version"],
+            epoch_year=calendar_data["epoch_year"],
+            month_cycle=tuple(tuple(year) for year in month_cycle_data),
+            weekday_names=tuple(weekday_names),
+            weekday_epoch_index=calendar_data.get("weekday_epoch_index"),
+        )
+        timezone = TimeZoneDefinition(
+            timezone_id=timezone_data["timezone_id"],
+            version=timezone_data["version"],
+            initial_offset_ticks=timezone_data["initial_offset_ticks"],
+            transitions=transitions,
+        )
+        return TemporalConfiguration(
+            configuration_id=payload["configuration_id"],
+            version=payload["configuration_version"],
+            epoch_tick=payload["epoch_tick"],
+            ticks_per_day=payload["ticks_per_day"],
+            calendar=calendar,
+            timezone=timezone,
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        if isinstance(exc, TemporalError):
+            raise
+        raise TemporalError(f"invalid persisted temporal configuration: {exc}") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class ActiveTemporalConfiguration:
+    configuration: TemporalConfiguration
+    content_sha256: str
+    activated_tick: int
+    activation_event_id: int
+
+
+class PostgresTemporalConfigurationStore:
+    """Read the verified active calendar from the durable game database."""
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a PostgreSQL connection factory")
+        self._connect = connect
+
+    def load_active(self) -> ActiveTemporalConfiguration:
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT configuration_id,configuration_version,payload,content_sha256,"
+                        "activated_tick,activation_event_id,canonical_payload "
+                        "FROM sw_runtime.get_active_temporal_configuration()"
+                    )
+                    row = cur.fetchone()
+                    if row is None:
+                        raise TemporalError("no active temporal configuration is selected")
+                    config_id, version, payload, fingerprint, activated_tick, event_id, canonical = row
+                    if not isinstance(canonical, str) or not isinstance(fingerprint, str):
+                        raise TemporalError("persisted temporal configuration fingerprint is unavailable")
+                    actual = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+                    if actual != fingerprint:
+                        raise TemporalError("persisted temporal configuration fingerprint does not match")
+                    configuration = temporal_configuration_from_payload(payload)
+                    if (configuration.configuration_id, configuration.version) != (config_id, version):
+                        raise TemporalError("active temporal configuration identity does not match its payload")
+                    return ActiveTemporalConfiguration(
+                        configuration=configuration,
+                        content_sha256=fingerprint,
+                        activated_tick=activated_tick,
+                        activation_event_id=event_id,
+                    )
+        finally:
+            conn.close()
+
+
 @dataclass(frozen=True, slots=True)
 class RuntimeClockSnapshot:
     """Read-only civil-time projection of one committed runtime snapshot."""
@@ -261,11 +368,12 @@ class RuntimeTemporalClock:
     for whether the world may advance; this class only reports that status.
     """
 
-    def __init__(self, runtime, configuration: TemporalConfiguration):
+    def __init__(self, runtime, configuration: TemporalConfiguration, configuration_sha256: str | None = None):
         if not callable(getattr(runtime, "status", None)):
             raise TemporalError("runtime must provide a status snapshot")
         self._runtime = runtime
         self._configuration = configuration
+        self._configuration_sha256 = configuration_sha256 or configuration.sha256
 
     def snapshot(self) -> RuntimeClockSnapshot:
         state = self._runtime.status()
@@ -287,5 +395,5 @@ class RuntimeTemporalClock:
             timezone_version=self._configuration.timezone.version,
             configuration_id=self._configuration.configuration_id,
             configuration_version=self._configuration.version,
-            configuration_sha256=self._configuration.sha256,
+            configuration_sha256=self._configuration_sha256,
         )
