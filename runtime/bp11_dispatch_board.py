@@ -9,6 +9,33 @@ from typing import Any, Callable
 from uuid import UUID
 
 from runtime.security import AuthorizationService, PrincipalKind
+from runtime.redaction import FieldAccessRule, redact_record
+
+
+_INCIDENT_FIELDS = (
+    "incident_id", "incident_ref", "status", "source_type", "category_code",
+    "priority", "severity_code", "priority_rationale", "received_tick",
+    "created_tick", "updated_tick", "location_count", "source_count",
+    "lead_unit_id", "owning_function",
+)
+_UNIT_FIELDS = (
+    "unit_id", "official_name", "unit_type_code", "functional_domain",
+    "dispatchable", "minimum_crew_size", "target_crew_size",
+    "maximum_crew_size", "active_members", "operational_status",
+    "staffing_eligible", "dispatch_eligible", "readiness_reason",
+    "resources_ready", "capability_codes",
+)
+
+
+def _field_rules(fields: tuple[str, ...]) -> dict[str, FieldAccessRule]:
+    return {
+        field: FieldAccessRule(action="bp11.dispatch.read_field")
+        for field in fields
+    }
+
+
+_INCIDENT_FIELD_RULES = _field_rules(_INCIDENT_FIELDS)
+_UNIT_FIELD_RULES = _field_rules(_UNIT_FIELDS)
 
 
 class DispatchBoardError(RuntimeError):
@@ -88,7 +115,18 @@ class PostgresDispatchBoard:
                 "updated_tick", "location_count", "source_count",
                 "lead_unit_id", "owning_function",
             )
-            return [dict(zip(keys, row)) for row in rows]
+            records = [dict(zip(keys, row, strict=True)) for row in rows]
+            return [
+                redact_record(
+                    record,
+                    credential=credential,
+                    resource=f"dispatch-board:incident:{record['incident_id']}",
+                    purpose=self._purpose,
+                    authorization=self._authorization,
+                    field_rules=_INCIDENT_FIELD_RULES,
+                )
+                for record in records
+            ]
         except PermissionError:
             raise
         except Exception as exc:
@@ -125,7 +163,18 @@ class PostgresDispatchBoard:
                 "operational_status", "staffing_eligible", "dispatch_eligible",
                 "readiness_reason", "resources_ready", "capability_codes",
             )
-            return [dict(zip(keys, row)) for row in rows]
+            records = [dict(zip(keys, row, strict=True)) for row in rows]
+            return [
+                redact_record(
+                    record,
+                    credential=credential,
+                    resource=f"dispatch-board:unit:{record['unit_id']}",
+                    purpose=self._purpose,
+                    authorization=self._authorization,
+                    field_rules=_UNIT_FIELD_RULES,
+                )
+                for record in records
+            ]
         except PermissionError:
             raise
         except Exception as exc:
@@ -143,7 +192,7 @@ class PostgresDispatchBoard:
             "incident_count": len(incidents),
             "unit_profile_count": len(units),
             "eligible_unit_count": sum(
-                1 for unit in units if unit["dispatch_eligible"] is True
+                1 for unit in units if unit.get("dispatch_eligible") is True
             ),
             "snapshot_is_read_only": True,
             "assignments_created": 0,
