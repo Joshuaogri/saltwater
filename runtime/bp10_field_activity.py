@@ -32,6 +32,7 @@ class PostgresFieldActivityService:
             "complete_field_activity",
             "record_field_activity_attendance",
             "record_field_activity_movement",
+            "record_field_activity_observation",
         )
         if not all(callable(getattr(field_activity_port, name, None)) for name in required):
             raise TypeError("field_activity_port does not implement the BP10 command contract")
@@ -262,6 +263,71 @@ class PostgresFieldActivityService:
             raise
         except Exception as exc:
             raise FieldActivityError("Field activity movement could not be recorded") from exc
+
+    def record_observation(
+        self,
+        credential: str,
+        *,
+        observation_id: UUID,
+        field_activity_id: UUID,
+        observation_type: str,
+        description: str,
+        reason: str,
+        source_ref: str,
+        idempotency_key: str,
+        effective_tick: int,
+        subject_ref: str | None = None,
+        location_ref: str | None = None,
+    ) -> dict:
+        observation_id = self._uuid(observation_id, "observation_id")
+        activity_id = self._uuid(field_activity_id, "field_activity_id")
+        allowed_types = {
+            "community_contact", "suspicious_activity", "vehicle_observation",
+            "premises_observation", "road_hazard", "public_safety_hazard",
+            "welfare_concern", "traffic_condition", "other",
+        }
+        if observation_type not in allowed_types:
+            raise ValueError("Unsupported field observation type")
+        description = self._text(description, "description", 2000)
+        if subject_ref is not None:
+            subject_ref = self._text(subject_ref, "subject_ref", 200)
+        if location_ref is not None:
+            location_ref = self._text(location_ref, "location_ref", 200)
+        reason = self._text(reason, "reason")
+        source_ref = self._text(source_ref, "source_ref", 200)
+        idempotency_key = self._text(idempotency_key, "idempotency_key", 128)
+        tick = self._tick(effective_tick)
+        actor_ref = self._actor(
+            credential, "bp10.field_activity.observe", f"field-activity:{activity_id}"
+        )
+        try:
+            result = self._port.record_field_activity_observation(
+                observation_id=observation_id,
+                field_activity_id=activity_id,
+                observation_type=observation_type,
+                description=description,
+                subject_ref=subject_ref,
+                location_ref=location_ref,
+                actor_ref=actor_ref,
+                reason=reason,
+                source_ref=source_ref,
+                idempotency_key=idempotency_key,
+                effective_tick=tick,
+            )
+            if (
+                not isinstance(result, dict)
+                or result.get("observation_id") != observation_id
+                or result.get("field_activity_id") != activity_id
+                or result.get("observation_type") != observation_type
+                or type(result.get("event_id")) is not int
+                or result["event_id"] < 1
+            ):
+                raise FieldActivityError("BP10 observation writer returned an invalid result")
+            return result
+        except (PermissionError, ValueError, FieldActivityError):
+            raise
+        except Exception as exc:
+            raise FieldActivityError("Field observation could not be recorded") from exc
 
     def complete(
         self,
