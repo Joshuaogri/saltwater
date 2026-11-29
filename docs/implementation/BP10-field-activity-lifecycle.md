@@ -68,3 +68,10 @@ This closes the Python persistence-adapter and composition gap. It does not yet 
 ### Dispatcher command surface connection (2026-11-29)
 
 The trusted BP11 dispatcher console now exposes three BP10 operations: start a field activity, record actual arrival, and complete the activity. Each method delegates to the composed officer-authorised BP10 service using the credential held in trusted host context; the credential is never taken from command arguments. Calls fail closed if the service is not configured. Application-composition and console tests verify all three delegations and trusted credential use. This is a callable application surface, not yet a player/NPC text-command grammar or a full in-game patrol workflow. BP10 remains PARTIAL.
+
+
+### BP08 crew eligibility enforcement (2026-11-29)
+
+The BP10 SQL lifecycle writer now validates the actual BP08 deployment crew at departure, arrival and completion. For the effective tick, each assigned member must have an active deployment-member assignment, a currently effective unit membership (including planned and actual end boundaries), and active/probationary police service. The crew must meet the unit's configured minimum size, and the officer issuing each field-activity lifecycle action must be a member of that assigned crew. BP08 remains the authoritative crew/assignment record; BP10 does not create a duplicate crew roster.
+
+The disposable BP10 acceptance fixture now selects a genuinely dispatch-ready unit, assigns the minimum active crew from existing BP08 memberships, derives the actor from that assigned crew, and verifies that an officer outside the crew is rejected without creating a field activity. It also exercises normal departure, arrival, BP12 mirror and completion using the assigned officer. This is crew assignment/eligibility validation, not a separate attendance roll-call or proof of physical presence. An attendance workflow would require explicit gameplay events and is still outstanding. The updated SQL acceptance must pass before this change is considered verified. BP10 remains PARTIAL.
