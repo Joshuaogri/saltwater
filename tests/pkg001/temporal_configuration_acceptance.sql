@@ -66,19 +66,19 @@ BEGIN
   IF (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<>tick THEN
     RAISE EXCEPTION 'configuration activation advanced the simulation clock';
   END IF;
-  IF NOT EXISTS(SELECT 1 FROM sw_runtime.active_temporal_configuration
-    WHERE singleton=1 AND configuration_id='fixture-temporal'
-      AND configuration_version=1 AND activated_tick=tick
-      AND activation_event_id=event_id) THEN
+  IF NOT EXISTS(SELECT 1 FROM sw_runtime.active_temporal_configuration a
+    WHERE a.singleton=1 AND a.configuration_id='fixture-temporal'
+      AND a.configuration_version=1 AND a.activated_tick=tick
+      AND a.activation_event_id=event_id) THEN
     RAISE EXCEPTION 'active temporal configuration reference is incorrect';
   END IF;
   IF (SELECT count(*) FROM sw_runtime.temporal_configuration_activation
       WHERE idempotency_key='bp37-fixture-activation')<>1 THEN
     RAISE EXCEPTION 'activation history is not idempotent';
   END IF;
-  IF NOT EXISTS(SELECT 1 FROM sw_runtime.get_active_temporal_configuration()
-      WHERE configuration_id='fixture-temporal' AND configuration_version=1
-        AND content_sha256=fingerprint AND activation_event_id=event_id) THEN
+  IF NOT EXISTS(SELECT 1 FROM sw_runtime.get_active_temporal_configuration() a
+      WHERE a.configuration_id='fixture-temporal' AND a.configuration_version=1
+        AND a.content_sha256=fingerprint AND a.activation_event_id=event_id) THEN
     RAISE EXCEPTION 'active configuration reader did not return verified configuration';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM sw_core.simulation_event se
