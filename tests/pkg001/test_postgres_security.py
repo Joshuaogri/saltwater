@@ -363,13 +363,14 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
                     (self.policy,self.policy),
                 )
 
+        at = datetime.now(timezone.utc) + timedelta(seconds=1)
         provider = PostgresGrantProvider(connect)
         grants = provider.matching(
             session=session,
             action="read_case",
             resource="case/SEC-42",
             purpose="investigation",
-            at=self.now,
+            at=at,
         )
         self.assertEqual(len(grants), 3)
         self.assertEqual(sum(grant.effect == Effect.ALLOW for grant in grants), 2)
@@ -381,7 +382,7 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
             action="read_case",
             resource="case/SEC-42",
             purpose="investigation",
-            now=self.now,
+            now=at,
         )
         self.assertFalse(decision.allowed)
         self.assertEqual(decision.reason, "explicit_deny")
@@ -398,11 +399,12 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
                     """,
                     (self.policy,),
                 )
+        at = datetime.now(timezone.utc) + timedelta(seconds=1)
         provider = PostgresGrantProvider(connect)
         self.assertEqual(
             len(provider.matching(
                 session=session, action="read_case", resource="case/SEC-42",
-                purpose="investigation", at=self.now,
+                purpose="investigation", at=at,
             )),
             1,
         )
@@ -410,12 +412,12 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
             with conn.cursor() as cur:
                 cur.execute(
                     "UPDATE sw_auth.principal_role SET revoked_at=%s WHERE principal_id=%s AND role_code='player'",
-                    (self.now, self.principal_id),
+                    (at, self.principal_id),
                 )
         self.assertEqual(
             provider.matching(
                 session=session, action="read_case", resource="case/SEC-42",
-                purpose="investigation", at=self.now,
+                purpose="investigation", at=at,
             ),
             (),
         )
