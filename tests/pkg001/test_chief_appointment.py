@@ -35,6 +35,19 @@ def reading(person_id):
     )
 
 
+class FakeTemporalConfiguration:
+    configuration_id = "test-calendar"
+    version = 1
+
+    def anniversary_tick(self, tick, years):
+        return tick + 100
+
+
+class FakeTemporalStore:
+    def load_active(self):
+        return SimpleNamespace(configuration=FakeTemporalConfiguration())
+
+
 class FakeCursor:
     def __init__(self, runtime_row=(55, 2, True), service_row=("sworn_officer", "active"),
                  careers=None, posts=None, occupancy="vacant", event_type=(17,),
@@ -60,6 +73,10 @@ class FakeCursor:
         self.calls.append((query, params))
         if "FROM sw_runtime.state" in query:
             self.last = self.runtime_row
+        elif "FROM sw_runtime.active_temporal_configuration" in query:
+            self.last = ("test-calendar", 1)
+        elif "SELECT COALESCE(max(term_number)" in query:
+            self.last = (1,)
         elif "WHERE idempotency_key=%s" in query:
             self.last = self.existing_event
         elif "personnel_service_at_tick" in query:
@@ -131,6 +148,7 @@ class ChiefAppointmentTests(unittest.TestCase):
         service = PostgresChiefAppointmentService(
             lambda: FakeConnection(cursor), store, service_reader,
             SimpleNamespace(status=lambda: SimpleNamespace(world_tick=55)),
+            FakeTemporalStore(),
         )
         return service, store, service_reader, selected
 
@@ -157,6 +175,12 @@ class ChiefAppointmentTests(unittest.TestCase):
         self.assertEqual(appointment_call[1][2], person_id)
         self.assertEqual(appointment_call[1][5], 55)
         self.assertEqual(appointment_call[1][6], 99)
+        term_call = next((q, p) for q, p in cursor.calls if "INSERT INTO sw_police.chief_term(" in q)
+        self.assertEqual(term_call[1][1], person_id)
+        self.assertEqual(term_call[1][5], 55)
+        self.assertEqual(term_call[1][6], 100)
+        self.assertEqual(term_call[1][8], "test-calendar")
+        self.assertEqual(term_call[1][9], 1)
 
     def test_stale_world_tick_aborts_before_writing(self):
         person_id = uuid4()
@@ -184,6 +208,32 @@ class ChiefAppointmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ChiefAppointmentError, "service state changed"):
             service.appoint(uuid4())
 
+
+    def test_five_year_term_is_shortened_by_earlier_retirement_boundary(self):
+        person_id = uuid4()
+        service = self.make_service(
+            FakeCursor(
+                careers=[(uuid4(), 9, 1, 9)],
+                posts=[("chief-post", "SWPS-POS-CHIEF", "vacant")],
+            ),
+            person_id,
+        )[0]
+        service._service_year_reader.result = ServiceYearReading(
+            status="resolved", personnel_id=person_id, appointment_id=uuid4(),
+            service_state="active",
+            projection=ServiceYearProjection(
+                status="resolved", service_start_tick=0, evaluation_tick=55,
+                service_start_date=None, evaluation_date=None,
+                completed_service_years=20, thirty_fifth_anniversary_tick=200,
+                retirement_due=False,
+            ),
+            configuration_id="test-calendar", configuration_version=1,
+            appointment_source_ref="BP06:test",
+        )
+        result_cursor = service._connect()._cursor
+        service.appoint(uuid4())
+        appointment_call = next((q, p) for q, p in result_cursor.calls if "INSERT INTO sw_police.career_post_appointment" in q)
+        self.assertEqual(appointment_call[1][6], 154)
 
 if __name__ == "__main__":
     unittest.main()
