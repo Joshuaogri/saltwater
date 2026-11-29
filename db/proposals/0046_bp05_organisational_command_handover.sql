@@ -207,9 +207,9 @@ BEGIN
   JOIN sw_police.position_definition d USING(position_id)
   WHERE p.post_id=p_command_post_id;
   IF NOT FOUND OR v_position_code NOT IN
-    ('CHIEF_OF_POLICE','DEPUTY_CHIEF','ASSISTANT_CHIEF','COMMANDER',
+    ('DEPUTY_CHIEF','ASSISTANT_CHIEF','COMMANDER',
      'DIVISION_DIRECTOR','BRANCH_HEAD','UNIT_SUPERVISOR') THEN
-    RAISE EXCEPTION 'organisational handover target must be a canonical command post';
+    RAISE EXCEPTION 'organisational handover target must be a canonical non-Chief command post; Chief selection is handled by the dedicated BP05 procedure';
   END IF;
 
   -- Outgoing authority must remain valid through the tick immediately before transfer.
