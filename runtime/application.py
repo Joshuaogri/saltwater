@@ -69,6 +69,7 @@ class PostgresDispatcherApplication:
     console: PostgresDispatcherConsole
     board: PostgresDispatchBoard
     field_activity_reader: PostgresAuthorisedFieldActivityReader
+    field_activity_movement_reader: PostgresAuthorisedFieldActivityMovementReader
     field_activity_port: PostgresFieldActivityPort
     field_activity_service: PostgresFieldActivityService
     deployment_port: PostgresDeploymentPort
@@ -213,6 +214,10 @@ def create_postgres_dispatcher_application(
     field_reader = PostgresAuthorisedFieldActivityReader(
         field_port, authorization, principal_id
     )
+    movement_port = PostgresFieldActivityMovementReadPort(connect)
+    movement_reader = PostgresAuthorisedFieldActivityMovementReader(
+        movement_port, authorization, principal_id
+    )
     board = PostgresDispatchBoard(
         connect, authorization, principal_id, field_activity_reader=field_reader
     )
@@ -225,7 +230,8 @@ def create_postgres_dispatcher_application(
         authorization, principal_id, deployment_port
     )
     console = PostgresDispatcherConsole(
-        board, lifecycle, credential, field_activity_service=field_activity_service
+        board, lifecycle, credential, field_activity_service=field_activity_service,
+        field_activity_movement_reader=movement_reader,
     )
     return PostgresDispatcherApplication(
         console=console, board=board, field_activity_reader=field_reader,
