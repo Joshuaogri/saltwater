@@ -95,23 +95,17 @@ def create_postgres_player_application(
     if hidden_truth_revealer is not None:
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
     commands = PlayerCommandInterface(kernel, profile, recruitment, bp04_lookup, **command_options)
+    temporal_store = PostgresTemporalConfigurationStore(connect)
+    service_years = PostgresServiceYearReader(connect, temporal_store, kernel)
     return PostgresPlayerApplication(
         kernel=kernel,
         recruitment=recruitment,
         sessions=sessions,
         activation=activation,
         commands=commands,
-        temporal_clock=PostgresRuntimeTemporalClock(
-            kernel, PostgresTemporalConfigurationStore(connect)
-        ),
-        service_years=PostgresServiceYearReader(
-            connect, PostgresTemporalConfigurationStore(connect), kernel
-        ),
-        chief_selection=PostgresChiefSelectionStore(
-            connect,
-            PostgresServiceYearReader(connect, PostgresTemporalConfigurationStore(connect), kernel),
-            kernel,
-        ),
+        temporal_clock=PostgresRuntimeTemporalClock(kernel, temporal_store),
+        service_years=service_years,
+        chief_selection=PostgresChiefSelectionStore(connect, service_years, kernel),
     )
 
 
