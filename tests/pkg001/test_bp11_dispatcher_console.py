@@ -40,6 +40,9 @@ class FieldActivityService:
     def record_movement(self, credential, **command):
         self.calls.append(("movement", credential, command))
         return {"sequence_no": 1}
+    def record_observation(self, credential, **command):
+        self.calls.append(("observation", credential, command))
+        return {"observation_type": command["observation_type"]}
     def record_attendance(self, credential, **command):
         self.calls.append(("attendance", credential, command))
         return {"attendance_status": command["attendance_status"]}
@@ -99,6 +102,23 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         )
         self.assertEqual(result["sequence_no"], 1)
         self.assertEqual(service.calls[-1][0], "movement")
+        self.assertEqual(service.calls[-1][1], "trusted-session")
+
+    def test_observation_command_uses_trusted_credential(self):
+        service = FieldActivityService()
+        console = PostgresDispatcherConsole(
+            Board(), Lifecycle(), "trusted-session",
+            field_activity_service=service,
+        )
+        result = console.record_field_activity_observation(
+            observation_id=uuid4(), field_activity_id=uuid4(),
+            observation_type="road_hazard",
+            description="Damaged traffic signal",
+            reason="Record road safety hazard", source_ref="patrol:1",
+            idempotency_key="observation:1", effective_tick=5,
+        )
+        self.assertEqual(result["observation_type"], "road_hazard")
+        self.assertEqual(service.calls[-1][0], "observation")
         self.assertEqual(service.calls[-1][1], "trusted-session")
 
     def test_attendance_command_uses_trusted_credential(self):
