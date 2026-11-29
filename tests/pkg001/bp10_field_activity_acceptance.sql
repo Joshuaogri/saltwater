@@ -17,6 +17,7 @@ DECLARE
   v_observation_id uuid:=gen_random_uuid();
   v_observation_event_id bigint;
   v_observation_replay_id bigint;
+  v_observation_history_count integer;
   v_person_created_type smallint;
   v_population_changed_type smallint;
   v_personnel_appointed_type smallint;
@@ -437,6 +438,17 @@ BEGIN
          AND subject_ref='asset:SW-TEST-SIGNAL-01'
      ) THEN
     RAISE EXCEPTION 'BP10 field observation persistence or idempotent replay failed';
+  END IF;
+
+  SELECT count(*) INTO v_observation_history_count
+  FROM sw_police.field_activity_observation_history(v_activity_id,10)
+  WHERE observation_id=v_observation_id
+    AND field_activity_id=v_activity_id
+    AND observation_type='road_hazard'
+    AND actor_ref=v_actor_ref
+    AND location_ref='SWGEO-TEST-INCIDENT-SITE';
+  IF v_observation_history_count<>1 THEN
+    RAISE EXCEPTION 'BP10 bounded observation history projection failed';
   END IF;
 
   BEGIN
