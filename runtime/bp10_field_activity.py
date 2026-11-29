@@ -31,6 +31,7 @@ class PostgresFieldActivityService:
             "record_field_activity_arrival",
             "complete_field_activity",
             "record_field_activity_attendance",
+            "record_field_activity_movement",
         )
         if not all(callable(getattr(field_activity_port, name, None)) for name in required):
             raise TypeError("field_activity_port does not implement the BP10 command contract")
@@ -211,6 +212,56 @@ class PostgresFieldActivityService:
             raise
         except Exception as exc:
             raise FieldActivityError("Field activity attendance could not be recorded") from exc
+
+    def record_movement(
+        self,
+        credential: str,
+        *,
+        field_activity_id: UUID,
+        from_location_ref: str,
+        to_location_ref: str,
+        reason: str,
+        source_ref: str,
+        idempotency_key: str,
+        effective_tick: int,
+    ) -> dict:
+        activity_id = self._uuid(field_activity_id, "field_activity_id")
+        from_location_ref = self._text(from_location_ref, "from_location_ref", 200)
+        to_location_ref = self._text(to_location_ref, "to_location_ref", 200)
+        if from_location_ref == to_location_ref:
+            raise ValueError("Movement checkpoint must change location.")
+        reason = self._text(reason, "reason")
+        source_ref = self._text(source_ref, "source_ref", 200)
+        idempotency_key = self._text(idempotency_key, "idempotency_key", 128)
+        tick = self._tick(effective_tick)
+        actor_ref = self._actor(
+            credential, "bp10.field_activity.move", f"field-activity:{activity_id}"
+        )
+        try:
+            result = self._port.record_field_activity_movement(
+                field_activity_id=activity_id,
+                from_location_ref=from_location_ref,
+                to_location_ref=to_location_ref,
+                actor_ref=actor_ref,
+                reason=reason,
+                source_ref=source_ref,
+                idempotency_key=idempotency_key,
+                effective_tick=tick,
+            )
+            if (
+                not isinstance(result, dict)
+                or result.get("field_activity_id") != activity_id
+                or result.get("from_location_ref") != from_location_ref
+                or result.get("to_location_ref") != to_location_ref
+                or type(result.get("sequence_no")) is not int
+                or result["sequence_no"] < 1
+            ):
+                raise FieldActivityError("BP10 movement writer returned an invalid result")
+            return result
+        except (PermissionError, ValueError, FieldActivityError):
+            raise
+        except Exception as exc:
+            raise FieldActivityError("Field activity movement could not be recorded") from exc
 
     def complete(
         self,
