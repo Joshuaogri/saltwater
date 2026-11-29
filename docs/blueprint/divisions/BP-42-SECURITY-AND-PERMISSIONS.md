@@ -408,3 +408,10 @@ Corrected full Python regression [46302450605](https://github.com/Joshuaogri/sal
 
 
 **Verification update:** corrected full Python regression [46302450605](https://github.com/Joshuaogri/saltwater/actions/runs/46302450605) passed all 51 job steps on commit `1bdf199d85d7083ce3f88d1c663814863cd6fd95`. This is focused primitive-level evidence only; the downstream service integration and complete BP42 acceptance remain open.
+
+
+## 27. BP11 dispatch-board field redaction integration (2026-11-29)
+
+BP42 field redaction is now integrated into the BP11 dispatch board. The board first performs its existing officer/principal-scoped board authorization; then every explicitly returned incident-queue and BP08 unit-readiness field receives an independent `bp11.dispatch.read_field` decision at a resource scoped to the incident or unit and field. Unconfigured fields are omitted by the shared redaction helper. The snapshot uses `.get()` for dispatch eligibility so a field-level denial does not break composition or accidentally count the unit as eligible.
+
+Regression coverage denies incident priority rationale, unit capability codes and dispatch eligibility while confirming allowed fields remain available and the composed snapshot remains safe. Full Python regression [46303392683](https://github.com/Joshuaogri/saltwater/actions/runs/46303392683) passed all 49 job steps on commit `38aaa99d744c3ad6b9f9feb392425681a047bc48`. BP12 incident list/inspection redaction passed full regression [46302764704](https://github.com/Joshuaogri/saltwater/actions/runs/46302764704). This establishes two downstream integrations, not complete BP42 acceptance: search/count, cache, export, notification, media, hidden-truth and other domain read surfaces remain to be audited and integrated. Production Neon remains unchanged. BP42 and BP05 remain PARTIAL.
