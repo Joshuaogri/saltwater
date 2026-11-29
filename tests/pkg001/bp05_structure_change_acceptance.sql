@@ -17,6 +17,7 @@ DECLARE
 BEGIN
   -- Structural writes are game actions: initialise the disposable runtime in
   -- running/player-present state and advance only through committed ticks.
+  UPDATE sw_runtime.state SET state=1 WHERE singleton=1;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1;
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
 
