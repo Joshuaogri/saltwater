@@ -1,4 +1,4 @@
-"""Atomic BP05 NPC Chief appointment to the authorised Chief of Police post."""
+"""Atomically appoint an eligible officer and create the Chief five-year term."""
 from __future__ import annotations
 
 import json
