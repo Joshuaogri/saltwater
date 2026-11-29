@@ -86,11 +86,11 @@ The eventual BP07 service projection must:
 - `runtime/bp07_service_year.py` now projects a single uninterrupted engagement through the supplied BP37 temporal configuration. It calculates completed calendar service years and the exact 35th anniversary without assuming ticks per year. It preserves the commencement local time-of-day and returns `unresolved` if the anniversary date is absent or maps to an ambiguous/nonexistent local instant.
 - `PostgresServiceYearReader` now resolves the BP06 engagement and matching append-only `appointed` event for one personnel identity, uses the committed runtime tick by default, and records the active BP37 configuration identity/version alongside the result. It does not trust the mutable current engagement state as historical commencement evidence.
 - BP07 still has no structured service-credit adjustment ledger or atomic retirement writer that updates BP06 and BP07 together.
-- The pure BP05 Chief selector still receives a caller-supplied service-year value; it is not yet connected to a trusted BP06/BP07 snapshot.
+- `runtime/chief_selection_integration.py` now bridges verified BP07 readings into the BP05 selector. It derives cohort as completed service years plus one, excludes due-for-retirement and known non-serving candidates, and fails closed on unresolved potentially serving histories. It still receives the canonical personnel/rank/service-number snapshot and recorded interview assessments from its caller; no PostgreSQL candidate/interview adapter exists yet.
 - Production Neon has no deployed BP05/BP06/BP07 police schema; all database acceptance must run on disposable PostgreSQL.
 
 ## 7. Completion gate
 
 Do not mark BP05 service-year/retirement integration complete until the missing service-credit and anniversary policies are resolved, BP37 configuration is durably selectable, the BP07 calculation and retirement transition are implemented, the Chief selector consumes the authoritative result, and disposable PostgreSQL plus runtime regression tests pass.
 
-**The BP37 calculator and BP06 history-reader adapter are implemented. Full database acceptance, structured service-credit policy, Chief-selector integration and retirement execution remain incomplete. No production deployment is claimed.**
+**The BP37 calculator, BP06 history-reader adapter and BP05 service-year cohort bridge are implemented. Full database acceptance, structured service-credit policy, authoritative interview persistence, PostgreSQL Chief-candidate snapshot and retirement execution remain incomplete. No production deployment is claimed.**
