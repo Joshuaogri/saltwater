@@ -126,6 +126,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             field_activity_service=command_service.return_value,
             field_activity_movement_reader=movement_reader.return_value,
             field_activity_observation_reader=observation_reader.return_value,
+            field_activity_reader=reader.return_value,
         )
         self.assertIs(result.field_activity_reader, reader.return_value)
         self.assertIs(result.field_activity_port, command_port.return_value)
