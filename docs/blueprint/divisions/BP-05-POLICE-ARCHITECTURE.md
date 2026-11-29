@@ -46,11 +46,12 @@ BP-05 defines the structural framework within which those divisions operate. It 
 8. The organisation must continue to function when posts are vacant, personnel are absent, units are unavailable or a command role is temporarily unfilled.
 9. The department's structure cannot be changed through uncontrolled narrative generation. Reorganisation is a versioned, authorised change under BP-30/BP-44.
 10. No police staffing or personnel seed is authorised by this specification.
-11. This is a single-player simulation: the user is the only player-controlled person. All other people, including every police officer, commander, academy recruit, civilian employee and Police Chief, are NPCs.
-12. NPC police personnel act autonomously within their roles and the simulation rules. The game must not require the user to approve routine NPC appointments, staffing actions, command succession or ordinary institutional activity.
-13. Every police officer must retire compulsorily on completing 35 years of police service. No extension or exception is created by rank or appointment.
-14. Academy admission is permitted only at age 35 or younger on the admission date. Anyone older than 35 is ineligible to join the academy.
-15. Police Chief selection follows the service-year cohort and interview process in section 6.5. The process is NPC-managed; the user is not asked to approve or conduct it.
+11. The user may participate through a police character or other supported character. Character control is independent of police employment status: the user's police character may be player-controlled or may operate autonomously as an NPC when the user chooses that mode.
+12. Every police officer, including a user-associated character, is subject to the same substantive rank, service-year eligibility, retirement, shortlist, interview and Chief appointment rules. The Chief selection system must not give a user-associated character preferential or adverse treatment because of player association or control mode.
+13. NPC police personnel act autonomously within their roles and simulation rules. Routine NPC appointments, staffing actions, command succession and ordinary institutional activity do not require player approval. A player-controlled character is asked only for decisions that genuinely belong to that character, such as accepting or rejecting a Chief renewal offer.
+14. Every police officer must retire compulsorily on completing 35 years of police service. No extension or exception is created by rank or appointment.
+15. Academy admission is permitted only at age 35 or younger on the admission date. Anyone older than 35 is ineligible to join the academy.
+16. Police Chief selection follows the service-year cohort and interview process in section 6.5. The process is identical for player-controlled and NPC-controlled candidates; the user does not approve the selection outcome.
 
 ## 3. Institutional mandate and service scope
 
