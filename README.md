@@ -2994,3 +2994,8 @@ BP05 now also includes proposal `0056_bp05_chief_term_lifecycle_writer.sql` and 
 ### BP05 organisational lifecycle acceptance expansion
 
 The BP05 disposable structure-change acceptance now exercises effective-dated rename, reparent, suspension, reactivation and safe leaf-component closure, including historical snapshots and reporting-link termination. Unsafe reparent/closure, incomplete impact manifests and conflicting idempotency-key reuse remain rejection cases. This is focused single-component lifecycle coverage; coordinated multi-component reorganisation and post/position/function migration remain open. See `docs/implementation/BP05-architecture-completion-audit-2026-11-29.md`.
+
+
+### BP05 structure-change security boundary
+
+Proposal `0057` / migration `0063` restrict the organisational component-change writer to the trusted game-command role, run it with a fixed search path, and withhold direct structural table writes. A dedicated disposable ACL acceptance is part of the BP05 workflow. This is a controlled single-component change interface; coordinated multi-component reorganisation remains outstanding.
