@@ -679,6 +679,21 @@ BEGIN
     RAISE EXCEPTION 'substantive organisational handover must persist its own immutable command-post record';
   END IF;
 
+  IF (SELECT count(*)
+      FROM sw_police.organisation_command_handover h
+      JOIN sw_runtime.event_work ew ON ew.event_id=h.source_event_id
+      WHERE h.handover_ref IN (
+        'BP05-ORG-HANDOVER-001','BP05-ORG-HANDOVER-SUBSTANTIVE-001'
+      )
+        AND ew.handler_key='sw_police.organisation_command_handover_effective'
+        AND ew.handler_version=1 AND ew.schema_version=1
+        AND ew.due_tick=10 AND ew.created_tick=0
+        AND ew.status='pending'
+        AND ew.source_division='police_architecture'
+        AND ew.visibility_class='command_confidential')<>2 THEN
+    RAISE EXCEPTION 'each organisational handover must enqueue one confidential BP35 work item for its effective simulation tick';
+  END IF;
+
 END
 $bp05$;
 ROLLBACK;
