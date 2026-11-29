@@ -94,3 +94,107 @@ class PostgresAuthorisedFieldActivityReader:
                 purpose=self._purpose, authorization=self._authorization, field_rules=_RULES,
             ))
         return output
+
+
+_MOVEMENT_FIELDS = (
+    "movement_event_id", "field_activity_id", "sequence_no",
+    "from_location_ref", "to_location_ref", "effective_tick",
+    "actor_ref", "authority_ref", "reason", "source_ref",
+)
+_MOVEMENT_RULES = {
+    name: FieldAccessRule(action="bp10.field_activity.movement.read_field")
+    for name in _MOVEMENT_FIELDS
+}
+
+
+class PostgresFieldActivityMovementReadPort:
+    """Read bounded movement history through its SECURITY DEFINER projection."""
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        self._connect = connect
+
+    def read_history(self, field_activity_id: UUID, *, limit: int = 50) -> list[dict]:
+        if not isinstance(field_activity_id, UUID):
+            raise ValueError("field_activity_id must be a UUID")
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("Movement history limit must be between 1 and 100.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT movement_event_id,field_activity_id,sequence_no,"
+                        "from_location_ref,to_location_ref,effective_tick,actor_ref,"
+                        "authority_ref,reason,source_ref "
+                        "FROM sw_police.current_field_activity_movements(%s,%s)",
+                        (field_activity_id, limit),
+                    )
+                    rows = cur.fetchall()
+            output = []
+            for row in rows:
+                if not isinstance(row, (tuple, list)) or len(row) != len(_MOVEMENT_FIELDS):
+                    raise ValueError("BP10 movement reader returned a malformed row.")
+                item = dict(zip(_MOVEMENT_FIELDS, row, strict=True))
+                if (
+                    type(item["movement_event_id"]) is not int or item["movement_event_id"] < 1
+                    or item["field_activity_id"] != field_activity_id
+                    or type(item["sequence_no"]) is not int or item["sequence_no"] < 1
+                    or type(item["effective_tick"]) is not int or item["effective_tick"] < 0
+                    or not all(isinstance(item[k], str) and item[k].strip()
+                               for k in ("from_location_ref","to_location_ref","actor_ref",
+                                         "authority_ref","reason","source_ref"))
+                ):
+                    raise ValueError("BP10 movement reader returned invalid identity or fields.")
+                output.append(item)
+            if [x["sequence_no"] for x in output] != sorted(
+                (x["sequence_no"] for x in output), reverse=True
+            ):
+                raise ValueError("BP10 movement reader returned unordered history.")
+            return output
+        except Exception as exc:
+            raise FieldActivityReadError("Field activity movement history is unavailable.") from exc
+
+
+class PostgresAuthorisedFieldActivityMovementReader:
+    """Officer-only movement history with per-field BP42 redaction."""
+    def __init__(self, reader: Any, authorization: AuthorizationService, principal_id: UUID,
+                 *, purpose: str = "police_workflow"):
+        if not callable(getattr(reader, "read_history", None)):
+            raise TypeError("reader must implement read_history")
+        if not isinstance(authorization, AuthorizationService):
+            raise TypeError("authorization must be an AuthorizationService")
+        if not isinstance(principal_id, UUID):
+            raise TypeError("principal_id must be a UUID")
+        if purpose != "police_workflow":
+            raise ValueError("movement history purpose must be police_workflow")
+        self._reader, self._authorization = reader, authorization
+        self._principal_id, self._purpose = principal_id, purpose
+
+    def read_history(self, credential: str, field_activity_id: UUID, *, limit: int = 50) -> list[dict]:
+        if not isinstance(field_activity_id, UUID):
+            raise ValueError("field_activity_id must be a UUID")
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("Movement history limit must be between 1 and 100.")
+        decision = self._authorization.decide(
+            credential, action="bp10.field_activity.movement.read",
+            resource=f"field-activity:{field_activity_id}/movement",
+            purpose=self._purpose, expected_principal_id=self._principal_id,
+            expected_principal_kind=PrincipalKind.OFFICER,
+        )
+        if not decision.allowed:
+            raise PermissionError("Access denied.")
+        rows = self._reader.read_history(field_activity_id, limit=limit)
+        output = []
+        for row in rows:
+            if not isinstance(row, dict) or row.get("field_activity_id") != field_activity_id:
+                raise ValueError("BP10 movement history returned a mismatched activity.")
+            event_id = row.get("movement_event_id")
+            if type(event_id) is not int or event_id < 1:
+                raise ValueError("BP10 movement history returned an invalid event identity.")
+            output.append(redact_record(
+                row, credential=credential,
+                resource=f"field-activity:{field_activity_id}/movement-event:{event_id}",
+                purpose=self._purpose, authorization=self._authorization,
+                field_rules=_MOVEMENT_RULES,
+            ))
+        return output
