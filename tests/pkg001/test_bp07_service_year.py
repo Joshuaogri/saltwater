@@ -2,6 +2,7 @@
 import unittest
 
 from runtime.temporal import (
+    CalendarDate,
     CalendarDefinition,
     TemporalConfiguration,
     TimeZoneDefinition,
@@ -31,12 +32,8 @@ def config():
 class ServiceYearProjectionTests(unittest.TestCase):
     def test_exact_anniversary_counts_completed_year(self):
         temporal = config()
-        start = temporal.calendar.date_to_day_index(
-            __import__("runtime.temporal", fromlist=["CalendarDate"]).CalendarDate(2000, 2, 10)
-        ) * 24 + 7
-        anniversary = temporal.calendar.date_to_day_index(
-            __import__("runtime.temporal", fromlist=["CalendarDate"]).CalendarDate(2001, 2, 10)
-        ) * 24 + 7
+        start = temporal.calendar.date_to_day_index(CalendarDate(2000, 2, 10)) * 24 + 7
+        anniversary = temporal.calendar.date_to_day_index(CalendarDate(2001, 2, 10)) * 24 + 7
         result = project_service_years(temporal, start, anniversary)
         self.assertEqual(result.status, "resolved")
         self.assertEqual(result.completed_service_years, 1)
