@@ -281,8 +281,9 @@ BEGIN
   WHERE fa.field_activity_id=p_field_activity_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'field activity not found'; END IF;
   IF v_activity.status='completed' AND v_activity.completion_event_id IS NOT NULL THEN
-    IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE event_id=v_activity.completion_event_id
-              AND idempotency_key=p_idempotency_key)
+    IF EXISTS(SELECT 1 FROM sw_core.simulation_event AS se
+              WHERE se.event_id=v_activity.completion_event_id
+                AND se.idempotency_key=p_idempotency_key)
        AND EXISTS(SELECT 1 FROM sw_police.field_activity_event e
          WHERE e.field_activity_id=p_field_activity_id AND e.event_kind='completed'
            AND e.actor_ref=p_actor_ref AND e.reason=p_result AND e.source_ref=p_source_ref) THEN
