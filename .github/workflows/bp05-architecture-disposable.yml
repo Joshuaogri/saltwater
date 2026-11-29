@@ -191,7 +191,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_temporal_post_ownership_acceptance.sql
       - name: Verify BP06 temporal personnel supervision and reporting readers
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_temporal_personnel_reporting_acceptance.sql
-      - name: Verify BP42 decision-scoped permission grant reader
+      - name: Verify BP42 purpose, resource-scope and session-filtered permission grants
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql
       - name: Verify persistent Chief interview assessment contract
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_interview_assessment_acceptance.sql
