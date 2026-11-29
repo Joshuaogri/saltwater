@@ -86,6 +86,15 @@ BEGIN
   IF v_subordinate_post IS NULL THEN
     RAISE EXCEPTION 'acceptance fixture could not find three eligible posts for a post-reporting transfer';
   END IF;
+  INSERT INTO sw_police.reporting_relationship(
+    relationship_id,from_component_id,to_component_id,relationship_type,effective_from_tick,
+    source_ref,supersedes_relationship_id,effective_to_tick,relationship_scope,authority_ref,actor_ref,reason
+  ) VALUES (
+    'TEST-BP05-COMP-REL-OLD','SWPS-UNIT-RECRUIT','SWPS-DIV-PEOPLE','functional_support',0,
+    'BP05:reorganisation-writer-test',NULL,NULL,'COMPONENT','TEST-BP05-REORG-DECISION',
+    'TEST-REORG-ACTOR','Disposable original functional-support relationship'
+  );
+
   INSERT INTO sw_police.position_reporting_relationship(
     relationship_id,subordinate_post_id,supervisor_post_id,relationship_type,
     effective_from_tick,effective_to_tick,relationship_scope,authority_ref,
@@ -116,6 +125,14 @@ BEGIN
       'component_id','SWPS-UNIT-RECRUIT',
       'from_parent_component_id',v_old_component_parent,
       'to_parent_component_id','SWPS-DIV-RES'
+    )),
+    'reporting_relationships',jsonb_build_array(jsonb_build_object(
+      'prior_relationship_id','TEST-BP05-COMP-REL-OLD',
+      'replacement_relationship_id','TEST-BP05-COMP-REL-NEW',
+      'from_component_id','SWPS-UNIT-RECRUIT',
+      'to_component_id','SWPS-DIV-RES',
+      'relationship_type','functional_support',
+      'relationship_scope','COMPONENT'
     )),
     'post_reporting_relationships',jsonb_build_array(jsonb_build_object(
       'prior_relationship_id','TEST-BP05-POST-REL-OLD',
@@ -212,6 +229,16 @@ BEGIN
                       AND to_component_id='SWPS-DIV-RES') THEN
     RAISE EXCEPTION 'component reporting relationship was not terminated and replaced at the effective tick';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(4)
+                 WHERE relationship_id='TEST-BP05-COMP-REL-OLD')
+     OR EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
+                WHERE relationship_id='TEST-BP05-COMP-REL-OLD')
+     OR NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
+                    WHERE relationship_id='TEST-BP05-COMP-REL-NEW'
+                      AND from_component_id='SWPS-UNIT-RECRUIT'
+                      AND to_component_id='SWPS-DIV-RES') THEN
+    RAISE EXCEPTION 'explicit component reporting link did not supersede historically';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM sw_police.position_reporting_at_tick(4)
                  WHERE relationship_id='TEST-BP05-POST-REL-OLD')
      OR EXISTS (SELECT 1 FROM sw_police.position_reporting_at_tick(5)
@@ -247,10 +274,12 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM sw_police.organisation_reorganisation_item
-      WHERE reorganisation_id='TEST-BP05-REORG-001')<>5 THEN
+      WHERE reorganisation_id='TEST-BP05-REORG-001')<>6 THEN
     RAISE EXCEPTION 'ordered reorganisation item ledger does not contain every manifest item';
   END IF;
   IF (SELECT count(*) FROM sw_police.reorganisation_component_parent_change
+      WHERE reorganisation_id='TEST-BP05-REORG-001')<>1
+     OR (SELECT count(*) FROM sw_police.reorganisation_reporting_relationship_change
       WHERE reorganisation_id='TEST-BP05-REORG-001')<>1
      OR (SELECT count(*) FROM sw_police.reorganisation_post_reporting_change
       WHERE reorganisation_id='TEST-BP05-REORG-001')<>1
