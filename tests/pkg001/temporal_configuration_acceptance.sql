@@ -81,8 +81,8 @@ BEGIN
         AND content_sha256=fingerprint AND activation_event_id=event_id) THEN
     RAISE EXCEPTION 'active configuration reader did not return verified configuration';
   END IF;
-  IF NOT EXISTS(SELECT 1 FROM sw_core.simulation_event
-      WHERE event_id=event_id AND world_tick=tick
+  IF NOT EXISTS(SELECT 1 FROM sw_core.simulation_event se
+      WHERE se.event_id=event_id AND se.world_tick=tick
         AND event_type_id=(SELECT event_type_id FROM sw_core.event_type
           WHERE event_code='TEMPORAL_CONFIGURATION_ACTIVATED')) THEN
     RAISE EXCEPTION 'activation event was not recorded at the committed world tick';
