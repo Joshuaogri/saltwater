@@ -138,7 +138,14 @@ class PostgresIncidentService:
                 "priority_rationale", "received_tick", "created_tick",
                 "updated_tick", "location_count", "source_count",
             )
-            records = [dict(zip(keys, row)) for row in rows]
+            records = []
+            for row in rows:
+                if not isinstance(row, (tuple, list)) or len(row) != len(keys):
+                    raise ValueError("Incident queue returned a malformed record.")
+                record = dict(zip(keys, row))
+                if type(record["incident_id"]) is not int or record["incident_id"] < 1:
+                    raise ValueError("Incident queue returned an invalid incident identity.")
+                records.append(record)
             return [
                 redact_record(
                     record,
@@ -194,7 +201,11 @@ class PostgresIncidentService:
                         "closure_reason", "duplicate_of_incident_id",
                         "location_count", "source_count",
                     )
+                    if not isinstance(row, (tuple, list)) or len(row) != len(keys):
+                        raise ValueError("Incident inspection returned a malformed record.")
                     incident = dict(zip(keys, row))
+                    if incident.get("incident_id") != incident_id:
+                        raise ValueError("Incident inspection returned a conflicting identity.")
                     cur.execute(
                         """
                         SELECT incident_location_id, location_role, location_type,
@@ -223,7 +234,12 @@ class PostgresIncidentService:
             )
             safe_locations = []
             for item in location_rows:
+                if not isinstance(item, (tuple, list)) or len(item) != len(location_keys):
+                    raise ValueError("Incident location history returned a malformed record.")
                 location = dict(zip(location_keys, item))
+                if (type(location["incident_location_id"]) is not int
+                        or location["incident_location_id"] < 1):
+                    raise ValueError("Incident location history returned an invalid identity.")
                 safe_location = redact_record(
                     location,
                     credential=credential,
