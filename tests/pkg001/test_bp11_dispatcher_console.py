@@ -205,5 +205,34 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         with self.assertRaises(Exception):
             console.review_field_activity(activity_id)
 
+
+    def test_field_activity_review_renderer_displays_redacted_patrol_timeline(self):
+        activity_id = uuid4()
+        rendered = PostgresDispatcherConsole.render_field_activity_review({
+            "review_state": "active",
+            "activity": {
+                "field_activity_id": activity_id, "unit_id": "UNIT-01",
+                "activity_type": "directed_patrol", "status": "on_scene",
+                "started_tick": 10, "arrived_tick": 14,
+            },
+            "movement_history": [{
+                "sequence_no": 1, "from_location_ref": "SWGEO:STATION",
+                "to_location_ref": "SWGEO:MARKET", "effective_tick": 12,
+            }],
+            "observations": [{
+                "observation_type": "road_hazard",
+                "description": "Damaged traffic signal",
+                "location_ref": "SWGEO:MARKET", "observed_tick": 13,
+            }],
+        })
+        self.assertIn(str(activity_id), rendered)
+        self.assertIn("SWGEO:STATION -> SWGEO:MARKET", rendered)
+        self.assertIn("Damaged traffic signal", rendered)
+        self.assertIn("SALTWATER FIELD ACTIVITY REVIEW", rendered)
+
+    def test_field_activity_review_renderer_rejects_incomplete_review(self):
+        with self.assertRaises(Exception):
+            PostgresDispatcherConsole.render_field_activity_review({"review_state": "completed"})
+
 if __name__ == "__main__":
     unittest.main()
