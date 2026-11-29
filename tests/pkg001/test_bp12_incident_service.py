@@ -2,7 +2,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from runtime.bp12_incident_service import PostgresIncidentService
+from runtime.bp12_incident_service import IncidentServiceError, PostgresIncidentService
 from runtime.security import (
     AuthorizationService, Effect, Grant, InMemoryAuditSink, PrincipalKind,
     PrincipalStatus, SessionStatus, VerifiedSession,
@@ -176,6 +176,50 @@ class BP12IncidentServiceTests(unittest.TestCase):
         self.assertEqual(params[9], "outside the terminal")
         self.assertTrue(connection.committed)
         self.assertTrue(audit.records[-1].allowed)
+
+
+    def test_list_open_rejects_malformed_or_invalid_identity_rows(self):
+        for row in ((7, "too-short"), (0, "SWI-0000000", "RECEIVED", "police_call",
+                     "unclassified", 2, "unassessed", None, 3, 3, 3, 1, 1)):
+            cursor = FakeCursor(many=[row])
+            service, _, _ = build_service(cursor)
+            with self.assertRaises(IncidentServiceError):
+                service.list_open("officer-session")
+            self.assertEqual(len(cursor.calls), 1)
+
+    def test_inspect_rejects_cross_incident_or_malformed_database_record(self):
+        valid = (7, "SWI-0000007", 1, "RECEIVED", "police_call", "CALL-7",
+                 "anonymous", "Report", None, "unclassified", None, "unassessed",
+                 None, 3, 3, 3, "communications", None, None, None, None, None, 0, 1)
+        for row in (tuple([8, *valid[1:]]), valid[:-1]):
+            cursor = FakeCursor(one=row)
+            service, _, _ = build_service(cursor)
+            with self.assertRaises(IncidentServiceError):
+                service.inspect("officer-session", 7)
+            self.assertEqual(len(cursor.calls), 1)
+
+    def test_inspect_rejects_malformed_location_history_record(self):
+        incident = (7, "SWI-0000007", 1, "RECEIVED", "police_call", "CALL-7",
+                    "anonymous", "Report", None, "unclassified", None, "unassessed",
+                    None, 3, 3, 3, "communications", None, None, None, None, None, 0, 1)
+        cursor = FakeCursor(one=incident, many=[(10, "primary")])
+        service, _, _ = build_service(cursor)
+        with self.assertRaises(IncidentServiceError):
+            service.inspect("officer-session", 7)
+        self.assertEqual(len(cursor.calls), 2)
+
+    def test_create_default_deny_prevents_database_write(self):
+        cursor = FakeCursor(one=(71,))
+        service, audit, connection = build_service(cursor, grants=())
+        with self.assertRaises(PermissionError):
+            service.create(
+                "officer-session", source_type="police_call",
+                source_record_id="CALL-71", narrative="Report",
+                idempotency_key="incident:CALL-71",
+            )
+        self.assertEqual(cursor.calls, [])
+        self.assertFalse(connection.committed)
+        self.assertFalse(audit.records[-1].allowed)
 
     def test_create_requires_verified_active_person(self):
         cursor = FakeCursor(one=(71,))
