@@ -71,6 +71,9 @@ class PostgresChiefAppointmentService:
             or reading.service_state not in {"active", "probationary", "leave", "notice"}
         ):
             raise ChiefAppointmentError("selected officer is no longer eligible at the committed world tick")
+        retirement_tick = reading.projection.thirty_fifth_anniversary_tick
+        if not isinstance(retirement_tick, int) or retirement_tick <= tick:
+            raise ChiefAppointmentError("selected officer's exact 35-year retirement tick is unresolved or already due")
 
         position_appointment_id = uuid4()
         idempotency_key = f"BP05:chief-appointment:{selection_cycle_id}"
@@ -211,6 +214,7 @@ class PostgresChiefAppointmentService:
                             for person_id, score in selection.interview_scores
                         ],
                         "post_id": post_id,
+                        "retirement_tick": retirement_tick,
                     }
                     cur.execute(
                         """
@@ -230,14 +234,14 @@ class PostgresChiefAppointmentService:
                         """
                         INSERT INTO sw_police.career_post_appointment(
                           position_appointment_id,career_id,personnel_id,post_id,
-                          position_id,appointment_type,effective_from_tick,
+                          position_id,appointment_type,effective_from_tick,effective_to_tick,
                           source_event_id,authority_ref,idempotency_key
-                        ) VALUES (%s,%s,%s,%s,%s,'substantive',%s,%s,%s,%s)
+                        ) VALUES (%s,%s,%s,%s,%s,'substantive',%s,%s,%s,%s,%s)
                         """,
                         (
                             position_appointment_id, career_id, winner_id, post_id,
-                            position_id, tick, event_id, self.AUTHORITY_REF,
-                            idempotency_key,
+                            position_id, tick, retirement_tick - 1, event_id,
+                            self.AUTHORITY_REF, idempotency_key,
                         ),
                     )
             return ChiefAppointmentResult(
