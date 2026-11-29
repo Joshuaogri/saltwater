@@ -313,5 +313,114 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
             lifecycle.issue(self.principal_id)
 
 
+    def test_postgres_grant_provider_filters_by_verified_session_action_purpose_and_scope(self):
+        session = self.verifier.verify(self.token)
+        self.assertIsNotNone(session)
+        other_principal = uuid4()
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind) VALUES (%s,%s,%s,'player')",
+                    (other_principal, "test-issuer", "other-" + uuid4().hex),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO sw_auth.permission_grant
+                      (action,resource_pattern,purpose,effect,principal_id,policy_version)
+                    VALUES
+                      ('read_case','case/SEC-42','investigation','allow',%s,%s),
+                      ('read_case','case/*','investigation','allow',NULL,%s),
+                      ('read_case','case/SEC-42','investigation','deny',%s,%s),
+                      ('read_case','case/SEC-42','training','allow',%s,%s),
+                      ('read_case','case/OTHER','investigation','allow',%s,%s),
+                      ('read_case','case/SEC-42','investigation','allow',%s,%s)
+                    """,
+                    (
+                        self.principal_id,self.policy,
+                        self.policy,
+                        self.principal_id,self.policy,
+                        self.principal_id,self.policy,
+                        self.principal_id,self.policy,
+                        other_principal,self.policy,
+                    ),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO sw_auth.permission_grant
+                      (action,resource_pattern,purpose,effect,principal_kind,policy_version)
+                    VALUES ('read_case','case/SEC-42','investigation','allow','officer',%s)
+                    """,
+                    (self.policy,),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO sw_auth.permission_grant
+                      (action,resource_pattern,purpose,effect,role_code,policy_version)
+                    VALUES
+                      ('read_case','case/SEC-42','investigation','allow','case_supervisor',%s),
+                      ('export_case','case/SEC-42','investigation','allow','player',%s)
+                    """,
+                    (self.policy,self.policy),
+                )
+
+        provider = PostgresGrantProvider(connect)
+        grants = provider.matching(
+            session=session,
+            action="read_case",
+            resource="case/SEC-42",
+            purpose="investigation",
+            at=self.now,
+        )
+        self.assertEqual(len(grants), 3)
+        self.assertEqual(sum(grant.effect == Effect.ALLOW for grant in grants), 2)
+        self.assertEqual(sum(grant.effect == Effect.DENY for grant in grants), 1)
+
+        authorization = AuthorizationService(self.verifier, self.audit, provider)
+        decision = authorization.decide(
+            self.token,
+            action="read_case",
+            resource="case/SEC-42",
+            purpose="investigation",
+            now=self.now,
+        )
+        self.assertFalse(decision.allowed)
+        self.assertEqual(decision.reason, "explicit_deny")
+
+    def test_postgres_grant_provider_rechecks_session_and_role_revocation(self):
+        session = self.verifier.verify(self.token)
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO sw_auth.permission_grant
+                      (action,resource_pattern,purpose,effect,role_code,policy_version)
+                    VALUES ('read_case','case/*','investigation','allow','player',%s)
+                    """,
+                    (self.policy,),
+                )
+        provider = PostgresGrantProvider(connect)
+        self.assertEqual(
+            len(provider.matching(
+                session=session, action="read_case", resource="case/SEC-42",
+                purpose="investigation", at=self.now,
+            )),
+            1,
+        )
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE sw_auth.principal_role SET revoked_at=%s WHERE principal_id=%s AND role_code='player'",
+                    (self.now, self.principal_id),
+                )
+        self.assertEqual(
+            provider.matching(
+                session=session, action="read_case", resource="case/SEC-42",
+                purpose="investigation", at=self.now,
+            ),
+            (),
+        )
+
+
+
 if __name__ == "__main__":
     unittest.main()
