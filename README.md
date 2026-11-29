@@ -2999,3 +2999,6 @@ The BP05 disposable structure-change acceptance now exercises effective-dated re
 ### BP05 structure-change security boundary
 
 Proposal `0057` / migration `0063` restrict the organisational component-change writer to the trusted game-command role, run it with a fixed search path, and withhold direct structural table writes. A dedicated disposable ACL acceptance is part of the BP05 workflow. This is a controlled single-component change interface; coordinated multi-component reorganisation remains outstanding.
+
+
+BP05 focused disposable acceptance passed with the expanded component lifecycle and structure-writer access-control checks at commit `505b0ca566ce047251fda3e84ba0e1b4700e093c` ([workflow](https://github.com/Joshuaogri/saltwater/actions/runs/46285347557)). Full Python regression is still pending for that commit.
