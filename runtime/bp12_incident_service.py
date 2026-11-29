@@ -10,6 +10,7 @@ from typing import Any, Callable
 from uuid import UUID
 
 from runtime.security import AuthorizationService, PrincipalKind
+from runtime.redaction import FieldAccessRule, redact_record
 
 
 _SOURCE_TYPES = frozenset({
@@ -25,6 +26,39 @@ _LOCATION_TYPES = frozenset({
     "public_space", "raw", "external",
 })
 _CONFIDENCES = frozenset({"high", "medium", "low", "unverified", "unknown"})
+
+
+_INCIDENT_LIST_FIELDS = (
+    "incident_id", "incident_ref", "status", "source_type", "category_code",
+    "priority", "severity_code", "priority_rationale", "received_tick",
+    "created_tick", "updated_tick", "location_count", "source_count",
+)
+_INCIDENT_INSPECT_FIELDS = (
+    "incident_id", "incident_ref", "record_version", "status", "source_type",
+    "source_record_id", "caller_identity_state", "original_report_text",
+    "operational_summary", "category_code", "priority", "severity_code",
+    "priority_rationale", "received_tick", "created_tick", "updated_tick",
+    "owning_function", "lead_unit_id", "commander_personnel_id",
+    "resolution_code", "closure_reason", "duplicate_of_incident_id",
+    "location_count", "source_count",
+)
+_INCIDENT_LOCATION_FIELDS = (
+    "incident_location_id", "location_role", "location_type", "spatial_id",
+    "location_ref", "raw_description", "confidence", "effective_tick",
+    "source_event_id", "source_ref",
+)
+
+
+def _field_rules(fields: tuple[str, ...]) -> dict[str, FieldAccessRule]:
+    return {
+        field: FieldAccessRule(action="bp12.incident.read_field")
+        for field in fields
+    }
+
+
+_INCIDENT_LIST_FIELD_RULES = _field_rules(_INCIDENT_LIST_FIELDS)
+_INCIDENT_INSPECT_FIELD_RULES = _field_rules(_INCIDENT_INSPECT_FIELDS)
+_INCIDENT_LOCATION_FIELD_RULES = _field_rules(_INCIDENT_LOCATION_FIELDS)
 
 
 class IncidentServiceError(RuntimeError):
@@ -104,7 +138,18 @@ class PostgresIncidentService:
                 "priority_rationale", "received_tick", "created_tick",
                 "updated_tick", "location_count", "source_count",
             )
-            return [dict(zip(keys, row)) for row in rows]
+            records = [dict(zip(keys, row)) for row in rows]
+            return [
+                redact_record(
+                    record,
+                    credential=credential,
+                    resource=f"incident:{record['incident_id']}",
+                    purpose=self._purpose,
+                    authorization=self._authorization,
+                    field_rules=_INCIDENT_LIST_FIELD_RULES,
+                )
+                for record in records
+            ]
         except PermissionError:
             raise
         except Exception as exc:
@@ -168,10 +213,32 @@ class PostgresIncidentService:
                 "spatial_id", "location_ref", "raw_description", "confidence",
                 "effective_tick", "source_event_id", "source_ref",
             )
-            incident["locations"] = [
-                dict(zip(location_keys, item)) for item in location_rows
-            ]
-            return incident
+            safe_incident = redact_record(
+                incident,
+                credential=credential,
+                resource=f"incident:{incident_id}",
+                purpose=self._purpose,
+                authorization=self._authorization,
+                field_rules=_INCIDENT_INSPECT_FIELD_RULES,
+            )
+            safe_locations = []
+            for item in location_rows:
+                location = dict(zip(location_keys, item))
+                safe_location = redact_record(
+                    location,
+                    credential=credential,
+                    resource=(
+                        f"incident:{incident_id}/location:"
+                        f"{location['incident_location_id']}"
+                    ),
+                    purpose=self._purpose,
+                    authorization=self._authorization,
+                    field_rules=_INCIDENT_LOCATION_FIELD_RULES,
+                )
+                if safe_location:
+                    safe_locations.append(safe_location)
+            safe_incident["locations"] = safe_locations
+            return safe_incident
         except PermissionError:
             raise
         except Exception as exc:
