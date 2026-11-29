@@ -2873,3 +2873,8 @@ BP37-01 tick-based scheduling is implemented and verified on disposable PostgreS
 BP37-02 has added configurable calendar cycles, reversible date/day-index conversion, versioned timezone offset histories, deterministic local-time conversion, and explicit detection of ambiguous/nonexistent local times. Its calendar, epoch, timezone, tick scale and civil-time policy remain configuration inputs, not assumed Saltwater canon. The isolated Python CI workflow [46206301028](https://github.com/Joshuaogri/saltwater/actions/runs/46206301028) passed compilation and all 11 temporal tests. The broader disposable PostgreSQL workflow was blocked earlier by an unrelated BP05 command-handover acceptance failure before reaching the BP37 test step.
 
 BP-37 remains **PARTIAL**. Timestamp provenance and uncertainty, runtime clock integration, versioned recurrence/exception semantics, occurrence history, recovery and the remaining division-level acceptance tests are outstanding. The 130 BP-37 acceptance criteria have not been executed as a complete suite. BP-38 must not begin until BP-37 is complete. No production Neon write occurred; production Neon remains read-only.
+
+
+## BP07 — Sequential post occupancy (2026-11-29)
+
+Added `db/proposals/0047_bp07_sequential_post_occupancy.sql` to resolve authorised-post occupancy by effective simulation tick, reject overlapping career post appointments, and support successor appointments after a predecessor's recorded end. This is the BP07 dependency required to test substantive BP05 organisational command handovers without treating a filled post as permanently unavailable. Disposable acceptance is pending; production Neon remains untouched.
