@@ -99,8 +99,11 @@ BEGIN
   IF result_status<>'quarantined' THEN
     RAISE EXCEPTION 'indeterminate effect was not quarantined';
   END IF;
+  v_checkpoint_id:=sw_runtime.capture_checkpoint_manifest(
+    'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP39-01'
+  );
   BEGIN
-    PERFORM sw_runtime.finish_event_claim_recovery();
+    PERFORM sw_runtime.finish_event_claim_recovery(v_checkpoint_id);
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='unresolved or quarantined event claims block recovery completion' THEN
       blocked:=true;
