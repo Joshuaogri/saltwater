@@ -99,3 +99,17 @@ The coordinated writer must treat these as two separate ownership dimensions:
 A post transfer must continue to reference its existing position definition and satisfy the position's type, substantive-rank range and other eligibility constraints. It must not require the position definition to move with it. Conversely, if a position definition is transferred, existing posts do not silently move; each required post transfer must be explicitly listed in the manifest. The writer must reject omitted or duplicate post items only where the declared change scope requires them, and must validate the final post distribution against the reusable position definition.
 
 This correction supersedes the earlier blanket sentence in the post-ownership requirement that a post cannot be assigned to a component different from its position's resolved owner. It is a prerequisite to implementing the writer against the actual 500-post establishment rather than a simplified one-position/one-component model.
+
+## Implemented writer slice — proposal 0062 / migration 0068 (2026-11-29)
+
+The first atomic writer is now implemented as `sw_police.apply_coordinated_organisation_reorganisation(...)`. Its current manifest supports three item collections:
+
+- `positions`: position catalogue ownership transfers (`position_id`, `from_component_id`, `to_component_id`).
+- `posts`: individual authorised-post ownership transfers (`post_id`, `from_component_id`, `to_component_id`).
+- `functions`: functional coverage replacements (`prior_coverage_id`, `replacement_coverage_id`, `accountable_owner_component_id`, `operational_performer_component_id`, `supervisor_component_id`).
+
+The root manifest also carries explicit `open_cases_preserved`, `assignments_preserved`, `resources_preserved` and `historical_records_preserved` boolean confirmations. The writer checks active destination components, expected current owners, unique item identities, a current BP30 decision for `organisation_reorganisation` over `police_service / SWPS-DEP-001`, running/player-present runtime and exact committed tick. It creates one structure version and canonical structure-change event, an immutable reorganisation header with SHA-256 manifest digest, position/post transfer rows and replacement function-coverage versions with cloned support rows plus supersession rows. These writes are atomic. Direct DML remains revoked; only the command role can execute the writer.
+
+The disposable positive-path acceptance checks a combined position/post/function reorganisation, actor-authority rejection without partial writes, historical resolution before and at the effective tick, support-row cloning, idempotent replay, conflicting replay rejection, manifest hash presence and role boundaries. The full focused BP05 workflow [46290206076](https://github.com/Joshuaogri/saltwater/actions/runs/46290206076) passed all 23 steps, including the complete BP07 retirement positive path.
+
+**Not yet implemented by this writer:** component parent/reporting-graph reorganisation, transfer of post-to-post position-reporting links, explicit case/assignment/resource dependency manifests beyond preservation attestations, comprehensive concurrent-writer and injected late-failure rollback tests, and downstream BP06/BP08/BP42 tick-aware reader integration. These are still completion blockers; BP05 remains PARTIAL. Production Neon was not changed.
