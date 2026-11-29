@@ -6,6 +6,10 @@ DECLARE
   v_unit_id text;
   v_actor_person_id integer;
   v_actor_ref text;
+  v_actor_membership_id uuid;
+  v_other_membership_id uuid;
+  v_attendance_event_id bigint;
+  v_attendance_replay_id bigint;
   v_person_created_type smallint;
   v_population_changed_type smallint;
   v_personnel_appointed_type smallint;
@@ -223,6 +227,17 @@ BEGIN
   ORDER BY m.membership_id
   LIMIT (SELECT minimum_crew_size FROM sw_police.unit_profile WHERE unit_id=v_unit_id);
 
+  SELECT m.membership_id INTO STRICT v_actor_membership_id
+  FROM sw_police.unit_deployment_member dm
+  JOIN sw_police.unit_membership m ON m.membership_id=dm.membership_id
+  JOIN sw_police.personnel_service_current p USING(personnel_id)
+  WHERE dm.deployment_id=v_deployment_id AND p.person_id=v_actor_person_id
+  ORDER BY m.membership_id LIMIT 1;
+  SELECT membership_id INTO STRICT v_other_membership_id
+  FROM sw_police.unit_deployment_member
+  WHERE deployment_id=v_deployment_id AND membership_id<>v_actor_membership_id
+  ORDER BY membership_id LIMIT 1;
+
   BEGIN
     PERFORM * FROM sw_police.start_field_activity(
       gen_random_uuid(),v_deployment_id,'incident_response','officer-person:999999',
@@ -257,6 +272,56 @@ BEGIN
   IF v_start_event_id<>v_start_replay_id
      OR (SELECT status FROM sw_police.field_activity WHERE field_activity_id=v_activity_id)<>'en_route' THEN
     RAISE EXCEPTION 'BP10 departure persistence/idempotency failed';
+  END IF;
+
+  SELECT event_id INTO v_attendance_event_id
+  FROM sw_police.record_field_activity_attendance(
+    v_activity_id,v_actor_membership_id,'present',v_actor_ref,
+    'Crew leader confirmed own attendance','test:bp10:attendance:actor',
+    'BP10-ACCEPTANCE-ATTENDANCE-ACTOR-001',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  SELECT event_id INTO v_attendance_replay_id
+  FROM sw_police.record_field_activity_attendance(
+    v_activity_id,v_actor_membership_id,'present',v_actor_ref,
+    'Crew leader confirmed own attendance','test:bp10:attendance:actor',
+    'BP10-ACCEPTANCE-ATTENDANCE-ACTOR-001',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  IF v_attendance_event_id<>v_attendance_replay_id THEN
+    RAISE EXCEPTION 'BP10 attendance idempotent replay failed';
+  END IF;
+
+  PERFORM * FROM sw_police.record_field_activity_attendance(
+    v_activity_id,v_other_membership_id,'absent',v_actor_ref,
+    'Assigned crew member not present at muster','test:bp10:attendance:other',
+    'BP10-ACCEPTANCE-ATTENDANCE-OTHER-001',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  BEGIN
+    PERFORM * FROM sw_police.record_field_activity_arrival(
+      v_activity_id,v_actor_ref,'SWGEO-TEST-INCIDENT-SITE',
+      'Arrival before minimum crew attendance','test:bp10:arrival:early',
+      'BP10-ACCEPTANCE-ARRIVAL-LOW-ATTENDANCE-001',
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+    );
+    RAISE EXCEPTION 'BP10 accepted arrival below minimum crew attendance';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+    IF v_error<>'field activity crew attendance is below minimum' THEN RAISE; END IF;
+  END;
+
+  PERFORM * FROM sw_police.record_field_activity_attendance(
+    v_activity_id,v_other_membership_id,'present',v_actor_ref,
+    'Assigned crew member checked in','test:bp10:attendance:other',
+    'BP10-ACCEPTANCE-ATTENDANCE-OTHER-002',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  IF (SELECT count(*) FROM sw_police.field_activity_attendance
+      WHERE field_activity_id=v_activity_id AND attendance_status='present')<>2
+     OR (SELECT count(*) FROM sw_police.field_activity_attendance_event
+         WHERE field_activity_id=v_activity_id)<>3 THEN
+    RAISE EXCEPTION 'BP10 current attendance or immutable attendance history is inconsistent';
   END IF;
 
   SELECT event_id,incident_event_id INTO v_arrival_event_id,v_incident_event_id
