@@ -2989,3 +2989,8 @@ The existing `PostgresChiefAppointmentService` now calculates the five-year end 
 
 
 BP05 now also includes proposal `0056_bp05_chief_term_lifecycle_writer.sql` and migration `0062_bp05_chief_term_lifecycle_writer.sql`. The controlled `sw_police.record_chief_term_event` writer records attributable, idempotent renewal offers, supplied accept/reject decisions and terminal events against the committed BP37 tick. It deliberately records only a decision supplied by the character-control/NPC decision layer; it does not invent an NPC policy, choose a player decision, or appoint a successor. Disposable acceptance verifies its role boundary and event contract. Full runtime decision routing and successor lifecycle remain outstanding.
+
+
+### BP05 organisational lifecycle acceptance expansion
+
+The BP05 disposable structure-change acceptance now exercises effective-dated rename, reparent, suspension, reactivation and safe leaf-component closure, including historical snapshots and reporting-link termination. Unsafe reparent/closure, incomplete impact manifests and conflicting idempotency-key reuse remain rejection cases. This is focused single-component lifecycle coverage; coordinated multi-component reorganisation and post/position/function migration remain open. See `docs/implementation/BP05-architecture-completion-audit-2026-11-29.md`.
