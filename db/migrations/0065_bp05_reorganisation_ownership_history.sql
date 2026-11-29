@@ -129,7 +129,15 @@ REVOKE ALL ON sw_police.organisation_reorganisation,
   sw_police.position_component_transfer,
   sw_police.authorised_post_component_transfer
   FROM PUBLIC,sw_game_readonly,sw_game_command;
-GRANT SELECT ON sw_police.organisation_reorganisation,\n  sw_police.position_component_transfer,\n  sw_police.authorised_post_component_transfer\n  TO sw_game_readonly;\nGRANT SELECT ON sw_police.position_component_ownership_current,\n  sw_police.authorised_post_component_ownership_current\n  TO sw_game_readonly;\n\nREVOKE ALL ON FUNCTION sw_police.reject_reorganisation_ledger_mutation()
+GRANT SELECT ON sw_police.organisation_reorganisation,
+  sw_police.position_component_transfer,
+  sw_police.authorised_post_component_transfer
+  TO sw_game_readonly;
+GRANT SELECT ON sw_police.position_component_ownership_current,
+  sw_police.authorised_post_component_ownership_current
+  TO sw_game_readonly;
+
+REVOKE ALL ON FUNCTION sw_police.reject_reorganisation_ledger_mutation()
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_police.position_component_owner_at(text,bigint),
   sw_police.authorised_post_component_owner_at(text,bigint)
