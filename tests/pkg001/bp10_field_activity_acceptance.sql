@@ -93,7 +93,7 @@ BEGIN
     ) RETURNING event_id INTO v_source_event_id;
     INSERT INTO sw_people.population_state(
       person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service
-    ) VALUES (v_person_id,1,1,v_tick,v_source_event_id,false);
+    ) VALUES (v_person_id,1,1,v_tick,v_source_event_id,true);
   END LOOP;
 
   FOR v_i IN 1..3 LOOP
