@@ -158,6 +158,29 @@ BEGIN
 END
 $bp10$;
 
+CREATE FUNCTION sw_police.guard_field_activity_arrival_movement_continuity()
+RETURNS trigger LANGUAGE plpgsql
+SET search_path=pg_catalog,sw_police
+AS $bp10$
+DECLARE
+  v_last_location text;
+BEGIN
+  IF OLD.status='en_route' AND NEW.status='on_scene' THEN
+    SELECT me.to_location_ref INTO v_last_location
+    FROM sw_police.field_activity_movement_event AS me
+    WHERE me.field_activity_id=NEW.field_activity_id
+    ORDER BY me.sequence_no DESC LIMIT 1;
+    IF v_last_location IS NOT NULL AND NEW.arrival_location_ref IS DISTINCT FROM v_last_location THEN
+      RAISE EXCEPTION 'field activity arrival location does not match the last movement checkpoint';
+    END IF;
+  END IF;
+  RETURN NEW;
+END
+$bp10$;
+CREATE TRIGGER field_activity_arrival_movement_continuity
+BEFORE UPDATE OF status ON sw_police.field_activity
+FOR EACH ROW EXECUTE FUNCTION sw_police.guard_field_activity_arrival_movement_continuity();
+
 REVOKE ALL ON TABLE sw_police.field_activity_movement_event
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_police.record_field_activity_movement(uuid,text,text,text,text,text,text,bigint)
