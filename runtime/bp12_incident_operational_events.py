@@ -633,8 +633,16 @@ class PostgresAuthorisedIncidentOperationalTimelineReader:
             raise PermissionError("Access denied.")
 
         rows = self._reader.read(incident_id)
+        if not isinstance(rows, list):
+            raise ValueError("Incident timeline rows are invalid.")
         result = []
         for row in rows:
+            if not isinstance(row, dict):
+                raise ValueError("Incident timeline contains an invalid row.")
+            if row.get("incident_id") != incident_id:
+                raise ValueError("Incident timeline contains a conflicting incident identity.")
+            if row.get("event_code") not in PostgresIncidentOperationalTimelineReader._CODES:
+                raise ValueError("Incident timeline contains an unsupported event.")
             event_id = row.get("event_id")
             if type(event_id) is not int or event_id < 1:
                 raise ValueError("Incident timeline event identity is invalid.")

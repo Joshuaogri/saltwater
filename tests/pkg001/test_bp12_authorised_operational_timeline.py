@@ -120,6 +120,22 @@ class BP12AuthorisedTimelineTests(unittest.TestCase):
         self.assertEqual(reader.calls, [])
         self.assertEqual(audit.records[-1].reason, "principal_kind_mismatch")
 
+    def test_cross_incident_event_is_rejected(self):
+        service, reader, _, _ = build([dict(self.rows[0], incident_id=8)])
+        with self.assertRaisesRegex(ValueError, "conflicting incident identity"):
+            service.read("officer-session", 7)
+        self.assertEqual(reader.calls, [7])
+
+    def test_non_dictionary_event_is_rejected(self):
+        service, _, _, _ = build([None])
+        with self.assertRaisesRegex(ValueError, "invalid row"):
+            service.read("officer-session", 7)
+
+    def test_unsupported_event_code_is_rejected(self):
+        service, _, _, _ = build([dict(self.rows[0], event_code="SECRET_CASE_TRUTH")])
+        with self.assertRaisesRegex(ValueError, "unsupported event"):
+            service.read("officer-session", 7)
+
     def test_invalid_incident_id_is_rejected_before_authorization(self):
         service, reader, audit, _ = build(self.rows)
         with self.assertRaises(ValueError):
