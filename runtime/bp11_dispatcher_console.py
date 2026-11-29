@@ -27,7 +27,7 @@ class PostgresDispatcherConsole:
         self._credential = credential
         if field_activity_service is not None and not all(
             callable(getattr(field_activity_service, name, None))
-            for name in ("start", "arrive", "complete")
+            for name in ("start", "arrive", "complete", "record_attendance")
         ):
             raise TypeError("field_activity_service must provide start, arrive and complete")
         self._field_activity_service = field_activity_service
@@ -91,6 +91,14 @@ class PostgresDispatcherConsole:
             return self._field_activity_service.complete(self._credential, **command)
         except Exception as exc:
             raise DispatcherConsoleError("Field activity completion was not recorded.") from exc
+
+    def record_field_activity_attendance(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.record_attendance(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Field activity attendance was not recorded.") from exc
 
     @staticmethod
     def render(snapshot: dict) -> str:
