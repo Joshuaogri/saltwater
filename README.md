@@ -3074,3 +3074,10 @@ Proposal/migration `0072_bp42_decision_scoped_permission_reader.sql` replaces th
 The function is SECURITY DEFINER with a fixed search path; PUBLIC and read-only execution are revoked, command-role execution is granted, and game roles cannot directly SELECT the permission-grant catalogue. `PostgresGrantProvider` now uses the decision-scoped function instead of loading every active grant. Acceptance covers exact/prefix resource scope, wrong purpose, wrong principal and kind, missing role, explicit deny, role/session revocation and ACL boundaries. BP05 disposable architecture workflow [run 46294897511](https://github.com/Joshuaogri/saltwater/actions/runs/46294897511) passed all 26 steps. Full Python regression [run 46294805306](https://github.com/Joshuaogri/saltwater/actions/runs/46294805306) passed all 50 steps. Production Neon remains unchanged; migration 0072 is source-only.
 
 BP42 remains PARTIAL; full record/field redaction, search/count/cache/export/notification/media controls, hidden-truth path coverage, lifecycle governance and the complete acceptance matrix remain outstanding. BP05 also remains PARTIAL pending BP42 broader read controls and coordinated dependency/concurrency/rollback completion.
+
+
+## BP42 — recipient-specific field redaction (2026-11-29)
+
+Added a reusable field-level redaction boundary in `runtime/redaction.py`. After the owning service authorizes the record, each configured field is independently authorized; only allowed fields are returned. Unknown fields are omitted, explicit deny is preserved, invalid credentials fail closed, and the source record is not mutated. Added focused regression tests and registered them in the main-branch Python workflow.
+
+Verification run [46301584314](https://github.com/Joshuaogri/saltwater/actions/runs/46301584314) was pending at documentation time. This is a foundation primitive, not yet full integration across all read, search, cache, export, notification, media and hidden-truth paths. BP42/BP05 remain PARTIAL; production Neon remains unchanged.
