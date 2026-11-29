@@ -270,7 +270,7 @@ DECLARE
   v_incoming_position text;
 BEGIN
   IF p_command_post_id IS NULL OR length(trim(p_command_post_id))=0
-     OR p_handover_ref IS NULL OR p_handover_ref !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
+     OR p_handover_ref IS NULL OR length(trim(p_handover_ref))=0
      OR p_outgoing_personnel_id IS NULL OR p_incoming_personnel_id IS NULL
      OR p_outgoing_personnel_id=p_incoming_personnel_id
      OR p_outgoing_authority_type NOT IN ('substantive','acting')
@@ -281,7 +281,7 @@ BEGIN
      OR p_source_ref IS NULL OR length(trim(p_source_ref))=0
      OR p_effective_tick IS NULL OR p_effective_tick<1
      OR p_handover_document IS NULL OR jsonb_typeof(p_handover_document)<>'object'
-     OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$' THEN
+     OR p_idempotency_key IS NULL OR length(trim(p_idempotency_key))=0 THEN
     RAISE EXCEPTION 'invalid organisational command handover identity or provenance';
   END IF;
 
