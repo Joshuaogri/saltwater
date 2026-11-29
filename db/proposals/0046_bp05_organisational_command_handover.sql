@@ -190,6 +190,48 @@ AS $bp05$
   ) END
 $bp05$;
 
+CREATE FUNCTION sw_police.organisation_command_handover_authoriser_valid(
+  p_command_post_id text,p_authoriser_personnel_id uuid,
+  p_authoriser_post_id text,p_effective_tick bigint
+) RETURNS boolean
+LANGUAGE sql STABLE
+AS $bp05$
+  WITH RECURSIVE supervisors(post_id,path) AS (
+    SELECT rel.supervisor_post_id,ARRAY[rel.supervisor_post_id]::text[]
+    FROM sw_police.position_reporting_relationship rel
+    WHERE rel.subordinate_post_id=p_command_post_id
+      AND rel.relationship_type='direct_line_management'
+      AND rel.effective_from_tick<=p_effective_tick
+      AND (rel.effective_to_tick IS NULL OR rel.effective_to_tick>=p_effective_tick)
+    UNION ALL
+    SELECT rel.supervisor_post_id,s.path||rel.supervisor_post_id
+    FROM supervisors s
+    JOIN sw_police.position_reporting_relationship rel
+      ON rel.subordinate_post_id=s.post_id
+     AND rel.relationship_type='direct_line_management'
+     AND rel.effective_from_tick<=p_effective_tick
+     AND (rel.effective_to_tick IS NULL OR rel.effective_to_tick>=p_effective_tick)
+    WHERE NOT rel.supervisor_post_id=ANY(s.path)
+  )
+  SELECT EXISTS (
+    SELECT 1 FROM supervisors s
+    JOIN sw_police.career_post_appointment cpa
+      ON cpa.post_id=s.post_id AND cpa.appointment_type='substantive'
+      AND cpa.effective_from_tick<=p_effective_tick
+      AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_effective_tick)
+    JOIN LATERAL sw_police.personnel_service_at_tick(cpa.personnel_id,p_effective_tick) svc
+      ON svc.personnel_category='sworn_officer' AND svc.service_state='active'
+    JOIN LATERAL (
+      SELECT ce.resulting_status FROM sw_police.career_event ce
+      WHERE ce.career_id=cpa.career_id AND ce.effective_tick<=p_effective_tick
+        AND ce.resulting_status IS NOT NULL
+      ORDER BY ce.effective_tick DESC,ce.career_event_id DESC LIMIT 1
+    ) cs ON cs.resulting_status='active'
+    WHERE s.post_id=p_authoriser_post_id
+      AND cpa.personnel_id=p_authoriser_personnel_id
+  )
+$bp05$;
+
 CREATE FUNCTION sw_police.record_organisation_command_handover(
   p_command_post_id text,
   p_handover_ref text,
@@ -360,39 +402,8 @@ BEGIN
   END IF;
 
   -- Authoriser must be an active substantive holder in the target's superior chain.
-  WITH RECURSIVE supervisors(post_id,path) AS (
-    SELECT rel.supervisor_post_id,ARRAY[rel.supervisor_post_id]::text[]
-    FROM sw_police.position_reporting_relationship rel
-    WHERE rel.subordinate_post_id=p_command_post_id
-      AND rel.relationship_type='direct_line_management'
-      AND rel.effective_from_tick<=p_effective_tick
-      AND (rel.effective_to_tick IS NULL OR rel.effective_to_tick>=p_effective_tick)
-    UNION ALL
-    SELECT rel.supervisor_post_id,s.path||rel.supervisor_post_id
-    FROM supervisors s
-    JOIN sw_police.position_reporting_relationship rel
-      ON rel.subordinate_post_id=s.post_id
-     AND rel.relationship_type='direct_line_management'
-     AND rel.effective_from_tick<=p_effective_tick
-     AND (rel.effective_to_tick IS NULL OR rel.effective_to_tick>=p_effective_tick)
-    WHERE NOT rel.supervisor_post_id=ANY(s.path)
-  )
-  SELECT EXISTS (
-    SELECT 1 FROM supervisors s
-    JOIN sw_police.career_post_appointment cpa
-      ON cpa.post_id=s.post_id AND cpa.appointment_type='substantive'
-      AND cpa.effective_from_tick<=p_effective_tick
-      AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_effective_tick)
-    JOIN LATERAL sw_police.personnel_service_at_tick(cpa.personnel_id,p_effective_tick) svc
-      ON svc.personnel_category='sworn_officer' AND svc.service_state='active'
-    JOIN LATERAL (
-      SELECT ce.resulting_status FROM sw_police.career_event ce
-      WHERE ce.career_id=cpa.career_id AND ce.effective_tick<=p_effective_tick
-        AND ce.resulting_status IS NOT NULL
-      ORDER BY ce.effective_tick DESC,ce.career_event_id DESC LIMIT 1
-    ) cs ON cs.resulting_status='active'
-    WHERE s.post_id=p_authoriser_post_id
-      AND cpa.personnel_id=p_authoriser_personnel_id
+  SELECT sw_police.organisation_command_handover_authoriser_valid(
+    p_command_post_id,p_authoriser_personnel_id,p_authoriser_post_id,p_effective_tick
   ) INTO v_authoriser_ok;
   IF NOT v_authoriser_ok THEN
     RAISE EXCEPTION 'handover authoriser must hold an active substantive superior post at the effective tick';
