@@ -55,6 +55,8 @@ on:
       - "db/proposals/0061_bp30_governance_authority_records.sql"
       - "db/proposals/0062_bp05_coordinated_reorganisation_writer.sql"
       - "db/migrations/0068_bp05_coordinated_reorganisation_writer.sql"
+      - "db/proposals/0069_bp05_coordinated_reporting_graph.sql"
+      - "db/migrations/0069_bp05_coordinated_reporting_graph.sql"
       - "db/migrations/0067_bp30_governance_authority_records.sql"
       - "tests/pkg001/bp30_governance_authority_records_acceptance.sql"
       - "tests/pkg001/bp05_coordinated_reorganisation_writer_acceptance.sql"
@@ -163,6 +165,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0060_bp05_function_coverage_supersession.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0061_bp30_governance_authority_records.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0062_bp05_coordinated_reorganisation_writer.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0069_bp05_coordinated_reporting_graph.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
