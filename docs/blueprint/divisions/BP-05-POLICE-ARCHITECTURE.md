@@ -240,6 +240,19 @@ The service-year cohort is determined from the authoritative police service-star
 
 The process is deliberately straightforward: one cohort at a time, up to three interviews, and one appointment. It must not create artificial challenges, extra approval gates or player-facing administrative tasks.
 
+### 6.6 Police Chief tenure and renewable appointment
+
+1. Each substantive Police Chief appointment has a **five-year term**.
+2. On the **final day of the current five-year term**, the incumbent NPC Chief is offered a further **renewable five-year term**.
+3. The incumbent must either accept or reject the renewal offer. Acceptance creates the next five-year term consecutively from the end of the current term; it does not create an overlap or a gap.
+4. If the incumbent rejects the offer, the Chief post becomes vacant at the end of the current term and the ordinary BP05 Chief-selection procedure in section 6.5 selects the successor.
+5. The same offer-and-decision process repeats at the end of every accepted five-year term. There is no fixed maximum number of renewals.
+6. The Chief is an NPC. The renewal decision is an in-world NPC decision recorded by the simulation; it is not a request for the human player to approve or choose.
+7. The five-year term does **not** suspend, reset or extend the compulsory 35-year police-service retirement rule. If mandatory retirement, death or another terminal service event takes effect before the five-year term ends, that event ends the Chief's eligibility and the post is filled through the applicable succession/selection process. A renewal cannot carry an officer beyond the mandatory retirement boundary.
+8. Term start, term end, offer, acceptance/rejection, resulting vacancy or renewed appointment must be recorded as attributable, effective-dated events using BP37's active temporal calendar. Do not assume a fixed number of ticks per year.
+
+A renewal is a continuation of the same incumbent's Chief office under a new five-year term, not a new rank, promotion or change to substantive rank. The Chief retains their substantive rank and existing position-derived service-wide command authority.
+
 ## 7. Divisions and functional architecture
 
 The organisational model must support, but does not force, the following functional portfolios:
@@ -611,6 +624,10 @@ The system must preserve the last valid structure, reject invalid authority tran
 - **AC-G06:** The Chief shortlist contains up to three highest substantive-ranked officers from that cohort; performance scores cannot displace a higher-ranked officer. All available candidates are interviewed when fewer than three exist.
 - **AC-G07:** If no serving officer exists in any cohort from 35 through 30, the highest-ranked serving officer is selected.
 - **AC-G08:** Chief selection and retirement rules do not create an exception to the mandatory 35-year retirement point.
+- **AC-G09:** Every substantive Police Chief appointment has a five-year term recorded against the active BP37 calendar.
+- **AC-G10:** On the final day of each term, the incumbent NPC receives a renewable five-year offer and an attributable accept/reject decision is recorded; no player approval is requested.
+- **AC-G11:** Acceptance creates a consecutive next five-year term; rejection creates a vacancy and invokes the existing Chief-selection procedure.
+- **AC-G12:** No Chief term or renewal may extend police service beyond the mandatory 35-year retirement boundary; retirement takes precedence over an unexpired term or renewal.
 
 Required test classes: hierarchy integrity, circularity, authority resolution, acting-role expiry, vacancy/succession, staffing reconciliation, reorganisation migration, historical query, interagency boundary, permission enforcement, concurrent command changes, paused-clock protection, scale and regression. The service-policy integration must additionally test every cohort fallback, fewer-than-three candidates, metric ties, the below-30 highest-rank fallback, age 35/36 academy boundaries, and 35-year retirement boundaries.
 
