@@ -156,6 +156,7 @@ class ChiefAppointmentTests(unittest.TestCase):
         appointment_call = next((q, p) for q, p in cursor.calls if "INSERT INTO sw_police.career_post_appointment" in q)
         self.assertEqual(appointment_call[1][2], person_id)
         self.assertEqual(appointment_call[1][5], 55)
+        self.assertEqual(appointment_call[1][6], 99)
 
     def test_stale_world_tick_aborts_before_writing(self):
         person_id = uuid4()
