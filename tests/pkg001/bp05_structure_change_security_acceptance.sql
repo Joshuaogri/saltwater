@@ -1,0 +1,33 @@
+\\set ON_ERROR_STOP on
+-- BP05 structure-change writer privilege boundary.
+-- Run after proposals 0043 and 0050 and proposal 0057 on disposable PostgreSQL.
+DO $bp05$
+DECLARE
+  v_signature regprocedure :=
+    'sw_police.apply_organisation_component_change(text,text,bigint,text,text,text,text,text,text,jsonb,text,text)'::regprocedure;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid=v_signature
+      AND p.prosecdef
+      AND 'pg_catalog, sw_police, sw_core, sw_runtime'=replace(array_to_string(p.proconfig,','),'search_path=','')
+  ) THEN
+    RAISE EXCEPTION 'structure-change writer must be SECURITY DEFINER with the fixed trusted search path';
+  END IF;
+  IF has_function_privilege('public',v_signature,'EXECUTE') THEN
+    RAISE EXCEPTION 'PUBLIC must not execute the structure-change writer';
+  END IF;
+  IF has_function_privilege('sw_game_readonly',v_signature,'EXECUTE') THEN
+    RAISE EXCEPTION 'read-only game role must not execute the structure-change writer';
+  END IF;
+  IF NOT has_function_privilege('sw_game_command',v_signature,'EXECUTE') THEN
+    RAISE EXCEPTION 'trusted game-command role must execute the controlled structure-change writer';
+  END IF;
+  IF has_table_privilege('sw_game_command','sw_police.structure_change_event','INSERT')
+     OR has_table_privilege('sw_game_command','sw_police.organisation_component_version','INSERT')
+     OR has_table_privilege('sw_game_command','sw_police.reporting_relationship_termination','INSERT') THEN
+    RAISE EXCEPTION 'game-command role must not bypass the controlled writer through direct table inserts';
+  END IF;
+END
+$bp05$;
+SELECT 'BP05 structure-change writer access-control acceptance passed' AS result;
