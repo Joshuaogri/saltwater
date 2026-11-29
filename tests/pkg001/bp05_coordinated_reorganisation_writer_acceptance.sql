@@ -150,13 +150,13 @@ BEGIN
     RAISE EXCEPTION 'functional responsibility did not supersede at the effective tick';
   END IF;
 
-  IF EXISTS (
+  IF (EXISTS (
     SELECT 1 FROM sw_police.police_function_support_at_tick(5)
     WHERE coverage_id='SWPS-FC-016-V2'
-  ) IS DISTINCT FROM EXISTS (
+  )) IS DISTINCT FROM (EXISTS (
     SELECT 1 FROM sw_police.police_function_support
     WHERE coverage_id='SWPS-FC-016'
-  ) THEN
+  )) THEN
     RAISE EXCEPTION 'functional support rows were not preserved in the replacement coverage version';
   END IF;
 
@@ -181,7 +181,11 @@ BEGIN
   -- The application role may invoke the writer but cannot bypass it with DML.
   IF NOT has_function_privilege('sw_game_command',v_signature,'EXECUTE')
      OR has_function_privilege('sw_game_readonly',v_signature,'EXECUTE')
-     OR has_function_privilege('PUBLIC',v_signature,'EXECUTE') THEN
+     OR EXISTS (
+       SELECT 1 FROM pg_proc p,
+         LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+       WHERE p.oid=v_signature AND acl.grantee=0 AND acl.privilege_type='EXECUTE'
+     ) THEN
     RAISE EXCEPTION 'coordinated reorganisation writer privilege boundary is incorrect';
   END IF;
   IF has_table_privilege('sw_game_command','sw_police.organisation_reorganisation','INSERT')
