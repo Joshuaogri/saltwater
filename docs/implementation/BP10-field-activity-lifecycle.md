@@ -124,3 +124,6 @@ Tests cover bounded function usage, cross-activity rejection, per-field denial a
 ### Integrated patrol activity review (2026-11-30)
 
 The dispatcher console exposes `review_field_activity(field_activity_id, history_limit=50)`. The workflow requires the target to appear exactly once on the authorised current BP10 activity board, then gathers the current redacted activity projection, movement checkpoints and observation history. All three reads retain their own officer-level authorization and field-level redaction boundaries; history records are checked against the requested activity identity. The application composition root wires the current-state reader into the console. Tests cover successful assembly and rejection of an activity absent from the active board. Verification pending; BP10 remains PARTIAL.
+
+
+The dispatch board's current-activity section now includes each disclosed activity UUID so an officer can select the activity for review. `render_field_activity_review(review)` presents the authorised current activity, movement checkpoint sequence and field observations as a text-first patrol review. The renderer consumes already-redacted reader output and does not perform independent database access or bypass authorization.
