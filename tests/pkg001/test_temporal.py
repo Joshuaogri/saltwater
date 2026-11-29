@@ -279,6 +279,10 @@ class TemporalFoundationTests(unittest.TestCase):
         class Cursor:
             def __init__(self, row):
                 self.row = row
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
             def execute(self, query):
                 self.query = query
             def fetchone(self):
