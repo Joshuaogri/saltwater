@@ -10,6 +10,10 @@ DECLARE
   v_other_membership_id uuid;
   v_attendance_event_id bigint;
   v_attendance_replay_id bigint;
+  v_movement_event_id bigint;
+  v_movement_replay_id bigint;
+  v_second_movement_event_id bigint;
+  v_movement_count integer;
   v_person_created_type smallint;
   v_population_changed_type smallint;
   v_personnel_appointed_type smallint;
@@ -322,6 +326,51 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.field_activity_attendance_event
          WHERE field_activity_id=v_activity_id)<>3 THEN
     RAISE EXCEPTION 'BP10 current attendance or immutable attendance history is inconsistent';
+  END IF;
+
+  SELECT movement_event_id INTO v_movement_event_id
+  FROM sw_police.record_field_activity_movement(
+    v_activity_id,'SWGEO-TEST-STATION','SWGEO-TEST-ROUTE-01',v_actor_ref,
+    'First recorded movement checkpoint','test:bp10:movement:one',
+    'BP10-ACCEPTANCE-MOVEMENT-001',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  SELECT movement_event_id INTO v_movement_replay_id
+  FROM sw_police.record_field_activity_movement(
+    v_activity_id,'SWGEO-TEST-STATION','SWGEO-TEST-ROUTE-01',v_actor_ref,
+    'First recorded movement checkpoint','test:bp10:movement:one',
+    'BP10-ACCEPTANCE-MOVEMENT-001',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  IF v_movement_event_id<>v_movement_replay_id THEN
+    RAISE EXCEPTION 'BP10 movement idempotent replay failed';
+  END IF;
+
+  BEGIN
+    PERFORM * FROM sw_police.record_field_activity_movement(
+      v_activity_id,'SWGEO-TEST-STATION','SWGEO-TEST-ROUTE-02',v_actor_ref,
+      'Invalid movement origin','test:bp10:movement:bad-origin',
+      'BP10-ACCEPTANCE-MOVEMENT-BAD-ORIGIN-001',
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+    );
+    RAISE EXCEPTION 'BP10 accepted a movement checkpoint with a discontinuous origin';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+    IF v_error<>'movement checkpoint does not continue from the recorded current location' THEN RAISE; END IF;
+  END;
+
+  SELECT movement_event_id INTO v_second_movement_event_id
+  FROM sw_police.record_field_activity_movement(
+    v_activity_id,'SWGEO-TEST-ROUTE-01','SWGEO-TEST-INCIDENT-SITE',v_actor_ref,
+    'Final recorded movement checkpoint','test:bp10:movement:two',
+    'BP10-ACCEPTANCE-MOVEMENT-002',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  SELECT count(*) INTO v_movement_count
+  FROM sw_police.field_activity_movement_event
+  WHERE field_activity_id=v_activity_id;
+  IF v_movement_count<>2 OR v_second_movement_event_id<=v_movement_event_id THEN
+    RAISE EXCEPTION 'BP10 movement checkpoint sequence/history is inconsistent';
   END IF;
 
   SELECT event_id,incident_event_id INTO v_arrival_event_id,v_incident_event_id
