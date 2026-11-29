@@ -2895,3 +2895,12 @@ Added `db/proposals/0049_bp05_handover_event_dispatch.sql`. Accepted organisatio
 ## BP05 — Command-role access controls (2026-11-29)
 
 Added `db/proposals/0050_bp05_command_authority_access_controls.sql`. The organisational handover writer is a fixed-search-path SECURITY DEFINER function executable only by `sw_game_command`; game roles have no direct write access to the handover ledger, and the event-work enqueue trigger is internal. Broad police-record reads remain withheld pending BP42 scoped read APIs. Focused BP05 privilege acceptance passed in [workflow 46208124395](https://github.com/Joshuaogri/saltwater/actions/runs/46208124395), including an idempotent replay executed under `sw_game_command`; integrated PKG-001 validation remains pending. Production Neon remains untouched.
+
+
+## BP05 — Integrated organisational handover verification (2026-11-29)
+
+Correction to the earlier BP05 notes above: integrated PKG-001 validation is no longer pending. The organisational command handover and narrow command-role access-control proposals (0046, 0049 and 0050) are included in the passing disposable integration run [46208124392](https://github.com/Joshuaogri/saltwater/actions/runs/46208124392). Focused BP05 acceptance also passed in [46208124395](https://github.com/Joshuaogri/saltwater/actions/runs/46208124395). The tests cover substantive and acting handover, effective-tick history, acknowledgements, superior authorisation, idempotency, BP35 confidential event-work scheduling and command-role-only writer execution.
+
+BP05 remains **PARTIAL**, not complete. Outstanding dependencies are authoritative BP06/BP07 service-year calculation using BP37 temporal configuration and service-credit history; persisted six-dimension Chief interview assessments and database-backed Chief appointment; historical BP03 life/scope resolution; BP42 scoped read APIs; and the remaining multi-component reorganisation/concurrency/paused-clock acceptance matrix. The full evidence and completion gate are in [the BP05 architecture completion audit](docs/implementation/BP05-architecture-completion-audit-2026-11-29.md).
+
+Both workflows used disposable PostgreSQL. Production Neon remains unchanged; production upload/write amount remains **0 MB**.
