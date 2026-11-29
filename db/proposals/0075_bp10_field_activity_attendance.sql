@@ -64,6 +64,7 @@ DECLARE
   v_activity sw_police.field_activity%ROWTYPE;
   v_runtime sw_runtime.state%ROWTYPE;
   v_prior_status text;
+  v_prior_tick bigint;
   v_existing sw_police.field_activity_attendance_event%ROWTYPE;
   v_event_id bigint;
   v_actor_assigned boolean;
@@ -88,7 +89,8 @@ BEGIN
        OR v_existing.resulting_status<>p_attendance_status
        OR v_existing.actor_ref<>p_actor_ref
        OR v_existing.reason<>p_reason
-       OR v_existing.source_ref<>p_source_ref THEN
+       OR v_existing.source_ref<>p_source_ref
+       OR v_existing.effective_tick<>p_effective_tick THEN
       RAISE EXCEPTION 'field activity attendance idempotency key conflicts with prior record';
     END IF;
     RETURN QUERY SELECT p_field_activity_id,p_membership_id,
@@ -146,10 +148,13 @@ BEGIN
     RAISE EXCEPTION 'attendance recorder is not an active member of this deployment crew';
   END IF;
 
-  SELECT attendance_status INTO v_prior_status
+  SELECT attendance_status,effective_tick INTO v_prior_status,v_prior_tick
   FROM sw_police.field_activity_attendance
   WHERE field_activity_id=p_field_activity_id AND membership_id=p_membership_id
   FOR UPDATE;
+  IF v_prior_tick IS NOT NULL AND p_effective_tick<v_prior_tick THEN
+    RAISE EXCEPTION 'attendance effective tick cannot move backwards';
+  END IF;
 
   v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_ATTENDANCE_RECORDED','police','bp10:field-activity:attendance',1,1,
