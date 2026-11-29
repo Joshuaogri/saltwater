@@ -1,0 +1,162 @@
+import unittest
+from uuid import uuid4
+
+from runtime.bp10_field_activity_port import (
+    PostgresFieldActivityPort,
+    PostgresFieldActivityPortError,
+)
+
+
+class Cursor:
+    def __init__(self, row):
+        self.row = row
+        self.sql = None
+        self.params = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, sql, params):
+        self.sql, self.params = sql, params
+
+    def fetchone(self):
+        return self.row
+
+
+class Connection:
+    def __init__(self, row):
+        self.cursor_value = Cursor(row)
+        self.commits = 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def cursor(self):
+        return self.cursor_value
+
+    def commit(self):
+        self.commits += 1
+
+
+class PortTests(unittest.TestCase):
+    def setUp(self):
+        self.activity_id = uuid4()
+        self.deployment_id = uuid4()
+        self.connection = Connection((self.activity_id, "en_route", 101))
+        self.port = PostgresFieldActivityPort(lambda: self.connection)
+
+    def test_start_calls_canonical_function_and_maps_result(self):
+        result = self.port.start_field_activity(
+            field_activity_id=self.activity_id,
+            deployment_id=self.deployment_id,
+            activity_type="incident_response",
+            actor_ref="officer-person:41",
+            start_location_ref="spatial:station-1",
+            reason="Deployment departure",
+            source_ref="dispatch:source-1",
+            idempotency_key="start:1",
+            effective_tick=12,
+        )
+        self.assertEqual(result, {
+            "field_activity_id": self.activity_id,
+            "status": "en_route",
+            "event_id": 101,
+        })
+        self.assertIn("sw_police.start_field_activity", self.connection.cursor_value.sql)
+        self.assertEqual(self.connection.cursor_value.params[0:2],
+                         (self.activity_id, self.deployment_id))
+
+    def test_arrival_preserves_incident_mirror_reference(self):
+        self.connection.cursor_value.row = (self.activity_id, "on_scene", 102, 9001)
+        result = self.port.record_field_activity_arrival(
+            field_activity_id=self.activity_id,
+            actor_ref="officer-person:41",
+            location_ref="spatial:scene-4",
+            reason="Unit arrived",
+            source_ref="dispatch:source-1",
+            idempotency_key="arrival:1",
+            effective_tick=15,
+        )
+        self.assertEqual(result["incident_event_id"], 9001)
+        self.assertIn("sw_police.record_field_activity_arrival",
+                      self.connection.cursor_value.sql)
+
+    def test_completion_calls_canonical_function(self):
+        self.connection.cursor_value.row = (self.activity_id, "completed", 103)
+        result = self.port.complete_field_activity(
+            field_activity_id=self.activity_id,
+            actor_ref="officer-person:41",
+            result="Initial response completed",
+            source_ref="dispatch:source-1",
+            idempotency_key="complete:1",
+            effective_tick=22,
+        )
+        self.assertEqual(result["status"], "completed")
+        self.assertIn("sw_police.complete_field_activity",
+                      self.connection.cursor_value.sql)
+
+    def test_rejects_wrong_identity_and_malformed_event(self):
+        self.connection.cursor_value.row = (uuid4(), "en_route", 101)
+        with self.assertRaises(PostgresFieldActivityPortError):
+            self.port.start_field_activity(
+                field_activity_id=self.activity_id,
+                deployment_id=self.deployment_id,
+                activity_type="incident_response",
+                actor_ref="officer-person:41",
+                start_location_ref=None,
+                reason="Departure",
+                source_ref="dispatch:source-1",
+                idempotency_key="start:1",
+                effective_tick=12,
+            )
+        self.connection.cursor_value.row = (self.activity_id, "en_route", 0)
+        with self.assertRaises(PostgresFieldActivityPortError):
+            self.port.start_field_activity(
+                field_activity_id=self.activity_id,
+                deployment_id=self.deployment_id,
+                activity_type="incident_response",
+                actor_ref="officer-person:41",
+                start_location_ref=None,
+                reason="Departure",
+                source_ref="dispatch:source-1",
+                idempotency_key="start:2",
+                effective_tick=12,
+            )
+
+    def test_rejects_incorrect_argument_contract_and_tick(self):
+        with self.assertRaises(ValueError):
+            self.port.start_field_activity(field_activity_id=self.activity_id)
+        with self.assertRaises(ValueError):
+            self.port.complete_field_activity(
+                field_activity_id=self.activity_id,
+                actor_ref="officer-person:41",
+                result="Done",
+                source_ref="dispatch:source-1",
+                idempotency_key="complete:2",
+                effective_tick=True,
+            )
+
+    def test_database_error_is_wrapped_without_leaking_details(self):
+        def broken_connect():
+            raise RuntimeError("secret database password")
+        port = PostgresFieldActivityPort(broken_connect)
+        with self.assertRaises(PostgresFieldActivityPortError) as caught:
+            port.complete_field_activity(
+                field_activity_id=self.activity_id,
+                actor_ref="officer-person:41",
+                result="Done",
+                source_ref="dispatch:source-1",
+                idempotency_key="complete:3",
+                effective_tick=23,
+            )
+        self.assertNotIn("secret database password", str(caught.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()
