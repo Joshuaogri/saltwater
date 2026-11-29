@@ -13,6 +13,7 @@ class Board:
                 "official_name": "Patrol", "dispatch_eligible": True,
                 "readiness_reason": "ready"}],
             "eligible_unit_count": 1,
+            "field_activities": [{"unit_id": "SWPS-UNIT-PATROL", "status": "on_scene", "activity_type": "incident_response"}],
         }
 
 
@@ -32,6 +33,8 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertIn("SWINC-1", rendered)
         self.assertIn("SWPS-UNIT-PATROL", rendered)
         self.assertIn("ELIGIBLE", rendered)
+        self.assertIn("CURRENT FIELD ACTIVITIES", rendered)
+        self.assertIn("on_scene", rendered)
 
     def test_transition_delegates_without_exposing_credential_to_command(self):
         lifecycle = Lifecycle()
