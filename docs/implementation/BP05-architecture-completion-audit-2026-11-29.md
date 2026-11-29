@@ -77,7 +77,7 @@ BP05's substantive handover acceptance also exercises BP08 unit membership. Prop
 
 ## 4G. BP42 command-role access boundary
 
-Proposal `db/proposals/0050_bp05_command_authority_access_controls.sql` moves the organisational handover writer behind a narrow `SECURITY DEFINER` boundary with a fixed safe search path. Only `sw_game_command` receives EXECUTE on the writer; `sw_game_readonly` cannot execute it, and neither role receives direct SELECT/INSERT/UPDATE access to the handover ledger. The BP35 enqueue trigger also runs as a controlled definer and is not directly executable by game roles. Broad police-record read grants are deliberately withheld pending BP42 purpose- and scope-filtered read APIs. Focused BP05 privilege acceptance passed in [workflow 46207847361](https://github.com/Joshuaogri/saltwater/actions/runs/46207847361); integrated PKG-001 validation remains pending.
+Proposal `db/proposals/0050_bp05_command_authority_access_controls.sql` moves the organisational handover writer behind a narrow `SECURITY DEFINER` boundary with a fixed safe search path. Only `sw_game_command` receives EXECUTE on the writer; `sw_game_readonly` cannot execute it, and neither role receives direct SELECT/INSERT/UPDATE access to the handover ledger. The BP35 enqueue trigger also runs as a controlled definer and is not directly executable by game roles. Broad police-record read grants are deliberately withheld pending BP42 purpose- and scope-filtered read APIs. Focused BP05 privilege acceptance passed in [workflow 46208124395](https://github.com/Joshuaogri/saltwater/actions/runs/46208124395), including an idempotent replay executed under `sw_game_command`; integrated PKG-001 validation remains pending.
 
 ## 4F. BP35 effective-tick handover scheduling
 
