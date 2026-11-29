@@ -2955,3 +2955,10 @@ Added `runtime/bp07_retirement_scheduler.py` and wired it into the trusted playe
 
 
 **Automatic retirement verification:** Final verification: the Python regression passed in [run 46267858448](https://github.com/Joshuaogri/saltwater/actions/runs/46267858448), and the disposable PostgreSQL BP05/BP07 schema acceptance passed in [run 46267858475](https://github.com/Joshuaogri/saltwater/actions/runs/46267858475).
+
+
+
+
+## BP07 — Structured service-credit decision ledger (2026-11-29)
+
+Added proposal `0054` and migration source `0060` for an append-only service-credit adjudication ledger linked to BP06 service engagements and BP07 careers. It records explicit credit, exclusion, unresolved and reversal decisions with effective intervals, optional explicitly decided credited-service ticks, policy/version, decision, authority, evidence, reason, source and event provenance. A controlled idempotent writer is restricted to `sw_game_command`. Reversals append a new record; overlapping contradictory active decisions are surfaced by a conflict view rather than silently prioritised. This is persistence infrastructure only: it does not invent policy, calculate service credits, or resolve the still-open suspension, prior-service, career-break, re-entry, part-time and secondment rules. The disposable NPC retirement fixture now tests credit recording, replay, contradiction detection, reversal and unresolved decisions. The BP05 disposable PostgreSQL workflow applies proposal `0054` and runs the expanded positive-path fixture. Production Neon remains untouched; migration `0060` is not deployed.
