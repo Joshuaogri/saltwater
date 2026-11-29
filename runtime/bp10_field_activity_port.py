@@ -1,0 +1,144 @@
+"""PostgreSQL command adapter for the BP10 field-activity lifecycle."""
+from __future__ import annotations
+
+from typing import Any, Callable
+from uuid import UUID
+
+
+class PostgresFieldActivityPortError(RuntimeError):
+    """The BP10 field-activity writer could not complete a command."""
+
+
+class PostgresFieldActivityPort:
+    """Calls only BP10's canonical SECURITY DEFINER lifecycle functions.
+
+    Actor identity is accepted only from the authorised service boundary; this
+    adapter does not accept player-facing commands or open its own credentials.
+    """
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted connection factory")
+        self._connect = connect
+
+    @staticmethod
+    def _identity(value: Any, expected: UUID, label: str) -> None:
+        if value != expected:
+            raise PostgresFieldActivityPortError(
+                f"BP10 {label} writer returned a conflicting identity."
+            )
+
+    @staticmethod
+    def _event_id(value: Any) -> None:
+        if type(value) is not int or value < 1:
+            raise PostgresFieldActivityPortError(
+                "BP10 writer returned an invalid event identity."
+            )
+
+    def _execute(self, sql: str, params: tuple, *, expected_id: UUID,
+                 expected_status: str, label: str, arrival: bool = False) -> dict:
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(sql, params)
+                    row = cur.fetchone()
+                if not isinstance(row, (tuple, list)) or len(row) != (4 if arrival else 3):
+                    raise PostgresFieldActivityPortError(
+                        f"BP10 {label} writer returned a malformed result."
+                    )
+                self._identity(row[0], expected_id, label)
+                if row[1] != expected_status:
+                    raise PostgresFieldActivityPortError(
+                        f"BP10 {label} writer returned an invalid lifecycle state."
+                    )
+                self._event_id(row[2])
+                result = {
+                    "field_activity_id": row[0],
+                    "status": row[1],
+                    "event_id": row[2],
+                }
+                if arrival:
+                    if row[3] is not None and (type(row[3]) is not int or row[3] < 1):
+                        raise PostgresFieldActivityPortError(
+                            "BP10 arrival writer returned an invalid incident event identity."
+                        )
+                    result["incident_event_id"] = row[3]
+                return result
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError(
+                f"BP10 {label} database command failed."
+            ) from exc
+
+    def start_field_activity(self, **command: Any) -> dict:
+        required = {
+            "field_activity_id", "deployment_id", "activity_type", "actor_ref",
+            "start_location_ref", "reason", "source_ref", "idempotency_key",
+            "effective_tick",
+        }
+        if set(command) != required:
+            raise ValueError("Invalid BP10 field-activity start command.")
+        if not isinstance(command["field_activity_id"], UUID) or not isinstance(command["deployment_id"], UUID):
+            raise ValueError("BP10 field-activity and deployment identities must be UUID values.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        return self._execute(
+            """SELECT field_activity_id,status,event_id
+               FROM sw_police.start_field_activity(%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (
+                command["field_activity_id"], command["deployment_id"],
+                command["activity_type"], command["actor_ref"],
+                command["start_location_ref"], command["reason"],
+                command["source_ref"], command["idempotency_key"],
+                command["effective_tick"],
+            ),
+            expected_id=command["field_activity_id"], expected_status="en_route",
+            label="start",
+        )
+
+    def record_field_activity_arrival(self, **command: Any) -> dict:
+        required = {
+            "field_activity_id", "actor_ref", "location_ref", "reason",
+            "source_ref", "idempotency_key", "effective_tick",
+        }
+        if set(command) != required:
+            raise ValueError("Invalid BP10 field-activity arrival command.")
+        if not isinstance(command["field_activity_id"], UUID):
+            raise ValueError("field_activity_id must be a UUID.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        return self._execute(
+            """SELECT field_activity_id,status,event_id,incident_event_id
+               FROM sw_police.record_field_activity_arrival(%s,%s,%s,%s,%s,%s,%s)""",
+            (
+                command["field_activity_id"], command["actor_ref"],
+                command["location_ref"], command["reason"], command["source_ref"],
+                command["idempotency_key"], command["effective_tick"],
+            ),
+            expected_id=command["field_activity_id"], expected_status="on_scene",
+            label="arrival", arrival=True,
+        )
+
+    def complete_field_activity(self, **command: Any) -> dict:
+        required = {
+            "field_activity_id", "actor_ref", "result", "source_ref",
+            "idempotency_key", "effective_tick",
+        }
+        if set(command) != required:
+            raise ValueError("Invalid BP10 field-activity completion command.")
+        if not isinstance(command["field_activity_id"], UUID):
+            raise ValueError("field_activity_id must be a UUID.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        return self._execute(
+            """SELECT field_activity_id,status,event_id
+               FROM sw_police.complete_field_activity(%s,%s,%s,%s,%s,%s)""",
+            (
+                command["field_activity_id"], command["actor_ref"],
+                command["result"], command["source_ref"],
+                command["idempotency_key"], command["effective_tick"],
+            ),
+            expected_id=command["field_activity_id"], expected_status="completed",
+            label="completion",
+        )
