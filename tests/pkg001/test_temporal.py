@@ -104,6 +104,37 @@ class TemporalFoundationTests(unittest.TestCase):
         self.assertEqual(config.to_local(199).tick_of_day, 99)
         self.assertEqual(config.to_local(200).tick_of_day, 20)
 
+    def test_five_year_anniversary_uses_configured_calendar_not_fixed_ticks_per_year(self):
+        config = self.configuration(TimeZoneDefinition("fixture/term", 1, 7))
+        source = 123
+        target = config.anniversary_tick(source, 5)
+        source_local, target_local = config.to_local(source), config.to_local(target)
+        self.assertEqual(target_local.date.year, source_local.date.year + 5)
+        self.assertEqual(target_local.date.month, source_local.date.month)
+        self.assertEqual(target_local.date.day, source_local.date.day)
+        self.assertEqual(target_local.tick_of_day, source_local.tick_of_day)
+        self.assertGreater(target, source)
+
+    def test_anniversary_rejects_invalid_calendar_date(self):
+        calendar = CalendarDefinition("fixture-short", 1, 100, ((30, 30), (30, 29)))
+        config = TemporalConfiguration("fixture-invalid", 1, 0, 10, calendar,
+                                       TimeZoneDefinition("fixture/invalid", 1, 0))
+        source = config.resolve_local(CivilDateTime(CalendarDate(100, 2, 29), 4))[0]
+        with self.assertRaises(TemporalError):
+            config.anniversary_tick(source, 1)
+
+    def test_anniversary_rejects_ambiguous_or_nonexistent_local_time(self):
+        calendar = CalendarDefinition("fixture", 1, 100, ((30,),))
+        # Target year 101 starts at tick 3000; offset jumps at the anniversary.
+        forward = TemporalConfiguration("forward", 1, 0, 100, calendar,
+            TimeZoneDefinition("forward", 1, 0, (ZoneTransition(3010, 20),)))
+        backward = TemporalConfiguration("backward", 1, 0, 100, calendar,
+            TimeZoneDefinition("backward", 1, 20, (ZoneTransition(2990, 0),)))
+        with self.assertRaises(TemporalError):
+            forward.anniversary_tick(10, 1)
+        with self.assertRaises(TemporalError):
+            backward.anniversary_tick(10, 1)
+
     def test_configuration_requires_explicit_valid_scale(self):
         with self.assertRaises(TemporalError):
             TemporalConfiguration(
