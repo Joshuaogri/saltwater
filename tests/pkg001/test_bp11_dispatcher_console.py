@@ -147,5 +147,22 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
             PostgresDispatcherConsole.render({"incidents": []})
 
 
+
+    def test_observation_history_uses_trusted_credential_and_activity_identity(self):
+        class ObservationReader:
+            def __init__(self): self.calls = []
+            def read_history(self, credential, activity_id, *, limit=50):
+                self.calls.append((credential, activity_id, limit))
+                return [{"observation_type": "road_hazard"}]
+        reader = ObservationReader()
+        console = PostgresDispatcherConsole(
+            Board(), Lifecycle(), "trusted-session",
+            field_activity_observation_reader=reader,
+        )
+        activity_id = uuid4()
+        result = console.read_field_activity_observations(activity_id, limit=12)
+        self.assertEqual(result[0]["observation_type"], "road_hazard")
+        self.assertEqual(reader.calls, [("trusted-session", activity_id, 12)])
+
 if __name__ == "__main__":
     unittest.main()
