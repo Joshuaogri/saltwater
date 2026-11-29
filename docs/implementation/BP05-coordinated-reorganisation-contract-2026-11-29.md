@@ -69,3 +69,10 @@ Disposable PostgreSQL acceptance must cover:
 ## Completion rule
 
 Do not mark coordinated reorganisation complete when only batch tables or a manifest validator exist. Completion requires the controlled writer, temporal ownership readers, governance validation, security boundary and the full acceptance matrix to pass. Until then BP05 remains **PARTIAL**, and the existing single-component restrictions remain active.
+
+
+## BP05 — immutable functional-coverage supersession and temporal reads (2026-11-29)
+
+Proposal `0060` and migration `0066` add an append-only supersession ledger for police functional-coverage versions. A replacement must be the next version of the same function and begin at the exact supersession tick; an earlier coverage version remains unchanged for historical reads. Tick-aware resolver functions return the version and its linked support-component rows that apply at a requested tick, and a current-tick view follows the BP37 runtime clock. Direct ledger writes remain unavailable to both game roles; read-only temporal resolver access is granted. A disposable positive-path acceptance verifies the old version immediately before the boundary, the replacement at/after the boundary, support rows following the selected immutable version, and access controls. This is a history/read-model foundation only: the coordinated reorganisation command does not yet write these rows, BP30 governance authority validation is not implemented, and BP05 remains PARTIAL. Production Neon remains unchanged; migration 0066 is source-only.
+
+**Verification:** focused BP05 disposable workflow [run 46288264079](https://github.com/Joshuaogri/saltwater/actions/runs/46288264079) is pending; no pass is claimed yet. Source commits: proposal `250e8bd473b3f376b6acf0fb662b2e005d99c410`, migration `4c9bb04d14e46c227e47380410d37cd065934da0`, acceptance `baee1ac71635ca3577d83b655d285e51d388cd5c`, workflow `ab58c8cc726fd589823ec5785c976fd224a79b57`.
