@@ -66,6 +66,24 @@ class FieldRedactionTests(unittest.TestCase):
         self.assertEqual(len(self.audit.records), 3)
         self.assertFalse(self.audit.records[2].allowed)
 
+    def test_request_purpose_is_used_when_rule_does_not_override_it(self):
+        result = redact_record(
+            self.source, credential="opaque-valid-session", resource="case/CASE-1",
+            purpose="casework", authorization=self.auth,
+            field_rules={"name": FieldAccessRule()}, now=self.now,
+        )
+        self.assertEqual(result, {"name": "Fictional Person"})
+
+    def test_nested_authorized_values_are_detached_from_source(self):
+        source = {"profile": {"aliases": ["A", "B"]}}
+        result = redact_record(
+            source, credential="opaque-valid-session", resource="case/CASE-1",
+            purpose="casework", authorization=self.auth,
+            field_rules={"profile": FieldAccessRule(resource_suffix="field/name")}, now=self.now,
+        )
+        result["profile"]["aliases"].append("MUTATED")
+        self.assertEqual(source["profile"]["aliases"], ["A", "B"])
+
     def test_unknown_fields_are_omitted_and_source_is_not_mutated(self):
         original = dict(self.source)
         result = redact_record(
@@ -76,17 +94,19 @@ class FieldRedactionTests(unittest.TestCase):
         self.assertEqual(result, {"name": "Fictional Person"})
         self.assertEqual(self.source, original)
 
-    def test_invalid_or_missing_credential_fails_closed(self):
+    def test_invalid_credential_fails_closed_and_denials_are_audited(self):
         result = redact_record(
             self.source, credential="invalid", resource="case/CASE-1",
             purpose="casework", authorization=self.auth, field_rules=self.rules, now=self.now,
         )
         self.assertEqual(result, {})
-        self.assertEqual(len(self.audit.records), 0)
+        self.assertEqual(len(self.audit.records), 3)
+        self.assertTrue(all(not entry.allowed for entry in self.audit.records))
 
     def test_unsafe_resource_suffix_is_rejected(self):
-        with self.assertRaises(ValueError):
-            FieldAccessRule(resource_suffix="../private")
+        for suffix in ("../private", "/absolute", "field//name", "field/./name", r"field\\name"):
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                FieldAccessRule(resource_suffix=suffix)
 
     def test_non_rule_entries_do_not_copy_fields(self):
         result = redact_record(
