@@ -117,7 +117,21 @@ class AuditSink(Protocol):
 
 
 class GrantProvider(Protocol):
-    """Load the currently effective grants for one authorization decision."""
+    """Load grants for a decision using the verified session and request scope."""
+
+    def matching(
+        self,
+        *,
+        session: VerifiedSession,
+        action: str,
+        resource: str,
+        purpose: str,
+        at: datetime,
+    ) -> tuple[Grant, ...]: ...
+
+
+class LegacyGrantProvider(Protocol):
+    """Compatibility protocol for in-memory or test grant collections."""
 
     def load(self, at: datetime) -> tuple[Grant, ...]: ...
 
@@ -147,7 +161,7 @@ class AuthorizationService:
         self,
         verifier: SessionVerifier,
         audit_sink: AuditSink,
-        grants: tuple[Grant, ...] | GrantProvider = (),
+        grants: tuple[Grant, ...] | GrantProvider | LegacyGrantProvider = (),
         *,
         policy_version: str = "1",
     ):
@@ -194,11 +208,18 @@ class AuthorizationService:
         ):
             reason = "hidden_truth_requires_exact_player_trigger"
         else:
-            effective_grants = (
-                self._grants.load(at)
-                if hasattr(self._grants, "load")
-                else self._grants
-            )
+            if hasattr(self._grants, "matching"):
+                effective_grants = self._grants.matching(
+                    session=session,
+                    action=action,
+                    resource=resource,
+                    purpose=purpose,
+                    at=at,
+                )
+            elif hasattr(self._grants, "load"):
+                effective_grants = self._grants.load(at)
+            else:
+                effective_grants = self._grants
             matching = [
                 grant for grant in effective_grants
                 if grant.action == action
