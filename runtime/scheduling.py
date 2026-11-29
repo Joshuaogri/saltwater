@@ -261,6 +261,8 @@ class TickScheduler:
         self.kernel = kernel
         self.store = store
         self.handlers = dict(handlers)
+        self.last_dispatch_succeeded: bool | None = None
+        self.last_dispatch_schedule: DueSchedule | None = None
 
     def register(self, definition: ScheduleDefinition) -> int:
         state = self.kernel.status()
@@ -274,7 +276,10 @@ class TickScheduler:
             return False
         schedule = self.store.claim_due(state.world_tick)
         if schedule is None:
+            self.last_dispatch_succeeded = None
+            self.last_dispatch_schedule = None
             return False
+        self.last_dispatch_schedule = schedule
         # Re-check immediately before handing work to its owner domain.
         state = self.kernel.status()
         if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
@@ -318,4 +323,6 @@ class TickScheduler:
         final_state = self.kernel.status()
         if final_state.lifecycle != Lifecycle.RUNNING or not final_state.player_present:
             return False
-        return self.store.finish(schedule, result, final_state.world_tick)
+        finished = self.store.finish(schedule, result, final_state.world_tick)
+        self.last_dispatch_succeeded = bool(finished and result.success)
+        return finished
