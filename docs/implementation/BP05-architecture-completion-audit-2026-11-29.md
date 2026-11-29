@@ -191,3 +191,4 @@ Added proposal `0057_bp05_structure_change_access_controls.sql` and migration `0
 
 
 **Disposable verification result — 2026-11-29:** BP05 architecture acceptance passed after the lifecycle and access-control additions in [run 46285347557](https://github.com/Joshuaogri/saltwater/actions/runs/46285347557), at commit `505b0ca566ce047251fda3e84ba0e1b4700e093c`. This includes the complete existing BP05 disposable sequence plus the new component lifecycle and structural-writer privilege tests. The full Python regression suite for the same commit is still running in [run 46285347617](https://github.com/Joshuaogri/saltwater/actions/runs/46285347617); no result is claimed yet.
+ The full Saltwater Python regression suite also passed at the same source commit in [run 46285347617](https://github.com/Joshuaogri/saltwater/actions/runs/46285347617). Focused BP05 disposable acceptance and full Python regression are therefore both green for the tested implementation commit.
