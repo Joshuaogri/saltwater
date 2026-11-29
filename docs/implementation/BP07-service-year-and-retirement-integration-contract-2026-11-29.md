@@ -1,0 +1,94 @@
+# BP06/BP07 — Service-year and mandatory-retirement integration contract
+
+**Date:** 2026-11-29  
+**Branch:** `main`  
+**Status:** Source contract and dependency findings; runtime implementation not yet complete  
+**Owners:** BP06 service identity/history; BP07 service calculation/retirement; BP37 canonical time  
+**Production database:** read-only; no production migration or write
+
+## 1. Purpose
+
+Define the authoritative source mapping and the minimum safe implementation boundary for BP07 service-year calculation and the mandatory 35-year retirement transition. This contract does not choose a Saltwater calendar, invent service credits, or settle unresolved treatment of service interruptions.
+
+## 2. Verified source-of-truth mapping
+
+### 2.1 Commencement
+
+For the existing BP06 initial appointment path, the canonical commencement evidence is:
+
+- `sw_police.personnel_service_engagement.effective_from_tick`;
+- the matching append-only `personnel_service_event` row with `event_kind='appointed'` and its `effective_tick`;
+- the originating appointment event and source reference.
+
+Proposal `0024_bp06_personnel_service_records.sql` creates the initial sworn service engagement as `active` at `NEW.appointment_tick`. The engagement's `effective_from_tick` is therefore a canonical simulation tick, not a calendar date. The calendar date must be projected from that tick using the selected BP37 temporal configuration. Do not add a second, independently editable commencement date.
+
+For a historical decision, use the effective-dated service resolver (proposal `0045_bp05_historical_command_authority_resolution.sql`) or its BP07-owned equivalent; do not infer historical service from a current-state view.
+
+### 2.2 Calendar projection
+
+- `sw_runtime.state.world_tick` remains the only committed simulation clock.
+- BP37 `TemporalConfiguration` maps the canonical tick to a configured civil date.
+- Service-year calculation must compare projected calendar dates/anniversaries. It must never divide ticks by an assumed number of ticks per year.
+- The selected temporal configuration identity/version must be explicit and reproducible. BP37-03 persistence remains pending; until an active durable configuration exists, a database-backed retirement decision must fail closed.
+- Pausing or player absence freezes the committed tick; no host wall-clock time may advance service.
+
+### 2.3 Service state and career history
+
+BP06 owns the appointment/service engagement and append-only service events. BP07 owns career episodes, rank/post history, service-year projection and retirement. Substantive rank and acting rank are not inputs to the 35-year service-duration calculation.
+
+The current BP06 event stream records appointment and service-state transitions. The current BP07 proposal includes a generic `service_credit_adjusted` career event kind, but does not define a structured adjustment ledger or a reproducible duration value. A generic event label is not sufficient evidence to alter retirement eligibility.
+
+## 3. Binding rules already established
+
+1. Mandatory retirement is on completion of 35 years of police service, not age 35.
+2. It applies to every sworn officer, including the formal or acting Police Chief.
+3. A Chief appointment, promotion, rank, title or command responsibility cannot extend, reset or pause the service limit.
+4. The transition must occur once at the exact 35-year anniversary: not before and not after.
+5. The Chief-selection 35th service-year cohort is the final service year before mandatory retirement; it is not permission to serve beyond the anniversary.
+6. The BP05 service-rules addendum says ordinary leave and absence do not delay retirement. They must not be silently treated as excluded service.
+7. All calculations and transitions must use effective simulation time, not wall-clock time.
+
+## 4. Decisions still required before full calculation
+
+The BP07 blueprint explicitly leaves the following service-credit treatment open. No calculation may guess these values:
+
+- unpaid leave;
+- suspension;
+- prior service and service from a previous engagement;
+- career breaks;
+- re-entry and whether/how prior service is credited;
+- part-time service;
+- secondment.
+
+The calendar contract also needs an explicit anniversary rule for a commencement date whose month/day does not exist in a later configured calendar year (for example, a leap-cycle boundary). Until decided, the implementation must report the case as unresolved rather than silently moving the anniversary.
+
+Ordinary leave and absence are already covered by the binding BP05 service-rules addendum and are not to be deducted. This does not resolve suspension or the other items above.
+
+## 5. Minimum implementation contract
+
+The eventual BP07 service projection must:
+
+1. Resolve one canonical sworn-service commencement tick from BP06 appointment/event history.
+2. Project commencement and evaluation ticks through the same selected BP37 calendar configuration.
+3. Resolve service-state/history at the requested effective tick, not merely current status.
+4. Apply only explicit, authorised, append-only service-credit decisions whose units, sign, effective interval, authority and provenance are defined.
+5. Calculate completed service years and the exact retirement anniversary deterministically.
+6. Return a structured unresolved result when the temporal configuration, historical source evidence, anniversary rule or applicable service-credit treatment is missing.
+7. Make retirement idempotent and event-backed; the effective retirement transition must update BP06 service state and BP07 career state consistently in one controlled workflow.
+8. Preserve substantive rank, prior career history and the outgoing Chief's retirement; succession must not defer retirement.
+9. Supply service-year cohorts to the BP05 selector from the same authoritative projection.
+10. Include exact-boundary, pre-boundary, post-boundary, historical-tick, paused-clock, duplicate-event, adjustment and Chief-retirement acceptance tests.
+
+## 6. Verified implementation gaps
+
+- BP06 stores the initial appointment tick and append-only appointment event; it does not store a separate civil commencement date (which would duplicate BP37 projection).
+- BP07's current proposal has no structured service-credit adjustment ledger or complete retirement writer.
+- BP37 has a deterministic in-memory calendar/tick projection, but BP37-03 durable configuration registration/activation and BP39 checkpoint binding remain design-only.
+- The pure BP05 Chief selector receives a caller-supplied service-year value; it is not connected to a trusted BP06/BP07 snapshot.
+- Production Neon has no deployed BP05/BP06/BP07 police schema; all future database acceptance must run on disposable PostgreSQL until separately authorised.
+
+## 7. Completion gate
+
+Do not mark BP05 service-year/retirement integration complete until the missing service-credit and anniversary policies are resolved, BP37 configuration is durably selectable, the BP07 calculation and retirement transition are implemented, the Chief selector consumes the authoritative result, and disposable PostgreSQL plus runtime regression tests pass.
+
+**This document records a verified source contract and outstanding decisions. It is not evidence of runtime implementation or production deployment.**
