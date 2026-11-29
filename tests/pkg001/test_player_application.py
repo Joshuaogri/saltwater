@@ -90,6 +90,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         principal_id = uuid4()
         targets = [
             "runtime.application.PostgresFieldActivityReadPort",
+            "runtime.application.PostgresFieldActivityPort",
+            "runtime.application.PostgresFieldActivityService",
             "runtime.application.PostgresAuthorisedFieldActivityReader",
             "runtime.application.PostgresDispatchBoard",
             "runtime.application.PostgresDeploymentPort",
@@ -101,9 +103,11 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             result = create_postgres_dispatcher_application(
                 connect, authorization, principal_id, "trusted-officer-session"
             )
-        port, reader, board, deployment, lifecycle, console = mocks
+        port, command_port, command_service, reader, board, deployment, lifecycle, console = mocks
         self.assertIsInstance(result, PostgresDispatcherApplication)
         port.assert_called_once_with(connect)
+        command_port.assert_called_once_with(connect)
+        command_service.assert_called_once_with(authorization, principal_id, command_port.return_value)
         reader.assert_called_once_with(port.return_value, authorization, principal_id)
         board.assert_called_once_with(connect, authorization, principal_id,
                                       field_activity_reader=reader.return_value)
@@ -112,6 +116,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         console.assert_called_once_with(board.return_value, lifecycle.return_value,
                                         "trusted-officer-session")
         self.assertIs(result.field_activity_reader, reader.return_value)
+        self.assertIs(result.field_activity_port, command_port.return_value)
+        self.assertIs(result.field_activity_service, command_service.return_value)
 
     def test_dispatcher_factory_rejects_untrusted_inputs(self):
         with self.assertRaises(TypeError):
