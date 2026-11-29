@@ -47,7 +47,7 @@ on:
       - "db/migrations/0062_bp05_chief_term_lifecycle_writer.sql"
       - "db/migrations/0063_bp05_structure_change_access_controls.sql"
       - "db/proposals/0057_bp05_structure_change_access_controls.sql"
-      - "db/proposals/0058_bp05_structure_change_runtime_guard.sql"
+      - "db/proposals/0058_bp05_structure_change_runtime_guard.sql"\n      - "db/proposals/0059_bp05_reorganisation_ownership_history.sql"\n      - "db/migrations/0065_bp05_reorganisation_ownership_history.sql"\n      - "tests/pkg001/bp05_reorganisation_ownership_history_acceptance.sql"
       - "db/migrations/0064_bp05_structure_change_runtime_guard.sql"
       - "tests/pkg001/bp05_structure_change_security_acceptance.sql"
       - "tests/pkg001/bp05_chief_term_lifecycle_writer_acceptance.sql"
@@ -146,7 +146,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0056_bp05_chief_term_lifecycle_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0057_bp05_structure_change_access_controls.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0058_bp05_structure_change_runtime_guard.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0058_bp05_structure_change_runtime_guard.sql\n          psql -v ON_ERROR_STOP=1 -f db/proposals/0059_bp05_reorganisation_ownership_history.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
@@ -157,7 +157,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
       - name: Verify controlled organisational structure changes
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_acceptance.sql
-      - name: Verify persistent Chief interview assessment contract
+      - name: Verify stable-identity organisational ownership history foundation\n        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_reorganisation_ownership_history_acceptance.sql\n      - name: Verify persistent Chief interview assessment contract
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_interview_assessment_acceptance.sql
       - name: Verify persistent Chief term ledger schema
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_term_ledger_acceptance.sql
