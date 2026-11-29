@@ -18,6 +18,7 @@ from runtime.player_activation import PostgresPlayerActivationService
 from runtime.security import AuthorizationService
 from runtime.player_commands import parse_player_command
 from runtime.temporal import PostgresRuntimeTemporalClock, PostgresTemporalConfigurationStore
+from runtime.bp07_service_year import PostgresServiceYearReader
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +31,7 @@ class PostgresPlayerApplication:
     activation: PostgresPlayerActivationService
     commands: PlayerCommandInterface
     temporal_clock: PostgresRuntimeTemporalClock | None = None
+    service_years: PostgresServiceYearReader | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +101,9 @@ def create_postgres_player_application(
         commands=commands,
         temporal_clock=PostgresRuntimeTemporalClock(
             kernel, PostgresTemporalConfigurationStore(connect)
+        ),
+        service_years=PostgresServiceYearReader(
+            connect, PostgresTemporalConfigurationStore(connect), kernel
         ),
     )
 
