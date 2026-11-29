@@ -5,6 +5,7 @@ BEGIN;
 CREATE SCHEMA IF NOT EXISTS sw_crypto;
 REVOKE ALL ON SCHEMA sw_crypto FROM PUBLIC,sw_game_readonly,sw_game_command;
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA sw_crypto;
+ALTER EXTENSION pgcrypto SET SCHEMA sw_crypto;
 
 CREATE OR REPLACE FUNCTION sw_police.apply_coordinated_organisation_reorganisation(
   p_reorganisation_id text,
