@@ -3133,3 +3133,6 @@ The BP10 SQL acceptance fixture is isolated from the empty baseline: it creates 
 
 
 BP10 now has explicit crew roll-call: present, absent and excused states are recorded against the canonical BP08 deployment memberships, with immutable attendance history and idempotent corrections. Arrival is blocked until every active assigned member has an attendance record, minimum crew strength is present, and the arriving officer is recorded present. The officer-authorised attendance command is available through the trusted dispatcher console. Disposable PostgreSQL acceptance covers the attendance gate; production Neon remains unchanged.
+
+
+BP10 departure, arrival and completion crew-eligibility checks have passed disposable PostgreSQL acceptance, including rejection of a non-crew officer. The test uses a temporary BP03/BP06/BP07/BP08 crew fixture and rolls all fixture data back. See [run 46319566416](https://github.com/Joshuaogri/saltwater/actions/runs/46319566416); the workflow continued into the longer BP04 acceptance after BP10 passed.
