@@ -297,3 +297,14 @@ Both functions are SECURITY DEFINER with fixed `pg_catalog,sw_police` search pat
 **Verification:** BP05 disposable architecture workflow [run 46294096845](https://github.com/Joshuaogri/saltwater/actions/runs/46294096845) passed all 25 steps, including BP08 temporal ownership and the new BP06 temporal supervision/reporting acceptance. Full Python regression [run 46294091789](https://github.com/Joshuaogri/saltwater/actions/runs/46294091789) passed all 50 steps. Database migration-runner validation was still in progress at documentation time. Production Neon remains unchanged; migration 0071 is source-only.
 
 **Remaining:** BP42 purpose/scope-filtered read interfaces have not yet been integrated. Coordinated dependency reconciliation, multiple simultaneous graph changes, concurrency serialization and injected late-failure rollback acceptance also remain. BP05 remains **PARTIAL**.
+
+
+## BP42 decision-scoped permission read integration — 2026-11-29
+
+The first downstream BP42 read-scope integration is implemented in proposal/migration 0072. The PostgreSQL function `sw_auth.matching_permission_grants(session_id, action, resource, purpose, at)` derives principal and role context from a persisted session and returns only grants matching the request. It verifies active principal, active/unexpired session, active policy, action, exact purpose, exact resource or supported trailing-prefix wildcard, principal/principal-kind and role assignment. Grant and role revocations are evaluated at the requested security timestamp. Caller-supplied principal/role claims are not accepted.
+
+`runtime/postgres_security.py` now uses this function through `PostgresGrantProvider.matching`; `runtime/security.py` supports decision-scoped grant providers while preserving in-memory compatibility and application-side explicit-deny/match checks. The SQL function is SECURITY DEFINER with fixed search path; PUBLIC/read-only execution is revoked; command role alone receives EXECUTE. Direct SELECT on the grant catalogue remains unavailable to game roles.
+
+**Verification:** BP05 disposable architecture workflow [46294897511](https://github.com/Joshuaogri/saltwater/actions/runs/46294897511) passed all 26 steps, including BP08, BP06 and BP42 acceptance. Python regression [46294805306](https://github.com/Joshuaogri/saltwater/actions/runs/46294805306) passed all 50 steps. Production Neon remains unchanged; migration 0072 is source-only.
+
+This is a narrow BP42 read-boundary implementation, not full BP42 completion. Field/record redaction, search/count/cache/export/notification/media controls, hidden-truth path coverage, permission lifecycle governance and the full acceptance matrix remain open. BP05 remains PARTIAL.
