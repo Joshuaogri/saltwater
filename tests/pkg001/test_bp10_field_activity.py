@@ -45,6 +45,14 @@ class FieldActivityPort:
                 "from_location_ref": kwargs["from_location_ref"],
                 "to_location_ref": kwargs["to_location_ref"], "sequence_no": 1}
 
+    def record_field_activity_observation(self, **kwargs):
+        self.calls.append(("observation", kwargs))
+        if self.fail:
+            raise self.fail
+        return {"observation_id": kwargs["observation_id"],
+                "field_activity_id": kwargs["field_activity_id"],
+                "observation_type": kwargs["observation_type"], "event_id": 992}
+
     def record_field_activity_attendance(self, **kwargs):
         self.calls.append(("attendance", kwargs))
         if self.fail:
@@ -67,7 +75,7 @@ def make_service(port=None, *, principal_kind=PrincipalKind.OFFICER, grants=None
         expires_at=now+timedelta(hours=1), active_person_id=27,
         roles=frozenset({"officer"}),
     )
-    actions = ("start", "arrive", "complete", "attendance", "move")
+    actions = ("start", "arrive", "complete", "attendance", "move", "observe")
     allowed = [
         Grant(f"bp10.field_activity.{action}", "*", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
@@ -111,6 +119,40 @@ class BP10FieldActivityServiceTests(unittest.TestCase):
         self.assertEqual(result["status"], "on_scene")
         self.assertEqual(self.port.calls[0][1]["actor_ref"], "officer-person:27")
         self.assertEqual(self.audit.records[-1].resource, f"field-activity:{self.activity_id}")
+
+    def test_observation_is_separately_authorised_and_actor_is_derived(self):
+        observation_id = uuid4()
+        result = self.service.record_observation(
+            "officer-session", observation_id=observation_id,
+            field_activity_id=self.activity_id, observation_type="road_hazard",
+            description="Damaged traffic signal at the junction.",
+            subject_ref="asset:SW-SIGNAL-01", location_ref=None,
+            reason="Record a road safety observation", source_ref="patrol:SW-001",
+            idempotency_key="bp10-observation-001", effective_tick=44,
+        )
+        self.assertEqual(result["observation_id"], observation_id)
+        method, args = self.port.calls[0]
+        self.assertEqual(method, "observation")
+        self.assertEqual(args["actor_ref"], "officer-person:27")
+        self.assertEqual(args["subject_ref"], "asset:SW-SIGNAL-01")
+        self.assertEqual(self.audit.records[-1].resource, f"field-activity:{self.activity_id}")
+
+    def test_observation_rejects_unsupported_type_and_invalid_description(self):
+        with self.assertRaises(ValueError):
+            self.service.record_observation(
+                "officer-session", observation_id=uuid4(),
+                field_activity_id=self.activity_id, observation_type="invented",
+                description="Observation", reason="Reason", source_ref="patrol:1",
+                idempotency_key="bp10-observation-invalid", effective_tick=1,
+            )
+        with self.assertRaises(ValueError):
+            self.service.record_observation(
+                "officer-session", observation_id=uuid4(),
+                field_activity_id=self.activity_id, observation_type="other",
+                description=" ", reason="Reason", source_ref="patrol:1",
+                idempotency_key="bp10-observation-invalid", effective_tick=1,
+            )
+        self.assertEqual(self.port.calls, [])
 
     def test_movement_checkpoint_is_separately_authorised_and_actor_is_derived(self):
         result = self.service.record_movement(
