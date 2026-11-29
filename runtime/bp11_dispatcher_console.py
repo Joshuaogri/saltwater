@@ -15,7 +15,7 @@ class PostgresDispatcherConsole:
     The credential is supplied by trusted host context, never by player text.
     """
 
-    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None, field_activity_movement_reader: Any = None, field_activity_observation_reader: Any = None):
+    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None, field_activity_movement_reader: Any = None, field_activity_observation_reader: Any = None, field_activity_reader: Any = None):
         if not callable(getattr(board, "snapshot", None)):
             raise TypeError("board must provide snapshot")
         if not callable(getattr(lifecycle, "transition", None)):
@@ -41,6 +41,11 @@ class PostgresDispatcherConsole:
         ):
             raise TypeError("field_activity_observation_reader must provide read_history")
         self._field_activity_observation_reader = field_activity_observation_reader
+        if field_activity_reader is not None and not callable(
+            getattr(field_activity_reader, "read_current", None)
+        ):
+            raise TypeError("field_activity_reader must provide read_current")
+        self._field_activity_reader = field_activity_reader
 
     def snapshot(self, *, incident_limit: int = 25) -> dict:
         try:
@@ -111,6 +116,45 @@ class PostgresDispatcherConsole:
             )
         except Exception as exc:
             raise DispatcherConsoleError("Field activity movement history is unavailable.") from exc
+
+    def review_field_activity(
+        self, field_activity_id: UUID, *, history_limit: int = 50
+    ) -> dict:
+        """Assemble one authorised active-activity review from current state and histories."""
+        if not isinstance(field_activity_id, UUID):
+            raise ValueError("field_activity_id must be a UUID")
+        if type(history_limit) is not int or not 1 <= history_limit <= 100:
+            raise ValueError("history_limit must be between 1 and 100")
+        if self._field_activity_reader is None:
+            raise DispatcherConsoleError("Field activity review is not configured.")
+        try:
+            current = self._field_activity_reader.read_current(
+                self._credential, limit=100
+            )
+            matches = [
+                row for row in current
+                if isinstance(row, dict) and row.get("field_activity_id") == field_activity_id
+            ]
+            if len(matches) != 1:
+                raise DispatcherConsoleError("Activity is not present in the authorised active activity board.")
+            movement = self.read_field_activity_movement_history(
+                field_activity_id, limit=history_limit
+            )
+            observations = self.read_field_activity_observations(
+                field_activity_id, limit=history_limit
+            )
+            if any(row.get("field_activity_id") != field_activity_id for row in movement + observations):
+                raise DispatcherConsoleError("Activity history identity does not match the review target.")
+            return {
+                "activity": matches[0],
+                "movement_history": movement,
+                "observations": observations,
+                "review_state": "active",
+            }
+        except DispatcherConsoleError:
+            raise
+        except Exception as exc:
+            raise DispatcherConsoleError("Field activity review is unavailable.") from exc
 
     def read_field_activity_observations(
         self, field_activity_id: UUID, *, limit: int = 50
