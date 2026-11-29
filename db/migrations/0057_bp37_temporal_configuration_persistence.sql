@@ -432,7 +432,7 @@ BEGIN
     'schedules',jsonb_build_object('status',CASE WHEN sched_now=m.schedule_counts THEN 'pass' ELSE 'fail' END),
     'temporal_configuration',jsonb_build_object('status',CASE
       WHEN m.temporal_configuration_id IS NULL AND temporal_config_id IS NULL THEN 'pass'
-      WHEN m.temporal_configuration_id IS NOT NULL AND temporal_now.configuration_id=m.temporal_configuration_id
+      WHEN m.temporal_configuration_id IS NOT NULL AND temporal_config_id=m.temporal_configuration_id
        AND temporal_config_version=m.temporal_configuration_version
        AND temporal_config_sha256=m.temporal_configuration_sha256
        AND temporal_activated_tick=m.temporal_configuration_activated_tick
