@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29  
 **Branch:** `main`  
-**Status:** BP37-backed projection and BP06 appointment-history reader implemented; disposable PostgreSQL acceptance, service-credit ledger, Chief-selector integration and retirement writer remain outstanding  
+**Status:** BP37-backed projection, BP06 appointment-history reader, BP05 Chief selection/appointment and BP06/BP07 exact-boundary retirement writer implemented; service-credit ledger and live retirement execution acceptance remain outstanding  
 **Owners:** BP06 service identity/history; BP07 service calculation/retirement; BP37 canonical time  
 **Production database:** read-only; no production migration or write
 
@@ -94,3 +94,16 @@ The eventual BP07 service projection must:
 Do not mark BP05 service-year/retirement integration complete until the missing service-credit and anniversary policies are resolved, BP37 configuration is durably selectable, the BP07 calculation and retirement transition are implemented, the Chief selector consumes the authoritative result, and disposable PostgreSQL plus runtime regression tests pass.
 
 **The BP37 calculator, BP06 history-reader adapter and BP05 service-year cohort bridge are implemented. Full database acceptance, structured service-credit policy, authoritative interview persistence, PostgreSQL Chief-candidate snapshot and retirement execution remain incomplete. No production deployment is claimed.**
+
+
+## 8. Exact-boundary BP06/BP07 retirement writer — 2026-11-29
+
+Proposal `0053` and migration source `0059` add `sw_police.retire_career_at_tick`. The writer locks the runtime state, requires the supplied expected anniversary tick to equal the committed world tick, verifies that the active BP37 configuration ID/version still matches the calculation, and then atomically:
+- transitions the primary sworn BP06 engagement to `retired` through `transition_personnel_service_engagement`;
+- records a `CAREER_ENDED` simulation event and append-only BP07 `career_event`;
+- ends the BP07 career episode; and
+- vacates any authorised post whose immutable appointment was scheduled to end at the tick immediately before retirement.
+
+The runtime adapter `PostgresMandatoryRetirementService` invokes the writer only when the BP37/BP06 reading is resolved and the current tick equals the exact 35th-anniversary tick. It refuses early, late, suspended or otherwise unresolved service histories; it does not backdate a missed boundary. Completed retirement is idempotently readable. Chief appointment records now set their authorised-post effective end to the 35th-anniversary tick minus one, preserving the exact vacancy boundary.
+
+The BP05 disposable PostgreSQL workflow now applies proposal `0051` (BP37 active configuration), proposal `0053`, and checks the retirement function contract. The Python regression workflow covers the runtime adapter. This does not resolve BP07's open service-credit rules for unpaid leave, suspension, prior service, career breaks, re-entry, part-time service or secondment. Saltwater's actual calendar remains unselected. No production Neon migration has been deployed.
