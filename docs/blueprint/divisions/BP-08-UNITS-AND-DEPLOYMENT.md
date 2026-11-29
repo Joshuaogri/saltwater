@@ -478,3 +478,10 @@ These are explicit policy decisions, not permission to invent permanent organisa
 BP-08 may move to DESIGNED only after every mapped source requirement and test is semantically reconciled; open canonical decisions are resolved or explicitly accepted as configurable policy; interfaces with BP-05/BP-06/BP-07/BP-09/BP-10/BP-11/BP-12/BP-15/BP-16/BP-31/BP-32/BP-33/BP-37/BP-38/BP-39/BP-42 are reconciled; and the user reviews and approves the full specification.
 
 Implementation, testing and verification remain separate states. This document authorises no Neon schema change, migration, seed, import or database write.
+
+
+## BP-05 effective-dated ownership integration
+
+BP08's current implementation consumes BP05's authorised-post ownership history. Unit establishment counts each post against `authorised_post_component_owner_at(post_id, committed_tick)`, not the immutable opening `authorised_post.component_id`. Staffing readiness resolves a membership's owning unit through the same function at the current BP37 tick; the membership identity and appointment interval remain unchanged when a post transfers between units. Career-post membership creation also resolves the owner at the appointment's effective tick and creates a unit membership only when that owner is a registered unit.
+
+Source: proposal/migration 0070. Acceptance: the BP05 coordinated-reorganisation test verifies that a post transfer moves unit establishment counts at the effective tick; the BP08 temporal-reader acceptance reconciles all 31 unit rows and 480 unit-authorised posts against the resolved ownership ledger. BP06 and BP42 access-filtered reader integration remains outstanding.
