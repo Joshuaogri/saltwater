@@ -3136,3 +3136,6 @@ BP10 now has explicit crew roll-call: present, absent and excused states are rec
 
 
 BP10 departure, arrival and completion crew-eligibility checks have passed disposable PostgreSQL acceptance, including rejection of a non-crew officer. The test uses a temporary BP03/BP06/BP07/BP08 crew fixture and rolls all fixture data back. See [run 46319566416](https://github.com/Joshuaogri/saltwater/actions/runs/46319566416); the workflow continued into the longer BP04 acceptance after BP10 passed.
+
+
+**BP10 attendance SQL verification update:** The first disposable run exposed an ambiguous `ON CONFLICT` target in the attendance writer. It was corrected to target the named primary-key constraint. In the corrected disposable PostgreSQL run [46322089355](https://github.com/Joshuaogri/saltwater/actions/runs/46322089355), the BP10 field-activity lifecycle/crew/attendance acceptance and the authorised current-activity/read-model table ACL acceptance both passed, including attendance table access controls. The full workflow was still progressing through later storage/calendar/NPC checks at the time of this update. Python regression [46320122351](https://github.com/Joshuaogri/saltwater/actions/runs/46320122351) also passed. Production Neon remains unchanged.
