@@ -42,12 +42,11 @@ BEGIN
     ('read_case','case/SEC-42','investigation','deny',v_principal,v_policy,v_at-interval '1 minute'),
     ('read_case','case/SEC-42','training','allow',v_principal,v_policy,v_at-interval '1 minute'),
     ('read_case','case/OTHER','investigation','allow',v_principal,v_policy,v_at-interval '1 minute'),
-    ('read_case','case/SEC-42','investigation','allow',v_other_principal,v_policy,v_at-interval '1 minute'),
-    ('read_case','case/SEC-42','investigation','allow',v_principal,v_policy,v_at-interval '1 minute');
+    ('read_case','case/SEC-42','investigation','allow',v_other_principal,v_policy,v_at-interval '1 minute');
 
-  UPDATE sw_auth.permission_grant
-  SET role_code='case_reader'
-  WHERE grant_id=(SELECT max(grant_id) FROM sw_auth.permission_grant);
+  INSERT INTO sw_auth.permission_grant(
+    action,resource_pattern,purpose,effect,role_code,policy_version,valid_from
+  ) VALUES('read_case','case/*','investigation','allow','case_reader',v_policy,v_at-interval '1 minute');
 
   INSERT INTO sw_auth.permission_grant(
     action,resource_pattern,purpose,effect,principal_kind,policy_version,valid_from
