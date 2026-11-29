@@ -324,6 +324,8 @@ Each test must retain fixture IDs, policy version, input events, expected and ac
 | CAREER-043 | Break and re-entry | Service follows explicit approved credit policy |
 | CAREER-044 | Player views own career | Only authorised personal data exposed |
 
+Proposal `db/proposals/0047_bp07_sequential_post_occupancy.sql` makes authorised-post occupancy effective-tick aware. It permits a new career post appointment only where the post is available at the appointment's effective tick and the appointment interval does not overlap any existing occupant. A predecessor may end before its successor begins; the vacancy and successor-fill events are retained, and current occupancy is resolved from the appointment timeline rather than treating `authorised_post.post_status` as a timeless vacancy flag. This is required for substantive organisational command handovers in BP-05 and preserves the distinction between current status and future-effective appointments.
+
 ## 16. Non-functional and operational requirements
 
 - Determinism: identical event history and policy version produce identical projections/calculations.
