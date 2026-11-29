@@ -192,3 +192,59 @@ class TemporalConfiguration:
         day_index = self.calendar.date_to_day_index(value.date)
         local_tick = self.epoch_tick + day_index * self.ticks_per_day + value.tick_of_day
         return self.timezone.local_to_utc_candidates(local_tick)
+
+
+@dataclass(frozen=True, slots=True)
+class RuntimeClockSnapshot:
+    """Read-only civil-time projection of one committed runtime snapshot."""
+
+    world_tick: int
+    lifecycle: str
+    player_present: bool
+    active: bool
+    civil_time: CivilDateTime
+    weekday_name: str | None
+    timezone_offset_ticks: int
+    calendar_id: str
+    calendar_version: int
+    timezone_id: str
+    timezone_version: int
+    configuration_id: str
+    configuration_version: int
+
+
+class RuntimeTemporalClock:
+    """Project the authoritative runtime tick into configured local civil time.
+
+    This adapter is intentionally read-only. It never advances, persists, or
+    reconstructs elapsed time. BP-35/runtime lifecycle remains authoritative
+    for whether the world may advance; this class only reports that status.
+    """
+
+    def __init__(self, runtime, configuration: TemporalConfiguration):
+        if not callable(getattr(runtime, "status", None)):
+            raise TemporalError("runtime must provide a status snapshot")
+        self._runtime = runtime
+        self._configuration = configuration
+
+    def snapshot(self) -> RuntimeClockSnapshot:
+        state = self._runtime.status()
+        lifecycle = getattr(state.lifecycle, "value", str(state.lifecycle))
+        active = lifecycle == "running" and bool(state.player_present)
+        tick = state.world_tick
+        local = self._configuration.to_local(tick)
+        return RuntimeClockSnapshot(
+            world_tick=tick,
+            lifecycle=lifecycle,
+            player_present=bool(state.player_present),
+            active=active,
+            civil_time=local,
+            weekday_name=self._configuration.weekday_at_utc_tick(tick),
+            timezone_offset_ticks=self._configuration.timezone.offset_at_utc_tick(tick),
+            calendar_id=self._configuration.calendar.calendar_id,
+            calendar_version=self._configuration.calendar.version,
+            timezone_id=self._configuration.timezone.timezone_id,
+            timezone_version=self._configuration.timezone.version,
+            configuration_id=self._configuration.configuration_id,
+            configuration_version=self._configuration.version,
+        )
