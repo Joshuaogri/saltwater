@@ -277,8 +277,8 @@ BEGIN
      OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
     RAISE EXCEPTION 'invalid field activity completion request';
   END IF;
-  SELECT * INTO v_activity FROM sw_police.field_activity
-  WHERE field_activity_id=p_field_activity_id FOR UPDATE;
+  SELECT fa.* INTO v_activity FROM sw_police.field_activity AS fa
+  WHERE fa.field_activity_id=p_field_activity_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'field activity not found'; END IF;
   IF v_activity.status='completed' AND v_activity.completion_event_id IS NOT NULL THEN
     IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE event_id=v_activity.completion_event_id
