@@ -16,6 +16,10 @@ DECLARE
   v_rejected boolean:=false;
   v_position_owner text;
   v_post_owner text;
+  v_bp08_perf_count bigint;
+  v_bp08_resolved_perf_count bigint;
+  v_bp08_recruit_count bigint;
+  v_bp08_resolved_recruit_count bigint;
   v_signature regprocedure:=
     'sw_police.apply_coordinated_organisation_reorganisation(text,bigint,text,text,text,jsonb,text,text)'::regprocedure;
 BEGIN
@@ -244,15 +248,21 @@ BEGIN
   END IF;
 
   -- BP08 establishment must move the authorised post with its BP05 owner at tick 5.
-  IF (SELECT authorised_posts FROM sw_police.unit_establishment
-      WHERE unit_id='SWPS-UNIT-PERF') <>
-     (SELECT count(*) FROM sw_police.authorised_post p
-      WHERE sw_police.authorised_post_component_owner_at(p.post_id,5)='SWPS-UNIT-PERF')
-     OR (SELECT authorised_posts FROM sw_police.unit_establishment
-         WHERE unit_id='SWPS-UNIT-RECRUIT') <>
-     (SELECT count(*) FROM sw_police.authorised_post p
-      WHERE sw_police.authorised_post_component_owner_at(p.post_id,5)='SWPS-UNIT-RECRUIT') THEN
-    RAISE EXCEPTION 'BP08 establishment did not follow the coordinated BP05 post-owner transfer';
+  SELECT authorised_posts INTO v_bp08_perf_count
+  FROM sw_police.unit_establishment WHERE unit_id='SWPS-UNIT-PERF';
+  SELECT count(*) INTO v_bp08_resolved_perf_count
+  FROM sw_police.authorised_post p
+  WHERE sw_police.authorised_post_component_owner_at(p.post_id,5)='SWPS-UNIT-PERF';
+  SELECT authorised_posts INTO v_bp08_recruit_count
+  FROM sw_police.unit_establishment WHERE unit_id='SWPS-UNIT-RECRUIT';
+  SELECT count(*) INTO v_bp08_resolved_recruit_count
+  FROM sw_police.authorised_post p
+  WHERE sw_police.authorised_post_component_owner_at(p.post_id,5)='SWPS-UNIT-RECRUIT';
+  IF v_bp08_perf_count IS DISTINCT FROM v_bp08_resolved_perf_count
+     OR v_bp08_recruit_count IS DISTINCT FROM v_bp08_resolved_recruit_count THEN
+    RAISE EXCEPTION 'BP08 establishment mismatch: performance %, resolved performance %, recruitment %, resolved recruitment %',
+      v_bp08_perf_count,v_bp08_resolved_perf_count,
+      v_bp08_recruit_count,v_bp08_resolved_recruit_count;
   END IF;
   IF position('authorised_post_component_owner_at' IN
        pg_get_viewdef('sw_police.unit_readiness'::regclass,true))=0 THEN
