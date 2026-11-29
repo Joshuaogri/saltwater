@@ -3089,3 +3089,8 @@ The first focused run [46301584314](https://github.com/Joshuaogri/saltwater/acti
 
 
 **Verification update:** corrected full Python regression [46302450605](https://github.com/Joshuaogri/saltwater/actions/runs/46302450605) passed all 51 job steps on commit `1bdf199d85d7083ce3f88d1c663814863cd6fd95`; no failed steps. This verifies the helper and its focused tests only, not downstream service integration.
+
+
+## BP11 dispatch-board field security (2026-11-29)
+
+Integrated BP42 recipient-specific field redaction into both BP11 dispatch-board reads. The incident queue and BP08 unit-readiness projection now independently authorize each returned field after the board-level read is authorized. Sensitive incident rationale, unit capability details and eligibility fields can be denied without leaking them; the snapshot treats a redacted eligibility value as unavailable rather than raising or counting the unit as eligible. Added regression tests for incident rationale denial, unit capability denial, eligibility-field denial and snapshot composition. Full Python regression [46303392683](https://github.com/Joshuaogri/saltwater/actions/runs/46303392683) passed on commit `38aaa99d744c3ad6b9f9feb392425681a047bc48`; all 49 job steps succeeded. BP12 incident queue/inspection integration separately passed [46302764704](https://github.com/Joshuaogri/saltwater/actions/runs/46302764704). These are service-specific field-read integrations, not completion of all BP42 search/count/cache/export/notification/media/hidden-truth controls. Production Neon remains unchanged.
