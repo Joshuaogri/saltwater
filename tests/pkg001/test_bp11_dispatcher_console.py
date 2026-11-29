@@ -25,6 +25,20 @@ class Lifecycle:
         return {"status": "acknowledged"}
 
 
+class FieldActivityService:
+    def __init__(self):
+        self.calls = []
+    def start(self, credential, **command):
+        self.calls.append(("start", credential, command))
+        return {"status": "en_route"}
+    def arrive(self, credential, **command):
+        self.calls.append(("arrive", credential, command))
+        return {"status": "on_scene"}
+    def complete(self, credential, **command):
+        self.calls.append(("complete", credential, command))
+        return {"status": "completed"}
+
+
 class BP11DispatcherConsoleTests(unittest.TestCase):
     def test_snapshot_uses_trusted_credential_and_renders_queue(self):
         console = PostgresDispatcherConsole(Board(), Lifecycle(), "trusted-session")
@@ -48,6 +62,28 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertEqual(result["status"], "acknowledged")
         self.assertEqual(lifecycle.args[0], "trusted-session")
         self.assertEqual(lifecycle.args[1], deployment_id)
+
+    def test_field_activity_commands_use_trusted_credential_and_service(self):
+        service = FieldActivityService()
+        console = PostgresDispatcherConsole(
+            Board(), Lifecycle(), "trusted-session",
+            field_activity_service=service,
+        )
+        activity_id = uuid4()
+        start = console.start_field_activity(field_activity_id=activity_id)
+        arrival = console.record_field_activity_arrival(field_activity_id=activity_id)
+        completion = console.complete_field_activity(field_activity_id=activity_id)
+        self.assertEqual(start["status"], "en_route")
+        self.assertEqual(arrival["status"], "on_scene")
+        self.assertEqual(completion["status"], "completed")
+        self.assertEqual([call[0] for call in service.calls],
+                         ["start", "arrive", "complete"])
+        self.assertTrue(all(call[1] == "trusted-session" for call in service.calls))
+
+    def test_field_activity_commands_fail_closed_when_not_composed(self):
+        console = PostgresDispatcherConsole(Board(), Lifecycle(), "trusted-session")
+        with self.assertRaises(Exception):
+            console.start_field_activity(field_activity_id=uuid4())
 
     def test_render_rejects_incomplete_snapshot(self):
         with self.assertRaises(Exception):
