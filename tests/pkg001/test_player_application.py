@@ -14,6 +14,7 @@ from runtime.security import AuthorizationService
 from runtime.temporal import PostgresRuntimeTemporalClock
 from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
+from runtime.chief_appointment import PostgresChiefAppointmentService
 
 
 class PostgresPlayerApplicationTests(unittest.TestCase):
@@ -58,6 +59,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIsInstance(result.service_years, PostgresServiceYearReader)
         self.assertIsInstance(result.chief_selection, PostgresChiefSelectionStore)
         self.assertIs(result.chief_selection._service_year_reader, result.service_years)
+        self.assertIsInstance(result.chief_appointment, PostgresChiefAppointmentService)
+        self.assertIs(result.chief_appointment._selection_store, result.chief_selection)
 
     def test_factory_can_inject_trusted_hidden_truth_revealer(self):
         connect = lambda: None
