@@ -17,6 +17,7 @@ from runtime.postgres_sessions import PostgresSessionLifecycle
 from runtime.player_activation import PostgresPlayerActivationService
 from runtime.security import AuthorizationService
 from runtime.player_commands import parse_player_command
+from runtime.temporal import PostgresRuntimeTemporalClock, PostgresTemporalConfigurationStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +29,7 @@ class PostgresPlayerApplication:
     sessions: PostgresSessionLifecycle
     activation: PostgresPlayerActivationService
     commands: PlayerCommandInterface
+    temporal_clock: PostgresRuntimeTemporalClock | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +97,9 @@ def create_postgres_player_application(
         sessions=sessions,
         activation=activation,
         commands=commands,
+        temporal_clock=PostgresRuntimeTemporalClock(
+            kernel, PostgresTemporalConfigurationStore(connect)
+        ),
     )
 
 
