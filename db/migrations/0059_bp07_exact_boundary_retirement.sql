@@ -171,6 +171,17 @@ BEGIN
     RAISE EXCEPTION 'BP07 career episode changed before retirement could be recorded';
   END IF;
 
+  INSERT INTO sw_police.career_event(
+    event_id,career_id,personnel_id,event_kind,prior_stage,resulting_stage,
+    prior_status,resulting_status,effective_tick,actor_ref,authority_ref,
+    source_ref,reason
+  ) VALUES (
+    v_event_id,v_career.career_id,p_personnel_id,'career_ended',
+    v_career.career_stage,v_career.career_stage,
+    'active','ended',v_runtime.world_tick,'system:bp07-retirement',
+    'BP07:mandatory-35-year-retirement',p_source_ref||':career',p_reason
+  );
+
   -- The immutable career_ended event is the effective end boundary for every
   -- appointment in this career. Reconcile all filled posts only after it exists.
   FOR v_post IN
@@ -200,17 +211,6 @@ BEGIN
       'Authorised post vacated at the exact mandatory retirement boundary'
     );
   END LOOP;
-
-  INSERT INTO sw_police.career_event(
-    event_id,career_id,personnel_id,event_kind,prior_stage,resulting_stage,
-    prior_status,resulting_status,effective_tick,actor_ref,authority_ref,
-    source_ref,reason
-  ) VALUES (
-    v_event_id,v_career.career_id,p_personnel_id,'career_ended',
-    v_career.career_stage,v_career.career_stage,
-    'active','ended',v_runtime.world_tick,'system:bp07-retirement',
-    'BP07:mandatory-35-year-retirement',p_source_ref||':career',p_reason
-  );
 
   RETURN v_event_id;
 END
