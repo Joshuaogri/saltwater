@@ -1,3 +1,11 @@
+## BP05 — Police architecture status and five-year Chief tenure (2026-11-29)
+
+Saltwater has a defined and tested police organisational architecture: 1 Police Service, 4 command portfolios, 12 divisions, 31 operational/support units, 48 organisational components, 47 reporting relationships, 9 substantive ranks, 24 positions and 500 authorised posts (initially vacant). BP05 is **PARTIAL, not complete**: structural baseline, reporting/function controls, non-Chief succession/acting command, organisational handover, controlled single-component structure changes, BP37-backed service-year input, and persistent Chief interview assessments/candidate snapshot are implemented and have disposable/Python acceptance evidence.
+
+**New binding Chief rule:** each Police Chief appointment lasts five years. On its final day the incumbent NPC is offered a renewable further five years and accepts or rejects. Acceptance creates a consecutive term; rejection vacates the post and invokes the ordinary Chief-selection process. The offer/decision repeats every five years with no fixed renewal limit. This never extends the 35-year compulsory police-service retirement boundary. See BP-05 section 6.6 and the BP05 NPC operating contract.
+
+**Remaining BP05 work:** controlled persistence of the selected Chief appointment; five-year term ledger and final-day renewal offer/accept/reject/renewal/vacancy lifecycle; historical BP03 life/scope eligibility; BP42 filtered read APIs; complex multi-component reorganisation; concurrent-change and paused-clock acceptance; and the complete cross-blueprint BP05 acceptance matrix. The current completion audit records detailed owners and evidence. Latest focused verification: [disposable PostgreSQL acceptance 46270813423](https://github.com/Joshuaogri/saltwater/actions/runs/46270813423) and [Python regression 46270813395](https://github.com/Joshuaogri/saltwater/actions/runs/46270813395). Production Neon remains unchanged.
+
 
 ## BP07 — Police Chief retirement acceptance (2026-11-29)
 
