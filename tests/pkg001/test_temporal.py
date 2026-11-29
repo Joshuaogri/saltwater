@@ -119,7 +119,7 @@ class TemporalFoundationTests(unittest.TestCase):
         calendar = CalendarDefinition("fixture-short", 1, 100, ((30, 30), (30, 29)))
         config = TemporalConfiguration("fixture-invalid", 1, 0, 10, calendar,
                                        TimeZoneDefinition("fixture/invalid", 1, 0))
-        source = config.resolve_local(CivilDateTime(CalendarDate(100, 2, 29), 4))[0]
+        source = config.resolve_local(CivilDateTime(CalendarDate(100, 2, 30), 4))[0]
         with self.assertRaises(TemporalError):
             config.anniversary_tick(source, 1)
 
@@ -129,7 +129,7 @@ class TemporalFoundationTests(unittest.TestCase):
         forward = TemporalConfiguration("forward", 1, 0, 100, calendar,
             TimeZoneDefinition("forward", 1, 0, (ZoneTransition(3010, 20),)))
         backward = TemporalConfiguration("backward", 1, 0, 100, calendar,
-            TimeZoneDefinition("backward", 1, 20, (ZoneTransition(2990, 0),)))
+            TimeZoneDefinition("backward", 1, 20, (ZoneTransition(3000, 0),)))
         with self.assertRaises(TemporalError):
             forward.anniversary_tick(10, 1)
         with self.assertRaises(TemporalError):
