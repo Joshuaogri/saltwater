@@ -87,6 +87,26 @@ class PortTests(unittest.TestCase):
         self.assertIn("sw_police.record_field_activity_arrival",
                       self.connection.cursor_value.sql)
 
+    def test_attendance_calls_canonical_function_and_validates_membership(self):
+        membership_id = uuid4()
+        self.connection.cursor_value.row = (
+            self.activity_id, membership_id, "present", 104
+        )
+        result = self.port.record_field_activity_attendance(
+            field_activity_id=self.activity_id,
+            membership_id=membership_id,
+            attendance_status="present",
+            actor_ref="officer-person:41",
+            reason="Crew check-in",
+            source_ref="dispatch:source-1",
+            idempotency_key="attendance:1",
+            effective_tick=18,
+        )
+        self.assertEqual(result["membership_id"], membership_id)
+        self.assertEqual(result["attendance_status"], "present")
+        self.assertIn("sw_police.record_field_activity_attendance",
+                      self.connection.cursor_value.sql)
+
     def test_completion_calls_canonical_function(self):
         self.connection.cursor_value.row = (self.activity_id, "completed", 103)
         result = self.port.complete_field_activity(
