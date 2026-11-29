@@ -244,15 +244,15 @@ The process is deliberately straightforward: one cohort at a time, up to three i
 ### 6.6 Police Chief tenure and renewable appointment
 
 1. Each substantive Police Chief appointment has a **five-year term**.
-2. On the **final day of the current five-year term**, the incumbent NPC Chief is offered a further **renewable five-year term**.
+2. On the **final day of the current five-year term**, the incumbent Chief is offered a further **renewable five-year term**.
 3. The incumbent must either accept or reject the renewal offer. Acceptance creates the next five-year term consecutively from the end of the current term; it does not create an overlap or a gap.
 4. If the incumbent rejects the offer, the Chief post becomes vacant at the end of the current term and the ordinary BP05 Chief-selection procedure in section 6.5 selects the successor.
 5. The same offer-and-decision process repeats at the end of every accepted five-year term. There is no fixed maximum number of renewals.
-6. The Chief is an NPC. The renewal decision is an in-world NPC decision recorded by the simulation; it is not a request for the human player to approve or choose.
+6. The incumbent's control mode determines who makes the character decision: a player-controlled Chief personally accepts or rejects the offer; an NPC-controlled Chief decides through the established NPC decision system. The player is never asked to approve an NPC's decision.
 7. The five-year term does **not** suspend, reset or extend the compulsory 35-year police-service retirement rule. If mandatory retirement, death or another terminal service event takes effect before the five-year term ends, that event ends the Chief's eligibility and the post is filled through the applicable succession/selection process. A renewal cannot carry an officer beyond the mandatory retirement boundary.
 8. Term start, term end, offer, acceptance/rejection, resulting vacancy or renewed appointment must be recorded as attributable, effective-dated events using BP37's active temporal calendar. Do not assume a fixed number of ticks per year.
 
-A renewal is a continuation of the same incumbent's Chief office under a new five-year term, not a new rank, promotion or change to substantive rank. The Chief retains their substantive rank and existing position-derived service-wide command authority.
+A renewal is a continuation of the same incumbent's Chief office under a new five-year term, not a new rank, promotion or change to substantive rank. The Chief retains their substantive rank and existing position-derived service-wide command authority. Player-control mode does not change eligibility, term length, renewal rules or retirement precedence.
 
 ## 7. Divisions and functional architecture
 
