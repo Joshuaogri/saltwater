@@ -41,8 +41,9 @@ def staff_rows(count=8, *, unit_id="UNIT-PATROL", post_prefix="POST"):
     ]
 
 
-def unit_rows(status="available"):
-    return [("UNIT-PATROL", "frontline", True, 2, 4, status, ["patrol", "first_response"])]
+def unit_rows(status="available", dispatch_eligible=True):
+    return [("UNIT-PATROL", "frontline", True, 2, 4, status,
+             ["patrol", "first_response"], dispatch_eligible)]
 
 
 class PostgresNPCDispatchFactoryTests(unittest.TestCase):
@@ -94,6 +95,27 @@ class PostgresNPCDispatchFactoryTests(unittest.TestCase):
         )
         self.assertEqual(console.process_dispatch_tick(), ())
         self.assertEqual(console._simulator.snapshot()["available_npc_count"], 2)
+
+    def test_resource_unready_unit_is_not_selected_for_dispatch(self):
+        cursor = Cursor([staff_rows(), unit_rows(dispatch_eligible=False)])
+        console = PostgresNPCDispatchFactory(lambda: Connection(cursor), seed=3).build(
+            [DispatchIncident("INC-RESOURCE", "Burglary", "patrol")],
+            current_shift="Alpha",
+        )
+        self.assertEqual(console.process_dispatch_tick(), ())
+        self.assertEqual(console._simulator.snapshot()["deployments"], [])
+        self.assertIn("unit_readiness", cursor.calls[1][0])
+        self.assertIn("dispatch_eligible", cursor.calls[1][0])
+
+    def test_resource_ready_unit_remains_dispatchable(self):
+        cursor = Cursor([staff_rows(), unit_rows(dispatch_eligible=True)])
+        console = PostgresNPCDispatchFactory(lambda: Connection(cursor), seed=3).build(
+            [DispatchIncident("INC-READY", "Burglary", "patrol")],
+            current_shift="Alpha",
+        )
+        deployments = console.process_dispatch_tick()
+        self.assertEqual(len(deployments), 1)
+        self.assertEqual(deployments[0].unit_id, "UNIT-PATROL")
 
     def test_empty_personnel_does_not_invent_npc_staff_from_vacant_posts(self):
         cursor = Cursor([[], unit_rows()])
