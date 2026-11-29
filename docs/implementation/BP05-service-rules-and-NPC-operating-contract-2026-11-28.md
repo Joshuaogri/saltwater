@@ -6,13 +6,15 @@
 **Applies to:** BP05, BP06, BP07 and BP32  
 **Implementation location:** GitHub `main`; production Neon unchanged
 
-## Player model
+## Player and character-control model
 
-- There is exactly one player: the user.
-- Every other person is an NPC, including every police officer, recruit, commander, civilian employee and Police Chief.
-- NPCs perform ordinary police and institutional activity autonomously.
+- There is exactly one human player: the user. The user may participate through a police character or another supported character.
+- Character control is independent of a person's employment and eligibility. The user's police character may be directly player-controlled or may operate autonomously as an NPC when the user chooses that mode.
+- All other people are NPCs. NPCs perform ordinary police and institutional activity autonomously.
+- A user-associated police character is not excluded from NPC systems or privileged by player association. The same service record, substantive-rank rules, service-year cohort, top-three shortlist, interview assessment, appointment checks and retirement rules apply whether the character is player-controlled or NPC-controlled.
 - Routine NPC staffing, appointments, succession, recruitment administration and Chief selection do not require user approval.
-- Do not create artificial challenges, approval gates or unnecessary administrative complexity. Ask the player only when a genuine player-controlled decision is required.
+- A player-controlled Chief personally chooses whether to accept or reject the five-year renewal offer. An NPC-controlled Chief makes that decision through the simulation's NPC decision system.
+- Do not create artificial challenges, approval gates or unnecessary administrative complexity. Ask the player only when a genuine player-controlled character decision is required.
 
 ## Police service and retirement
 
@@ -32,7 +34,7 @@
 
 ## Police Chief selection
 
-The Chief of Police is an NPC office selected by this ordered procedure:
+The Chief of Police is an office selected by this ordered procedure. Any eligible officer may be considered, including a user-associated character; player-control mode does not alter the procedure:
 
 1. Check active, serving officers in the 35th service-year cohort.
 2. If empty, check the 34th cohort, then 33rd, 32nd, 31st and 30th, in that order.
@@ -47,11 +49,11 @@ The 35th service-year cohort means officers in their final service year before t
 ## Police Chief tenure and renewal
 
 - Every substantive Chief appointment lasts **five years**.
-- On the final day of the term, the incumbent NPC Chief is offered another renewable five-year term and chooses to accept or reject.
+- On the final day of the term, the incumbent Chief is offered another renewable five-year term. A player-controlled incumbent chooses; an NPC-controlled incumbent decides through the NPC decision system.
 - Acceptance starts the next five-year term immediately after the current term, with no gap or overlap.
 - Rejection ends the incumbent's Chief appointment at the term boundary; the post becomes vacant and the normal BP05 selection process chooses the next Chief.
 - The offer and accept/reject decision recur at the end of each accepted five-year term. There is no fixed renewal limit.
-- The Chief is an NPC, so this is an autonomous in-world decision, not a player approval prompt.
+- Renewal is an in-world character decision, not a player approval of an NPC. The user is prompted only when controlling the incumbent Chief; otherwise the NPC decision system resolves it.
 - The 35-year compulsory retirement rule always takes precedence. A five-year Chief term or renewal cannot extend police service beyond the 35-year retirement boundary; an earlier retirement or terminal service event ends the appointment.
 - Term boundaries and renewal events use BP37's active temporal calendar and are recorded as effective-dated, attributable events. No fixed tick/year conversion is assumed.
 
