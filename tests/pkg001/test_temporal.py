@@ -1,0 +1,110 @@
+"""BP37-02 configurable calendar and timezone foundation tests."""
+import unittest
+
+from runtime.temporal import (
+    CalendarDate,
+    CalendarDefinition,
+    CivilDateTime,
+    TemporalConfiguration,
+    TemporalError,
+    TimeZoneDefinition,
+    ZoneTransition,
+)
+
+
+class TemporalFoundationTests(unittest.TestCase):
+    def setUp(self):
+        self.calendar = CalendarDefinition(
+            calendar_id="fixture-calendar",
+            version=1,
+            epoch_year=100,
+            month_cycle=((30, 30, 30), (30, 30, 31)),
+            weekday_names=("A", "B", "C", "D", "E"),
+            weekday_epoch_index=2,
+        )
+
+    def configuration(self, zone):
+        return TemporalConfiguration(
+            configuration_id="fixture-temporal",
+            version=1,
+            epoch_tick=0,
+            ticks_per_day=100,
+            calendar=self.calendar,
+            timezone=zone,
+        )
+
+    def test_calendar_round_trips_cycle_and_negative_years(self):
+        for value in (
+            CalendarDate(100, 1, 1),
+            CalendarDate(100, 3, 30),
+            CalendarDate(101, 3, 31),
+            CalendarDate(102, 1, 1),
+            CalendarDate(99, 2, 12),
+            CalendarDate(96, 3, 31),
+        ):
+            index = self.calendar.date_to_day_index(value)
+            self.assertEqual(self.calendar.day_index_to_date(index), value)
+
+    def test_calendar_rejects_invalid_month_and_day(self):
+        with self.assertRaises(TemporalError):
+            self.calendar.date_to_day_index(CalendarDate(100, 4, 1))
+        with self.assertRaises(TemporalError):
+            self.calendar.date_to_day_index(CalendarDate(101, 3, 32))
+
+    def test_weekday_is_configured_and_deterministic(self):
+        self.assertEqual(self.calendar.weekday_for_day_index(0), "C")
+        self.assertEqual(self.calendar.weekday_for_day_index(-1), "B")
+
+    def test_fixed_offset_maps_to_local_and_back(self):
+        config = self.configuration(TimeZoneDefinition("fixture/positive", 1, 10))
+        local = config.to_local(95)
+        self.assertEqual(local, CivilDateTime(CalendarDate(100, 1, 1), 5))
+        self.assertEqual(config.resolve_local(local), (95,))
+
+    def test_negative_offset_crosses_calendar_day_boundary(self):
+        config = self.configuration(TimeZoneDefinition("fixture/negative", 1, -10))
+        local = config.to_local(5)
+        self.assertEqual(local, CivilDateTime(CalendarDate(100, 3, 3), 95))
+        self.assertEqual(config.resolve_local(local), (5,))
+
+    def test_forward_transition_exposes_nonexistent_local_times(self):
+        zone = TimeZoneDefinition(
+            "fixture/forward", 1, 0, (ZoneTransition(200, 20),)
+        )
+        config = self.configuration(zone)
+        skipped = CivilDateTime(self.calendar.day_index_to_date(2), 10)
+        self.assertEqual(config.resolve_local(skipped), ())
+
+    def test_backward_transition_exposes_ambiguous_local_times(self):
+        zone = TimeZoneDefinition(
+            "fixture/backward", 1, 20, (ZoneTransition(200, 0),)
+        )
+        config = self.configuration(zone)
+        repeated = CivilDateTime(self.calendar.day_index_to_date(2), 10)
+        self.assertEqual(config.resolve_local(repeated), (190, 210))
+
+    def test_timezone_transition_is_applied_at_its_exact_tick(self):
+        zone = TimeZoneDefinition(
+            "fixture/boundary", 1, 0, (ZoneTransition(200, 20),)
+        )
+        config = self.configuration(zone)
+        self.assertEqual(config.to_local(199).tick_of_day, 99)
+        self.assertEqual(config.to_local(200).tick_of_day, 20)
+
+    def test_configuration_requires_explicit_valid_scale(self):
+        with self.assertRaises(TemporalError):
+            TemporalConfiguration(
+                "invalid", 1, 0, 0, self.calendar,
+                TimeZoneDefinition("fixture", 1, 0),
+            )
+
+    def test_timezone_transitions_must_be_ordered(self):
+        with self.assertRaises(TemporalError):
+            TimeZoneDefinition(
+                "invalid", 1, 0,
+                (ZoneTransition(20, 1), ZoneTransition(20, 2)),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
