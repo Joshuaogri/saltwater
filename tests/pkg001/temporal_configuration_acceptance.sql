@@ -32,13 +32,15 @@ BEGIN
     WHERE singleton=1 AND bootstrap_open=true;
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
   SELECT world_tick INTO tick FROM sw_runtime.state WHERE singleton=1;
-  v_checkpoint_id:=sw_runtime.capture_checkpoint_manifest(
-    'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP37-03'
-  );
-  checkpoint_report:=sw_runtime.validate_checkpoint_manifest(v_checkpoint_id);
-  IF checkpoint_report->'gates'->'temporal_configuration'->>'status'<>'pass' THEN
-    RAISE EXCEPTION 'checkpoint without an active calendar was not pinned correctly: %',checkpoint_report;
-  END IF;
+  BEGIN
+    PERFORM sw_runtime.capture_checkpoint_manifest(
+      'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP37-03'
+    );
+    RAISE EXCEPTION 'checkpoint capture accepted a missing active calendar';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='checkpoint capture accepted a missing active calendar' THEN RAISE; END IF;
+    IF SQLERRM<>'checkpoint capture requires a valid active temporal configuration' THEN RAISE; END IF;
+  END;
 
   fingerprint:=sw_runtime.register_temporal_configuration(
     'fixture-temporal',1,cfg,'test:operator','approval:BP37-03','fixture:source'
@@ -99,10 +101,6 @@ BEGIN
   END IF;
   IF (SELECT last_event_id FROM sw_runtime.state WHERE singleton=1)<>v_event_id THEN
     RAISE EXCEPTION 'runtime event watermark was not advanced to activation event';
-  END IF;
-  checkpoint_report:=sw_runtime.validate_checkpoint_manifest(v_checkpoint_id);
-  IF checkpoint_report->'gates'->'temporal_configuration'->>'status'<>'fail' THEN
-    RAISE EXCEPTION 'checkpoint created before calendar activation did not reject the changed temporal configuration: %',checkpoint_report;
   END IF;
   v_checkpoint_id:=sw_runtime.capture_checkpoint_manifest(
     'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP37-03'
