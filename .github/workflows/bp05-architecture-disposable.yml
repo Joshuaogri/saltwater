@@ -52,6 +52,9 @@ on:
       - "db/migrations/0065_bp05_reorganisation_ownership_history.sql"
       - "db/proposals/0060_bp05_function_coverage_supersession.sql"
       - "db/migrations/0066_bp05_function_coverage_supersession.sql"
+      - "db/proposals/0061_bp30_governance_authority_records.sql"
+      - "db/migrations/0067_bp30_governance_authority_records.sql"
+      - "tests/pkg001/bp30_governance_authority_records_acceptance.sql"
       - "tests/pkg001/bp05_function_coverage_supersession_acceptance.sql"
       - "tests/pkg001/bp05_reorganisation_ownership_history_acceptance.sql"
       - "db/migrations/0064_bp05_structure_change_runtime_guard.sql"
@@ -155,6 +158,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0058_bp05_structure_change_runtime_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0059_bp05_reorganisation_ownership_history.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0060_bp05_function_coverage_supersession.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0061_bp30_governance_authority_records.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
@@ -169,6 +173,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_reorganisation_ownership_history_acceptance.sql
       - name: Verify temporal immutable function coverage supersession
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_function_coverage_supersession_acceptance.sql
+      - name: Verify BP30 governance authority records and BP05 decision resolver
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
       - name: Verify persistent Chief interview assessment contract
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_interview_assessment_acceptance.sql
       - name: Verify persistent Chief term ledger schema
