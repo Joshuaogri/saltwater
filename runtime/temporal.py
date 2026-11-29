@@ -250,6 +250,7 @@ class RuntimeClockSnapshot:
     timezone_version: int
     configuration_id: str
     configuration_version: int
+    configuration_sha256: str
 
 
 class RuntimeTemporalClock:
@@ -286,4 +287,5 @@ class RuntimeTemporalClock:
             timezone_version=self._configuration.timezone.version,
             configuration_id=self._configuration.configuration_id,
             configuration_version=self._configuration.version,
+            configuration_sha256=self._configuration.sha256,
         )
