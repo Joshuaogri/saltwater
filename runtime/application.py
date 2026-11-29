@@ -239,6 +239,7 @@ def create_postgres_dispatcher_application(
         board, lifecycle, credential, field_activity_service=field_activity_service,
         field_activity_movement_reader=movement_reader,
         field_activity_observation_reader=observation_reader,
+        field_activity_reader=field_reader,
     )
     return PostgresDispatcherApplication(
         console=console, board=board, field_activity_reader=field_reader,
