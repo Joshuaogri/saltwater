@@ -83,6 +83,18 @@ BEGIN
   ) INTO v_ok;
   IF v_ok THEN RAISE EXCEPTION 'revoked authority grant remained valid'; END IF;
 
+  BEGIN
+    INSERT INTO sw_governance.authority_grant_event(
+      authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
+    ) VALUES (
+      'TEST-BP30-REORG-GRANT','reactivated',9,'TEST-AUTHORITY','TEST-ROOT-AUTHORITY',
+      'Must be rejected after revocation','BP30:acceptance'
+    );
+    RAISE EXCEPTION 'revoked authority grant was reactivated';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='revoked authority grant was reactivated' THEN RAISE; END IF;
+  END;
+
   IF has_table_privilege('sw_game_command','sw_governance.governance_decision','INSERT')
      OR has_table_privilege('sw_game_readonly','sw_governance.governance_decision','SELECT') THEN
     RAISE EXCEPTION 'BP30 governance decision table exposes an unintended game-role privilege';
