@@ -609,4 +609,4 @@ BEGIN
 END
 $bp05$;
 ROLLBACK;
-SELECT 'BP05 command succession positive-path acceptance passed' AS result;
+SELECT 'BP05 succession, acting command and organisational handover acceptance passed' AS result;
