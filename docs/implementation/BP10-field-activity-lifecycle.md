@@ -1,6 +1,6 @@
 # BP10 — Field Activity Lifecycle
 
-**Status:** Lifecycle and authorised current-read vertical slices implemented on `main`; read-model acceptance pending  
+**Status:** Lifecycle, crew eligibility, explicit attendance, and authorised current-read slices implemented on `main`; movement and broader patrol gameplay remain outstanding  
 **Dependencies:** BP08 deployment ledger; BP12 incident timeline; BP37 runtime clock; BP42 authorisation boundary  
 **Production Neon:** unchanged
 
@@ -44,7 +44,7 @@ The full disposable PostgreSQL workflow [46313202193](https://github.com/Joshuao
 
 ## Not yet implemented
 
-This is not BP10 completion. Remaining work includes real crew/attendance eligibility, real crew/attendance eligibility, travel and route derivation, patrol beats and coverage, movement events, contacts and observations, traffic and welfare workflows, assistance/distress, shift briefing/handover, supervisor review and NPC patrol execution.
+This is not BP10 completion. Remaining work includes field movement checkpoints and route validation, patrol beats and coverage, contacts and observations, traffic and welfare workflows, assistance/distress, shift briefing/handover, supervisor review and NPC patrol execution.
 
 
 ## Authorised current field-activity read model
@@ -74,7 +74,7 @@ The trusted BP11 dispatcher console now exposes three BP10 operations: start a f
 
 The BP10 SQL lifecycle writer now validates the actual BP08 deployment crew at departure, arrival and completion. For the effective tick, each assigned member must have an active deployment-member assignment, a currently effective unit membership (including planned and actual end boundaries), and active/probationary police service. The crew must meet the unit's configured minimum size, and the officer issuing each field-activity lifecycle action must be a member of that assigned crew. BP08 remains the authoritative crew/assignment record; BP10 does not create a duplicate crew roster.
 
-The disposable BP10 acceptance fixture now creates three temporary canonical BP03 people, BP06 personnel/service records and BP07 career/post appointments, which generate BP08 unit memberships through the normal post trigger. It selects a dispatchable unit with enough vacant sworn posts, assigns the minimum crew to a test deployment, derives the acting officer from that crew, and verifies that an officer outside the crew is rejected without creating a field activity. It also exercises normal departure, arrival, BP12 mirror and completion using the assigned officer. All fixture records are inside the acceptance transaction and roll back at the end. This is crew assignment/eligibility validation, not a separate attendance roll-call or proof of physical presence. An attendance workflow would require explicit gameplay events and is still outstanding. The updated BP10 lifecycle and crew-validation SQL acceptance passed in disposable PostgreSQL workflow [46319566416](https://github.com/Joshuaogri/saltwater/actions/runs/46319566416). The full workflow continued into the 20,000-name BP04 acceptance after the BP10 steps passed. BP10 remains PARTIAL.
+The disposable BP10 acceptance fixture now creates three temporary canonical BP03 people, BP06 personnel/service records and BP07 career/post appointments, which generate BP08 unit memberships through the normal post trigger. It selects a dispatchable unit with enough vacant sworn posts, assigns the minimum crew to a test deployment, derives the acting officer from that crew, and verifies that an officer outside the crew is rejected without creating a field activity. It also exercises normal departure, arrival, BP12 mirror and completion using the assigned officer. All fixture records are inside the acceptance transaction and roll back at the end. This validates deployment crew assignment and eligibility; explicit roll-call is implemented and verified in the later attendance section below. The updated BP10 lifecycle and crew-validation SQL acceptance passed in disposable PostgreSQL workflow [46319566416](https://github.com/Joshuaogri/saltwater/actions/runs/46319566416). The separate explicit attendance SQL acceptance is documented below. BP10 remains PARTIAL.
 
 
 ### Explicit crew roll-call and arrival attendance gate (2026-11-29)
