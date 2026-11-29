@@ -91,7 +91,7 @@ DECLARE
   v_event_id bigint;
 BEGIN
   IF p_field_activity_id IS NULL OR p_deployment_id IS NULL
-     OR p_activity_type NOT IN ('incident_response','general_patrol','directed_patrol',
+     OR p_activity_type IS NULL OR p_activity_type NOT IN ('incident_response','general_patrol','directed_patrol',
        'foot_patrol','mobile_patrol','public_contact','welfare_check','traffic_activity',
        'scene_security','assistance','other')
      OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
@@ -109,6 +109,8 @@ BEGIN
        OR v_existing.deployment_id<>p_deployment_id
        OR v_existing.activity_type<>p_activity_type
        OR v_existing.actor_ref<>p_actor_ref
+       OR v_existing.start_location_ref IS DISTINCT FROM p_start_location_ref
+       OR v_existing.reason<>p_reason
        OR v_existing.source_ref<>p_source_ref THEN
       RAISE EXCEPTION 'field activity start idempotency key conflicts with prior record';
     END IF;
@@ -188,7 +190,11 @@ BEGIN
     IF v_activity.arrival_location_ref<>p_location_ref
        OR v_activity.arrival_source_ref<>p_source_ref
        OR v_activity.arrival_actor_ref<>p_actor_ref
-       OR v_activity.arrival_idempotency_key<>p_idempotency_key THEN
+       OR v_activity.arrival_idempotency_key<>p_idempotency_key
+       OR NOT EXISTS (SELECT 1 FROM sw_police.field_activity_event e
+         WHERE e.field_activity_id=p_field_activity_id AND e.event_kind='arrived'
+           AND e.reason=p_reason AND e.source_ref=p_source_ref
+           AND e.actor_ref=p_actor_ref) THEN
       RAISE EXCEPTION 'field activity arrival already recorded with different details';
     END IF;
     SELECT event_id INTO v_incident_event_id FROM sw_core.simulation_event
@@ -276,7 +282,10 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'field activity not found'; END IF;
   IF v_activity.status='completed' AND v_activity.completion_event_id IS NOT NULL THEN
     IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE event_id=v_activity.completion_event_id
-              AND idempotency_key=p_idempotency_key) THEN
+              AND idempotency_key=p_idempotency_key)
+       AND EXISTS(SELECT 1 FROM sw_police.field_activity_event e
+         WHERE e.field_activity_id=p_field_activity_id AND e.event_kind='completed'
+           AND e.actor_ref=p_actor_ref AND e.reason=p_result AND e.source_ref=p_source_ref) THEN
       RETURN QUERY SELECT p_field_activity_id,v_activity.status,v_activity.completion_event_id;
       RETURN;
     END IF;
