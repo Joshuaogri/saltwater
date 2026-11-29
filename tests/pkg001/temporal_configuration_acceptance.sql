@@ -78,7 +78,7 @@ BEGIN
   END IF;
   IF NOT EXISTS(SELECT 1 FROM sw_runtime.get_active_temporal_configuration() a
       WHERE a.configuration_id='fixture-temporal' AND a.configuration_version=1
-        AND a.content_sha256=fingerprint AND a.activation_event_id=event_id) THEN
+        AND a.content_sha256=fingerprint AND a.activation_event_id=v_event_id) THEN
     RAISE EXCEPTION 'active configuration reader did not return verified configuration';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM sw_core.simulation_event se
