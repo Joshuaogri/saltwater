@@ -29,6 +29,10 @@ DECLARE
   v_director_post text:='SWPS-POST-SWPS-DIV-UNIFORM-SWPS-POS-DIVDIRECTOR-001';
   v_appointment_event bigint;
   v_end_event bigint;
+  v_handover_id bigint;
+  v_handover_replay bigint;
+  v_handover_document jsonb;
+  v_bad_handover_document jsonb;
   v_rejected boolean;
 BEGIN
   IF to_regclass('sw_police.npc_career_episode') IS NULL THEN
@@ -245,7 +249,7 @@ BEGIN
     rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
     effective_from_tick,source_event_id,decision_ref,idempotency_key
   )
-  SELECT gen_random_uuid(),o.career_id,o.personnel_id,'CHIEF_INSPECTOR','substantive',
+  SELECT gen_random_uuid(),o.career_id,o.personnel_id,'SUPERINTENDENT','substantive',
     10,v_event_id,'BP05 future-effective historical resolver fixture',
     'BP05-POSITIVE:RANK-FUTURE:CANDIDATE4'
   FROM bp05_fixture_officer o WHERE o.role_code='candidate4';
@@ -263,8 +267,8 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM sw_police.command_succession_candidates_at_tick(v_command_post,10)
     WHERE candidate_personnel_id=v_candidate4
-      AND substantive_rank_code='CHIEF_INSPECTOR'
-      AND substantive_rank_order=4
+      AND substantive_rank_code='SUPERINTENDENT'
+      AND substantive_rank_order=5
   ) THEN
     RAISE EXCEPTION 'historical resolver must recognise candidate4 substantive promotion from tick 10';
   END IF;
@@ -451,6 +455,134 @@ BEGIN
       WHERE delegation_id='SWPS-CMD-ACT-BP05-CI-ACTING-001')<>1 THEN
     RAISE EXCEPTION 'early termination must create one appointment and one delegation termination record';
   END IF;
+
+  -- The highest-ranked eligible direct report succeeds the outgoing acting
+  -- commander at the organisational command post on tick 10.
+  INSERT INTO sw_police.acting_command_appointment(
+    acting_command_appointment_id,command_post_id,acting_personnel_id,
+    substantive_post_id,source_career_appointment_id,authoriser_personnel_id,
+    authoriser_post_id,effective_from_tick,expected_end_tick,scope_ref,
+    delegated_authorities,limitations,handover_ref,actor_ref,authority_ref,
+    reason,source_ref,idempotency_key
+  )
+  SELECT 'BP05-CI-ACTING-002',v_command_post,v_candidate4,o.post_id,
+    o.position_appointment_id,v_director_personnel,v_director_post,10,20,
+    'SWPS-UNIT-PATROL',ARRAY['UNIT_COMMAND'],ARRAY['NO_SUBSTANTIVE_RANK_CHANGE'],
+    'BP05-CI-HANDOVER-002','npc:director','BP05:CI:AUTHORITY',
+    'Successor acting command appointment after accepted organisational handover',
+    'BP05:CI:ACTING:SUCCESSOR','BP05-CI-ACTING-002'
+  FROM bp05_fixture_officer o WHERE o.role_code='candidate4';
+
+  v_handover_document:=jsonb_build_object(
+    'handover_ref','BP05-ORG-HANDOVER-001',
+    'command_post_id',v_command_post,
+    'outgoing_personnel_id',v_candidate1::text,
+    'incoming_personnel_id',v_candidate4::text,
+    'prepared_by_ref','npc:director',
+    'authority_ref','BP05:ORG:COMMAND-AUTHORITY',
+    'source_ref','BP05:ORG:HANDOVER-001',
+    'effective_tick',10,
+    'record_status','PROJECTED_NOT_PERSISTED',
+    'read_only',true,
+    'handover_ready',true,
+    'commander_decisions',jsonb_build_array(
+      jsonb_build_object('decision_ref','BP05:ORG:DECISION-001','decision','SUCCESSION_ACCEPTED')
+    ),
+    'outstanding_actions',jsonb_build_array(),
+    'responsibility_transfers',jsonb_build_array(
+      jsonb_build_object(
+        'from_ref',v_candidate1::text,'to_ref',v_candidate4::text,
+        'command_post_id',v_command_post,
+        'responsibilities',jsonb_build_array('UNIT_COMMAND')
+      )
+    ),
+    'acknowledgements',jsonb_build_array(
+      jsonb_build_object('recipient_ref',v_candidate1::text,
+        'acknowledgement','RELEASED','handover_ref','BP05-ORG-HANDOVER-001'),
+      jsonb_build_object('recipient_ref',v_candidate4::text,
+        'acknowledgement','ACCEPTED','handover_ref','BP05-ORG-HANDOVER-001')
+    )
+  );
+
+  SELECT sw_police.record_organisation_command_handover(
+    v_command_post,'BP05-ORG-HANDOVER-001',
+    v_candidate1,v_candidate4,'acting','acting',
+    NULL,NULL,'BP05-CI-ACTING-001','BP05-CI-ACTING-002',
+    v_director_personnel,v_director_post,'npc:director',
+    'BP05:ORG:COMMAND-AUTHORITY','BP05:ORG:HANDOVER-001',10,
+    v_handover_document,'BP05-ORG-HANDOVER-IDEM-001'
+  ) INTO v_handover_id;
+
+  IF (SELECT count(*) FROM sw_police.organisation_command_handover_at_tick(v_command_post,9))<>0
+     OR (SELECT count(*) FROM sw_police.organisation_command_handover_at_tick(v_command_post,10))<>1 THEN
+    RAISE EXCEPTION 'organisational handover must resolve only from its effective simulation tick';
+  END IF;
+  IF (SELECT incoming_personnel_id
+      FROM sw_police.organisation_command_handover_at_tick(v_command_post,10))<>v_candidate4
+     OR (SELECT handover_document->>'record_status'
+      FROM sw_police.organisation_command_handover_at_tick(v_command_post,10))<>'PERSISTED' THEN
+    RAISE EXCEPTION 'organisational command handover must persist the accepted incoming commander and status';
+  END IF;
+
+  SELECT sw_police.record_organisation_command_handover(
+    v_command_post,'BP05-ORG-HANDOVER-001',
+    v_candidate1,v_candidate4,'acting','acting',
+    NULL,NULL,'BP05-CI-ACTING-001','BP05-CI-ACTING-002',
+    v_director_personnel,v_director_post,'npc:director',
+    'BP05:ORG:COMMAND-AUTHORITY','BP05:ORG:HANDOVER-001',10,
+    v_handover_document,'BP05-ORG-HANDOVER-IDEM-001'
+  ) INTO v_handover_replay;
+  IF v_handover_replay<>v_handover_id THEN
+    RAISE EXCEPTION 'organisational command handover idempotent replay must return its original record';
+  END IF;
+
+  -- Acknowledgement and superior-authority controls reject incomplete transfers.
+  v_bad_handover_document:=jsonb_set(v_handover_document,'{acknowledgements}','[]'::jsonb,true);
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.record_organisation_command_handover(
+      v_command_post,'BP05-ORG-HANDOVER-BAD-ACK',
+      v_candidate1,v_candidate4,'acting','acting',
+      NULL,NULL,'BP05-CI-ACTING-001','BP05-CI-ACTING-002',
+      v_director_personnel,v_director_post,'npc:director',
+      'BP05:ORG:COMMAND-AUTHORITY','BP05:ORG:HANDOVER-BAD-ACK',10,
+      v_bad_handover_document,'BP05-ORG-HANDOVER-IDEM-BAD-ACK'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'organisational handover without release and acceptance acknowledgements was accepted';
+  END IF;
+
+  v_bad_handover_document:=jsonb_set(v_handover_document,'{handover_ref}',
+    '"BP05-ORG-HANDOVER-BAD-AUTH"'::jsonb,true);
+  v_bad_handover_document:=jsonb_set(v_bad_handover_document,'{source_ref}',
+    '"BP05:ORG:HANDOVER-BAD-AUTH"'::jsonb,true);
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.record_organisation_command_handover(
+      v_command_post,'BP05-ORG-HANDOVER-BAD-AUTH',
+      v_candidate1,v_candidate4,'acting','acting',
+      NULL,NULL,'BP05-CI-ACTING-001','BP05-CI-ACTING-002',
+      v_candidate2,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-002',
+      'npc:candidate2','BP05:ORG:COMMAND-AUTHORITY',
+      'BP05:ORG:HANDOVER-BAD-AUTH',10,
+      v_bad_handover_document,'BP05-ORG-HANDOVER-IDEM-BAD-AUTH'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'non-superior officer was incorrectly accepted as organisational handover authoriser';
+  END IF;
+
+  IF (SELECT count(*) FROM sw_police.organisation_command_handover
+      WHERE command_post_id=v_command_post)<>1
+     OR (SELECT count(*) FROM sw_police.organisation_command_handover_history(v_command_post))<>1 THEN
+    RAISE EXCEPTION 'organisational handover must create one immutable post history record';
+  END IF;
+
 END
 $bp05$;
 ROLLBACK;
