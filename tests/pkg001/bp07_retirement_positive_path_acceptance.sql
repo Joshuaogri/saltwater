@@ -379,6 +379,22 @@ BEGIN
     RAISE EXCEPTION 'unresolved service-credit decision was not preserved as unresolved';
   END IF;
 
+  BEGIN
+    UPDATE sw_police.service_credit_decision
+    SET reason='attempted mutation'
+    WHERE decision_id=v_credit_decision_id;
+    RAISE EXCEPTION 'service-credit ledger unexpectedly allowed UPDATE';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    DELETE FROM sw_police.service_credit_decision
+    WHERE decision_id=v_credit_decision_id;
+    RAISE EXCEPTION 'service-credit ledger unexpectedly allowed DELETE';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  END;
+
   -- A stale/mismatched calendar identity must be rejected.
   BEGIN
     PERFORM sw_police.retire_career_at_tick(
