@@ -1,0 +1,164 @@
+"""BP07 automatic retirement scheduling and exact-tick coordination tests."""
+import unittest
+from uuid import uuid4
+
+from runtime.bp07_retirement_scheduler import (
+    PostgresRetirementScheduleRegistrar,
+    RetirementTickCoordinator,
+)
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.scheduling import InMemoryScheduleStore, ScheduleExecutionResult, TickScheduler
+
+
+class FakeCursor:
+    def __init__(self, rows):
+        self.rows = rows
+        self.query = None
+        self.params = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def execute(self, query, params=None):
+        self.query, self.params = query, params
+
+    def fetchall(self):
+        return self.rows
+
+
+class FakeConnection:
+    def __init__(self, rows):
+        self.cursor_instance = FakeCursor(rows)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def cursor(self):
+        return self.cursor_instance
+
+    def close(self):
+        pass
+
+
+class FakeReader:
+    def __init__(self, readings):
+        self.readings = readings
+        self.calls = []
+
+    def read(self, personnel_id, tick):
+        self.calls.append((personnel_id, tick))
+        return self.readings[personnel_id]
+
+
+def make_reading(personnel_id, due_tick, *, state="active", status="resolved", config_version=1):
+    from runtime.bp07_service_year import ServiceYearProjection, ServiceYearReading
+    projection = None if status != "resolved" else ServiceYearProjection(
+        status="resolved", service_start_tick=0, evaluation_tick=0,
+        service_start_date=None, evaluation_date=None, completed_service_years=34,
+        thirty_fifth_anniversary_tick=due_tick, retirement_due=False,
+    )
+    return ServiceYearReading(
+        status=status, personnel_id=personnel_id, appointment_id=uuid4(),
+        service_state=state, projection=projection,
+        configuration_id="saltwater-calendar", configuration_version=config_version,
+        appointment_source_ref="BP06:test",
+        reason="fixture unresolved" if status != "resolved" else None,
+    )
+
+
+class RetirementScheduleTests(unittest.TestCase):
+    def setUp(self):
+        self.kernel = RuntimeKernel(InMemoryRuntimeStore())
+        self.kernel.transition(Lifecycle.READY)
+        self.kernel.close_bootstrap()
+        self.kernel.transition(Lifecycle.RUNNING, player_present=True)
+        self.store = InMemoryScheduleStore()
+        self.scheduler = TickScheduler(self.kernel, self.store, {"police": lambda *_args, **_kwargs: ScheduleExecutionResult(True)})
+
+    def test_workforce_is_scheduled_at_each_verified_35_year_anniversary(self):
+        person_a, person_b, person_c = uuid4(), uuid4(), uuid4()
+        reader = FakeReader({
+            person_a: make_reading(person_a, 12),
+            person_b: make_reading(person_b, 0),
+            person_c: make_reading(person_c, 20, status="unresolved"),
+        })
+        connection = FakeConnection([(person_a,), (person_b,), (person_c,)])
+        registrar = PostgresRetirementScheduleRegistrar(lambda: connection, reader, self.scheduler)
+
+        report = registrar.schedule_active_workforce()
+
+        self.assertEqual(report.examined, 3)
+        self.assertEqual(report.scheduled, 1)
+        self.assertEqual(report.unresolved, 1)
+        self.assertEqual(report.already_due_or_missed, 1)
+        self.assertEqual(reader.calls, [(person_a, 0), (person_b, 0), (person_c, 0)])
+        schedule = self.store.inspect(report.schedule_ids[0])["definition"]
+        self.assertEqual(schedule.subject_ref, str(person_a))
+        self.assertEqual(schedule.due_tick, 12)
+        self.assertEqual(schedule.expires_at_tick, 12)
+        self.assertEqual(schedule.priority, 1000)
+
+    def test_schedule_registration_is_idempotent(self):
+        person_id = uuid4()
+        reader = FakeReader({person_id: make_reading(person_id, 12)})
+        registrar = PostgresRetirementScheduleRegistrar(
+            lambda: FakeConnection([]), reader, self.scheduler
+        )
+        first = registrar.schedule_personnel(person_id)
+        second = registrar.schedule_personnel(person_id)
+        self.assertEqual(first, second)
+        self.assertEqual(len(self.store._rows), 1)
+
+    def test_tick_coordinator_runs_due_retirement_work_before_returning_at_tick(self):
+        calls = []
+        def handler(schedule, *, world_tick):
+            calls.append((schedule.subject_ref, world_tick))
+            return ScheduleExecutionResult(True)
+        self.scheduler.handlers["police"] = handler
+        self.scheduler.register(__import__("runtime.scheduling", fromlist=["ScheduleDefinition"]).ScheduleDefinition(
+            "police", str(uuid4()), 1, "retire-at-one", expires_at_tick=1, priority=1000
+        ))
+        class Registrar:
+            def schedule_active_workforce(self):
+                return None
+        coordinator = RetirementTickCoordinator(self.kernel, self.scheduler, Registrar())
+
+        state = coordinator.advance_one_tick()
+
+        self.assertEqual(state.world_tick, 1)
+        self.assertEqual(calls[0][1], 1)
+        self.assertEqual(self.store.inspect(1)["status"], "completed")
+
+    def test_failed_retirement_holds_world_tick_for_same_tick_retry(self):
+        calls = []
+        def handler(schedule, *, world_tick):
+            calls.append(world_tick)
+            if len(calls) == 1:
+                return ScheduleExecutionResult(False, "retirement_execution_failed", world_tick)
+            return ScheduleExecutionResult(True)
+        self.scheduler.handlers["police"] = handler
+        from runtime.scheduling import ScheduleDefinition
+        self.scheduler.register(ScheduleDefinition(
+            "police", str(uuid4()), 1, "retry-retirement", expires_at_tick=1, priority=1000
+        ))
+        class Registrar:
+            def schedule_active_workforce(self):
+                return None
+        coordinator = RetirementTickCoordinator(self.kernel, self.scheduler, Registrar())
+
+        with self.assertRaisesRegex(RuntimeError, "world time is held"):
+            coordinator.advance_one_tick()
+        self.assertEqual(self.kernel.status().world_tick, 1)
+        state = coordinator.advance_one_tick()
+        self.assertEqual(state.world_tick, 2)
+        self.assertEqual(calls, [1, 1])
+
+
+if __name__ == "__main__":
+    unittest.main()
