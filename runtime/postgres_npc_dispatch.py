@@ -58,9 +58,11 @@ class PostgresNPCDispatchFactory:
     UNITS_SQL = """
         SELECT u.unit_id, u.functional_domain, u.dispatchable,
                u.minimum_crew_size, u.target_crew_size,
-               s.operational_status, u.capability_codes
+               s.operational_status, u.capability_codes,
+               readiness.dispatch_eligible
         FROM sw_police.unit_profile u
         JOIN sw_police.unit_current_status s USING (unit_id)
+        JOIN sw_police.unit_readiness readiness USING (unit_id)
         WHERE u.lifecycle_state = 'active'
         ORDER BY u.unit_id
     """
@@ -107,7 +109,9 @@ class PostgresNPCDispatchFactory:
                         {
                             "unit_id": row[0],
                             "functional_domain": row[1],
-                            "dispatchable": row[2],
+                            # BP09's canonical readiness decision is required;
+                            # staffing or operational status alone is insufficient.
+                            "dispatchable": row[2] is True and row[7] is True,
                             "minimum_crew_size": row[3],
                             "target_crew_size": row[4],
                             # BP08's current-status projection is authoritative.
