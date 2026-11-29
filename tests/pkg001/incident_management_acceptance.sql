@@ -13,6 +13,11 @@ DECLARE
   v_second_location_id bigint;
   v_operational_event_id bigint;
   v_operational_replay_id bigint;
+  v_deployment_id uuid;
+  v_deployment_source_event_id bigint;
+  v_dispatch_event_id bigint;
+  v_dispatch_replay_event_id bigint;
+  v_test_unit_id text;
   v_status text;
   v_error text;
   v_handover_id bigint;
@@ -173,6 +178,63 @@ BEGIN
            AND attributes->>'actor_ref'='dispatcher:4'
        ) THEN
       RAISE EXCEPTION 'dispatch acknowledgement timeline/idempotency failed';
+    END IF;
+
+    -- BP11 acknowledgement must atomically mirror into BP12's incident
+    -- chronology while BP08 remains the canonical deployment ledger.
+    SELECT unit_id INTO v_test_unit_id
+    FROM sw_police.unit_profile WHERE dispatchable ORDER BY unit_id LIMIT 1;
+    v_deployment_source_event_id:=sw_runtime.submit_event_work(
+      'UNIT_DEPLOYMENT_AUTHORISED','police','bp08:deployment:create',1,1,
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),0,
+      'BP11-ACCEPTANCE-SOURCE-001','officer-person:1','bp08',
+      'test:bp11:deployment-source',NULL,gen_random_uuid(),'police_operational',5
+    );
+    v_deployment_id:=gen_random_uuid();
+    INSERT INTO sw_police.unit_deployment(
+      deployment_id,unit_id,deployment_type,task_ref,geographic_scope,
+      objective,authority_ref,start_tick,status,priority,source_event_id,
+      idempotency_key,source_ref
+    ) VALUES (
+      v_deployment_id,v_test_unit_id,'incident',
+      (SELECT incident_ref FROM sw_incident.incident WHERE incident_id=v_incident_id),
+      'SALTWATER_CITY_STATE','Fictional BP11 acceptance deployment',
+      'dispatch-authority:BP11-TEST',
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+      'issued',3,v_deployment_source_event_id,
+      'BP11-ACCEPTANCE-DEPLOYMENT-001','test:bp11:deployment'
+    );
+    SELECT event_id INTO v_dispatch_event_id
+    FROM sw_police.transition_unit_deployment(
+      v_deployment_id,'issued','acknowledged','acknowledged',
+      'officer-person:1','Fictional unit acknowledged dispatch',
+      'test:bp11:dispatch-ack','BP11-ACCEPTANCE-ACK-001',
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+    );
+    SELECT event_id INTO v_dispatch_replay_event_id
+    FROM sw_police.transition_unit_deployment(
+      v_deployment_id,'issued','acknowledged','acknowledged',
+      'officer-person:1','Fictional unit acknowledged dispatch',
+      'test:bp11:dispatch-ack','BP11-ACCEPTANCE-ACK-001',
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+    );
+    IF v_dispatch_replay_event_id<>v_dispatch_event_id
+       OR (SELECT status FROM sw_police.unit_deployment
+           WHERE deployment_id=v_deployment_id)<>'acknowledged'
+       OR (SELECT count(*) FROM sw_incident.operational_timeline(v_incident_id)
+           WHERE event_code='DISPATCH_ACKNOWLEDGED'
+             AND attributes->>'dispatch_ref'='deployment:'||v_deployment_id::text)<>1
+       OR NOT EXISTS(
+         SELECT 1 FROM sw_incident.operational_timeline(v_incident_id)
+         WHERE event_code='DISPATCH_ACKNOWLEDGED'
+           AND attributes->>'dispatch_ref'='deployment:'||v_deployment_id::text
+           AND attributes->>'assignment_ref'=v_deployment_id::text
+           AND attributes->>'unit_ref'=v_test_unit_id
+           AND attributes->>'actor_ref'='officer-person:1'
+           AND attributes->>'authority_ref'='dispatch-authority:BP11-TEST'
+           AND attributes->>'source_ref'='test:bp11:dispatch-ack'
+       ) THEN
+      RAISE EXCEPTION 'BP11 acknowledgement did not atomically mirror to BP12 with provenance/idempotency';
     END IF;
     v_operational_event_id:=sw_incident.record_operational_timeline_event(
       v_incident_id,'UNIT_ARRIVED','officer:12','patrol-order:5',
