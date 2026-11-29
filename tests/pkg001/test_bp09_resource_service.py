@@ -66,6 +66,11 @@ def make_service(cursor, *, grants=None, principal_kind=PrincipalKind.OFFICER):
     allowed = [
         Grant("bp09.resources.unit.read", "police-resources:unit:SWPS-UNIT-PATROL",
               "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
+,
+        Grant("bp09.resources.read_field", "police-resources:unit:SWPS-UNIT-PATROL/field/*",
+              "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+        Grant("bp09.resources.read_field", "police-resources:unit:SWPS-UNIT-PATROL/model:*",
+              "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
     ]
     audit = InMemoryAuditSink()
     auth = AuthorizationService(Verifier(session), audit, allowed if grants is None else grants)
@@ -96,6 +101,38 @@ class BP09ResourceServiceTests(unittest.TestCase):
         self.assertEqual(rows[1]["allocated_quantity"], 2)
         self.assertEqual(rows[1]["serviceable_quantity"], 1)
         self.assertIn("sw_police.resource_asset", cursor.calls[0][0])
+
+    def test_readiness_omits_denied_requirement_detail(self):
+        cursor = Cursor(one=("SWPS-UNIT-PATROL", True, 6, 6))
+        service, audit = make_service(cursor)
+        service._authorization._grants += (
+            Grant("bp09.resources.read_field",
+                  "police-resources:unit:SWPS-UNIT-PATROL/field/satisfied_requirements",
+                  "police_workflow", Effect.DENY,
+                  principal_kind=PrincipalKind.OFFICER),
+        )
+        result = service.unit_readiness("officer-session", "SWPS-UNIT-PATROL")
+        self.assertNotIn("satisfied_requirements", result)
+        self.assertTrue(result["resources_ready"])
+        self.assertTrue(any(
+            item.action == "bp09.resources.read_field" and not item.allowed
+            for item in audit.records
+        ))
+
+    def test_inventory_omits_denied_serviceability_quantity(self):
+        cursor = Cursor([
+            ("SWPS-RM-RADIO", "Handheld operational radio", 2, 2, 1),
+        ])
+        service, _ = make_service(cursor)
+        service._authorization._grants += (
+            Grant("bp09.resources.read_field",
+                  "police-resources:unit:SWPS-UNIT-PATROL/model:SWPS-RM-RADIO/field/serviceable_quantity",
+                  "police_workflow", Effect.DENY,
+                  principal_kind=PrincipalKind.OFFICER),
+        )
+        rows = service.unit_inventory("officer-session", "SWPS-UNIT-PATROL")
+        self.assertNotIn("serviceable_quantity", rows[0])
+        self.assertEqual(rows[0]["allocated_quantity"], 2)
 
     def test_default_deny_prevents_database_access(self):
         cursor = Cursor()
