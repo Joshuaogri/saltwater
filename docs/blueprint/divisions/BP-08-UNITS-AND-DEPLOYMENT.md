@@ -435,6 +435,8 @@ Each test stores fixture IDs, policy version, source events, expected/actual res
 | UNIT-039 | Unit dissolved with active deployments | Every deployment explicitly resolved |
 | UNIT-040 | Rebuild membership/readiness projections | Deterministic result from canonical records/events |
 
+Proposal `db/proposals/0048_bp08_effective_unit_membership.sql` aligns unit membership with effective-dated BP07 career post appointments. Memberships carry the post appointment's planned end tick, and overlap guards replace timeless partial-unique occupancy indexes. A successor may join the same unit post only after the prior membership interval ends; current readiness counts only memberships active at the current simulation tick. This preserves unit staffing continuity when career post occupants change.
+
 ## 16. Non-functional and operational requirements
 
 - **Integrity:** enforce unique IDs, valid references, acyclic hierarchy, effective intervals and compatible membership.
