@@ -6,6 +6,22 @@ DECLARE
   v_unit_id text;
   v_actor_person_id integer;
   v_actor_ref text;
+  v_person_created_type smallint;
+  v_population_changed_type smallint;
+  v_personnel_appointed_type smallint;
+  v_career_opened_type smallint;
+  v_career_post_type smallint;
+  v_person_ids integer[]:=ARRAY[]::integer[];
+  v_personnel_ids uuid[]:=ARRAY[]::uuid[];
+  v_person_id integer;
+  v_personnel_id uuid;
+  v_career_id uuid;
+  v_position_appointment_id uuid;
+  v_post_id text;
+  v_position_id text;
+  v_tick bigint;
+  v_minimum_crew smallint;
+  v_i integer;
   v_deployment_id uuid:=gen_random_uuid();
   v_activity_id uuid:=gen_random_uuid();
   v_source_event_id bigint;
@@ -36,24 +52,142 @@ BEGIN
     NULL,'unknown','unclassified',3::smallint,'moderate',
     'Fictional test location','SWPS-BP10-TEST-LOCATION','raw','unknown',NULL
   );
-  SELECT u.unit_id INTO v_unit_id
-  FROM sw_police.unit_profile u
-  JOIN sw_police.unit_readiness readiness USING(unit_id)
-  WHERE readiness.staffing_eligible IS TRUE AND u.dispatchable
-  ORDER BY u.unit_id LIMIT 1;
-  IF v_unit_id IS NULL THEN RAISE EXCEPTION 'BP10 acceptance requires a staffed dispatch-unit fixture'; END IF;
+  v_tick := (SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
+  SELECT event_type_id INTO STRICT v_person_created_type
+  FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
+  SELECT event_type_id INTO STRICT v_population_changed_type
+  FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED';
+  SELECT event_type_id INTO STRICT v_personnel_appointed_type
+  FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
+  SELECT event_type_id INTO STRICT v_career_opened_type
+  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
+  SELECT event_type_id INTO STRICT v_career_post_type
+  FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED';
 
-  SELECT p.person_id INTO v_actor_person_id
+  -- Build three disposable canonical identities: two assigned officers and
+  -- one established supervisor. Everything is rolled back at the end.
+  FOR v_i IN 1..3 LOOP
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_person_created_type,clock_timestamp(),v_tick,'person',
+      'BP10-ACCEPTANCE:PERSON:'||v_i,
+      jsonb_build_object('fixture','bp10-field-activity'),
+      'BP10-ACCEPTANCE:PERSON:'||v_i
+    ) RETURNING event_id INTO v_source_event_id;
+    INSERT INTO sw_people.person(
+      given_name,family_name,created_tick,source_ref,last_event_id
+    ) VALUES (
+      'BP10','Crew-'||v_i,v_tick,'BP10-ACCEPTANCE:PERSON:'||v_i,v_source_event_id
+    ) RETURNING person_id INTO v_person_id;
+    v_person_ids:=array_append(v_person_ids,v_person_id);
+
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_population_changed_type,clock_timestamp(),v_tick,'person',v_person_id,
+      'BP10-ACCEPTANCE:POPULATION:'||v_i,
+      jsonb_build_object('life_status',1,'scope_status',1),
+      'BP10-ACCEPTANCE:POPULATION:'||v_i
+    ) RETURNING event_id INTO v_source_event_id;
+    INSERT INTO sw_people.population_state(
+      person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service
+    ) VALUES (v_person_id,1,1,v_tick,v_source_event_id,false);
+  END LOOP;
+
+  FOR v_i IN 1..3 LOOP
+    v_personnel_id:=gen_random_uuid();
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_personnel_appointed_type,clock_timestamp(),v_tick,'person',v_person_ids[v_i],
+      'BP10-ACCEPTANCE:APPOINTMENT:'||v_i,
+      jsonb_build_object('personnel_category','sworn_officer','service_standing','established'),
+      'BP10-ACCEPTANCE:APPOINTMENT:'||v_i
+    ) RETURNING event_id INTO v_source_event_id;
+    INSERT INTO sw_police.personnel(
+      personnel_id,person_id,service_number,service_standing,service_status,
+      personnel_category,supervisor_person_id,appointment_tick,
+      appointment_source,appointment_event_id
+    ) VALUES (
+      v_personnel_id,v_person_ids[v_i],'SWP-BP10-'||lpad(v_i::text,3,'0'),
+      'established','active','sworn_officer',
+      CASE WHEN v_i=3 THEN v_person_ids[1] ELSE v_person_ids[3] END,
+      v_tick,'BP10-ACCEPTANCE',v_source_event_id
+    );
+    v_personnel_ids:=array_append(v_personnel_ids,v_personnel_id);
+  END LOOP;
+
+  SELECT u.unit_id,u.minimum_crew_size INTO v_unit_id,v_minimum_crew
+  FROM sw_police.unit_profile u
+  JOIN sw_police.authorised_post ap ON ap.component_id=u.unit_id
+  JOIN sw_police.position_definition pd ON pd.position_id=ap.position_id
+  WHERE u.dispatchable AND u.minimum_crew_size<=2
+    AND ap.post_status='vacant' AND pd.position_type IN ('sworn','mixed')
+  GROUP BY u.unit_id,u.minimum_crew_size
+  HAVING count(*)>=u.minimum_crew_size
+  ORDER BY u.unit_id LIMIT 1;
+  IF v_unit_id IS NULL THEN
+    RAISE EXCEPTION 'BP10 acceptance requires a dispatch unit with sufficient vacant sworn posts';
+  END IF;
+
+  FOR v_i IN 1..v_minimum_crew LOOP
+    v_career_id:=gen_random_uuid();
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_career_opened_type,clock_timestamp(),v_tick,'person',v_person_ids[v_i],
+      'BP10-ACCEPTANCE:CAREER:'||v_i,
+      jsonb_build_object('career_id',v_career_id,'career_stage','established'),
+      'BP10-ACCEPTANCE:CAREER:'||v_i
+    ) RETURNING event_id INTO v_source_event_id;
+    INSERT INTO sw_police.career_episode(
+      career_id,player_id,personnel_id,episode_no,career_stage,career_status,
+      started_tick,start_event_id
+    ) VALUES (
+      v_career_id,NULL,v_personnel_ids[v_i],1,'established','active',v_tick,v_source_event_id
+    );
+
+    SELECT ap.post_id,ap.position_id INTO STRICT v_post_id,v_position_id
+    FROM sw_police.authorised_post ap
+    JOIN sw_police.position_definition pd ON pd.position_id=ap.position_id
+    WHERE ap.component_id=v_unit_id AND ap.post_status='vacant'
+      AND pd.position_type IN ('sworn','mixed')
+    ORDER BY ap.post_id LIMIT 1 FOR UPDATE OF ap;
+    v_position_appointment_id:=gen_random_uuid();
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_career_post_type,clock_timestamp(),v_tick,'person',v_person_ids[v_i],
+      'BP10-ACCEPTANCE:POST:'||v_i,
+      jsonb_build_object('career_id',v_career_id,'post_id',v_post_id),
+      'BP10-ACCEPTANCE:POST:'||v_i
+    ) RETURNING event_id INTO v_source_event_id;
+    INSERT INTO sw_police.career_post_appointment(
+      position_appointment_id,career_id,personnel_id,post_id,position_id,
+      appointment_type,effective_from_tick,source_event_id,authority_ref,idempotency_key
+    ) VALUES (
+      v_position_appointment_id,v_career_id,v_personnel_ids[v_i],v_post_id,v_position_id,
+      'substantive',v_tick,v_source_event_id,'BP10-ACCEPTANCE-AUTHORITY',
+      'BP10-ACCEPTANCE:POST:'||v_i
+    );
+  END LOOP;
+
+  SELECT p.person_id INTO STRICT v_actor_person_id
   FROM sw_police.unit_membership m
   JOIN sw_police.personnel_service_current p USING(personnel_id)
-  WHERE m.unit_id=v_unit_id
-    AND m.effective_from_tick<=(SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
-    AND (m.actual_end_tick IS NULL OR m.actual_end_tick >= (SELECT world_tick FROM sw_runtime.state WHERE singleton=1))
-    AND (m.planned_end_tick IS NULL OR m.planned_end_tick >= (SELECT world_tick FROM sw_runtime.state WHERE singleton=1))
+  WHERE m.unit_id=v_unit_id AND p.person_id=v_person_ids[1]
+    AND m.effective_from_tick<=v_tick
+    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=v_tick)
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=v_tick)
     AND p.service_state IN ('active','probationary')
   ORDER BY m.membership_id LIMIT 1;
-  IF v_actor_person_id IS NULL THEN RAISE EXCEPTION 'BP10 acceptance requires an active unit crew member'; END IF;
   v_actor_ref:='officer-person:'||v_actor_person_id::text;
+
 
   v_source_event_id:=sw_runtime.submit_event_work(
     'UNIT_DEPLOYMENT_AUTHORISED','police','bp08:deployment:create',1,1,
