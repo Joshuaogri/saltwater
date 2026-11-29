@@ -8,6 +8,8 @@ from runtime.application import (
     PostgresPlayerApplication,
     bind_authorized_player_commands,
     create_postgres_player_application,
+    create_postgres_dispatcher_application,
+    PostgresDispatcherApplication,
 )
 from runtime.player_interface import CommandResult, PlayerProfile
 from runtime.security import AuthorizationService
@@ -80,6 +82,44 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         ):
             create_postgres_player_application(connect, profile, hidden_truth_revealer=revealer)
         self.assertIs(commands_type.call_args.kwargs["hidden_truth_revealer"], revealer)
+
+    def test_dispatcher_factory_composes_authorised_bp10_feed_and_bp08_lifecycle(self):
+        from contextlib import ExitStack
+        connect = lambda: None
+        authorization = Mock(spec=AuthorizationService)
+        principal_id = uuid4()
+        targets = [
+            "runtime.application.PostgresFieldActivityReadPort",
+            "runtime.application.PostgresAuthorisedFieldActivityReader",
+            "runtime.application.PostgresDispatchBoard",
+            "runtime.application.PostgresDeploymentPort",
+            "runtime.application.PostgresDispatchLifecycle",
+            "runtime.application.PostgresDispatcherConsole",
+        ]
+        with ExitStack() as stack:
+            mocks = [stack.enter_context(patch(target)) for target in targets]
+            result = create_postgres_dispatcher_application(
+                connect, authorization, principal_id, "trusted-officer-session"
+            )
+        port, reader, board, deployment, lifecycle, console = mocks
+        self.assertIsInstance(result, PostgresDispatcherApplication)
+        port.assert_called_once_with(connect)
+        reader.assert_called_once_with(port.return_value, authorization, principal_id)
+        board.assert_called_once_with(connect, authorization, principal_id,
+                                      field_activity_reader=reader.return_value)
+        deployment.assert_called_once_with(connect)
+        lifecycle.assert_called_once_with(authorization, principal_id, deployment.return_value)
+        console.assert_called_once_with(board.return_value, lifecycle.return_value,
+                                        "trusted-officer-session")
+        self.assertIs(result.field_activity_reader, reader.return_value)
+
+    def test_dispatcher_factory_rejects_untrusted_inputs(self):
+        with self.assertRaises(TypeError):
+            create_postgres_dispatcher_application(None, Mock(spec=AuthorizationService), uuid4(), "token")
+        with self.assertRaises(TypeError):
+            create_postgres_dispatcher_application(lambda: None, object(), uuid4(), "token")
+        with self.assertRaises(ValueError):
+            create_postgres_dispatcher_application(lambda: None, Mock(spec=AuthorizationService), uuid4(), "")
 
     def test_factory_rejects_untrusted_or_invalid_inputs_before_wiring(self):
         with self.assertRaises(TypeError):
