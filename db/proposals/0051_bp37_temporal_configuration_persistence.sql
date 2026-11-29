@@ -172,9 +172,6 @@ BEGIN
   IF NOT FOUND OR state_row.state<>2 OR NOT state_row.player_present THEN
     RAISE EXCEPTION 'temporal configuration activation requires running player-present runtime';
   END IF;
-  IF p_expected_world_tick IS NULL OR p_expected_world_tick<>state_row.world_tick THEN
-    RAISE EXCEPTION 'temporal configuration activation tick is stale';
-  END IF;
   IF p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 1 AND 128
      OR p_actor_ref IS NULL OR length(p_actor_ref) NOT BETWEEN 1 AND 200
      OR p_approval_ref IS NULL OR length(p_approval_ref) NOT BETWEEN 1 AND 200 THEN
@@ -198,6 +195,9 @@ BEGIN
       RAISE EXCEPTION 'activation idempotency key conflicts with prior activation';
     END IF;
     RETURN prior.activation_event_id;
+  END IF;
+  IF p_expected_world_tick IS NULL OR p_expected_world_tick<>state_row.world_tick THEN
+    RAISE EXCEPTION 'temporal configuration activation tick is stale';
   END IF;
   SELECT event_type_id INTO event_type FROM sw_core.event_type
     WHERE event_code='TEMPORAL_CONFIGURATION_ACTIVATED';
