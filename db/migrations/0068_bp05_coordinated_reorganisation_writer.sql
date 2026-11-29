@@ -2,7 +2,9 @@
 -- Adds the first atomic writer over the append-only ownership/supersession ledgers.
 BEGIN;
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE SCHEMA IF NOT EXISTS sw_crypto;
+REVOKE ALL ON SCHEMA sw_crypto FROM PUBLIC,sw_game_readonly,sw_game_command;
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA sw_crypto;
 
 CREATE OR REPLACE FUNCTION sw_police.apply_coordinated_organisation_reorganisation(
   p_reorganisation_id text,
@@ -16,7 +18,7 @@ CREATE OR REPLACE FUNCTION sw_police.apply_coordinated_organisation_reorganisati
 ) RETURNS bigint
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path=pg_catalog,sw_police,sw_runtime,sw_governance
+SET search_path=pg_catalog,sw_police,sw_runtime,sw_governance,sw_crypto
 AS $bp05$
 DECLARE
   v_runtime_state smallint;
