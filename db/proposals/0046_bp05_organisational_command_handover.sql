@@ -216,7 +216,7 @@ BEGIN
   FROM sw_police.authorised_post p
   JOIN sw_police.position_definition d USING(position_id)
   WHERE p.post_id=p_command_post_id;
-  IF NOT FOUND OR v_position_code NOT IN
+  IF coalesce(v_position_code,'') NOT IN
     ('DEPUTY_CHIEF','ASSISTANT_CHIEF','COMMANDER',
      'DIVISION_DIRECTOR','BRANCH_HEAD','UNIT_SUPERVISOR') THEN
     RAISE EXCEPTION 'organisational handover target must be a canonical non-Chief command post; Chief selection is handled by the dedicated BP05 procedure';
