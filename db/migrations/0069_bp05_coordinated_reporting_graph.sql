@@ -411,7 +411,7 @@ BEGIN
     v_component_seen:=array_append(v_component_seen,v_item.component_id);
     SELECT * INTO v_prior_component
     FROM sw_police.organisation_component_at_tick(p_effective_tick)
-    WHERE component_id=v_item.component_id FOR UPDATE;
+    WHERE component_id=v_item.component_id;
     IF NOT FOUND OR v_prior_component.activation_status<>'active'
        OR v_prior_component.parent_component_id IS DISTINCT FROM v_item.from_parent_component_id THEN
       RAISE EXCEPTION 'component % is inactive, missing or has a stale expected parent',v_item.component_id;
@@ -465,7 +465,7 @@ BEGIN
     v_relationship_seen:=array_append(v_relationship_seen,v_item.prior_relationship_id);
     SELECT r.* INTO v_prior_relationship
     FROM sw_police.organisation_reporting_at_tick(p_effective_tick) r
-    WHERE r.relationship_id=v_item.prior_relationship_id FOR UPDATE;
+    WHERE r.relationship_id=v_item.prior_relationship_id;
     IF NOT FOUND OR v_prior_relationship.from_component_id<>v_item.from_component_id
        OR EXISTS (SELECT 1 FROM sw_police.reporting_relationship
                   WHERE relationship_id=v_item.replacement_relationship_id) THEN
@@ -502,7 +502,7 @@ BEGIN
     v_post_relationship_seen:=array_append(v_post_relationship_seen,v_item.prior_relationship_id);
     SELECT r.* INTO v_prior_post_relationship
     FROM sw_police.position_reporting_at_tick(p_effective_tick) r
-    WHERE r.relationship_id=v_item.prior_relationship_id FOR UPDATE;
+    WHERE r.relationship_id=v_item.prior_relationship_id;
     IF NOT FOUND OR v_prior_post_relationship.subordinate_post_id<>v_item.subordinate_post_id
        OR EXISTS (SELECT 1 FROM sw_police.position_reporting_relationship
                   WHERE relationship_id=v_item.replacement_relationship_id) THEN
