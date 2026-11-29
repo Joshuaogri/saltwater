@@ -2878,3 +2878,8 @@ BP-37 remains **PARTIAL**. Timestamp provenance and uncertainty, runtime clock i
 ## BP07 — Sequential post occupancy (2026-11-29)
 
 Added `db/proposals/0047_bp07_sequential_post_occupancy.sql` to resolve authorised-post occupancy by effective simulation tick, reject overlapping career post appointments, and support successor appointments after a predecessor's recorded end. This is the BP07 dependency required to test substantive BP05 organisational command handovers without treating a filled post as permanently unavailable. Disposable acceptance is pending; production Neon remains untouched.
+
+
+## BP08 — Effective-tick unit membership (2026-11-29)
+
+Added `db/proposals/0048_bp08_effective_unit_membership.sql`. Unit memberships now follow BP07 career-post appointment intervals, reject overlapping post/person primary memberships, and calculate current readiness using the current simulation tick. This supports substantive command handover without duplicate unit-post membership. Disposable CI verification is pending; production Neon remains untouched.
