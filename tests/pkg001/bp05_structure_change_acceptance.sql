@@ -107,6 +107,57 @@ BEGIN
     RAISE EXCEPTION 'reparenting a component with authorised posts was not blocked';
   END IF;
 
+  -- Suspension, reactivation and closure are effective-dated lifecycle
+  -- operations for a component with no remaining posts or active children.
+  SELECT sw_police.apply_organisation_component_change(
+    'SWPS-UNIT-PERF','component_suspended',15,NULL,NULL,NULL,
+    'npc:structure-test','BP30:TEST-AUTHORITY',
+    'Disposable acceptance suspension',v_manifest,
+    'BP05:TEST:SUSPEND','BP05-SUSPEND-0001'
+  ) INTO v_event_id;
+  IF (SELECT activation_status FROM sw_police.organisation_component_at_tick(14)
+      WHERE component_id='SWPS-UNIT-PERF')<>'active'
+     OR (SELECT activation_status FROM sw_police.organisation_component_at_tick(15)
+      WHERE component_id='SWPS-UNIT-PERF')<>'suspended' THEN
+    RAISE EXCEPTION 'component suspension did not preserve the prior state and apply at its effective tick';
+  END IF;
+
+  -- A suspended component can return to service under an active parent.
+  SELECT sw_police.apply_organisation_component_change(
+    'SWPS-UNIT-PERF','component_reactivated',20,NULL,NULL,NULL,
+    'npc:structure-test','BP30:TEST-AUTHORITY',
+    'Disposable acceptance reactivation',v_manifest,
+    'BP05:TEST:REACTIVATE','BP05-REACTIVATE-0001'
+  ) INTO v_event_id;
+  IF (SELECT activation_status FROM sw_police.organisation_component_at_tick(19)
+      WHERE component_id='SWPS-UNIT-PERF')<>'suspended'
+     OR (SELECT activation_status FROM sw_police.organisation_component_at_tick(20)
+      WHERE component_id='SWPS-UNIT-PERF')<>'active' THEN
+    RAISE EXCEPTION 'component reactivation did not resolve at its effective tick';
+  END IF;
+
+  -- A leaf component with no posts, positions or critical function ownership
+  -- can close; its historical identity and previous snapshots remain intact.
+  SELECT sw_police.apply_organisation_component_change(
+    'SWPS-UNIT-PERF','component_closed',25,NULL,NULL,NULL,
+    'npc:structure-test','BP30:TEST-AUTHORITY',
+    'Disposable acceptance closure',v_manifest,
+    'BP05:TEST:CLOSE-SAFE','BP05-CLOSE-SAFE-01'
+  ) INTO v_event_id;
+  IF (SELECT activation_status FROM sw_police.organisation_component_at_tick(24)
+      WHERE component_id='SWPS-UNIT-PERF')<>'active'
+     OR (SELECT activation_status FROM sw_police.organisation_component_at_tick(25)
+      WHERE component_id='SWPS-UNIT-PERF')<>'closed' THEN
+    RAISE EXCEPTION 'component closure did not preserve history and apply at its effective tick';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM sw_police.organisation_reporting_at_tick(25)
+    WHERE from_component_id='SWPS-UNIT-PERF'
+      AND relationship_type IN ('administrative','command')
+  ) THEN
+    RAISE EXCEPTION 'closed component retained an active organisational reporting link';
+  END IF;
+
   -- Missing impact confirmations must prevent any structural write.
   v_rejected:=false;
   BEGIN
