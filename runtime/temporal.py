@@ -6,6 +6,8 @@ clock rate. A caller must supply a complete, versioned configuration.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import json
 
 
 class TemporalError(ValueError):
@@ -164,6 +166,43 @@ class TemporalConfiguration:
     ticks_per_day: int
     calendar: CalendarDefinition
     timezone: TimeZoneDefinition
+
+    def canonical_payload(self) -> str:
+        """Return a stable JSON representation suitable for durable checkpointing."""
+        payload = {
+            "format": "saltwater.temporal-configuration",
+            "format_version": 1,
+            "configuration_id": self.configuration_id,
+            "configuration_version": self.version,
+            "epoch_tick": self.epoch_tick,
+            "ticks_per_day": self.ticks_per_day,
+            "calendar": {
+                "calendar_id": self.calendar.calendar_id,
+                "version": self.calendar.version,
+                "epoch_year": self.calendar.epoch_year,
+                "month_cycle": [list(year) for year in self.calendar.month_cycle],
+                "weekday_names": list(self.calendar.weekday_names),
+                "weekday_epoch_index": self.calendar.weekday_epoch_index,
+            },
+            "timezone": {
+                "timezone_id": self.timezone.timezone_id,
+                "version": self.timezone.version,
+                "initial_offset_ticks": self.timezone.initial_offset_ticks,
+                "transitions": [
+                    {
+                        "at_utc_tick": item.at_utc_tick,
+                        "offset_after_ticks": item.offset_after_ticks,
+                    }
+                    for item in self.timezone.transitions
+                ],
+            },
+        }
+        return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+    @property
+    def sha256(self) -> str:
+        """Content identity for checkpoint references; never a substitute for version IDs."""
+        return hashlib.sha256(self.canonical_payload().encode("utf-8")).hexdigest()
 
     def __post_init__(self) -> None:
         if not self.configuration_id.strip() or self.version < 1:
