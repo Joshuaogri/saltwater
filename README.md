@@ -2986,3 +2986,6 @@ Added proposal `0055_bp05_chief_term_ledger.sql` and production-sequence migrati
 
 
 The existing `PostgresChiefAppointmentService` now calculates the five-year end tick using the active BP37 calendar and caps it at the BP07 verified 35-year retirement tick. In the same PostgreSQL transaction as the canonical Chief appointment, it inserts the immutable `chief_term` record with calendar identity/version and appointment/event provenance. It locks and rechecks the active BP37 configuration before writing, and idempotent replay fails closed if the appointment has no matching term record. This atomic integration is implemented in source; automated regression and disposable PostgreSQL verification are pending.
+
+
+BP05 now also includes proposal `0056_bp05_chief_term_lifecycle_writer.sql` and migration `0062_bp05_chief_term_lifecycle_writer.sql`. The controlled `sw_police.record_chief_term_event` writer records attributable, idempotent renewal offers, supplied accept/reject decisions and terminal events against the committed BP37 tick. It deliberately records only a decision supplied by the character-control/NPC decision layer; it does not invent an NPC policy, choose a player decision, or appoint a successor. Disposable acceptance verifies its role boundary and event contract. Full runtime decision routing and successor lifecycle remain outstanding.
