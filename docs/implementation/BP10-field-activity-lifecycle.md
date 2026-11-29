@@ -40,7 +40,7 @@ Dispatch acknowledgement remains distinct from departure and arrival:
 
 `tests/pkg001/bp10_field_activity_acceptance.sql` exercises the complete lifecycle using disposable fictional fixtures. It checks idempotent start/arrival/completion, conflicting arrival replay rejection, exactly one BP12 `UNIT_ARRIVED` event and correct field-activity/deployment/unit/actor/source provenance. The test is included in the PKG-001 disposable PostgreSQL workflow after BP12 schema installation and BP10 proposal application.
 
-The BP10 acceptance step passed in disposable PostgreSQL workflow [46313202193](https://github.com/Joshuaogri/saltwater/actions/runs/46313202193), including lifecycle persistence, replay controls and the BP12 arrival mirror. The full workflow is still running its later BP04 20,000-name and NPC-dispatch checks; the Python authorisation-adapter regression is also still running. Do not mark the entire BP10 division complete.
+The BP10 acceptance step passed in disposable PostgreSQL workflow [46313202193](https://github.com/Joshuaogri/saltwater/actions/runs/46313202193), including lifecycle persistence, replay controls and the BP12 arrival mirror. The Python regression [46313202198](https://github.com/Joshuaogri/saltwater/actions/runs/46313202198) also passed, including the new BP10 officer-authorisation adapter tests. The full disposable PostgreSQL workflow is still running its later BP04 20,000-name and NPC-dispatch checks. Do not mark the entire BP10 division complete.
 
 ## Not yet implemented
 
