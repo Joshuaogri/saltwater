@@ -260,6 +260,83 @@ class PostgresIncidentService:
         except Exception as exc:
             raise IncidentServiceError("Incident record is unavailable.") from exc
 
+
+    def transition(
+        self,
+        credential: str,
+        incident_id: int,
+        *,
+        new_status: str,
+        reason: str,
+        idempotency_key: str,
+        duplicate_of_incident_id: int | None = None,
+        resolution_code: str | None = None,
+    ) -> int:
+        """Apply one authorised, event-backed BP12 incident lifecycle transition."""
+        incident_id = self._positive_id(incident_id)
+        allowed_statuses = {
+            "RECEIVED", "AWAITING_TRIAGE", "ASSESSED", "ALLOCATED",
+            "DISPATCHED", "RESPONDING", "ATTENDED", "ACTIVE_MANAGEMENT",
+            "MONITORING", "RESOLVED", "CLOSED", "CANCELLED",
+            "DUPLICATE_LINKED", "REOPENED",
+        }
+        if not isinstance(new_status, str) or new_status not in allowed_statuses:
+            raise ValueError("Unsupported incident lifecycle status.")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("A transition reason is required.")
+        if (not isinstance(idempotency_key, str)
+                or not idempotency_key
+                or len(idempotency_key) > 128
+                or not idempotency_key[0].isalnum()
+                or any(ch not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:._/-"
+                       for ch in idempotency_key)):
+            raise ValueError("A valid transition idempotency key is required.")
+        if duplicate_of_incident_id is not None:
+            self._positive_id(duplicate_of_incident_id)
+            if new_status != "DUPLICATE_LINKED":
+                raise ValueError("A duplicate target is only valid for DUPLICATE_LINKED.")
+            if duplicate_of_incident_id == incident_id:
+                raise ValueError("An incident cannot be linked as its own duplicate.")
+        elif new_status == "DUPLICATE_LINKED":
+            raise ValueError("DUPLICATE_LINKED requires a target incident.")
+        if resolution_code is not None and (
+            not isinstance(resolution_code, str) or not resolution_code.strip()
+        ):
+            raise ValueError("Resolution code must be non-empty when supplied.")
+        decision = self._require(
+            credential, "bp12.incident.transition", f"incident:{incident_id}"
+        )
+        if type(decision.active_person_id) is not int or decision.active_person_id < 1:
+            raise PermissionError("Access denied.")
+        actor_ref = f"officer-person:{decision.active_person_id}"
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT sw_incident.transition_incident(
+                          %s,%s,%s,%s,%s,%s,%s,%s
+                        )
+                        """,
+                        (
+                            incident_id, new_status, actor_ref,
+                            f"officer-authority:{decision.active_person_id}",
+                            reason, idempotency_key, duplicate_of_incident_id,
+                            resolution_code,
+                        ),
+                    )
+                    row = cur.fetchone()
+                    if row is None or type(row[0]) is not int or row[0] < 1:
+                        raise IncidentServiceError("Incident transition returned no event identity.")
+                conn.commit()
+            return row[0]
+        except PermissionError:
+            raise
+        except IncidentServiceError:
+            raise
+        except Exception as exc:
+            raise IncidentServiceError("Incident lifecycle transition could not be completed.") from exc
+
     def create(
         self,
         credential: str,
