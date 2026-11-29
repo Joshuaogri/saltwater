@@ -20,6 +20,7 @@ from runtime.player_commands import parse_player_command
 from runtime.temporal import PostgresRuntimeTemporalClock, PostgresTemporalConfigurationStore
 from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
+from runtime.chief_appointment import PostgresChiefAppointmentService
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +35,7 @@ class PostgresPlayerApplication:
     temporal_clock: PostgresRuntimeTemporalClock | None = None
     service_years: PostgresServiceYearReader | None = None
     chief_selection: PostgresChiefSelectionStore | None = None
+    chief_appointment: PostgresChiefAppointmentService | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +99,10 @@ def create_postgres_player_application(
     commands = PlayerCommandInterface(kernel, profile, recruitment, bp04_lookup, **command_options)
     temporal_store = PostgresTemporalConfigurationStore(connect)
     service_years = PostgresServiceYearReader(connect, temporal_store, kernel)
+    chief_selection = PostgresChiefSelectionStore(connect, service_years, kernel)
+    chief_appointment = PostgresChiefAppointmentService(
+        connect, chief_selection, service_years, kernel
+    )
     return PostgresPlayerApplication(
         kernel=kernel,
         recruitment=recruitment,
@@ -105,7 +111,8 @@ def create_postgres_player_application(
         commands=commands,
         temporal_clock=PostgresRuntimeTemporalClock(kernel, temporal_store),
         service_years=service_years,
-        chief_selection=PostgresChiefSelectionStore(connect, service_years, kernel),
+        chief_selection=chief_selection,
+        chief_appointment=chief_appointment,
     )
 
 
