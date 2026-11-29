@@ -284,11 +284,11 @@ class PostgresIncidentService:
             "idempotency_key": idempotency_key,
             "category_code": category_code,
         }
-        if source_type not in _SOURCE_TYPES:
+        if not isinstance(source_type, str) or source_type not in _SOURCE_TYPES:
             raise ValueError("Unsupported incident source type.")
-        if caller_identity_state not in _CALLER_STATES:
+        if not isinstance(caller_identity_state, str) or caller_identity_state not in _CALLER_STATES:
             raise ValueError("Unsupported caller identity state.")
-        if severity_code not in _SEVERITIES:
+        if not isinstance(severity_code, str) or severity_code not in _SEVERITIES:
             raise ValueError("Unsupported incident severity.")
         if priority is not None and (type(priority) is not int or not 1 <= priority <= 5):
             raise ValueError("Incident priority must be between 1 and 5.")
@@ -298,12 +298,16 @@ class PostgresIncidentService:
         if location_raw is not None:
             if not isinstance(location_raw, str) or not location_raw.strip():
                 raise ValueError("Location description must be non-empty when supplied.")
-            if location_type not in _LOCATION_TYPES:
+            if not isinstance(location_type, str) or location_type not in _LOCATION_TYPES:
                 raise ValueError("Unsupported incident location type.")
-            if location_confidence not in _CONFIDENCES:
+            if not isinstance(location_confidence, str) or location_confidence not in _CONFIDENCES:
                 raise ValueError("Unsupported incident location confidence.")
             if location_type == "canonical_spatial":
                 raise ValueError("Canonical spatial IDs are not accepted by this intake adapter.")
+            if location_ref is not None and (
+                not isinstance(location_ref, str) or not location_ref.strip()
+            ):
+                raise ValueError("Location reference must be non-empty when supplied.")
         elif location_ref is not None:
             raise ValueError("A location reference requires a location description.")
 
