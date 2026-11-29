@@ -120,6 +120,58 @@ class PostgresFieldActivityPort:
             label="arrival", arrival=True,
         )
 
+
+    def record_field_activity_attendance(self, **command: Any) -> dict:
+        required = {
+            "field_activity_id", "membership_id", "attendance_status", "actor_ref",
+            "reason", "source_ref", "idempotency_key", "effective_tick",
+        }
+        if set(command) != required:
+            raise ValueError("Invalid BP10 field-activity attendance command.")
+        if not isinstance(command["field_activity_id"], UUID) or not isinstance(command["membership_id"], UUID):
+            raise ValueError("BP10 attendance activity and membership identities must be UUID values.")
+        if command["attendance_status"] not in {"present", "absent", "excused"}:
+            raise ValueError("Unsupported BP10 attendance status.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT field_activity_id,membership_id,attendance_status,event_id
+                           FROM sw_police.record_field_activity_attendance(%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        (
+                            command["field_activity_id"], command["membership_id"],
+                            command["attendance_status"], command["actor_ref"],
+                            command["reason"], command["source_ref"],
+                            command["idempotency_key"], command["effective_tick"],
+                        ),
+                    )
+                    row = cur.fetchone()
+            if not isinstance(row, (tuple, list)) or len(row) != 4:
+                raise PostgresFieldActivityPortError(
+                    "BP10 attendance writer returned a malformed result."
+                )
+            self._identity(row[0], command["field_activity_id"], "attendance activity")
+            self._identity(row[1], command["membership_id"], "attendance membership")
+            if row[2] != command["attendance_status"]:
+                raise PostgresFieldActivityPortError(
+                    "BP10 attendance writer returned an invalid status."
+                )
+            self._event_id(row[3])
+            return {
+                "field_activity_id": row[0],
+                "membership_id": row[1],
+                "attendance_status": row[2],
+                "event_id": row[3],
+            }
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError(
+                "BP10 attendance database command failed."
+            ) from exc
+
     def complete_field_activity(self, **command: Any) -> dict:
         required = {
             "field_activity_id", "actor_ref", "result", "source_ref",
