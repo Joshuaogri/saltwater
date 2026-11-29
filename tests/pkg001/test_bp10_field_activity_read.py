@@ -188,12 +188,15 @@ class BP10FieldActivityMovementReadTests(unittest.TestCase):
             issued_at=now-timedelta(minutes=1), expires_at=now+timedelta(hours=1),
             active_person_id=27, roles=frozenset({"officer"}),
         )
-        reader = Reader([])
+        class MovementReader:
+            def read_history(self, requested_id, *, limit=50):
+                raise AssertionError("denied request must not call movement reader")
+        reader = MovementReader()
         auth = AuthorizationService(Verifier(session), InMemoryAuditSink(), ())
         service = PostgresAuthorisedFieldActivityMovementReader(reader, auth, principal_id)
         with self.assertRaises(PermissionError):
             service.read_history("officer-session", activity_id)
-        self.assertEqual(reader.calls, [])
+        self.assertFalse(hasattr(reader, "called"))
 
 
 if __name__ == "__main__": unittest.main()
