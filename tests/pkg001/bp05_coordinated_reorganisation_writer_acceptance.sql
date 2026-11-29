@@ -10,6 +10,7 @@ DECLARE
   v_old_component_relationship text;
   v_old_component_parent text;
   v_manifest jsonb;
+  v_cycle_manifest jsonb;
   v_event_id bigint;
   v_replay_id bigint;
   v_rejected boolean:=false;
@@ -167,6 +168,34 @@ BEGIN
   IF EXISTS (SELECT 1 FROM sw_police.organisation_reorganisation
              WHERE reorganisation_id='TEST-BP05-REORG-001') THEN
     RAISE EXCEPTION 'failed authority check left a partial reorganisation record';
+  END IF;
+
+  -- A validly authorised manifest that reparents a division beneath its own
+  -- descendant must be rejected by complete before/after graph validation.
+  v_cycle_manifest:=jsonb_build_object(
+    'open_cases_preserved',true,'assignments_preserved',true,
+    'resources_preserved',true,'historical_records_preserved',true,
+    'component_parents',jsonb_build_array(jsonb_build_object(
+      'component_id','SWPS-DIV-PEOPLE',
+      'from_parent_component_id','SWPS-CMD-CORP',
+      'to_parent_component_id','SWPS-UNIT-RECRUIT'
+    ))
+  );
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.apply_coordinated_organisation_reorganisation(
+      'TEST-BP05-REORG-CYCLE',5,'TEST-REORG-ACTOR','TEST-BP05-REORG-DECISION',
+      'Acceptance hierarchy-cycle rejection',v_cycle_manifest,'BP05:reorg-test',
+      'test-bp05-reorg-cycle-0001'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected OR EXISTS (
+    SELECT 1 FROM sw_police.organisation_reorganisation
+    WHERE reorganisation_id='TEST-BP05-REORG-CYCLE'
+  ) THEN
+    RAISE EXCEPTION 'authorised component-parent cycle was accepted or left a partial batch';
   END IF;
 
   v_event_id:=sw_police.apply_coordinated_organisation_reorganisation(
