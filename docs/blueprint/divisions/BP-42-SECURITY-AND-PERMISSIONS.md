@@ -2,8 +2,8 @@
 
 **Project:** Saltwater  
 **Division:** BP-42 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT — review/approval pending  
-**Implementation / test execution / verification:** NOT_STARTED  
+**Specification:** APPROVED — included in the approved BP-01–BP-44 project blueprint  
+**Implementation / test execution / verification:** PARTIAL — see implementation evidence in section 24  
 **Primary responsibility:** Identity trust, authentication, authorization, access control, information protection, secrets and security audit.  
 **Write restriction:** No Neon write, migration, seed, import, bulk operation, credential change or production security-policy deployment is authorised by this specification.
 
@@ -132,7 +132,7 @@ BP-03 owns canonical person identity and the hard 10,000-living-person cap. Acco
 
 ## 19. Acceptance tests
 
-The following criteria define required coverage. They are design criteria only; none is claimed executed.
+The following criteria define required coverage. They are not all executed; the implemented and tested subset is recorded in section 24.
 
 - SEC-AT-001: Principal identity is stable and distinct from officer persona and system identity.
 - SEC-AT-002: Human, player, officer, administrator, operator, developer, service, system and test principals are distinct.
@@ -367,9 +367,21 @@ The following source requirements/tests are mapped to BP-42 by the authoritative
 
 ## 22. Completion status
 
-- Specification: DESIGNED_DRAFT; review/approval pending.
-- Implementation: NOT_STARTED.
-- Test execution: NOT_STARTED; listed acceptance criteria are not executed evidence.
-- Verification: NOT_STARTED.
-- Neon writes, migrations, credential changes, seed data, imports or production policy deployment: none performed or authorised.
-- Next division: BP-43 — Testing and Quality Assurance.
+- Specification: APPROVED as part of the approved BP-01–BP-44 project blueprint.
+- Implementation: PARTIAL; the actor/session/grant schema, runtime authorization service, PostgreSQL session verifier, durable audit sink and database-side decision-scoped grant reader are implemented.
+- Test execution: PARTIAL; the scoped-grant acceptance and PostgreSQL authorization adapter tests have passed. The complete 142-criterion acceptance set has not been executed.
+- Verification: PARTIAL; see section 24 and linked CI evidence.
+- Neon writes, production migrations, credential changes, seed data, imports or production policy deployment: none performed.
+- BP-42 remains open; BP-43 follows after BP-42 completion.
+
+## 24. Implementation evidence — decision-scoped permission reader (2026-11-29)
+
+BP-42's foundational actor/session authorization work predates this implementation slice. The current runtime has distinct principals and sessions, policy versions, role assignments, purpose-bearing permission grants, a durable authorization audit sink, session verification, default-deny evaluation and explicit-deny precedence. The PostgreSQL grant provider previously loaded every currently active grant and left action, resource, purpose, principal, principal-kind and role matching to the application.
+
+Proposal/migration `0072_bp42_decision_scoped_permission_reader.sql` adds `sw_auth.matching_permission_grants(session_id, action, resource, purpose, at)`. PostgreSQL validates the persisted session, active principal, session validity window and active policy version; derives current roles from the principal's role assignments; and returns only grants matching the requested action, exact purpose, exact resource or supported trailing-prefix wildcard, principal, principal kind and role. Grant validity and revocation are evaluated at the requested security timestamp. The function does not accept caller-supplied principal or role claims.
+
+The runtime `PostgresGrantProvider` now calls this scoped database function using the verified session ID and one authorization request. `AuthorizationService` uses a decision-scoped provider when available and retains compatibility with in-memory/test grant collections. Existing Python matching and explicit-deny checks remain as defence in depth. The database function is SECURITY DEFINER with a fixed search path; PUBLIC and read-only execution are revoked; only `sw_game_command` receives EXECUTE. Game roles cannot directly enumerate `sw_auth.permission_grant`.
+
+**Acceptance:** `tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql` tests exact and prefix resource matching, purpose isolation, principal isolation, principal-kind isolation, role matching, explicit deny retention, role revocation, session revocation, fixed search path and database role boundaries. BP05 disposable architecture workflow [run 46294897511](https://github.com/Joshuaogri/saltwater/actions/runs/46294897511) passed all 26 steps, including BP05, BP08, BP06 and BP42 acceptance. Full Python regression [run 46294805306](https://github.com/Joshuaogri/saltwater/actions/runs/46294805306) passed all 50 steps, including PostgreSQL adapter tests.
+
+**Remaining BP-42 work:** this is not the full security implementation. Principal/session lifecycle APIs, comprehensive role and grant governance, field/record-level redaction, search/count/cache/export/notification/media controls, hidden-truth path coverage, incident response, audit review, service-identity boundaries and the full acceptance matrix remain to be completed. Production Neon remains unchanged; migration 0072 is source-only.
