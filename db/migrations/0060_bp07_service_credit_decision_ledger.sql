@@ -55,7 +55,8 @@ FOR EACH ROW EXECUTE FUNCTION sw_police.reject_service_credit_decision_mutation(
 CREATE VIEW sw_police.service_credit_decision_current AS
 SELECT d.*
 FROM sw_police.service_credit_decision d
-WHERE NOT EXISTS (
+WHERE d.decision_kind<>'reverse'
+  AND NOT EXISTS (
   SELECT 1 FROM sw_police.service_credit_decision r
   WHERE r.decision_kind='reverse' AND r.reverses_decision_id=d.decision_id
 );
