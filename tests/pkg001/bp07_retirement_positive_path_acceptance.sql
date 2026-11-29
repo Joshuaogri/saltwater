@@ -22,6 +22,12 @@ DECLARE
   v_repeat_event bigint;
   v_tick integer;
   v_count integer;
+  v_chief_person_id integer;
+  v_chief_personnel_id uuid := '70000000-0000-4000-8000-000000000008';
+  v_chief_career_id uuid := '71000000-0000-4000-8000-000000000008';
+  v_chief_appointment_id uuid;
+  v_chief_retirement_event bigint;
+  v_chief_post_id text := 'SWPS-POST-SWPS-DIV-EXEC-SWPS-POS-CHIEF-001';
 BEGIN
   IF to_regprocedure('sw_police.retire_career_at_tick(uuid,bigint,text,integer,text,text)') IS NULL THEN
     RAISE EXCEPTION 'BP07 retirement writer is missing';
@@ -300,6 +306,105 @@ BEGIN
       RAISE;
     END IF;
   END;
+
+  -- The Police Chief is not exempt: exercise the same writer against the canonical Chief post.
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='BP07_FIXTURE_CREATED';
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person','bp07-fixture:chief-person',
+    jsonb_build_object('fixture',true,'role','Police Chief'),'bp07-fixture:chief-person'
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES ('Fixture','Chief',0,'bp07-fixture:chief-person',v_event_id)
+  RETURNING person_id INTO v_chief_person_id;
+
+  INSERT INTO sw_people.population_state(
+    person_id,life_status,scope_status,effective_tick,last_event_id,
+    usual_resident,physically_present,active_police_service
+  ) VALUES(v_chief_person_id,1,0,0,v_event_id,false,false,false);
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person',v_chief_person_id,'bp07-fixture:chief-appointment',
+    jsonb_build_object('fixture',true,'role','Police Chief'),'bp07-fixture:chief-appointment'
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_police.personnel(
+    personnel_id,person_id,service_number,service_standing,service_status,
+    supervisor_person_id,appointment_tick,appointment_source,appointment_event_id
+  ) VALUES (
+    v_chief_personnel_id,v_chief_person_id,'SW-TEST-CHIEF','established','active',
+    v_supervisor_id,0,'BP07 Chief retirement fixture',v_event_id
+  );
+
+  SELECT appointment_id INTO STRICT v_chief_appointment_id
+  FROM sw_police.personnel_service_engagement
+  WHERE personnel_id=v_chief_personnel_id AND is_primary;
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person',v_chief_person_id,'bp07-fixture:chief-career-open',
+    jsonb_build_object('fixture',true,'role','Police Chief'),'bp07-fixture:chief-career-open'
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_police.career_episode(
+    career_id,player_id,personnel_id,episode_no,career_stage,career_status,
+    started_tick,start_event_id
+  ) VALUES (
+    v_chief_career_id,NULL,v_chief_personnel_id,1,'established','active',0,v_event_id
+  );
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    (SELECT event_type_id FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED'),
+    clock_timestamp(),0,'person',v_chief_person_id,'bp07-fixture:chief-post-appointment',
+    jsonb_build_object('fixture',true,'role','Police Chief'),'bp07-fixture:chief-post-appointment'
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_police.career_post_appointment(
+    position_appointment_id,career_id,personnel_id,post_id,position_id,
+    appointment_type,effective_from_tick,source_event_id,authority_ref,idempotency_key
+  ) VALUES (
+    '72000000-0000-4000-8000-000000000008',v_chief_career_id,v_chief_personnel_id,
+    v_chief_post_id,'SWPS-POS-CHIEF','substantive',0,v_event_id,
+    'fixture Chief appointment authority','bp07-fixture:chief-post-appointment'
+  );
+
+  IF (SELECT post_status FROM sw_police.authorised_post WHERE post_id=v_chief_post_id)<>'filled' THEN
+    RAISE EXCEPTION 'canonical Chief post was not filled by fixture appointment';
+  END IF;
+
+  v_chief_retirement_event:=sw_police.retire_career_at_tick(
+    v_chief_personnel_id,35,v_config_id,v_config_version,
+    'bp07-fixture:chief-retirement','Mandatory retirement of the Police Chief at the 35-year boundary'
+  );
+
+  IF (SELECT service_state FROM sw_police.personnel_service_engagement
+      WHERE appointment_id=v_chief_appointment_id)<>'retired'
+     OR (SELECT effective_to_tick FROM sw_police.personnel_service_engagement
+      WHERE appointment_id=v_chief_appointment_id)<>35
+     OR (SELECT career_status FROM sw_police.career_episode
+      WHERE career_id=v_chief_career_id)<>'ended'
+     OR sw_police.authorised_post_occupancy_at_tick(v_chief_post_id,35,NULL)<>'vacant'
+     OR (SELECT post_status FROM sw_police.authorised_post WHERE post_id=v_chief_post_id)<>'vacant' THEN
+    RAISE EXCEPTION 'Police Chief was not retired and the canonical Chief post was not vacated at tick 35';
+  END IF;
 
   RAISE NOTICE 'BP07 full NPC retirement positive path passed: personnel %, career %, event %, post %',
     v_personnel_id,v_career_id,v_retirement_event,v_post_id;
