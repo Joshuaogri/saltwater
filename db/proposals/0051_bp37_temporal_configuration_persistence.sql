@@ -457,6 +457,42 @@ BEGIN
 END
 $bp39$;
 
+DROP FUNCTION sw_runtime.finish_event_claim_recovery();
+
+CREATE FUNCTION sw_runtime.finish_event_claim_recovery(p_checkpoint_id uuid) RETURNS boolean
+LANGUAGE plpgsql AS $bp37$
+DECLARE
+  state_row sw_runtime.state%ROWTYPE;
+  manifest_row sw_runtime.checkpoint_manifest%ROWTYPE;
+  validation jsonb;
+BEGIN
+  SELECT * INTO state_row FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+  IF NOT FOUND OR state_row.state<>4 OR state_row.player_present THEN
+    RAISE EXCEPTION 'runtime is not in frozen recovery state';
+  END IF;
+  SELECT * INTO manifest_row FROM sw_runtime.checkpoint_manifest
+    WHERE checkpoint_id=p_checkpoint_id;
+  IF NOT FOUND OR manifest_row.temporal_configuration_id IS NULL THEN
+    RAISE EXCEPTION 'recovery requires a checkpoint pinned to an active temporal configuration';
+  END IF;
+  IF state_row.world_tick<>manifest_row.world_tick THEN
+    RAISE EXCEPTION 'recovery checkpoint world tick does not match current runtime';
+  END IF;
+  validation:=sw_runtime.validate_checkpoint_manifest(p_checkpoint_id);
+  IF validation->'gates'->'temporal_configuration'->>'status'<>'pass' THEN
+    RAISE EXCEPTION 'recovery checkpoint temporal configuration does not match the active configuration';
+  END IF;
+  IF EXISTS(SELECT 1 FROM sw_runtime.event_work WHERE status IN ('claimed','quarantined')) THEN
+    RAISE EXCEPTION 'unresolved or quarantined event claims block recovery completion';
+  END IF;
+  PERFORM set_config('sw_runtime.recovery_authorized','on',true);
+  UPDATE sw_runtime.state SET state=1,player_present=false WHERE singleton=1;
+  PERFORM set_config('sw_runtime.recovery_authorized','off',true);
+  RETURN true;
+END
+$bp37$;
+REVOKE ALL ON FUNCTION sw_runtime.finish_event_claim_recovery(uuid) FROM PUBLIC;
+
 REVOKE ALL ON sw_runtime.temporal_configuration,
   sw_runtime.active_temporal_configuration,
   sw_runtime.temporal_configuration_activation FROM PUBLIC,sw_game_command,sw_game_readonly;
