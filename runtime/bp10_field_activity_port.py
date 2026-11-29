@@ -218,6 +218,49 @@ class PostgresFieldActivityPort:
         except Exception as exc:
             raise PostgresFieldActivityPortError("BP10 movement database command failed.") from exc
 
+    def record_field_activity_observation(self, **command: Any) -> dict:
+        required = {
+            "observation_id", "field_activity_id", "observation_type", "description",
+            "subject_ref", "location_ref", "actor_ref", "reason", "source_ref",
+            "idempotency_key", "effective_tick",
+        }
+        if set(command) != required:
+            raise ValueError("Invalid BP10 field-activity observation command.")
+        if not isinstance(command["observation_id"], UUID) or not isinstance(command["field_activity_id"], UUID):
+            raise ValueError("Observation and field activity identities must be UUIDs.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT observation_id,field_activity_id,observation_type,event_id
+                           FROM sw_police.record_field_activity_observation(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        (
+                            command["observation_id"], command["field_activity_id"],
+                            command["observation_type"], command["description"],
+                            command["subject_ref"], command["location_ref"],
+                            command["actor_ref"], command["reason"], command["source_ref"],
+                            command["idempotency_key"], command["effective_tick"],
+                        ),
+                    )
+                    row = cur.fetchone()
+            if not isinstance(row, (tuple, list)) or len(row) != 4:
+                raise PostgresFieldActivityPortError("BP10 observation writer returned a malformed result.")
+            self._identity(row[0], command["observation_id"], "observation")
+            self._identity(row[1], command["field_activity_id"], "observation activity")
+            if row[2] != command["observation_type"]:
+                raise PostgresFieldActivityPortError("BP10 observation writer returned a conflicting type.")
+            self._event_id(row[3])
+            return {
+                "observation_id": row[0], "field_activity_id": row[1],
+                "observation_type": row[2], "event_id": row[3],
+            }
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError("BP10 observation database command failed.") from exc
+
     def complete_field_activity(self, **command: Any) -> dict:
         required = {
             "field_activity_id", "actor_ref", "result", "source_ref",
