@@ -164,5 +164,46 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertEqual(result[0]["observation_type"], "road_hazard")
         self.assertEqual(reader.calls, [("trusted-session", activity_id, 12)])
 
+
+    def test_patrol_review_combines_authorised_current_state_and_histories(self):
+        activity_id = uuid4()
+        class CurrentReader:
+            def read_current(self, credential, *, limit=50):
+                self.call = (credential, limit)
+                return [{"field_activity_id": activity_id, "status": "on_scene"}]
+        class HistoryReader:
+            def __init__(self, row): self.row = row; self.calls = []
+            def read_history(self, credential, requested_id, *, limit=50):
+                self.calls.append((credential, requested_id, limit))
+                return [dict(self.row, field_activity_id=requested_id)]
+        current = CurrentReader()
+        movement = HistoryReader({"sequence_no": 1})
+        observations = HistoryReader({"observation_type": "road_hazard"})
+        console = PostgresDispatcherConsole(
+            Board(), Lifecycle(), "trusted-session",
+            field_activity_reader=current,
+            field_activity_movement_reader=movement,
+            field_activity_observation_reader=observations,
+        )
+        review = console.review_field_activity(activity_id, history_limit=15)
+        self.assertEqual(review["review_state"], "active")
+        self.assertEqual(review["activity"]["status"], "on_scene")
+        self.assertEqual(review["movement_history"][0]["sequence_no"], 1)
+        self.assertEqual(review["observations"][0]["observation_type"], "road_hazard")
+        self.assertEqual(current.call, ("trusted-session", 100))
+        self.assertEqual(movement.calls, [("trusted-session", activity_id, 15)])
+        self.assertEqual(observations.calls, [("trusted-session", activity_id, 15)])
+
+    def test_patrol_review_rejects_activity_not_on_authorised_active_board(self):
+        activity_id = uuid4()
+        class CurrentReader:
+            def read_current(self, credential, *, limit=50): return []
+        console = PostgresDispatcherConsole(
+            Board(), Lifecycle(), "trusted-session",
+            field_activity_reader=CurrentReader(),
+        )
+        with self.assertRaises(Exception):
+            console.review_field_activity(activity_id)
+
 if __name__ == "__main__":
     unittest.main()
