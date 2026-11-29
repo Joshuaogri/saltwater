@@ -694,6 +694,35 @@ BEGIN
     RAISE EXCEPTION 'each organisational handover must enqueue one confidential BP35 work item for its effective simulation tick';
   END IF;
 
+  -- The organisational handover writer is a narrow command-role capability;
+  -- neither game role receives direct write access to police records.
+  IF NOT has_function_privilege(
+      'sw_game_command',
+      'sw_police.record_organisation_command_handover(text,text,uuid,uuid,text,text,uuid,uuid,text,text,uuid,text,text,text,text,bigint,jsonb,text)',
+      'EXECUTE')
+     OR has_function_privilege(
+      'sw_game_readonly',
+      'sw_police.record_organisation_command_handover(text,text,uuid,uuid,text,text,uuid,uuid,text,text,uuid,text,text,text,text,bigint,jsonb,text)',
+      'EXECUTE') THEN
+    RAISE EXCEPTION 'BP05 handover writer must be executable only by sw_game_command';
+  END IF;
+  IF has_table_privilege('sw_game_command','sw_police.organisation_command_handover','INSERT')
+     OR has_table_privilege('sw_game_command','sw_police.organisation_command_handover','UPDATE')
+     OR has_table_privilege('sw_game_readonly','sw_police.organisation_command_handover','SELECT') THEN
+    RAISE EXCEPTION 'game roles must not receive direct access to the organisational handover ledger';
+  END IF;
+  IF NOT (
+    SELECT p.prosecdef
+    FROM pg_proc p
+    WHERE p.oid='sw_police.record_organisation_command_handover(text,text,uuid,uuid,text,text,uuid,uuid,text,text,uuid,text,text,text,text,bigint,jsonb,text)'::regprocedure
+  ) OR NOT (
+    SELECT p.prosecdef
+    FROM pg_proc p
+    WHERE p.oid='sw_police.enqueue_organisation_command_handover_event()'::regprocedure
+  ) THEN
+    RAISE EXCEPTION 'BP05 handover writer and BP35 enqueue trigger must execute with controlled definer rights';
+  END IF;
+
 END
 $bp05$;
 ROLLBACK;
