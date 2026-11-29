@@ -75,6 +75,11 @@ class PostgresChiefAppointmentService:
             raise ChiefAppointmentError(f"five-year Chief term boundary is unresolved in the active BP37 calendar: {exc}") from exc
         reading = self._service_year_reader.read(winner_id, tick)
         if (
+            reading.configuration_id != configuration.configuration_id
+            or reading.configuration_version != configuration.version
+        ):
+            raise ChiefAppointmentError("BP07 service-year reading and Chief term calculation use different BP37 calendar versions")
+        if (
             reading.status != "resolved"
             or reading.projection is None
             or reading.projection.retirement_due
