@@ -195,6 +195,8 @@ DECLARE
   v_event_id bigint;
   v_incident_id integer;
   v_incident_event_id bigint;
+  v_crew_count integer;
+  v_actor_assigned boolean;
 BEGIN
   IF p_field_activity_id IS NULL
      OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
@@ -238,6 +240,26 @@ BEGIN
   WHERE deployment_id=v_activity.deployment_id FOR UPDATE;
   IF NOT FOUND OR v_deployment.status<>'active' THEN
     RAISE EXCEPTION 'arrival requires the linked BP08 deployment to remain active';
+  END IF;
+  SELECT count(*)::integer,
+         coalesce(bool_or(p.person_id=substring(p_actor_ref from 16)::integer),false)
+  INTO v_crew_count,v_actor_assigned
+  FROM sw_police.unit_deployment_member dm
+  JOIN sw_police.unit_membership m ON m.membership_id=dm.membership_id
+  JOIN sw_police.personnel_service_current p ON p.personnel_id=m.personnel_id
+  WHERE dm.deployment_id=v_activity.deployment_id
+    AND dm.assigned_tick<=p_effective_tick
+    AND (dm.released_tick IS NULL OR dm.released_tick>=p_effective_tick)
+    AND m.effective_from_tick<=p_effective_tick
+    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=p_effective_tick)
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=p_effective_tick)
+    AND p.service_state IN ('active','probationary');
+  IF v_crew_count < (SELECT minimum_crew_size FROM sw_police.unit_profile
+                     WHERE unit_id=v_deployment.unit_id) THEN
+    RAISE EXCEPTION 'field activity deployment crew is below minimum or no longer eligible';
+  END IF;
+  IF NOT v_actor_assigned THEN
+    RAISE EXCEPTION 'field activity actor is not assigned to deployment crew';
   END IF;
   v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_ARRIVED','police','bp10:field-activity:arrival',1,1,
@@ -288,8 +310,11 @@ SET search_path=pg_catalog,sw_police,sw_core,sw_runtime
 AS $bp10$
 DECLARE
   v_activity sw_police.field_activity%ROWTYPE;
+  v_deployment sw_police.unit_deployment%ROWTYPE;
   v_runtime sw_runtime.state%ROWTYPE;
   v_event_id bigint;
+  v_crew_count integer;
+  v_actor_assigned boolean;
 BEGIN
   IF p_field_activity_id IS NULL
      OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
@@ -316,6 +341,31 @@ BEGIN
   END IF;
   IF v_activity.status<>'on_scene' THEN
     RAISE EXCEPTION 'field activity must be on scene before completion';
+  END IF;
+  SELECT * INTO v_deployment FROM sw_police.unit_deployment
+  WHERE deployment_id=v_activity.deployment_id FOR UPDATE;
+  IF NOT FOUND OR v_deployment.status<>'active' THEN
+    RAISE EXCEPTION 'completion requires the linked BP08 deployment to remain active';
+  END IF;
+  SELECT count(*)::integer,
+         coalesce(bool_or(p.person_id=substring(p_actor_ref from 16)::integer),false)
+  INTO v_crew_count,v_actor_assigned
+  FROM sw_police.unit_deployment_member dm
+  JOIN sw_police.unit_membership m ON m.membership_id=dm.membership_id
+  JOIN sw_police.personnel_service_current p ON p.personnel_id=m.personnel_id
+  WHERE dm.deployment_id=v_activity.deployment_id
+    AND dm.assigned_tick<=p_effective_tick
+    AND (dm.released_tick IS NULL OR dm.released_tick>=p_effective_tick)
+    AND m.effective_from_tick<=p_effective_tick
+    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=p_effective_tick)
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=p_effective_tick)
+    AND p.service_state IN ('active','probationary');
+  IF v_crew_count < (SELECT minimum_crew_size FROM sw_police.unit_profile
+                     WHERE unit_id=v_deployment.unit_id) THEN
+    RAISE EXCEPTION 'field activity deployment crew is below minimum or no longer eligible';
+  END IF;
+  IF NOT v_actor_assigned THEN
+    RAISE EXCEPTION 'field activity actor is not assigned to deployment crew';
   END IF;
   SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
   IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present THEN
