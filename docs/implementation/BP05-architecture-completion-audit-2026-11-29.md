@@ -48,7 +48,7 @@ The new test checks effective-time snapshots, all 16 function-owner mappings, su
 
 **Disposable PostgreSQL acceptance passed:** [focused BP05 architecture workflow 46201490020](https://github.com/Joshuaogri/saltwater/actions/runs/46201490020) completed successfully on `main`. Both the canonical 48-component baseline test and the new temporal/function/post-reporting controls test completed successfully. The separate full PKG-001 workflow remains queued behind an older long-running business-name benchmark; BP05 has its own focused workflow so its acceptance is independently verified.
 
-## 5. Coordinated ownership and functional-responsibility reorganisation writer
+## 3A. Coordinated ownership and functional-responsibility reorganisation writer
 
 Proposal `db/proposals/0062_bp05_coordinated_reorganisation_writer.sql` and migration `db/migrations/0068_bp05_coordinated_reorganisation_writer.sql` add the first controlled atomic reorganisation writer:
 
