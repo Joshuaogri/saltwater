@@ -5,7 +5,7 @@
 **Version:** 1.0  
 **Specification status:** DESIGNED_DRAFT — review/approval pending  
 **Implementation:** PARTIAL — BP37-01 tick scheduling and BP37-02 configurable calendar/timezone foundation plus read-only runtime clock projection implemented.
-**Test execution:** BP37-01 TESTED — Python and disposable PostgreSQL suites passed; BP37-02 isolated Python suite passed (14 tests).
+**Test execution:** BP37-01 TESTED — Python and disposable PostgreSQL suites passed; BP37-02 isolated Python suite passed (15 tests).
 **Verification:** BP37-01 VERIFIED — regression workflow and migration validation passed; BP37-02 runtime clock projection verified in isolated CI. Remaining BP-37 scope is not implemented.  
 **Authority:** Saltwater master blueprint, original 52-division source and authoritative 52→44 crosswalk.  
 **Database status:** This specification authorises no Neon schema, migration, seed, import or other database write.
@@ -410,7 +410,7 @@ These are fictional/technical configuration decisions, not permission to introdu
 - Specification: DESIGNED_DRAFT; the 15 configuration decisions in Section 27 remain open.
 - Implementation: PARTIAL — BP37-01 tick-based scheduling and BP37-02 configurable calendar/timezone primitives are implemented. A read-only runtime temporal projection now derives civil date/time and weekday from the authoritative committed `world_tick`; durable configuration persistence, temporal event provenance, recurrence/version semantics and remaining BP-37 contracts are outstanding.
 - Test execution: BP37-01 Python and disposable PostgreSQL acceptance passed. BP37-02 passed 14 isolated Python tests, including runtime clock projection, configuration version reporting, and pause freeze. The 130 division-level acceptance criteria have not been executed as a complete suite.
-- Verification: BP37-01 verified by GitHub Actions runs 45310150181 (Python and disposable PostgreSQL) and 45310150194 (migration validation). BP37-02 temporal foundation and runtime projection passed in [workflow 46206793924](https://github.com/Joshuaogri/saltwater/actions/runs/46206793924). The full BP-37 division remains unverified.
+- Verification: BP37-01 verified by GitHub Actions runs 45310150181 (Python and disposable PostgreSQL) and 45310150194 (migration validation). BP37-02 temporal foundation and runtime projection passed in [workflow 46206793924](https://github.com/Joshuaogri/saltwater/actions/runs/46206793924); canonical configuration fingerprinting passed in [workflow 46207078552](https://github.com/Joshuaogri/saltwater/actions/runs/46207078552). The full BP-37 division remains unverified.
 - Neon: No production database write performed or authorised.
 - Current increment: BP37-03 — define and test durable clock configuration/version references, exact committed watermarks, and recovery integration through BP-39 without changing production Neon. BP-38 must not begin until BP-37 is complete.
 
@@ -440,3 +440,12 @@ Added `RuntimeClockSnapshot` and `RuntimeTemporalClock` to `runtime/temporal.py`
 The adapter is deliberately read-only: it does not advance time, persist configuration, derive elapsed time from the host clock, or override BP-35 lifecycle controls. While paused, it continues to display the exact committed tick and derived civil time; active status is false until the runtime is running and player-present. No calendar, epoch, timezone or tick duration has been selected as Saltwater canon.
 
 Three runtime integration tests were added, bringing the isolated BP37 temporal suite to 14 passing tests. GitHub Actions workflow [46206793924](https://github.com/Joshuaogri/saltwater/actions/runs/46206793924) passed. Durable clock/configuration persistence and recovery remain the next implementation concern under BP37-03/BP-39. No SQL migration or production Neon write was made.
+
+
+## 25. BP37-03 checkpoint and configuration persistence boundary
+
+Inspection confirmed that BP-39 already provides the authoritative checkpoint mechanism in `db/proposals/0008_bp39_checkpoint_recovery.sql`. Its checkpoint manifest records the committed `world_tick`, `last_event_id`, event count, event-work counts and schedule counts under a repeatable-read consistency boundary. BP37-03 must extend this existing manifest rather than create a second clock watermark or duplicate checkpoint system.
+
+The existing checkpoint manifest does not identify the active temporal configuration or preserve its content identity. `TemporalConfiguration.canonical_payload()` now produces deterministic canonical JSON, and `TemporalConfiguration.sha256` produces a content fingerprint. The runtime temporal snapshot exposes that fingerprint alongside the configuration/calendar/timezone IDs and versions. The fingerprint is a content-integrity reference; it does not replace stable configuration identity/version fields.
+
+The isolated temporal suite now contains 15 tests and passed in [workflow 46207078552](https://github.com/Joshuaogri/saltwater/actions/runs/46207078552). BP37-03's next persistence slice is to add immutable, versioned temporal-configuration records and attach the active configuration identity/version/fingerprint to the existing BP-39 checkpoint manifest and validation gates. The existing `world_tick` and `last_event_id` remain the sole time/event watermarks. No database proposal or production write has been made for this slice; production Neon remains untouched.
