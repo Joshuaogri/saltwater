@@ -11,6 +11,7 @@ DECLARE
   result_status text;
   v_checkpoint_id uuid;
   report jsonb;
+  temporal_fixture jsonb;
   unresolved_id bigint;
   unresolved_claim record;
   blocked boolean:=false;
@@ -23,6 +24,22 @@ BEGIN
     WHERE singleton=1 AND bootstrap_open=true;
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
   SELECT world_tick INTO tick FROM sw_runtime.state WHERE singleton=1;
+  temporal_fixture:=jsonb_build_object(
+    'format','saltwater.temporal-configuration','format_version',1,
+    'configuration_id','bp39-fixture-calendar','configuration_version',1,
+    'epoch_tick',0,'ticks_per_day',100,
+    'calendar',jsonb_build_object('calendar_id','bp39-fixture-calendar','version',1,
+      'epoch_year',100,'month_cycle',jsonb_build_array(jsonb_build_array(30,30,30))),
+    'timezone',jsonb_build_object('timezone_id','bp39-fixture-zone','version',1,
+      'initial_offset_ticks',0,'transitions','[]'::jsonb)
+  );
+  PERFORM sw_runtime.register_temporal_configuration(
+    'bp39-fixture-calendar',1,temporal_fixture,'test:operator','approval:BP39-01','fixture:bp39'
+  );
+  PERFORM sw_runtime.activate_temporal_configuration(
+    'bp39-fixture-calendar',1,tick,'bp39-fixture-calendar-activation',
+    'test:operator','approval:BP39-01'
+  );
 
   v_event_id:=sw_runtime.submit_event_work(
     'GEO_CREATED','geography','geo.create',1,1,tick,0,'bp39-recovery-fixture',
@@ -48,7 +65,10 @@ BEGIN
        <>'domain:geography:outcome:fixture' THEN
     RAISE EXCEPTION 'recovery did not preserve the owner outcome reference';
   END IF;
-  IF NOT sw_runtime.finish_event_claim_recovery() THEN
+  v_checkpoint_id:=sw_runtime.capture_checkpoint_manifest(
+    'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP39-01'
+  );
+  IF NOT sw_runtime.finish_event_claim_recovery(v_checkpoint_id) THEN
     RAISE EXCEPTION 'valid recovery did not return runtime to ready';
   END IF;
   IF (SELECT state FROM sw_runtime.state WHERE singleton=1)<>1
@@ -96,7 +116,10 @@ BEGIN
   IF result_status<>'failed' THEN
     RAISE EXCEPTION 'conclusive absence did not safely release work for retry';
   END IF;
-  IF NOT sw_runtime.finish_event_claim_recovery() THEN
+  v_checkpoint_id:=sw_runtime.capture_checkpoint_manifest(
+    'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP39-01'
+  );
+  IF NOT sw_runtime.finish_event_claim_recovery(v_checkpoint_id) THEN
     RAISE EXCEPTION 'resolved recovery did not finish';
   END IF;
 
