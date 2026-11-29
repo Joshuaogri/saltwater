@@ -72,7 +72,7 @@ BEGIN
     END IF;
     IF v_previous.event_kind='revoked' THEN
       RAISE EXCEPTION 'a revoked authority grant cannot be reactivated or changed';
-    ELSIF v_previous.event_kind='suspended' AND NEW.event_kind<>'reactivated' THEN
+    ELSIF v_previous.event_kind='suspended' AND NEW.event_kind NOT IN ('reactivated','revoked') THEN
       RAISE EXCEPTION 'a suspended authority grant must be reactivated before another transition';
     ELSIF v_previous.event_kind IN ('reactivated') AND NEW.event_kind='reactivated' THEN
       RAISE EXCEPTION 'an active authority grant cannot be reactivated twice';
