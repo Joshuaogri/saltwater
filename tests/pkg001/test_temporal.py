@@ -103,6 +103,50 @@ class TemporalFoundationTests(unittest.TestCase):
                 TimeZoneDefinition("fixture", 1, 0),
             )
 
+    def test_runtime_clock_projects_authoritative_tick_without_advancing(self):
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        kernel.transition(Lifecycle.RUNNING, player_present=True)
+        kernel.advance_tick()
+        kernel.advance_tick()
+        config = self.configuration(TimeZoneDefinition("fixture/runtime", 1, 10))
+        clock = RuntimeTemporalClock(kernel, config)
+        before = kernel.status().world_tick
+        view = clock.snapshot()
+        self.assertEqual(view.world_tick, 2)
+        self.assertEqual(view.civil_time, CivilDateTime(self.calendar.day_index_to_date(0), 12))
+        self.assertEqual(view.weekday_name, "C")
+        self.assertEqual(view.timezone_offset_ticks, 10)
+        self.assertTrue(view.active)
+        self.assertEqual(kernel.status().world_tick, before)
+
+    def test_runtime_clock_freezes_displayed_time_while_paused(self):
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        kernel.transition(Lifecycle.RUNNING, player_present=True)
+        kernel.advance_tick()
+        config = self.configuration(TimeZoneDefinition("fixture/runtime", 1, 0))
+        clock = RuntimeTemporalClock(kernel, config)
+        active = clock.snapshot()
+        kernel.transition(Lifecycle.PAUSED)
+        paused = clock.snapshot()
+        self.assertTrue(active.active)
+        self.assertFalse(paused.active)
+        self.assertEqual(paused.lifecycle, "paused")
+        self.assertEqual(paused.world_tick, active.world_tick)
+        self.assertEqual(paused.civil_time, active.civil_time)
+
+    def test_runtime_clock_reports_configuration_versions(self):
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        config = self.configuration(TimeZoneDefinition("fixture/versioned", 7, 0))
+        view = RuntimeTemporalClock(kernel, config).snapshot()
+        self.assertEqual(view.calendar_version, 1)
+        self.assertEqual(view.timezone_version, 7)
+        self.assertEqual(view.configuration_version, 1)
+        self.assertFalse(view.active)
+
     def test_timezone_transitions_must_be_ordered(self):
         with self.assertRaises(TemporalError):
             TimeZoneDefinition(
