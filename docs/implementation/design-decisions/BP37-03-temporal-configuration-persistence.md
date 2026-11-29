@@ -1,6 +1,6 @@
 # BP37-03 — Temporal configuration persistence design
 
-**Status:** registry, activation and BP39 checkpoint/recovery binding implemented and passed isolated disposable PostgreSQL acceptance; runtime calendar reader and calendar policy remain pending  
+**Status:** registry, activation, BP39 checkpoint/recovery binding and PostgreSQL-backed runtime calendar reader implemented and passed isolated disposable PostgreSQL acceptance; Saltwater's actual calendar values remain unselected  
 **Blueprint:** BP-37 Time and Scheduling  
 **Dependency:** BP-39 checkpoint and controlled recovery  
 **Scope:** disposable proposal and test design only; no production Neon write
@@ -48,7 +48,9 @@
 3. **Implemented:** BP-39 checkpoint fields, manifest digest and validation gate for configuration ID/version/SHA-256/activation tick/event.
 4. **Implemented:** recovery completion now requires a checkpoint reference and refuses mismatched calendar identity or world tick.
 5. **Passed:** isolated disposable PostgreSQL workflow covering registration, activation, checkpoint pinning, version mismatch, recovery refusal/resume, and Python adapter contracts.
-6. **Pending:** runtime calendar reader integration, full configuration schema semantics and calendar policy; do not activate a real Saltwater calendar until those choices are explicitly defined.
+6. **Implemented:** Python payload parser, fingerprint-verifying PostgreSQL configuration store, live clock adapter that reloads the active version on each snapshot, and player-application wiring.
+7. **Passed:** disposable PostgreSQL integration loads the active synthetic calendar through the real SQL reader and verifies the runtime clock does not advance world time.
+8. **Remaining design input:** the actual Saltwater calendar, epoch, tick scale, weekday catalogue and timezone transition rules have not been selected. The runtime is ready to load them when defined; no fictional calendar has been silently invented.
 
 ## Verified implementation increment (2026-11-29)
 
@@ -56,8 +58,9 @@
 - Migration source: `db/migrations/0057_bp37_temporal_configuration_persistence.sql` (not deployed to Neon).
 - Checkpoint binding stores the active configuration ID, version, SHA-256, activation tick and activation event ID; all are covered by the manifest digest and an explicit validation gate.
 - Checkpoint capture requires a valid active configuration. Recovery completion requires a checkpoint ID and rejects changed configuration identity or world tick.
-- [Isolated BP37/BP39 disposable PostgreSQL acceptance, run 46261379007](https://github.com/Joshuaogri/saltwater/actions/runs/46261379007): PASS, including SQL checkpoint/recovery acceptance and Python adapter tests.
+- [BP37/BP39 disposable PostgreSQL acceptance, run 46262598122](https://github.com/Joshuaogri/saltwater/actions/runs/46262598122): PASS, including registry, activation, checkpoint/recovery, synthetic runtime-reader integration and Python adapter tests.
+- [BP37 calendar engine unit tests, run 46262507188](https://github.com/Joshuaogri/saltwater/actions/runs/46262507188): PASS.
 - Only synthetic calendar fixtures were used in disposable PostgreSQL. No Saltwater calendar, epoch or timezone policy was selected.
 - Production Neon remains untouched.
 
-**BP37-03 remains PARTIAL.** The persistence and recovery-binding increment is implemented and tested, but the runtime calendar reader and calendar policy are not yet complete.
+**BP37-03 implementation is complete for the persistence/runtime integration layer.** The active configuration is now consumed by the game runtime and is bound to checkpoint/recovery. The actual Saltwater calendar values remain a separate game-world configuration choice; the system deliberately does not invent them.
