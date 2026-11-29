@@ -360,6 +360,26 @@ class RuntimeClockSnapshot:
     configuration_sha256: str
 
 
+class PostgresRuntimeTemporalClock:
+    """Resolve the active persisted calendar on every snapshot."""
+
+    def __init__(self, runtime, store: PostgresTemporalConfigurationStore):
+        if not callable(getattr(runtime, "status", None)):
+            raise TemporalError("runtime must provide a status snapshot")
+        if not isinstance(store, PostgresTemporalConfigurationStore):
+            raise TypeError("store must be a PostgresTemporalConfigurationStore")
+        self._runtime = runtime
+        self._store = store
+
+    def snapshot(self) -> RuntimeClockSnapshot:
+        active = self._store.load_active()
+        return RuntimeTemporalClock(
+            self._runtime,
+            active.configuration,
+            configuration_sha256=active.content_sha256,
+        ).snapshot()
+
+
 class RuntimeTemporalClock:
     """Project the authoritative runtime tick into configured local civil time.
 
