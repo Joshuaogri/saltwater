@@ -206,7 +206,7 @@ BEGIN
       effective_from_tick,effective_to_tick,source_event_id,decision_ref,idempotency_key
     )
     SELECT gen_random_uuid(),o.career_id,o.personnel_id,o.rank_code,'substantive',
-      0,CASE WHEN o.role_code='candidate4' THEN 9 ELSE NULL END,
+      0,CASE WHEN o.role_code IN ('candidate1','candidate4') THEN 9 ELSE NULL END,
       v_event_id,'BP05 disposable fixture rank authority',
       'BP05-POSITIVE:RANK:'||v_person_id
     FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
@@ -232,7 +232,7 @@ BEGIN
   END LOOP;
 
   -- Candidate4 is a constable through tick 9, then receives a substantive
-  -- Superintendent rank effective at tick 10. The prior rank row remains
+  -- Chief Inspector rank effective at tick 10. The prior rank row remains
   -- immutable and its end tick is part of the original assignment.
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,
@@ -249,7 +249,7 @@ BEGIN
     rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
     effective_from_tick,source_event_id,decision_ref,idempotency_key
   )
-  SELECT gen_random_uuid(),o.career_id,o.personnel_id,'SUPERINTENDENT','substantive',
+  SELECT gen_random_uuid(),o.career_id,o.personnel_id,'CHIEF_INSPECTOR','substantive',
     10,v_event_id,'BP05 future-effective historical resolver fixture',
     'BP05-POSITIVE:RANK-FUTURE:CANDIDATE4'
   FROM bp05_fixture_officer o WHERE o.role_code='candidate4';
@@ -267,8 +267,8 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM sw_police.command_succession_candidates_at_tick(v_command_post,10)
     WHERE candidate_personnel_id=v_candidate4
-      AND substantive_rank_code='SUPERINTENDENT'
-      AND substantive_rank_order=5
+      AND substantive_rank_code='CHIEF_INSPECTOR'
+      AND substantive_rank_order=4
   ) THEN
     RAISE EXCEPTION 'historical resolver must recognise candidate4 substantive promotion from tick 10';
   END IF;
@@ -455,6 +455,29 @@ BEGIN
       WHERE delegation_id='SWPS-CMD-ACT-BP05-CI-ACTING-001')<>1 THEN
     RAISE EXCEPTION 'early termination must create one appointment and one delegation termination record';
   END IF;
+
+  -- Candidate1's substantive rank is reduced at the same effective tick,
+  -- leaving candidate4 as the highest-ranked eligible successor while both
+  -- remain within the Patrol Officer post's rank limits.
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+    source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_rank_assigned,clock_timestamp(),0,'person',
+    (SELECT person_id FROM bp05_fixture_officer WHERE role_code='candidate1'),
+    'BP05-POSITIVE:RANK-FUTURE:CANDIDATE1',
+    jsonb_build_object('npc_fixture',true,'effective_tick',10,'rank_change','Inspector'),
+    'BP05-POSITIVE:RANK-FUTURE:CANDIDATE1'
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_police.career_rank_assignment(
+    rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
+    effective_from_tick,source_event_id,decision_ref,idempotency_key
+  )
+  SELECT gen_random_uuid(),o.career_id,o.personnel_id,'INSPECTOR','substantive',
+    10,v_event_id,'BP05 future-effective rank change for handover fixture',
+    'BP05-POSITIVE:RANK-FUTURE:CANDIDATE1'
+  FROM bp05_fixture_officer o WHERE o.role_code='candidate1';
 
   -- The highest-ranked eligible direct report succeeds the outgoing acting
   -- commander at the organisational command post on tick 10.
