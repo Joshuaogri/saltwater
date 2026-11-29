@@ -4,9 +4,9 @@
 **Division:** BP-37 of the fixed 44-division master structure  
 **Version:** 1.0  
 **Specification status:** DESIGNED_DRAFT — review/approval pending  
-**Implementation:** PARTIAL — BP37-01 bounded tick scheduling implemented; BP37-02 configurable calendar/timezone primitives authored.
-**Test execution:** BP37-01 TESTED — Python and disposable PostgreSQL suites passed; BP37-02 isolated Python suite passed (11 tests).
-**Verification:** BP37-01 VERIFIED — regression workflow and migration validation passed; BP37-02 isolated CI workflow passed. Remaining BP-37 scope is not implemented.  
+**Implementation:** PARTIAL — BP37-01 tick scheduling and BP37-02 configurable calendar/timezone foundation plus read-only runtime clock projection implemented.
+**Test execution:** BP37-01 TESTED — Python and disposable PostgreSQL suites passed; BP37-02 isolated Python suite passed (14 tests).
+**Verification:** BP37-01 VERIFIED — regression workflow and migration validation passed; BP37-02 runtime clock projection verified in isolated CI. Remaining BP-37 scope is not implemented.  
 **Authority:** Saltwater master blueprint, original 52-division source and authoritative 52→44 crosswalk.  
 **Database status:** This specification authorises no Neon schema, migration, seed, import or other database write.
 
@@ -408,11 +408,11 @@ These are fictional/technical configuration decisions, not permission to introdu
 ## 28. Completion status
 
 - Specification: DESIGNED_DRAFT; the 15 configuration decisions in Section 27 remain open.
-- Implementation: PARTIAL — BP37-01 tick-based scheduling is implemented; BP37-02 now provides configurable calendar cycles, calendar-date conversion, versioned timezone offsets/transitions, and local-time ambiguity detection. Runtime persistence/integration and remaining BP-37 contracts are outstanding.
-- Test execution: BP37-01 Python and disposable PostgreSQL acceptance passed. BP37-02 tests cover calendar-cycle round trips, negative years, weekday mapping, fixed offsets, day-boundary crossings, timezone transitions, and ambiguous/nonexistent local times; CI execution is pending. The 130 division-level acceptance criteria have not been executed as a complete suite.
-- Verification: BP37-01 verified by GitHub Actions runs 45310150181 (Python and disposable PostgreSQL) and 45310150194 (migration validation). BP37-02 isolated verification passed in [workflow 46206301028](https://github.com/Joshuaogri/saltwater/actions/runs/46206301028). The full BP-37 division remains unverified.
+- Implementation: PARTIAL — BP37-01 tick-based scheduling and BP37-02 configurable calendar/timezone primitives are implemented. A read-only runtime temporal projection now derives civil date/time and weekday from the authoritative committed `world_tick`; durable configuration persistence, temporal event provenance, recurrence/version semantics and remaining BP-37 contracts are outstanding.
+- Test execution: BP37-01 Python and disposable PostgreSQL acceptance passed. BP37-02 passed 14 isolated Python tests, including runtime clock projection, configuration version reporting, and pause freeze. The 130 division-level acceptance criteria have not been executed as a complete suite.
+- Verification: BP37-01 verified by GitHub Actions runs 45310150181 (Python and disposable PostgreSQL) and 45310150194 (migration validation). BP37-02 temporal foundation and runtime projection passed in [workflow 46206793924](https://github.com/Joshuaogri/saltwater/actions/runs/46206793924). The full BP-37 division remains unverified.
 - Neon: No production database write performed or authorised.
-- Current increment: BP37-02 — complete CI verification and integrate the configurable temporal foundation with the authoritative runtime clock without selecting unapproved calendar/timezone defaults. BP-38 must not begin until BP-37 is complete.
+- Current increment: BP37-03 — define and test durable clock configuration/version references, exact committed watermarks, and recovery integration through BP-39 without changing production Neon. BP-38 must not begin until BP-37 is complete.
 
 
 ## 22. BP37-01 implementation and verification record
@@ -430,4 +430,13 @@ Added `runtime/temporal.py` with immutable, versioned configuration objects for 
 
 Timezone definitions retain an explicit initial offset and ordered transitions, expressed in canonical ticks rather than assumed minutes or seconds. UTC-to-local conversion is deterministic. Local-to-UTC resolution returns zero, one or multiple candidate instants so nonexistent and ambiguous civil times remain visible rather than being silently guessed. The configuration requires an explicit epoch tick and ticks-per-day; no Saltwater epoch, calendar, timezone, tick duration or civil-time policy has been selected.
 
-Tests are in `tests/pkg001/test_temporal.py`. They cover calendar cycle round trips, negative years, weekday mapping, fixed offsets, day-boundary crossings, exact transition boundaries, ambiguous/nonexistent local times and invalid configuration. The tests are wired into both the Python regression and disposable PostgreSQL workflows. The isolated Python CI workflow [46206301028](https://github.com/Joshuaogri/saltwater/actions/runs/46206301028) passed compilation and all 11 tests. The broad disposable PostgreSQL workflow did not reach this test step because an unrelated BP05 command-handover acceptance failed earlier in its sequence; no BP37 database changes are involved. This increment adds no SQL migration and makes no production Neon write.
+Tests are in `tests/pkg001/test_temporal.py`. They cover calendar cycle round trips, negative years, weekday mapping, fixed offsets, day-boundary crossings, exact transition boundaries, ambiguous/nonexistent local times and invalid configuration. The tests are wired into both the Python regression and disposable PostgreSQL workflows. The isolated Python CI workflow [46206301028](https://github.com/Joshuaogri/saltwater/actions/runs/46206301028) passed compilation and all 11 foundation tests. The later runtime-integration workflow [46206793924](https://github.com/Joshuaogri/saltwater/actions/runs/46206793924) passed compilation and all 14 tests. The broad disposable PostgreSQL workflow did not reach its BP37 test step because an unrelated BP05 command-handover acceptance failed earlier in its sequence; no BP37 database changes are involved. This increment adds no SQL migration and makes no production Neon write.
+
+
+## 24. BP37-02 runtime clock projection
+
+Added `RuntimeClockSnapshot` and `RuntimeTemporalClock` to `runtime/temporal.py`. The adapter reads one authoritative runtime status snapshot and projects its committed `world_tick` through the explicitly supplied `TemporalConfiguration`. It reports the local civil date/time, configured weekday, timezone offset, lifecycle/presence/active status, and calendar/timezone/configuration identifiers and versions.
+
+The adapter is deliberately read-only: it does not advance time, persist configuration, derive elapsed time from the host clock, or override BP-35 lifecycle controls. While paused, it continues to display the exact committed tick and derived civil time; active status is false until the runtime is running and player-present. No calendar, epoch, timezone or tick duration has been selected as Saltwater canon.
+
+Three runtime integration tests were added, bringing the isolated BP37 temporal suite to 14 passing tests. GitHub Actions workflow [46206793924](https://github.com/Joshuaogri/saltwater/actions/runs/46206793924) passed. Durable clock/configuration persistence and recovery remain the next implementation concern under BP37-03/BP-39. No SQL migration or production Neon write was made.
