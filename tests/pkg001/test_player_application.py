@@ -11,6 +11,7 @@ from runtime.application import (
 )
 from runtime.player_interface import CommandResult, PlayerProfile
 from runtime.security import AuthorizationService
+from runtime.temporal import PostgresRuntimeTemporalClock
 
 
 class PostgresPlayerApplicationTests(unittest.TestCase):
@@ -51,6 +52,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.sessions, sessions)
         self.assertIs(result.activation, activation)
         self.assertIs(result.commands, commands)
+        self.assertIsInstance(result.temporal_clock, PostgresRuntimeTemporalClock)
 
     def test_factory_can_inject_trusted_hidden_truth_revealer(self):
         connect = lambda: None
