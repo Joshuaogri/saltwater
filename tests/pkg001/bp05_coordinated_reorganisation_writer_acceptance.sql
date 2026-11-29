@@ -4,6 +4,11 @@ BEGIN;
 DO $bp05$
 DECLARE
   v_post_id text;
+  v_subordinate_post text;
+  v_old_supervisor_post text;
+  v_new_supervisor_post text;
+  v_old_component_relationship text;
+  v_old_component_parent text;
   v_manifest jsonb;
   v_event_id bigint;
   v_replay_id bigint;
@@ -50,6 +55,48 @@ BEGIN
     'BP05:reorganisation-writer-test','test-bp05-reorg-decision-0001'
   );
 
+  SELECT parent_component_id INTO v_old_component_parent
+  FROM sw_police.organisation_component_at_tick(5)
+  WHERE component_id='SWPS-UNIT-RECRUIT';
+  SELECT relationship_id INTO v_old_component_relationship
+  FROM sw_police.organisation_reporting_at_tick(5)
+  WHERE from_component_id='SWPS-UNIT-RECRUIT'
+    AND to_component_id=v_old_component_parent
+    AND relationship_type IN ('administrative','command')
+  ORDER BY effective_from_tick DESC,relationship_id LIMIT 1;
+  IF v_old_component_parent IS NULL OR v_old_component_relationship IS NULL THEN
+    RAISE EXCEPTION 'acceptance fixture could not resolve recruitment unit parent and reporting link';
+  END IF;
+
+  SELECT p1.post_id,p2.post_id,p3.post_id
+    INTO v_subordinate_post,v_old_supervisor_post,v_new_supervisor_post
+  FROM sw_police.authorised_post p1
+  JOIN sw_police.authorised_post p2 ON p2.post_id<>p1.post_id AND p2.post_status<>'abolished'
+  JOIN sw_police.authorised_post p3 ON p3.post_id<>p1.post_id AND p3.post_id<>p2.post_id
+    AND p3.post_status<>'abolished'
+  WHERE p1.post_status<>'abolished'
+    AND NOT EXISTS (
+      SELECT 1 FROM sw_police.position_reporting_relationship r
+      WHERE r.subordinate_post_id=p1.post_id
+        AND r.relationship_type='professional_supervision'
+        AND r.effective_from_tick<=5
+        AND (r.effective_to_tick IS NULL OR r.effective_to_tick>=5)
+    )
+  ORDER BY p1.post_id,p2.post_id,p3.post_id LIMIT 1;
+  IF v_subordinate_post IS NULL THEN
+    RAISE EXCEPTION 'acceptance fixture could not find three eligible posts for a post-reporting transfer';
+  END IF;
+  INSERT INTO sw_police.position_reporting_relationship(
+    relationship_id,subordinate_post_id,supervisor_post_id,relationship_type,
+    effective_from_tick,effective_to_tick,relationship_scope,authority_ref,
+    actor_ref,reason,source_ref
+  ) VALUES (
+    'TEST-BP05-POST-REL-OLD',v_subordinate_post,v_old_supervisor_post,
+    'professional_supervision',0,NULL,'COMPONENT','TEST-BP05-REORG-DECISION',
+    'TEST-REORG-ACTOR','Disposable original professional supervision link',
+    'BP05:reorganisation-writer-test'
+  );
+
   v_manifest:=jsonb_build_object(
     'open_cases_preserved',true,
     'assignments_preserved',true,
@@ -64,6 +111,19 @@ BEGIN
       'post_id',v_post_id,
       'from_component_id','SWPS-UNIT-RECRUIT',
       'to_component_id','SWPS-UNIT-PERF'
+    )),
+    'component_parents',jsonb_build_array(jsonb_build_object(
+      'component_id','SWPS-UNIT-RECRUIT',
+      'from_parent_component_id',v_old_component_parent,
+      'to_parent_component_id','SWPS-DIV-RES'
+    )),
+    'post_reporting_relationships',jsonb_build_array(jsonb_build_object(
+      'prior_relationship_id','TEST-BP05-POST-REL-OLD',
+      'replacement_relationship_id','TEST-BP05-POST-REL-NEW',
+      'subordinate_post_id',v_subordinate_post,
+      'supervisor_post_id',v_new_supervisor_post,
+      'relationship_type','professional_supervision',
+      'relationship_scope','COMPONENT'
     )),
     'functions',jsonb_build_array(jsonb_build_object(
       'prior_coverage_id','SWPS-FC-016',
@@ -137,6 +197,33 @@ BEGIN
     RAISE EXCEPTION 'post ownership history did not resolve before and at the reorganisation tick';
   END IF;
 
+  IF (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(4)
+      WHERE component_id='SWPS-UNIT-RECRUIT')<>v_old_component_parent
+     OR (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(5)
+      WHERE component_id='SWPS-UNIT-RECRUIT')<>'SWPS-DIV-RES' THEN
+    RAISE EXCEPTION 'component hierarchy did not resolve historically before and at the effective tick';
+  END IF;
+  IF EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(4)
+             WHERE relationship_id=v_old_component_relationship)
+     IS FALSE
+     OR EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
+                WHERE relationship_id=v_old_component_relationship)
+     OR NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
+                    WHERE relationship_id='TEST-BP05-REORG-001:PARENT:SWPS-UNIT-RECRUIT'
+                      AND to_component_id='SWPS-DIV-RES') THEN
+    RAISE EXCEPTION 'component reporting relationship was not terminated and replaced at the effective tick';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM sw_police.position_reporting_at_tick(4)
+                 WHERE relationship_id='TEST-BP05-POST-REL-OLD')
+     OR EXISTS (SELECT 1 FROM sw_police.position_reporting_at_tick(5)
+                WHERE relationship_id='TEST-BP05-POST-REL-OLD')
+     OR NOT EXISTS (SELECT 1 FROM sw_police.position_reporting_at_tick(5)
+                    WHERE relationship_id='TEST-BP05-POST-REL-NEW'
+                      AND subordinate_post_id=v_subordinate_post
+                      AND supervisor_post_id=v_new_supervisor_post) THEN
+    RAISE EXCEPTION 'post-to-post reporting history did not resolve before and at the effective tick';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM sw_police.police_function_coverage_at_tick(4)
     WHERE coverage_id='SWPS-FC-016' AND version_no=1
@@ -160,6 +247,18 @@ BEGIN
     RAISE EXCEPTION 'functional support rows were not preserved in the replacement coverage version';
   END IF;
 
+  IF (SELECT count(*) FROM sw_police.organisation_reorganisation_item
+      WHERE reorganisation_id='TEST-BP05-REORG-001')<>5 THEN
+    RAISE EXCEPTION 'ordered reorganisation item ledger does not contain every manifest item';
+  END IF;
+  IF (SELECT count(*) FROM sw_police.reorganisation_component_parent_change
+      WHERE reorganisation_id='TEST-BP05-REORG-001')<>1
+     OR (SELECT count(*) FROM sw_police.reorganisation_post_reporting_change
+      WHERE reorganisation_id='TEST-BP05-REORG-001')<>1
+     OR (SELECT count(*) FROM sw_police.position_reporting_relationship_termination
+      WHERE relationship_id='TEST-BP05-POST-REL-OLD')<>1 THEN
+    RAISE EXCEPTION 'component or post reporting item history was not persisted';
+  END IF;
   IF (SELECT count(*) FROM sw_police.position_component_transfer
       WHERE reorganisation_id='TEST-BP05-REORG-001')<>1
      OR (SELECT count(*) FROM sw_police.authorised_post_component_transfer
