@@ -2,13 +2,13 @@
 
 **Date:** 2026-11-29  
 **Branch:** `main`  
-**Status:** Design contract; no coordinated reorganisation writer is implemented by this document.
+**Status:** Implementation contract; proposals 0062/0069 and migrations 0068/0069 implement the first atomic ownership, hierarchy and reporting-link reorganisation slice. Full BP05 reorganisation and downstream reader cutover remain PARTIAL.
 
 ## Purpose
 
 BP05 must support one atomic organisational reorganisation affecting multiple components and the linked establishment. A reorganisation must preserve the old structure for historical reads while moving the authorised posts, position definitions and functional responsibilities to their new owners at one committed simulation tick.
 
-The existing `apply_organisation_component_change` writer is intentionally single-component. Its reparent path rejects components that own authorised posts or position definitions, and suspension/closure rejects unresolved child, post and critical-function dependencies. Those safeguards must remain in place until the coordinated writer exists.
+The existing `apply_organisation_component_change` writer remains intentionally single-component and retains its dependency safeguards. The separate coordinated writer now handles declared ownership, parent-version and reporting-link moves atomically; the single-component writer's restrictions remain in force and are not bypassed.
 
 ## Source-schema finding
 
@@ -21,9 +21,9 @@ Consequently, updating the direct component columns would rewrite the apparent o
 Implement additive, append-only ownership history without changing stable position, post or personnel identifiers:
 
 1. **Position ownership history** — one immutable assignment record per position and effective interval, with source reorganisation ID, source event, actor, authority and reason.
-2. **Post ownership history** — the same for each authorised post. Position and post ownership must resolve consistently at a requested tick; a post cannot be assigned to a component different from its position's resolved owner unless the blueprint explicitly permits that arrangement.
+2. **Post ownership history** — the same for each authorised post. Position-definition ownership and individual authorised-post ownership are independent dimensions because position definitions are reusable catalogue entries. A post may be assigned to a different component from its position definition; both identities and all downstream personnel/unit links remain stable.
 3. **Functional coverage history** — retain the existing immutable coverage versions and create a coordinated replacement version whenever accountable owner, operational performer, supervisor or support-component ownership changes. Close the previous version at the boundary without updating/deleting immutable history; if the existing schema cannot express this, add a supersession/termination ledger and resolve coverage through a tick-aware view.
-4. **Reorganisation batch and item ledger** — an immutable batch record plus ordered component, position, post, reporting-link and function-coverage transfer items. All items share one effective tick and one source event.
+4. **Reorganisation batch and item ledger** — an immutable batch record plus ordered component, position, post, reporting-link and function-coverage transfer items. Implemented through `organisation_reorganisation` and `organisation_reorganisation_item`; all items share one effective tick and one source event.
 5. **Stable identity and history views** — provide tick-aware views for position owner and post owner, and update runtime readers to consume those views instead of treating the direct component columns as temporal truth.
 
 The direct component columns remain the baseline/creation attributes for compatibility until all runtime readers have migrated. They must not be rewritten as a shortcut.
@@ -80,9 +80,9 @@ Proposal `0060` and migration `0066` add an append-only supersession ledger for 
 
 ## BP30 authority records — BP05 governance-validation interface (2026-11-29)
 
-Added proposal `0061` and migration `0067` as a narrow BP30 governance-record foundation consumed by the planned BP05 coordinated reorganisation writer. The additive `sw_governance` schema defines immutable authority grants, append-only grant suspension/reactivation/revocation events, immutable governance decisions, and a command-role-only `decision_authorises` resolver. Validation binds the approving actor, decision class/action, exact scope, effective tick, expiry and grant recipient/action/scope; suspended and revoked grants fail closed. Grant transitions advance effective time, and revocation is terminal. The disposable acceptance uses synthetic test-only grant/decision records and checks valid approval, wrong actor/action, pre-effective use, suspension, reactivation, revocation, terminal revocation and role boundaries. No fictional Saltwater authority grants or decisions have been seeded.
+Added proposal `0061` and migration `0067` as a narrow BP30 governance-record foundation consumed by the BP05 coordinated reorganisation writer. The additive `sw_governance` schema defines immutable authority grants, append-only grant suspension/reactivation/revocation events, immutable governance decisions, and a command-role-only `decision_authorises` resolver. Validation binds the approving actor, decision class/action, exact scope, effective tick, expiry and grant recipient/action/scope; suspended and revoked grants fail closed. Grant transitions advance effective time, and revocation is terminal. The disposable acceptance uses synthetic test-only grant/decision records and checks valid approval, wrong actor/action, pre-effective use, suspension, reactivation, revocation, terminal revocation and role boundaries. No fictional Saltwater authority grants or decisions have been seeded.
 
-This is an authority-record/resolver foundation, not a complete BP30 governance runtime or a completed BP05 reorganisation writer. BP30 controlled record-creation workflows, initial canonically sourced grant setup, BP05 writer integration, manifest validation, position/post/function transfer execution, downstream reader migration and cross-blueprint acceptance remain. BP05 remains **PARTIAL**. Production Neon remains unchanged; migration 0067 is source-only.
+This is an authority-record/resolver foundation, not a complete BP30 governance runtime or a completed BP05 reorganisation writer. BP30 controlled record-creation workflows, initial canonically sourced grant setup, BP05 now consumes the resolver in its coordinated writer; complete BP30 controlled record-creation workflows, initial canonically sourced grant setup, downstream reader migration and cross-blueprint acceptance remain. BP05 remains **PARTIAL**. Production Neon remains unchanged; migration 0067 is source-only.
 
 **Verification:** focused BP05 disposable workflow [run 46288854072](https://github.com/Joshuaogri/saltwater/actions/runs/46288854072) passed. Source commits: proposal `269d0fdd39cd4a3a3fee9a2a4671eac41b3986dc`, migration `b07a2ef5a43867072e0abe263854cc422ba5fbb5`, acceptance `e56e436bfaec6c4147d4b0c6369a6c67e2fa2d97`.
 
@@ -113,3 +113,17 @@ The root manifest also carries explicit `open_cases_preserved`, `assignments_pre
 The disposable positive-path acceptance checks a combined position/post/function reorganisation, actor-authority rejection without partial writes, historical resolution before and at the effective tick, support-row cloning, idempotent replay, conflicting replay rejection, manifest hash presence and role boundaries. The full focused BP05 workflow [46290206076](https://github.com/Joshuaogri/saltwater/actions/runs/46290206076) passed all 23 steps, including the complete BP07 retirement positive path.
 
 **Not yet implemented by this writer:** component parent/reporting-graph reorganisation, transfer of post-to-post position-reporting links, explicit case/assignment/resource dependency manifests beyond preservation attestations, comprehensive concurrent-writer and injected late-failure rollback tests, and downstream BP06/BP08/BP42 tick-aware reader integration. These are still completion blockers; BP05 remains PARTIAL. Production Neon was not changed.
+
+## Implemented coordinated hierarchy/reporting slice — proposal 0069 / migration 0069 (2026-11-29)
+
+The existing `sw_police.apply_coordinated_organisation_reorganisation(...)` writer is extended with three additional manifest arrays:
+
+- `component_parents`: `{component_id, from_parent_component_id, to_parent_component_id}`. The writer checks the expected parent and active destination, protects the root, validates the complete proposed parent graph for cycles, and appends a new immutable `organisation_component_version` in the shared structure version.
+- `reporting_relationships`: `{prior_relationship_id, replacement_relationship_id, from_component_id, to_component_id, relationship_type, relationship_scope}`. The prior component relationship is ended through `reporting_relationship_termination`; a new provenance-bearing relationship supersedes it.
+- `post_reporting_relationships`: `{prior_relationship_id, replacement_relationship_id, subordinate_post_id, supervisor_post_id, relationship_type, relationship_scope}`. The prior post-to-post relationship is ended through `position_reporting_relationship_termination`; a new relationship preserves the subordinate and supervisor post identities exactly as declared.
+
+An ordered append-only `organisation_reorganisation_item` ledger now records position owner, authorised-post owner, function coverage, component parent, component reporting and post reporting items. `position_reporting_at_tick(p_tick)` resolves post-reporting links historically and filters terminated links. The one writer transaction still supplies the BP30 authority check, running/player-present guard, exact committed tick, structure version, canonical event, manifest digest and idempotency check. A failure in any graph/reporting write rolls back the earlier ownership/function writes.
+
+**Acceptance passed:** [BP05 disposable PostgreSQL workflow 46291132059](https://github.com/Joshuaogri/saltwater/actions/runs/46291132059) completed successfully. The acceptance combined a position transfer, authorised-post transfer, function-coverage replacement, component reparent, explicit component reporting-link replacement and post-to-post reporting-link replacement. It checked historical reads before and at the boundary, ordered item-ledger completeness, termination/replacement records, BP30 actor rejection, idempotent replay, conflicting replay rejection and writer role boundaries. Existing BP05 suites and the BP07 NPC retirement positive path also passed in the same workflow.
+
+**Remaining gaps:** acceptance does not yet prove multiple simultaneous component-parent moves, every possible hierarchy/reporting cycle and dependency rejection, explicit omitted/duplicate relationship negative paths, injected late-failure rollback or concurrent writer serialization. Downstream BP06/BP08/BP42 readers have not yet all been audited and migrated from baseline `component_id` fields to tick-aware resolvers. These remain completion blockers; BP05 remains PARTIAL and production Neon remains unchanged.
