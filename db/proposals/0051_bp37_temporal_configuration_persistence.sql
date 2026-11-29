@@ -302,7 +302,12 @@ CREATE OR REPLACE FUNCTION sw_runtime.capture_checkpoint_manifest(
 LANGUAGE plpgsql AS $bp39$
 DECLARE
   state_row sw_runtime.state%ROWTYPE;
-  temporal_row record;
+  temporal_config_id text;
+  temporal_config_version integer;
+  temporal_config_sha256 text;
+  temporal_activated_tick bigint;
+  temporal_activation_event_id bigint;
+  temporal_fingerprint_valid boolean;
   schema_mark integer;
   event_total bigint;
   event_watermark bigint;
@@ -327,16 +332,15 @@ BEGIN
   SELECT * INTO state_row FROM sw_runtime.state WHERE singleton=1;
   IF NOT FOUND THEN RAISE EXCEPTION 'runtime singleton is missing'; END IF;
   SELECT a.configuration_id,a.configuration_version,c.content_sha256,
-         a.activated_tick,a.activation_event_id
-    INTO temporal_row
+         a.activated_tick,a.activation_event_id,
+         (c.content_sha256=encode(public.digest(convert_to(c.canonical_payload,'UTF8'),'sha256'),'hex'))
+    INTO temporal_config_id,temporal_config_version,temporal_config_sha256,
+         temporal_activated_tick,temporal_activation_event_id,temporal_fingerprint_valid
     FROM sw_runtime.active_temporal_configuration a
     JOIN sw_runtime.temporal_configuration c
       USING(configuration_id,configuration_version)
     WHERE a.singleton=1;
-  IF FOUND AND temporal_row.content_sha256<>
-      encode(public.digest(convert_to((SELECT canonical_payload FROM sw_runtime.temporal_configuration
-        WHERE configuration_id=temporal_row.configuration_id
-          AND configuration_version=temporal_row.configuration_version),'UTF8'),'sha256'),'hex') THEN
+  IF temporal_config_id IS NOT NULL AND NOT temporal_fingerprint_valid THEN
     RAISE EXCEPTION 'active temporal configuration fingerprint is invalid';
   END IF;
   SELECT COALESCE(max(version),0) INTO schema_mark FROM sw_ops.schema_migration;
@@ -351,11 +355,11 @@ BEGIN
     p_source_branch,p_source_database,schema_mark,state_row.state,state_row.player_present,
     state_row.world_tick,event_watermark,event_total,
     work_counts::text,sched_counts::text,people_total,business_total,'repeatable_read',
-    COALESCE(temporal_row.configuration_id,'<none>'),
-    COALESCE(temporal_row.configuration_version::text,'<none>'),
-    COALESCE(temporal_row.content_sha256,'<none>'),
-    COALESCE(temporal_row.activated_tick::text,'<none>'),
-    COALESCE(temporal_row.activation_event_id::text,'<none>'),
+    COALESCE(temporal_config_id,'<none>'),
+    COALESCE(temporal_config_version::text,'<none>'),
+    COALESCE(temporal_config_sha256,'<none>'),
+    COALESCE(temporal_activated_tick::text,'<none>'),
+    COALESCE(temporal_activation_event_id::text,'<none>'),
     p_actor_ref,p_approval_ref));
   INSERT INTO sw_runtime.checkpoint_manifest(
     checkpoint_id,source_environment,source_project,source_branch,source_database,
@@ -368,8 +372,8 @@ BEGIN
     new_id,p_source_environment,p_source_project,p_source_branch,p_source_database,
     schema_mark,state_row.state,state_row.player_present,state_row.world_tick,
     event_watermark,event_total,work_counts,sched_counts,people_total,business_total,
-    temporal_row.configuration_id,temporal_row.configuration_version,temporal_row.content_sha256,
-    temporal_row.activated_tick,temporal_row.activation_event_id,
+    temporal_config_id,temporal_config_version,temporal_config_sha256,
+    temporal_activated_tick,temporal_activation_event_id,
     digest_value,p_actor_ref,p_approval_ref
   );
   RETURN new_id;
@@ -381,7 +385,12 @@ RETURNS jsonb
 LANGUAGE plpgsql AS $bp39$
 DECLARE m sw_runtime.checkpoint_manifest%ROWTYPE;
   s sw_runtime.state%ROWTYPE;
-  temporal_now record;
+  temporal_config_id text;
+  temporal_config_version integer;
+  temporal_config_sha256 text;
+  temporal_activated_tick bigint;
+  temporal_activation_event_id bigint;
+  temporal_fingerprint_valid boolean;
   schema_now integer;
   event_now bigint;
   event_max bigint;
@@ -398,7 +407,8 @@ BEGIN
   SELECT a.configuration_id,a.configuration_version,c.content_sha256,
          a.activated_tick,a.activation_event_id,
          (c.content_sha256=encode(public.digest(convert_to(c.canonical_payload,'UTF8'),'sha256'),'hex')) AS fingerprint_valid
-    INTO temporal_now
+    INTO temporal_config_id,temporal_config_version,temporal_config_sha256,
+         temporal_activated_tick,temporal_activation_event_id,temporal_fingerprint_valid
     FROM sw_runtime.active_temporal_configuration a
     JOIN sw_runtime.temporal_configuration c
       USING(configuration_id,configuration_version)
@@ -418,13 +428,13 @@ BEGIN
     'event_work',jsonb_build_object('status',CASE WHEN work_now=m.event_work_counts THEN 'pass' ELSE 'fail' END),
     'schedules',jsonb_build_object('status',CASE WHEN sched_now=m.schedule_counts THEN 'pass' ELSE 'fail' END),
     'temporal_configuration',jsonb_build_object('status',CASE
-      WHEN m.temporal_configuration_id IS NULL AND temporal_now.configuration_id IS NULL THEN 'pass'
+      WHEN m.temporal_configuration_id IS NULL AND temporal_config_id IS NULL THEN 'pass'
       WHEN m.temporal_configuration_id IS NOT NULL AND temporal_now.configuration_id=m.temporal_configuration_id
-       AND temporal_now.configuration_version=m.temporal_configuration_version
-       AND temporal_now.content_sha256=m.temporal_configuration_sha256
-       AND temporal_now.activated_tick=m.temporal_configuration_activated_tick
-       AND temporal_now.activation_event_id=m.temporal_configuration_activation_event_id
-       AND temporal_now.fingerprint_valid
+       AND temporal_config_version=m.temporal_configuration_version
+       AND temporal_config_sha256=m.temporal_configuration_sha256
+       AND temporal_activated_tick=m.temporal_configuration_activated_tick
+       AND temporal_activation_event_id=m.temporal_configuration_activation_event_id
+       AND temporal_fingerprint_valid
        AND EXISTS(SELECT 1 FROM sw_runtime.temporal_configuration_activation x
          WHERE x.activation_event_id=m.temporal_configuration_activation_event_id
            AND x.configuration_id=m.temporal_configuration_id
