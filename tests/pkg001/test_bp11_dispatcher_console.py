@@ -37,6 +37,9 @@ class FieldActivityService:
     def complete(self, credential, **command):
         self.calls.append(("complete", credential, command))
         return {"status": "completed"}
+    def record_movement(self, credential, **command):
+        self.calls.append(("movement", credential, command))
+        return {"sequence_no": 1}
     def record_attendance(self, credential, **command):
         self.calls.append(("attendance", credential, command))
         return {"attendance_status": command["attendance_status"]}
@@ -82,6 +85,21 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertEqual([call[0] for call in service.calls],
                          ["start", "arrive", "complete"])
         self.assertTrue(all(call[1] == "trusted-session" for call in service.calls))
+
+    def test_movement_command_uses_trusted_credential(self):
+        service = FieldActivityService()
+        console = PostgresDispatcherConsole(
+            Board(), Lifecycle(), "trusted-session",
+            field_activity_service=service,
+        )
+        result = console.record_field_activity_movement(
+            field_activity_id=uuid4(), from_location_ref="SWGEO:STATION",
+            to_location_ref="SWGEO:CHECKPOINT-1", reason="Movement",
+            source_ref="CAD:1", idempotency_key="movement:1", effective_tick=5,
+        )
+        self.assertEqual(result["sequence_no"], 1)
+        self.assertEqual(service.calls[-1][0], "movement")
+        self.assertEqual(service.calls[-1][1], "trusted-session")
 
     def test_attendance_command_uses_trusted_credential(self):
         service = FieldActivityService()
