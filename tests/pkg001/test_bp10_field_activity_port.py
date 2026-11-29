@@ -107,6 +107,25 @@ class PortTests(unittest.TestCase):
         self.assertIn("sw_police.record_field_activity_attendance",
                       self.connection.cursor_value.sql)
 
+    def test_movement_calls_canonical_function_and_validates_checkpoint(self):
+        self.connection.cursor_value.row = (
+            self.activity_id, 301, 2, "SWGEO:STATION",
+            "SWGEO:CHECKPOINT-1", 18, 105,
+        )
+        result = self.port.record_field_activity_movement(
+            field_activity_id=self.activity_id,
+            from_location_ref="SWGEO:STATION",
+            to_location_ref="SWGEO:CHECKPOINT-1",
+            actor_ref="officer-person:41",
+            reason="Movement checkpoint",
+            source_ref="dispatch:source-1",
+            idempotency_key="movement:1",
+            effective_tick=18,
+        )
+        self.assertEqual(result["sequence_no"], 2)
+        self.assertIn("sw_police.record_field_activity_movement",
+                      self.connection.cursor_value.sql)
+
     def test_completion_calls_canonical_function(self):
         self.connection.cursor_value.row = (self.activity_id, "completed", 103)
         result = self.port.complete_field_activity(
