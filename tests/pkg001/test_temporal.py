@@ -15,6 +15,7 @@ from runtime.temporal import (
     ZoneTransition,
     RuntimeTemporalClock,
     PostgresTemporalConfigurationStore,
+    PostgresRuntimeTemporalClock,
     temporal_configuration_from_payload,
 )
 
@@ -256,6 +257,51 @@ class TemporalFoundationTests(unittest.TestCase):
                 pass
         with self.assertRaises(TemporalError):
             PostgresTemporalConfigurationStore(Connection).load_active()
+
+    def test_postgres_runtime_clock_reloads_the_current_active_version(self):
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        payloads = []
+        for version in (1, 2):
+            payload = self.payload()
+            payload["configuration_version"] = version
+            payload["calendar"]["version"] = version
+            canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            payloads.append((payload, canonical, hashlib.sha256(canonical.encode("utf-8")).hexdigest()))
+
+        class Cursor:
+            def __init__(self, row):
+                self.row = row
+            def execute(self, query):
+                self.query = query
+            def fetchone(self):
+                return self.row
+        class Connection:
+            def __init__(self, row):
+                self.cursor_value = Cursor(row)
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def cursor(self):
+                return self.cursor_value
+            def close(self):
+                pass
+
+        calls = []
+        def connect():
+            payload, canonical, fingerprint = payloads[len(calls)]
+            calls.append(payload)
+            return Connection((
+                "fixture-temporal", payload["configuration_version"], payload,
+                fingerprint, 0, 42 + len(calls), canonical,
+            ))
+
+        clock = PostgresRuntimeTemporalClock(
+            kernel, PostgresTemporalConfigurationStore(connect)
+        )
+        self.assertEqual(clock.snapshot().configuration_version, 1)
+        self.assertEqual(clock.snapshot().configuration_version, 2)
+        self.assertEqual(len(calls), 2)
 
     def test_timezone_transitions_must_be_ordered(self):
         with self.assertRaises(TemporalError):
