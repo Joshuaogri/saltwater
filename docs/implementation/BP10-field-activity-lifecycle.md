@@ -1,6 +1,6 @@
 # BP10 — Field Activity Lifecycle
 
-**Status:** Initial persistent vertical slice implemented on `main`; disposable PostgreSQL acceptance pending  
+**Status:** Lifecycle and authorised current-read vertical slices implemented on `main`; read-model acceptance pending  
 **Dependencies:** BP08 deployment ledger; BP12 incident timeline; BP37 runtime clock; BP42 authorisation boundary  
 **Production Neon:** unchanged
 
@@ -44,4 +44,13 @@ The BP10 acceptance step passed in disposable PostgreSQL workflow [46313202193](
 
 ## Not yet implemented
 
-This is not BP10 completion. Remaining work includes the BP42-authorised Python service adapter and field-activity reader/redaction, active-task board integration, real crew/attendance eligibility, travel and route derivation, patrol beats and coverage, movement events, contacts and observations, traffic and welfare workflows, assistance/distress, shift briefing/handover, supervisor review and NPC patrol execution.
+This is not BP10 completion. Remaining work includes wiring the authorised field-activity reader into the BP11 operational board, real crew/attendance eligibility, travel and route derivation, patrol beats and coverage, movement events, contacts and observations, traffic and welfare workflows, assistance/distress, shift briefing/handover, supervisor review and NPC patrol execution.
+
+
+## Authorised current field-activity read model
+
+Proposal `0074_bp10_field_activity_read_model.sql` adds the bounded `sw_police.current_field_activities(limit)` SECURITY DEFINER projection. It returns only active `en_route` and `on_scene` activities joined to the canonical BP08 deployment/unit identity. The underlying BP10 activity and immutable event tables remain unreadable directly by both game roles; only the bounded function is executable by the game read-only and command roles.
+
+`runtime/bp10_field_activity_read.py` adds a PostgreSQL read port and BP42 officer-authorised wrapper. The wrapper requires an officer-level board grant, then independently authorises every disclosed field against the exact field-activity UUID. Unknown fields are omitted; malformed identities/states fail closed. The read port uses only the SQL function and validates row shape, UUID identities, unit identity and lifecycle state. Regression tests cover default-deny before database access, player-principal rejection, field-specific denial, malformed rows and bounded function use. The disposable SQL acceptance verifies table ACLs and function execution grants.
+
+This read model is not yet wired into the BP11 dispatch board, and no patrol-route, movement or observation workflow is implied. The new Python and SQL acceptance steps are registered in their respective GitHub Actions workflows; results are pending.
