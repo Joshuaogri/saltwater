@@ -3,7 +3,8 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 from runtime.bp10_field_activity_read import (
     FieldActivityReadError, PostgresAuthorisedFieldActivityReader,
-    PostgresFieldActivityReadPort,
+    PostgresFieldActivityReadPort, PostgresFieldActivityMovementReadPort,
+    PostgresAuthorisedFieldActivityMovementReader,
 )
 from runtime.security import (
     AuthorizationService, Effect, Grant, InMemoryAuditSink, PrincipalKind,
@@ -123,5 +124,76 @@ class BP10FieldActivityReadTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             PostgresFieldActivityReadPort(lambda: conn).read_current(limit=True)
         self.assertIsNone(conn.cursor_value.query)
+
+
+class BP10FieldActivityMovementReadTests(unittest.TestCase):
+    def test_port_reads_bounded_projection_and_validates_activity_identity(self):
+        activity_id = uuid4()
+        row = (301, activity_id, 2, "SWGEO:STATION", "SWGEO:CHECKPOINT-1",
+               42, "officer-person:27", "command:dispatch", "Checkpoint", "CAD:1")
+        conn = Connection([row])
+        result = PostgresFieldActivityMovementReadPort(lambda: conn).read_history(activity_id, limit=8)
+        self.assertEqual(result[0]["sequence_no"], 2)
+        self.assertIn("sw_police.current_field_activity_movements", conn.cursor_value.query)
+        self.assertEqual(conn.cursor_value.params, (activity_id, 8))
+
+    def test_authorised_movement_reader_redacts_each_field(self):
+        activity_id = uuid4()
+        row = {
+            "movement_event_id": 301, "field_activity_id": activity_id,
+            "sequence_no": 2, "from_location_ref": "SWGEO:STATION",
+            "to_location_ref": "SWGEO:CHECKPOINT-1", "effective_tick": 42,
+            "actor_ref": "officer-person:27", "authority_ref": "command:dispatch",
+            "reason": "Checkpoint", "source_ref": "CAD:1",
+        }
+        now = datetime.now(timezone.utc)
+        principal_id = uuid4()
+        session = VerifiedSession(
+            session_id=uuid4(), principal_id=principal_id, principal_kind=PrincipalKind.OFFICER,
+            principal_status=PrincipalStatus.ACTIVE, session_status=SessionStatus.ACTIVE,
+            issued_at=now-timedelta(minutes=1), expires_at=now+timedelta(hours=1),
+            active_person_id=27, roles=frozenset({"officer"}),
+        )
+        grants = [
+            Grant("bp10.field_activity.movement.read",
+                  f"field-activity:{activity_id}/movement", "police_workflow",
+                  Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+            Grant("bp10.field_activity.movement.read_field",
+                  f"field-activity:{activity_id}/movement-event:301/field/reason",
+                  "police_workflow", Effect.DENY, principal_kind=PrincipalKind.OFFICER),
+            Grant("bp10.field_activity.movement.read_field", "field-activity:*",
+                  "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+        ]
+        audit = InMemoryAuditSink()
+        auth = AuthorizationService(Verifier(session), audit, grants)
+        class MovementReader:
+            def read_history(self, requested_id, *, limit=50):
+                self.requested = requested_id
+                return [row]
+        reader = MovementReader()
+        service = PostgresAuthorisedFieldActivityMovementReader(reader, auth, principal_id)
+        result = service.read_history("officer-session", activity_id)
+        self.assertNotIn("reason", result[0])
+        self.assertIn("to_location_ref", result[0])
+        self.assertEqual(reader.requested, activity_id)
+        self.assertTrue(any(not item.allowed for item in audit.records))
+
+    def test_denied_movement_history_does_not_call_reader(self):
+        activity_id = uuid4()
+        now = datetime.now(timezone.utc)
+        principal_id = uuid4()
+        session = VerifiedSession(
+            session_id=uuid4(), principal_id=principal_id, principal_kind=PrincipalKind.OFFICER,
+            principal_status=PrincipalStatus.ACTIVE, session_status=SessionStatus.ACTIVE,
+            issued_at=now-timedelta(minutes=1), expires_at=now+timedelta(hours=1),
+            active_person_id=27, roles=frozenset({"officer"}),
+        )
+        reader = Reader([])
+        auth = AuthorizationService(Verifier(session), InMemoryAuditSink(), ())
+        service = PostgresAuthorisedFieldActivityMovementReader(reader, auth, principal_id)
+        with self.assertRaises(PermissionError):
+            service.read_history("officer-session", activity_id)
+        self.assertEqual(reader.calls, [])
+
 
 if __name__ == "__main__": unittest.main()
