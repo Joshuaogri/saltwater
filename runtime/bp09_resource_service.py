@@ -5,6 +5,27 @@ from typing import Any, Callable
 from uuid import UUID
 
 from runtime.security import AuthorizationService, PrincipalKind
+from runtime.redaction import FieldAccessRule, redact_record
+
+
+_READINESS_FIELDS = (
+    "unit_id", "resources_ready", "requirement_count", "satisfied_requirements",
+)
+_INVENTORY_FIELDS = (
+    "resource_model_id", "model_name", "minimum_quantity",
+    "allocated_quantity", "serviceable_quantity",
+)
+
+
+def _field_rules(fields: tuple[str, ...]) -> dict[str, FieldAccessRule]:
+    return {
+        field: FieldAccessRule(action="bp09.resources.read_field")
+        for field in fields
+    }
+
+
+_READINESS_FIELD_RULES = _field_rules(_READINESS_FIELDS)
+_INVENTORY_FIELD_RULES = _field_rules(_INVENTORY_FIELDS)
 
 
 class ResourceServiceError(RuntimeError):
@@ -74,7 +95,15 @@ class PostgresResourceReadinessService:
                 raise LookupError("Unit resource readiness was not found.")
             keys = ("unit_id", "resources_ready", "requirement_count",
                     "satisfied_requirements")
-            return dict(zip(keys, row))
+            record = dict(zip(keys, row, strict=True))
+            return redact_record(
+                record,
+                credential=credential,
+                resource=f"police-resources:unit:{unit_id}",
+                purpose=self._purpose,
+                authorization=self._authorization,
+                field_rules=_READINESS_FIELD_RULES,
+            )
         except (PermissionError, LookupError):
             raise
         except Exception as exc:
@@ -122,7 +151,21 @@ class PostgresResourceReadinessService:
                     rows = cur.fetchall()
             keys = ("resource_model_id", "model_name", "minimum_quantity",
                     "allocated_quantity", "serviceable_quantity")
-            return [dict(zip(keys, row)) for row in rows]
+            records = [dict(zip(keys, row, strict=True)) for row in rows]
+            return [
+                redact_record(
+                    record,
+                    credential=credential,
+                    resource=(
+                        f"police-resources:unit:{unit_id}/"
+                        f"model:{record['resource_model_id']}"
+                    ),
+                    purpose=self._purpose,
+                    authorization=self._authorization,
+                    field_rules=_INVENTORY_FIELD_RULES,
+                )
+                for record in records
+            ]
         except PermissionError:
             raise
         except Exception as exc:
