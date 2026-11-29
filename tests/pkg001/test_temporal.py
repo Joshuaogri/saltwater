@@ -141,6 +141,22 @@ class TemporalFoundationTests(unittest.TestCase):
         self.assertEqual(paused.world_tick, active.world_tick)
         self.assertEqual(paused.civil_time, active.civil_time)
 
+    def test_temporal_configuration_fingerprint_is_stable_and_content_bound(self):
+        first = self.configuration(TimeZoneDefinition(
+            "fixture/fingerprint", 1, 10, (ZoneTransition(500, 20),)
+        ))
+        equivalent = self.configuration(TimeZoneDefinition(
+            "fixture/fingerprint", 1, 10, (ZoneTransition(500, 20),)
+        ))
+        changed = self.configuration(TimeZoneDefinition(
+            "fixture/fingerprint", 2, 10, (ZoneTransition(500, 20),)
+        ))
+        self.assertEqual(first.canonical_payload(), equivalent.canonical_payload())
+        self.assertEqual(first.sha256, equivalent.sha256)
+        self.assertNotEqual(first.sha256, changed.sha256)
+        self.assertEqual(len(first.sha256), 64)
+        self.assertIn('"format_version":1', first.canonical_payload())
+
     def test_runtime_clock_reports_configuration_versions(self):
         kernel = RuntimeKernel(InMemoryRuntimeStore())
         config = self.configuration(TimeZoneDefinition("fixture/versioned", 7, 0))
