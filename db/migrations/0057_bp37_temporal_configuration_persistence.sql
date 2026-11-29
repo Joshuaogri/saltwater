@@ -75,8 +75,12 @@ FOR EACH ROW EXECUTE FUNCTION sw_runtime.reject_temporal_configuration_mutation(
 CREATE FUNCTION sw_runtime.guard_active_temporal_configuration()
 RETURNS trigger LANGUAGE plpgsql AS $bp37$
 BEGIN
-  IF current_setting('sw_runtime.temporal_configuration_authorized',true) IS DISTINCT FROM 'on' THEN
-    RAISE EXCEPTION 'active temporal configuration requires controlled activation';
+  IF current_setting('sw_runtime.temporal_configuration_authorized',true) IS DISTINCT FROM 'on'
+     OR current_user IS DISTINCT FROM pg_get_userbyid((
+       SELECT p.proowner FROM pg_catalog.pg_proc p
+       WHERE p.oid='sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text)'::regprocedure
+     )) THEN
+    RAISE EXCEPTION 'active temporal configuration requires the controlled activation function';
   END IF;
   IF TG_OP='DELETE' THEN
     RAISE EXCEPTION 'active temporal configuration cannot be deleted';
@@ -255,7 +259,7 @@ $bp37$;
 
 REVOKE ALL ON sw_runtime.temporal_configuration,
   sw_runtime.active_temporal_configuration,
-  sw_runtime.temporal_configuration_activation FROM PUBLIC;
+  sw_runtime.temporal_configuration_activation FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_runtime.register_temporal_configuration(text,integer,jsonb,text,text,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_runtime.activate_temporal_configuration(text,integer,bigint,text,text,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_runtime.get_active_temporal_configuration() FROM PUBLIC;
