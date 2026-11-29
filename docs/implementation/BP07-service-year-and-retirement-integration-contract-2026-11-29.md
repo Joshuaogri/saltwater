@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29  
 **Branch:** `main`  
-**Status:** BP37-backed projection, BP06 appointment-history reader, BP05 Chief selection/appointment and BP06/BP07 exact-boundary retirement writer implemented; service-credit ledger and a live positive-path retirement execution fixture remain outstanding. The disposable schema/function acceptance passed in [run 46266360258](https://github.com/Joshuaogri/saltwater/actions/runs/46266360258)  
+**Status:** BP37-backed projection, BP06 appointment-history reader, BP05 Chief selection/appointment, BP06/BP07 exact-boundary retirement writer and automatic retirement scheduler implemented. Full NPC retirement transaction now passes disposable PostgreSQL acceptance; structured service-credit policy and actual Saltwater calendar selection remain open. See [positive-path workflow 46268737909](https://github.com/Joshuaogri/saltwater/actions/runs/46268737909)  
 **Owners:** BP06 service identity/history; BP07 service calculation/retirement; BP37 canonical time  
 **Production database:** read-only; no production migration or write
 
@@ -85,15 +85,15 @@ The eventual BP07 service projection must:
 - BP37-03 durable configuration registration/activation, checkpoint binding, recovery validation and the fingerprint-verified PostgreSQL runtime reader are implemented and passed disposable PostgreSQL acceptance.
 - `runtime/bp07_service_year.py` now projects a single uninterrupted engagement through the supplied BP37 temporal configuration. It calculates completed calendar service years and the exact 35th anniversary without assuming ticks per year. It preserves the commencement local time-of-day and returns `unresolved` if the anniversary date is absent or maps to an ambiguous/nonexistent local instant.
 - `PostgresServiceYearReader` now resolves the BP06 engagement and matching append-only `appointed` event for one personnel identity, uses the committed runtime tick by default, and records the active BP37 configuration identity/version alongside the result. It does not trust the mutable current engagement state as historical commencement evidence.
-- BP07 still has no structured service-credit adjustment ledger or atomic retirement writer that updates BP06 and BP07 together.
+- BP07 has no structured service-credit adjustment ledger yet. The atomic BP06/BP07 retirement writer is implemented and its full NPC positive path now passes disposable PostgreSQL acceptance.
 - `runtime/chief_selection_integration.py` now bridges verified BP07 readings into the BP05 selector. It derives cohort as completed service years plus one, excludes due-for-retirement and known non-serving candidates, and fails closed on unresolved potentially serving histories. It still receives the canonical personnel/rank/service-number snapshot and recorded interview assessments from its caller; no PostgreSQL candidate/interview adapter exists yet.
 - Production Neon has no deployed BP05/BP06/BP07 police schema; all database acceptance must run on disposable PostgreSQL.
 
 ## 7. Completion gate
 
-Do not mark BP05 service-year/retirement integration complete until the missing service-credit and anniversary policies are resolved, BP37 configuration is durably selectable, the BP07 calculation and retirement transition are implemented, the Chief selector consumes the authoritative result, and disposable PostgreSQL plus runtime regression tests pass.
+Do not mark BP05 service-year/retirement integration fully complete until the missing service-credit and anniversary policies are resolved, the actual Saltwater BP37 calendar is selected, the Chief selector's full authoritative database snapshot is verified, and the remaining historical/paused-clock/Chief-retirement cases pass. The core calculation, writer, scheduler and synthetic full-transaction acceptance are implemented.
 
-**The BP37 calculator, BP06 history-reader adapter and BP05 service-year cohort bridge are implemented. Full database acceptance, structured service-credit policy, authoritative interview persistence, PostgreSQL Chief-candidate snapshot and retirement execution remain incomplete. No production deployment is claimed.**
+**The BP37 calculator, BP06 history-reader adapter, BP05 service-year cohort bridge, authoritative interview persistence, PostgreSQL Chief-candidate adapter, exact-boundary retirement writer and automatic scheduler are implemented. Synthetic full NPC retirement transaction and Python regression pass. Structured service-credit policy, actual Saltwater calendar selection and wider historical acceptance remain incomplete. No production deployment is claimed.**
 
 
 ## 8. Exact-boundary BP06/BP07 retirement writer — 2026-11-29
@@ -102,7 +102,8 @@ Proposal `0053` and migration source `0059` add `sw_police.retire_career_at_tick
 - transitions the primary sworn BP06 engagement to `retired` through `transition_personnel_service_engagement`;
 - records a `CAREER_ENDED` simulation event and append-only BP07 `career_event`;
 - ends the BP07 career episode; and
-- vacates any authorised post whose immutable appointment was scheduled to end at the tick immediately before retirement.
+- ends BP08 unit memberships associated with the career's immutable post appointments at the retirement tick; and
+- vacates every authorised post whose occupancy is ended by the immutable `career_ended` event, without rewriting post-appointment history.
 
 The runtime adapter `PostgresMandatoryRetirementService` invokes the writer only when the BP37/BP06 reading is resolved and the current tick equals the exact 35th-anniversary tick. It refuses early, late, suspended or otherwise unresolved service histories; it does not backdate a missed boundary. Completed retirement is idempotently readable. Chief appointment records now set their authorised-post effective end to the 35th-anniversary tick minus one, preserving the exact vacancy boundary.
 
@@ -127,3 +128,18 @@ The schedule uses the existing BP37 `sw_runtime.schedule` persistence and lifecy
 
 
 **Verification:** Final verification: the Python regression passed in [run 46267858448](https://github.com/Joshuaogri/saltwater/actions/runs/46267858448), and the disposable PostgreSQL BP05/BP07 schema acceptance passed in [run 46267858475](https://github.com/Joshuaogri/saltwater/actions/runs/46267858475).
+
+
+## 10. Full NPC retirement transaction acceptance — 2026-11-29
+
+Added `tests/pkg001/bp07_retirement_positive_path_acceptance.sql` to the BP05 disposable PostgreSQL workflow. It creates a complete synthetic NPC identity and BP06 sworn engagement, opens an NPC BP07 career, creates an authorised post and BP08 unit membership, registers and activates a synthetic BP37 calendar, and advances the disposable game clock to the fixture's 35-year anniversary tick. The test executes the actual retirement writer and verifies:
+- early execution is rejected without changing the active service or occupied post;
+- a mismatched BP37 configuration is rejected;
+- BP06 service becomes `retired` with the exact effective end tick;
+- BP07 career state becomes `ended` with the matching append-only `career_ended` event;
+- BP08 unit membership receives the exact `actual_end_tick`;
+- the authorised post and historical occupancy reader resolve `vacant` at and after retirement;
+- exactly one post-vacancy event is recorded; and
+- repeating the same retirement command returns the original event without duplication, while a late/wrong-boundary command is rejected.
+
+The first run exposed a missing fixture dependency: BP08 derives unit membership from a unit-profile row. Adding the real unit-profile dependency then exposed that retirement also needed to close the derived BP08 membership. Proposal `0053` and migration `0059` now set `unit_membership.actual_end_tick` at the same committed retirement tick. The complete disposable BP05/BP07 workflow passed in [run 46268737909](https://github.com/Joshuaogri/saltwater/actions/runs/46268737909), and the Python regression passed in [run 46268741508](https://github.com/Joshuaogri/saltwater/actions/runs/46268741508). The fixture uses only synthetic NPCs and a synthetic test calendar; it does not select or alter Saltwater canon. Production Neon remains untouched.
