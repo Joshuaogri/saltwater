@@ -21,6 +21,7 @@ from runtime.temporal import PostgresRuntimeTemporalClock, PostgresTemporalConfi
 from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
 from runtime.chief_appointment import PostgresChiefAppointmentService
+from runtime.bp07_retirement import PostgresMandatoryRetirementService
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +37,7 @@ class PostgresPlayerApplication:
     service_years: PostgresServiceYearReader | None = None
     chief_selection: PostgresChiefSelectionStore | None = None
     chief_appointment: PostgresChiefAppointmentService | None = None
+    mandatory_retirement: PostgresMandatoryRetirementService | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +105,9 @@ def create_postgres_player_application(
     chief_appointment = PostgresChiefAppointmentService(
         connect, chief_selection, service_years, kernel
     )
+    mandatory_retirement = PostgresMandatoryRetirementService(
+        connect, service_years, kernel
+    )
     return PostgresPlayerApplication(
         kernel=kernel,
         recruitment=recruitment,
@@ -113,6 +118,7 @@ def create_postgres_player_application(
         service_years=service_years,
         chief_selection=chief_selection,
         chief_appointment=chief_appointment,
+        mandatory_retirement=mandatory_retirement,
     )
 
 
