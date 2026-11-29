@@ -4,6 +4,8 @@ DO $bp10$
 DECLARE
   v_incident_id integer;
   v_unit_id text;
+  v_actor_person_id integer;
+  v_actor_ref text;
   v_deployment_id uuid:=gen_random_uuid();
   v_activity_id uuid:=gen_random_uuid();
   v_source_event_id bigint;
@@ -34,14 +36,29 @@ BEGIN
     NULL,'unknown','unclassified',3::smallint,'moderate',
     'Fictional test location','SWPS-BP10-TEST-LOCATION','raw','unknown',NULL
   );
-  SELECT unit_id INTO v_unit_id FROM sw_police.unit_profile
-  WHERE dispatchable ORDER BY unit_id LIMIT 1;
-  IF v_unit_id IS NULL THEN RAISE EXCEPTION 'BP10 acceptance requires a dispatchable unit fixture'; END IF;
+  SELECT u.unit_id INTO v_unit_id
+  FROM sw_police.unit_profile u
+  JOIN sw_police.unit_readiness readiness USING(unit_id)
+  WHERE readiness.dispatch_eligible IS TRUE
+  ORDER BY u.unit_id LIMIT 1;
+  IF v_unit_id IS NULL THEN RAISE EXCEPTION 'BP10 acceptance requires a dispatch-ready unit fixture'; END IF;
+
+  SELECT p.person_id INTO v_actor_person_id
+  FROM sw_police.unit_membership m
+  JOIN sw_police.personnel_service_current p USING(personnel_id)
+  WHERE m.unit_id=v_unit_id
+    AND m.effective_from_tick<=(SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+    AND (m.actual_end_tick IS NULL OR m.actual_end_tick >= (SELECT world_tick FROM sw_runtime.state WHERE singleton=1))
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick >= (SELECT world_tick FROM sw_runtime.state WHERE singleton=1))
+    AND p.service_state IN ('active','probationary')
+  ORDER BY m.membership_id LIMIT 1;
+  IF v_actor_person_id IS NULL THEN RAISE EXCEPTION 'BP10 acceptance requires an active unit crew member'; END IF;
+  v_actor_ref:='officer-person:'||v_actor_person_id::text;
 
   v_source_event_id:=sw_runtime.submit_event_work(
     'UNIT_DEPLOYMENT_AUTHORISED','police','bp08:deployment:create',1,1,
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),0,
-    'BP10-ACCEPTANCE-DEPLOYMENT-SOURCE-001','officer-person:1','bp08',
+    'BP10-ACCEPTANCE-DEPLOYMENT-SOURCE-001',v_actor_ref,'bp08',
     'test:bp10:deployment-source',NULL,v_deployment_id,'police_operational',5
   );
   INSERT INTO sw_police.unit_deployment(
@@ -56,9 +73,42 @@ BEGIN
     'test:bp10:deployment'
   );
 
+  INSERT INTO sw_police.unit_deployment_member(
+    deployment_id,membership_id,assigned_tick,role_code,source_ref
+  )
+  SELECT v_deployment_id,m.membership_id,
+         (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+         'incident_response','test:bp10:crew'
+  FROM sw_police.unit_membership m
+  JOIN sw_police.personnel_service_current p USING(personnel_id)
+  WHERE m.unit_id=v_unit_id
+    AND m.effective_from_tick<=(SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+    AND (m.actual_end_tick IS NULL OR m.actual_end_tick >= (SELECT world_tick FROM sw_runtime.state WHERE singleton=1))
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick >= (SELECT world_tick FROM sw_runtime.state WHERE singleton=1))
+    AND p.service_state IN ('active','probationary')
+  ORDER BY m.membership_id
+  LIMIT (SELECT minimum_crew_size FROM sw_police.unit_profile WHERE unit_id=v_unit_id);
+
+  BEGIN
+    PERFORM * FROM sw_police.start_field_activity(
+      gen_random_uuid(),v_deployment_id,'incident_response','officer-person:999999',
+      'SWGEO-TEST-STATION','Unauthorised crew member departure',
+      'test:bp10:non-crew','BP10-ACCEPTANCE-NON-CREW-001',
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+    );
+    RAISE EXCEPTION 'BP10 accepted a field-activity actor outside the assigned deployment crew';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+    IF v_error<>'field activity actor is not assigned to deployment crew' THEN RAISE; END IF;
+  END;
+  IF EXISTS(SELECT 1 FROM sw_police.field_activity
+            WHERE idempotency_key='BP10-ACCEPTANCE-NON-CREW-001') THEN
+    RAISE EXCEPTION 'BP10 non-crew rejection persisted a field activity';
+  END IF;
+
   SELECT event_id INTO v_start_event_id
   FROM sw_police.start_field_activity(
-    v_activity_id,v_deployment_id,'incident_response','officer-person:1',
+    v_activity_id,v_deployment_id,'incident_response',v_actor_ref,
     'SWGEO-TEST-STATION','Begin response movement',
     'test:bp10:departure','BP10-ACCEPTANCE-START-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
