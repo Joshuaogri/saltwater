@@ -145,13 +145,13 @@ BEGIN
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
   );
 
-  INSERT INTO sw_police.field_activity_movement_event(
+  INSERT INTO sw_police.field_activity_movement_event AS inserted_movement(
     source_event_id,field_activity_id,sequence_no,from_location_ref,to_location_ref,
     effective_tick,actor_ref,authority_ref,reason,source_ref,idempotency_key
   ) VALUES (
     v_event_id,p_field_activity_id,v_sequence,p_from_location_ref,p_to_location_ref,
     p_effective_tick,p_actor_ref,v_activity.authority_ref,p_reason,p_source_ref,p_idempotency_key
-  ) RETURNING movement_event_id INTO v_movement_id;
+  ) RETURNING inserted_movement.movement_event_id INTO v_movement_id;
 
   RETURN QUERY SELECT p_field_activity_id,v_movement_id,v_sequence,
     p_from_location_ref,p_to_location_ref,p_effective_tick,v_event_id;
