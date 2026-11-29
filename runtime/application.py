@@ -29,6 +29,8 @@ from runtime.bp07_retirement_scheduler import (
 )
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
 from runtime.bp10_field_activity_read import PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort
+from runtime.bp10_field_activity import PostgresFieldActivityService
+from runtime.bp10_field_activity_port import PostgresFieldActivityPort
 from runtime.bp11_dispatch_board import PostgresDispatchBoard
 from runtime.bp11_dispatch_lifecycle import PostgresDispatchLifecycle
 from runtime.bp11_dispatcher_console import PostgresDispatcherConsole
@@ -66,6 +68,8 @@ class PostgresDispatcherApplication:
     console: PostgresDispatcherConsole
     board: PostgresDispatchBoard
     field_activity_reader: PostgresAuthorisedFieldActivityReader
+    field_activity_port: PostgresFieldActivityPort
+    field_activity_service: PostgresFieldActivityService
     deployment_port: PostgresDeploymentPort
     lifecycle: PostgresDispatchLifecycle
 
@@ -211,6 +215,10 @@ def create_postgres_dispatcher_application(
     board = PostgresDispatchBoard(
         connect, authorization, principal_id, field_activity_reader=field_reader
     )
+    field_activity_port = PostgresFieldActivityPort(connect)
+    field_activity_service = PostgresFieldActivityService(
+        authorization, principal_id, field_activity_port
+    )
     deployment_port = PostgresDeploymentPort(connect)
     lifecycle = PostgresDispatchLifecycle(
         authorization, principal_id, deployment_port
@@ -218,5 +226,7 @@ def create_postgres_dispatcher_application(
     console = PostgresDispatcherConsole(board, lifecycle, credential)
     return PostgresDispatcherApplication(
         console=console, board=board, field_activity_reader=field_reader,
+        field_activity_port=field_activity_port,
+        field_activity_service=field_activity_service,
         deployment_port=deployment_port, lifecycle=lifecycle,
     )
