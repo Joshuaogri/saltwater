@@ -63,6 +63,10 @@ class PostgresNPCDispatchFactoryTests(unittest.TestCase):
         self.assertIn("sw_police.personnel", cursor.calls[0][0])
         self.assertIn("sw_police.unit_membership", cursor.calls[0][0])
         self.assertIn("sw_player.identity_binding", cursor.calls[0][0])
+        self.assertIn("authorised_post_component_owner_at", cursor.calls[0][0])
+        self.assertIn("sw_runtime.state", cursor.calls[0][0])
+        self.assertIn("membership.effective_from_tick", cursor.calls[0][0])
+        self.assertIn("membership.planned_end_tick", cursor.calls[0][0])
         self.assertIn("NOT EXISTS", cursor.calls[0][0])
         self.assertNotIn("authorised_post p", cursor.calls[0][0])
 
