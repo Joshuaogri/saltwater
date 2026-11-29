@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-10 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** NOT_STARTED | **Test:** NOT_STARTED | **Verification:** NOT_STARTED
+**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** AUTOMATED ACCEPTANCE PENDING | **Verification:** PENDING
 
 ## 1. Purpose
 
@@ -688,3 +688,14 @@ Do not invent permanent beat counts, staffing quotas, route geometry, fleet quan
 BP-10 moves to DESIGNED only after all mapped source requirements/tests are checked against the unchanged source JSON and incorporated or explicitly assigned; interfaces with BP-08/BP-09/BP-11/BP-12/BP-15/BP-16/BP-22/BP-23/BP-25/BP-26 are reconciled; authority/time/spatial/population/hidden-truth/player-agency invariants are validated; open decisions are resolved or accepted as configurable with owners; tests have unambiguous setup/action/expected result/evidence; and the user approves.
 
 Implementation, testing and verification remain separate. This specification authorises no Neon schema change, migration, seed, import, bulk records or database write.
+
+
+## 19. Initial implementation status — field activity vertical slice (2026-11-29)
+
+Proposal `0073_bp10_field_activity_lifecycle.sql` introduces the first BP10 persistent operational record: a field activity attached to an existing active BP08 deployment. It records departure (`en_route`), arrival (`on_scene`) and completion, with immutable event history, actor/source/authority provenance, simulation-tick checks and idempotent commands. It does not create or amend a BP08 deployment, personnel assignment, resource, road route or incident master record.
+
+For incident deployments, a successful BP10 arrival writes `UNIT_ARRIVED` into BP12 in the same PostgreSQL transaction, carrying the BP08 deployment, unit and BP10 field-activity references. If the BP12 mirror fails, the BP10 arrival transaction rolls back. BP12 remains the incident chronology; BP10 remains the field-activity record; BP08 remains the deployment authority.
+
+**Boundary:** this is an initial field-task execution slice, not completion of BP10 patrol. It does not yet implement beat/coverage planning, route calculation or movement telemetry, public contacts/observations, traffic activity, assistance/distress, shift activation/handover, full field-task intake, NPC patrol behaviour, or BP42-protected read APIs. The SQL command functions are restricted to the trusted game command role; a recipient-authorised Python service adapter and field-activity read model remain follow-on work.
+
+**Verification:** disposable PostgreSQL acceptance is registered in `tests/pkg001/bp10_field_activity_acceptance.sql` and `.github/workflows/pkg001-disposable-postgres.yml`. The acceptance checks departure/arrival/completion, idempotent replay, conflicting arrival replay rejection, and the BP12 arrival provenance mirror. CI result is pending. Proposal is source-only; production Neon remains unchanged.
