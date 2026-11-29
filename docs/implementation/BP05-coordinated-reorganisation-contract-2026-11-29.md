@@ -85,3 +85,17 @@ Added proposal `0061` and migration `0067` as a narrow BP30 governance-record fo
 This is an authority-record/resolver foundation, not a complete BP30 governance runtime or a completed BP05 reorganisation writer. BP30 controlled record-creation workflows, initial canonically sourced grant setup, BP05 writer integration, manifest validation, position/post/function transfer execution, downstream reader migration and cross-blueprint acceptance remain. BP05 remains **PARTIAL**. Production Neon remains unchanged; migration 0067 is source-only.
 
 **Verification:** focused BP05 disposable workflow [run 46288854072](https://github.com/Joshuaogri/saltwater/actions/runs/46288854072) passed. Source commits: proposal `269d0fdd39cd4a3a3fee9a2a4671eac41b3986dc`, migration `b07a2ef5a43867072e0abe263854cc422ba5fbb5`, acceptance `e56e436bfaec6c4147d4b0c6369a6c67e2fa2d97`.
+
+
+## Ownership semantics correction — catalogue positions versus authorised posts (2026-11-29)
+
+A review of the BP05 establishment seed exposes an important distinction that the original contract stated too rigidly. A `position_definition` is a reusable role/position catalogue entry; the same position identity can support authorised posts in multiple components. For example, the unit-supervisor and patrol position definitions are reused by posts across multiple operational units. Therefore, the position catalogue's baseline `component_id` must not be treated as the owner of every post created from that position, and a blanket rule requiring every post's resolved component to equal its position's resolved component would reject valid baseline arrangements.
+
+The coordinated writer must treat these as two separate ownership dimensions:
+
+1. **Position-definition ownership** — the organisational component responsible for the reusable position definition. Transfer only when that catalogue responsibility itself changes.
+2. **Authorised-post ownership** — the component to which an individual establishment slot is assigned. Each post may be transferred independently while preserving its stable `post_id`, `position_id`, slot, status, occupancy history and downstream personnel/unit links.
+
+A post transfer must continue to reference its existing position definition and satisfy the position's type, substantive-rank range and other eligibility constraints. It must not require the position definition to move with it. Conversely, if a position definition is transferred, existing posts do not silently move; each required post transfer must be explicitly listed in the manifest. The writer must reject omitted or duplicate post items only where the declared change scope requires them, and must validate the final post distribution against the reusable position definition.
+
+This correction supersedes the earlier blanket sentence in the post-ownership requirement that a post cannot be assigned to a component different from its position's resolved owner. It is a prerequisite to implementing the writer against the actual 500-post establishment rather than a simplified one-position/one-component model.
