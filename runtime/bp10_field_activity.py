@@ -30,6 +30,7 @@ class PostgresFieldActivityService:
             "start_field_activity",
             "record_field_activity_arrival",
             "complete_field_activity",
+            "record_field_activity_attendance",
         )
         if not all(callable(getattr(field_activity_port, name, None)) for name in required):
             raise TypeError("field_activity_port does not implement the BP10 command contract")
@@ -161,6 +162,55 @@ class PostgresFieldActivityService:
             raise
         except Exception as exc:
             raise FieldActivityError("Field activity arrival could not be recorded") from exc
+
+
+    def record_attendance(
+        self,
+        credential: str,
+        *,
+        field_activity_id: UUID,
+        membership_id: UUID,
+        attendance_status: str,
+        reason: str,
+        source_ref: str,
+        idempotency_key: str,
+        effective_tick: int,
+    ) -> dict:
+        activity_id = self._uuid(field_activity_id, "field_activity_id")
+        membership_id = self._uuid(membership_id, "membership_id")
+        if attendance_status not in {"present", "absent", "excused"}:
+            raise ValueError("Unsupported attendance status")
+        reason = self._text(reason, "reason")
+        source_ref = self._text(source_ref, "source_ref", 200)
+        idempotency_key = self._text(idempotency_key, "idempotency_key", 128)
+        tick = self._tick(effective_tick)
+        actor_ref = self._actor(
+            credential, "bp10.field_activity.attendance",
+            f"field-activity:{activity_id}",
+        )
+        try:
+            result = self._port.record_field_activity_attendance(
+                field_activity_id=activity_id,
+                membership_id=membership_id,
+                attendance_status=attendance_status,
+                actor_ref=actor_ref,
+                reason=reason,
+                source_ref=source_ref,
+                idempotency_key=idempotency_key,
+                effective_tick=tick,
+            )
+            if (
+                not isinstance(result, dict)
+                or result.get("field_activity_id") != activity_id
+                or result.get("membership_id") != membership_id
+                or result.get("attendance_status") != attendance_status
+            ):
+                raise FieldActivityError("BP10 attendance writer returned an invalid result")
+            return result
+        except (PermissionError, ValueError, FieldActivityError):
+            raise
+        except Exception as exc:
+            raise FieldActivityError("Field activity attendance could not be recorded") from exc
 
     def complete(
         self,
