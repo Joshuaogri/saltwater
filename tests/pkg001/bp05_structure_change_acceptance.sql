@@ -113,7 +113,7 @@ BEGIN
   INSERT INTO sw_police.structure_version(
     structure_version_id,version_no,effective_tick,change_reason,source_ref
   ) VALUES (
-    'SWPS-ORG-TEST-LIFECYCLE',3,12,'Disposable lifecycle fixture','BP05:TEST:LIFECYCLE'
+    'SWPS-ORG-TEST-LIFECYCLE',4,12,'Disposable lifecycle fixture','BP05:TEST:LIFECYCLE'
   );
   INSERT INTO sw_police.organisation_component(
     component_id,component_code,component_type,created_tick,source_ref
