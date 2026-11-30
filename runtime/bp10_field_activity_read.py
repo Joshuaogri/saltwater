@@ -56,6 +56,8 @@ class PostgresFieldActivityReadPort:
                 or type(record["started_tick"]) is not int or record["started_tick"] < 0
                 or (record["arrived_tick"] is not None and type(record["arrived_tick"]) is not int)
                 or (record["completed_tick"] is not None and type(record["completed_tick"]) is not int)
+                or (record["status"] == "completed" and record["completed_tick"] is None)
+                or (record["status"] in {"en_route", "on_scene"} and record["completed_tick"] is not None)
             ):
                 raise ValueError("BP10 activity review returned invalid identity or state.")
             return record
@@ -97,8 +99,8 @@ class PostgresAuthorisedFieldActivityReader:
     """Apply record-level and recipient-specific field grants before disclosure."""
     def __init__(self, reader: Any, authorization: AuthorizationService, principal_id: UUID,
                  *, purpose: str = "police_workflow"):
-        if not callable(getattr(reader, "read_current", None)):
-            raise TypeError("reader must implement read_current")
+        if not all(callable(getattr(reader, name, None)) for name in ("read_current", "read_one")):
+            raise TypeError("reader must implement read_current and read_one")
         if not isinstance(authorization, AuthorizationService):
             raise TypeError("authorization must be an AuthorizationService")
         if not isinstance(principal_id, UUID):
