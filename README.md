@@ -3194,3 +3194,8 @@ Added a separate PKG-008/PKG-009 officer transport boundary alongside the player
 
 
 The officer transport chain now also has a composition regression: ChatGPT tool arguments → trusted host context → host credential provider → active officer-session verification → officer command runtime → dispatcher console. It verifies dispatch and a typed patrol arrival command, and rejects forged identity fields before credentials are resolved. This is an in-process integration test; database-backed BP10 lifecycle acceptance remains separately exercised by the disposable PostgreSQL workflow.
+
+
+### Officer-session denial matrix hardening (2026-11-30)
+
+Expanded the officer command runtime tests to exercise every non-active principal state (suspended, locked and disabled), every non-active session state (restricted, expired, revoked and terminated), and invalid active-person bindings (missing, zero, negative, wrong type and boolean). Each case must return the same generic access-denied response and must be rejected before the database-backed application is constructed. This is a test-strengthening change; runtime behaviour and production Neon are unchanged.
