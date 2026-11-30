@@ -29,6 +29,11 @@ class Verifier:
         return self.session if credential == "trusted-officer-credential" else None
 
 
+class Authorization:
+    def decide(self, *args, **kwargs):
+        raise AssertionError("application services own field-level authorization")
+
+
 class CredentialProvider:
     def __init__(self):
         self.seen = []
@@ -72,7 +77,7 @@ class OfficerCommandCompositionTests(unittest.TestCase):
             return self.application
 
         self.runtime = OfficerCommandRuntime(
-            lambda: None, self.verifier, object(),
+            lambda: None, self.verifier, Authorization(),
             application_factory=application_factory,
         )
         self.adapter = TrustedOfficerHostAdapter(self.provider, self.runtime)
