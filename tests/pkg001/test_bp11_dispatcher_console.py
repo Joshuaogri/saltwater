@@ -171,6 +171,9 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
             def read_current(self, credential, *, limit=50):
                 self.call = (credential, limit)
                 return [{"field_activity_id": activity_id, "status": "on_scene"}]
+            def read_one(self, credential, requested_id):
+                self.call_one = (credential, requested_id)
+                return {"field_activity_id": requested_id, "status": "on_scene"}
         class HistoryReader:
             def __init__(self, row): self.row = row; self.calls = []
             def read_history(self, credential, requested_id, *, limit=50):
@@ -190,7 +193,7 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertEqual(review["activity"]["status"], "on_scene")
         self.assertEqual(review["movement_history"][0]["sequence_no"], 1)
         self.assertEqual(review["observations"][0]["observation_type"], "road_hazard")
-        self.assertEqual(current.call, ("trusted-session", 100))
+        self.assertEqual(current.call_one, ("trusted-session", activity_id))
         self.assertEqual(movement.calls, [("trusted-session", activity_id, 15)])
         self.assertEqual(observations.calls, [("trusted-session", activity_id, 15)])
 
@@ -198,6 +201,7 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         activity_id = uuid4()
         class CurrentReader:
             def read_current(self, credential, *, limit=50): return []
+            def read_one(self, credential, requested_id): return None
         console = PostgresDispatcherConsole(
             Board(), Lifecycle(), "trusted-session",
             field_activity_reader=CurrentReader(),
@@ -209,11 +213,11 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
     def test_field_activity_review_renderer_displays_redacted_patrol_timeline(self):
         activity_id = uuid4()
         rendered = PostgresDispatcherConsole.render_field_activity_review({
-            "review_state": "active",
+            "review_state": "completed",
             "activity": {
                 "field_activity_id": activity_id, "unit_id": "UNIT-01",
-                "activity_type": "directed_patrol", "status": "on_scene",
-                "started_tick": 10, "arrived_tick": 14,
+                "activity_type": "directed_patrol", "status": "completed",
+                "started_tick": 10, "arrived_tick": 14, "completed_tick": 18,
             },
             "movement_history": [{
                 "sequence_no": 1, "from_location_ref": "SWGEO:STATION",
@@ -229,10 +233,30 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertIn("SWGEO:STATION -> SWGEO:MARKET", rendered)
         self.assertIn("Damaged traffic signal", rendered)
         self.assertIn("SALTWATER FIELD ACTIVITY REVIEW", rendered)
+        self.assertIn("Completion tick: 18", rendered)
 
     def test_field_activity_review_renderer_rejects_incomplete_review(self):
         with self.assertRaises(Exception):
             PostgresDispatcherConsole.render_field_activity_review({"review_state": "completed"})
+
+    def test_patrol_review_can_retrieve_completed_activity(self):
+        activity_id = uuid4()
+        class ActivityReader:
+            def read_current(self, credential, *, limit=50): return []
+            def read_one(self, credential, requested_id):
+                return {"field_activity_id": requested_id, "status": "completed"}
+        class HistoryReader:
+            def read_history(self, credential, requested_id, *, limit=50):
+                return [{"field_activity_id": requested_id}]
+        console = PostgresDispatcherConsole(
+            Board(), Lifecycle(), "trusted-session",
+            field_activity_reader=ActivityReader(),
+            field_activity_movement_reader=HistoryReader(),
+            field_activity_observation_reader=HistoryReader(),
+        )
+        review = console.review_field_activity(activity_id)
+        self.assertEqual(review["review_state"], "completed")
+        self.assertEqual(review["activity"]["status"], "completed")
 
 if __name__ == "__main__":
     unittest.main()
