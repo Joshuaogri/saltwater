@@ -213,5 +213,3 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_reorganisation_concurrency_setup.sql
       - name: Verify simultaneous duplicate and competing BP05 reorganisation requests
         run: bash tests/pkg001/bp05_coordinated_reorganisation_concurrency_acceptance.sh
-      - name: Verify simultaneous duplicate and competing BP05 reorganisation requests
-        run: bash tests/pkg001/bp05_coordinated_reorganisation_concurrency_acceptance.sh
