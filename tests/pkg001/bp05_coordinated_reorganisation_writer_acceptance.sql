@@ -11,6 +11,13 @@ DECLARE
   v_old_component_parent text;
   v_academy_parent text;
   v_academy_parent_relationship text;
+  v_port_parent text;
+  v_port_parent_relationship text;
+  v_port_resources_ready boolean;
+  v_port_requirement_count integer;
+  v_port_satisfied_requirements integer;
+  v_port_dispatch_eligible boolean;
+  v_port_readiness_reason text;
   v_manifest jsonb;
   v_cycle_manifest jsonb;
   v_event_id bigint;
@@ -102,6 +109,29 @@ BEGIN
     RAISE EXCEPTION 'acceptance fixture could not resolve academy unit parent and reporting link';
   END IF;
 
+  SELECT parent_component_id INTO v_port_parent
+  FROM sw_police.organisation_component_at_tick(5)
+  WHERE component_id='SWPS-UNIT-PORT';
+  SELECT relationship_id INTO v_port_parent_relationship
+  FROM sw_police.organisation_reporting_at_tick(5)
+  WHERE from_component_id='SWPS-UNIT-PORT'
+    AND to_component_id=v_port_parent
+    AND relationship_type IN ('administrative','command')
+  ORDER BY effective_from_tick DESC,relationship_id LIMIT 1;
+  SELECT resources_ready,requirement_count,satisfied_requirements
+    INTO v_port_resources_ready,v_port_requirement_count,v_port_satisfied_requirements
+  FROM sw_police.unit_resource_readiness
+  WHERE unit_id='SWPS-UNIT-PORT';
+  SELECT dispatch_eligible,readiness_reason
+    INTO v_port_dispatch_eligible,v_port_readiness_reason
+  FROM sw_police.unit_readiness
+  WHERE unit_id='SWPS-UNIT-PORT';
+  IF v_port_parent IS NULL OR v_port_parent='SWPS-DIV-RES'
+     OR v_port_parent_relationship IS NULL
+     OR v_port_requirement_count IS NULL OR v_port_dispatch_eligible IS NULL THEN
+    RAISE EXCEPTION 'acceptance fixture could not resolve Port unit parent or BP09 readiness baseline';
+  END IF;
+
   SELECT p1.post_id,p2.post_id,p3.post_id
     INTO v_subordinate_post,v_old_supervisor_post,v_new_supervisor_post
   FROM sw_police.authorised_post p1
@@ -164,6 +194,11 @@ BEGIN
       jsonb_build_object(
         'component_id','SWPS-UNIT-ACADEMY',
         'from_parent_component_id',v_academy_parent,
+        'to_parent_component_id','SWPS-DIV-RES'
+      ),
+      jsonb_build_object(
+        'component_id','SWPS-UNIT-PORT',
+        'from_parent_component_id',v_port_parent,
         'to_parent_component_id','SWPS-DIV-RES'
       )
     ),
@@ -480,7 +515,11 @@ BEGIN
      OR (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(4)
       WHERE component_id='SWPS-UNIT-ACADEMY')<>v_academy_parent
      OR (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(5)
-      WHERE component_id='SWPS-UNIT-ACADEMY')<>'SWPS-DIV-RES' THEN
+      WHERE component_id='SWPS-UNIT-ACADEMY')<>'SWPS-DIV-RES'
+     OR (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(4)
+      WHERE component_id='SWPS-UNIT-PORT')<>v_port_parent
+     OR (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(5)
+      WHERE component_id='SWPS-UNIT-PORT')<>'SWPS-DIV-RES' THEN
     RAISE EXCEPTION 'simultaneous component hierarchy moves did not resolve historically before and at the effective tick';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(4)
@@ -496,6 +535,13 @@ BEGIN
                 WHERE relationship_id=v_academy_parent_relationship)
      OR NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
                     WHERE relationship_id='TEST-BP05-REORG-001:PARENT:SWPS-UNIT-ACADEMY'
+                      AND to_component_id='SWPS-DIV-RES')
+     OR NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(4)
+                    WHERE relationship_id=v_port_parent_relationship)
+     OR EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
+                WHERE relationship_id=v_port_parent_relationship)
+     OR NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
+                    WHERE relationship_id='TEST-BP05-REORG-001:PARENT:SWPS-UNIT-PORT'
                       AND to_component_id='SWPS-DIV-RES') THEN
     RAISE EXCEPTION 'simultaneous component parent reporting links were not terminated and replaced at the effective tick';
   END IF;
@@ -544,11 +590,11 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM sw_police.organisation_reorganisation_item
-      WHERE reorganisation_id='TEST-BP05-REORG-001')<>7 THEN
+      WHERE reorganisation_id='TEST-BP05-REORG-001')<>8 THEN
     RAISE EXCEPTION 'ordered reorganisation item ledger does not contain every manifest item';
   END IF;
   IF (SELECT count(*) FROM sw_police.reorganisation_component_parent_change
-      WHERE reorganisation_id='TEST-BP05-REORG-001')<>2
+      WHERE reorganisation_id='TEST-BP05-REORG-001')<>3
      OR (SELECT count(*) FROM sw_police.reorganisation_reporting_relationship_change
       WHERE reorganisation_id='TEST-BP05-REORG-001')<>1
      OR (SELECT count(*) FROM sw_police.reorganisation_post_reporting_change
@@ -556,6 +602,23 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.position_reporting_relationship_termination
       WHERE relationship_id='TEST-BP05-POST-REL-OLD')<>1 THEN
     RAISE EXCEPTION 'component or post reporting item history was not persisted';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.unit_resource_readiness
+    WHERE unit_id='SWPS-UNIT-PORT'
+      AND resources_ready IS NOT DISTINCT FROM v_port_resources_ready
+      AND requirement_count=v_port_requirement_count
+      AND satisfied_requirements=v_port_satisfied_requirements
+  ) OR NOT EXISTS (
+    SELECT 1 FROM sw_police.unit_readiness
+    WHERE unit_id='SWPS-UNIT-PORT'
+      AND dispatch_eligible IS NOT DISTINCT FROM v_port_dispatch_eligible
+      AND readiness_reason IS NOT DISTINCT FROM v_port_readiness_reason
+  ) OR NOT EXISTS (
+    SELECT 1 FROM sw_police.resource_allocation
+    WHERE unit_id='SWPS-UNIT-PORT' AND status='active' AND effective_to_tick IS NULL
+  ) THEN
+    RAISE EXCEPTION 'BP09 Port unit resource readiness/allocation changed during BP05 parent reorganisation';
   END IF;
   IF (SELECT count(*) FROM sw_police.position_component_transfer
       WHERE reorganisation_id='TEST-BP05-REORG-001')<>1
