@@ -55,18 +55,93 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                         "INSERT INTO sw_auth.policy_version(policy_version,description,active) VALUES (%s,%s,true)",
                         (f"officer-integration-{principal_id}", "Disposable officer tool integration policy"),
                     )
+                # The schema acceptance fixtures intentionally roll back their
+                # 500-person cohort. Seed two disposable, canonical BP03/BP06
+                # officer identities here so this integration is self-contained.
                 cur.execute(
                     """
-                    SELECT person_id FROM sw_police.personnel_service_current
-                    WHERE service_status='active'
-                      AND personnel_category='sworn_officer'
-                      AND service_state='active'
-                    ORDER BY person_id LIMIT 1
+                    UPDATE sw_runtime.state
+                    SET state=1,player_present=false,bootstrap_open=true
+                    WHERE singleton=1 AND world_tick=0
                     """
                 )
-                person = cur.fetchone()
-                self.assertIsNotNone(person, "disposable schema must contain at least one person")
-                active_person_id = person[0]
+                cur.execute("SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'")
+                person_event_type = cur.fetchone()[0]
+                cur.execute("SELECT event_type_id FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'")
+                population_event_type = cur.fetchone()[0]
+                cur.execute("SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'")
+                personnel_event_type = cur.fetchone()[0]
+                test_people = []
+                for index in range(2):
+                    suffix = uuid4().hex
+                    source = f"OFFICER-TOOL-TEST:{suffix}"
+                    cur.execute(
+                        """
+                        INSERT INTO sw_core.simulation_event
+                          (event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key)
+                        VALUES (%s,clock_timestamp(),0,'person',%s,%s,%s)
+                        RETURNING event_id
+                        """,
+                        (person_event_type, source + ":person", {"fixture": True}, source + ":person"),
+                    )
+                    person_event = cur.fetchone()[0]
+                    cur.execute(
+                        """
+                        INSERT INTO sw_people.person
+                          (given_name,family_name,created_tick,source_ref,last_event_id)
+                        VALUES (%s,%s,0,%s,%s)
+                        RETURNING person_id
+                        """,
+                        ("OfficerTest", f"Fixture-{suffix[:12]}", source + ":person", person_event),
+                    )
+                    person_id = cur.fetchone()[0]
+                    cur.execute(
+                        """
+                        INSERT INTO sw_core.simulation_event
+                          (event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+                           source_ref,attributes,idempotency_key)
+                        VALUES (%s,clock_timestamp(),0,'person',%s,%s,%s,%s)
+                        RETURNING event_id
+                        """,
+                        (population_event_type, person_id, source + ":population",
+                         {"life_status": 1, "scope_status": 1}, source + ":population"),
+                    )
+                    population_event = cur.fetchone()[0]
+                    cur.execute(
+                        """
+                        INSERT INTO sw_people.population_state
+                          (person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service)
+                        VALUES (%s,1,1,0,%s,true)
+                        """,
+                        (person_id, population_event),
+                    )
+                    cur.execute(
+                        """
+                        INSERT INTO sw_core.simulation_event
+                          (event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+                           source_ref,attributes,idempotency_key)
+                        VALUES (%s,clock_timestamp(),0,'person',%s,%s,%s,%s)
+                        RETURNING event_id
+                        """,
+                        (personnel_event_type, person_id, source + ":appointment",
+                         {"personnel_category": "sworn_officer", "service_standing": "established"},
+                         source + ":appointment"),
+                    )
+                    appointment_event = cur.fetchone()[0]
+                    personnel_id = uuid4()
+                    cur.execute(
+                        """
+                        INSERT INTO sw_police.personnel
+                          (personnel_id,person_id,service_number,service_standing,service_status,
+                           personnel_category,supervisor_person_id,appointment_tick,
+                           appointment_source,appointment_event_id)
+                        VALUES (%s,%s,%s,'established','active','sworn_officer',NULL,0,%s,%s)
+                        """,
+                        (personnel_id, person_id, "SWP-TEST-" + suffix[:12],
+                         source + ":appointment", appointment_event),
+                    )
+                    test_people.append(person_id)
+                active_person_id, other_person_id = test_people
                 cur.execute(
                     """
                     INSERT INTO sw_auth.principal
