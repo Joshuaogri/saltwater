@@ -113,7 +113,7 @@ on:
 
 concurrency:
   group: pkg001-disposable-postgres-main
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
