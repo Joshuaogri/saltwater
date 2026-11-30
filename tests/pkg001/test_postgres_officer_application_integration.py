@@ -54,7 +54,7 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                     """
                 )
                 person = cur.fetchone()
-                self.assertIsNotNone(person, "disposable schema must contain an active sworn officer")
+                self.assertIsNotNone(person, "disposable schema must contain at least one person")
                 active_person_id = person[0]
                 cur.execute(
                     """
