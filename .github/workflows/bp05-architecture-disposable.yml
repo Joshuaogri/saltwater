@@ -47,6 +47,8 @@ on:
       - "db/proposals/0081_bp05_chief_term_decision_actor_binding.sql"
       - "db/proposals/0082_bp05_chief_incumbent_review_and_npc_intention.sql"
       - "db/proposals/0083_bp05_chief_review_writers_and_npc_renewal_policy.sql"
+      - "db/proposals/0084_bp05_chief_selection_cycle_and_assessment_writers.sql"
+      - "tests/pkg001/bp05_chief_selection_cycle_acceptance.sql"
       - "tests/pkg001/bp05_chief_review_writers_and_npc_renewal_policy_acceptance.sql"
       - "runtime/bp05_chief_term_scheduler.py"
       - "tests/pkg001/bp05_chief_incumbent_review_and_npc_intention_acceptance.sql"
@@ -170,6 +172,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0081_bp05_chief_term_decision_actor_binding.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0082_bp05_chief_incumbent_review_and_npc_intention.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0083_bp05_chief_review_writers_and_npc_renewal_policy.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0084_bp05_chief_selection_cycle_and_assessment_writers.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0057_bp05_structure_change_access_controls.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0058_bp05_structure_change_runtime_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0059_bp05_reorganisation_ownership_history.sql
@@ -214,6 +217,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_incumbent_review_and_npc_intention_acceptance.sql
       - name: Verify controlled BP05 evidence writers and NPC renewal policy
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_review_writers_and_npc_renewal_policy_acceptance.sql
+      - name: Verify term-bound Chief selection cycles and controlled interview writers
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_selection_cycle_acceptance.sql
       - name: Verify controlled organisational structure writer privileges
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_security_acceptance.sql
       - name: Verify coordinated BP06/BP07 mandatory retirement contract
