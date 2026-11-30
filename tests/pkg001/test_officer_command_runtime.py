@@ -12,6 +12,7 @@ class Session:
         self.active_person_id = 27
         self.principal_status = PrincipalStatus.ACTIVE
         self.session_status = SessionStatus.ACTIVE
+        self.roles = frozenset({"officer"})
 
 
 class Verifier:
