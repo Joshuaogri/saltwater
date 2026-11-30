@@ -354,6 +354,34 @@ BEGIN
     RAISE EXCEPTION 'under-ranked NPC appointment rejection must roll back both event and appointment';
   END IF;
 
+  -- A single NPC cannot hold two overlapping substantive posts.
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_candidate1,'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-BRANCHHEAD-001',
+      'substantive',0,'domain:bp05-acceptance',
+      'BP05 negative duplicate substantive post authority',
+      'Duplicate substantive post rejection fixture',
+      'BP05-POSITIVE:CONTROLLED-POST:DUPLICATE-PERSON',
+      'BP05-POSITIVE:CONTROLLED-POST:DUPLICATE-PERSON'
+    );
+    RAISE EXCEPTION 'expected controlled NPC appointment to reject a second substantive post';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected controlled NPC appointment to reject a second substantive post' THEN
+      RAISE;
+    END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected OR EXISTS (
+    SELECT 1 FROM sw_police.career_post_appointment
+    WHERE idempotency_key='BP05-POSITIVE:CONTROLLED-POST:DUPLICATE-PERSON'
+  ) OR EXISTS (
+    SELECT 1 FROM sw_core.simulation_event
+    WHERE idempotency_key='BP05-POSITIVE:CONTROLLED-POST:DUPLICATE-PERSON'
+  ) THEN
+    RAISE EXCEPTION 'duplicate substantive NPC post rejection must roll back its event and appointment';
+  END IF;
+
   -- The six NPC officers with Patrol-unit posts receive BP08 membership from
   -- their effective BP07 post appointments. The future successor is retained
   -- as a scheduled membership, not counted before tick 10.
