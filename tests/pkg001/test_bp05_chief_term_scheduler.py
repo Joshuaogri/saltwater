@@ -18,12 +18,13 @@ from runtime.scheduling import (
 
 
 class FakeCursor:
-    def __init__(self, due_terms=None, missed=0, term_row=None, event_id=91, fail_writer=False):
+    def __init__(self, due_terms=None, missed=0, term_row=None, event_id=91, fail_writer=False, player_bound=False):
         self.due_terms = list(due_terms or [])
         self.missed = missed
         self.term_row = term_row
         self.event_id = event_id
         self.fail_writer = fail_writer
+        self.player_bound = player_bound
         self.query = None
         self.params = None
         self.calls = []
@@ -47,6 +48,10 @@ class FakeCursor:
             if self.fail_writer:
                 raise RuntimeError("writer unavailable")
             self.result = (self.event_id,)
+        elif "SELECT EXISTS" in query and "sw_player.identity_binding" in query:
+            self.result = (self.player_bound,)
+        elif "evaluate_npc_chief_renewal" in query:
+            self.result = ("renewal_accepted",)
         else:
             raise AssertionError(f"Unexpected query: {query}")
 
@@ -110,7 +115,7 @@ class ChiefTermSchedulerTests(unittest.TestCase):
         self.assertEqual(definition.priority,950)
         self.assertEqual(connections[0].closed,True)
 
-    def test_handler_records_offer_at_exact_final_tick_and_never_decides(self):
+    def test_handler_records_offer_and_automatically_evaluates_unbound_npc(self):
         term_id=uuid4()
         cursor=FakeCursor(term_row=(35,False),event_id=101)
         conn=FakeConnection(cursor)
@@ -126,11 +131,27 @@ class ChiefTermSchedulerTests(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(handler.last_offered_term_id,term_id)
         self.assertEqual(handler.last_event_id,101)
+        self.assertEqual(handler.last_npc_decision,"renewal_accepted")
+        self.assertTrue(any("evaluate_npc_chief_renewal" in query for query,_ in cursor.calls))
         self.assertTrue(any("record_chief_term_event" in query for query,_ in cursor.calls))
         writer_call=next((query,params) for query,params in cursor.calls if "record_chief_term_event" in query)
         self.assertEqual(writer_call[1][0],term_id)
         self.assertEqual(writer_call[1][1],"SWPS:BP05:CHIEF-TERM-SCHEDULER")
         self.assertEqual(writer_call[1][3],"The five-year Chief term reached its final tick; a renewal decision is now due.")
+
+    def test_handler_leaves_player_bound_incumbent_for_player_response(self):
+        term_id=uuid4()
+        cursor=FakeCursor(term_row=(35,False),event_id=102,player_bound=True)
+        handler=ChiefTermRenewalOfferScheduleHandler(lambda:FakeConnection(cursor))
+        schedule=DueSchedule(
+            schedule_id=7,owner_domain="police_chief",subject_ref=str(term_id),
+            due_tick=34,interval_ticks=None,priority=950,attempt_count=1,
+            claim_token=uuid4(),idempotency_key="chief-offer-player",
+        )
+        result=handler(schedule,world_tick=34)
+        self.assertTrue(result.success)
+        self.assertIsNone(handler.last_npc_decision)
+        self.assertFalse(any("evaluate_npc_chief_renewal" in query for query,_ in cursor.calls))
 
     def test_handler_skips_a_term_already_offered_or_terminal(self):
         term_id=uuid4()
