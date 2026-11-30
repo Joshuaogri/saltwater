@@ -16,6 +16,8 @@ class ActiveOfficerSession:
     session_status = SessionStatus.ACTIVE
     active_person_id = 41
     roles = frozenset({"officer"})
+    issued_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
 
     def __init__(self):
         self.principal_id = uuid4()
