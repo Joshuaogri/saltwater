@@ -129,6 +129,53 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                     audit = cur.fetchone()
             self.assertIsNotNone(audit, "authorization decision must be durably audited")
             self.assertFalse(audit[0])
+
+            # A principal cannot switch its active session onto another
+            # otherwise-valid officer's BP06 dossier.
+            switched_principal_id = uuid4()
+            with connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT person_id FROM sw_police.personnel_service_current
+                        WHERE person_id<>%s
+                          AND service_status='active'
+                          AND personnel_category='sworn_officer'
+                          AND service_state='active'
+                        ORDER BY person_id LIMIT 1
+                        """,
+                        (active_person_id,),
+                    )
+                    other_person = cur.fetchone()
+                    self.assertIsNotNone(other_person, "disposable schema needs two active sworn officers")
+                    cur.execute(
+                        """
+                        INSERT INTO sw_auth.principal
+                          (principal_id,issuer,subject,principal_kind,status,person_id)
+                        VALUES (%s,%s,%s,'officer','active',%s)
+                        """,
+                        (switched_principal_id, "saltwater-disposable-test",
+                         str(switched_principal_id), active_person_id),
+                    )
+                    cur.execute(
+                        "INSERT INTO sw_auth.principal_role(principal_id,role_code) VALUES (%s,'officer')",
+                        (switched_principal_id,),
+                    )
+            switched = PostgresSessionLifecycle(connect).issue(
+                switched_principal_id,
+                lifetime=timedelta(minutes=10),
+                active_person_id=other_person[0],
+                now=now,
+            )
+            try:
+                self.assertIsNone(
+                    app.verifier.verify(switched.credential),
+                    "officer session must not switch away from its principal's canonical person",
+                )
+            finally:
+                PostgresSessionLifecycle(connect).revoke(
+                    switched.session_id, principal_id=switched_principal_id
+                )
         finally:
             PostgresSessionLifecycle(connect).revoke(
                 issued.session_id, principal_id=principal_id
