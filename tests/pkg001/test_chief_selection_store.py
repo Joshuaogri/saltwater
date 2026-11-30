@@ -1,4 +1,4 @@
-"""Tests for the PostgreSQL-backed BP05 Chief selection snapshot."""
+"""Tests for the PostgreSQL-backed BP05 frozen Chief selection snapshot."""
 import unittest
 from types import SimpleNamespace
 from uuid import uuid4
@@ -32,8 +32,8 @@ def service_reading(personnel_id, completed=34):
 
 
 class FakeCursor:
-    def __init__(self, candidate_rows, assessment_rows):
-        self.candidate_rows = candidate_rows
+    def __init__(self, cycle_row, assessment_rows):
+        self.cycle_row = cycle_row
         self.assessment_rows = assessment_rows
         self.calls = []
         self.current = []
@@ -46,7 +46,10 @@ class FakeCursor:
 
     def execute(self, query, params):
         self.calls.append((query, params))
-        self.current = self.candidate_rows if len(self.calls) == 1 else self.assessment_rows
+        self.current = self.assessment_rows
+
+    def fetchone(self):
+        return self.cycle_row
 
     def fetchall(self):
         return self.current
@@ -80,8 +83,17 @@ class FakeServiceReader:
 
 
 class ChiefSelectionStoreTests(unittest.TestCase):
-    def make_store(self, candidates, assessments, readings):
-        cursor = FakeCursor(candidates, assessments)
+    def make_store(self, candidates, assessments, readings, route="service_year_interview", cohort=35):
+        shortlist = [
+            {
+                "personnel_id": str(person),
+                "service_number": service_number,
+                "rank_order": rank_order,
+                "service_year": service_year,
+            }
+            for person, service_number, rank_order, service_year in candidates
+        ]
+        cursor = FakeCursor((shortlist, route, cohort, 55), assessments)
         reader = FakeServiceReader(readings)
         store = PostgresChiefSelectionStore(
             lambda: FakeConnection(cursor),
@@ -90,10 +102,10 @@ class ChiefSelectionStoreTests(unittest.TestCase):
         )
         return store, cursor, reader
 
-    def test_reads_candidate_rank_and_cycle_assessments_at_committed_tick(self):
+    def test_reads_frozen_candidate_rank_and_cycle_assessments(self):
         person = uuid4()
         store, cursor, reader = self.make_store(
-            [(person, "SW-001", 9)],
+            [(person, "SW-001", 9, 35)],
             [(person, metrics(88))],
             {person: service_reading(person)},
         )
@@ -101,29 +113,66 @@ class ChiefSelectionStoreTests(unittest.TestCase):
         self.assertEqual(result.selected_personnel_id, str(person))
         self.assertEqual(result.cohort_year, 35)
         self.assertEqual(reader.calls, [(person, 55)])
-        self.assertEqual(cursor.calls[0][1], (55, 55, 55, 55, 55, 55))
+        self.assertIn("chief_selection_cycle", cursor.calls[0][0])
         self.assertEqual(cursor.calls[1][1][1], 55)
 
     def test_missing_shortlisted_interview_fails_closed(self):
         person = uuid4()
         store, _, _ = self.make_store(
-            [(person, "SW-002", 8)], [], {person: service_reading(person)}
+            [(person, "SW-002", 8, 35)], [], {person: service_reading(person)}
         )
         with self.assertRaises(ChiefSelectionError):
             store.select(uuid4())
 
-    def test_duplicate_candidate_identity_fails_closed(self):
+    def test_duplicate_frozen_candidate_identity_fails_closed(self):
         person = uuid4()
         store, _, _ = self.make_store(
-            [(person, "SW-003", 8), (person, "SW-003", 8)],
+            [(person, "SW-003", 8, 35), (person, "SW-003", 8, 35)],
             [(person, metrics(80))],
             {person: service_reading(person)},
         )
         with self.assertRaises(ChiefSelectionError):
             store.select(uuid4())
 
+    def test_nonexistent_cycle_fails_closed(self):
+        cursor = FakeCursor(None, [])
+        store = PostgresChiefSelectionStore(
+            lambda: FakeConnection(cursor),
+            FakeServiceReader({}),
+            SimpleNamespace(status=lambda: SimpleNamespace(world_tick=55)),
+        )
+        with self.assertRaises(ChiefSelectionError):
+            store.select(uuid4())
+
+    def test_cycle_tick_must_match_current_tick(self):
+        person = uuid4()
+        store, cursor, _ = self.make_store(
+            [(person, "SW-004", 8, 35)],
+            [(person, metrics(80))],
+            {person: service_reading(person)},
+        )
+        cursor.cycle_row = (cursor.cycle_row[0], "service_year_interview", 35, 54)
+        with self.assertRaises(ChiefSelectionError):
+            store.select(uuid4())
+
+    def test_interview_assessment_outside_frozen_shortlist_fails_closed(self):
+        person = uuid4()
+        outsider = uuid4()
+        store, _, _ = self.make_store(
+            [(person, "SW-005", 8, 35)],
+            [(outsider, metrics(80))],
+            {person: service_reading(person)},
+        )
+        with self.assertRaises(ChiefSelectionError):
+            store.select(uuid4())
+
     def test_cycle_id_must_be_uuid(self):
-        store, _, _ = self.make_store([], [], {})
+        cursor = FakeCursor(([], "service_year_interview", 35, 55), [])
+        store = PostgresChiefSelectionStore(
+            lambda: FakeConnection(cursor),
+            FakeServiceReader({}),
+            SimpleNamespace(status=lambda: SimpleNamespace(world_tick=55)),
+        )
         with self.assertRaises(TypeError):
             store.select("not-a-uuid")
 
