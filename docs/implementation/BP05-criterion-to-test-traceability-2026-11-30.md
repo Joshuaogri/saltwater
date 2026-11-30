@@ -1,0 +1,118 @@
+# BP05 criterion-to-test traceability matrix
+
+**Snapshot:** 2026-11-30  
+**Branch:** `main`  
+**Purpose:** criterion-level evidence map for the unchanged BP05 Police Architecture specification.  
+**Evidence rule:** a source file proves implementation intent or structure; only an executed assertion in a successful workflow proves the behaviour that assertion covers. A proposal, test file, or green workflow is not by itself proof that every criterion in its subject area passes.
+
+## Evidence anchors
+
+- **BP05-DISPOSABLE:** [focused BP05 architecture workflow 46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407), successful 36-step job `142075638772`.
+- **PYTHON-REGRESSION:** [full Python regression 46483169514](https://github.com/Joshuaogri/saltwater/actions/runs/46483169514), successful.
+- **COHORT-BP03-BP06:** [workflow 46496067117](https://github.com/Joshuaogri/saltwater/actions/runs/46496067117), successful disposable 500-person BP03 identity/name reservation and BP06 dossier/service-engagement path, 418 sworn / 82 civilian.
+- **COHORT-BP07:** [workflow 46496588055](https://github.com/Joshuaogri/saltwater/actions/runs/46496588055), successful disposable 500 NPC career episodes and opening history events.
+- **BP42-RENEWAL:** [workflow 46481840406](https://github.com/Joshuaogri/saltwater/actions/runs/46481840406), successful player renewal command boundary.
+- **BP05 test suite:** `tests/pkg001/bp05_*.sql`, `tests/pkg001/bp05_*.py`, and `tests/pkg001/bp05_*acceptance.sh`; exact test files are identified below.
+- **Architecture sources:** `db/proposals/0023_bp05_police_architecture.sql`, `0041_bp05_architecture_relationships_and_functional_coverage.sql`, `0042_bp05_command_succession_and_acting_command.sql`, `0043_bp05_controlled_structure_change_writer.sql`, `0045_bp05_historical_command_authority_resolution.sql`, `0046_bp05_organisational_command_handover.sql`, `0049_bp05_handover_event_dispatch.sql`, `0050_bp05_command_authority_access_controls.sql`, `0055_bp05_chief_term_ledger.sql`, `0056_bp05_chief_term_lifecycle_writer.sql`, `0081`–`0084` Chief lifecycle proposals, and migrations `0058`–`0074` listed in the repository tree.
+
+## Criterion-level register
+
+Status meanings:
+- **Verified:** the named successful workflow executed relevant behavioural assertions.
+- **Partial:** source/runtime/test evidence exists, but the full criterion is not demonstrated.
+- **Blocked — owner interface:** another blueprint owns the authoritative data/workflow or the required active interface is absent.
+- **Not evidenced:** no adequate executable proof was located in the inspected main-branch sources and workflow evidence.
+
+### A. Institutional mandate and hierarchy
+
+| Criterion | Owner | Implementation and test evidence | Status |
+|---|---|---|---|
+| AC-A01 | BP05 | One institutional identity in proposal 0023; `police_architecture_acceptance.sql`; BP05-DISPOSABLE baseline assertion. | Verified |
+| AC-A02 | BP05 | Canonical city-state scope in proposal 0023; architecture controls and baseline acceptance. | Verified |
+| AC-A03 | BP05 | Component identity, reporting, functional owner map in proposals 0023/0041; `bp05_architecture_controls_acceptance.sql`. | Verified |
+| AC-A04 | BP05 | Typed component hierarchy in proposal 0023; 48-component establishment assertion in BP05-DISPOSABLE. | Verified |
+| AC-A05 | BP05 | Reporting graph cycle/overlap rejection in proposal 0041; architecture controls and coordinated reporting-graph acceptance. | Verified |
+| AC-A06 | BP05 | 16-domain owner/performer/supervisor map, continuity and command succession; architecture controls and succession acceptance. | Verified |
+
+### B. Authority distinctions
+
+| Criterion | Owner | Implementation and test evidence | Status |
+|---|---|---|---|
+| AC-B01 | BP05 + BP06/BP07 | Separate rank, position, post, appointment and delegation records in proposals 0023/0025/0042; architecture controls and positive-path succession acceptance. | Verified |
+| AC-B02 | BP05 + BP06/BP07 | Substantive-rank, post and authority checks in proposals 0042/0045; positive-path succession tests reject ineligible candidates and preserve rank/post distinctions. | Verified |
+| AC-B03 | BP05 | Time-limited acting authority, authoriser, scope and termination in proposal 0042; `bp05_command_succession_positive_path_acceptance.sql`. | Verified |
+| AC-B04 | BP05 | Typed administrative, command, operational and functional-support relationships in proposal 0041; temporal relationship acceptance. | Verified |
+| AC-B05 | BP05 | Effective-tick authority readers in proposal 0045 and handover writers in 0046; positive-path succession and historical authority assertions. | Verified |
+
+### C. Posts and staffing
+
+| Criterion | Owner | Implementation and test evidence | Status |
+|---|---|---|---|
+| AC-C01 | BP05 | Position/post definitions, 500 authorised posts and reporting ownership in proposals 0023/0041; baseline and architecture controls. | Verified |
+| AC-C02 | BP05 structure; finance owner not in active BP01–BP15 scope | Proposal 0023 post status currently distinguishes vacant/filled/frozen/abolished but has no funded state/reference. Legacy BP05 text names BP34, but BP34 is not an active division in the streamlined BP01–BP15 programme and no BP34 funding contract/migration is present in the complete main tree. | Blocked — owner/scope decision |
+| AC-C03 | BP06/BP07, consumed by BP05 | BP06 cohort path proves 500 person identities and dossiers in disposable PostgreSQL; BP07 proposal 0047 defines effective-dated post occupancy. No executed test yet links a canonical cohort person through a BP06 dossier and BP07 appointment to a filled BP05 post. | Partial |
+| AC-C04 | BP03/BP06 | COHORT-BP03-BP06 verifies 500 canonical people/personnel records, 418 sworn and 82 civilian, as a disposable population subset; no production import is implied. | Verified — disposable only |
+| AC-C05 | BP06/BP08/BP33 | Cohort/personnel and career records exist in separate disposable workflows; no complete reconciled headcount across personnel, unit membership/attendance and employment records was found. | Blocked — owner interface |
+| AC-C06 | BP32/BP07, consumed by BP05 | BP05 rank/post eligibility readers exist; authoritative qualification award/exception path is BP32-owned. No complete occupied-post positive/negative qualification acceptance was found. | Blocked — owner interface |
+| AC-C07 | BP07, consumed by BP05 | Proposal 0025 has a one-active-occupant unique index; proposal 0047 adds effective-interval overlap rejection and tick-specific vacancy resolution. No dedicated executed sequential-occupancy positive/negative test was found in the BP05 workflow. | Partial |
+
+### D. Command, continuity and change
+
+| Criterion | Owner | Implementation and test evidence | Status |
+|---|---|---|---|
+| AC-D01 | BP05 | Ordinary succession from occupied direct reports and escalation in proposal 0042; positive-path succession acceptance. | Verified |
+| AC-D02 | BP05 | Acting appointment, expiry, early end and authority termination in proposal 0042; positive-path succession acceptance. | Verified |
+| AC-D03 | BP08/BP12; BP05 structural boundary | BP05 distinguishes permanent command structure from operational task/incident command; proposal 0046 is organisational handover, not the operational command lifecycle. No complete BP05-to-operational-command isolation test located. | Partial — owner interface |
+| AC-D04 | BP05 + operational owners | Controlled component change and coordinated reorganisation writers in proposals 0043/0062; structure-change and coordinated reorganisation tests include dependency preservation and rollback. | Verified |
+| AC-D05 | BP05 | Versioned component/reporting history and effective-tick authority readers in proposals 0041/0045/0059/0069; historical ownership and authority tests. | Verified |
+| AC-D06 | BP05 | Attributable, authority-controlled, effective-dated coordinated reorganisation in proposals 0062/0069; writer and concurrency acceptance. | Verified |
+| AC-D07 | BP05/BP37 | Paused-clock lifecycle guards and scheduler checks; BP05-DISPOSABLE paused-clock runtime/database step. | Verified |
+
+### E. Governance and interagency
+
+| Criterion | Owner | Implementation and test evidence | Status |
+|---|---|---|---|
+| AC-E01 | BP05/BP30 | BP30 governance authority records and BP05 decision resolver; `bp30_governance_authority_records_acceptance.sql` executed in BP05-DISPOSABLE. | Verified |
+| AC-E02 | BP31 | BP05 structural ownership can name the professional-standards component; no active BP31 finding/complaint owner interface or final-finding contract is part of BP01–BP15 acceptance. | Blocked — owner interface |
+| AC-E03 | BP32 | BP05 position/rank requirements can be represented; qualification award and admission-age enforcement belong to BP32. No BP32 owner contract was found in active BP01–BP15. | Blocked — owner interface |
+| AC-E04 | BP33 | BP05 post establishment is distinct from employment/attendance. No active BP33 authoritative employment/attendance interface is present in BP01–BP15. | Blocked — owner interface |
+| AC-E05 | BP01/BP27/BP30 and operational owners | No complete interagency relationship contract with authority, purpose, scope and effective-time acceptance was found in the active main-branch implementation. | Not evidenced |
+| AC-E06 | BP01/BP27/BP30 and operational owners | No executable negative test was found proving external liaison cannot create another playable jurisdiction. | Not evidenced |
+
+### F. Security and quality
+
+| Criterion | Owner | Implementation and test evidence | Status |
+|---|---|---|---|
+| AC-F01 | BP05/BP42 | Purpose-, resource-scope- and session-filtered permission grant reader; player renewal command boundary; BP05-DISPOSABLE and BP42-RENEWAL. | Verified |
+| AC-F02 | BP42 and information owners | Recipient-specific field redaction and hidden-truth regression in PYTHON-REGRESSION. | Verified |
+| AC-F03 | BP05 | Append-only structural event/version history, controlled writers and attributable provenance; architecture/reorganisation tests in BP05-DISPOSABLE. | Verified |
+| AC-F04 | BP05 + BP06/BP07/BP08 | Structural component/reporting version history and BP08 effective-dated post-owner reader are tested. Actual occupied-post reconciliation across a structure-version change is not. | Partial |
+| AC-F05 | BP05 | Stable component identities and historical ownership/reporting references in proposals 0059/0069; ownership-history acceptance. | Verified |
+| AC-F06 | BP05 | This matrix links all 49 specification criteria to source ownership, implementation and the best located test/evidence. Rows marked partial, blocked or not evidenced explicitly identify missing proof; therefore the matrix is complete as a traceability inventory, but the acceptance evidence requirement itself is not yet fully satisfied. | Partial — inventory created; evidence gaps remain |
+
+### G. Player/NPC and service-policy rules
+
+| Criterion | Owner | Implementation and test evidence | Status |
+|---|---|---|---|
+| AC-G01 | BP01/BP05 | Single-player identity boundary and NPC/player separation in runtime and Chief lifecycle contracts; player renewal boundary and Python regression. | Verified |
+| AC-G02 | BP05/BP06/BP07 | NPC Chief decision/scheduler and ordinary command succession are tested; full NPC staffing and ordinary appointment progression remains dependent on BP06/BP07. | Partial |
+| AC-G03 | BP06/BP07/BP05 | 35-year retirement boundary and mandatory Chief retirement/successor E2E in BP05-DISPOSABLE and PYTHON-REGRESSION. | Verified |
+| AC-G04 | BP32 | Age-35-inclusive academy admission is BP32-owned; no active BP32 admission workflow exists in BP01–BP15. | Blocked — owner interface |
+| AC-G05 | BP05 consuming BP06/BP07 | Ordered service-year cohort selection in `runtime/police_chief_selection.py`; selection tests in `tests/pkg001/test_police_chief_selection.py` and Chief selection cycle acceptance. | Verified |
+| AC-G06 | BP05 consuming BP06/BP07 | Top-three substantive-rank shortlist and interview assessment persistence; Python selection tests and Chief interview/selection acceptance. | Verified |
+| AC-G07 | BP05 consuming BP06/BP07 | Below-30 fallback in pure selection logic and selection regression. | Verified |
+| AC-G08 | BP05 + BP06/BP07 | Retirement precedence over Chief term/renewal; mandatory-retirement runtime E2E and Chief lifecycle acceptance. | Verified |
+| AC-G09 | BP05/BP37 | Chief term ledger and active-calendar lifecycle; term-ledger and lifecycle acceptance in BP05-DISPOSABLE. | Verified |
+| AC-G10 | BP05 | Final-day offer scheduling, incumbent-bound player/NPC decision and evidence-led NPC intention; lifecycle scheduler and runtime/database E2E in BP05-DISPOSABLE. | Verified |
+| AC-G11 | BP05 | Consecutive accepted renewal and rejected-renewal successor flow; Chief term lifecycle writer and successor/renewal runtime E2E. | Verified |
+| AC-G12 | BP05/BP06/BP07 | Retirement precedence and refusal to extend beyond 35 years; retirement runtime E2E and Python regression. | Verified |
+
+## Closeout interpretation
+
+1. The BP05 institutional architecture, authority, command succession, controlled reorganisation, Chief lifecycle and the specifically tested security/temporal controls are not to be rebuilt.
+2. **AC-F06 now has a criterion-level traceability inventory**, but it remains Partial because multiple mapped criteria do not yet have executable acceptance evidence.
+3. **AC-C02 cannot be closed by inventing BP34.** The active programme is BP01–BP15; the former BP34 finance owner is outside that scope. Preserve the BP05 distinction requirement and record it as a scope/owner decision. Do not create a finance ledger or a fictitious BP34 integration.
+4. The next technically useful acceptance slice is an isolated BP03→BP06→BP07→BP05 occupied-post test, including eligible appointment, invalid eligibility, sequential occupancy and double-fill rejection. It must run only in disposable PostgreSQL and must not seed production Neon.
+5. AC-C05, AC-E02–E06 and AC-G04 remain dependent on owner systems/contracts outside the active BP01–BP15 implementation. They must not be silently counted as completed BP05 functionality.
+
+Production Neon remains unchanged.
