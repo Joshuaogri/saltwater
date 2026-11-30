@@ -10,16 +10,16 @@
 The 49 criteria have been classified after the evidence review:
 
 - **36 Verified**
-- **4 Partial**
-- **7 Blocked — external owner/scope interface**
+- **5 Partial**
+- **6 Blocked — external owner/scope interface**
 - **2 Not evidenced — external interagency interface**
 
-The BP05-owned/shared implementation denominator excludes nine criteria whose authoritative systems are outside the active BP05 remit: AC-C02 (funding-owner/scope boundary), AC-C05 (cross-domain workforce roll-up), AC-C06 (BP32 qualification authority), AC-E02–E06 (BP31/BP32/BP33/interagency owners), and AC-G04 (BP32 academy admission). This leaves **40 BP05-owned or directly shared criteria**.
+The BP05-owned/shared implementation denominator excludes eight criteria whose authoritative systems are outside the active BP05 remit: AC-C02 (funding-owner/scope boundary), AC-C05 (cross-domain workforce roll-up), AC-E02–E06 (BP31/BP32/BP33/interagency owners), and AC-G04 (BP32 academy admission). AC-C06 is now a shared BP07/BP32 criterion: BP07 rank-range enforcement is implemented and tested, while BP32 qualification evidence remains absent. This leaves **41 BP05-owned or directly shared criteria**.
 
-- **Strict BP05-owned completion:** 36/40 = **90.0% fully verified**.
-- **Evidence-weighted BP05-owned completion:** (36 + 0.5 × 4)/40 = **95.0%**.
+- **Strict BP05-owned/shared completion:** 36/41 = **87.8% fully verified**.
+- **Evidence-weighted BP05-owned/shared completion:** (36 + 0.5 × 5)/41 = **93.9%**.
 - **Strict full-spec evidence:** 36/49 = **73.5% fully verified**.
-- **Evidence-weighted full-spec coverage:** (36 + 0.5 × 4)/49 = **77.6%**.
+- **Evidence-weighted full-spec coverage:** (36 + 0.5 × 5)/49 = **78.6%**.
 
 The weighted figures award half credit to Partial and no credit to Blocked/Not evidenced. They are transparent progress measures, not substitutes for the final all-required-criteria acceptance gate. The prior provisional 83.7% figure is superseded by this criterion-by-criterion calculation.
 
@@ -57,7 +57,7 @@ Status meanings:
 | Criterion | Owner | Implementation and test evidence | Status |
 |---|---|---|---|
 | AC-B01 | BP05 + BP06/BP07 | Separate rank, position, post, appointment and delegation records in proposals 0023/0025/0042; architecture controls and positive-path succession acceptance. | Verified |
-| AC-B02 | BP05 + BP06/BP07 | Substantive-rank, post and authority checks in proposals 0042/0045; positive-path succession tests reject ineligible candidates and preserve rank/post distinctions. | Verified |
+| AC-B02 | BP05 + BP06/BP07 | Substantive-rank, post and authority checks in proposals 0042/0045/0088; positive-path succession tests and the appointment rank-range guard preserve rank/post distinctions and reject out-of-range rank at the effective appointment tick. | Verified |
 | AC-B03 | BP05 | Time-limited acting authority, authoriser, scope and termination in proposal 0042; `bp05_command_succession_positive_path_acceptance.sql`. | Verified |
 | AC-B04 | BP05 | Typed administrative, command, operational and functional-support relationships in proposal 0041; temporal relationship acceptance. | Verified |
 | AC-B05 | BP05 | Effective-tick authority readers in proposal 0045 and handover writers in 0046; positive-path succession and historical authority assertions. | Verified |
@@ -71,7 +71,7 @@ Status meanings:
 | AC-C03 | BP06/BP07, consumed by BP05 | `bp05_command_succession_positive_path_acceptance.sql` creates canonical BP03 fixture people, BP06 personnel dossiers, BP07 career episodes and rank/post appointments; the BP05-DISPOSABLE workflow executes the linked positive path and resolves substantive post-holders for succession. The 500-person opening cohort is separately verified by COHORT-BP03-BP06/COHORT-BP07, but those 500 are not all appointed to posts. | Verified — disposable positive-path fixture |
 | AC-C04 | BP03/BP06 | COHORT-BP03-BP06 verifies 500 canonical people/personnel records, 418 sworn and 82 civilian, as a disposable population subset; no production import is implied. | Verified — disposable only |
 | AC-C05 | BP06/BP08/BP33 | Cohort/personnel and career records exist in separate disposable workflows; no complete reconciled headcount across personnel, unit membership/attendance and employment records was found. | Blocked — owner interface |
-| AC-C06 | BP32/BP07, consumed by BP05 | BP05 rank/post eligibility readers exist; authoritative qualification award/exception path is BP32-owned. No complete occupied-post positive/negative qualification acceptance was found. | Blocked — owner interface |
+| AC-C06 | BP07/BP32, consumed by BP05 | Proposal `0088_bp07_position_rank_eligibility_guard.sql` adds a BEFORE INSERT gate requiring exactly one effective substantive rank for sworn posts and enforcing the position's minimum/maximum rank at the appointment tick (mixed posts permit no-rank civilian appointments but validate any substantive rank). The updated BP05 positive-path acceptance test proves a Constable cannot occupy a Branch Head post requiring rank order 4–7; full workflow 46531750993 passed. Mandatory specialist qualification award/exception evidence remains BP32-owned and has no active owner contract in BP01–BP15. | Partial — rank boundary verified; qualification owner interface outstanding |
 | AC-C07 | BP07, consumed by BP05 | The positive-path fixture places two NPCs in the same authorised post in non-overlapping intervals (first through tick 9, successor from tick 10), then attempts a third appointment overlapping the first and asserts rejection. Proposal 0047 enforces interval non-overlap; the updated positive-path step passed in BP05 workflow 46530092258 (job 142241422054, step 9). | Verified — disposable positive and negative paths |
 
 ### D. Command, continuity and change
@@ -130,7 +130,7 @@ Status meanings:
 1. The BP05 institutional architecture, authority, command succession, controlled reorganisation, Chief lifecycle and the specifically tested security/temporal controls are not to be rebuilt.
 2. **AC-F06 now has a criterion-level traceability inventory**, but it remains Partial because multiple mapped criteria do not yet have executable acceptance evidence.
 3. **AC-C02 cannot be closed by inventing BP34.** The active programme is BP01–BP15; the former BP34 finance owner is outside that scope. Preserve the BP05 distinction requirement and record it as a scope/owner decision. Do not create a finance ledger or a fictitious BP34 integration.
-4. The next technically useful acceptance slice is an isolated BP03→BP06→BP07→BP05 occupied-post test, including eligible appointment, invalid eligibility, sequential occupancy and double-fill rejection. It must run only in disposable PostgreSQL and must not seed production Neon.
-5. AC-C05, AC-E02–E06 and AC-G04 remain dependent on owner systems/contracts outside the active BP01–BP15 implementation. They must not be silently counted as completed BP05 functionality.
+4. BP07 now enforces substantive rank-range eligibility at the effective appointment tick. The next work is a qualification-owner contract or, if BP32 remains outside active scope, an explicit limitation that mandatory specialist qualifications cannot yet be validated by the active simulation.
+5. AC-C05, AC-E02–E06 and AC-G04 remain dependent on owner systems/contracts outside the active BP01–BP15 implementation. AC-C06 is partially evidenced: rank eligibility is enforced, but mandatory qualification checks remain unresolved. They must not be silently counted as completed BP05 functionality.
 
 Production Neon remains unchanged.
