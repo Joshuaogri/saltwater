@@ -50,6 +50,7 @@ on:
       - "db/proposals/0048_bp08_effective_unit_membership.sql"
       - "db/proposals/0049_bp05_handover_event_dispatch.sql"
       - "db/proposals/0050_bp05_command_authority_access_controls.sql"
+      - "db/proposals/0089_bp07_controlled_npc_post_appointment.sql"
       - "db/proposals/0058_bp05_structure_change_runtime_guard.sql"
       - "db/proposals/0059_bp05_reorganisation_ownership_history.sql"
       - "db/proposals/0070_bp08_temporal_post_ownership_readers.sql"
@@ -234,6 +235,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0048_bp08_effective_unit_membership.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0049_bp05_handover_event_dispatch.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0050_bp05_command_authority_access_controls.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0089_bp07_controlled_npc_post_appointment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0081_bp05_chief_term_decision_actor_binding.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0082_bp05_chief_incumbent_review_and_npc_intention.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0083_bp05_chief_review_writers_and_npc_renewal_policy.sql
