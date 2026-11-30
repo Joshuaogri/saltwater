@@ -114,6 +114,19 @@ BEGIN
   IF v_service_count<>1 THEN
     RAISE EXCEPTION 'NPC appointment requires exactly one active primary BP06 service engagement at the effective tick';
   END IF;
+  IF v_personnel.personnel_category NOT IN
+     ('sworn_officer','civilian_employee','technical_professional','auxiliary') THEN
+    RAISE EXCEPTION 'contractor and unsupported personnel categories cannot occupy authorised police posts';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM sw_police.career_post_appointment prior
+    WHERE prior.personnel_id=p_personnel_id
+      AND prior.appointment_type='substantive'
+      AND prior.effective_from_tick<=p_effective_tick
+      AND (prior.effective_to_tick IS NULL OR prior.effective_to_tick>=p_effective_tick)
+  ) THEN
+    RAISE EXCEPTION 'NPC already holds a substantive authorised post at the requested effective tick';
+  END IF;
 
   SELECT * INTO v_runtime
   FROM sw_runtime.state
