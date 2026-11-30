@@ -3403,3 +3403,6 @@ The BP05 acceptance specification now has a criterion-by-criterion evidence map 
 
 
 **AC-D03 update:** the BP05 disposable acceptance now proves that permanent organisational command handovers and BP12 incident command handovers persist in separate ledgers. BP12 incident handover writes do not mutate BP05 organisational handover, career-post or structure-version records, and BP05 handovers do not create BP12 incident records. Full workflow [46533283532](https://github.com/Joshuaogri/saltwater/actions/runs/46533283532) passed.
+
+
+**AC-G02 NPC staffing evidence:** the BP05 disposable acceptance now proves six NPC career/post appointments create six Patrol unit memberships, with five effective staff at both tick 0 and tick 10 across one-for-one command-post succession. BP07 readiness sees five active members, while the unit remains unavailable until independently verified. Workflow [46533868314](https://github.com/Joshuaogri/saltwater/actions/runs/46533868314) passed. AC-G02 remains Partial because a controlled autonomous NPC appointment/progression and fully staffed/deployable unit lifecycle is still outstanding; no blanket 480-post fill has been fabricated.
