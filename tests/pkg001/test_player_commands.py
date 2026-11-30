@@ -87,6 +87,21 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertEqual(parse_player_command("chief reject").command.arguments, ("reject",))
         self.assertFalse(parse_player_command("chief maybe").ok)
         self.assertFalse(parse_player_command("chief accept extra").ok)
+        candidate_id = "00000000-0000-4000-8000-000000000001"
+        self.assertTrue(parse_player_command("chief selection").ok)
+        self.assertTrue(parse_player_command("chief appoint").ok)
+        self.assertTrue(parse_player_command(
+            f"chief interview {candidate_id} 80 81 82 83 84 85"
+        ).ok)
+        self.assertFalse(parse_player_command(
+            f"chief interview {candidate_id} 80 81 82 83 84"
+        ).ok)
+        self.assertFalse(parse_player_command(
+            f"chief interview {candidate_id} 80 81 82 83 84 101"
+        ).ok)
+        self.assertFalse(parse_player_command(
+            "chief interview not-a-uuid 80 81 82 83 84 85"
+        ).ok)
         self.assertEqual(parse_player_command("chief").command.arguments, ())
         self.assertEqual(parse_player_command("chief accept").command.arguments, ("accept",))
         self.assertEqual(parse_player_command("chief reject").command.arguments, ("reject",))

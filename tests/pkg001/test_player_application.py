@@ -16,6 +16,7 @@ from runtime.security import AuthorizationService
 from runtime.temporal import PostgresRuntimeTemporalClock
 from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
+from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleService
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp07_retirement import PostgresMandatoryRetirementService
 from runtime.bp05_chief_term_scheduler import PostgresChiefTermScheduleRegistrar
@@ -57,6 +58,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         activation_type.assert_called_once_with(connect, sessions)
         self.assertEqual(commands_type.call_args.args, (kernel, profile, recruitment, None))
         self.assertIsInstance(commands_type.call_args.kwargs["chief_renewal"], PostgresPlayerChiefRenewalService)
+        self.assertIsInstance(commands_type.call_args.kwargs["chief_selection_cycle"], PostgresChiefSelectionCycleService)
+        self.assertIsInstance(commands_type.call_args.kwargs["chief_appointment"], PostgresChiefAppointmentService)
         self.assertIs(result.kernel, kernel)
         self.assertIs(result.recruitment, recruitment)
         self.assertIs(result.sessions, sessions)
@@ -68,6 +71,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIsInstance(result.service_years, PostgresServiceYearReader)
         self.assertIsInstance(result.chief_selection, PostgresChiefSelectionStore)
         self.assertIs(result.chief_selection._service_year_reader, result.service_years)
+        self.assertIsInstance(result.chief_selection_cycle, PostgresChiefSelectionCycleService)
+        self.assertIs(result.chief_selection_cycle._service_year_reader, result.service_years)
         self.assertIsInstance(result.chief_appointment, PostgresChiefAppointmentService)
         self.assertIs(result.chief_appointment._selection_store, result.chief_selection)
         self.assertIsInstance(result.mandatory_retirement, PostgresMandatoryRetirementService)
