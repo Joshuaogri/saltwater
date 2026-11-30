@@ -4,6 +4,7 @@ BEGIN;
 CREATE SCHEMA IF NOT EXISTS sw_test;
 CREATE TABLE sw_test.bp07_npc_post_concurrency_fixture (
   fixture_id text PRIMARY KEY,
+  effective_tick bigint NOT NULL,
   retry_personnel_id uuid NOT NULL,
   retry_post_id text NOT NULL,
   compete_personnel_a uuid NOT NULL,
@@ -16,7 +17,9 @@ DECLARE
   v_person_created smallint;
   v_population_changed smallint;
   v_personnel_appointed smallint;
+  v_career_opened smallint;
   v_rank_assigned smallint;
+  v_tick bigint;
   v_person_id integer;
   v_personnel_id uuid;
   v_career_id uuid;
@@ -28,8 +31,10 @@ DECLARE
   v_i integer;
 BEGIN
   UPDATE sw_runtime.state
-  SET state=1,world_tick=0,player_present=false,bootstrap_open=true
-  WHERE singleton=1;
+  SET state=2,player_present=true,bootstrap_open=false
+  WHERE singleton=1
+  RETURNING world_tick INTO v_tick;
+  IF v_tick IS NULL THEN RAISE EXCEPTION 'runtime singleton is missing'; END IF;
 
   SELECT event_type_id INTO STRICT v_person_created
   FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
@@ -37,25 +42,28 @@ BEGIN
   FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED';
   SELECT event_type_id INTO STRICT v_personnel_appointed
   FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
+  SELECT event_type_id INTO STRICT v_career_opened
+  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
   SELECT event_type_id INTO STRICT v_rank_assigned
   FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED';
 
-  -- Establish three genuine NPC personnel dossiers and active careers during
-  -- the tick-zero bootstrap window; ranks are assigned only after runtime start.
+  -- Build three disposable but canonical NPC identities at the current tick.
+  -- These fixtures are deliberately created after the other BP05 tests so they
+  -- cannot contaminate earlier establishment, succession or reorganisation tests.
   FOR v_i IN 1..3 LOOP
     v_personnel_id:=gen_random_uuid();
 
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
     ) VALUES (
-      v_person_created,clock_timestamp(),0,'person',
+      v_person_created,clock_timestamp(),v_tick,'person',
       'BP07:NPC-POST-CONCURRENCY:PERSON:'||v_i,
       jsonb_build_object('disposable_fixture',true),
       'BP07:NPC-POST-CONCURRENCY:PERSON:'||v_i
     ) RETURNING event_id INTO v_event_id;
 
     INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
-    VALUES ('Concurrency','NPC-'||v_i,0,
+    VALUES ('Concurrency','NPC-'||v_i,v_tick,
       'BP07:NPC-POST-CONCURRENCY:PERSON:'||v_i,v_event_id)
     RETURNING person_id INTO v_person_id;
 
@@ -63,21 +71,21 @@ BEGIN
       event_type_id,occurred_at,world_tick,subject_kind,subject_id,
       source_ref,attributes,idempotency_key
     ) VALUES (
-      v_population_changed,clock_timestamp(),0,'person',v_person_id,
+      v_population_changed,clock_timestamp(),v_tick,'person',v_person_id,
       'BP07:NPC-POST-CONCURRENCY:POP:'||v_person_id,
-      jsonb_build_object('life_status',1,'scope_status',1),
+      jsonb_build_object('life_status',1,'scope_status',0),
       'BP07:NPC-POST-CONCURRENCY:POP:'||v_person_id
     ) RETURNING event_id INTO v_event_id;
 
     INSERT INTO sw_people.population_state(
       person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service
-    ) VALUES (v_person_id,1,0,0,v_event_id,false);
+    ) VALUES (v_person_id,1,0,v_tick,v_event_id,false);
 
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,subject_id,
       source_ref,attributes,idempotency_key
     ) VALUES (
-      v_personnel_appointed,clock_timestamp(),0,'person',v_person_id,
+      v_personnel_appointed,clock_timestamp(),v_tick,'person',v_person_id,
       'BP07:NPC-POST-CONCURRENCY:APPOINT:'||v_person_id,
       jsonb_build_object('standing','established','personnel_category','sworn_officer'),
       'BP07:NPC-POST-CONCURRENCY:APPOINT:'||v_person_id
@@ -89,12 +97,26 @@ BEGIN
       appointment_source,appointment_event_id
     ) VALUES (
       v_personnel_id,v_person_id,'BP07-NPC-CONC-'||v_i,
-      'established','active','sworn_officer',NULL,0,
+      'established','active','sworn_officer',NULL,v_tick,
       'BP07 disposable NPC concurrency fixture',v_event_id
     );
 
-    v_career_id:=sw_police.open_npc_career_episode(
-      v_personnel_id,'BP07:NPC-POST-CONCURRENCY:CAREER:'||v_personnel_id::text
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_career_opened,clock_timestamp(),v_tick,'person',v_person_id,
+      'BP07:NPC-POST-CONCURRENCY:CAREER:'||v_personnel_id::text,
+      jsonb_build_object('npc_fixture',true,'personnel_id',v_personnel_id),
+      'BP07:NPC-POST-CONCURRENCY:CAREER:'||v_personnel_id::text
+    ) RETURNING event_id INTO v_event_id;
+
+    v_career_id:=gen_random_uuid();
+    INSERT INTO sw_police.career_episode(
+      career_id,player_id,personnel_id,episode_no,career_stage,career_status,
+      started_tick,start_event_id
+    ) VALUES (
+      v_career_id,NULL,v_personnel_id,1,'established','active',v_tick,v_event_id
     );
 
     v_person_ids:=array_append(v_person_ids,v_person_id);
@@ -102,16 +124,12 @@ BEGIN
     v_careers:=array_append(v_careers,v_career_id);
   END LOOP;
 
-  UPDATE sw_runtime.state
-  SET state=2,player_present=true,bootstrap_open=false
-  WHERE singleton=1;
-
   FOR v_i IN 1..3 LOOP
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,subject_id,
       source_ref,attributes,idempotency_key
     ) VALUES (
-      v_rank_assigned,clock_timestamp(),0,'person',v_person_ids[v_i],
+      v_rank_assigned,clock_timestamp(),v_tick,'person',v_person_ids[v_i],
       'BP07:NPC-POST-CONCURRENCY:RANK:'||v_people[v_i]::text,
       jsonb_build_object('rank_code','CONSTABLE','assignment_type','substantive'),
       'BP07:NPC-POST-CONCURRENCY:RANK:'||v_people[v_i]::text
@@ -122,7 +140,7 @@ BEGIN
       effective_from_tick,source_event_id,decision_ref,authorised_by_principal_id,idempotency_key
     ) VALUES (
       gen_random_uuid(),v_careers[v_i],v_people[v_i],'CONSTABLE','substantive',
-      0,v_event_id,'BP07:NPC-POST-CONCURRENCY:DISPOSABLE-AUTHORITY',NULL,
+      v_tick,v_event_id,'BP07:NPC-POST-CONCURRENCY:DISPOSABLE-AUTHORITY',NULL,
       'BP07-NPC-POST-CONC-RANK-'||v_i
     );
   END LOOP;
@@ -135,8 +153,8 @@ BEGIN
     JOIN sw_police.position_definition pd ON pd.position_id=ap.position_id
     WHERE pd.position_id='SWPS-POS-PATROL'
       AND ap.post_status='vacant'
-      AND ap.authorised_tick<=0
-      AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,0,NULL)='vacant'
+      AND ap.authorised_tick<=v_tick
+      AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,v_tick,NULL)='vacant'
     ORDER BY ap.post_id
     LIMIT 2
   ) vacant;
@@ -146,13 +164,14 @@ BEGIN
   END IF;
 
   INSERT INTO sw_test.bp07_npc_post_concurrency_fixture(
-    fixture_id,retry_personnel_id,retry_post_id,
+    fixture_id,effective_tick,retry_personnel_id,retry_post_id,
     compete_personnel_a,compete_personnel_b,compete_post_id
   ) VALUES (
-    'BP07-NPC-POST-CONCURRENCY',v_people[1],v_posts[1],
+    'BP07-NPC-POST-CONCURRENCY',v_tick,v_people[1],v_posts[1],
     v_people[2],v_people[3],v_posts[2]
   )
   ON CONFLICT (fixture_id) DO UPDATE SET
+    effective_tick=EXCLUDED.effective_tick,
     retry_personnel_id=EXCLUDED.retry_personnel_id,
     retry_post_id=EXCLUDED.retry_post_id,
     compete_personnel_a=EXCLUDED.compete_personnel_a,
