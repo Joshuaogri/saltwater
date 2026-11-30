@@ -3217,3 +3217,7 @@ The officer transport chain now also has a composition regression: ChatGPT tool 
 ### Officer-session denial matrix hardening (2026-11-30)
 
 Expanded the officer command runtime tests to exercise every non-active principal state (suspended, locked and disabled), every non-active session state (restricted, expired, revoked and terminated), and invalid active-person bindings (missing, zero, negative, wrong type and boolean). Each case must return the same generic access-denied response and must be rejected before the database-backed application is constructed. This is a test-strengthening change; runtime behaviour and production Neon are unchanged.
+
+## Integrated acceptance correction — NPC dispatch (2026-11-30)
+
+PKG-001 run [46406099312](https://github.com/Joshuaogri/saltwater/actions/runs/46406099312) passed the BP05 selection/succession/structure steps and BP10 lifecycle plus authorised-read acceptance steps, but ultimately failed in the later NPC-dispatch integration test; the final database smoke step was skipped. The failure was specific: the NPC workforce loader included two disposable `SWP-TEST-*` personnel while the test's canonical eligible-personnel count excluded them. The loader was corrected on `main` in commit [`1231192`](https://github.com/Joshuaogri/saltwater/commit/1231192f9ec5fa68b9b662a003d1f14c57c22b2f) to exclude that reserved disposable-test namespace. A fresh integrated run is required before this correction can be called verified. Production Neon remains unchanged.
