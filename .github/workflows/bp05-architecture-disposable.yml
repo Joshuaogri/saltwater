@@ -39,6 +39,7 @@ on:
       - "db/proposals/0027_bp09_police_resource_readiness.sql"
       - "db/proposals/0033_bp06_opening_personnel_cohort.sql"
       - "db/proposals/0044_bp07_npc_career_episodes.sql"
+      - "db/proposals/0087_bp07_opening_npc_career_episode_materialisation.sql"
       - "db/proposals/0042_bp05_command_succession_and_acting_command.sql"
       - "db/proposals/0043_bp05_controlled_structure_change_writer.sql"
       - "db/proposals/0045_bp05_historical_command_authority_resolution.sql"
@@ -46,6 +47,8 @@ on:
       - "db/proposals/0047_bp07_sequential_post_occupancy.sql"
       - "db/proposals/0088_bp07_position_rank_eligibility_guard.sql"
       - "db/proposals/0089_bp07_controlled_npc_post_appointment.sql"
+      - "tests/pkg001/bp07_npc_post_concurrency_setup.sql"
+      - "tests/pkg001/bp07_npc_post_concurrency_acceptance.sh"
       - "db/proposals/0048_bp08_effective_unit_membership.sql"
       - "db/proposals/0049_bp05_handover_event_dispatch.sql"
       - "db/proposals/0050_bp05_command_authority_access_controls.sql"
@@ -180,6 +183,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0027_bp09_police_resource_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0033_bp06_opening_personnel_cohort.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0087_bp07_opening_npc_career_episode_materialisation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0043_bp05_controlled_structure_change_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0045_bp05_historical_command_authority_resolution.sql
@@ -211,6 +215,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0070_bp08_temporal_post_ownership_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0071_bp06_temporal_personnel_reporting_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
+      - name: Prepare three established NPC careers and two vacant civilian posts for concurrency acceptance
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_concurrency_setup.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
@@ -219,6 +225,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_acceptance.sql
       - name: Verify positive-path NPC succession, acting command and organisational handover
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
+      - name: Verify concurrent NPC appointment retries and competing post claims
+        run: bash tests/pkg001/bp07_npc_post_concurrency_acceptance.sh
       - name: Verify controlled organisational structure changes
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_acceptance.sql
       - name: Verify stable-identity organisational ownership history foundation
