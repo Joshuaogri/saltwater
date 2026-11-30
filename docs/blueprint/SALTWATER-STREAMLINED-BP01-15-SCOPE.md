@@ -47,6 +47,10 @@ The following do not remain separate active blueprint divisions. Keep only a sma
 - Configuration/change-control bureaucracy that does not affect a player's game.
 - Real-world facilities, construction, procurement or property-management simulation beyond the established BP04 gameplay requirements.
 
+## Acceptance-test simplification
+
+The active BP06–BP15 acceptance baseline is [BP06–BP15 Consolidated Gameplay Requirements and Acceptance](BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md). It replaces the former large catalogues with three essential tests per active division (30 total) and three shared whole-game tests. Legacy test IDs remain historical traceability references; they are not additional active acceptance obligations. Existing implementation-level regression tests may remain where they protect real integrity boundaries.
+
 ## Consolidation and preservation rules
 
 1. BP01–BP05 are retained unchanged; do not restart or rewrite them as part of this scope decision.
