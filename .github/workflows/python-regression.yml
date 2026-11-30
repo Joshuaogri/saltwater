@@ -111,6 +111,7 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp05_chief_selection_cycle -v
       - name: Run BP05 accepted Chief renewal appointment scheduler tests
         run: python -m unittest tests.pkg001.test_bp05_chief_renewal_scheduler -v
+      # BP05 cycle opening is verified at the vacant term boundary, not on the outgoing final tick.
       - name: Run BP05 rejected Chief succession boundary scheduler tests
         run: python -m unittest tests.pkg001.test_bp05_chief_succession_scheduler -v
       - name: Run BP07 exact-boundary mandatory retirement tests
