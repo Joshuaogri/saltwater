@@ -34,7 +34,7 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 
 | BP | Division | Required tests | Pass | Fail | Status |
 |---|---|---:|---:|---:|---|
-| BP06 | Police Personnel and Careers | 3 | 0 | 0 | 3 | Not yet reconciled |
+| BP06 | Police Personnel and Careers | 3 | 0 | 0 | 3 | PARTIAL implementation; consolidated tests not yet passed; [reconciliation](../implementation/BP06-consolidated-reconciliation-2026-11-30.md) |
 | BP07 | Police Units, Deployment and Resources | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP08 | Patrol, Communications and Incident Response | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP09 | Crime Model and Crime Generation | 3 | 0 | 0 | 3 | Not yet reconciled |
@@ -44,6 +44,16 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 | BP13 | Legal Proceedings and Outcomes | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP14 | Simulation Runtime, Time and NPC Behaviour | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP15 | Player Interface, Records and Game Continuity | 3 | 0 | 0 | 3 | Not yet reconciled |
+
+## BP06 detailed test evidence
+
+| ID | Test | Status | Evidence note |
+|---|---|---|---|
+| BP06-AT-01 | NPC recruit/personnel and career lifecycle; consistent personnel and career views | Not run | Workflows [46496067117](https://github.com/Joshuaogri/saltwater/actions/runs/46496067117) and [46496588055](https://github.com/Joshuaogri/saltwater/actions/runs/46496588055) passed 500 dossiers and 500 opening career episodes in disposable PostgreSQL. They do not prove the progression lifecycle end-to-end. |
+| BP06-AT-02 | Eligible officer can be assigned; inactive/unavailable/unqualified officer is rejected | Not run | Existing BP05 reporting-reader and officer-session/personnel binding evidence does not prove the new BP07 deployment scenario. |
+| BP06-AT-03 | Material personnel/career transition updates current state and preserves history | Not run | Append-only service/career opening history exists; lifecycle transition and historical reconstruction acceptance remain outstanding. |
+
+**BP06 result:** Existing implementation and disposable cohort evidence are retained. The three new consolidated gameplay tests are not marked passed because their complete required outcomes have not yet been demonstrated.
 
 ## Shared whole-game tests
 
