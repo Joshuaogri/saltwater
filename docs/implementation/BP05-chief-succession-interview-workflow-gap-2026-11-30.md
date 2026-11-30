@@ -95,3 +95,10 @@ The remaining work is an integrated end-to-end player/NPC lifecycle acceptance c
 The composed Python integration test now exercises the real tick coordinator, both BP05 boundary registrars and both boundary handlers for player and NPC acceptance/rejection. All four scenarios passed in full Python regression [46470506032](https://github.com/Joshuaogri/saltwater/actions/runs/46470506032). Concurrent SQL writer acceptance also passed in [46469914346](https://github.com/Joshuaogri/saltwater/actions/runs/46469914346).
 
 Remaining: transaction-level end-to-end acceptance through actual database appointment creation and successor selection/interview/appointment, including mandatory-retirement handover, and the wider cross-blueprint completion matrix.
+
+
+### Successor appointment and renewal lineage — 2026-11-30
+
+The disposable positive-path acceptance now follows a rejected outgoing Chief term through cycle creation and interview assessment, creates the shortlisted successor's appointment and term, records an accepted renewal for that same incumbent, and creates the next appointment/term linked through renewal_of_term_id. This real-record database path passed in [BP05 workflow 46471230292](https://github.com/Joshuaogri/saltwater/actions/runs/46471230292). The full Python regression [46471230447](https://github.com/Joshuaogri/saltwater/actions/runs/46471230447) also passed, including player/NPC boundary routing integration and all targeted BP05 tests.
+
+Remaining: one authenticated runtime-to-database end-to-end lifecycle test, including mandatory retirement through successor appointment, and the wider cross-blueprint acceptance matrix. BP05 remains PARTIAL.

@@ -434,3 +434,13 @@ Added `tests/pkg001/test_bp05_chief_lifecycle_integration.py`. It composes the r
 Full Python regression [46470506032](https://github.com/Joshuaogri/saltwater/actions/runs/46470506032) passed. Disposable BP05 database/concurrency acceptance [46469914346](https://github.com/Joshuaogri/saltwater/actions/runs/46469914346) also passed, including two-session duplicate cycle and interview writer submissions.
 
 **Still required for BP05 completion:** a transaction-level end-to-end acceptance that follows actual player/NPC decisions through real database appointment creation or successor selection/interview/appointment, plus mandatory-retirement handover in the same integrated lifecycle fixture; then finish the remaining cross-blueprint dependency and operational acceptance matrix.
+
+
+### BP05 successor appointment and accepted-renewal lineage acceptance — 2026-11-30
+
+The positive-path disposable fixture now exercises the full database-side Chief term lineage after a rejected renewal: it opens the successor cycle at the vacant boundary, records the selected candidate's interview, creates the successor's Chief appointment/term, records that incumbent's renewal offer and acceptance, advances to the next boundary, and creates the same-incumbent renewal appointment/term with `renewal_of_term_id`. The acceptance asserts the next term links to the accepted prior term and preserves the incumbent.
+
+- BP05 disposable architecture acceptance [46471230292](https://github.com/Joshuaogri/saltwater/actions/runs/46471230292) — passed, including row-level cycle/interview writes, successor appointment, accepted renewal lineage and concurrent duplicate writer submissions.
+- Full Python regression [46471230447](https://github.com/Joshuaogri/saltwater/actions/runs/46471230447) — passed, including the integrated player/NPC boundary routing scenarios.
+
+**Remaining before BP05 completion:** one end-to-end runtime/database test that starts from authenticated player and NPC decisions and exercises the actual appointment/cycle services through the database in one lifecycle, including mandatory-retirement-to-successor appointment. Then complete the remaining BP03 life/scope eligibility, dependency negative paths and cross-blueprint operational matrix. BP05 remains **PARTIAL**.
