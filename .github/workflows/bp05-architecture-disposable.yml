@@ -75,6 +75,7 @@ on:
       - "tests/pkg001/bp05_chief_cycle_concurrency_setup.sql"
       - "tests/pkg001/bp05_chief_cycle_concurrency_acceptance.sh"
       - "tests/pkg001/bp05_chief_runtime_database_e2e.py"
+      - "tests/pkg001/bp05_paused_clock_runtime_database_e2e.py"
       - "tests/pkg001/bp05_chief_retirement_runtime_database_e2e.py"
       - "tests/pkg001/bp05_chief_cycle_concurrency_setup.sql"
       - "tests/pkg001/bp05_chief_cycle_concurrency_acceptance.sh"
@@ -254,3 +255,5 @@ jobs:
         run: bash tests/pkg001/bp05_chief_cycle_concurrency_acceptance.sh
       - name: Run BP05 database-backed successor appointment and accepted renewal
         run: python -m tests.pkg001.bp05_chief_runtime_database_e2e
+      - name: Verify BP05 lifecycle writers and scheduler hold while the game clock is paused
+        run: python -m tests.pkg001.bp05_paused_clock_runtime_database_e2e
