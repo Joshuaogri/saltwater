@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from runtime.officer_application import create_postgres_officer_tool_application
 from runtime.player_host_adapter import TrustedHostContext
@@ -82,7 +83,7 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                         VALUES (%s,clock_timestamp(),0,'person',%s,%s,%s)
                         RETURNING event_id
                         """,
-                        (person_event_type, source + ":person", {"fixture": True}, source + ":person"),
+                        (person_event_type, source + ":person", Jsonb({"fixture": True}), source + ":person"),
                     )
                     person_event = cur.fetchone()[0]
                     cur.execute(
@@ -104,7 +105,7 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                         RETURNING event_id
                         """,
                         (population_event_type, person_id, source + ":population",
-                         {"life_status": 1, "scope_status": 1}, source + ":population"),
+                         Jsonb({"life_status": 1, "scope_status": 1}), source + ":population"),
                     )
                     population_event = cur.fetchone()[0]
                     cur.execute(
@@ -124,7 +125,7 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                         RETURNING event_id
                         """,
                         (personnel_event_type, person_id, source + ":appointment",
-                         {"personnel_category": "sworn_officer", "service_standing": "established"},
+                         Jsonb({"personnel_category": "sworn_officer", "service_standing": "established"}),
                          source + ":appointment"),
                     )
                     appointment_event = cur.fetchone()[0]
@@ -212,19 +213,6 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        SELECT person_id FROM sw_police.personnel_service_current
-                        WHERE person_id<>%s
-                          AND service_status='active'
-                          AND personnel_category='sworn_officer'
-                          AND service_state='active'
-                        ORDER BY person_id LIMIT 1
-                        """,
-                        (active_person_id,),
-                    )
-                    other_person = cur.fetchone()
-                    self.assertIsNotNone(other_person, "disposable schema needs two active sworn officers")
-                    cur.execute(
-                        """
                         INSERT INTO sw_auth.principal
                           (principal_id,issuer,subject,principal_kind,status,person_id)
                         VALUES (%s,%s,%s,'officer','active',%s)
@@ -239,7 +227,7 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
             switched = PostgresSessionLifecycle(connect).issue(
                 switched_principal_id,
                 lifetime=timedelta(minutes=10),
-                active_person_id=other_person[0],
+                active_person_id=other_person_id,
                 now=now,
             )
             try:
