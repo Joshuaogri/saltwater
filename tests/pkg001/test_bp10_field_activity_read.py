@@ -121,6 +121,29 @@ class BP10FieldActivityReadTests(unittest.TestCase):
         with self.assertRaises(FieldActivityReadError):
             PostgresFieldActivityReadPort(lambda: Connection([("bad",)])).read_current()
 
+    def test_postgres_port_reads_single_completed_activity_projection(self):
+        activity_id, deployment_id = uuid4(), uuid4()
+        row = (activity_id, deployment_id, "UNIT-OPS-01", "directed_patrol",
+               "completed", 20, 24, 31, "SWGEO:STATION", "SWGEO:MARKET",
+               "officer-person:27", "command:dispatch")
+        conn = Connection([row])
+        result = PostgresFieldActivityReadPort(lambda: conn).read_one(activity_id)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["completed_tick"], 31)
+        self.assertIn("sw_police.field_activity_review", conn.cursor_value.query)
+        self.assertEqual(conn.cursor_value.params, (activity_id,))
+
+    def test_postgres_port_returns_none_for_unknown_activity(self):
+        conn = Connection([])
+        self.assertIsNone(PostgresFieldActivityReadPort(lambda: conn).read_one(uuid4()))
+
+    def test_postgres_port_rejects_cross_activity_review_row(self):
+        requested_id = uuid4()
+        row = (uuid4(), uuid4(), "UNIT-01", "directed_patrol", "completed",
+               1, 2, 3, None, None, "officer-person:27", "command:dispatch")
+        with self.assertRaises(FieldActivityReadError):
+            PostgresFieldActivityReadPort(lambda: Connection([row])).read_one(requested_id)
+
     def test_invalid_limit_rejected_before_database_call(self):
         conn = Connection([])
         with self.assertRaises(ValueError):
