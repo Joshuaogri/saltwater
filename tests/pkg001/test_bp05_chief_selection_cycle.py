@@ -72,6 +72,19 @@ class ChiefSelectionCycleTests(unittest.TestCase):
         self.assertEqual((args[2],args[3]),("highest_rank_below_30_years",None))
         self.assertEqual(json.loads(args[4])[0]["personnel_id"],str(people[1]))
 
+    def test_mandatory_retirement_opens_cycle_at_exclusive_boundary(self):
+        person=uuid4()
+        term=uuid4()
+        service, cursor, cycle=self.make_service(
+            [(person,"SW-RET-1",9)],
+            {person:reading(person,34)},
+        )
+        cursor.term_rows=[(term,99,None,None)]
+        self.assertEqual(service.open_for_current_outgoing_term(),cycle)
+        term_call=cursor.calls[0]
+        self.assertIn("term_ended_retirement",term_call[0])
+        self.assertEqual(term_call[1],(99,100,99,99,99))
+
     def test_requires_exact_current_outgoing_term(self):
         service,_,_=self.make_service([], {})
         service._connect=lambda:Connection(Cursor([],[]))
