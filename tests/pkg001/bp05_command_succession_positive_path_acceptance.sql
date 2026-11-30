@@ -38,6 +38,7 @@ DECLARE
   v_handover_document jsonb;
   v_bad_handover_document jsonb;
   v_rejected boolean;
+  v_error text;
 BEGIN
   IF to_regclass('sw_police.npc_career_episode') IS NULL THEN
     RAISE EXCEPTION 'BP07 NPC career episode projection is missing';
@@ -286,6 +287,43 @@ BEGIN
       AND substantive_rank_order=4
   ) THEN
     RAISE EXCEPTION 'historical resolver must recognise candidate4 substantive promotion from tick 10';
+  END IF;
+
+  -- Candidate4 is still a Constable at tick 5. A Branch Head post requires
+  -- substantive rank order 4-7, so the BP07 appointment boundary must reject it.
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+    source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_post_appointed,clock_timestamp(),0,'person',
+    (SELECT person_id FROM bp05_fixture_officer WHERE role_code='candidate4'),
+    'BP05-POSITIVE:UNDER-RANKED:BRANCH-HEAD',
+    jsonb_build_object('negative_test','substantive_rank_below_position_minimum','effective_tick',5),
+    'BP05-POSITIVE:UNDER-RANKED:BRANCH-HEAD'
+  ) RETURNING event_id INTO v_event_id;
+
+  v_rejected:=false;
+  BEGIN
+    INSERT INTO sw_police.career_post_appointment(
+      position_appointment_id,career_id,personnel_id,post_id,position_id,
+      appointment_type,effective_from_tick,source_event_id,authority_ref,idempotency_key
+    )
+    SELECT gen_random_uuid(),o.career_id,o.personnel_id,
+      'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-002',
+      'SWPS-POS-BRANCHHEAD','substantive',5,v_event_id,
+      'BP05 negative under-ranked appointment fixture',
+      'BP05-POSITIVE:UNDER-RANKED:BRANCH-HEAD'
+    FROM bp05_fixture_officer o WHERE o.role_code='candidate4';
+    RAISE EXCEPTION 'under-ranked Branch Head appointment unexpectedly accepted';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+    IF position('substantive rank is outside the authorised position range' in v_error)=0 THEN
+      RAISE;
+    END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'under-ranked Branch Head appointment was not rejected';
   END IF;
 
   IF (SELECT count(*) FROM sw_police.npc_career_episode
