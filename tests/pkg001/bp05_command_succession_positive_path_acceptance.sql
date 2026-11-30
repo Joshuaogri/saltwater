@@ -473,7 +473,7 @@ BEGIN
       appointment_type,effective_from_tick,source_event_id,authority_ref,idempotency_key
     )
     SELECT gen_random_uuid(),o.career_id,o.personnel_id,
-      'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-002',
+      'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-BRANCHHEAD-001',
       'SWPS-POS-BRANCHHEAD','substantive',5,v_event_id,
       'BP05 negative under-ranked appointment fixture',
       'BP05-POSITIVE:UNDER-RANKED:BRANCH-HEAD'
