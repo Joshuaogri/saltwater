@@ -797,7 +797,7 @@ BEGIN
     'prepared_by_ref','test:bp12-command-room',
     'authority_ref','test:bp12-incident-command-authority',
     'source_ref','BP05-D03:INCIDENT-HANDOVER',
-    'effective_world_tick',10,
+    'effective_world_tick',0,
     'record_status','PROJECTED_NOT_PERSISTED',
     'read_only',true,
     'assignment_reconciliation',jsonb_build_object(
@@ -821,7 +821,7 @@ BEGIN
     v_bp12_incident_id,'BP12-D03-HANDOVER-001',
     'personnel:'||v_candidate1::text,'personnel:'||v_candidate4::text,
     'test:bp12-command-room','test:bp12-incident-command-authority',
-    'BP05-D03:INCIDENT-HANDOVER',10,v_bp12_handover_document,
+    'BP05-D03:INCIDENT-HANDOVER',0,v_bp12_handover_document,
     'BP12-D03-HANDOVER-IDEM-001'
   );
 
