@@ -66,6 +66,10 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 
 **BP07 result:** Existing unit, resource and temporal ownership implementation is retained. All three consolidated gameplay tests remain Not run; this is not a claim that the underlying legacy tests failed. See [BP07 consolidated reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md).
 
+### BP07 implementation correction (2026-11-30)
+
+The authorised deployment writer now validates crew membership at the deployment's effective tick, including start/end bounds, effective BP05 post ownership, and conflicting unreleased deployment assignments. The disposable PostgreSQL workflow now triggers on the writer proposal and its acceptance test. This closes a temporal-validation defect in the deployment writer; it does not establish the full BP07 positive/negative operational acceptance. BP07-AT-01/02/03 remain **Not run** pending CI and end-to-end staffed-unit/deployment evidence.
+
 ## Shared whole-game tests
 
 | ID | Test | Status |
