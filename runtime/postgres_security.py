@@ -37,7 +37,7 @@ class PostgresSessionVerifier:
                     """
                     SELECT s.session_id, p.principal_id, p.principal_kind,
                            p.status, s.status, s.issued_at, s.expires_at,
-                           s.active_person_id, s.authentication_strength,
+                           s.active_person_id, p.person_id, s.authentication_strength,
                            s.policy_version, s.correlation_id, pv.active
                     FROM sw_auth.session s
                     JOIN sw_auth.principal p ON p.principal_id=s.principal_id
@@ -51,8 +51,8 @@ class PostgresSessionVerifier:
                     return None
                 (session_id, principal_id, principal_kind, principal_status,
                  session_status, issued_at, expires_at, active_person_id,
-                 authentication_strength, policy_version, correlation_id,
-                 policy_active) = row
+                 principal_person_id, authentication_strength, policy_version,
+                 correlation_id, policy_active) = row
                 cur.execute(
                     """
                     SELECT role_code FROM sw_auth.principal_role
@@ -62,6 +62,13 @@ class PostgresSessionVerifier:
                     (principal_id,),
                 )
                 roles = frozenset(item[0] for item in cur.fetchall())
+
+        # An officer session may only activate the canonical person bound to
+        # that principal; it cannot switch to another person's dossier.
+        if PrincipalKind(principal_kind) == PrincipalKind.OFFICER and (
+            principal_person_id is None or active_person_id != principal_person_id
+        ):
+            return None
 
         # A session minted under an inactive policy is restricted until renewed.
         resolved_status = SessionStatus(session_status)
