@@ -54,7 +54,7 @@ Status meanings:
 | AC-C04 | BP03/BP06 | COHORT-BP03-BP06 verifies 500 canonical people/personnel records, 418 sworn and 82 civilian, as a disposable population subset; no production import is implied. | Verified — disposable only |
 | AC-C05 | BP06/BP08/BP33 | Cohort/personnel and career records exist in separate disposable workflows; no complete reconciled headcount across personnel, unit membership/attendance and employment records was found. | Blocked — owner interface |
 | AC-C06 | BP32/BP07, consumed by BP05 | BP05 rank/post eligibility readers exist; authoritative qualification award/exception path is BP32-owned. No complete occupied-post positive/negative qualification acceptance was found. | Blocked — owner interface |
-| AC-C07 | BP07, consumed by BP05 | The same positive-path fixture places two NPCs in the same authorised post in non-overlapping intervals (first through tick 9, successor from tick 10); proposal 0047 rejects interval overlap and the unique active-occupant index prevents simultaneous current occupancy. The executed fixture proves sequential succession, but does not yet assert a deliberately overlapping appointment is rejected. | Partial — positive sequential path passed; negative overlap assertion missing |
+| AC-C07 | BP07, consumed by BP05 | The positive-path fixture places two NPCs in the same authorised post in non-overlapping intervals (first through tick 9, successor from tick 10), then attempts a third appointment overlapping the first and asserts rejection. Proposal 0047 enforces interval non-overlap; the updated positive-path step passed in BP05 workflow 46530092258 (job 142241422054, step 9). | Verified — disposable positive and negative paths |
 
 ### D. Command, continuity and change
 
