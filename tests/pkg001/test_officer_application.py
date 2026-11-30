@@ -39,12 +39,14 @@ class OfficerApplicationTests(unittest.TestCase):
     def test_factory_wires_postgres_adapters_without_opening_connections(self):
         with patch("runtime.officer_application.PostgresSessionVerifier") as verifier_cls, \
              patch("runtime.officer_application.PostgresAuditSink") as audit_cls, \
-             patch("runtime.officer_application.PostgresGrantProvider") as grants_cls:
+             patch("runtime.officer_application.PostgresGrantProvider") as grants_cls, \
+             patch("runtime.officer_application.PostgresOfficerSessionVerifier") as officer_verifier_cls:
             app = create_postgres_officer_tool_application(self.connect, self.provider)
         verifier_cls.assert_called_once_with(self.connect)
         audit_cls.assert_called_once_with(self.connect)
         grants_cls.assert_called_once_with(self.connect)
-        self.assertIs(app.authorization._verifier, verifier_cls.return_value)
+        officer_verifier_cls.assert_called_once_with(self.connect, verifier_cls.return_value)
+        self.assertIs(app.authorization._verifier, officer_verifier_cls.return_value)
         self.assertIs(app.authorization._audit, audit_cls.return_value)
         self.assertIs(app.authorization._grants, grants_cls.return_value)
         self.connect.assert_not_called()
