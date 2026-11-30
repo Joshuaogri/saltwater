@@ -3,8 +3,8 @@
 **Project:** Saltwater  
 **Blueprint:** Fixed BP-01–BP-44  
 **Version:** 0.1  
-**Status:** `DESIGNED_DRAFT` — user review/approval pending  
-**Date:** 2026-11-22  
+**Status:** `APPROVED_BASELINE / PARTIAL_IMPLEMENTATION` — approved blueprint; implementation and acceptance remain evidence-led  
+**Date:** 2026-11-22; approval and implementation reconciliation: 2026-11-30  
 **Owner:** BP-06  
 **Dependencies:** BP-01, BP-03, BP-05, BP-07–BP-09, BP-30–BP-33, BP-37–BP-39, BP-42–BP-44  
 **Authority:** Canonical design for the identity and complete personnel record of every serving, former, prospective and otherwise formally associated Saltwater Police Department person. BP-06 owns the authoritative police-personnel dossier and employment/service history, not organisational structure, career rules, duty allocation, training delivery or general HR transactions.
@@ -509,15 +509,9 @@ Primary source areas:
 
 Cross-cutting requirements X01–X10 apply, particularly population cap, stable identity, no time advancement while absent, hidden information, provenance, player agency, efficient storage and no unapproved database writes. The 52→44 crosswalk remains the detailed source-to-target mapping authority; this specification does not replace or narrow it.
 
-## 22. Open decisions retained for user authority
+## 22. Decisions and delegated policy ownership
 
-These are deliberately not guessed:
-1. Exact sworn/civilian category taxonomy and whether auxiliary/reserve personnel exist.
-2. Exact service-number format and whether visible numbering encodes any station or cohort (default design: non-semantic).
-3. Whether applicant records are retained indefinitely or subject to a defined lifecycle/retention policy.
-4. Exact probation rules by appointment category.
-5. Which personnel documents and conduct outcomes are visible to which ranks/roles.
-6. Exact emergency-access model for restricted personnel records.
+The project blueprint is approved; this section is not an approval gate for implementation. The opening cohort is fixed at 418 sworn officers and 82 civilian employees. The opening cohort uses the currently supported `sworn_officer` and `civilian_employee` categories; unused auxiliary, reserve, contractor and other future categories must not be populated without an explicit canon decision. Service numbers use the non-semantic `SWP-` sequence and are never reused. Applicant workflow and retention are BP-33-owned; probation/career rules are BP-07/BP-33-owned; qualification policy is BP-32-owned; personnel record access and emergency access are BP-42-owned. BP-06 stores the resulting authoritative personnel facts and references, and must not recreate those policy systems.
 7. Whether Saltwater has formal secondments, temporary contracts or volunteer personnel.
 8. Exact field-level retention periods and archival treatment.
 9. Which personnel profile fields appear in the default directory.
