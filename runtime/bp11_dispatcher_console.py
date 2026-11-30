@@ -41,10 +41,11 @@ class PostgresDispatcherConsole:
         ):
             raise TypeError("field_activity_observation_reader must provide read_history")
         self._field_activity_observation_reader = field_activity_observation_reader
-        if field_activity_reader is not None and not callable(
-            getattr(field_activity_reader, "read_current", None)
+        if field_activity_reader is not None and not all(
+            callable(getattr(field_activity_reader, name, None))
+            for name in ("read_current", "read_one")
         ):
-            raise TypeError("field_activity_reader must provide read_current")
+            raise TypeError("field_activity_reader must provide read_current and read_one")
         self._field_activity_reader = field_activity_reader
 
     def snapshot(self, *, incident_limit: int = 25) -> dict:
@@ -120,7 +121,7 @@ class PostgresDispatcherConsole:
     def review_field_activity(
         self, field_activity_id: UUID, *, history_limit: int = 50
     ) -> dict:
-        """Assemble one authorised active-activity review from current state and histories."""
+        """Assemble an authorised review for an active or completed field activity."""
         if not isinstance(field_activity_id, UUID):
             raise ValueError("field_activity_id must be a UUID")
         if type(history_limit) is not int or not 1 <= history_limit <= 100:
@@ -128,15 +129,11 @@ class PostgresDispatcherConsole:
         if self._field_activity_reader is None:
             raise DispatcherConsoleError("Field activity review is not configured.")
         try:
-            current = self._field_activity_reader.read_current(
-                self._credential, limit=100
+            activity = self._field_activity_reader.read_one(
+                self._credential, field_activity_id
             )
-            matches = [
-                row for row in current
-                if isinstance(row, dict) and row.get("field_activity_id") == field_activity_id
-            ]
-            if len(matches) != 1:
-                raise DispatcherConsoleError("Activity is not present in the authorised active activity board.")
+            if activity is None:
+                raise DispatcherConsoleError("Field activity was not found or is not authorised.")
             movement = self.read_field_activity_movement_history(
                 field_activity_id, limit=history_limit
             )
@@ -146,10 +143,10 @@ class PostgresDispatcherConsole:
             if any(row.get("field_activity_id") != field_activity_id for row in movement + observations):
                 raise DispatcherConsoleError("Activity history identity does not match the review target.")
             return {
-                "activity": matches[0],
+                "activity": activity,
                 "movement_history": movement,
                 "observations": observations,
-                "review_state": "active",
+                "review_state": "completed" if activity.get("status") == "completed" else "active",
             }
         except DispatcherConsoleError:
             raise
@@ -194,7 +191,7 @@ class PostgresDispatcherConsole:
 
     @staticmethod
     def render_field_activity_review(review: dict) -> str:
-        if not isinstance(review, dict) or review.get("review_state") != "active":
+        if not isinstance(review, dict) or review.get("review_state") not in {"active", "completed"}:
             raise DispatcherConsoleError("Field activity review is incomplete.")
         activity = review.get("activity")
         movement = review.get("movement_history")
@@ -209,6 +206,7 @@ class PostgresDispatcherConsole:
             f"Status: {activity.get('status') or 'Withheld'}",
             f"Started tick: {activity.get('started_tick') if activity.get('started_tick') is not None else 'Withheld'}",
             f"Arrival tick: {activity.get('arrived_tick') if activity.get('arrived_tick') is not None else 'Not recorded'}",
+            f"Completion tick: {activity.get('completed_tick') if activity.get('completed_tick') is not None else 'Not completed'}",
             "",
             "MOVEMENT CHECKPOINTS",
         ]
