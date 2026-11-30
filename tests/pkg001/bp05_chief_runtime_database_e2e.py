@@ -8,6 +8,9 @@ from uuid import UUID
 import psycopg
 
 from runtime.application import create_postgres_player_application
+from runtime.bp05_chief_renewal_decision import (
+    ChiefRenewalDecisionError, PostgresPlayerChiefRenewalService,
+)
 from runtime.player_interface import PlayerProfile
 
 
@@ -280,9 +283,27 @@ def main():
     status = application.commands.execute("chief status")
     if not status.ok or "renewal offer" not in status.message.lower():
         raise AssertionError("authenticated player command did not expose the incumbent's pending renewal offer")
+
+    other_player = PostgresPlayerChiefRenewalService(
+        connect, "8f050000-0000-4000-8000-000000000003"
+    )
+    if other_player.pending_offer() is not None:
+        raise AssertionError("a different player could read this incumbent's renewal offer")
+    try:
+        other_player.respond("accept")
+    except ChiefRenewalDecisionError:
+        pass
+    else:
+        raise AssertionError("a different player could decide this incumbent's renewal offer")
+
     decision = application.commands.execute("chief accept")
     if not decision.ok or "accepted" not in decision.message.lower():
         raise AssertionError(f"player Chief renewal command failed: {decision.message}")
+    retry = application.commands.execute("chief accept")
+    if not retry.ok or retry.message != decision.message:
+        raise AssertionError("same-term player renewal command replay did not return the original decision")
+    if application.chief_renewal.pending_offer() is not None:
+        raise AssertionError("accepted player renewal offer remained pending")
 
     player_source_ref = f"bp05:chief-term-player-decision:{npc_term_id}:accept"
     with connect() as conn:
