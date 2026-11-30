@@ -811,6 +811,24 @@ BEGIN
   SELECT post_id INTO STRICT v_chief_post
   FROM sw_police.authorised_post
   WHERE position_id='SWPS-POS-CHIEF' AND component_id='SWPS-DIV-EXEC';
+  IF NOT EXISTS (SELECT 1 FROM sw_runtime.active_temporal_configuration WHERE singleton=1) THEN
+    PERFORM sw_runtime.register_temporal_configuration(
+      'bp05-fixture-calendar',1,
+      jsonb_build_object(
+        'format','saltwater.temporal-configuration',
+        'format_version',1,
+        'configuration_id','bp05-fixture-calendar',
+        'configuration_version',1,
+        'calendar',jsonb_build_object('kind','disposable-bp05-fixture'),
+        'timezone',jsonb_build_object('name','UTC','offset_minutes',0)
+      ),
+      'system:bp05-fixture','BP05 disposable fixture approval','BP05:FIXTURE:TEMPORAL-CONFIG'
+    );
+    PERFORM sw_runtime.activate_temporal_configuration(
+      'bp05-fixture-calendar',1,0,'BP05:FIXTURE:TEMPORAL-CONFIG-ACTIVATE',
+      'system:bp05-fixture','BP05 disposable fixture approval'
+    );
+  END IF;
   SELECT configuration_id,configuration_version
     INTO STRICT v_config_id,v_config_version
   FROM sw_runtime.active_temporal_configuration WHERE singleton=1;
@@ -928,12 +946,23 @@ BEGIN
   BEGIN
     PERFORM sw_police.record_chief_interview_assessment(
       v_assessment,v_cycle,v_candidate,'npc:fixture-interviewer',
-      jsonb_set(v_metrics,'{leadership_and_command}','101'::jsonb,true),
+      jsonb_set(v_metrics,'{leadership_and_command}','79'::jsonb,true),
       'BP05-POSITIVE:CHIEF-INTERVIEW'
     );
   EXCEPTION WHEN OTHERS THEN v_rejected:=true;
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'assessment replay with changed scores was accepted'; END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.record_chief_interview_assessment(
+      gen_random_uuid(),v_cycle,v_candidate,'npc:fixture-interviewer',
+      jsonb_set(v_metrics,'{leadership_and_command}','101'::jsonb,true),
+      'BP05-POSITIVE:CHIEF-INTERVIEW-INVALID-SCORE'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'interview assessment score outside 0-100 was accepted'; END IF;
 
   v_rejected:=false;
   BEGIN
