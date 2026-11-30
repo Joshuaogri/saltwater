@@ -140,22 +140,23 @@ if [[ ! "$WINNER_EVENT" =~ ^[0-9]+$ ]]; then
   exit 1
 fi
 
-"${PSQL[@]}" -v winner_id="$WINNER_ID" -v winner_key="$WINNER_KEY" \
-  -v winner_source="$WINNER_SOURCE" -v loser_id="$LOSER_ID" \
-  -v loser_key="$LOSER_KEY" -v loser_source="$LOSER_SOURCE" -c "
+"${PSQL[@]}" -c "
 DO \$assert\$
 DECLARE
-  v_winner text := :'winner_id';
-  v_winner_key text := :'winner_key';
-  v_winner_source text := :'winner_source';
-  v_loser text := :'loser_id';
-  v_loser_key text := :'loser_key';
-  v_loser_source text := :'loser_source';
+  v_winner text := '$WINNER_ID';
+  v_winner_key text := '$WINNER_KEY';
+  v_winner_source text := '$WINNER_SOURCE';
+  v_loser text := '$LOSER_ID';
+  v_loser_key text := '$LOSER_KEY';
+  v_loser_source text := '$LOSER_SOURCE';
 BEGIN
   IF (SELECT count(*) FROM sw_police.organisation_reorganisation
       WHERE reorganisation_id IN (v_winner,v_loser))<>1
-     OR NOT EXISTS (SELECT 1 FROM sw_police.organisation_reorganisation
-                    WHERE reorganisation_id=v_winner)
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.organisation_reorganisation r
+       WHERE r.reorganisation_id=v_winner
+         AND r.structure_change_event_id::text='$WINNER_EVENT'
+     )
      OR EXISTS (SELECT 1 FROM sw_police.organisation_reorganisation
                 WHERE reorganisation_id=v_loser)
      OR (SELECT count(*) FROM sw_police.structure_change_event
@@ -180,4 +181,5 @@ BEGIN
 END
 \$assert\$;
 "
+
 echo "BP05 concurrency acceptance passed: duplicate sessions returned event $DUP_A_EVENT; competing winner $WINNER_ID returned event $WINNER_EVENT."
