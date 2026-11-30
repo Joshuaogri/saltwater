@@ -16,13 +16,14 @@ DECLARE
   v_person_created smallint;
   v_population_changed smallint;
   v_personnel_appointed smallint;
-  v_career_opened smallint;
   v_rank_assigned smallint;
   v_person_id integer;
   v_personnel_id uuid;
   v_career_id uuid;
   v_event_id bigint;
+  v_person_ids integer[]:=ARRAY[]::integer[];
   v_people uuid[]:=ARRAY[]::uuid[];
+  v_careers uuid[]:=ARRAY[]::uuid[];
   v_posts text[];
   v_i integer;
 BEGIN
@@ -36,11 +37,11 @@ BEGIN
   FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED';
   SELECT event_type_id INTO STRICT v_personnel_appointed
   FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
-  SELECT event_type_id INTO STRICT v_career_opened
-  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
   SELECT event_type_id INTO STRICT v_rank_assigned
   FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED';
 
+  -- Establish three genuine NPC personnel dossiers and active careers during
+  -- the tick-zero bootstrap window; ranks are assigned only after runtime start.
   FOR v_i IN 1..3 LOOP
     v_personnel_id:=gen_random_uuid();
 
@@ -96,26 +97,34 @@ BEGIN
       v_personnel_id,'BP07:NPC-POST-CONCURRENCY:CAREER:'||v_personnel_id::text
     );
 
+    v_person_ids:=array_append(v_person_ids,v_person_id);
+    v_people:=array_append(v_people,v_personnel_id);
+    v_careers:=array_append(v_careers,v_career_id);
+  END LOOP;
+
+  UPDATE sw_runtime.state
+  SET state=2,player_present=true,bootstrap_open=false
+  WHERE singleton=1;
+
+  FOR v_i IN 1..3 LOOP
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,subject_id,
       source_ref,attributes,idempotency_key
     ) VALUES (
-      v_rank_assigned,clock_timestamp(),0,'person',v_person_id,
-      'BP07:NPC-POST-CONCURRENCY:RANK:'||v_personnel_id::text,
+      v_rank_assigned,clock_timestamp(),0,'person',v_person_ids[v_i],
+      'BP07:NPC-POST-CONCURRENCY:RANK:'||v_people[v_i]::text,
       jsonb_build_object('rank_code','CONSTABLE','assignment_type','substantive'),
-      'BP07:NPC-POST-CONCURRENCY:RANK:'||v_personnel_id::text
+      'BP07:NPC-POST-CONCURRENCY:RANK:'||v_people[v_i]::text
     ) RETURNING event_id INTO v_event_id;
 
     INSERT INTO sw_police.career_rank_assignment(
       rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
       effective_from_tick,source_event_id,decision_ref,authorised_by_principal_id,idempotency_key
     ) VALUES (
-      gen_random_uuid(),v_career_id,v_personnel_id,'CONSTABLE','substantive',
+      gen_random_uuid(),v_careers[v_i],v_people[v_i],'CONSTABLE','substantive',
       0,v_event_id,'BP07:NPC-POST-CONCURRENCY:DISPOSABLE-AUTHORITY',NULL,
       'BP07-NPC-POST-CONC-RANK-'||v_i
     );
-
-    v_people:=array_append(v_people,v_personnel_id);
   END LOOP;
 
   SELECT array_agg(post_id ORDER BY post_id)
