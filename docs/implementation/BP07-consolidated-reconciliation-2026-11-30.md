@@ -99,6 +99,26 @@ No duplicated command, HR, finance, procurement, dispatch or asset-management sy
 4. Add only the minimum conflict guards needed to prevent one officer or serialized vehicle being assigned to incompatible simultaneous deployments.
 5. Run the three consolidated tests on disposable PostgreSQL and record exact workflow/commit evidence.
 
+## 8. Deployment crew temporal-eligibility correction (2026-11-30)
+
+Inspection of `sw_police.create_authorised_unit_deployment` found that its crew-selection query previously required `actual_end_tick IS NULL` but did not require the membership to have started by the deployment tick, remain within its planned interval, or still belong to the requested unit under BP05's effective-dated post-ownership ledger. It also did not prevent the same membership from being assigned to another live deployment.
+
+Corrected `db/proposals/0032_bp11_authorised_deployment_creation.sql` so crew validation now requires:
+
+- `effective_from_tick <= p_effective_tick`;
+- planned and actual end ticks to include the deployment tick;
+- BP05 post ownership at the deployment tick to resolve to the requested unit;
+- no unreleased membership assignment in another live deployment.
+
+Extended `tests/pkg001/bp11_deployment_creation_acceptance.sql` to guard these temporal and conflict predicates, and updated `.github/workflows/pkg001-disposable-postgres.yml` so changes to this proposal and acceptance file trigger the disposable PostgreSQL workflow.
+
+Commits:
+- `f7fa061f51832b04f76d698216dcbc2af526de60` — enforce effective-time crew eligibility.
+- `9fb89830dd514afb789df5ad68b298319ad03246` — add deployment crew guard acceptance assertions.
+- `422d16b6cc2a4ad91719504a36a3cca0f2887312` — ensure the disposable PostgreSQL workflow runs for these changes.
+
+This is a focused correctness fix, not proof of the full staffed-unit/deployment vertical slice. The new CI execution is pending; BP07-AT-01/02/03 remain Not run until positive and negative gameplay paths and full deployment continuity are reproducibly exercised. No production Neon changes were made.
+
 ## 7. Integrity and change record
 
 - Existing proposals, code, tests and historical evidence are retained.
