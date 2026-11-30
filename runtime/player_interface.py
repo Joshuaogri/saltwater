@@ -52,7 +52,9 @@ class PlayerCommandInterface:
                  dispatch_console: Any | None = None,
                  npc_dispatch_console: Any | None = None,
                  hidden_truth_revealer: Callable[[str], str] | None = None,
-                 chief_renewal: Any | None = None):
+                 chief_renewal: Any | None = None,
+                 chief_selection_cycle: Any | None = None,
+                 chief_appointment: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -61,6 +63,8 @@ class PlayerCommandInterface:
         self.npc_dispatch_console = npc_dispatch_console
         self.hidden_truth_revealer = hidden_truth_revealer
         self.chief_renewal = chief_renewal
+        self.chief_selection_cycle = chief_selection_cycle
+        self.chief_appointment = chief_appointment
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -328,19 +332,40 @@ class PlayerCommandInterface:
             return CommandResult(False, "Dispatcher console is unavailable.")
 
     def _chief(self, arguments: tuple[str, ...] = ()) -> CommandResult:
-        """Show or record the active player-incumbent Chief renewal decision."""
-        if self.chief_renewal is None:
-            return CommandResult(False, "Chief renewal service is not connected.")
+        """Handle player Chief renewal and succession commands."""
         action = arguments[0] if arguments else "status"
         try:
-            if action == "status":
-                offer = self.chief_renewal.pending_offer()
-                if offer is None:
-                    return CommandResult(True, "No Chief renewal offer is currently pending for your character.")
-                return CommandResult(True, f"Chief renewal offer for term {offer.term_id} is due at tick {offer.due_tick}. You may respond with chief accept or chief reject.")
-            event_id = self.chief_renewal.respond(action)
-            decision = "accepted" if action == "accept" else "rejected"
-            return CommandResult(True, f"Your Chief renewal offer was {decision}. Event {event_id} recorded.")
+            if action in {"status", "accept", "reject"}:
+                if self.chief_renewal is None:
+                    return CommandResult(False, "Chief renewal service is not connected.")
+                if action == "status":
+                    offer = self.chief_renewal.pending_offer()
+                    if offer is None:
+                        return CommandResult(True, "No Chief renewal offer is currently pending for your character.")
+                    return CommandResult(True, f"Chief renewal offer for term {offer.term_id} is due at tick {offer.due_tick}. You may respond with chief accept or chief reject.")
+                event_id = self.chief_renewal.respond(action)
+                decision = "accepted" if action == "accept" else "rejected"
+                return CommandResult(True, f"Your Chief renewal offer was {decision}. Event {event_id} recorded.")
+            if self.chief_selection_cycle is None:
+                return CommandResult(False, "Chief succession service is not connected.")
+            if action == "selection":
+                self.chief_selection_cycle.open_for_current_outgoing_term()
+                return CommandResult(True, self.chief_selection_cycle.render_current_cycle())
+            if action == "interview":
+                from uuid import UUID
+                personnel_id = UUID(arguments[1])
+                scores = tuple(int(value) for value in arguments[2:])
+                assessment_id = self.chief_selection_cycle.record_interview(personnel_id, scores)
+                return CommandResult(True, f"Interview assessment {assessment_id} recorded.\n{self.chief_selection_cycle.render_current_cycle()}")
+            if action == "appoint":
+                if self.chief_appointment is None:
+                    return CommandResult(False, "Chief appointment service is not connected.")
+                current = self.chief_selection_cycle.current_cycle()
+                if current is None:
+                    return CommandResult(False, "No Chief selection cycle is open at the current tick.")
+                result = self.chief_appointment.appoint(current[0])
+                return CommandResult(True, f"Chief appointed: {result.selection.selected_service_number}. Effective tick {result.effective_tick}.")
+            return CommandResult(False, "Unsupported Chief command.")
         except Exception as exc:
             return CommandResult(False, str(exc))
 

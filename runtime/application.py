@@ -20,6 +20,7 @@ from runtime.player_commands import parse_player_command
 from runtime.temporal import PostgresRuntimeTemporalClock, PostgresTemporalConfigurationStore
 from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
+from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleService
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp07_retirement import PostgresMandatoryRetirementService
 from runtime.bp05_chief_renewal_decision import PostgresPlayerChiefRenewalService
@@ -61,6 +62,7 @@ class PostgresPlayerApplication:
     retirement_tick_coordinator: RetirementTickCoordinator | None = None
     chief_term_schedule_registrar: PostgresChiefTermScheduleRegistrar | None = None
     chief_renewal: PostgresPlayerChiefRenewalService | None = None
+    chief_selection_cycle: PostgresChiefSelectionCycleService | None = None
 
     def advance_one_tick(self, *, idempotency_key: str | None = None):
         """Advance the game clock after due police retirements and Chief renewal offers run."""
@@ -145,13 +147,18 @@ def create_postgres_player_application(
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
     chief_renewal = PostgresPlayerChiefRenewalService(connect, profile.player_id)
     command_options["chief_renewal"] = chief_renewal
-    commands = PlayerCommandInterface(kernel, profile, recruitment, bp04_lookup, **command_options)
     temporal_store = PostgresTemporalConfigurationStore(connect)
     service_years = PostgresServiceYearReader(connect, temporal_store, kernel)
     chief_selection = PostgresChiefSelectionStore(connect, service_years, kernel)
+    chief_selection_cycle = PostgresChiefSelectionCycleService(
+        connect, service_years, kernel, f"player:{profile.player_id}"
+    )
+    command_options["chief_selection_cycle"] = chief_selection_cycle
     chief_appointment = PostgresChiefAppointmentService(
         connect, chief_selection, service_years, kernel, temporal_store
     )
+    command_options["chief_appointment"] = chief_appointment
+    commands = PlayerCommandInterface(kernel, profile, recruitment, bp04_lookup, **command_options)
     mandatory_retirement = PostgresMandatoryRetirementService(
         connect, service_years, kernel
     )
@@ -184,6 +191,7 @@ def create_postgres_player_application(
         retirement_tick_coordinator=retirement_tick_coordinator,
         chief_term_schedule_registrar=chief_term_schedule_registrar,
         chief_renewal=chief_renewal,
+        chief_selection_cycle=chief_selection_cycle,
     )
 
 

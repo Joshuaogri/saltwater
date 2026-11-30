@@ -118,7 +118,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("find", "Search public property, address or business records", "BP-04 Property Lookup", CommandClass.READ_ONLY, "address|property|business plus search text"),
     _definition("inspect", "Inspect one property, address, building, premises, unit, access point, business or establishment", "BP-04 Property Lookup", CommandClass.READ_ONLY, "one entity type and one stable ID"),
     _definition("dispatch", "View NPC dispatch or issue a unit assignment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "optional assign <incident-id> or deployment action <deployment-id>"),
-    _definition("chief", "View or decide your Police Chief renewal offer", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject]"),
+    _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
 COMMAND_CATALOGUE: Final[tuple[PlayerCommandDefinition, ...]] = _DEFINITIONS
@@ -140,7 +140,7 @@ def render_command_help() -> str:
                   " <type> <query>" if item.token == "find" else
                   " <type> <id>" if item.token == "inspect" else
                   " [assign <incident-id>]" if item.token == "dispatch" else
-                  " [status|accept|reject]" if item.token == "chief" else "")
+                  " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
 
@@ -246,10 +246,45 @@ def parse_player_command(
                 supplied_token=supplied,
             ))
     elif definition.token == "chief":
-        if len(args) > 1 or (args and args[0] not in {"status", "accept", "reject"}):
+        action = args[0] if args else "status"
+        if action in {"status", "accept", "reject", "selection", "appoint"}:
+            if len(args) > 1:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_ARGUMENT_COUNT,
+                    f"chief {action} accepts no additional arguments.",
+                    supplied_token=supplied,
+                ))
+        elif action == "interview":
+            if len(args) != 8:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_ARGUMENT_COUNT,
+                    "Use chief interview <personnel-id> <six whole-number scores from 0 to 100>.",
+                    supplied_token=supplied,
+                ))
+            from uuid import UUID
+            try:
+                UUID(args[1])
+            except ValueError:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Interview personnel ID must be a UUID.",
+                    supplied_token=supplied,
+                ))
+            try:
+                scores = [int(value) for value in args[2:]]
+            except ValueError:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "All six interview scores must be whole numbers from 0 to 100.",
+                    supplied_token=supplied,
+                ))
+            if any(value < 0 or value > 100 for value in scores):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "All six interview scores must be from 0 to 100.",
+                    supplied_token=supplied,
+                ))
+        else:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use chief, chief status, chief accept or chief reject.",
+                "Use chief [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint].",
                 supplied_token=supplied,
             ))
     elif definition.token == "dispatch":
