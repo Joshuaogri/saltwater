@@ -25,7 +25,7 @@ The weighted figures award half credit to Partial and no credit to Blocked/Not e
 
 ## Evidence anchors
 
-- **BP05-DISPOSABLE:** [focused BP05 architecture workflow 46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407), successful 36-step job `142075638772`.
+- **BP05-DISPOSABLE:** [focused BP05 architecture workflow 46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407), successful 36-step job `142075638772`.; and [workflow 46531750993](https://github.com/Joshuaogri/saltwater/actions/runs/46531750993), successful complete 36-step job including AC-C06 rank eligibility, mandatory-retirement successor E2E, Chief renewal, concurrency and paused-clock acceptance.
 - **PYTHON-REGRESSION:** [full Python regression 46483169514](https://github.com/Joshuaogri/saltwater/actions/runs/46483169514), successful.
 - **COHORT-BP03-BP06:** [workflow 46496067117](https://github.com/Joshuaogri/saltwater/actions/runs/46496067117), successful disposable 500-person BP03 identity/name reservation and BP06 dossier/service-engagement path, 418 sworn / 82 civilian.
 - **COHORT-BP07:** [workflow 46496588055](https://github.com/Joshuaogri/saltwater/actions/runs/46496588055), successful disposable 500 NPC career episodes and opening history events.
