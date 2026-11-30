@@ -2,7 +2,7 @@
 import json
 import unittest
 from types import SimpleNamespace
-from uuid import uuid4
+from uuid import uuid4, uuid5, NAMESPACE_URL
 from runtime.bp05_chief_selection_cycle import ChiefSelectionCycleError, PostgresChiefSelectionCycleService
 from runtime.bp07_service_year import ServiceYearProjection, ServiceYearReading
 
@@ -45,7 +45,7 @@ class Reader:
 
 class ChiefSelectionCycleTests(unittest.TestCase):
     def make_service(self, rows, readings):
-        term=uuid4(); cycle=uuid4()
+        term=uuid4(); cycle=uuid5(NAMESPACE_URL, f"bp05:chief-selection-cycle:{term}")
         cursor=Cursor([(term,99,None,None,"renewal_rejected")],rows,writer_id=cycle)
         service=PostgresChiefSelectionCycleService(
             lambda:Connection(cursor),Reader(readings),
