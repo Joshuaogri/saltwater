@@ -46,7 +46,7 @@ class Reader:
 class ChiefSelectionCycleTests(unittest.TestCase):
     def make_service(self, rows, readings):
         term=uuid4(); cycle=uuid4()
-        cursor=Cursor([(term,100,None,None)],rows,writer_id=cycle)
+        cursor=Cursor([(term,100,None,None,"renewal_rejected")],rows,writer_id=cycle)
         service=PostgresChiefSelectionCycleService(
             lambda:Connection(cursor),Reader(readings),
             SimpleNamespace(status=lambda:SimpleNamespace(world_tick=99)),"player:test",
@@ -91,7 +91,7 @@ class ChiefSelectionCycleTests(unittest.TestCase):
             [(person,"SW-RET-1",9)],
             {person:reading(person,34)},
         )
-        cursor.term_rows=[(term,99,None,None)]
+        cursor.term_rows=[(term,99,None,None,"term_ended_retirement")]
         self.assertEqual(service.open_for_current_outgoing_term(),cycle)
         term_call=cursor.calls[0]
         self.assertIn("term_ended_retirement",term_call[0])
