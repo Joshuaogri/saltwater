@@ -164,3 +164,17 @@ Accordingly, AC-C03 is recorded as **Verified — disposable positive-path fixtu
 ## Sequential-post double-fill rejection verified — 2026-11-30
 
 The positive-path BP05 acceptance fixture now includes an explicit overlapping-appointment negative case. It first proves two appointments can succeed sequentially on one authorised post (the first ends at tick 9; the successor starts at tick 10), then attempts a third appointment whose interval overlaps the first and asserts that the database rejects it. The updated BP05 workflow step **“Verify positive-path NPC succession, acting command and organisational handover”** passed in run [46530092258](https://github.com/Joshuaogri/saltwater/actions/runs/46530092258), job 142241422054, step 9. AC-C07 is therefore **Verified — disposable positive and negative paths**. This does not prove the entire BP05 workflow has completed; its remaining runtime/paused-clock steps were still running at this update. Production Neon remains unchanged.
+
+
+## BP05 completion recalculation after criterion-level audit — 2026-11-30
+
+The 49-row traceability matrix now supports a reproducible count: **36 Verified, 4 Partial, 7 Blocked by external owner/scope interfaces, and 2 Not evidenced external interagency interfaces**. Nine criteria are external owner/scope dependencies rather than BP05 subsystem work (AC-C02, AC-C05, AC-C06, AC-E02–E06, AC-G04). The remaining BP05-owned/shared denominator is 40.
+
+- Strict BP05-owned/shared completion: **36/40 = 90.0% fully verified**.
+- Evidence-weighted BP05-owned/shared completion: **95.0%**, giving half credit to each of four Partial criteria.
+- Strict full BP05 specification evidence: **36/49 = 73.5%**.
+- Evidence-weighted full specification coverage: **77.6%**.
+
+These measures replace the earlier provisional 83.7% estimate, which did not correctly separate BP05-owned criteria from external owner/scope dependencies. The final acceptance gate remains stricter: all applicable BP05 criteria must be verified and external scope/owner decisions must be explicitly resolved.
+
+The updated focused BP05 workflow [46530092258](https://github.com/Joshuaogri/saltwater/actions/runs/46530092258) completed successfully. Its positive-path succession step includes the newly added overlapping-post rejection assertion. Production Neon remains unchanged.
