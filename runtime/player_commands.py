@@ -118,6 +118,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("find", "Search public property, address or business records", "BP-04 Property Lookup", CommandClass.READ_ONLY, "address|property|business plus search text"),
     _definition("inspect", "Inspect one property, address, building, premises, unit, access point, business or establishment", "BP-04 Property Lookup", CommandClass.READ_ONLY, "one entity type and one stable ID"),
     _definition("dispatch", "View NPC dispatch or issue a unit assignment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "optional assign <incident-id> or deployment action <deployment-id>"),
+    _definition("chief", "View or decide your Police Chief renewal offer", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject]"),
 )
 
 COMMAND_CATALOGUE: Final[tuple[PlayerCommandDefinition, ...]] = _DEFINITIONS
@@ -138,7 +139,8 @@ def render_command_help() -> str:
         suffix = (" <id>" if item.token == "workspace" else
                   " <type> <query>" if item.token == "find" else
                   " <type> <id>" if item.token == "inspect" else
-                  " [assign <incident-id>]" if item.token == "dispatch" else "")
+                  " [assign <incident-id>]" if item.token == "dispatch" else
+                  " [status|accept|reject]" if item.token == "chief" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
 
@@ -241,6 +243,13 @@ def parse_player_command(
         }:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Unsupported BP04 entity type.",
+                supplied_token=supplied,
+            ))
+    elif definition.token == "chief":
+        if len(args) > 1 or (args and args[0] not in {"status", "accept", "reject"}):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use chief, chief status, chief accept or chief reject.",
                 supplied_token=supplied,
             ))
     elif definition.token == "dispatch":

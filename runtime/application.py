@@ -22,6 +22,7 @@ from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp07_retirement import PostgresMandatoryRetirementService
+from runtime.bp05_chief_renewal_decision import PostgresPlayerChiefRenewalService
 from runtime.bp05_chief_term_scheduler import (
     ChiefTermRenewalOfferScheduleHandler,
     PostgresChiefTermScheduleRegistrar,
@@ -59,6 +60,7 @@ class PostgresPlayerApplication:
     mandatory_retirement: PostgresMandatoryRetirementService | None = None
     retirement_tick_coordinator: RetirementTickCoordinator | None = None
     chief_term_schedule_registrar: PostgresChiefTermScheduleRegistrar | None = None
+    chief_renewal: PostgresPlayerChiefRenewalService | None = None
 
     def advance_one_tick(self, *, idempotency_key: str | None = None):
         """Advance the game clock after due police retirements and Chief renewal offers run."""
@@ -141,6 +143,8 @@ def create_postgres_player_application(
     command_options = {}
     if hidden_truth_revealer is not None:
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
+    chief_renewal = PostgresPlayerChiefRenewalService(connect, profile.player_id)
+    command_options["chief_renewal"] = chief_renewal
     commands = PlayerCommandInterface(kernel, profile, recruitment, bp04_lookup, **command_options)
     temporal_store = PostgresTemporalConfigurationStore(connect)
     service_years = PostgresServiceYearReader(connect, temporal_store, kernel)
@@ -179,6 +183,7 @@ def create_postgres_player_application(
         mandatory_retirement=mandatory_retirement,
         retirement_tick_coordinator=retirement_tick_coordinator,
         chief_term_schedule_registrar=chief_term_schedule_registrar,
+        chief_renewal=chief_renewal,
     )
 
 

@@ -51,7 +51,8 @@ class PlayerCommandInterface:
                  bp04_lookup: Any | None = None,
                  dispatch_console: Any | None = None,
                  npc_dispatch_console: Any | None = None,
-                 hidden_truth_revealer: Callable[[str], str] | None = None):
+                 hidden_truth_revealer: Callable[[str], str] | None = None,
+                 chief_renewal: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -59,6 +60,7 @@ class PlayerCommandInterface:
         self.dispatch_console = dispatch_console
         self.npc_dispatch_console = npc_dispatch_console
         self.hidden_truth_revealer = hidden_truth_revealer
+        self.chief_renewal = chief_renewal
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -90,6 +92,8 @@ class PlayerCommandInterface:
             return self._property_lookup(command.token, command.arguments)
         if command.token == "dispatch":
             return self._dispatch(command.arguments)
+        if command.token == "chief":
+            return self._chief(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -322,6 +326,23 @@ class PlayerCommandInterface:
             return CommandResult(True, self.dispatch_console.render(snapshot))
         except Exception:
             return CommandResult(False, "Dispatcher console is unavailable.")
+
+    def _chief(self, arguments: tuple[str, ...] = ()) -> CommandResult:
+        """Show or record the active player-incumbent Chief renewal decision."""
+        if self.chief_renewal is None:
+            return CommandResult(False, "Chief renewal service is not connected.")
+        action = arguments[0] if arguments else "status"
+        try:
+            if action == "status":
+                offer = self.chief_renewal.pending_offer()
+                if offer is None:
+                    return CommandResult(True, "No Chief renewal offer is currently pending for your character.")
+                return CommandResult(True, f"Chief renewal offer for term {offer.term_id} is due at tick {offer.due_tick}. You may respond with chief accept or chief reject.")
+            event_id = self.chief_renewal.respond(action)
+            decision = "accepted" if action == "accept" else "rejected"
+            return CommandResult(True, f"Your Chief renewal offer was {decision}. Event {event_id} recorded.")
+        except Exception as exc:
+            return CommandResult(False, str(exc))
 
     def _home(self) -> CommandResult:
         return CommandResult(True, render_home(self.profile, self.kernel.status(), self.workspace_navigation))
