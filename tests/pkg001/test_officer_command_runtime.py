@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4, UUID
 
 from runtime.officer_command_runtime import OfficerCommandRuntime
@@ -13,6 +14,8 @@ class Session:
         self.principal_status = PrincipalStatus.ACTIVE
         self.session_status = SessionStatus.ACTIVE
         self.roles = frozenset({"officer"})
+        self.issued_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        self.expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
 
 
 class Verifier:
