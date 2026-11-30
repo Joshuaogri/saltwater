@@ -34,7 +34,12 @@ class PostgresChiefSelectionCycleService:
             with conn:
                 with conn.cursor() as cur:
                     cur.execute("""
-                        SELECT t.term_id,t.ends_at_tick_exclusive,c.cycle_id,c.opened_tick
+                        SELECT t.term_id,t.ends_at_tick_exclusive,c.cycle_id,c.opened_tick,
+                               CASE WHEN EXISTS (
+                                 SELECT 1 FROM sw_police.chief_term_event e
+                                 WHERE e.term_id=t.term_id AND e.effective_tick=%s
+                                   AND e.event_kind='renewal_rejected'
+                               ) THEN 'renewal_rejected' ELSE 'term_ended_retirement' END
                         FROM sw_police.chief_term t
                         LEFT JOIN sw_police.chief_selection_cycle c ON c.outgoing_term_id=t.term_id
                         WHERE (
@@ -51,16 +56,20 @@ class PostgresChiefSelectionCycleService:
                           ))
                         )
                         ORDER BY t.term_id
-                    """, (tick + 1, tick, tick, tick))
+                    """, (tick, tick + 1, tick, tick, tick))
                     rows = cur.fetchall()
                     if len(rows) != 1:
                         raise ChiefSelectionCycleError(
                             "There must be exactly one outgoing Chief term rejected or retired at this tick."
                         )
-                    term_id, ends_at, existing_cycle_id, opened_tick = rows[0]
+                    term_id, ends_at, existing_cycle_id, opened_tick, terminal_kind = rows[0]
                     term_id = UUID(str(term_id))
-                    if int(ends_at) - 1 != tick:
-                        raise ChiefSelectionCycleError("Chief succession cycle is not at the outgoing term boundary.")
+                    if (
+                        terminal_kind == "renewal_rejected" and int(ends_at) - 1 != tick
+                    ) or (
+                        terminal_kind == "term_ended_retirement" and int(ends_at) != tick
+                    ):
+                        raise ChiefSelectionCycleError("Chief succession cycle is not at the correct outgoing term boundary.")
                     if existing_cycle_id is not None:
                         if int(opened_tick) != tick:
                             raise ChiefSelectionCycleError("An earlier Chief selection cycle already exists for this term.")

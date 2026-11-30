@@ -32,6 +32,9 @@ class FakeCursor:
     def fetchall(self):
         return self.rows
 
+    def fetchone(self):
+        return self.rows[0] if self.rows else None
+
 
 class FakeConnection:
     def __init__(self, rows):
@@ -129,6 +132,36 @@ class RetirementScheduleTests(unittest.TestCase):
         self.assertEqual(handler.last_retired_personnel_id, person_id)
         self.assertEqual(handler.last_event_id, 88)
         retire.assert_called_once_with(person_id)
+
+    def test_chief_retirement_records_term_end_and_opens_succession_cycle(self):
+        person_id,term_id=uuid4(),uuid4()
+        reader=FakeReader({person_id:make_reading(person_id,5)})
+        service=PostgresMandatoryRetirementService(
+            lambda:None,reader,SimpleNamespace(status=lambda:SimpleNamespace(world_tick=5))
+        )
+        registrar=PostgresRetirementScheduleRegistrar(lambda:FakeConnection([]),reader,self.scheduler)
+        conn=FakeConnection([(term_id,)])
+        opened=[]
+        class CycleService:
+            def open_for_current_outgoing_term(self):
+                opened.append(True)
+                return uuid4()
+        handler=MandatoryRetirementScheduleHandler(
+            service,reader,registrar,connect=lambda:conn,
+            chief_selection_cycle_service=CycleService(),
+        )
+        schedule=DueSchedule(
+            schedule_id=12,owner_domain="police",subject_ref=str(person_id),
+            due_tick=5,interval_ticks=None,priority=1000,attempt_count=1,
+            claim_token=uuid4(),idempotency_key="chief-retirement",
+        )
+        with patch.object(service,"retire",return_value=SimpleNamespace(event_id=88)):
+            result=handler(schedule,world_tick=5)
+        self.assertTrue(result.success)
+        self.assertEqual(opened,[True])
+        self.assertIn("record_chief_term_event",conn.cursor_instance.query)
+        self.assertEqual(conn.cursor_instance.params[0],term_id)
+        self.assertEqual(conn.cursor_instance.params[1],"system:bp07-retirement")
 
     def test_handler_does_not_retire_on_a_stale_or_unresolved_reading(self):
         person_id = uuid4()

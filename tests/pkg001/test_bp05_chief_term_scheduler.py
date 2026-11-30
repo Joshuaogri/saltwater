@@ -1,6 +1,7 @@
 """BP05 exact-final-tick Chief renewal offer scheduling tests."""
 import unittest
 from uuid import uuid4
+from types import SimpleNamespace
 
 from runtime.bp05_chief_term_scheduler import (
     ChiefTermRenewalOfferScheduleHandler,
@@ -115,6 +116,23 @@ class ChiefTermSchedulerTests(unittest.TestCase):
         self.assertEqual(definition.expires_at_tick,8)
         self.assertEqual(definition.priority,950)
         self.assertEqual(connections[0].closed,True)
+
+    def test_registrar_gives_mandatory_retirement_precedence_over_renewal(self):
+        term_id,person_id=uuid4(),uuid4()
+        cursor=FakeCursor(due_terms=[(term_id,8,person_id)],missed=0)
+        class Reader:
+            def read(self, personnel_id, tick):
+                self.asserted=(personnel_id,tick)
+                return SimpleNamespace(
+                    status="resolved",
+                    projection=SimpleNamespace(thirty_fifth_anniversary_tick=9),
+                )
+        reader=Reader()
+        registrar=PostgresChiefTermScheduleRegistrar(lambda:FakeConnection(cursor),self.scheduler,reader)
+        report=registrar.schedule_due_terms()
+        self.assertEqual(report.scheduled,0)
+        self.assertEqual(report.schedule_ids,())
+        self.assertEqual(reader.asserted,(person_id,0))
 
     def test_handler_records_offer_and_automatically_evaluates_unbound_npc(self):
         term_id=uuid4()
