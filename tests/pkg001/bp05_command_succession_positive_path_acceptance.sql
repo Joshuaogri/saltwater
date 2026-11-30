@@ -772,5 +772,190 @@ SELECT sw_police.record_organisation_command_handover(
   :'h_idempotency_key'
 ) AS command_role_replay;
 RESET ROLE;
+
+-- Row-level BP05 selection-cycle and interview writer acceptance.
+-- Reuse the NPC officer fixture above; create a one-tick Chief term for
+-- candidate6, reject its renewal at tick 0, then open succession at tick 1.
+DO $bp05_selection$
+DECLARE
+  v_incumbent uuid;
+  v_candidate uuid;
+  v_career uuid;
+  v_chief_post text;
+  v_appointment uuid:=gen_random_uuid();
+  v_term uuid:=gen_random_uuid();
+  v_cycle uuid:=gen_random_uuid();
+  v_assessment uuid:=gen_random_uuid();
+  v_event bigint;
+  v_config_id text;
+  v_config_version integer;
+  v_service_number text;
+  v_rank_order integer;
+  v_shortlist jsonb;
+  v_metrics jsonb:=jsonb_build_object(
+    'leadership_and_command',80,
+    'operational_performance',82,
+    'integrity_and_professional_conduct',78,
+    'decision_making',81,
+    'staff_development_and_welfare',79,
+    'strategic_and_administrative_performance',83
+  );
+  v_cycle_result uuid;
+  v_assessment_result uuid;
+  v_rejected boolean;
+BEGIN
+  SELECT personnel_id,career_id INTO STRICT v_incumbent,v_career
+  FROM bp05_fixture_officer WHERE role_code='candidate6';
+  SELECT personnel_id INTO STRICT v_candidate
+  FROM bp05_fixture_officer WHERE role_code='candidate1';
+  SELECT post_id INTO STRICT v_chief_post
+  FROM sw_police.authorised_post
+  WHERE position_id='SWPS-POS-CHIEF' AND component_id='SWPS-DIV-EXEC';
+  SELECT configuration_id,configuration_version
+    INTO STRICT v_config_id,v_config_version
+  FROM sw_runtime.active_temporal_configuration WHERE singleton=1;
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+  ) VALUES (
+    (SELECT event_type_id FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED'),
+    clock_timestamp(),0,'personnel','BP05-POSITIVE:CHIEF-POST',
+    jsonb_build_object('personnel_id',v_incumbent,'post_id',v_chief_post,'position_id','SWPS-POS-CHIEF'),
+    'BP05-POSITIVE:CHIEF-POST'
+  ) RETURNING event_id INTO v_event;
+
+  INSERT INTO sw_police.career_post_appointment(
+    position_appointment_id,career_id,personnel_id,post_id,position_id,
+    appointment_type,effective_from_tick,effective_to_tick,source_event_id,
+    authority_ref,idempotency_key
+  ) VALUES (
+    v_appointment,v_career,v_incumbent,v_chief_post,'SWPS-POS-CHIEF',
+    'substantive',0,0,v_event,'BP05 disposable Chief term fixture',
+    'BP05-POSITIVE:CHIEF-POST'
+  );
+
+  INSERT INTO sw_police.chief_term(
+    term_id,personnel_id,position_appointment_id,post_id,term_number,
+    renewal_of_term_id,starts_at_tick,ends_at_tick_exclusive,
+    temporal_configuration_id,temporal_configuration_version,
+    source_event_id,source_ref
+  ) VALUES (
+    v_term,v_incumbent,v_appointment,v_chief_post,1,NULL,0,1,
+    v_config_id,v_config_version,v_event,'BP05-POSITIVE:CHIEF-TERM'
+  );
+
+  PERFORM sw_police.record_chief_term_event(
+    v_term,'renewal_offered','npc:fixture-chief',
+    'BP05-POSITIVE:CHIEF-OFFER','Fixture Chief renewal offer','BP05-POSITIVE:CHIEF-OFFER'
+  );
+  PERFORM sw_police.record_chief_term_event(
+    v_term,'renewal_rejected','npc:fixture-chief',
+    'BP05-POSITIVE:CHIEF-REJECT','Fixture Chief renewal rejection','BP05-POSITIVE:CHIEF-REJECT'
+  );
+
+  UPDATE sw_runtime.state SET world_tick=1
+  WHERE singleton=1 AND world_tick=0 AND state=2;
+  IF NOT FOUND THEN RAISE EXCEPTION 'could not move disposable fixture to the vacant Chief term boundary'; END IF;
+
+  SELECT p.service_number,rd.rank_order
+    INTO STRICT v_service_number,v_rank_order
+  FROM sw_police.personnel p
+  JOIN bp05_fixture_officer o ON o.personnel_id=p.personnel_id
+  JOIN sw_police.career_rank_assignment ra
+    ON ra.personnel_id=o.personnel_id AND ra.assignment_type='substantive'
+   AND ra.effective_from_tick<=1
+   AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>1)
+  JOIN sw_police.rank_definition rd ON rd.rank_code=ra.rank_code
+  WHERE o.role_code='candidate1';
+
+  v_shortlist:=jsonb_build_array(jsonb_build_object(
+    'personnel_id',v_candidate::text,
+    'service_number',v_service_number,
+    'rank_order',v_rank_order,
+    'service_year',1
+  ));
+
+  v_cycle_result:=sw_police.record_chief_selection_cycle(
+    v_cycle,v_term,'highest_rank_below_30_years',NULL,v_shortlist,
+    'BP05-POSITIVE:CHIEF-SELECTION-CYCLE'
+  );
+  IF v_cycle_result<>v_cycle THEN
+    RAISE EXCEPTION 'controlled selection-cycle writer returned a different cycle identity';
+  END IF;
+  IF sw_police.record_chief_selection_cycle(
+    v_cycle,v_term,'highest_rank_below_30_years',NULL,v_shortlist,
+    'BP05-POSITIVE:CHIEF-SELECTION-CYCLE'
+  )<>v_cycle_result THEN
+    RAISE EXCEPTION 'selection-cycle idempotent replay did not return the original cycle';
+  END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.record_chief_selection_cycle(
+      gen_random_uuid(),v_term,'highest_rank_below_30_years',NULL,v_shortlist,
+      'BP05-POSITIVE:CHIEF-SELECTION-CYCLE'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'selection-cycle source-reference conflict was accepted'; END IF;
+
+  v_assessment_result:=sw_police.record_chief_interview_assessment(
+    v_assessment,v_cycle,v_candidate,'npc:fixture-interviewer',v_metrics,
+    'BP05-POSITIVE:CHIEF-INTERVIEW'
+  );
+  IF v_assessment_result<>v_assessment THEN
+    RAISE EXCEPTION 'controlled interview writer returned a different assessment identity';
+  END IF;
+  IF sw_police.record_chief_interview_assessment(
+    v_assessment,v_cycle,v_candidate,'npc:fixture-interviewer',v_metrics,
+    'BP05-POSITIVE:CHIEF-INTERVIEW'
+  )<>v_assessment_result THEN
+    RAISE EXCEPTION 'interview assessment replay did not return the original assessment';
+  END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.record_chief_interview_assessment(
+      gen_random_uuid(),v_cycle,
+      (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate2'),
+      'npc:fixture-interviewer',v_metrics,'BP05-POSITIVE:CHIEF-INTERVIEW-OUTSIDER'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'interview assessment for a non-shortlisted officer was accepted'; END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.record_chief_interview_assessment(
+      v_assessment,v_cycle,v_candidate,'npc:fixture-interviewer',
+      jsonb_set(v_metrics,'{leadership_and_command}','101'::jsonb,true),
+      'BP05-POSITIVE:CHIEF-INTERVIEW'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'assessment replay with changed scores was accepted'; END IF;
+
+  v_rejected:=false;
+  BEGIN
+    UPDATE sw_police.chief_selection_cycle SET shortlist='[]'::jsonb WHERE cycle_id=v_cycle;
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'immutable selection-cycle shortlist was updated'; END IF;
+
+  v_rejected:=false;
+  BEGIN
+    UPDATE sw_police.chief_interview_assessment
+    SET assessor_ref='npc:changed' WHERE assessment_id=v_assessment;
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'immutable interview assessment was updated'; END IF;
+
+  IF (SELECT count(*) FROM sw_police.chief_selection_cycle WHERE cycle_id=v_cycle)<>1
+     OR (SELECT count(*) FROM sw_police.chief_interview_assessment WHERE assessment_id=v_assessment)<>1 THEN
+    RAISE EXCEPTION 'positive selection-cycle and interview writer records are missing or duplicated';
+  END IF;
+END
+$bp05_selection$;
+
 ROLLBACK;
-SELECT 'BP05 succession, acting command and organisational handover acceptance passed' AS result;
+SELECT 'BP05 succession, acting command, handover, selection-cycle and interview writer acceptance passed' AS result;
