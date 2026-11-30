@@ -70,7 +70,7 @@ BEGIN
 
     INSERT INTO sw_people.population_state(
       person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service
-    ) VALUES (v_person_id,1,1,0,v_event_id,false);
+    ) VALUES (v_person_id,1,0,0,v_event_id,false);
 
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,subject_id,
