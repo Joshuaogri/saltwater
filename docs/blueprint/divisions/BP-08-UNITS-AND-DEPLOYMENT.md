@@ -1,3 +1,8 @@
+> **HISTORICAL SOURCE SPECIFICATION — NOT A SEPARATE ACTIVE BP**  
+> Former BP08 Units and Deployment is retained as historical source material. Its active gameplay responsibilities are consolidated into BP07 — Police Units, Deployment and Essential Resources under docs/blueprint/SALTWATER-STREAMLINED-BP01-15-SCOPE.md. The active three-test acceptance target is documented in docs/blueprint/BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md; see docs/implementation/BP07-consolidated-reconciliation-2026-11-30.md. This legacy specification is not a separate active build or acceptance obligation. Preserve useful implementation and evidence; do not implement its full enterprise catalogue.
+
+---
+
 # BP-08 — Units and Deployment
 
 **Project:** Saltwater, fictional sovereign city-state; one city and one jurisdiction  
