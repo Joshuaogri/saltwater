@@ -3,7 +3,7 @@ BEGIN;
 DO $test$
 DECLARE
   v_person_id integer; v_person_event bigint; v_deceased_event bigint;
-  v_event_type smallint; v_state record; v_count integer;
+  v_event_type smallint; v_state record; v_count integer; v_tick integer;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND bootstrap_open;
@@ -30,7 +30,9 @@ BEGIN
     usual_resident,physically_present,active_police_service
   ) VALUES(v_person_id,1,1,0,v_person_event,false,false,true);
 
-  UPDATE sw_runtime.state SET world_tick=5 WHERE singleton=1;
+  FOR v_tick IN 1..5 LOOP
+    UPDATE sw_runtime.state SET world_tick=v_tick WHERE singleton=1;
+  END LOOP;
   SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED';
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
   VALUES(v_event_type,clock_timestamp(),5,'person',v_person_id,'BP03:HISTORICAL-LIFE-SCOPE:DECEASED',
