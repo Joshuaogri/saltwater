@@ -686,3 +686,8 @@ Proposal `db/proposals/0043_bp05_controlled_structure_change_writer.sql` adds an
 **Latest disposable acceptance evidence:** [BP05 workflow 46203068324](https://github.com/Joshuaogri/saltwater/actions/runs/46203068324) passed the baseline, temporal architecture, empty-establishment and positive-path NPC command succession, acting-authority and controlled structure-change suites on `main`.
 
 No Neon schema, migration, seed, import, upload or database write is performed or authorised by this document.
+
+
+## Chief renewal actor-binding update (2026-11-30)
+
+Proposal `db/proposals/0081_bp05_chief_term_decision_actor_binding.sql` replaces the lifecycle writer with an incumbent-bound decision guard. `renewal_accepted` and `renewal_rejected` must identify either (a) the active player principal whose immutable `sw_player.identity_binding` resolves to the incumbent Chief's canonical person, or (b) the incumbent personnel UUID when the person has no player identity binding. This prevents a player from deciding for another character and prevents an NPC decision from being attributed to a player-controlled Chief. The existing offer/terminal event path and append-only event ledger remain unchanged. Disposable BP05 acceptance is wired to apply the additive proposal and assert the guard; execution evidence is pending. Automatic offer scheduling, NPC renewal decision policy, next-term appointment, rejection-to-vacancy flow and retirement precedence remain outstanding.
