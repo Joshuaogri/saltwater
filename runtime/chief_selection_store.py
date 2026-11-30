@@ -83,6 +83,30 @@ class PostgresChiefSelectionStore:
                         candidate_rows.append(
                             (personnel_id, service_number, rank_order, frozen_service_year)
                         )
+                    for personnel_id, _, _, _ in candidate_rows:
+                        cur.execute(
+                            """
+                            SELECT p.person_id,h.life_status,h.scope_status,h.effective_tick
+                            FROM sw_police.personnel p
+                            CROSS JOIN LATERAL sw_people.population_state_at_tick(
+                              p.person_id,%s
+                            ) h
+                            WHERE p.personnel_id=%s
+                            """,
+                            (tick, personnel_id),
+                        )
+                        eligibility = cur.fetchone()
+                        if eligibility is None:
+                            raise ChiefSelectionError(
+                                "frozen candidate has no historical BP03 life/scope state at the selection tick"
+                            )
+                        if eligibility[1] != 1 or eligibility[2] != 1:
+                            raise ChiefSelectionError(
+                                "frozen candidate is not living and included in the Saltwater population at the selection tick"
+                            )
+                        if eligibility[3] > tick:
+                            raise ChiefSelectionError("BP03 population history returned a future effective tick")
+
                     cur.execute(
                         """
                         SELECT personnel_id,metrics

@@ -37,6 +37,8 @@ class FakeCursor:
         self.assessment_rows = assessment_rows
         self.calls = []
         self.current = []
+        self.last = None
+        self.population_states = {}
 
     def __enter__(self):
         return self
@@ -46,10 +48,15 @@ class FakeCursor:
 
     def execute(self, query, params):
         self.calls.append((query, params))
-        self.current = self.assessment_rows
+        if "population_state_at_tick" in query:
+            self.last = self.population_states.get(params[1], (1, 1, 1, 55))
+        elif "chief_selection_cycle" in query:
+            self.last = self.cycle_row
+        elif "chief_interview_assessment" in query:
+            self.current = self.assessment_rows
 
     def fetchone(self):
-        return self.cycle_row
+        return self.last
 
     def fetchall(self):
         return self.current
@@ -94,6 +101,10 @@ class ChiefSelectionStoreTests(unittest.TestCase):
             for person, service_number, rank_order, service_year in candidates
         ]
         cursor = FakeCursor((shortlist, route, cohort, 55), assessments)
+        cursor.population_states = {
+            person: (index + 1, 1, 1, 55)
+            for index, (person, _, _, _) in enumerate(candidates)
+        }
         reader = FakeServiceReader(readings)
         store = PostgresChiefSelectionStore(
             lambda: FakeConnection(cursor),
@@ -164,6 +175,39 @@ class ChiefSelectionStoreTests(unittest.TestCase):
             {person: service_reading(person)},
         )
         with self.assertRaises(ChiefSelectionError):
+            store.select(uuid4())
+
+    def test_non_living_candidate_fails_closed(self):
+        person = uuid4()
+        store, cursor, _ = self.make_store(
+            [(person, "SW-006", 8, 35)],
+            [(person, metrics(80))],
+            {person: service_reading(person)},
+        )
+        cursor.population_states[person] = (101, 2, 2, 55)
+        with self.assertRaisesRegex(ChiefSelectionError, "not living and included"):
+            store.select(uuid4())
+
+    def test_out_of_scope_candidate_fails_closed(self):
+        person = uuid4()
+        store, cursor, _ = self.make_store(
+            [(person, "SW-007", 8, 35)],
+            [(person, metrics(80))],
+            {person: service_reading(person)},
+        )
+        cursor.population_states[person] = (102, 1, 2, 55)
+        with self.assertRaisesRegex(ChiefSelectionError, "not living and included"):
+            store.select(uuid4())
+
+    def test_missing_historical_population_state_fails_closed(self):
+        person = uuid4()
+        store, cursor, _ = self.make_store(
+            [(person, "SW-008", 8, 35)],
+            [(person, metrics(80))],
+            {person: service_reading(person)},
+        )
+        cursor.population_states[person] = None
+        with self.assertRaisesRegex(ChiefSelectionError, "no historical BP03"):
             store.select(uuid4())
 
     def test_cycle_id_must_be_uuid(self):
