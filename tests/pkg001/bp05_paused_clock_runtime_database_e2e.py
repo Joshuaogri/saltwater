@@ -116,7 +116,7 @@ def main():
             "SELECT sw_police.record_chief_term_event(%s,'renewal_offered',%s,%s,%s,%s)",
             (term_id, "SWPS:BP05:PAUSE-TEST", f"{source}:offer",
              "Paused-clock negative test", f"{source}:offer"),
-            "running, player-present game",
+            "running player-present runtime",
         )
         expect_rejected(
             "SELECT sw_police.record_chief_term_review(%s,%s,%s,%s::jsonb)",
