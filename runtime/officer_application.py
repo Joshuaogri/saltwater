@@ -16,6 +16,7 @@ from runtime.postgres_security import (
     PostgresAuditSink,
     PostgresGrantProvider,
     PostgresSessionVerifier,
+    PostgresOfficerSessionVerifier,
 )
 from runtime.security import AuthorizationService
 
@@ -55,7 +56,8 @@ def create_postgres_officer_tool_application(
     if not isinstance(policy_version, str) or not policy_version.strip():
         raise ValueError("policy_version must be nonblank text")
 
-    verifier = PostgresSessionVerifier(connect)
+    session_verifier = PostgresSessionVerifier(connect)
+    verifier = PostgresOfficerSessionVerifier(connect, session_verifier)
     audit_sink = PostgresAuditSink(connect)
     grant_provider = PostgresGrantProvider(connect)
     authorization = AuthorizationService(
