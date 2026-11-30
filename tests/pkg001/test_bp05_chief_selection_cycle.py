@@ -46,7 +46,7 @@ class Reader:
 class ChiefSelectionCycleTests(unittest.TestCase):
     def make_service(self, rows, readings):
         term=uuid4(); cycle=uuid4()
-        cursor=Cursor([(term,100,None,None,"renewal_rejected")],rows,writer_id=cycle)
+        cursor=Cursor([(term,99,None,None,"renewal_rejected")],rows,writer_id=cycle)
         service=PostgresChiefSelectionCycleService(
             lambda:Connection(cursor),Reader(readings),
             SimpleNamespace(status=lambda:SimpleNamespace(world_tick=99)),"player:test",
