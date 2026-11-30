@@ -2,7 +2,7 @@
 
 The active development programme is limited to **BP01–BP15**. [Streamlined BP01–BP15 scope](docs/blueprint/SALTWATER-STREAMLINED-BP01-15-SCOPE.md) preserves BP01–BP05 unchanged and consolidates former BP06–BP44 responsibilities into ten essential gameplay divisions. The [consolidated BP06–BP15 requirements and acceptance](docs/blueprint/BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md) reduce the acceptance target to **three essential tests per division plus three whole-game tests (33 total)**. Legacy acceptance catalogues are no longer independent obligations; retain useful code, tests and evidence without implementing superseded standalone systems.
 
-The [BP01–BP15 Gameplay Acceptance Dashboard](docs/blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md) is the active progress record. It starts with the new tests marked not yet reconciled; existing legacy evidence must be mapped to each test before any pass is recorded. BP01–BP05 are not reopened by this consolidation.
+The [BP01–BP15 Gameplay Acceptance Dashboard](docs/blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md) is the active progress record. It records which consolidated tests have been reconciled, which remain unrun, and what evidence supports each status. Existing legacy evidence must be mapped to each test before any pass is recorded. BP01–BP05 are not reopened by this consolidation.
 
 
 
