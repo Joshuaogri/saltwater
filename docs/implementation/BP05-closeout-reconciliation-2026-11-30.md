@@ -198,3 +198,23 @@ Updated 49-criterion classification: **36 Verified, 5 Partial, 6 Blocked by exte
 - Evidence-weighted full-spec coverage: **78.6%**.
 
 This replaces the prior 90.0%/95.0% BP05-owned/shared figures, because AC-C06 now has a tested BP07 rank boundary and is counted as Partial rather than excluded as wholly external. Mandatory qualification evidence remains outstanding.
+
+
+## AC-F04 occupied-post continuity across reorganisation verified — 2026-11-30
+
+The coordinated reorganisation acceptance fixture now creates a real disposable BP03 person, BP06 civilian personnel dossier/service engagement, BP07 career episode and substantive appointment to the Recruitment unit's authorised post before the structure change. The controlled BP05 reorganisation transfers the occupied post to Performance Assurance at tick 5.
+
+The test proves: (1) the post is filled at tick 5 and the career appointment remains unchanged; (2) historical ownership at tick 4 remains Recruitment while effective ownership at tick 5 is Performance Assurance; (3) BP08's existing membership row is preserved; (4) BP08 `unit_readiness.active_members` follows the post's effective owner after the transfer, with the occupant counted under Performance Assurance and not the old Recruitment owner; and (5) BP08 establishment totals reconcile to BP05's effective-dated ownership resolver.
+
+The full focused BP05 workflow [46532457347](https://github.com/Joshuaogri/saltwater/actions/runs/46532457347) passed all 36 substantive steps, including coordinated reorganisation step 14, BP08 post-owner reader step 15, Chief successor/renewal E2E and paused-clock checks. AC-F04 is now **Verified**. Production Neon remains unchanged.
+
+## Revised criterion-level completion — 2026-11-30
+
+The 49 criteria now classify as **37 Verified, 4 Partial, 6 Blocked by external owner/scope interfaces, and 2 Not evidenced external interagency interfaces**. Eight criteria remain outside BP05's owned/shared denominator (AC-C02, AC-C05, AC-E02–E06, AC-G04), leaving 41 BP05-owned/shared criteria.
+
+- Strict BP05-owned/shared completion: **37/41 = 90.2% fully verified**.
+- Evidence-weighted BP05-owned/shared completion: **95.1%**, counting each Partial as half.
+- Strict full-spec evidence: **37/49 = 75.5%**.
+- Evidence-weighted full-spec coverage: **79.6%**.
+
+AC-C06 remains Partial because the substantive-rank gate is verified but mandatory qualification awards/exceptions remain BP32-owned and unresolved. AC-F04 is now fully verified.
