@@ -147,6 +147,25 @@ class OfficerCommandRuntimeTests(unittest.TestCase):
                 self.assertEqual(result.output, "Access denied.")
                 self.assertEqual(calls, [])
 
+    def test_expired_future_dated_and_naive_session_windows_are_denied(self):
+        cases = (
+            (datetime.now(timezone.utc) - timedelta(hours=2),
+             datetime.now(timezone.utc) - timedelta(hours=1)),
+            (datetime.now(timezone.utc) + timedelta(hours=1),
+             datetime.now(timezone.utc) + timedelta(hours=2)),
+            (datetime.now(timezone.utc).replace(tzinfo=None),
+             datetime.now(timezone.utc) + timedelta(hours=1)),
+        )
+        for issued_at, expires_at in cases:
+            with self.subTest(issued_at=issued_at, expires_at=expires_at):
+                runtime, verifier, application, calls = self.build()
+                verifier.session.issued_at = issued_at
+                verifier.session.expires_at = expires_at
+                result = runtime.execute("officer-session", "dispatch")
+                self.assertFalse(result.ok)
+                self.assertEqual(result.output, "Access denied.")
+                self.assertEqual(calls, [])
+
     def test_missing_or_invalid_active_person_binding_is_denied(self):
         for person_id in (None, 0, -1, "27", True):
             with self.subTest(person_id=person_id):
