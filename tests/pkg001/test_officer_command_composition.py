@@ -15,6 +15,7 @@ class ActiveOfficerSession:
     principal_status = PrincipalStatus.ACTIVE
     session_status = SessionStatus.ACTIVE
     active_person_id = 41
+    roles = frozenset({"officer"})
 
     def __init__(self):
         self.principal_id = uuid4()
