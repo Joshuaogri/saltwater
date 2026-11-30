@@ -143,3 +143,12 @@ The focused BP05 architecture workflow [46483169407](https://github.com/Joshuaog
 **Genuine BP05 closeout items still requiring explicit evidence:** (1) the BP05/BP34 funded-post status/reference boundary for AC-C02; (2) a real occupied-post acceptance path for AC-C03 and AC-C07 once BP07 appointments are available; (3) final cross-domain workforce reconciliation for AC-C05 when BP08/BP33 records exist; (4) final criterion-to-test traceability for AC-F06; and (5) interagency interface evidence for AC-E05/E06 where the owning blueprints expose it. The academy, professional-standards, qualification and employment systems remain external owner dependencies, not BP05 implementation work.
 
 Production Neon remains unchanged; no production import is authorised by these disposable tests.
+
+
+## Criterion traceability inventory created — 2026-11-30 (superseding update)
+
+The criterion-level BP05 matrix is now recorded in [BP05 criterion-to-test traceability matrix](BP05-criterion-to-test-traceability-2026-11-30.md). It maps all 49 AC-A01–AC-G12 criteria to their owning blueprint, implementation sources, test files/workflow evidence and current evidence status.
+
+This closes the documentation task of locating and mapping the criteria; it does **not** close AC-F06 acceptance because the matrix explicitly identifies criteria whose required behavioural evidence is still missing. In particular, AC-C02 has no active BP34 owner in the streamlined BP01–BP15 scope; AC-C03/C07 lack an executed occupied-post path; AC-C05 and AC-E02–E06 depend on external owner interfaces; AC-G04 is BP32-owned. No BP34 finance subsystem or duplicate owner system is to be created.
+
+The next BP05 technical acceptance slice is a disposable PostgreSQL occupied-post scenario using canonical BP03 identity, BP06 personnel/career and BP07 post appointment records. It must prove a valid appointment, reject invalid eligibility and overlapping/double occupancy, and preserve sequential effective-time history. Production Neon remains unchanged.
