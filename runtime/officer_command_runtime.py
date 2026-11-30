@@ -1,7 +1,7 @@
-"""Authenticated officer command entry point for the text-first police simulation.
+"""Authenticated officer command entry point for Saltwater's text-first patrol workflow.
 
-This boundary is deliberately separate from the player command router: an
-officer session is required for operational dispatch and patrol review.
+Credentials and actor identity are supplied only by trusted host context. All
+field-operation commands delegate to the BP42-authorised dispatcher console.
 """
 from __future__ import annotations
 
@@ -21,16 +21,32 @@ class OfficerCommandResult:
 
 
 class OfficerCommandRuntime:
-    """Verify an officer session, then route a small canonical command grammar."""
+    """Verify an officer session, validate command grammar, then execute it."""
 
-    def __init__(
-        self,
-        connect: Callable[[], Any],
-        verifier: Any,
-        authorization: Any,
-        *,
-        application_factory: Callable[..., Any] = create_postgres_dispatcher_application,
-    ):
+    _OPERATIONS = {
+        "start": ("start_field_activity",
+            {"field_activity_id", "deployment_id", "activity_type", "reason", "source_ref", "idempotency_key", "effective_tick"},
+            {"start_location_ref"}, "Patrol departure"),
+        "attendance": ("record_field_activity_attendance",
+            {"field_activity_id", "membership_id", "attendance_status", "reason", "source_ref", "idempotency_key", "effective_tick"},
+            set(), "Crew attendance"),
+        "move": ("record_field_activity_movement",
+            {"field_activity_id", "from_location_ref", "to_location_ref", "reason", "source_ref", "idempotency_key", "effective_tick"},
+            set(), "Movement checkpoint"),
+        "observe": ("record_field_activity_observation",
+            {"observation_id", "field_activity_id", "observation_type", "description", "reason", "source_ref", "idempotency_key", "effective_tick"},
+            {"subject_ref", "location_ref"}, "Field observation"),
+        "arrive": ("record_field_activity_arrival",
+            {"field_activity_id", "location_ref", "reason", "source_ref", "idempotency_key", "effective_tick"},
+            set(), "Patrol arrival"),
+        "complete": ("complete_field_activity",
+            {"field_activity_id", "result_text", "source_ref", "idempotency_key", "effective_tick"},
+            set(), "Patrol completion"),
+    }
+    _UUID_FIELDS = {"field_activity_id", "deployment_id", "membership_id", "observation_id"}
+
+    def __init__(self, connect: Callable[[], Any], verifier: Any, authorization: Any,
+                 *, application_factory: Callable[..., Any] = create_postgres_dispatcher_application):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
         if not callable(getattr(verifier, "verify", None)):
@@ -44,51 +60,107 @@ class OfficerCommandRuntime:
         self._authorization = authorization
         self._application_factory = application_factory
 
+    @staticmethod
+    def _parse_arguments(tokens: list[str], required: set[str], optional: set[str]) -> dict[str, str]:
+        values: dict[str, str] = {}
+        allowed = required | optional
+        for token in tokens:
+            if "=" not in token:
+                raise ValueError("Arguments must use key=value syntax.")
+            key, value = token.split("=", 1)
+            if key not in allowed or key in values or not value.strip():
+                raise ValueError("Unknown, duplicate or empty command argument.")
+            values[key] = value
+        if required - values.keys():
+            raise ValueError("Required command arguments are missing.")
+        return values
+
+    @classmethod
+    def _coerce_arguments(cls, values: dict[str, str]) -> dict[str, Any]:
+        converted: dict[str, Any] = {}
+        for key, value in values.items():
+            if key in cls._UUID_FIELDS:
+                try:
+                    converted[key] = UUID(value)
+                except ValueError as exc:
+                    raise ValueError(f"{key} must be a UUID.") from exc
+            elif key == "effective_tick":
+                try:
+                    converted[key] = int(value)
+                except ValueError as exc:
+                    raise ValueError("effective_tick must be a non-negative integer.") from exc
+                if converted[key] < 0:
+                    raise ValueError("effective_tick must be a non-negative integer.")
+            else:
+                converted[key] = value
+        return converted
+
+    @staticmethod
+    def _render_operation(label: str, result: Any) -> str:
+        if not isinstance(result, dict):
+            raise ValueError("Operation returned an invalid result.")
+        status = result.get("status") or result.get("attendance_status") or "recorded"
+        identity = result.get("field_activity_id") or result.get("observation_id") or "withheld"
+        return f"{label} recorded. Activity: {identity}. Status: {status}."
+
     def execute(self, credential: str, command_text: str) -> OfficerCommandResult:
         """Execute one officer command without accepting identity from command text."""
         if not isinstance(credential, str) or not credential.strip():
             return OfficerCommandResult(False, "Access denied.")
         if not isinstance(command_text, str) or not command_text.strip():
-            return OfficerCommandResult(False, "Enter a command: dispatch or patrol review <activity-uuid>.")
+            return OfficerCommandResult(False, "Enter an officer command. Use help for commands.")
         try:
             session = self._verifier.verify(credential)
-            if (
-                session is None
-                or session.principal_kind != PrincipalKind.OFFICER
-                or not isinstance(session.principal_id, UUID)
-                or type(session.active_person_id) is not int
-                or session.active_person_id < 1
-            ):
+            if (session is None or session.principal_kind != PrincipalKind.OFFICER
+                    or not isinstance(session.principal_id, UUID)
+                    or type(session.active_person_id) is not int or session.active_person_id < 1):
                 return OfficerCommandResult(False, "Access denied.")
 
             parts = shlex.split(command_text, posix=True)
             if not parts:
                 return OfficerCommandResult(False, "Enter an officer command.")
             if parts == ["help"]:
-                return OfficerCommandResult(
-                    True,
-                    "Officer commands\n  dispatch  Show the authorised dispatch board"
-                    "\n  patrol review <activity-uuid>  Review an active or completed field activity",
-                )
+                return OfficerCommandResult(True,
+                    "Officer commands\n"
+                    "  dispatch\n"
+                    "  patrol review activity_id=<uuid>\n"
+                    "  patrol start field_activity_id=<uuid> deployment_id=<uuid> activity_type=<type> reason=<text> source_ref=<ref> idempotency_key=<key> effective_tick=<tick> [start_location_ref=<ref>]\n"
+                    "  patrol attendance field_activity_id=<uuid> membership_id=<uuid> attendance_status=<present|absent|excused> reason=<text> source_ref=<ref> idempotency_key=<key> effective_tick=<tick>\n"
+                    "  patrol move field_activity_id=<uuid> from_location_ref=<ref> to_location_ref=<ref> reason=<text> source_ref=<ref> idempotency_key=<key> effective_tick=<tick>\n"
+                    "  patrol observe observation_id=<uuid> field_activity_id=<uuid> observation_type=<type> description=<text> reason=<text> source_ref=<ref> idempotency_key=<key> effective_tick=<tick> [subject_ref=<ref>] [location_ref=<ref>]\n"
+                    "  patrol arrive field_activity_id=<uuid> location_ref=<ref> reason=<text> source_ref=<ref> idempotency_key=<key> effective_tick=<tick>\n"
+                    "  patrol complete field_activity_id=<uuid> result_text=<text> source_ref=<ref> idempotency_key=<key> effective_tick=<tick>\n"
+                    "Quote multi-word values. Use a new idempotency key for a new action.")
+
+            if parts == ["dispatch"]:
+                operation = ("dispatch", None)
+            elif len(parts) >= 3 and parts[:2] == ["patrol", "review"]:
+                args = self._parse_arguments(parts[2:], {"activity_id"}, set())
+                try:
+                    operation = ("review", UUID(args["activity_id"]))
+                except ValueError as exc:
+                    raise ValueError("activity_id must be a UUID.") from exc
+            elif len(parts) >= 3 and parts[0] == "patrol" and parts[1] in self._OPERATIONS:
+                method, required, optional, label = self._OPERATIONS[parts[1]]
+                args = self._coerce_arguments(self._parse_arguments(parts[2:], required, optional))
+                operation = ("field", (method, args, label))
+            else:
+                return OfficerCommandResult(False, "Unknown officer command. Use help, dispatch, or a patrol operation.")
+
+            # Only construct the database-backed application after validating the command.
             application = self._application_factory(
                 self._connect, self._authorization, session.principal_id, credential
             )
-            if parts == ["dispatch"]:
-                snapshot = application.console.snapshot()
-                return OfficerCommandResult(True, application.console.render(snapshot))
-            if len(parts) == 3 and parts[:2] == ["patrol", "review"]:
-                try:
-                    activity_id = UUID(parts[2])
-                except (ValueError, AttributeError):
-                    return OfficerCommandResult(False, "Use patrol review <valid-activity-uuid>.")
-                review = application.console.review_field_activity(activity_id)
-                return OfficerCommandResult(
-                    True, application.console.render_field_activity_review(review)
-                )
-            return OfficerCommandResult(
-                False,
-                "Unknown officer command. Use help, dispatch, or patrol review <activity-uuid>.",
-            )
+            if operation[0] == "dispatch":
+                return OfficerCommandResult(True, application.console.render(application.console.snapshot()))
+            if operation[0] == "review":
+                review = application.console.review_field_activity(operation[1])
+                return OfficerCommandResult(True, application.console.render_field_activity_review(review))
+            method, args, label = operation[1]
+            result = getattr(application.console, method)(**args)
+            return OfficerCommandResult(True, self._render_operation(label, result))
+        except (ValueError, TypeError) as exc:
+            return OfficerCommandResult(False, f"Invalid officer command: {exc}")
         except Exception:
             # Database, authorization, and internal details must not reach command output.
             return OfficerCommandResult(False, "Officer command unavailable.")

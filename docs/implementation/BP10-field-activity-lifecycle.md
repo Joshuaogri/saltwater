@@ -146,3 +146,19 @@ Added `runtime/officer_command_runtime.py`, a separate officer-facing command bo
 The command text cannot supply credentials, principal identity or actor identity. The existing BP10 review, movement-history and observation-history readers retain their separate officer grants and field-level redaction. Player sessions, invalid identifiers, unknown commands and malformed shell quoting fail closed. Eight focused tests are registered in the main Python regression workflow.
 
 This is a command-entry integration slice, not a complete patrol command grammar: departure, attendance, movement, observation, arrival and completion are still exposed through the trusted console/service methods and need a complete officer workflow. BP10 remains PARTIAL. No production Neon changes.
+
+### Authenticated officer patrol operations (2026-11-30)
+
+The officer command runtime now exposes the complete implemented BP10 field-activity service surface:
+
+- `patrol start` — create a field activity against an existing BP08 deployment.
+- `patrol attendance` — record present/absent/excused crew roll-call against an existing BP08 membership.
+- `patrol move` — append a continuous location-reference movement checkpoint.
+- `patrol observe` — record a controlled-category field observation.
+- `patrol arrive` — record actual on-scene arrival.
+- `patrol complete` — complete an on-scene field activity.
+- `patrol review activity_id=<uuid>` — read an active or completed activity and its separately authorised movement/observation histories.
+
+Commands use strict allowlisted `key=value` arguments, with shell-style quotes for multi-word text. UUIDs and non-negative effective world ticks are converted and validated before the database-backed application is constructed. Unknown, duplicate, missing and extra arguments fail before database access. The trusted session supplies the officer principal; the command line cannot provide credential or actor identity. Each operation delegates to the existing BP42-authorised service and its canonical SQL writer, retaining BP08 crew eligibility, roll-call, monotonic clock, idempotency and BP12 arrival-bridge checks.
+
+The main-branch Python regression now covers all six command routes, typed argument conversion, player-session rejection and malformed input. This is the officer command surface for the currently implemented field-activity lifecycle, not the full BP10 division: patrol beat allocation, coverage planning, shift briefing/handover, supervisor review, distress/assistance, traffic/welfare specialisations and NPC patrol behaviour remain separate work. No production Neon changes.
