@@ -16,8 +16,11 @@ BEGIN
   SELECT pg_get_functiondef(v_function) INTO v_definition;
   IF v_definition NOT ILIKE '%FOR UPDATE%'
      OR v_definition NOT ILIKE '%CHIEF_TERM_LIFECYCLE_RECORDED%'
-     OR v_definition NOT ILIKE '%SW-BP05:CHIEF-TERM:%' THEN
-    RAISE EXCEPTION 'Chief term lifecycle writer must lock runtime, emit a canonical event and enforce idempotency';
+     OR v_definition NOT ILIKE '%SW-BP05:CHIEF-TERM:%'
+     OR v_definition NOT ILIKE '%sw_auth.principal%'
+     OR v_definition NOT ILIKE '%sw_player.identity_binding%'
+     OR v_definition NOT ILIKE '%incumbent player character or unbound NPC%' THEN
+    RAISE EXCEPTION 'Chief term lifecycle writer must lock runtime, emit a canonical event, enforce idempotency and bind renewal decisions to the incumbent identity';
   END IF;
 
   IF NOT has_function_privilege(
