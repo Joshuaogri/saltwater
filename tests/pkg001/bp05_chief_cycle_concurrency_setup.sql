@@ -61,8 +61,9 @@ BEGIN
   SELECT world_tick INTO v_tick FROM sw_runtime.state WHERE singleton=1;
   v_boundary:=v_tick+1;
 
-  IF NOT EXISTS (SELECT 1 FROM sw_runtime.active_temporal_configuration WHERE singleton=1) THEN
-    PERFORM sw_runtime.register_temporal_configuration(
+  -- This fixture needs its own ten-tick synthetic year. Earlier BP07
+  -- acceptance activates a different one-day-year calendar, so do not inherit it.
+  PERFORM sw_runtime.register_temporal_configuration(
       'bp05-concurrency-calendar',1,
       jsonb_build_object(
         'format','saltwater.temporal-configuration',
@@ -88,11 +89,10 @@ BEGIN
       ),
       'system:bp05-concurrency','BP05 concurrency fixture','BP05:CONCURRENCY:TEMPORAL'
     );
-    PERFORM sw_runtime.activate_temporal_configuration(
-      'bp05-concurrency-calendar',1,v_tick,'BP05:CONCURRENCY:TEMPORAL-ACTIVATE',
-      'system:bp05-concurrency','BP05 concurrency fixture'
-    );
-  END IF;
+  PERFORM sw_runtime.activate_temporal_configuration(
+    'bp05-concurrency-calendar',1,v_tick,'BP05:CONCURRENCY:TEMPORAL-ACTIVATE',
+    'system:bp05-concurrency','BP05 concurrency fixture'
+  );
   SELECT configuration_id,configuration_version
     INTO STRICT v_config_id,v_config_version
   FROM sw_runtime.active_temporal_configuration WHERE singleton=1;
