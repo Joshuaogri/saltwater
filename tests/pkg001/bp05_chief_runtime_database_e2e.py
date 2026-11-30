@@ -1,16 +1,14 @@
-"""Real PostgreSQL BP05 succession appointment and same-incumbent renewal E2E."""
+"""Database-backed BP05 NPC and authenticated player Chief renewal lifecycle E2E."""
 from __future__ import annotations
 
+import json
 import os
 from uuid import UUID
 
 import psycopg
 
-from runtime.chief_appointment import PostgresChiefAppointmentService
-from runtime.chief_selection_store import PostgresChiefSelectionStore
-from runtime.bp07_service_year import PostgresServiceYearReader
-from runtime.kernel import PostgresRuntimeStore, RuntimeKernel
-from runtime.temporal import PostgresTemporalConfigurationStore
+from runtime.application import create_postgres_player_application
+from runtime.player_interface import PlayerProfile
 
 
 def connect():
@@ -23,34 +21,143 @@ def connect():
     )
 
 
-def main():
-    runtime = RuntimeKernel(PostgresRuntimeStore(connect))
-    temporal = PostgresTemporalConfigurationStore(connect)
-    service_years = PostgresServiceYearReader(connect, temporal, runtime)
-    selection = PostgresChiefSelectionStore(connect, service_years, runtime)
-    appointments = PostgresChiefAppointmentService(
-        connect, selection, service_years, runtime, temporal
+def advance_to(application, target_tick: int, key_prefix: str) -> None:
+    while application.kernel.status().world_tick < target_tick:
+        next_tick = application.kernel.status().world_tick + 1
+        application.advance_one_tick(
+            idempotency_key=f"{key_prefix}:{next_tick}"
+        )
+    if application.kernel.status().world_tick != target_tick:
+        raise AssertionError("runtime passed the requested Chief lifecycle tick")
+
+
+def record_npc_review_and_intention(term_id: UUID, personnel_id: UUID, current_tick: int) -> None:
+    dimensions = (
+        ("command_leadership", "strong"),
+        ("operational_delivery", "strong"),
+        ("integrity_conduct", "insufficient_evidence"),
+        ("decision_quality", "strong"),
+        ("staff_development_welfare", "strong"),
+        ("strategic_administrative_delivery", "strong"),
     )
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT event_type_id FROM sw_core.event_type WHERE event_code='BP07_FIXTURE_CREATED'"
+            )
+            event_type = cur.fetchone()
+            if event_type is None:
+                raise AssertionError("test evidence event type is missing")
+            evidence = []
+            for dimension, assessment in dimensions:
+                source_ref = f"BP05-E2E:NPC-REVIEW-EVIDENCE:{term_id}:{dimension}"
+                cur.execute(
+                    """
+                    INSERT INTO sw_core.simulation_event(
+                      event_type_id,occurred_at,world_tick,subject_kind,source_ref,
+                      attributes,idempotency_key
+                    ) VALUES (
+                      %s,clock_timestamp(),%s,'personnel',%s,%s::jsonb,%s
+                    ) RETURNING event_id
+                    """,
+                    (
+                        event_type[0],
+                        current_tick,
+                        source_ref,
+                        json.dumps({"dimension_code": dimension, "assessment": assessment}),
+                        source_ref,
+                    ),
+                )
+                evidence.append(int(cur.fetchone()[0]))
+
+            review_dimensions = [
+                {
+                    "dimension_code": dimension,
+                    "assessment": assessment,
+                    "evidence_event_id": event_id,
+                    "evidence_note": f"Recorded E2E evidence for {dimension}.",
+                }
+                for (dimension, assessment), event_id in zip(dimensions, evidence)
+            ]
+            cur.execute(
+                """
+                SELECT sw_police.record_chief_term_review(%s,%s,%s,%s::jsonb)
+                """,
+                (
+                    term_id,
+                    "SWPS:BP05:E2E-REVIEWER",
+                    f"BP05-E2E:NPC-REVIEW:{term_id}",
+                    json.dumps(review_dimensions),
+                ),
+            )
+            cur.fetchone()
+            cur.execute(
+                """
+                SELECT sw_police.record_npc_chief_career_intention(
+                  %s,'willing_to_continue',%s,NULL,%s,%s
+                )
+                """,
+                (
+                    personnel_id,
+                    current_tick,
+                    "E2E NPC incumbent wishes to continue serving.",
+                    f"BP05-E2E:NPC-INTENTION:{term_id}",
+                ),
+            )
+            cur.fetchone()
+
+
+def main():
+    fixture_player_id = UUID("8f050000-0000-4000-8000-000000000001")
+    fixture_principal_id = UUID("8f050000-0000-4000-8000-000000000002")
 
     with connect() as conn:
         with conn.cursor() as cur:
-            cur.execute("""
+            cur.execute(
+                """
                 SELECT target_tick,term_id,cycle_id,candidate_personnel_id
                 FROM sw_test.bp05_chief_cycle_concurrency_fixture
                 WHERE fixture_id='BP05-CHIEF-CYCLE-CONCURRENCY'
-            """)
+                """
+            )
             fixture = cur.fetchone()
     if fixture is None:
         raise AssertionError("BP05 Chief runtime/database fixture is missing")
+
     target_tick, outgoing_term_id, cycle_id, expected_successor = fixture
     outgoing_term_id = UUID(str(outgoing_term_id))
     cycle_id = UUID(str(cycle_id))
     expected_successor = UUID(str(expected_successor))
 
-    if runtime.status().world_tick != target_tick:
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT p.person_id,c.career_id
+                FROM sw_police.personnel p
+                JOIN sw_police.career_episode c
+                  ON c.personnel_id=p.personnel_id AND c.career_status='active'
+                WHERE p.personnel_id=%s
+                """,
+                (expected_successor,),
+            )
+            identity = cur.fetchone()
+    if identity is None:
+        raise AssertionError("selected Chief successor has no active person/career identity")
+    person_id, career_id = identity
+
+    profile = PlayerProfile(
+        player_id=str(fixture_player_id),
+        display_name="BP05 E2E Chief Player",
+        officer_person_id=int(person_id),
+        career_id=str(career_id),
+        career_stage="serving",
+    )
+    application = create_postgres_player_application(connect, profile)
+    if application.kernel.status().world_tick != target_tick:
         raise AssertionError("runtime tick does not match the opened succession cycle")
 
-    first = appointments.appoint(cycle_id)
+    first = application.chief_appointment.appoint(cycle_id)
     if first.selection_cycle_id != cycle_id or first.effective_tick != target_tick:
         raise AssertionError("Chief appointment did not use the current frozen selection cycle")
     if UUID(first.selection.selected_personnel_id) != expected_successor:
@@ -58,83 +165,180 @@ def main():
 
     with connect() as conn:
         with conn.cursor() as cur:
-            cur.execute("""
+            cur.execute(
+                """
                 SELECT term_id,personnel_id,term_number,ends_at_tick_exclusive
                 FROM sw_police.chief_term
                 WHERE position_appointment_id=%s
-            """, (first.position_appointment_id,))
+                """,
+                (first.position_appointment_id,),
+            )
             first_term = cur.fetchone()
     if first_term is None:
         raise AssertionError("successor appointment did not create a Chief term")
-    first_term_id, first_personnel_id, first_term_number, term_end = first_term
+    first_term_id, first_personnel_id, first_term_number, first_term_end = first_term
     first_term_id = UUID(str(first_term_id))
     if UUID(str(first_personnel_id)) != expected_successor:
         raise AssertionError("successor term incumbent differs from the selected candidate")
 
-    final_tick = int(term_end) - 1
-    while runtime.status().world_tick < final_tick:
-        next_tick = runtime.status().world_tick + 1
-        runtime.advance_tick(idempotency_key=f"BP05-E2E:CLOCK:{first_term_id}:{next_tick}")
-
-    actor_ref = str(expected_successor)
-    with connect() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT sw_police.record_chief_term_event(%s,'renewal_offered',%s,%s,%s,%s)",
-                (
-                    first_term_id, actor_ref,
-                    f"BP05-E2E:RENEWAL-OFFER:{first_term_id}",
-                    "E2E NPC incumbent renewal offer",
-                    f"BP05-E2E:RENEWAL-OFFER:{first_term_id}",
-                ),
-            )
-            cur.execute(
-                "SELECT sw_police.record_chief_term_event(%s,'renewal_accepted',%s,%s,%s,%s)",
-                (
-                    first_term_id, actor_ref,
-                    f"BP05-E2E:RENEWAL-ACCEPT:{first_term_id}",
-                    "E2E NPC incumbent accepts renewal",
-                    f"BP05-E2E:RENEWAL-ACCEPT:{first_term_id}",
-                ),
-            )
-
-    runtime.advance_tick(idempotency_key=f"BP05-E2E:BOUNDARY:{first_term_id}")
-    boundary = runtime.status().world_tick
-    if boundary != int(term_end):
-        raise AssertionError("runtime did not reach the exact accepted-renewal boundary")
-
-    renewed = appointments.appoint(renewal_of_term_id=first_term_id)
-    if renewed.renewal_of_term_id != first_term_id:
-        raise AssertionError("renewal appointment did not preserve prior-term lineage")
-    if UUID(renewed.selection.selected_personnel_id) != expected_successor:
-        raise AssertionError("renewal changed the incumbent instead of retaining the same person")
-    if renewed.effective_tick != boundary:
-        raise AssertionError("renewal appointment was not created at the exact term boundary")
+    # NPC path: the scheduler offers renewal on the final tick, evaluates the
+    # evidence-backed review and intention, then schedules same-incumbent renewal.
+    record_npc_review_and_intention(
+        first_term_id, expected_successor, application.kernel.status().world_tick
+    )
+    npc_final_tick = int(first_term_end) - 1
+    advance_to(application, npc_final_tick, f"BP05-E2E:NPC-CLOCK:{first_term_id}")
 
     with connect() as conn:
         with conn.cursor() as cur:
-            cur.execute("""
+            cur.execute(
+                """
+                SELECT outcome,evaluated_tick,policy_version
+                FROM sw_police.npc_chief_renewal_decision
+                WHERE term_id=%s
+                """,
+                (first_term_id,),
+            )
+            npc_decision = cur.fetchone()
+            cur.execute(
+                """
+                SELECT count(*) FROM sw_police.chief_term_event
+                WHERE term_id=%s AND event_kind='renewal_accepted'
+                  AND effective_tick=%s
+                """,
+                (first_term_id, npc_final_tick),
+            )
+            npc_lifecycle_count = int(cur.fetchone()[0])
+    if npc_decision is None or npc_decision[0] != "renewal_accepted" or int(npc_decision[2]) != 1:
+        raise AssertionError("NPC Chief scheduler did not apply the evidence-backed renewal policy")
+    if int(npc_decision[1]) != npc_final_tick or npc_lifecycle_count != 1:
+        raise AssertionError("NPC renewal decision was not recorded at the exact final tick")
+
+    application.advance_one_tick(
+        idempotency_key=f"BP05-E2E:NPC-RENEWAL-BOUNDARY:{first_term_id}"
+    )
+    npc_boundary = application.kernel.status().world_tick
+    if npc_boundary != int(first_term_end):
+        raise AssertionError("NPC renewal scheduler did not reach the exact next-term boundary")
+
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
                 SELECT term_id,personnel_id,term_number,renewal_of_term_id,
                        starts_at_tick,ends_at_tick_exclusive
                 FROM sw_police.chief_term
-                WHERE position_appointment_id=%s
-            """, (renewed.position_appointment_id,))
-            next_term = cur.fetchone()
-    if next_term is None:
-        raise AssertionError("accepted renewal appointment did not create its next Chief term")
-    next_term_id, next_personnel_id, next_number, renewal_of, starts_at, ends_at = next_term
+                WHERE renewal_of_term_id=%s
+                """,
+                (first_term_id,),
+            )
+            npc_next_term = cur.fetchone()
+    if npc_next_term is None:
+        raise AssertionError("NPC accepted renewal did not create the next Chief term")
+    npc_term_id, npc_personnel_id, npc_term_number, npc_renewal_of, npc_starts, npc_ends = npc_next_term
+    npc_term_id = UUID(str(npc_term_id))
     if (
-        UUID(str(next_personnel_id)) != expected_successor
-        or UUID(str(renewal_of)) != first_term_id
-        or int(next_number) != int(first_term_number) + 1
-        or int(starts_at) != boundary
-        or int(ends_at) <= int(starts_at)
+        UUID(str(npc_personnel_id)) != expected_successor
+        or UUID(str(npc_renewal_of)) != first_term_id
+        or int(npc_term_number) != int(first_term_number) + 1
+        or int(npc_starts) != npc_boundary
+        or int(npc_ends) <= int(npc_starts)
     ):
-        raise AssertionError("accepted renewal term failed same-incumbent, contiguous-lineage checks")
+        raise AssertionError("NPC renewal appointment failed same-incumbent contiguous-term checks")
+
+    # Bind the same serving incumbent to the player. The next offer must now
+    # remain undecided by NPC policy until the player issues a Chief command.
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO sw_player.profile(player_id,display_name)
+                VALUES(%s,'BP05 E2E Chief Player')
+                """,
+                (fixture_player_id,),
+            )
+            cur.execute(
+                """
+                INSERT INTO sw_auth.principal(
+                  principal_id,issuer,subject,principal_kind,status,person_id
+                ) VALUES(%s,'saltwater-test','bp05-e2e-chief-player','player','active',%s)
+                """,
+                (fixture_principal_id, person_id),
+            )
+            cur.execute(
+                """
+                INSERT INTO sw_player.identity_binding(
+                  principal_id,player_id,person_id,source_code
+                ) VALUES(%s,%s,%s,'accepted_recruit_career')
+                """,
+                (fixture_principal_id, fixture_player_id, person_id),
+            )
+
+    player_final_tick = int(npc_ends) - 1
+    advance_to(application, player_final_tick, f"BP05-E2E:PLAYER-CLOCK:{npc_term_id}")
+
+    status = application.commands.execute("chief status")
+    if not status.ok or "renewal offer" not in status.message.lower():
+        raise AssertionError("authenticated player command did not expose the incumbent's pending renewal offer")
+    decision = application.commands.execute("chief accept")
+    if not decision.ok or "accepted" not in decision.message.lower():
+        raise AssertionError(f"player Chief renewal command failed: {decision.message}")
+
+    player_source_ref = f"bp05:chief-term-player-decision:{npc_term_id}:accept"
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT actor_ref,effective_tick,event_kind
+                FROM sw_police.chief_term_event
+                WHERE term_id=%s AND source_ref=%s
+                """,
+                (npc_term_id, player_source_ref),
+            )
+            player_decision = cur.fetchone()
+    if (
+        player_decision is None
+        or player_decision[0] != str(fixture_principal_id)
+        or int(player_decision[1]) != player_final_tick
+        or player_decision[2] != "renewal_accepted"
+    ):
+        raise AssertionError("player renewal command did not persist the authenticated principal as decision actor")
+
+    application.advance_one_tick(
+        idempotency_key=f"BP05-E2E:PLAYER-RENEWAL-BOUNDARY:{npc_term_id}"
+    )
+    player_boundary = application.kernel.status().world_tick
+    if player_boundary != int(npc_ends):
+        raise AssertionError("player accepted renewal did not advance to the exact term boundary")
+
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT term_id,personnel_id,term_number,renewal_of_term_id,
+                       starts_at_tick,ends_at_tick_exclusive
+                FROM sw_police.chief_term
+                WHERE renewal_of_term_id=%s
+                """,
+                (npc_term_id,),
+            )
+            player_next_term = cur.fetchone()
+    if player_next_term is None:
+        raise AssertionError("player accepted renewal did not create its next Chief term")
+    player_term_id, player_personnel_id, player_term_number, player_renewal_of, player_starts, player_ends = player_next_term
+    if (
+        UUID(str(player_personnel_id)) != expected_successor
+        or UUID(str(player_renewal_of)) != npc_term_id
+        or int(player_term_number) != int(npc_term_number) + 1
+        or int(player_starts) != player_boundary
+        or int(player_ends) <= int(player_starts)
+    ):
+        raise AssertionError("player renewal appointment failed same-incumbent contiguous-term checks")
 
     print(
-        "BP05 runtime/database E2E passed: rejected term -> frozen shortlist -> successor appointment "
-        f"({first_term_id}) -> accepted same-incumbent renewal ({next_term_id})."
+        "BP05 runtime/database E2E passed: frozen succession appointment -> "
+        f"NPC policy/scheduler renewal ({npc_term_id}) -> authenticated player "
+        f"acceptance and scheduler renewal ({player_term_id})."
     )
 
 
