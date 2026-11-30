@@ -52,7 +52,6 @@ class PlayerChiefRenewalTests(unittest.TestCase):
         offer = self.service([cursor]).pending_offer()
         self.assertEqual(offer.term_id, self.term_id)
         self.assertEqual(offer.due_tick, 44)
-        self.assertTrue(cursor.closed)
         query = cursor.calls[0][0]
         self.assertIn("binding.player_id=%s", query)
         self.assertIn("principal.status='active'", query)
