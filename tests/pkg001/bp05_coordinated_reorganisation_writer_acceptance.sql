@@ -29,6 +29,15 @@ DECLARE
   v_bp08_resolved_perf_count bigint;
   v_bp08_recruit_count bigint;
   v_bp08_resolved_recruit_count bigint;
+  v_fixture_person_id integer;
+  v_fixture_personnel_id uuid:=gen_random_uuid();
+  v_fixture_career_id uuid:=gen_random_uuid();
+  v_fixture_appointment_id uuid:=gen_random_uuid();
+  v_fixture_event_type smallint;
+  v_fixture_event_id bigint;
+  v_fixture_membership_count bigint;
+  v_fixture_perf_members integer;
+  v_fixture_recruit_members integer;
   v_signature regprocedure:=
     'sw_police.apply_coordinated_organisation_reorganisation(text,bigint,text,text,text,jsonb,text,text)'::regprocedure;
 BEGIN
@@ -62,6 +71,97 @@ BEGIN
   ORDER BY slot_no,post_id LIMIT 1;
   IF v_post_id IS NULL THEN
     RAISE EXCEPTION 'acceptance fixture could not find the recruitment post';
+  END IF;
+
+  -- Create an established civilian NPC and occupy the recruitment post before
+  -- the reorganisation. The appointment and membership remain historical facts
+  -- when BP05 transfers the post to Performance Assurance at tick 5.
+  SELECT event_type_id INTO STRICT v_fixture_event_type
+  FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_fixture_event_type,clock_timestamp(),5,'person','BP05-F04:PERSON',
+    jsonb_build_object('fixture',true,'acceptance','occupied_post_reorganisation'),
+    'BP05-F04:PERSON'
+  ) RETURNING event_id INTO v_fixture_event_id;
+  INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES ('Fixture','Reorganisation Occupant',5,'BP05-F04:PERSON',v_fixture_event_id)
+  RETURNING person_id INTO v_fixture_person_id;
+
+  SELECT event_type_id INTO STRICT v_fixture_event_type
+  FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_fixture_event_type,clock_timestamp(),5,'person',v_fixture_person_id,
+    'BP05-F04:POPULATION','{"life_status":1,"scope_status":0}'::jsonb,
+    'BP05-F04:POPULATION'
+  ) RETURNING event_id INTO v_fixture_event_id;
+  INSERT INTO sw_people.population_state(
+    person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service
+  ) VALUES (v_fixture_person_id,1,0,5,v_fixture_event_id,false);
+
+  SELECT event_type_id INTO STRICT v_fixture_event_type
+  FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_fixture_event_type,clock_timestamp(),5,'person',v_fixture_person_id,
+    'BP05-F04:PERSONNEL',
+    jsonb_build_object('personnel_category','civilian_employee','service_standing','established'),
+    'BP05-F04:PERSONNEL'
+  ) RETURNING event_id INTO v_fixture_event_id;
+  INSERT INTO sw_police.personnel(
+    personnel_id,person_id,service_number,service_standing,service_status,
+    personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id
+  ) VALUES (
+    v_fixture_personnel_id,v_fixture_person_id,'BP05-F04-001','established','active',
+    'civilian_employee',NULL,5,'BP05 occupied-post reorganisation fixture',v_fixture_event_id
+  );
+
+  SELECT event_type_id INTO STRICT v_fixture_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_fixture_event_type,clock_timestamp(),5,'person',v_fixture_person_id,
+    'BP05-F04:CAREER','{"fixture":true}'::jsonb,'BP05-F04:CAREER'
+  ) RETURNING event_id INTO v_fixture_event_id;
+  INSERT INTO sw_police.career_episode(
+    career_id,player_id,personnel_id,episode_no,career_stage,career_status,started_tick,start_event_id
+  ) VALUES (
+    v_fixture_career_id,NULL,v_fixture_personnel_id,1,'established','active',5,v_fixture_event_id
+  );
+
+  SELECT event_type_id INTO STRICT v_fixture_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_fixture_event_type,clock_timestamp(),5,'person',v_fixture_person_id,
+    'BP05-F04:POST-APPOINTMENT','{"fixture":true}'::jsonb,'BP05-F04:POST-APPOINTMENT'
+  ) RETURNING event_id INTO v_fixture_event_id;
+  INSERT INTO sw_police.career_post_appointment(
+    position_appointment_id,career_id,personnel_id,post_id,position_id,
+    appointment_type,effective_from_tick,source_event_id,authority_ref,idempotency_key
+  ) VALUES (
+    v_fixture_appointment_id,v_fixture_career_id,v_fixture_personnel_id,v_post_id,
+    'SWPS-POS-RECRUIT','substantive',5,v_fixture_event_id,
+    'BP05-F04 disposable appointment authority','BP05-F04:POST-APPOINTMENT'
+  );
+
+  IF sw_police.authorised_post_occupancy_at_tick(v_post_id,5,NULL)<>'filled'
+     OR sw_police.authorised_post_component_owner_at(v_post_id,4)<>'SWPS-UNIT-RECRUIT'
+     OR sw_police.authorised_post_component_owner_at(v_post_id,5)<>'SWPS-UNIT-RECRUIT' THEN
+    RAISE EXCEPTION 'occupied-post fixture did not establish the pre-reorganisation ownership and occupancy baseline';
+  END IF;
+  SELECT count(*) INTO v_fixture_membership_count
+  FROM sw_police.unit_membership
+  WHERE position_appointment_id=v_fixture_appointment_id
+    AND post_id=v_post_id AND unit_id='SWPS-UNIT-RECRUIT';
+  IF v_fixture_membership_count<>1 THEN
+    RAISE EXCEPTION 'BP08 did not create exactly one membership for the occupied recruitment post before reorganisation';
   END IF;
 
   -- Synthetic, disposable BP30 authority: no canonical Saltwater grant is seeded.
@@ -484,6 +584,25 @@ BEGIN
   IF v_post_owner<>'SWPS-UNIT-RECRUIT'
      OR sw_police.authorised_post_component_owner_at(v_post_id,5)<>'SWPS-UNIT-PERF' THEN
     RAISE EXCEPTION 'post ownership history did not resolve before and at the reorganisation tick';
+  END IF;
+
+  -- The occupied career appointment must survive the structure version change.
+  IF sw_police.authorised_post_occupancy_at_tick(v_post_id,5,NULL)<>'filled'
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.career_post_appointment
+       WHERE position_appointment_id=v_fixture_appointment_id
+         AND post_id=v_post_id AND personnel_id=v_fixture_personnel_id
+         AND effective_from_tick=5
+     ) THEN
+    RAISE EXCEPTION 'reorganisation lost or changed the occupied post appointment';
+  END IF;
+  SELECT active_members INTO v_fixture_perf_members
+  FROM sw_police.unit_readiness WHERE unit_id='SWPS-UNIT-PERF';
+  SELECT active_members INTO v_fixture_recruit_members
+  FROM sw_police.unit_readiness WHERE unit_id='SWPS-UNIT-RECRUIT';
+  IF v_fixture_perf_members<1 OR v_fixture_recruit_members<>0 THEN
+    RAISE EXCEPTION 'BP08 readiness did not follow the occupied post owner after reorganisation: performance %, recruitment %',
+      v_fixture_perf_members,v_fixture_recruit_members;
   END IF;
 
   -- BP08 establishment must move the authorised post with its BP05 owner at tick 5.
