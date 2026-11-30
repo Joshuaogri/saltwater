@@ -1,4 +1,5 @@
-# BP-01–BP-44 Completion Dashboard
+# Historical BP-01–BP-44 Completion Dashboard
+> **Historical snapshot — superseded as the active project scope on 2026-11-30.** The active programme is now BP01–BP15 only. BP01–BP05 remain unchanged; former BP06–BP44 responsibilities are consolidated under BP06–BP15 in [the streamlined scope map](SALTWATER-STREAMLINED-BP01-15-SCOPE.md). The 44-division counts below describe the former structure and must not be used as the current project completion target. Preserve this page as historical audit evidence; prepare a new BP01–BP15 dashboard after legacy criteria have been mapped without duplication.
 
 **Snapshot:** 2026-11-30  
 **Repository baseline:** `main` at `b705e8e3baa5480e9b8b2a117c3fcb73b4d4c238` (audit starting point)  
@@ -91,11 +92,11 @@ The 117 passed criteria are BP-02 (37/37) and BP-04 (48/48), plus BP-05 (32/49).
 6. Re-audit the dashboard whenever a blueprint, implementation, test, evidence record or relevant workflow changes. Update README's link and the snapshot date.
 7. Production Neon deployment/import remains separate from source/gameplay completion and requires the existing explicit approval boundary.
 
-## Immediate audit sequence
+## Historical audit sequence (not the active work plan)
 
 1. Complete criterion-to-test normalization and evidence reconciliation for BP-01 and BP-03.
 2. Close BP-05's 17 outstanding criteria at the named BP34/BP07/BP06/BP08/BP33/BP27/BP30 interfaces, then record final criterion-level evidence.
 3. Create criterion-to-test matrices for BP-06 through BP-44, starting with active/implemented divisions before unimplemented divisions.
 4. Only after each division's full matrix is reconciled, publish its defensible completion percentage.
 
-**Current conclusion:** BP-02 and BP-04 are the only divisions shown as fully criterion-verified in this initial consolidated dashboard. BP-05 is 32/49 passed (65.3%) and remains partial. BP-01/BP-03 have explicit denominators but are not counted complete without criterion-level evidence. The remaining divisions retain N/A rather than invented percentages.
+**Historical conclusion at this snapshot:** BP-02 and BP-04 were the only divisions shown as fully criterion-verified in this initial consolidated dashboard. BP-05 is 32/49 passed (65.3%) and remains partial. BP-01/BP-03 have explicit denominators but are not counted complete without criterion-level evidence. The remaining divisions retain N/A rather than invented percentages.
