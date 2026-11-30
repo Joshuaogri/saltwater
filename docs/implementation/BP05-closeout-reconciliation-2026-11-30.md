@@ -178,3 +178,23 @@ The 49-row traceability matrix now supports a reproducible count: **36 Verified,
 These measures replace the earlier provisional 83.7% estimate, which did not correctly separate BP05-owned criteria from external owner/scope dependencies. The final acceptance gate remains stricter: all applicable BP05 criteria must be verified and external scope/owner decisions must be explicitly resolved.
 
 The updated focused BP05 workflow [46530092258](https://github.com/Joshuaogri/saltwater/actions/runs/46530092258) completed successfully. Its positive-path succession step includes the newly added overlapping-post rejection assertion. Production Neon remains unchanged.
+
+
+## AC-C06 substantive-rank eligibility guard verified — 2026-11-30
+
+Proposal `db/proposals/0088_bp07_position_rank_eligibility_guard.sql` adds a BEFORE INSERT validation boundary to BP07 post appointments. At the effective appointment tick, a sworn post requires exactly one substantive rank and that rank's canonical order must fall within the position's configured minimum/maximum. A mixed post may be filled without a rank (civilian appointment); if a substantive rank is present, it must be within the configured range. The guard deliberately does not treat acting rank as substantive rank and does not claim to verify specialist qualifications.
+
+The BP05 disposable acceptance fixture now proves that a Constable at tick 5 is rejected from a Branch Head position requiring rank order 4–7. The existing eligible appointments remain the positive path. The first run exposed two older retirement fixtures that had omitted substantive rank records; those fixtures were corrected to record the rank before appointment. The corrected complete BP05 workflow [46531750993](https://github.com/Joshuaogri/saltwater/actions/runs/46531750993) passed all 36 substantive steps, including the rank-negative assertion, mandatory-retirement successor E2E, Chief renewal E2E, concurrency tests and paused-clock checks.
+
+AC-C06 is now **Partial — rank boundary verified; qualification owner interface outstanding**. BP32 still owns authoritative qualification awards and valid exceptions, and no such owner contract exists in active BP01–BP15. Production Neon remains unchanged.
+
+## Revised criterion-level completion — 2026-11-30
+
+Updated 49-criterion classification: **36 Verified, 5 Partial, 6 Blocked by external owner/scope interfaces, and 2 Not evidenced external interagency interfaces**. Eight criteria are excluded from BP05's owned/shared denominator (AC-C02, AC-C05, AC-E02–E06, AC-G04), leaving 41 BP05-owned/shared criteria.
+
+- Strict BP05-owned/shared completion: **36/41 = 87.8% fully verified**.
+- Evidence-weighted BP05-owned/shared completion: **93.9%**, counting each Partial as half.
+- Strict full-spec evidence: **36/49 = 73.5%**.
+- Evidence-weighted full-spec coverage: **78.6%**.
+
+This replaces the prior 90.0%/95.0% BP05-owned/shared figures, because AC-C06 now has a tested BP07 rank boundary and is counted as Partial rather than excluded as wholly external. Mandatory qualification evidence remains outstanding.
