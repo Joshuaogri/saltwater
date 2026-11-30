@@ -2,7 +2,7 @@ import unittest
 from uuid import uuid4, UUID
 
 from runtime.officer_command_runtime import OfficerCommandRuntime
-from runtime.security import PrincipalKind
+from runtime.security import PrincipalKind, PrincipalStatus, SessionStatus
 
 
 class Session:
@@ -10,6 +10,8 @@ class Session:
         self.principal_kind = kind
         self.principal_id = uuid4()
         self.active_person_id = 27
+        self.principal_status = PrincipalStatus.ACTIVE
+        self.session_status = SessionStatus.ACTIVE
 
 
 class Verifier:
@@ -119,6 +121,15 @@ class OfficerCommandRuntimeTests(unittest.TestCase):
         self.assertEqual(application.console.operations[0][1]["effective_tick"], 12)
         self.assertEqual(application.console.operations[3][1]["description"], "fallen tree")
         self.assertIsInstance(application.console.operations[3][1]["observation_id"], UUID)
+
+
+    def test_inactive_principal_or_session_is_denied(self):
+        runtime, verifier, application, calls = self.build()
+        verifier.session.session_status = SessionStatus.REVOKED
+        result = runtime.execute("officer-session", "dispatch")
+        self.assertFalse(result.ok)
+        self.assertEqual(result.output, "Access denied.")
+        self.assertEqual(calls, [])
 
     def test_player_session_is_denied(self):
         runtime, verifier, application, calls = self.build(PrincipalKind.PLAYER)

@@ -11,7 +11,7 @@ from typing import Any, Callable
 from uuid import UUID
 
 from runtime.application import create_postgres_dispatcher_application
-from runtime.security import PrincipalKind
+from runtime.security import PrincipalKind, PrincipalStatus, SessionStatus
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,6 +113,8 @@ class OfficerCommandRuntime:
             session = self._verifier.verify(credential)
             if (session is None or session.principal_kind != PrincipalKind.OFFICER
                     or not isinstance(session.principal_id, UUID)
+                    or session.principal_status != PrincipalStatus.ACTIVE
+                    or session.session_status != SessionStatus.ACTIVE
                     or type(session.active_person_id) is not int or session.active_person_id < 1):
                 return OfficerCommandResult(False, "Access denied.")
 
