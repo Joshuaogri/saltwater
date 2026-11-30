@@ -5,6 +5,24 @@
 **Purpose:** criterion-level evidence map for the unchanged BP05 Police Architecture specification.  
 **Evidence rule:** a source file proves implementation intent or structure; only an executed assertion in a successful workflow proves the behaviour that assertion covers. A proposal, test file, or green workflow is not by itself proof that every criterion in its subject area passes.
 
+## Completion calculation
+
+The 49 criteria have been classified after the evidence review:
+
+- **36 Verified**
+- **4 Partial**
+- **7 Blocked — external owner/scope interface**
+- **2 Not evidenced — external interagency interface**
+
+The BP05-owned/shared implementation denominator excludes nine criteria whose authoritative systems are outside the active BP05 remit: AC-C02 (funding-owner/scope boundary), AC-C05 (cross-domain workforce roll-up), AC-C06 (BP32 qualification authority), AC-E02–E06 (BP31/BP32/BP33/interagency owners), and AC-G04 (BP32 academy admission). This leaves **40 BP05-owned or directly shared criteria**.
+
+- **Strict BP05-owned completion:** 36/40 = **90.0% fully verified**.
+- **Evidence-weighted BP05-owned completion:** (36 + 0.5 × 4)/40 = **95.0%**.
+- **Strict full-spec evidence:** 36/49 = **73.5% fully verified**.
+- **Evidence-weighted full-spec coverage:** (36 + 0.5 × 4)/49 = **77.6%**.
+
+The weighted figures award half credit to Partial and no credit to Blocked/Not evidenced. They are transparent progress measures, not substitutes for the final all-required-criteria acceptance gate. The prior provisional 83.7% figure is superseded by this criterion-by-criterion calculation.
+
 ## Evidence anchors
 
 - **BP05-DISPOSABLE:** [focused BP05 architecture workflow 46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407), successful 36-step job `142075638772`.
