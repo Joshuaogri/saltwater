@@ -218,3 +218,21 @@ The 49 criteria now classify as **37 Verified, 4 Partial, 6 Blocked by external 
 - Evidence-weighted full-spec coverage: **79.6%**.
 
 AC-C06 remains Partial because the substantive-rank gate is verified but mandatory qualification awards/exceptions remain BP32-owned and unresolved. AC-F04 is now fully verified.
+
+
+## AC-D03 permanent versus incident command boundary verified — 2026-11-30
+
+The BP05 positive-path acceptance test now executes both authoritative handover owners in the same disposable PostgreSQL database. First, BP05 records permanent organisational command-post handovers. The test asserts that these create no BP12 incident command handover rows. It then creates a separate BP12 incident and persists an incident command handover through `sw_incident.record_command_handover`. The test proves that the BP12 incident handover leaves BP05 organisational command history, career-post appointments and structure-version history unchanged.
+
+The focused BP05 workflow [46533283532](https://github.com/Joshuaogri/saltwater/actions/runs/46533283532) passed all 36 substantive steps, including the combined BP05/BP12 boundary acceptance in step 9, reorganisation and BP08 ownership continuity, successor/renewal E2E, concurrency and paused-clock checks. AC-D03 is now **Verified**. Production Neon remains unchanged.
+
+## Revised criterion-level completion — 2026-11-30
+
+The 49 criteria now classify as **38 Verified, 3 Partial, 6 Blocked by external owner/scope interfaces, and 2 Not evidenced external interagency interfaces**. Eight criteria remain outside BP05's owned/shared denominator (AC-C02, AC-C05, AC-E02–E06, AC-G04), leaving 41 BP05-owned/shared criteria.
+
+- Strict BP05-owned/shared completion: **38/41 = 92.7% fully verified**.
+- Evidence-weighted BP05-owned/shared completion: **96.3%**, counting each Partial as half.
+- Strict full-spec evidence: **38/49 = 77.6%**.
+- Evidence-weighted full-spec coverage: **80.6%**.
+
+AC-C06 remains Partial because substantive-rank eligibility is enforced but mandatory qualification awards/exceptions remain BP32-owned and unresolved. AC-F04 and AC-D03 are now Verified.
