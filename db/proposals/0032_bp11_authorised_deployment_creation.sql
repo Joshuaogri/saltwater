@@ -84,12 +84,29 @@ BEGIN
     RAISE EXCEPTION 'unit is not dispatch eligible: %',coalesce(v_readiness.readiness_reason,'readiness_unknown');
   END IF;
 
+  -- Crew must hold a live membership in this unit at the deployment's
+  -- effective tick. A future, expired, planned-ended, or re-owned post
+  -- membership must never pass merely because actual_end_tick is still NULL.
   SELECT count(*)::integer INTO v_member_count
   FROM sw_police.unit_membership m
   JOIN sw_police.personnel_service_current p USING(personnel_id)
   WHERE m.membership_id=ANY(p_membership_ids)
-    AND m.unit_id=p_unit_id AND m.actual_end_tick IS NULL
-    AND p.service_state IN ('active','probationary');
+    AND m.unit_id=p_unit_id
+    AND m.effective_from_tick<=p_effective_tick
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=p_effective_tick)
+    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=p_effective_tick)
+    AND sw_police.authorised_post_component_owner_at(m.post_id,p_effective_tick)=p_unit_id
+    AND p.service_state IN ('active','probationary')
+    AND NOT EXISTS (
+      SELECT 1
+      FROM sw_police.unit_deployment_member dm
+      JOIN sw_police.unit_deployment prior
+        ON prior.deployment_id=dm.deployment_id
+      WHERE dm.membership_id=m.membership_id
+        AND dm.released_tick IS NULL
+        AND prior.status IN
+          ('authorised','issued','acknowledged','mobilising','active','paused')
+    );
   IF v_member_count<>cardinality(p_membership_ids)
      OR v_member_count<v_profile.minimum_crew_size THEN
     RAISE EXCEPTION 'crew membership is invalid or below minimum staffing';
