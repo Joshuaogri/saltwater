@@ -72,6 +72,8 @@ on:
       - "tests/pkg001/bp05_chief_cycle_concurrency_setup.sql"
       - "tests/pkg001/bp05_chief_cycle_concurrency_acceptance.sh"
       - "tests/pkg001/bp05_chief_runtime_database_e2e.py"
+      - "tests/pkg001/bp05_chief_cycle_concurrency_setup.sql"
+      - "tests/pkg001/bp05_chief_cycle_concurrency_acceptance.sh"
       - "runtime/chief_selection_store.py"
       - "runtime/bp07_service_year.py"
       - "runtime/temporal.py"
