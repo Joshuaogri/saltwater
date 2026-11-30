@@ -68,6 +68,7 @@ on:
       - "tests/pkg001/incident_management_acceptance.sql"
       - "tests/pkg001/bp10_field_activity_acceptance.sql"
       - "tests/pkg001/bp10_field_activity_read_acceptance.sql"
+      - "tests/pkg001/test_postgres_officer_application_integration.py"
       - "runtime/naming.py"
       - "runtime/name_generation.py"
       - "runtime/police_chief_selection.py"
@@ -281,6 +282,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_temporal -v
       - name: Install PostgreSQL Python driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Run persisted officer-session and trusted ChatGPT tool PostgreSQL integration
+        run: python -m unittest tests.pkg001.test_postgres_officer_application_integration -v
       - name: Run BP04 persistent business-name reservation acceptance (20,000 names)
         run: python -m unittest tests.pkg001.test_business_naming_postgres -v
       - name: Exercise NPC dispatch against canonical BP05 and BP08 records
