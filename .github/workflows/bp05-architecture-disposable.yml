@@ -205,5 +205,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_security_acceptance.sql
       - name: Verify coordinated BP06/BP07 mandatory retirement contract
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_retirement_contract_acceptance.sql
-      - name: Execute full NPC mandatory-retirement positive path
+      - name: Execute NPC retirement and BP05 Chief renewal identity acceptance paths
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_retirement_positive_path_acceptance.sql

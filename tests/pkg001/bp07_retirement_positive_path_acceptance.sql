@@ -31,6 +31,9 @@ DECLARE
   v_chief_offer_event bigint;
   v_chief_accept_event bigint;
   v_chief_repeat_event bigint;
+  v_chief_player_principal uuid := '75000000-0000-4000-8000-000000000008';
+  v_other_player_principal uuid := '75000000-0000-4000-8000-000000000009';
+  v_chief_player_profile uuid := '76000000-0000-4000-8000-000000000008';
   v_chief_post_id text := 'SWPS-POST-SWPS-DIV-EXEC-SWPS-POS-CHIEF-001';
   v_credit_decision_id uuid := '73000000-0000-4000-8000-000000000001';
   v_exclude_decision_id uuid := '73000000-0000-4000-8000-000000000002';
@@ -309,6 +312,18 @@ BEGIN
     UPDATE sw_runtime.state SET world_tick=v_tick WHERE singleton=1;
   END LOOP;
 
+  -- A decision without a preceding offer must be rejected for the incumbent NPC.
+  BEGIN
+    PERFORM sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_accepted',v_chief_personnel_id::text,
+      'bp07-fixture:chief-renewal-no-offer','Decision without an offer must fail',
+      'bp07-fixture:chief-renewal-no-offer'
+    );
+    RAISE EXCEPTION 'Chief renewal decision without an offer unexpectedly succeeded';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%renewal decision requires a prior renewal offer%' THEN RAISE; END IF;
+  END;
+
   -- An early call must fail and leave the NPC and post unchanged.
   BEGIN
     PERFORM sw_police.retire_career_at_tick(
@@ -330,40 +345,198 @@ BEGIN
 
   UPDATE sw_runtime.state SET world_tick=34 WHERE singleton=1;
 
-  -- Exercise the actual BP05 NPC renewal-decision path at the final tick.
-  v_chief_offer_event:=sw_police.record_chief_term_event(
-    v_chief_term_id,'renewal_offered','bp05-fixture-renewal-scheduler',
-    'bp07-fixture:chief-renewal-offer','Synthetic final-tick renewal offer',
-    'bp07-fixture:chief-renewal-offer'
-  );
-
-  -- Another officer cannot accept the incumbent Chief's renewal offer.
+  -- Preserve NPC acceptance/replay coverage in a rolled-back subtransaction.
   BEGIN
-    PERFORM sw_police.record_chief_term_event(
-      v_chief_term_id,'renewal_accepted',v_personnel_id::text,
-      'bp07-fixture:chief-renewal-wrong-actor','Wrong officer must be rejected',
-      'bp07-fixture:chief-renewal-wrong-actor'
+    v_chief_offer_event:=sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_offered','bp05-fixture-renewal-scheduler',
+      'bp07-fixture:chief-renewal-offer','Synthetic final-tick renewal offer',
+      'bp07-fixture:chief-renewal-offer'
     );
-    RAISE EXCEPTION 'non-incumbent NPC unexpectedly accepted the Chief renewal';
+    BEGIN
+      PERFORM sw_police.record_chief_term_event(
+        v_chief_term_id,'renewal_accepted',v_personnel_id::text,
+        'bp07-fixture:chief-renewal-wrong-actor','Wrong officer must be rejected',
+        'bp07-fixture:chief-renewal-wrong-actor'
+      );
+      RAISE EXCEPTION 'non-incumbent NPC unexpectedly accepted the Chief renewal';
+    EXCEPTION WHEN OTHERS THEN
+      IF SQLERRM NOT LIKE '%incumbent player character or unbound NPC%' THEN RAISE; END IF;
+    END;
+    v_chief_accept_event:=sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_accepted',v_chief_personnel_id::text,
+      'bp07-fixture:chief-renewal-accepted','Synthetic incumbent NPC accepted renewal',
+      'bp07-fixture:chief-renewal-accepted'
+    );
+    v_chief_repeat_event:=sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_accepted',v_chief_personnel_id::text,
+      'bp07-fixture:chief-renewal-accepted','Synthetic incumbent NPC accepted renewal',
+      'bp07-fixture:chief-renewal-accepted'
+    );
+    IF v_chief_offer_event IS NULL OR v_chief_accept_event IS NULL
+       OR v_chief_repeat_event<>v_chief_accept_event
+       OR (SELECT count(*) FROM sw_police.chief_term_event WHERE term_id=v_chief_term_id)<>2 THEN
+      RAISE EXCEPTION 'incumbent NPC renewal decision or idempotent replay failed';
+    END IF;
+    RAISE EXCEPTION 'bp05_fixture_rollback_npc_renewal';
   EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM NOT LIKE '%incumbent player character or unbound NPC%' THEN RAISE; END IF;
+    IF SQLERRM<>'bp05_fixture_rollback_npc_renewal' THEN RAISE; END IF;
   END;
 
-  v_chief_accept_event:=sw_police.record_chief_term_event(
-    v_chief_term_id,'renewal_accepted',v_chief_personnel_id::text,
-    'bp07-fixture:chief-renewal-accepted','Synthetic incumbent NPC accepted renewal',
-    'bp07-fixture:chief-renewal-accepted'
-  );
-  v_chief_repeat_event:=sw_police.record_chief_term_event(
-    v_chief_term_id,'renewal_accepted',v_chief_personnel_id::text,
-    'bp07-fixture:chief-renewal-accepted','Synthetic incumbent NPC accepted renewal',
-    'bp07-fixture:chief-renewal-accepted'
-  );
-  IF v_chief_offer_event IS NULL OR v_chief_accept_event IS NULL
-     OR v_chief_repeat_event<>v_chief_accept_event
-     OR (SELECT count(*) FROM sw_police.chief_term_event WHERE term_id=v_chief_term_id)<>2 THEN
-    RAISE EXCEPTION 'incumbent NPC renewal decision or idempotent replay failed';
-  END IF;
+  INSERT INTO sw_player.profile(player_id,display_name)
+  VALUES(v_chief_player_profile,'BP05 Chief incumbent fixture');
+  INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status,person_id)
+  VALUES
+    (v_chief_player_principal,'saltwater-test','bp05-chief-incumbent','player','active',v_chief_person_id),
+    (v_other_player_principal,'saltwater-test','bp05-other-player','player','active',NULL);
+  INSERT INTO sw_player.identity_binding(principal_id,player_id,person_id,source_code)
+  VALUES(v_chief_player_principal,v_chief_player_profile,v_chief_person_id,'accepted_recruit_career');
+
+  -- Player-bound incumbent accepts; an exact retry returns the original event.
+  BEGIN
+    v_chief_offer_event:=sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_offered','bp05-fixture-renewal-scheduler',
+      'bp07-fixture:player-renewal-offer','Synthetic player-bound final-tick offer',
+      'bp07-fixture:player-renewal-offer'
+    );
+    v_chief_accept_event:=sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_accepted',v_chief_player_principal::text,
+      'bp07-fixture:player-renewal-accepted','Player incumbent accepted renewal',
+      'bp07-fixture:player-renewal-accepted'
+    );
+    v_chief_repeat_event:=sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_accepted',v_chief_player_principal::text,
+      'bp07-fixture:player-renewal-accepted','Player incumbent accepted renewal',
+      'bp07-fixture:player-renewal-accepted'
+    );
+    IF v_chief_offer_event IS NULL OR v_chief_accept_event IS NULL
+       OR v_chief_repeat_event<>v_chief_accept_event
+       OR (SELECT count(*) FROM sw_police.chief_term_event WHERE term_id=v_chief_term_id)<>2
+       OR NOT EXISTS(SELECT 1 FROM sw_police.chief_term_event WHERE term_id=v_chief_term_id
+                     AND event_kind='renewal_accepted' AND actor_ref=v_chief_player_principal::text) THEN
+      RAISE EXCEPTION 'player-bound incumbent acceptance or exact replay failed';
+    END IF;
+    RAISE EXCEPTION 'bp05_fixture_rollback_player_accept';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM<>'bp05_fixture_rollback_player_accept' THEN RAISE; END IF;
+  END;
+
+  -- Player-bound incumbent rejection is also a valid decision.
+  BEGIN
+    PERFORM sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_offered','bp05-fixture-renewal-scheduler',
+      'bp07-fixture:player-rejection-offer','Synthetic player-bound final-tick offer',
+      'bp07-fixture:player-rejection-offer'
+    );
+    v_chief_accept_event:=sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_rejected',v_chief_player_principal::text,
+      'bp07-fixture:player-renewal-rejected','Player incumbent rejected renewal',
+      'bp07-fixture:player-renewal-rejected'
+    );
+    v_chief_repeat_event:=sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_rejected',v_chief_player_principal::text,
+      'bp07-fixture:player-renewal-rejected','Player incumbent rejected renewal',
+      'bp07-fixture:player-renewal-rejected'
+    );
+    IF v_chief_accept_event IS NULL OR v_chief_repeat_event<>v_chief_accept_event
+       OR (SELECT count(*) FROM sw_police.chief_term_event WHERE term_id=v_chief_term_id)<>2
+       OR NOT EXISTS(SELECT 1 FROM sw_police.chief_term_event WHERE term_id=v_chief_term_id
+                     AND event_kind='renewal_rejected' AND actor_ref=v_chief_player_principal::text) THEN
+      RAISE EXCEPTION 'player-bound incumbent rejection or exact replay failed';
+    END IF;
+    RAISE EXCEPTION 'bp05_fixture_rollback_player_reject';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM<>'bp05_fixture_rollback_player_reject' THEN RAISE; END IF;
+  END;
+
+  -- Different player principal is rejected without writing an event.
+  BEGIN
+    PERFORM sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_offered','bp05-fixture-renewal-scheduler',
+      'bp07-fixture:wrong-principal-offer','Synthetic player-bound final-tick offer',
+      'bp07-fixture:wrong-principal-offer'
+    );
+    BEGIN
+      PERFORM sw_police.record_chief_term_event(
+        v_chief_term_id,'renewal_accepted',v_other_player_principal::text,
+        'bp07-fixture:wrong-principal-decision','Wrong player must be rejected',
+        'bp07-fixture:wrong-principal-decision'
+      );
+      RAISE EXCEPTION 'different player principal unexpectedly decided for the Chief';
+    EXCEPTION WHEN OTHERS THEN
+      IF SQLERRM NOT LIKE '%incumbent player character or unbound NPC%' THEN RAISE; END IF;
+    END;
+    IF (SELECT count(*) FROM sw_police.chief_term_event WHERE term_id=v_chief_term_id)<>1 THEN
+      RAISE EXCEPTION 'wrong-principal attempt wrote a lifecycle event';
+    END IF;
+    RAISE EXCEPTION 'bp05_fixture_rollback_wrong_principal';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM<>'bp05_fixture_rollback_wrong_principal' THEN RAISE; END IF;
+  END;
+
+  -- A player-bound incumbent cannot decide by supplying personnel UUID.
+  BEGIN
+    PERFORM sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_offered','bp05-fixture-renewal-scheduler',
+      'bp07-fixture:personnel-uuid-offer','Synthetic player-bound final-tick offer',
+      'bp07-fixture:personnel-uuid-offer'
+    );
+    BEGIN
+      PERFORM sw_police.record_chief_term_event(
+        v_chief_term_id,'renewal_accepted',v_chief_personnel_id::text,
+        'bp07-fixture:personnel-uuid-decision','Personnel UUID bypass must be rejected',
+        'bp07-fixture:personnel-uuid-decision'
+      );
+      RAISE EXCEPTION 'player-bound incumbent personnel UUID unexpectedly made the decision';
+    EXCEPTION WHEN OTHERS THEN
+      IF SQLERRM NOT LIKE '%incumbent player character or unbound NPC%' THEN RAISE; END IF;
+    END;
+    IF (SELECT count(*) FROM sw_police.chief_term_event WHERE term_id=v_chief_term_id)<>1 THEN
+      RAISE EXCEPTION 'personnel UUID attempt wrote a lifecycle event';
+    END IF;
+    RAISE EXCEPTION 'bp05_fixture_rollback_personnel_uuid';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM<>'bp05_fixture_rollback_personnel_uuid' THEN RAISE; END IF;
+  END;
+
+  -- Conflicting source-reference content and idempotency-key reuse are rejected.
+  BEGIN
+    PERFORM sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_offered','bp05-fixture-renewal-scheduler',
+      'bp07-fixture:conflict-offer','Synthetic player-bound final-tick offer',
+      'bp07-fixture:conflict-offer'
+    );
+    PERFORM sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_accepted',v_chief_player_principal::text,
+      'bp07-fixture:conflict-decision','Original player decision',
+      'bp07-fixture:conflict-decision'
+    );
+    BEGIN
+      PERFORM sw_police.record_chief_term_event(
+        v_chief_term_id,'renewal_accepted',v_chief_player_principal::text,
+        'bp07-fixture:conflict-decision','Changed reason must be rejected',
+        'bp07-fixture:conflict-decision'
+      );
+      RAISE EXCEPTION 'conflicting source-reference replay unexpectedly succeeded';
+    EXCEPTION WHEN OTHERS THEN
+      IF SQLERRM NOT LIKE '%source reference is already bound to different content%' THEN RAISE; END IF;
+    END;
+    BEGIN
+      PERFORM sw_police.record_chief_term_event(
+        v_chief_term_id,'renewal_accepted',v_chief_player_principal::text,
+        'bp07-fixture:conflict-second-source','Different source with reused idempotency key',
+        'bp07-fixture:conflict-decision'
+      );
+      RAISE EXCEPTION 'conflicting idempotency-key replay unexpectedly succeeded';
+    EXCEPTION WHEN OTHERS THEN
+      IF SQLERRM NOT LIKE '%idempotency key exists without its matching lifecycle record%' THEN RAISE; END IF;
+    END;
+    IF (SELECT count(*) FROM sw_police.chief_term_event WHERE term_id=v_chief_term_id)<>2 THEN
+      RAISE EXCEPTION 'conflicting replay attempt changed the lifecycle ledger';
+    END IF;
+    RAISE EXCEPTION 'bp05_fixture_rollback_conflicting_replay';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM<>'bp05_fixture_rollback_conflicting_replay' THEN RAISE; END IF;
+  END;
 
   UPDATE sw_runtime.state SET world_tick=35 WHERE singleton=1;
 
