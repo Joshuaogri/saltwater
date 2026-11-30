@@ -33,6 +33,8 @@ class Connection:
 class Reader:
     def __init__(self, rows): self.rows, self.calls = rows, []
     def read_current(self, *, limit=50): self.calls.append(limit); return self.rows
+    def read_one(self, field_activity_id):
+        return next((row for row in self.rows if row.get("field_activity_id") == field_activity_id), None)
 
 def activity_row():
     return {
