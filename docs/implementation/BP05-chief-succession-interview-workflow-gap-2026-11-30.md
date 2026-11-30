@@ -74,3 +74,10 @@ The cycle/interview workflow and core lifecycle transitions described as gaps ab
 - The tick coordinator re-runs idempotent registrars after NPC decisions, allowing accepted/rejected NPC outcomes to schedule their boundary work before advancing time.
 
 Python regression [46466735740](https://github.com/Joshuaogri/saltwater/actions/runs/46466735740) and disposable BP05 PostgreSQL acceptance [46465130952](https://github.com/Joshuaogri/saltwater/actions/runs/46465130952) passed. The remaining acceptance requirements are direct row-level SQL positive/negative/replay/concurrency tests for the new cycle and interview writers, and integrated end-to-end tests covering player/NPC acceptance, rejection-to-successor appointment, and mandatory retirement. BP05 remains PARTIAL until those checks and the wider cross-blueprint matrix pass. Production Neon remains unchanged.
+
+
+### Row-level SQL writer acceptance — 2026-11-30
+
+The disposable positive-path fixture now executes the controlled selection-cycle and interview SQL writers with real temporary records. Positive creation, idempotent replay, conflicting source replay, non-shortlisted candidate rejection, changed-score replay rejection, out-of-range score rejection and append-only update protection all passed in BP05 disposable PostgreSQL workflow [46468745964](https://github.com/Joshuaogri/saltwater/actions/runs/46468745964). Full Python regression [46468746092](https://github.com/Joshuaogri/saltwater/actions/runs/46468746092) also passed.
+
+Still outstanding: separate-session concurrency tests for the cycle/interview writers and integrated player/NPC end-to-end lifecycle coverage across accepted renewal, rejected succession and mandatory retirement. BP05 remains PARTIAL.
