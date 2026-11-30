@@ -45,7 +45,8 @@ BEGIN
 
   SELECT GREATEST(
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
-    COALESCE((SELECT max(effective_tick) FROM sw_police.structure_version),0)
+    COALESCE((SELECT max(effective_tick) FROM sw_police.structure_version),0),
+    COALESCE((SELECT max(ends_at_tick_exclusive) FROM sw_police.chief_term),0)
   )+1 INTO v_tick;
 
   WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<v_tick LOOP

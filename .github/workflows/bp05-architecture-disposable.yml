@@ -72,6 +72,7 @@ on:
       - "tests/pkg001/bp05_chief_cycle_concurrency_setup.sql"
       - "tests/pkg001/bp05_chief_cycle_concurrency_acceptance.sh"
       - "tests/pkg001/bp05_chief_runtime_database_e2e.py"
+      - "tests/pkg001/bp05_chief_retirement_runtime_database_e2e.py"
       - "tests/pkg001/bp05_chief_cycle_concurrency_setup.sql"
       - "tests/pkg001/bp05_chief_cycle_concurrency_acceptance.sh"
       - "runtime/chief_selection_store.py"
@@ -233,6 +234,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_retirement_contract_acceptance.sql
       - name: Execute NPC retirement and BP05 Chief renewal offer scheduling and decision acceptance paths
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_retirement_positive_path_acceptance.sql
+      - name: Install psycopg for BP05 runtime/database integration
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Run BP05 mandatory-retirement successor appointment E2E
+        run: python -m tests.pkg001.bp05_chief_retirement_runtime_database_e2e
       - name: Prepare isolated BP05 concurrency fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_reorganisation_concurrency_setup.sql
       - name: Verify simultaneous duplicate and competing BP05 reorganisation requests
@@ -241,7 +246,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_cycle_concurrency_setup.sql
       - name: Verify concurrent duplicate Chief selection-cycle and interview writer requests
         run: bash tests/pkg001/bp05_chief_cycle_concurrency_acceptance.sh
-      - name: Install psycopg for BP05 runtime/database integration
-        run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Run BP05 database-backed successor appointment and accepted renewal
         run: python -m tests.pkg001.bp05_chief_runtime_database_e2e

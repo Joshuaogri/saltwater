@@ -1,5 +1,16 @@
 \set ON_ERROR_STOP on
 
+-- Runtime handover fixture consumed by the authenticated BP05 Python E2E.
+CREATE SCHEMA IF NOT EXISTS sw_test;
+CREATE TABLE IF NOT EXISTS sw_test.bp07_chief_retirement_successor_fixture (
+  fixture_id text PRIMARY KEY,
+  target_tick bigint NOT NULL,
+  outgoing_term_id uuid NOT NULL,
+  cycle_id uuid NOT NULL,
+  successor_personnel_id uuid NOT NULL
+);
+TRUNCATE sw_test.bp07_chief_retirement_successor_fixture;
+
 -- Full positive-path BP06/BP07 retirement exercise in disposable PostgreSQL.
 -- All identities and the 35-tick calendar below are synthetic test fixtures.
 DO $test$
@@ -43,6 +54,21 @@ DECLARE
   v_unresolved_decision_id uuid := '73000000-0000-4000-8000-000000000004';
   v_recorded_decision_id uuid;
   v_conflict_count integer;
+  v_successor_person_id integer;
+  v_successor_personnel_id uuid := '77000000-0000-4000-8000-000000000009';
+  v_successor_career_id uuid := '78000000-0000-4000-8000-000000000009';
+  v_successor_cycle_id uuid := '79000000-0000-4000-8000-000000000009';
+  v_successor_assessment_id uuid := '73000000-0000-4000-8000-000000000005';
+  v_successor_rank_order integer;
+  v_successor_shortlist jsonb;
+  v_successor_metrics jsonb := jsonb_build_object(
+    'leadership_and_command',86,
+    'operational_performance',84,
+    'integrity_and_professional_conduct',80,
+    'decision_making',87,
+    'staff_development_and_welfare',82,
+    'strategic_and_administrative_performance',85
+  );
 BEGIN
   IF to_regprocedure('sw_police.retire_career_at_tick(uuid,bigint,text,integer,text,text)') IS NULL THEN
     RAISE EXCEPTION 'BP07 retirement writer is missing';
@@ -753,8 +779,117 @@ BEGIN
     RAISE EXCEPTION 'Police Chief was not retired and the canonical Chief post was not vacated at tick 35';
   END IF;
 
+  -- Complete the BP05 terminal-term record, then open a real successor cycle
+  -- at the exact exclusive retirement boundary with a newly serving candidate.
+  PERFORM sw_police.record_chief_term_event(
+    v_chief_term_id,'term_ended_retirement',v_chief_personnel_id::text,
+    'bp07-fixture:chief-term-retirement',
+    'Mandatory retirement ended the Chief term at its exclusive boundary',
+    'bp07-fixture:chief-term-retirement'
+  );
 
-  RAISE NOTICE 'BP07 full NPC retirement positive path passed: personnel %, career %, event %, post %',
-    v_personnel_id,v_career_id,v_retirement_event,v_post_id;
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='BP07_FIXTURE_CREATED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),35,'person','bp07-fixture:successor-person',
+    jsonb_build_object('fixture',true,'role','Chief succession candidate'),
+    'bp07-fixture:successor-person'
+  ) RETURNING event_id INTO v_event_id;
+  INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES ('Fixture','Chief Successor',35,'bp07-fixture:successor-person',v_event_id)
+  RETURNING person_id INTO v_successor_person_id;
+
+  INSERT INTO sw_people.population_state(
+    person_id,life_status,scope_status,effective_tick,last_event_id,
+    usual_resident,physically_present,active_police_service
+  ) VALUES(v_successor_person_id,1,0,35,v_event_id,false,false,false);
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),35,'person',v_successor_person_id,
+    'bp07-fixture:successor-appointment',
+    jsonb_build_object('standing','established','personnel_category','sworn_officer'),
+    'bp07-fixture:successor-appointment'
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_police.personnel(
+    personnel_id,person_id,service_number,service_standing,service_status,
+    personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id
+  ) VALUES (
+    v_successor_personnel_id,v_successor_person_id,'SW-TEST-SUCCESSOR',
+    'established','active','sworn_officer',v_supervisor_id,35,
+    'BP07 Chief succession fixture',v_event_id
+  );
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),35,'person',v_successor_person_id,
+    'bp07-fixture:successor-career',
+    jsonb_build_object('fixture',true),'bp07-fixture:successor-career'
+  ) RETURNING event_id INTO v_event_id;
+  INSERT INTO sw_police.career_episode(
+    career_id,player_id,personnel_id,episode_no,career_stage,career_status,
+    started_tick,start_event_id
+  ) VALUES (
+    v_successor_career_id,NULL,v_successor_personnel_id,1,'established','active',35,v_event_id
+  );
+
+  SELECT rank_order INTO STRICT v_successor_rank_order
+  FROM sw_police.rank_definition WHERE rank_code='CHIEF_SUPERINTENDENT';
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),35,'person',v_successor_person_id,
+    'bp07-fixture:successor-rank',
+    jsonb_build_object('rank_code','CHIEF_SUPERINTENDENT','assignment_type','substantive'),
+    'bp07-fixture:successor-rank'
+  ) RETURNING event_id INTO v_event_id;
+  INSERT INTO sw_police.career_rank_assignment(
+    rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
+    effective_from_tick,effective_to_tick,source_event_id,decision_ref,idempotency_key
+  ) VALUES (
+    gen_random_uuid(),v_successor_career_id,v_successor_personnel_id,
+    'CHIEF_SUPERINTENDENT','substantive',35,NULL,v_event_id,
+    'BP07 Chief succession fixture','BP07-CHIEF-SUCCESSOR-RANK'
+  );
+
+  v_successor_shortlist:=jsonb_build_array(jsonb_build_object(
+    'personnel_id',v_successor_personnel_id::text,
+    'service_number','SW-TEST-SUCCESSOR',
+    'rank_order',v_successor_rank_order,
+    'service_year',1
+  ));
+  PERFORM sw_police.record_chief_selection_cycle(
+    v_successor_cycle_id,v_chief_term_id,'highest_rank_below_30_years',
+    NULL,v_successor_shortlist,'bp07-fixture:chief-retirement-cycle'
+  );
+  PERFORM sw_police.record_chief_interview_assessment(
+    v_successor_assessment_id,v_successor_cycle_id,v_successor_personnel_id,
+    'SWPS:BP05:PLAYER-INTERVIEW',v_successor_metrics,
+    'bp07-fixture:chief-retirement-interview'
+  );
+
+  INSERT INTO sw_test.bp07_chief_retirement_successor_fixture(
+    fixture_id,target_tick,outgoing_term_id,cycle_id,successor_personnel_id
+  ) VALUES (
+    'BP07-CHIEF-RETIREMENT-SUCCESSOR',35,v_chief_term_id,
+    v_successor_cycle_id,v_successor_personnel_id
+  );
+
+  RAISE NOTICE 'BP07 retirement and BP05 successor-cycle fixture passed: retiring Chief %, successor %',
+    v_chief_personnel_id,v_successor_personnel_id;
 END
 $test$;
