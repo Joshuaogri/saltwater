@@ -6,6 +6,13 @@ on:
     paths:
       - 'data/people/saltwater-opening-police-person-seed-v1.json'
       - 'db/seed/bp03_opening_police_identity_materialisation.sql'
+      - 'data/people/saltwater-opening-police-person-category-allocation-v1.json'
+      - 'runtime/provision_opening_police_personnel_cohort.py'
+      - 'db/proposals/0003_actor_session_authorization.sql'
+      - 'db/proposals/0004_recruit_entry.sql'
+      - 'db/proposals/0023_bp05_police_architecture.sql'
+      - 'db/proposals/0024_bp06_personnel_service_records.sql'
+      - 'db/proposals/0033_bp06_opening_personnel_cohort.sql'
       - 'tests/pkg001/test_opening_police_person_seed_postgres.py'
       - 'db/proposals/0009_universal_name_registry.sql'
       - 'runtime/sw_db_001_resident_residence_materializer.py'
