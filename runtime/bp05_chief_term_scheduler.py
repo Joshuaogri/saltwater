@@ -110,6 +110,7 @@ class ChiefTermRenewalOfferScheduleHandler:
         self._connect = connect
         self.last_offered_term_id: UUID | None = None
         self.last_event_id: int | None = None
+        self.last_npc_decision: str | None = None
 
     def __call__(self, schedule, *, world_tick: int) -> ScheduleExecutionResult:
         if schedule.owner_domain != self.OWNER_DOMAIN:
@@ -163,6 +164,29 @@ class ChiefTermRenewalOfferScheduleHandler:
                             (term_id,self.ACTOR_REF,source_ref,reason,idempotency_key),
                         )
                         event_id = cur.fetchone()[0]
+                        cur.execute(
+                            """
+                            SELECT EXISTS (
+                              SELECT 1
+                              FROM sw_police.personnel incumbent
+                              JOIN sw_police.chief_term term
+                                ON term.personnel_id=incumbent.personnel_id
+                              JOIN sw_player.identity_binding binding
+                                ON binding.person_id=incumbent.person_id
+                              WHERE term.term_id=%s
+                            )
+                            """,
+                            (term_id,),
+                        )
+                        incumbent_is_player = bool(cur.fetchone()[0])
+                        if not incumbent_is_player:
+                            cur.execute(
+                                "SELECT sw_police.evaluate_npc_chief_renewal(%s)",
+                                (term_id,),
+                            )
+                            self.last_npc_decision = str(cur.fetchone()[0])
+                        else:
+                            self.last_npc_decision = None
             finally:
                 conn.close()
         except Exception:

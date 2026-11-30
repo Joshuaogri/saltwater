@@ -47,3 +47,10 @@ This is the schema foundation only. Controlled record-writer functions and posit
 3. Integrate NPC-only routing at the final-tick offer boundary.
 4. Implement atomic lifecycle transactions for accepted renewal and rejection/ordinary selection.
 5. Test mandatory-retirement precedence and the complete player/NPC lifecycle in disposable PostgreSQL.
+
+
+## Controlled writers and NPC policy v1 (2026-11-30)
+
+Proposal `0083_bp05_chief_review_writers_and_npc_renewal_policy.sql` adds provenance-backed SECURITY DEFINER writers for incumbent reviews and NPC intentions. Review submission requires exactly six dimensions and six existing evidence-event references; integrity/conduct remains unscored. Intention submission excludes player-bound personnel and relies on the locked personnel-row overlap guard. NPC policy v1 requires a complete review and a current intention; missing evidence holds the final tick. It renews only when the NPC wishes to continue and the five assessable dimensions meet a published threshold; otherwise it records rejection. The Chief offer handler invokes this policy automatically for unbound NPC incumbents, while player-bound incumbents retain player control.
+
+**Still outstanding:** accepted NPC renewal must atomically create the next immutable post appointment and Chief term, bounded by the next five-year anniversary and mandatory retirement; a rejected/retiring incumbent must trigger service-year succession selection and appointment. End-to-end row-level positive/negative, replay, failure and concurrency tests for the new writers and lifecycle remain required. No production Neon writes.
