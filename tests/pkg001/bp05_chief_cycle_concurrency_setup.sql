@@ -25,6 +25,11 @@ DECLARE
   v_person integer;
   v_personnel uuid:=gen_random_uuid();
   v_career uuid:=gen_random_uuid();
+  v_candidate_person integer;
+  v_candidate_personnel uuid:=gen_random_uuid();
+  v_candidate_career uuid:=gen_random_uuid();
+  v_candidate_service_number text:='BP05-CONCURRENCY-CANDIDATE';
+  v_candidate_rank_order integer;
   v_appointment uuid:=gen_random_uuid();
   v_term uuid:=gen_random_uuid();
   v_cycle uuid:=gen_random_uuid();
@@ -64,8 +69,22 @@ BEGIN
         'format_version',1,
         'configuration_id','bp05-concurrency-calendar',
         'configuration_version',1,
-        'calendar',jsonb_build_object('kind','disposable-concurrency-fixture'),
-        'timezone',jsonb_build_object('name','UTC','offset_minutes',0)
+        'epoch_tick',0,
+        'ticks_per_day',1,
+        'calendar',jsonb_build_object(
+          'calendar_id','bp05-concurrency-calendar',
+          'version',1,
+          'epoch_year',1,
+          'month_cycle',jsonb_build_array(jsonb_build_array(10)),
+          'weekday_names',jsonb_build_array(),
+          'weekday_epoch_index',NULL
+        ),
+        'timezone',jsonb_build_object(
+          'timezone_id','UTC',
+          'version',1,
+          'initial_offset_ticks',0,
+          'transitions',jsonb_build_array()
+        )
       ),
       'system:bp05-concurrency','BP05 concurrency fixture','BP05:CONCURRENCY:TEMPORAL'
     );
@@ -168,6 +187,77 @@ BEGIN
   ) VALUES (gen_random_uuid(),v_career,v_personnel,'CHIEF_SUPERINTENDENT','substantive',
     v_tick,NULL,v_event,'BP05 concurrency Chief fixture','BP05-CONCURRENCY:CHIEF-RANK');
 
+  -- A distinct unassigned serving officer is the frozen succession candidate.
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+  ) VALUES (v_event_type,clock_timestamp(),v_tick,'person',
+    'BP05-CONCURRENCY:CANDIDATE-PERSON',jsonb_build_object('fixture',true),
+    'BP05-CONCURRENCY:CANDIDATE-PERSON') RETURNING event_id INTO v_event;
+  INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES ('Concurrency','Candidate',v_tick,'BP05-CONCURRENCY:CANDIDATE-PERSON',v_event)
+  RETURNING person_id INTO v_candidate_person;
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES (v_event_type,clock_timestamp(),v_tick,'person',v_candidate_person,
+    'BP05-CONCURRENCY:CANDIDATE-POP',jsonb_build_object('life_status',1,'scope_status',1),
+    'BP05-CONCURRENCY:CANDIDATE-POP') RETURNING event_id INTO v_event;
+  INSERT INTO sw_people.population_state(
+    person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service
+  ) VALUES (v_candidate_person,1,0,v_tick,v_event,false);
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES (v_event_type,clock_timestamp(),v_tick,'person',v_candidate_person,
+    'BP05-CONCURRENCY:CANDIDATE-APPOINTMENT',
+    jsonb_build_object('standing','established','personnel_category','sworn_officer'),
+    'BP05-CONCURRENCY:CANDIDATE-APPOINTMENT') RETURNING event_id INTO v_event;
+  INSERT INTO sw_police.personnel(
+    personnel_id,person_id,service_number,service_standing,service_status,
+    personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id
+  ) VALUES (
+    v_candidate_personnel,v_candidate_person,v_candidate_service_number,
+    'established','active','sworn_officer',v_supervisor_person,v_tick,
+    'BP05 concurrency candidate fixture',v_event
+  );
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES (v_event_type,clock_timestamp(),v_tick,'person',v_candidate_person,
+    'BP05-CONCURRENCY:CANDIDATE-CAREER',jsonb_build_object('fixture',true),
+    'BP05-CONCURRENCY:CANDIDATE-CAREER') RETURNING event_id INTO v_event;
+  INSERT INTO sw_police.career_episode(
+    career_id,player_id,personnel_id,episode_no,career_stage,career_status,started_tick,start_event_id
+  ) VALUES (
+    v_candidate_career,NULL,v_candidate_personnel,1,'established','active',v_tick,v_event
+  );
+
+  SELECT rank_order INTO STRICT v_candidate_rank_order
+  FROM sw_police.rank_definition WHERE rank_code='CHIEF_SUPERINTENDENT';
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES (v_event_type,clock_timestamp(),v_tick,'person',v_candidate_person,
+    'BP05-CONCURRENCY:CANDIDATE-RANK',jsonb_build_object('rank_code','CHIEF_SUPERINTENDENT'),
+    'BP05-CONCURRENCY:CANDIDATE-RANK') RETURNING event_id INTO v_event;
+  INSERT INTO sw_police.career_rank_assignment(
+    rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
+    effective_from_tick,effective_to_tick,source_event_id,decision_ref,idempotency_key
+  ) VALUES (
+    gen_random_uuid(),v_candidate_career,v_candidate_personnel,'CHIEF_SUPERINTENDENT',
+    'substantive',v_tick,NULL,v_event,'BP05 concurrency candidate fixture',
+    'BP05-CONCURRENCY:CANDIDATE-RANK'
+  );
+
   SELECT event_type_id INTO STRICT v_event_type
   FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED';
   INSERT INTO sw_core.simulation_event(
@@ -204,15 +294,15 @@ BEGIN
   UPDATE sw_runtime.state SET world_tick=v_boundary WHERE singleton=1 AND world_tick=v_tick;
 
   v_shortlist:=jsonb_build_array(jsonb_build_object(
-    'personnel_id',v_personnel::text,'service_number',v_service_number,
-    'rank_order',v_rank_order,'service_year',1
+    'personnel_id',v_candidate_personnel::text,'service_number',v_candidate_service_number,
+    'rank_order',v_candidate_rank_order,'service_year',1
   ));
   INSERT INTO sw_test.bp05_chief_cycle_concurrency_fixture(
     fixture_id,target_tick,term_id,cycle_id,candidate_personnel_id,service_number,
     rank_order,service_year,cycle_source_ref,assessment_id,metrics,assessment_source_ref
   ) VALUES (
-    'BP05-CHIEF-CYCLE-CONCURRENCY',v_boundary,v_term,v_cycle,v_personnel,v_service_number,
-    v_rank_order,1,'BP05-CONCURRENCY:CHIEF-CYCLE',v_assessment,v_metrics,
+    'BP05-CHIEF-CYCLE-CONCURRENCY',v_boundary,v_term,v_cycle,v_candidate_personnel,v_candidate_service_number,
+    v_candidate_rank_order,1,'BP05-CONCURRENCY:CHIEF-CYCLE',v_assessment,v_metrics,
     'BP05-CONCURRENCY:CHIEF-INTERVIEW'
   );
 END
