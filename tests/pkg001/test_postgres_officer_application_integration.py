@@ -57,7 +57,11 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                     )
                 cur.execute(
                     """
-                    SELECT person_id FROM sw_people.person ORDER BY person_id LIMIT 1
+                    SELECT person_id FROM sw_police.personnel_service_current
+                    WHERE service_status='active'
+                      AND personnel_category='sworn_officer'
+                      AND service_state='active'
+                    ORDER BY person_id LIMIT 1
                     """
                 )
                 person = cur.fetchone()
