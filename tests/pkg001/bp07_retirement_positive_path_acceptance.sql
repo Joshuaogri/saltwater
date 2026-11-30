@@ -804,7 +804,7 @@ BEGIN
   INSERT INTO sw_people.population_state(
     person_id,life_status,scope_status,effective_tick,last_event_id,
     usual_resident,physically_present,active_police_service
-  ) VALUES(v_successor_person_id,1,0,35,v_event_id,false,false,false);
+  ) VALUES(v_successor_person_id,1,1,35,v_event_id,false,false,true);
 
   SELECT event_type_id INTO STRICT v_event_type
   FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
