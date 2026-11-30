@@ -301,6 +301,59 @@ BEGIN
     END IF;
   END LOOP;
 
+  -- The controlled writer must reject an already-occupied post without
+  -- leaving an event or appointment behind.
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_candidate2,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-001',
+      'substantive',0,'domain:bp05-acceptance',
+      'BP05 negative occupied-post authority','Occupied-post rejection fixture',
+      'BP05-POSITIVE:CONTROLLED-POST:OCCUPIED',
+      'BP05-POSITIVE:CONTROLLED-POST:OCCUPIED'
+    );
+    RAISE EXCEPTION 'expected controlled NPC appointment to reject an occupied post';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected controlled NPC appointment to reject an occupied post' THEN
+      RAISE;
+    END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected OR EXISTS (
+    SELECT 1 FROM sw_police.career_post_appointment
+    WHERE idempotency_key='BP05-POSITIVE:CONTROLLED-POST:OCCUPIED'
+  ) THEN
+    RAISE EXCEPTION 'occupied-post rejection must leave no appointment record';
+  END IF;
+
+  -- The writer delegates substantive rank eligibility to the BP07 trigger.
+  -- Candidate4 is a Constable at tick 5 and cannot take a Branch Head post.
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_candidate4,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-002',
+      'substantive',5,'domain:bp05-acceptance',
+      'BP05 negative rank authority','Under-ranked appointment rejection fixture',
+      'BP05-POSITIVE:CONTROLLED-POST:UNDER-RANKED',
+      'BP05-POSITIVE:CONTROLLED-POST:UNDER-RANKED'
+    );
+    RAISE EXCEPTION 'expected controlled NPC appointment to reject an under-ranked officer';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='expected controlled NPC appointment to reject an under-ranked officer' THEN
+      RAISE;
+    END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected OR EXISTS (
+    SELECT 1 FROM sw_police.career_post_appointment
+    WHERE idempotency_key='BP05-POSITIVE:CONTROLLED-POST:UNDER-RANKED'
+  ) OR EXISTS (
+    SELECT 1 FROM sw_core.simulation_event
+    WHERE idempotency_key='BP05-POSITIVE:CONTROLLED-POST:UNDER-RANKED'
+  ) THEN
+    RAISE EXCEPTION 'under-ranked NPC appointment rejection must roll back both event and appointment';
+  END IF;
+
   -- The six NPC officers with Patrol-unit posts receive BP08 membership from
   -- their effective BP07 post appointments. The future successor is retained
   -- as a scheduled membership, not counted before tick 10.
