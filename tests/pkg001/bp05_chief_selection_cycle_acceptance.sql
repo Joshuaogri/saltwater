@@ -29,6 +29,15 @@ BEGIN
   IF v_fn IS NULL OR NOT EXISTS (
     SELECT 1 FROM pg_proc WHERE oid=v_fn AND prosecdef
   ) THEN RAISE EXCEPTION 'controlled SECURITY DEFINER interview writer is missing'; END IF;
+  IF position('v_terminal_kind' in pg_get_functiondef(
+       to_regprocedure('sw_police.record_chief_selection_cycle(uuid,uuid,text,integer,jsonb,text)')
+     ))=0
+     OR position('mandatory-retirement succession must open at the outgoing term exclusive boundary'
+       in pg_get_functiondef(
+         to_regprocedure('sw_police.record_chief_selection_cycle(uuid,uuid,text,integer,jsonb,text)')
+       ))=0 THEN
+    RAISE EXCEPTION 'selection-cycle writer does not support the exact mandatory-retirement boundary';
+  END IF;
   IF has_table_privilege('sw_game_command',v_cycle,'INSERT')
      OR has_table_privilege('sw_game_command',v_assessment,'INSERT') THEN
     RAISE EXCEPTION 'game command role must use controlled BP05 writers, not direct table inserts';

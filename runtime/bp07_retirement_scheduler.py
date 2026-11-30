@@ -133,12 +133,19 @@ class PostgresRetirementScheduleRegistrar:
 class MandatoryRetirementScheduleHandler:
     """Executes only at the schedule's exact BP37 retirement tick."""
 
-    def __init__(self, service, service_year_reader, registrar):
+    def __init__(self, service, service_year_reader, registrar, *, connect=None, chief_selection_cycle_service=None):
         if not isinstance(service, PostgresMandatoryRetirementService):
             raise TypeError("service must be PostgresMandatoryRetirementService")
         self._service = service
         self._reader = service_year_reader
+        if chief_selection_cycle_service is not None:
+            if not callable(connect):
+                raise TypeError("connect is required for Chief retirement handover")
+            if not callable(getattr(chief_selection_cycle_service, "open_for_current_outgoing_term", None)):
+                raise TypeError("chief_selection_cycle_service must open a current outgoing Chief term")
         self._registrar = registrar
+        self._connect = connect
+        self._chief_selection_cycle_service = chief_selection_cycle_service
         self.last_retired_personnel_id: UUID | None = None
         self.last_event_id: int | None = None
 
@@ -179,6 +186,48 @@ class MandatoryRetirementScheduleHandler:
 
         self.last_retired_personnel_id = personnel_id
         self.last_event_id = result.event_id
+        if self._chief_selection_cycle_service is not None:
+            try:
+                conn = self._connect()
+                try:
+                    with conn:
+                        with conn.cursor() as cur:
+                            cur.execute(
+                                """
+                                SELECT term_id
+                                FROM sw_police.chief_term
+                                WHERE personnel_id=%s AND ends_at_tick_exclusive=%s
+                                ORDER BY term_number DESC
+                                """,
+                                (personnel_id, world_tick),
+                            )
+                            chief_terms = cur.fetchall()
+                            if len(chief_terms) > 1:
+                                raise RuntimeError("multiple Chief terms match one retirement boundary")
+                            if chief_terms:
+                                term_id = UUID(str(chief_terms[0][0]))
+                                source_ref = f"bp05:chief-term-retirement:{term_id}:{world_tick}"
+                                reason = "The incumbent Chief reached the exact 35-year mandatory retirement boundary."
+                                cur.execute(
+                                    """
+                                    SELECT sw_police.record_chief_term_event(
+                                      %s,'term_ended_retirement',%s,%s,%s,%s
+                                    )
+                                    """,
+                                    (
+                                        term_id,"system:bp07-retirement",source_ref,
+                                        reason,source_ref,
+                                    ),
+                                )
+                                cur.fetchone()
+                finally:
+                    conn.close()
+                if chief_terms:
+                    self._chief_selection_cycle_service.open_for_current_outgoing_term()
+            except Exception:
+                # Retirement is already committed; its idempotent event and the
+                # term-event writer make same-tick retries safe.
+                return ScheduleExecutionResult(False, "chief_retirement_handover_failed", world_tick)
         return ScheduleExecutionResult(True)
 
 

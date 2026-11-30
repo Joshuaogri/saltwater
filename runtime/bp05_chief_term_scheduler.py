@@ -27,13 +27,16 @@ class ChiefTermScheduleReport:
 class PostgresChiefTermScheduleRegistrar:
     """Register each Chief renewal offer at the final tick of its immutable term."""
 
-    def __init__(self, connect, scheduler: TickScheduler):
+    def __init__(self, connect, scheduler: TickScheduler, service_year_reader=None):
         if not callable(connect):
             raise TypeError("connect must be a PostgreSQL connection factory")
         if not isinstance(scheduler, TickScheduler):
             raise TypeError("scheduler must be a TickScheduler")
+        if service_year_reader is not None and not callable(getattr(service_year_reader, "read", None)):
+            raise TypeError("service_year_reader must provide BP07 service verification")
         self._connect = connect
         self._scheduler = scheduler
+        self._service_year_reader = service_year_reader
 
     def schedule_due_terms(self) -> ChiefTermScheduleReport:
         current_tick = self._scheduler.kernel.status().world_tick
@@ -43,7 +46,7 @@ class PostgresChiefTermScheduleRegistrar:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        SELECT t.term_id,t.ends_at_tick_exclusive-1 AS due_tick
+                        SELECT t.term_id,t.ends_at_tick_exclusive-1 AS due_tick,t.personnel_id
                         FROM sw_police.chief_term t
                         WHERE t.ends_at_tick_exclusive-1 >= %s
                           AND NOT EXISTS (
@@ -80,7 +83,17 @@ class PostgresChiefTermScheduleRegistrar:
             conn.close()
 
         schedule_ids = []
-        for term_id, due_tick in due_terms:
+        for row in due_terms:
+            term_id, due_tick = row[0], row[1]
+            if self._service_year_reader is not None and len(row) > 2:
+                reading = self._service_year_reader.read(row[2], current_tick)
+                if reading.status != "resolved" or reading.projection is None:
+                    raise RuntimeError("Chief term renewal/retirement boundary is unresolved in BP07 service history")
+                retirement_tick = reading.projection.thirty_fifth_anniversary_tick
+                if retirement_tick == int(due_tick) + 1:
+                    # Mandatory retirement is due at the term's exclusive end;
+                    # do not offer a renewal one tick before that boundary.
+                    continue
             key = f"saltwater:bp05:chief-renewal-offer:{term_id}:{due_tick}"
             schedule_ids.append(self._scheduler.register(ScheduleDefinition(
                 owner_domain="police_chief",

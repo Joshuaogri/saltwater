@@ -90,6 +90,7 @@ DECLARE
   v_previous_id uuid;
   v_count integer := 0;
   v_snapshot jsonb;
+  v_terminal_kind text;
 BEGIN
   IF p_cycle_id IS NULL OR p_outgoing_term_id IS NULL
      OR p_selection_route NOT IN ('service_year_interview','highest_rank_below_30_years')
@@ -113,16 +114,21 @@ BEGIN
   END IF;
   SELECT * INTO STRICT v_term FROM sw_police.chief_term
   WHERE term_id=p_outgoing_term_id FOR SHARE;
-  IF v_runtime.world_tick<>v_term.ends_at_tick_exclusive-1 THEN
-    RAISE EXCEPTION 'Chief succession cycle must open on the outgoing term final tick';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM sw_police.chief_term_event e
-    WHERE e.term_id=p_outgoing_term_id
-      AND e.effective_tick=v_runtime.world_tick
-      AND e.event_kind IN ('renewal_rejected','term_ended_retirement')
-  ) THEN
-    RAISE EXCEPTION 'Chief succession requires a rejected renewal or mandatory-retirement event';
+  SELECT e.event_kind INTO v_terminal_kind
+  FROM sw_police.chief_term_event e
+  WHERE e.term_id=p_outgoing_term_id
+    AND e.effective_tick=v_runtime.world_tick
+    AND e.event_kind IN ('renewal_rejected','term_ended_retirement')
+  ORDER BY e.chief_term_event_id DESC
+  LIMIT 1;
+  IF v_terminal_kind='renewal_rejected'
+     AND v_runtime.world_tick<>v_term.ends_at_tick_exclusive-1 THEN
+    RAISE EXCEPTION 'rejected-renewal succession must open on the outgoing term final tick';
+  ELSIF v_terminal_kind='term_ended_retirement'
+     AND v_runtime.world_tick<>v_term.ends_at_tick_exclusive THEN
+    RAISE EXCEPTION 'mandatory-retirement succession must open at the outgoing term exclusive boundary';
+  ELSIF v_terminal_kind IS NULL THEN
+    RAISE EXCEPTION 'Chief succession requires a rejected renewal or mandatory-retirement event at the current tick';
   END IF;
 
   SELECT * INTO v_existing FROM sw_police.chief_selection_cycle

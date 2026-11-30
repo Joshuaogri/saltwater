@@ -37,15 +37,21 @@ class PostgresChiefSelectionCycleService:
                         SELECT t.term_id,t.ends_at_tick_exclusive,c.cycle_id,c.opened_tick
                         FROM sw_police.chief_term t
                         LEFT JOIN sw_police.chief_selection_cycle c ON c.outgoing_term_id=t.term_id
-                        WHERE t.ends_at_tick_exclusive=%s
-                          AND EXISTS (
+                        WHERE (
+                          (t.ends_at_tick_exclusive=%s AND EXISTS (
                             SELECT 1 FROM sw_police.chief_term_event e
-                            WHERE e.term_id=t.term_id
-                              AND e.effective_tick=%s
-                              AND e.event_kind IN ('renewal_rejected','term_ended_retirement')
-                          )
+                            WHERE e.term_id=t.term_id AND e.effective_tick=%s
+                              AND e.event_kind='renewal_rejected'
+                          ))
+                          OR
+                          (t.ends_at_tick_exclusive=%s AND EXISTS (
+                            SELECT 1 FROM sw_police.chief_term_event e
+                            WHERE e.term_id=t.term_id AND e.effective_tick=%s
+                              AND e.event_kind='term_ended_retirement'
+                          ))
+                        )
                         ORDER BY t.term_id
-                    """, (tick + 1, tick))
+                    """, (tick + 1, tick, tick, tick))
                     rows = cur.fetchall()
                     if len(rows) != 1:
                         raise ChiefSelectionCycleError(

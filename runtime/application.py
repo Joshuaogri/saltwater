@@ -170,7 +170,7 @@ def create_postgres_player_application(
         mandatory_retirement, service_years, retirement_registrar
     )
     scheduler.handlers["police"] = retirement_handler
-    chief_term_schedule_registrar = PostgresChiefTermScheduleRegistrar(connect, scheduler)
+    chief_term_schedule_registrar = PostgresChiefTermScheduleRegistrar(connect, scheduler, service_years)
     chief_term_offer_handler = ChiefTermRenewalOfferScheduleHandler(
         connect, chief_selection_cycle
     )
