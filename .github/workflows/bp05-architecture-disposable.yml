@@ -69,6 +69,8 @@ on:
       - "tests/pkg001/bp30_governance_authority_records_acceptance.sql"
       - "tests/pkg001/bp05_coordinated_reorganisation_writer_acceptance.sql"
       - "tests/pkg001/bp05_coordinated_reorganisation_concurrency_acceptance.sh"
+      - "tests/pkg001/bp05_chief_cycle_concurrency_setup.sql"
+      - "tests/pkg001/bp05_chief_cycle_concurrency_acceptance.sh"
       - "tests/pkg001/bp05_reorganisation_concurrency_setup.sql"
       - "tests/pkg001/bp05_function_coverage_supersession_acceptance.sql"
       - "tests/pkg001/bp05_reorganisation_ownership_history_acceptance.sql"
@@ -229,3 +231,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_reorganisation_concurrency_setup.sql
       - name: Verify simultaneous duplicate and competing BP05 reorganisation requests
         run: bash tests/pkg001/bp05_coordinated_reorganisation_concurrency_acceptance.sh
+      - name: Prepare isolated BP05 Chief cycle concurrency fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_cycle_concurrency_setup.sql
+      - name: Verify concurrent duplicate Chief selection-cycle and interview writer requests
+        run: bash tests/pkg001/bp05_chief_cycle_concurrency_acceptance.sh
