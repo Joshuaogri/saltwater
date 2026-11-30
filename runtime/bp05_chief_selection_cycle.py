@@ -218,4 +218,4 @@ class PostgresChiefSelectionCycleService:
         else:
             lines.append("Interview each shortlisted officer with: chief interview <personnel-id> <six scores from 0 to 100>")
             lines.append("When every shortlisted officer has an interview, use: chief appoint")
-        return "\\n".join(lines)
+        return "\n".join(lines)
