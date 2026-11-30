@@ -50,11 +50,23 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
             with conn.cursor() as cur:
                 cur.execute(
                     """
+                    SELECT person_id FROM sw_police.personnel_service_current
+                    WHERE service_status='active'
+                      AND personnel_category='sworn_officer'
+                      AND service_state='active'
+                    ORDER BY person_id LIMIT 1
+                    """
+                )
+                person = cur.fetchone()
+                self.assertIsNotNone(person, "disposable schema must contain an active sworn officer")
+                active_person_id = person[0]
+                cur.execute(
+                    """
                     INSERT INTO sw_auth.principal
-                      (principal_id,issuer,subject,principal_kind,status)
-                    VALUES (%s,%s,%s,'officer','active')
-                    """,
-                    (principal_id, "saltwater-disposable-test", str(principal_id)),
+                      (principal_id,issuer,subject,principal_kind,status,person_id)
+                    VALUES (%s,%s,%s,'officer','active',%s)
+                    """
+                    (principal_id, "saltwater-disposable-test", str(principal_id), active_person_id),
                 )
                 cur.execute(
                     "INSERT INTO sw_auth.principal_role(principal_id,role_code) VALUES (%s,'officer')",
@@ -64,7 +76,7 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
         issued = PostgresSessionLifecycle(connect).issue(
             principal_id,
             lifetime=timedelta(minutes=10),
-            active_person_id=41,
+            active_person_id=active_person_id,
             now=now,
         )
         try:
@@ -75,7 +87,7 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
             self.assertIsNotNone(verified)
             self.assertEqual(verified.principal_id, principal_id)
             self.assertEqual(verified.principal_kind, PrincipalKind.OFFICER)
-            self.assertEqual(verified.active_person_id, 41)
+            self.assertEqual(verified.active_person_id, active_person_id)
             self.assertIn("officer", verified.roles)
 
             context = TrustedHostContext(
