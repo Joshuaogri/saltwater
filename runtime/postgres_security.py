@@ -187,3 +187,43 @@ class PostgresPersonnelReferenceVerifier:
                     (person_id, personnel_id),
                 )
                 return cur.fetchone() is not None
+
+
+class PostgresOfficerSessionVerifier:
+    """Accept an officer session only while its BP06 sworn service is active.
+
+    The identity comes from the persisted session. Neither command text nor the
+    model may choose a person or personnel dossier reference.
+    """
+
+    def __init__(self, connect: Callable, session_verifier: PostgresSessionVerifier | None = None):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        self._connect = connect
+        self._sessions = session_verifier or PostgresSessionVerifier(connect)
+
+    def verify(self, credential: str):
+        session = self._sessions.verify(credential)
+        if session is None:
+            return None
+        if session.principal_kind != PrincipalKind.OFFICER:
+            return session
+        if "officer" not in session.roles or type(session.active_person_id) is not int or session.active_person_id < 1:
+            return None
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT 1
+                    FROM sw_police.personnel_service_current
+                    WHERE person_id=%s
+                      AND service_status='active'
+                      AND personnel_category='sworn_officer'
+                      AND service_state='active'
+                    LIMIT 1
+                    """,
+                    (session.active_person_id,),
+                )
+                if cur.fetchone() is None:
+                    return None
+        return session
