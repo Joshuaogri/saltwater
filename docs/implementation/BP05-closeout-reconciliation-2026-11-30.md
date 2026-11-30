@@ -152,3 +152,10 @@ The criterion-level BP05 matrix is now recorded in [BP05 criterion-to-test trace
 This closes the documentation task of locating and mapping the criteria; it does **not** close AC-F06 acceptance because the matrix explicitly identifies criteria whose required behavioural evidence is still missing. In particular, AC-C02 has no active BP34 owner in the streamlined BP01–BP15 scope; AC-C03/C07 lack an executed occupied-post path; AC-C05 and AC-E02–E06 depend on external owner interfaces; AC-G04 is BP32-owned. No BP34 finance subsystem or duplicate owner system is to be created.
 
 The next BP05 technical acceptance slice is a disposable PostgreSQL occupied-post scenario using canonical BP03 identity, BP06 personnel/career and BP07 post appointment records. It must prove a valid appointment, reject invalid eligibility and overlapping/double occupancy, and preserve sequential effective-time history. Production Neon remains unchanged.
+
+
+## Occupied-post evidence clarification — 2026-11-30
+
+The criterion matrix review identified an existing positive-path fixture that earlier closeout wording understated. `tests/pkg001/bp05_command_succession_positive_path_acceptance.sql`, executed by successful BP05 workflow 46483169407, creates canonical BP03 fixture people, BP06 personnel dossiers, BP07 NPC career episodes, substantive ranks and post appointments. It proves a filled-post/personnel chain for the tested fixture and exercises sequential occupation of one post by two NPCs in non-overlapping intervals (first appointment through tick 9; successor from tick 10).
+
+Accordingly, AC-C03 is recorded as **Verified — disposable positive-path fixture** in the traceability matrix. This does not mean all 500 opening cohort members have post appointments. AC-C07 remains **Partial** because the positive sequential path is tested, but a deliberately overlapping appointment rejection assertion is still needed. AC-C06 also remains dependent on a qualification-owner contract and a negative underqualified-appointment test. The next code/test slice should add those negative-path assertions rather than recreate the existing positive fixture.
