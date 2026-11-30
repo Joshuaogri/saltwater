@@ -27,6 +27,7 @@ DECLARE
   v_position sw_police.position_definition%ROWTYPE;
   v_runtime sw_runtime.state%ROWTYPE;
   v_existing sw_police.career_post_appointment%ROWTYPE;
+  v_existing_event sw_core.simulation_event%ROWTYPE;
   v_service_count integer;
   v_person_id integer;
   v_event_type smallint;
@@ -63,6 +64,15 @@ BEGIN
        OR v_existing.authority_ref<>p_authority_ref THEN
       RAISE EXCEPTION 'NPC post appointment idempotency key conflicts with a different request';
     END IF;
+    SELECT * INTO v_existing_event
+    FROM sw_core.simulation_event
+    WHERE event_id=v_existing.source_event_id;
+    IF NOT FOUND
+       OR v_existing_event.source_ref<>p_source_ref
+       OR v_existing_event.attributes->>'actor_ref'<>p_actor_ref
+       OR v_existing_event.attributes->>'reason'<>p_reason THEN
+      RAISE EXCEPTION 'NPC post appointment replay provenance differs from the original request';
+    END IF;
     RETURN v_existing.position_appointment_id;
   END IF;
 
@@ -71,7 +81,7 @@ BEGIN
   WHERE personnel_id=p_personnel_id
   FOR UPDATE;
   IF NOT FOUND OR v_personnel.service_status<>'active'
-     OR v_personnel.service_standing NOT IN ('established','confirmed') THEN
+     OR v_personnel.service_standing<>'established' THEN
     RAISE EXCEPTION 'NPC post appointment requires active established BP06 personnel';
   END IF;
   v_person_id:=v_personnel.person_id;
@@ -127,6 +137,10 @@ BEGIN
   WHERE position_id=v_post.position_id
   FOR SHARE;
   IF NOT FOUND THEN RAISE EXCEPTION 'authorised post has no valid position definition'; END IF;
+
+  IF p_effective_tick<v_post.authorised_tick THEN
+    RAISE EXCEPTION 'NPC appointment cannot predate the authorised post';
+  END IF;
 
   IF (v_position.position_type='sworn'
       AND v_personnel.personnel_category<>'sworn_officer')
