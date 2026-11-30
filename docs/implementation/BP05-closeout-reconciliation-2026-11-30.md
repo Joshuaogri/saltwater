@@ -49,3 +49,28 @@ All of these are source/disposable-environment validations. They do not represen
 Do not add more BP05 features, new architecture, duplicate ledgers or repeated tests for already-passing paths. Finish only the owner-interface checks above, record each result against its owning blueprint, and then issue the final BP05 acceptance status. Until those dependent criteria are evidenced, retain the honest status **PARTIAL — BP05 core implementation verified; cross-blueprint acceptance pending**.
 
 Production Neon remains unchanged.
+
+
+## BP03/BP06/BP07/BP08 staffing and post-occupancy reconciliation — 2026-11-30
+
+**Result: the data contract and disposable cohort test exist, but the real opening cohort and occupied-post chain do not yet exist.**
+
+### What is present
+
+- `data/people/saltwater-opening-police-person-seed-v1.json` contains 500 deterministic, unique name candidates. Its manifest explicitly records:
+  - `identity_materialisation_status= CANDIDATES_ONLY_NO_BP03_PERSON_ROWS_CREATED`;
+  - `name_reservation_status= PENDING_SW_UNS_001_AUTHORITATIVE_DATABASE_RESERVATION`;
+  - `category_allocation_status= NOT_ASSIGNED_PENDING_BP05_BP06_STAFFING_ALLOCATION`;
+  - `production_import_authorized=false`.
+- BP06 proposal `0033_bp06_opening_personnel_cohort.sql` accepts exactly 500 existing BP03 person IDs and creates BP06 dossiers/service engagements. It does not create BP03 people, assign categories in the source seed, fill posts or create BP08 memberships.
+- The disposable cohort acceptance passed in workflow [45868150806](https://github.com/Joshuaogri/saltwater/actions/runs/45868150806). It uses 500 synthetic canonical people in a rollback-scoped fixture, checks the 500 BP06 dossiers/service numbers and idempotency, confirms population delta zero, and confirms all 500 posts remain vacant with zero BP07 appointments and BP08 memberships. This is proof of the provisioning contract, not proof that the real opening cohort has been provisioned.
+- BP07 proposal `0047_bp07_sequential_post_occupancy.sql` defines effective-dated career appointments and sequential occupancy. BP08 proposal `0048_bp08_effective_unit_membership.sql` derives unit membership from those appointments.
+- BP08's temporal post-owner integration is separately verified: the focused BP05 workflow checks all 31 unit establishment rows and reconciles 480 unit-authorised posts against effective-dated BP05 ownership. This validates structural post ownership, not personnel occupancy.
+
+### Exact remaining blocker
+
+There are still **zero canonical BP03 person IDs in the 500-row police candidate seed**, zero approved personnel-category assignments in that seed, and no evidenced chain from those 500 people through BP06 dossiers to BP07 post appointments and BP08 unit memberships. The seed is deliberately not an import manifest and is not authorised for production import.
+
+The next correct step is to complete the BP03 identity materialisation/name-reservation and the BP05/BP06 staffing-category allocation against the approved 500-person target. Only then can the same canonical person IDs be passed to BP06 provisioning, followed by BP07 post appointments and BP08 unit membership. Do not copy the 400/75/25 split from the disposable test fixture into canon; it was test data, not an approved staffing allocation. Do not invent person IDs, categories, post assignments or production authorisation.
+
+**Acceptance consequence:** BP08 effective post-owner reconciliation is verified; BP03→BP06 real cohort provisioning and BP06→BP07→BP08 person/post occupancy reconciliation remain blocked by the absent canonical identity/category manifest. AC-C03–C05 therefore remain dependent/partial. Production Neon remains unchanged.
