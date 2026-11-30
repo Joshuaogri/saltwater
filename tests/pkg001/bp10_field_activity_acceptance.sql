@@ -483,6 +483,15 @@ BEGIN
          WHERE field_activity_id=v_activity_id)<>3 THEN
     RAISE EXCEPTION 'BP10 field activity completion/history/idempotency failed';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.field_activity_review(v_activity_id)
+    WHERE field_activity_id=v_activity_id AND status='completed'
+      AND completed_tick=(SELECT completed_tick FROM sw_police.field_activity
+                          WHERE field_activity_id=v_activity_id)
+      AND unit_id=v_unit_id AND deployment_id=v_deployment_id
+  ) THEN
+    RAISE EXCEPTION 'BP10 single-activity review projection did not return the completed activity';
+  END IF;
 
   BEGIN
     PERFORM sw_police.record_field_activity_arrival(
