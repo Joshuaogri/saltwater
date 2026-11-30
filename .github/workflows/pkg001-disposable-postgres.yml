@@ -8,6 +8,8 @@ on:
     paths:
       - "db/proposals/0002_runtime_city_population.sql"
       - "db/proposals/0003_actor_session_authorization.sql"
+      - "db/migrations/0072_bp42_decision_scoped_permission_reader.sql"
+      - "tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql"
       - "db/proposals/0004_recruit_entry.sql"
       - "db/proposals/0005_player_identity_activation.sql"
       - "db/proposals/0006_bp37_tick_scheduling.sql"
@@ -143,6 +145,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0004_recruit_entry.sql
           before=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           psql -v ON_ERROR_STOP=1 -f db/proposals/0005_player_identity_activation.sql
@@ -232,6 +235,8 @@ jobs:
           echo "pkg004_schema_growth_bytes=$delta"
           psql -v ON_ERROR_STOP=1 -c "SELECT schemaname,relname,pg_total_relation_size(format('%I.%I',schemaname,relname)) AS total_bytes FROM pg_stat_user_tables WHERE schemaname='sw_player' ORDER BY 3 DESC;"
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/auth_persistence_acceptance.sql
+      - name: Verify BP42 session-scoped permission grant reader
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql
       - name: Run PKG-001 database acceptance checks
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/database_acceptance.sql
       - name: Materialise SW-GEO-V1 identity map in disposable PostgreSQL only
