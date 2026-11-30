@@ -23,10 +23,24 @@ DECLARE
   v_signature regprocedure:=
     'sw_police.apply_coordinated_organisation_reorganisation(text,bigint,text,text,text,jsonb,text,text)'::regprocedure;
 BEGIN
-  -- Bring the disposable runtime online and advance only committed ticks.
-  UPDATE sw_runtime.state SET state=1 WHERE singleton=1;
-  UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1;
-  UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+  -- Reuse a running disposable runtime if earlier acceptance steps already opened it.
+  IF (SELECT state FROM sw_runtime.state WHERE singleton=1)=0 THEN
+    UPDATE sw_runtime.state SET state=1 WHERE singleton=1;
+  END IF;
+  UPDATE sw_runtime.state SET bootstrap_open=false
+  WHERE singleton=1 AND bootstrap_open;
+  UPDATE sw_runtime.state SET player_present=true
+  WHERE singleton=1 AND NOT player_present;
+  IF (SELECT state FROM sw_runtime.state WHERE singleton=1)=1 THEN
+    UPDATE sw_runtime.state SET state=2 WHERE singleton=1;
+  END IF;
+  IF (SELECT state FROM sw_runtime.state WHERE singleton=1)<>2
+     OR NOT (SELECT player_present FROM sw_runtime.state WHERE singleton=1) THEN
+    RAISE EXCEPTION 'BP05 reorganisation fixture requires a running, player-present disposable runtime';
+  END IF;
+  IF (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)>5 THEN
+    RAISE EXCEPTION 'BP05 reorganisation fixture requires world tick not to have advanced beyond tick 5';
+  END IF;
   WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<5 LOOP
     UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
   END LOOP;
