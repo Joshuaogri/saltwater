@@ -116,6 +116,8 @@ jobs:
       # BP05 cycle opening is verified at the vacant term boundary, not on the outgoing final tick.
       - name: Run BP05 rejected Chief succession boundary scheduler tests
         run: python -m unittest tests.pkg001.test_bp05_chief_succession_scheduler -v
+      - name: Run BP05 integrated player and NPC Chief lifecycle boundary tests
+        run: python -m unittest tests.pkg001.test_bp05_chief_lifecycle_integration -v
       - name: Run BP07 exact-boundary mandatory retirement tests
         run: python -m unittest tests.pkg001.test_bp07_retirement -v
       - name: Run BP07 automatic retirement scheduler tests
