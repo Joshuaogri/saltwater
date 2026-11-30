@@ -123,13 +123,35 @@ class OfficerCommandRuntimeTests(unittest.TestCase):
         self.assertIsInstance(application.console.operations[3][1]["observation_id"], UUID)
 
 
-    def test_inactive_principal_or_session_is_denied(self):
-        runtime, verifier, application, calls = self.build()
-        verifier.session.session_status = SessionStatus.REVOKED
-        result = runtime.execute("officer-session", "dispatch")
-        self.assertFalse(result.ok)
-        self.assertEqual(result.output, "Access denied.")
-        self.assertEqual(calls, [])
+    def test_inactive_principal_states_are_denied_before_application_construction(self):
+        for status in (PrincipalStatus.SUSPENDED, PrincipalStatus.LOCKED, PrincipalStatus.DISABLED):
+            with self.subTest(status=status):
+                runtime, verifier, application, calls = self.build()
+                verifier.session.principal_status = status
+                result = runtime.execute("officer-session", "dispatch")
+                self.assertFalse(result.ok)
+                self.assertEqual(result.output, "Access denied.")
+                self.assertEqual(calls, [])
+
+    def test_non_active_session_states_are_denied_before_application_construction(self):
+        for status in (SessionStatus.RESTRICTED, SessionStatus.EXPIRED, SessionStatus.REVOKED, SessionStatus.TERMINATED):
+            with self.subTest(status=status):
+                runtime, verifier, application, calls = self.build()
+                verifier.session.session_status = status
+                result = runtime.execute("officer-session", "dispatch")
+                self.assertFalse(result.ok)
+                self.assertEqual(result.output, "Access denied.")
+                self.assertEqual(calls, [])
+
+    def test_missing_or_invalid_active_person_binding_is_denied(self):
+        for person_id in (None, 0, -1, "27", True):
+            with self.subTest(person_id=person_id):
+                runtime, verifier, application, calls = self.build()
+                verifier.session.active_person_id = person_id
+                result = runtime.execute("officer-session", "dispatch")
+                self.assertFalse(result.ok)
+                self.assertEqual(result.output, "Access denied.")
+                self.assertEqual(calls, [])
 
     def test_player_session_is_denied(self):
         runtime, verifier, application, calls = self.build(PrincipalKind.PLAYER)
