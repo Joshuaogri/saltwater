@@ -236,3 +236,12 @@ The 49 criteria now classify as **38 Verified, 3 Partial, 6 Blocked by external 
 - Evidence-weighted full-spec coverage: **80.6%**.
 
 AC-C06 remains Partial because substantive-rank eligibility is enforced but mandatory qualification awards/exceptions remain BP32-owned and unresolved. AC-F04 and AC-D03 are now Verified.
+
+
+## AC-G02 NPC staffing vertical-slice evidence — 2026-11-30
+
+The BP05 disposable positive-path fixture now verifies six unbound NPC officers across the BP06/BP07/BP08 boundary. Each has canonical personnel/service, career, substantive rank and post appointment records; each post appointment creates its BP08 Patrol unit membership. The test proves six membership records exist, five are effective at tick 0, and five remain effective at tick 10 after one-for-one Branch Head succession. BP07's current readiness projection reports five active members, while the unit remains operationally unavailable until its separate availability status is verified. No player identity or player-bound career is created.
+
+The full BP05 workflow [46533868314](https://github.com/Joshuaogri/saltwater/actions/runs/46533868314) passed all 36 substantive steps, including the NPC staffing assertions in step 9, BP05/BP12 command separation, successor/renewal E2E, concurrency and paused-clock checks.
+
+AC-G02 remains **Partial**: this is a disposable positive-path staffing fixture and projection proof, not yet a controlled autonomous NPC appointment/progression service or a complete live staffed/deployable unit lifecycle. Do not fill all 480 authorised vacancies or invent rank assignments for the opening cohort merely to inflate coverage. Production Neon remains unchanged.
