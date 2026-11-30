@@ -81,3 +81,10 @@ Python regression [46466735740](https://github.com/Joshuaogri/saltwater/actions/
 The disposable positive-path fixture now executes the controlled selection-cycle and interview SQL writers with real temporary records. Positive creation, idempotent replay, conflicting source replay, non-shortlisted candidate rejection, changed-score replay rejection, out-of-range score rejection and append-only update protection all passed in BP05 disposable PostgreSQL workflow [46468745964](https://github.com/Joshuaogri/saltwater/actions/runs/46468745964). Full Python regression [46468746092](https://github.com/Joshuaogri/saltwater/actions/runs/46468746092) also passed.
 
 Still outstanding: separate-session concurrency tests for the cycle/interview writers and integrated player/NPC end-to-end lifecycle coverage across accepted renewal, rejected succession and mandatory retirement. BP05 remains PARTIAL.
+
+
+### Concurrent writer acceptance — 2026-11-30
+
+The disposable BP05 workflow now prepares an independent Chief term/cycle fixture and runs two simultaneous PostgreSQL sessions against the same selection-cycle writer request and the same interview-assessment writer request. Both sessions must return the same canonical IDs, with one cycle row, one assessment row and one source event per operation. The test passed in [BP05 workflow 46469914346](https://github.com/Joshuaogri/saltwater/actions/runs/46469914346). Full Python regression [46469914248](https://github.com/Joshuaogri/saltwater/actions/runs/46469914248) also passed.
+
+The remaining work is an integrated end-to-end player/NPC lifecycle acceptance covering accepted renewal appointment, rejected renewal to successor appointment, and mandatory-retirement succession, plus the remaining cross-blueprint operational matrix. BP05 remains PARTIAL until those are complete.

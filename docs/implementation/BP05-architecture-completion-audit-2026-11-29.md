@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-30 (status reconciliation)  
 **Branch:** `main`  
-**Status:** The BP05 organisational baseline, core structural controls, NPC succession/acting command, command handover, BP30 authority resolution and coordinated reorganisation are implemented. Chief lifecycle now includes player-bound renewal responses, evidence-backed deterministic NPC renewal decisions, exact-final-tick offer scheduling, immutable term-bound selection cycles, frozen top-three substantive-rank shortlists, controlled six-dimension interview records, player interview/appointment commands, accepted same-incumbent renewal appointments at the next boundary, rejected-renewal succession at the vacant post boundary, and mandatory-retirement precedence. The BP05 disposable PostgreSQL architecture acceptance passed [run 46465130952](https://github.com/Joshuaogri/saltwater/actions/runs/46465130952), and the full Python regression passed [run 46466735740](https://github.com/Joshuaogri/saltwater/actions/runs/46466735740). BP05 remains PARTIAL pending separate-session concurrency acceptance for the new cycle/interview writers, full integrated end-to-end player/NPC lifecycle acceptance, remaining dependency/negative-path coverage, historical BP03 life/scope eligibility and full cross-blueprint operational reconciliation. Production Neon remains unchanged.
+**Status:** The BP05 organisational baseline, core structural controls, NPC succession/acting command, command handover, BP30 authority resolution and coordinated reorganisation are implemented. Chief lifecycle now includes player-bound renewal responses, evidence-backed deterministic NPC renewal decisions, exact-final-tick offer scheduling, immutable term-bound selection cycles, frozen top-three substantive-rank shortlists, controlled six-dimension interview records, player interview/appointment commands, accepted same-incumbent renewal appointments at the next boundary, rejected-renewal succession at the vacant post boundary, and mandatory-retirement precedence. The BP05 disposable PostgreSQL architecture acceptance passed [run 46465130952](https://github.com/Joshuaogri/saltwater/actions/runs/46465130952), and the full Python regression passed [run 46466735740](https://github.com/Joshuaogri/saltwater/actions/runs/46466735740). BP05 remains PARTIAL pending full integrated end-to-end player/NPC lifecycle acceptance, remaining dependency/negative-path coverage, historical BP03 life/scope eligibility and full cross-blueprint operational reconciliation. Production Neon remains unchanged.
 
 ## 1. Canonical structure verified
 
@@ -404,7 +404,7 @@ The previously open Chief succession lifecycle is now implemented in source/runt
 
 **Verification:** full Python regression [46466735740](https://github.com/Joshuaogri/saltwater/actions/runs/46466735740) passed, including cycle selection, retry identity, accepted-renewal appointment, rejected-succession scheduler, exact-boundary retirement, and application composition tests. The focused disposable BP05 PostgreSQL workflow [46465130952](https://github.com/Joshuaogri/saltwater/actions/runs/46465130952) passed, including the updated selection-cycle writer contract. These are source and disposable-database validations only; production Neon was not changed.
 
-**Remaining before BP05 completion:** add separate-session concurrency tests for the new selection-cycle and interview SQL writers; add one integrated transaction/scheduler acceptance for player acceptance, NPC acceptance, player/NPC rejection-to-successor appointment, and mandatory-retirement succession; complete remaining graph dependency negative paths, historical BP03 life/scope eligibility and the full cross-blueprint operational matrix. Therefore BP05 remains **PARTIAL**, not complete.
+**Remaining before BP05 completion:** add one integrated transaction/scheduler acceptance for player acceptance, NPC acceptance, player/NPC rejection-to-successor appointment, and mandatory-retirement succession; complete remaining graph dependency negative paths, historical BP03 life/scope eligibility and the full cross-blueprint operational matrix. Therefore BP05 remains **PARTIAL**, not complete.
 
 
 ### BP05 SQL writer row-level acceptance — 2026-11-30
@@ -415,3 +415,13 @@ The positive-path disposable acceptance fixture now creates a real outgoing Chie
 - Full Python regression: [46468746092](https://github.com/Joshuaogri/saltwater/actions/runs/46468746092) — passed.
 
 Remaining BP05 acceptance work is separate-session concurrency for the new cycle/interview writers, one integrated end-to-end player/NPC lifecycle test across accepted renewal, rejected succession and mandatory retirement, and the wider dependency/negative-path and cross-blueprint completion matrix.
+
+
+### BP05 cycle/interview writer concurrency acceptance — 2026-11-30
+
+A dedicated disposable fixture now creates a real unbound NPC Chief term, records rejected renewal, advances to the vacant term boundary, and launches two independent PostgreSQL sessions concurrently against the same selection-cycle request and then the same interview-assessment request. Both sessions must return the same canonical cycle/assessment identity, and the database must contain exactly one cycle row, one assessment row, and one source event for each writer.
+
+- Disposable BP05 architecture/concurrency workflow: [46469914346](https://github.com/Joshuaogri/saltwater/actions/runs/46469914346) — passed, including the new two-session cycle and assessment writer test.
+- Full Python regression: [46469914248](https://github.com/Joshuaogri/saltwater/actions/runs/46469914248) — passed.
+
+The remaining BP05 lifecycle gap is a single integrated end-to-end test spanning player and NPC acceptance, rejection-to-successor appointment, and mandatory-retirement succession, followed by the remaining cross-blueprint dependency and operational acceptance matrix.
