@@ -2,7 +2,7 @@
 from __future__ import annotations
 import json
 from typing import Any, Callable
-from uuid import UUID, uuid4
+from uuid import UUID, uuid5, NAMESPACE_URL
 from runtime.chief_selection_integration import SERVING_STATES
 from runtime.police_chief_selection import ChiefSelectionError, INTERVIEW_METRICS
 
@@ -92,9 +92,13 @@ class PostgresChiefSelectionCycleService:
                         reading = self._service_year_reader.read(personnel_id, tick)
                         if reading.personnel_id != personnel_id:
                             raise ChiefSelectionCycleError("BP07 service reading identity mismatch.")
-                        if (reading.status != "resolved" or reading.projection is None
-                            or reading.service_state not in SERVING_STATES
-                            or reading.projection.retirement_due):
+                        if reading.service_state not in SERVING_STATES:
+                            continue
+                        if reading.status != "resolved" or reading.projection is None:
+                            raise ChiefSelectionCycleError(
+                                f"BP07 service-year history for serving officer {personnel_id} is unresolved."
+                            )
+                        if reading.projection.retirement_due:
                             continue
                         completed = reading.projection.completed_service_years
                         if isinstance(completed, bool) or not isinstance(completed, int):
@@ -151,7 +155,7 @@ class PostgresChiefSelectionCycleService:
             with conn:
                 with conn.cursor() as cur:
                     cur.execute("""
-                        SELECT cycle_id,shortlist FROM sw_police.chief_selection_cycle
+                        SELECT cycle_id,shortlist,selection_route FROM sw_police.chief_selection_cycle
                         WHERE opened_tick=%s ORDER BY created_at DESC,cycle_id
                     """, (tick,))
                     rows = cur.fetchall()
@@ -161,8 +165,8 @@ class PostgresChiefSelectionCycleService:
             raise ChiefSelectionCycleError("More than one Chief selection cycle is open at this tick.")
         if not rows:
             return None
-        cycle_id, shortlist = rows[0]
-        return UUID(str(cycle_id)), shortlist
+        cycle_id, shortlist, selection_route = rows[0]
+        return UUID(str(cycle_id)), shortlist, selection_route
 
     def record_interview(self, personnel_id: UUID, scores: tuple[int, ...]) -> UUID:
         if not isinstance(personnel_id, UUID):
@@ -174,12 +178,12 @@ class PostgresChiefSelectionCycleService:
         current = self.current_cycle()
         if current is None:
             raise ChiefSelectionCycleError("No Chief selection cycle is open at the current tick.")
-        cycle_id, shortlist = current
+        cycle_id, shortlist, _selection_route = current
         if not any(str(row.get("personnel_id")) == str(personnel_id) for row in shortlist):
             raise ChiefSelectionCycleError("That officer is not on the frozen Chief shortlist.")
         metrics = dict(zip(INTERVIEW_METRICS, scores))
-        assessment_id = uuid4()
         source_ref = f"bp05:chief-interview:{cycle_id}:{personnel_id}:{self._assessor_ref}"
+        assessment_id = uuid5(NAMESPACE_URL, source_ref)
         conn = self._connect()
         try:
             with conn:
@@ -202,13 +206,16 @@ class PostgresChiefSelectionCycleService:
         current = self.current_cycle()
         if current is None:
             return "No Chief succession selection cycle is open at the current tick."
-        cycle_id, shortlist = current
+        cycle_id, shortlist, selection_route = current
         lines = [f"Chief selection cycle: {cycle_id}", "Frozen shortlist:"]
         for row in shortlist:
             lines.append(
                 f"{row['personnel_id']} | service {row['service_number']} | "
                 f"substantive rank order {row['rank_order']} | service year {row['service_year']}"
             )
-        lines.append("Interview each shortlisted officer with: chief interview <personnel-id> <six scores from 0 to 100>")
-        lines.append("When every shortlisted officer has an interview, use: chief appoint")
+        if selection_route == "highest_rank_below_30_years":
+            lines.append("Below-30 fallback: no interview scoring is required. Use: chief appoint")
+        else:
+            lines.append("Interview each shortlisted officer with: chief interview <personnel-id> <six scores from 0 to 100>")
+            lines.append("When every shortlisted officer has an interview, use: chief appoint")
         return "\\n".join(lines)
