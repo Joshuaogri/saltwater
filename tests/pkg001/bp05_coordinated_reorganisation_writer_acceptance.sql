@@ -9,6 +9,8 @@ DECLARE
   v_new_supervisor_post text;
   v_old_component_relationship text;
   v_old_component_parent text;
+  v_academy_parent text;
+  v_academy_parent_relationship text;
   v_manifest jsonb;
   v_cycle_manifest jsonb;
   v_event_id bigint;
@@ -87,6 +89,19 @@ BEGIN
     RAISE EXCEPTION 'acceptance fixture could not resolve recruitment unit parent and reporting link';
   END IF;
 
+  SELECT parent_component_id INTO v_academy_parent
+  FROM sw_police.organisation_component_at_tick(5)
+  WHERE component_id='SWPS-UNIT-ACADEMY';
+  SELECT relationship_id INTO v_academy_parent_relationship
+  FROM sw_police.organisation_reporting_at_tick(5)
+  WHERE from_component_id='SWPS-UNIT-ACADEMY'
+    AND to_component_id=v_academy_parent
+    AND relationship_type IN ('administrative','command')
+  ORDER BY effective_from_tick DESC,relationship_id LIMIT 1;
+  IF v_academy_parent IS NULL OR v_academy_parent_relationship IS NULL THEN
+    RAISE EXCEPTION 'acceptance fixture could not resolve academy unit parent and reporting link';
+  END IF;
+
   SELECT p1.post_id,p2.post_id,p3.post_id
     INTO v_subordinate_post,v_old_supervisor_post,v_new_supervisor_post
   FROM sw_police.authorised_post p1
@@ -140,11 +155,18 @@ BEGIN
       'from_component_id','SWPS-UNIT-RECRUIT',
       'to_component_id','SWPS-UNIT-PERF'
     )),
-    'component_parents',jsonb_build_array(jsonb_build_object(
-      'component_id','SWPS-UNIT-RECRUIT',
-      'from_parent_component_id',v_old_component_parent,
-      'to_parent_component_id','SWPS-DIV-RES'
-    )),
+    'component_parents',jsonb_build_array(
+      jsonb_build_object(
+        'component_id','SWPS-UNIT-RECRUIT',
+        'from_parent_component_id',v_old_component_parent,
+        'to_parent_component_id','SWPS-DIV-RES'
+      ),
+      jsonb_build_object(
+        'component_id','SWPS-UNIT-ACADEMY',
+        'from_parent_component_id',v_academy_parent,
+        'to_parent_component_id','SWPS-DIV-RES'
+      )
+    ),
     'reporting_relationships',jsonb_build_array(jsonb_build_object(
       'prior_relationship_id','TEST-BP05-COMP-REL-OLD',
       'replacement_relationship_id','TEST-BP05-COMP-REL-NEW',
@@ -214,6 +236,81 @@ BEGIN
     WHERE reorganisation_id='TEST-BP05-REORG-CYCLE'
   ) THEN
     RAISE EXCEPTION 'authorised component-parent cycle was accepted or left a partial batch';
+  END IF;
+
+  -- An omitted dependency: removing the existing parent reporting link from the
+  -- proposed tick must make a parent move fail closed, without persisting the
+  -- temporary termination or a partial reorganisation.
+  v_cycle_manifest:=jsonb_build_object(
+    'open_cases_preserved',true,'assignments_preserved',true,
+    'resources_preserved',true,'historical_records_preserved',true,
+    'component_parents',jsonb_build_array(jsonb_build_object(
+      'component_id','SWPS-UNIT-RECRUIT',
+      'from_parent_component_id',v_old_component_parent,
+      'to_parent_component_id','SWPS-DIV-RES'
+    ))
+  );
+  v_rejected:=false;
+  BEGIN
+    INSERT INTO sw_police.reporting_relationship_termination(
+      relationship_id,effective_tick,actor_ref,authority_ref,reason,source_ref,idempotency_key
+    ) VALUES (
+      v_old_component_relationship,5,'TEST-REORG-ACTOR','TEST-BP05-REORG-DECISION',
+      'Temporary missing-dependency negative fixture','BP05:reorg-missing-parent-test',
+      'test-bp05-missing-parent-link-0001'
+    );
+    PERFORM sw_police.apply_coordinated_organisation_reorganisation(
+      'TEST-BP05-REORG-MISSING-PARENT',5,'TEST-REORG-ACTOR','TEST-BP05-REORG-DECISION',
+      'Reject parent move with omitted reporting dependency',v_cycle_manifest,
+      'BP05:reorg-missing-parent-test','test-bp05-missing-parent-0001'
+    );
+    RAISE EXCEPTION 'reorganisation accepted a component parent move without its active parent reporting dependency';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%exactly one active parent reporting link%' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR EXISTS (SELECT 1 FROM sw_police.organisation_reorganisation
+                WHERE reorganisation_id='TEST-BP05-REORG-MISSING-PARENT')
+     OR NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
+                    WHERE relationship_id=v_old_component_relationship) THEN
+    RAISE EXCEPTION 'omitted parent dependency was not rejected cleanly and rolled back';
+  END IF;
+
+  -- Duplicate component-parent entries are rejected before any ledger writes.
+  v_cycle_manifest:=jsonb_build_object(
+    'open_cases_preserved',true,'assignments_preserved',true,
+    'resources_preserved',true,'historical_records_preserved',true,
+    'component_parents',jsonb_build_array(
+      jsonb_build_object(
+        'component_id','SWPS-UNIT-RECRUIT',
+        'from_parent_component_id',v_old_component_parent,
+        'to_parent_component_id','SWPS-DIV-RES'
+      ),
+      jsonb_build_object(
+        'component_id','SWPS-UNIT-RECRUIT',
+        'from_parent_component_id',v_old_component_parent,
+        'to_parent_component_id','SWPS-DIV-RES'
+      )
+    )
+  );
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.apply_coordinated_organisation_reorganisation(
+      'TEST-BP05-REORG-DUPLICATE-PARENT',5,'TEST-REORG-ACTOR','TEST-BP05-REORG-DECISION',
+      'Reject duplicate component parent dependency',v_cycle_manifest,
+      'BP05:reorg-duplicate-parent-test','test-bp05-duplicate-parent-0001'
+    );
+    RAISE EXCEPTION 'reorganisation accepted duplicate component-parent dependencies';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%component-parent changes must be unique%' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected OR EXISTS (
+    SELECT 1 FROM sw_police.organisation_reorganisation
+    WHERE reorganisation_id='TEST-BP05-REORG-DUPLICATE-PARENT'
+  ) THEN
+    RAISE EXCEPTION 'duplicate component-parent dependency was accepted or left a partial batch';
   END IF;
 
   -- Inject a deliberate failure at the final function-coverage supersession write.
@@ -379,8 +476,12 @@ BEGIN
   IF (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(4)
       WHERE component_id='SWPS-UNIT-RECRUIT')<>v_old_component_parent
      OR (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(5)
-      WHERE component_id='SWPS-UNIT-RECRUIT')<>'SWPS-DIV-RES' THEN
-    RAISE EXCEPTION 'component hierarchy did not resolve historically before and at the effective tick';
+      WHERE component_id='SWPS-UNIT-RECRUIT')<>'SWPS-DIV-RES'
+     OR (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(4)
+      WHERE component_id='SWPS-UNIT-ACADEMY')<>v_academy_parent
+     OR (SELECT parent_component_id FROM sw_police.organisation_component_at_tick(5)
+      WHERE component_id='SWPS-UNIT-ACADEMY')<>'SWPS-DIV-RES' THEN
+    RAISE EXCEPTION 'simultaneous component hierarchy moves did not resolve historically before and at the effective tick';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(4)
                  WHERE relationship_id=v_old_component_relationship)
@@ -388,8 +489,15 @@ BEGIN
                 WHERE relationship_id=v_old_component_relationship)
      OR NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
                     WHERE relationship_id='TEST-BP05-REORG-001:PARENT:SWPS-UNIT-RECRUIT'
+                      AND to_component_id='SWPS-DIV-RES')
+     OR NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(4)
+                    WHERE relationship_id=v_academy_parent_relationship)
+     OR EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
+                WHERE relationship_id=v_academy_parent_relationship)
+     OR NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(5)
+                    WHERE relationship_id='TEST-BP05-REORG-001:PARENT:SWPS-UNIT-ACADEMY'
                       AND to_component_id='SWPS-DIV-RES') THEN
-    RAISE EXCEPTION 'component reporting relationship was not terminated and replaced at the effective tick';
+    RAISE EXCEPTION 'simultaneous component parent reporting links were not terminated and replaced at the effective tick';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM sw_police.organisation_reporting_at_tick(4)
                  WHERE relationship_id='TEST-BP05-COMP-REL-OLD')
@@ -436,11 +544,11 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM sw_police.organisation_reorganisation_item
-      WHERE reorganisation_id='TEST-BP05-REORG-001')<>6 THEN
+      WHERE reorganisation_id='TEST-BP05-REORG-001')<>7 THEN
     RAISE EXCEPTION 'ordered reorganisation item ledger does not contain every manifest item';
   END IF;
   IF (SELECT count(*) FROM sw_police.reorganisation_component_parent_change
-      WHERE reorganisation_id='TEST-BP05-REORG-001')<>1
+      WHERE reorganisation_id='TEST-BP05-REORG-001')<>2
      OR (SELECT count(*) FROM sw_police.reorganisation_reporting_relationship_change
       WHERE reorganisation_id='TEST-BP05-REORG-001')<>1
      OR (SELECT count(*) FROM sw_police.reorganisation_post_reporting_change

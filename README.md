@@ -3319,3 +3319,6 @@ Proposal `0084_bp05_chief_selection_cycle_and_assessment_writers.sql` adds an im
 
 
 **BP03 historical life/scope eligibility wired into BP05 (2026-11-30):** Migration `0073_bp03_historical_population_state_reader.sql` and proposal `0085_bp03_historical_population_state_reader.sql` add a historical `population_state_at_tick` reader over immutable population history. The controlled Chief cycle writer and runtime selection store now both reject missing, deceased or out-of-scope candidates at the selection tick. The BP05 disposable workflow checks historical pre/post-death transitions and role grants; the Python store tests cover deceased, excluded and history-less candidates. The two Chief succession fixtures now mark active candidates as active police-service members in the BP03 population scope. Verification pending. Production Neon remains unchanged.
+
+
+**BP05 coordinated graph dependency acceptance (2026-11-30):** The disposable reorganisation test now submits two simultaneous component-parent moves in one manifest and verifies both temporal parent/reporting-link histories. It also tests rejection of a parent move when its required existing parent-reporting dependency is absent, and rejection of duplicate component-parent manifest entries, with no partial reorganisation records. Verification pending. Production Neon remains unchanged.

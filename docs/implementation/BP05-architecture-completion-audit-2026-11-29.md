@@ -461,3 +461,8 @@ The earlier fixture-calendar failure was resolved by using complete BP37 payload
 ### BP03 historical population eligibility now enforced in Chief succession — 2026-11-30
 
 The new BP03 historical reader is now used at both controlled cycle creation and the final Chief selection read. Cycle creation refuses candidates without a historical BP03 row at the cycle tick, and refuses any candidate not both living and included in the Saltwater population. The runtime selection store repeats the same check immediately before choosing an appointee. The cycle concurrency and mandatory-retirement successor fixtures now represent their active candidates as included active police-service members. The disposable SQL/Python acceptance is pending; no production Neon writes.
+
+
+### Coordinated graph multi-move and dependency-negative acceptance — 2026-11-30
+
+The disposable reorganisation acceptance now submits simultaneous Recruitment and Academy component-parent moves in one atomic manifest and checks both before/after hierarchy and parent-reporting-link histories. It also injects a missing active parent-reporting dependency and verifies the coordinated writer rejects the move and rolls back the temporary termination, then submits a duplicate component-parent dependency and verifies rejection before any reorganisation ledger is persisted. This adds direct acceptance for multiple graph moves and the previously open omitted/duplicate dependency paths. Verification pending. Production Neon remains unchanged.
