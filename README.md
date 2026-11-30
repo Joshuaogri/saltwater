@@ -1,3 +1,7 @@
+## BP05 — closeout scope fixed (2026-11-30)
+
+The latest review confirms the BP05 core architecture and its focused acceptance paths are passing. BP05 is no longer to receive feature expansion or duplicate systems. The remaining work is restricted to owner-interface reconciliation: opening personnel/post occupancy and workforce totals (BP03/BP06/BP08/BP33), funded-post authority (BP34), independent standards findings (BP31), qualifications (BP32), remaining scoped reads (BP42), and audit/provenance consumers (BP38/BP44). The exact acceptance boundaries and evidence are recorded in [BP05 closeout reconciliation](docs/implementation/BP05-closeout-reconciliation-2026-11-30.md). BP05 remains **PARTIAL** until those dependent criteria are evidenced; production Neon remains unchanged.
+
 ## Core game model — one human player, all other characters are NPCs
 
 Saltwater is a single-player simulation. The user is the only human player; every other person in the city and police service is simulated as an NPC. NPCs are not additional players and do not need player-facing account, session, approval or interaction workflows. NPC behaviour should be driven by the simulation's own world state, schedules, decisions and event systems.
