@@ -26,16 +26,16 @@
 | Total new consolidated acceptance tests | 33 |
 | New consolidated tests passed | 0 recorded at baseline |
 | New consolidated tests failed | 0 recorded at baseline |
-| New consolidated tests not yet reconciled | 33 |
+| New consolidated tests not yet reconciled | 27 |
 
 Zero recorded passes means no new consolidated test has yet been individually mapped to reproducible evidence. It does **not** mean no implementation or legacy test evidence exists.
 
 ## BP06–BP15 status
 
-| BP | Division | Required tests | Pass | Fail | Status |
+| BP | Division | Required tests | Pass | Fail | Not run | Status |
 |---|---|---:|---:|---:|---|
 | BP06 | Police Personnel and Careers | 3 | 0 | 0 | 3 | PARTIAL implementation; consolidated tests not yet passed; [reconciliation](../implementation/BP06-consolidated-reconciliation-2026-11-30.md) |
-| BP07 | Police Units, Deployment and Resources | 3 | 0 | 0 | 3 | Not yet reconciled |
+| BP07 | Police Units, Deployment and Resources | 3 | 0 | 0 | 3 | PARTIAL implementation; foundational catalogues/readiness exist, playable staffing/deployment acceptance remains unproven; [reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md) |
 | BP08 | Patrol, Communications and Incident Response | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP09 | Crime Model and Crime Generation | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP10 | Casework and Investigations | 3 | 0 | 0 | 3 | Not yet reconciled |
@@ -54,6 +54,17 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 | BP06-AT-03 | Material personnel/career transition updates current state and preserves history | Not run | Append-only service/career opening history exists; lifecycle transition and historical reconstruction acceptance remain outstanding. |
 
 **BP06 result:** Existing implementation and disposable cohort evidence are retained. The three new consolidated gameplay tests are not marked passed because their complete required outcomes have not yet been demonstrated.
+
+
+## BP07 detailed test evidence
+
+| ID | Test | Status | Evidence note |
+|---|---|---|---|
+| BP07-AT-01 | Deployable unit gameplay: eligible staffed unit, command/supervision, required resources and verified availability | Not run | Proposal 0026 defines 31 unit profiles, membership, status and readiness; proposal 0027 supplies resource readiness. Existing opening fixtures intentionally have zero unit memberships and 480 vacant unit posts. |
+| BP07-AT-02 | BP05/BP06 integration: only eligible personnel and available/equipped units can be assigned/deployed | Not run | Career-post membership trigger, effective-interval guards and BP05 temporal post-owner readers exist. No complete positive/negative end-to-end deployment scenario was established by inspected evidence. |
+| BP07-AT-03 | Deployment continuity: issue, acknowledgement, status, return/closure without officer/vehicle double-booking | Not run | Deployment tables and event vocabulary exist, but inspected acceptance does not prove the complete lifecycle or conflict prevention. |
+
+**BP07 result:** Existing unit, resource and temporal ownership implementation is retained. All three consolidated gameplay tests remain Not run; this is not a claim that the underlying legacy tests failed. See [BP07 consolidated reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md).
 
 ## Shared whole-game tests
 
@@ -76,5 +87,5 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 ## Next audit sequence
 
 1. BP06: map existing personnel and career implementation evidence to its three tests.
-2. BP07: map unit, deployment and resource readiness evidence.
+2. BP07: complete staffed-unit and deployment vertical slice, then run the three consolidated tests.
 3. Continue BP08–BP15 in order, reusing relevant evidence and identifying only material gaps.
