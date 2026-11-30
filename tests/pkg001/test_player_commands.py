@@ -87,6 +87,11 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertEqual(parse_player_command("chief reject").command.arguments, ("reject",))
         self.assertFalse(parse_player_command("chief maybe").ok)
         self.assertFalse(parse_player_command("chief accept extra").ok)
+        self.assertEqual(parse_player_command("chief").command.arguments, ())
+        self.assertEqual(parse_player_command("chief accept").command.arguments, ("accept",))
+        self.assertEqual(parse_player_command("chief reject").command.arguments, ("reject",))
+        self.assertFalse(parse_player_command("chief maybe").ok)
+        self.assertFalse(parse_player_command("chief accept extra").ok)
         self.assertEqual(parse_player_command("dispatch assign SWINC-001").command.arguments,
                          ("assign", "SWINC-001"))
         self.assertEqual(parse_player_command("dispatch arrive SWNPC-DEP-000001").command.arguments,

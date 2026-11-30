@@ -62,6 +62,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.activation, activation)
         self.assertIs(result.commands, commands)
         self.assertIsInstance(result.chief_renewal, PostgresPlayerChiefRenewalService)
+        self.assertIsInstance(result.chief_renewal, PostgresPlayerChiefRenewalService)
         self.assertIsInstance(result.temporal_clock, PostgresRuntimeTemporalClock)
         self.assertIsInstance(result.service_years, PostgresServiceYearReader)
         self.assertIsInstance(result.chief_selection, PostgresChiefSelectionStore)
