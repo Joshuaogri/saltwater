@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'data/people/saltwater-opening-police-person-seed-v1.json'
+      - 'db/seed/bp03_opening_police_identity_materialisation.sql'
       - 'data/people/saltwater-opening-civilian-resident-seed-v1.json.gz'
       - 'tests/pkg001/test_opening_police_person_seed_postgres.py'
       - 'tests/pkg001/test_opening_resident_person_seed_postgres.py'
@@ -57,3 +58,9 @@ jobs:
       - name: Validate all 9,000 civilian identities against SW-UNS
         timeout-minutes: 20
         run: python -m unittest discover -s tests/pkg001 -p "test_opening_resident_person_seed_postgres.py" -v
+      - name: Materialise the 500-person opening police cohort in disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f db/seed/bp03_opening_police_identity_materialisation.sql
+      - name: Verify opening police identity import is idempotent
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/seed/bp03_opening_police_identity_materialisation.sql
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT count(*) FROM sw_people.person WHERE source_ref LIKE 'SW-OPENING-POLICE-PERSON-SEED-V1:SWPSEED-%') <> 500 THEN RAISE EXCEPTION 'expected 500 canonical opening police identities'; END IF; IF (SELECT count(*) FROM sw_people.population_state ps JOIN sw_people.person p USING(person_id) WHERE p.source_ref LIKE 'SW-OPENING-POLICE-PERSON-SEED-V1:SWPSEED-%' AND ps.active_police_service) <> 500 THEN RAISE EXCEPTION 'expected 500 active police population qualifications'; END IF; END \$\$;"
