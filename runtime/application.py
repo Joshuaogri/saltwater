@@ -187,6 +187,8 @@ def create_postgres_player_application(
     chief_renewal_appointment_registrar = PostgresChiefRenewalAppointmentRegistrar(connect, scheduler)
     chief_renewal_appointment_handler = ChiefRenewalAppointmentScheduleHandler(chief_appointment)
     scheduler.handlers["police_chief_renewal"] = chief_renewal_appointment_handler
+    chief_succession_cycle_registrar = PostgresChiefSuccessionCycleRegistrar(connect, scheduler)
+    scheduler.handlers["police_chief_succession"] = ChiefSuccessionCycleScheduleHandler(chief_selection_cycle)
     retirement_tick_coordinator = RetirementTickCoordinator(
         kernel, scheduler, retirement_registrar,
         additional_registrars=(
