@@ -221,12 +221,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_architecture_controls_acceptance.sql
       - name: Verify command succession and acting command authority
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_acceptance.sql
-      - name: Prepare three established NPC careers and two vacant civilian posts for concurrency acceptance
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_concurrency_setup.sql
       - name: Verify positive-path NPC succession, acting command and organisational handover
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
-      - name: Verify concurrent NPC appointment retries and competing post claims
-        run: bash tests/pkg001/bp07_npc_post_concurrency_acceptance.sh
       - name: Verify controlled organisational structure changes
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_acceptance.sql
       - name: Verify stable-identity organisational ownership history foundation
@@ -281,3 +277,7 @@ jobs:
         run: python -m tests.pkg001.bp05_chief_runtime_database_e2e
       - name: Verify BP05 lifecycle writers and scheduler hold while the game clock is paused
         run: python -m tests.pkg001.bp05_paused_clock_runtime_database_e2e
+      - name: Prepare three established NPC careers and two vacant civilian posts for concurrency acceptance
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_concurrency_setup.sql
+      - name: Verify concurrent NPC appointment retries and competing post claims
+        run: bash tests/pkg001/bp07_npc_post_concurrency_acceptance.sh
