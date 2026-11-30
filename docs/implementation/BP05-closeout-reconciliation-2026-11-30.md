@@ -71,3 +71,21 @@ There are still **zero canonical BP03 person IDs in the 500-row police candidate
 The next correct step is to complete the BP03 identity materialisation/name-reservation and the BP05/BP06 staffing-category allocation against the approved 500-person target. Only then can the same canonical person IDs be passed to BP06 provisioning, followed by BP07 post appointments and BP08 unit membership. Do not copy the 400/75/25 split from the disposable test fixture into canon; it was test data, not an approved staffing allocation. Do not invent person IDs, categories, post assignments or production authorisation.
 
 **Acceptance consequence:** BP08 effective post-owner reconciliation is verified; BP03→BP06 real cohort provisioning and BP06→BP07→BP08 person/post occupancy reconciliation remain blocked by the absent canonical identity/category manifest. AC-C03–C05 therefore remain dependent/partial. Production Neon remains unchanged.
+
+
+### BP05 authorised-post staffing classification derived from source — 2026-11-30
+
+The position and slot definitions in `db/proposals/0023_bp05_police_architecture.sql` were reconciled directly, without using disposable cohort percentages. The 24 position definitions and their authorised slot counts total exactly 500 posts:
+
+| Source position classification | Authorised posts | BP06 category mapping |
+|---|---:|---|
+| Explicitly `sworn` | 378 | `sworn_officer` is the direct semantic match |
+| Explicitly `civilian` | 82 | `civilian_employee` is the direct semantic match |
+| Explicitly `mixed` | 40 | Not determinable from the source alone |
+| **Total** | **500** | **500-person target reconciles** |
+
+The 40 mixed posts are Safeguarding Officer (20), Training Officer (10) and Custody Officer (10). Their position definitions allow sworn-rank ranges but do not specify whether every individual incumbent must be sworn, whether civilian specialists may occupy some/all slots, or the split between those cases. BP06's personnel-category constraint has no `mixed` value; it accepts `sworn_officer`, `civilian_employee`, `technical_professional`, `auxiliary` and `contractor`. Assigning all 40 to any one category would therefore introduce a policy not present in the source.
+
+**Grounded result:** 378 sworn + 82 civilian + 40 unresolved mixed = 500 authorised posts, exactly matching the 500 candidate-person target. This replaces any reliance on the 400/75/25 disposable fixture split. It does not yet assign individual candidates, create BP03 identities, reserve persistent names, create BP06 dossiers or appoint people to posts. Production Neon remains unchanged.
+
+**Single remaining staffing decision:** define the BP06 category rule (and, if mixed roles may contain more than one category, the split) for the 40 mixed posts. Once that rule is recorded, the 500 candidate records can receive categories consistently and flow through the existing BP03 → BP06 → BP07 → BP08 interfaces. No new BP05 subsystem is required.
