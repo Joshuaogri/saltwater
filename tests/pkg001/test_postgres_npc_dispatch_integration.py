@@ -1,4 +1,8 @@
-"""Disposable PostgreSQL integration test for the canonical NPC dispatch source."""
+"""Disposable PostgreSQL integration test for the canonical NPC dispatch source.
+
+The fixture compares the NPC roster with eligible canonical people, not with an
+assumption that a disposable database contains no personnel at all.
+"""
 import unittest
 import psycopg
 
