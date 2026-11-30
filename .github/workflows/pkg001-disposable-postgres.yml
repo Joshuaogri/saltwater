@@ -71,6 +71,7 @@ on:
       - "tests/pkg001/bp10_field_activity_acceptance.sql"
       - "tests/pkg001/bp10_field_activity_read_acceptance.sql"
       - "tests/pkg001/test_postgres_officer_application_integration.py"
+      - "tests/pkg001/test_postgres_npc_dispatch_integration.py"
       - "runtime/postgres_security.py"
       - "runtime/officer_application.py"
       - "runtime/officer_command_runtime.py"
