@@ -105,6 +105,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_chief_appointment -v
       - name: Run BP05 exact-final-tick Chief renewal offer scheduler tests
         run: python -m unittest tests.pkg001.test_bp05_chief_term_scheduler -v
+      - name: Run BP05 player Chief renewal decision service tests
+        run: python -m unittest tests.pkg001.test_bp05_chief_renewal_decision -v
       - name: Run BP07 exact-boundary mandatory retirement tests
         run: python -m unittest tests.pkg001.test_bp07_retirement -v
       - name: Run BP07 automatic retirement scheduler tests
