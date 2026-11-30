@@ -180,10 +180,11 @@ class ChiefAppointmentTests(unittest.TestCase):
         self.assertEqual(appointment_call[1][6], 99)
         term_call = next((q, p) for q, p in cursor.calls if "INSERT INTO sw_police.chief_term(" in q)
         self.assertEqual(term_call[1][1], person_id)
-        self.assertEqual(term_call[1][5], 55)
-        self.assertEqual(term_call[1][6], 100)
-        self.assertEqual(term_call[1][7], "test-calendar")
-        self.assertEqual(term_call[1][8], 1)
+        self.assertIsNone(term_call[1][5])
+        self.assertEqual(term_call[1][6], 55)
+        self.assertEqual(term_call[1][7], 100)
+        self.assertEqual(term_call[1][8], "test-calendar")
+        self.assertEqual(term_call[1][9], 1)
 
     def test_accepted_renewal_retains_incumbent_and_links_prior_term(self):
         person_id,prior_term_id=uuid4(),uuid4()
