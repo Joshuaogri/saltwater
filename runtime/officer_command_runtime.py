@@ -115,6 +115,7 @@ class OfficerCommandRuntime:
                     or not isinstance(session.principal_id, UUID)
                     or session.principal_status != PrincipalStatus.ACTIVE
                     or session.session_status != SessionStatus.ACTIVE
+                    or "officer" not in session.roles
                     or type(session.active_person_id) is not int or session.active_person_id < 1):
                 return OfficerCommandResult(False, "Access denied.")
 
