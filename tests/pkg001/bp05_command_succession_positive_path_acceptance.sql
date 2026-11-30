@@ -39,9 +39,23 @@ DECLARE
   v_bad_handover_document jsonb;
   v_rejected boolean;
   v_error text;
+  v_bp12_incident_id integer;
+  v_bp12_handover_id bigint;
+  v_bp05_handover_count bigint;
+  v_bp05_post_appointment_count bigint;
+  v_bp05_structure_version_count bigint;
+  v_bp12_handover_count bigint;
+  v_bp12_handover_document jsonb;
 BEGIN
   IF to_regclass('sw_police.npc_career_episode') IS NULL THEN
     RAISE EXCEPTION 'BP07 NPC career episode projection is missing';
+  END IF;
+  IF to_regclass('sw_incident.command_handover') IS NULL
+     OR to_regprocedure('sw_incident.record_command_handover(integer,text,text,text,text,text,text,bigint,jsonb,text)') IS NULL THEN
+    RAISE EXCEPTION 'BP12 incident command handover owner interface is missing';
+  END IF;
+  IF (SELECT count(*) FROM sw_incident.command_handover)<>0 THEN
+    RAISE EXCEPTION 'BP12 command handover fixture must start with an empty incident handover ledger';
   END IF;
 
   SELECT event_type_id INTO STRICT v_person_created
@@ -750,6 +764,76 @@ BEGIN
       WHERE command_post_id='SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001')<>1
      OR v_substantive_handover_id IS NULL THEN
     RAISE EXCEPTION 'substantive organisational handover must persist its own immutable command-post record';
+  END IF;
+
+  -- BP05 permanent organisational command handovers must not create or mutate
+  -- BP12 incident command handover records.
+  SELECT count(*) INTO v_bp12_handover_count
+  FROM sw_incident.command_handover;
+  IF v_bp12_handover_count<>0 THEN
+    RAISE EXCEPTION 'BP05 organisational command handover leaked into BP12 incident command history';
+  END IF;
+
+  SELECT count(*) INTO v_bp05_handover_count
+  FROM sw_police.organisation_command_handover;
+  SELECT count(*) INTO v_bp05_post_appointment_count
+  FROM sw_police.career_post_appointment;
+  SELECT count(*) INTO v_bp05_structure_version_count
+  FROM sw_police.structure_version;
+
+  -- Now write a distinct incident command handover through the BP12-owned
+  -- writer. It must leave BP05 post occupancy, structural versions and
+  -- permanent organisational command history unchanged.
+  v_bp12_incident_id:=sw_incident.create_incident(
+    'system','BP05-D03:INCIDENT-001',
+    'Disposable BP05/BP12 command-boundary acceptance incident.',
+    'test:bp05-d03','BP05-D03:INCIDENT-001'
+  );
+  v_bp12_handover_document:=jsonb_build_object(
+    'handover_ref','BP12-D03-HANDOVER-001',
+    'incident_id',v_bp12_incident_id,
+    'outgoing_commander_ref','personnel:'||v_candidate1::text,
+    'incoming_commander_ref','personnel:'||v_candidate4::text,
+    'prepared_by_ref','test:bp12-command-room',
+    'authority_ref','test:bp12-incident-command-authority',
+    'source_ref','BP05-D03:INCIDENT-HANDOVER',
+    'effective_world_tick',10,
+    'record_status','PROJECTED_NOT_PERSISTED',
+    'read_only',true,
+    'assignment_reconciliation',jsonb_build_object(
+      'incident_id',v_bp12_incident_id,'handover_ready',true
+    ),
+    'commander_decisions',jsonb_build_array(),
+    'outstanding_actions',jsonb_build_array(),
+    'responsibility_transfers',jsonb_build_array(jsonb_build_object(
+      'from_ref','personnel:'||v_candidate1::text,
+      'to_ref','personnel:'||v_candidate4::text,
+      'responsibility_ref','incident-command'
+    )),
+    'acknowledgements',jsonb_build_array(jsonb_build_object(
+      'recipient_ref','personnel:'||v_candidate4::text,
+      'acknowledgement','ACCEPTED',
+      'handover_ref','BP12-D03-HANDOVER-001'
+    )),
+    'handover_ready',true
+  );
+  v_bp12_handover_id:=sw_incident.record_command_handover(
+    v_bp12_incident_id,'BP12-D03-HANDOVER-001',
+    'personnel:'||v_candidate1::text,'personnel:'||v_candidate4::text,
+    'test:bp12-command-room','test:bp12-incident-command-authority',
+    'BP05-D03:INCIDENT-HANDOVER',10,v_bp12_handover_document,
+    'BP12-D03-HANDOVER-IDEM-001'
+  );
+
+  IF v_bp12_handover_id IS NULL
+     OR (SELECT count(*) FROM sw_incident.command_handover
+         WHERE incident_id=v_bp12_incident_id)<>1 THEN
+    RAISE EXCEPTION 'BP12 incident command handover was not persisted in its own ledger';
+  END IF;
+  IF (SELECT count(*) FROM sw_police.organisation_command_handover)<>v_bp05_handover_count
+     OR (SELECT count(*) FROM sw_police.career_post_appointment)<>v_bp05_post_appointment_count
+     OR (SELECT count(*) FROM sw_police.structure_version)<>v_bp05_structure_version_count THEN
+    RAISE EXCEPTION 'BP12 incident command handover mutated BP05 permanent organisation, post or structure records';
   END IF;
 
   IF (SELECT count(*)
