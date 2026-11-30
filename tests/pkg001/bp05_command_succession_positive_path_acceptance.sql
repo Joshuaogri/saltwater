@@ -308,6 +308,41 @@ BEGIN
   SELECT personnel_id INTO STRICT v_candidate3
   FROM bp05_fixture_officer WHERE role_code='candidate3';
 
+  -- The post has two valid sequential appointments (candidate5 through tick 9,
+  -- candidate6 from tick 10). A third appointment overlapping the first must
+  -- be rejected even though the candidate and career episode are otherwise valid.
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+    source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_post_appointed,clock_timestamp(),0,'person',
+    (SELECT person_id FROM bp05_fixture_officer WHERE role_code='candidate3'),
+    'BP05-POSITIVE:OVERLAP:POST',
+    jsonb_build_object('negative_test','overlapping_authorised_post_appointment'),
+    'BP05-POSITIVE:OVERLAP:POST'
+  ) RETURNING event_id INTO v_event_id;
+
+  v_rejected:=false;
+  BEGIN
+    INSERT INTO sw_police.career_post_appointment(
+      position_appointment_id,career_id,personnel_id,post_id,position_id,
+      appointment_type,effective_from_tick,effective_to_tick,source_event_id,
+      authority_ref,idempotency_key
+    )
+    SELECT gen_random_uuid(),o.career_id,o.personnel_id,
+      'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
+      'SWPS-POS-BRANCHHEAD','substantive',5,7,v_event_id,
+      'BP05 negative overlap fixture','BP05-POSITIVE:OVERLAP:POST'
+    FROM bp05_fixture_officer o WHERE o.role_code='candidate3';
+    RAISE EXCEPTION 'overlapping authorised-post appointment unexpectedly accepted';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='overlapping authorised-post appointment unexpectedly accepted' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'overlapping authorised-post appointment was not rejected';
+  END IF;
+
   IF (SELECT count(*) FROM sw_police.command_succession_candidates(v_command_post,0))<>3 THEN
     RAISE EXCEPTION 'three occupied direct-report posts must produce three eligible succession candidates';
   END IF;
