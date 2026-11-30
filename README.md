@@ -2,9 +2,9 @@
 
 The active development programme is now limited to **BP01–BP15**. [Streamlined BP01–BP15 scope and consolidation map](docs/blueprint/SALTWATER-STREAMLINED-BP01-15-SCOPE.md) defines the ten gameplay divisions BP06–BP15 and maps essential responsibilities from the former BP06–BP44 catalogue. **BP01–BP05 are retained unchanged.** The old 44-division dashboard is a historical audit snapshot, not the current development target. Preserve useful existing code, tests and evidence; do not implement or complete superseded divisions as standalone workstreams.
 
-## Project-wide blueprint progress
+## Historical progress records
 
-The [BP-01–BP-44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md) is the consolidated progress record. It separates explicit acceptance criteria from numbered test catalogues, records passed/partial/failed/unverified counts where criterion-level evidence is available, and leaves percentages as N/A where the denominator or evidence is not yet defensible. Update this dashboard as criteria are reconciled; do not infer completion from a green workflow alone.
+The [former BP-01–BP-44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md) is retained only as a historical audit snapshot. It is not the active progress target. A BP01–BP15 dashboard will replace it after the legacy requirements and evidence are consolidated without duplication. Do not infer completion from a green workflow alone.
 
 ## BP06 — personnel administration baseline reconciled (2026-11-30)
 
