@@ -46,6 +46,12 @@ DECLARE
   v_bp05_structure_version_count bigint;
   v_bp12_handover_count bigint;
   v_bp12_handover_document jsonb;
+  v_unit_membership_rows bigint;
+  v_unit_members_tick0 bigint;
+  v_unit_members_tick10 bigint;
+  v_unit_active_members integer;
+  v_unit_staffing_eligible boolean;
+  v_unit_operational_status text;
 BEGIN
   IF to_regclass('sw_police.npc_career_episode') IS NULL THEN
     RAISE EXCEPTION 'BP07 NPC career episode projection is missing';
@@ -260,6 +266,63 @@ BEGIN
       'BP05-POSITIVE:POST:'||v_person_id
     FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
   END LOOP;
+
+  -- The six NPC officers with Patrol-unit posts receive BP08 membership from
+  -- their effective BP07 post appointments. The future successor is retained
+  -- as a scheduled membership, not counted before tick 10.
+  SELECT count(*) INTO v_unit_membership_rows
+  FROM sw_police.unit_membership um
+  JOIN bp05_fixture_officer o
+    ON o.personnel_id=um.personnel_id
+   AND o.position_appointment_id=um.position_appointment_id
+   AND o.post_id=um.post_id
+  WHERE o.role_code IN ('candidate1','candidate2','candidate3','candidate4','candidate5','candidate6')
+    AND um.unit_id='SWPS-UNIT-PATROL';
+  IF v_unit_membership_rows<>6 THEN
+    RAISE EXCEPTION 'NPC substantive post appointments must create six linked Patrol unit membership records; found %',
+      v_unit_membership_rows;
+  END IF;
+
+  SELECT count(*) INTO v_unit_members_tick0
+  FROM sw_police.unit_membership um
+  JOIN sw_police.personnel_service_current svc USING(personnel_id)
+  WHERE um.unit_id='SWPS-UNIT-PATROL'
+    AND um.effective_from_tick<=0
+    AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=0)
+    AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=0)
+    AND svc.service_state IN ('active','probationary');
+  SELECT count(*) INTO v_unit_members_tick10
+  FROM sw_police.unit_membership um
+  JOIN sw_police.personnel_service_current svc USING(personnel_id)
+  WHERE um.unit_id='SWPS-UNIT-PATROL'
+    AND um.effective_from_tick<=10
+    AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=10)
+    AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=10)
+    AND svc.service_state IN ('active','probationary');
+  IF v_unit_members_tick0<>5 OR v_unit_members_tick10<>5 THEN
+    RAISE EXCEPTION 'effective NPC unit staffing must count five members before and after one-for-one command-post succession (tick 0 %, tick 10 %)',
+      v_unit_members_tick0,v_unit_members_tick10;
+  END IF;
+
+  SELECT active_members,staffing_eligible,operational_status
+    INTO v_unit_active_members,v_unit_staffing_eligible,v_unit_operational_status
+  FROM sw_police.unit_readiness WHERE unit_id='SWPS-UNIT-PATROL';
+  IF v_unit_active_members<>5 OR v_unit_staffing_eligible
+     OR v_unit_operational_status<>'unavailable' THEN
+    RAISE EXCEPTION 'Patrol readiness must show five active NPC members while remaining unavailable until its independent status is verified';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM sw_police.career_episode c
+    JOIN bp05_fixture_officer o USING(personnel_id)
+    WHERE c.player_id IS NOT NULL
+  ) OR EXISTS (
+    SELECT 1 FROM sw_player.identity_binding b
+    JOIN bp05_fixture_person p USING(person_id)
+    WHERE p.role_code IN ('candidate1','candidate2','candidate3','candidate4','candidate5','candidate6')
+  ) THEN
+    RAISE EXCEPTION 'NPC staffing and ordinary post appointments must not create or bind player profiles';
+  END IF;
 
   -- Candidate4 is a constable through tick 9, then receives a substantive
   -- Chief Inspector rank effective at tick 10. The prior rank row remains
