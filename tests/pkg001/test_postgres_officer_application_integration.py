@@ -48,6 +48,13 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
 
         with connect() as conn:
             with conn.cursor() as cur:
+                cur.execute("SELECT policy_version FROM sw_auth.policy_version WHERE active=true LIMIT 1")
+                policy = cur.fetchone()
+                if policy is None:
+                    cur.execute(
+                        "INSERT INTO sw_auth.policy_version(policy_version,description,active) VALUES (%s,%s,true)",
+                        (f"officer-integration-{principal_id}", "Disposable officer tool integration policy"),
+                    )
                 cur.execute(
                     """
                     SELECT person_id FROM sw_people.person ORDER BY person_id LIMIT 1
