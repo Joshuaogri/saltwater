@@ -15,6 +15,11 @@ on:
       - "db/proposals/0009_universal_name_registry.sql"
       - "db/proposals/0010_bp03_population_qualification_union.sql"
       - "db/migrations/0073_bp03_historical_population_state_reader.sql"
+      - "db/migrations/0074_bp05_player_renewal_command_boundary.sql"
+      - "db/proposals/0086_bp05_player_renewal_command_boundary.sql"
+      - "tests/pkg001/bp05_player_chief_renewal_command_boundary_acceptance.sql"
+      - "runtime/bp05_chief_renewal_decision.py"
+      - "tests/pkg001/test_bp05_chief_renewal_decision.py"
       - "db/proposals/0085_bp03_historical_population_state_reader.sql"
       - "tests/pkg001/bp03_historical_population_state_reader_acceptance.sql"
       - "db/domain-migrations/bp02/0001_source_archive.sql"
@@ -152,6 +157,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0073_bp03_historical_population_state_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0074_bp05_player_renewal_command_boundary.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0034_bp03_person_residence.sql
@@ -223,6 +229,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql
       - name: Verify BP03 historical life and population-scope state at a simulation tick
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp03_historical_population_state_reader_acceptance.sql
+      - name: Verify player-scoped Chief renewal offer and decision boundary
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_player_chief_renewal_command_boundary_acceptance.sql
       - name: Verify persistent Chief interview assessment contract
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_interview_assessment_acceptance.sql
       - name: Verify persistent Chief term ledger schema
