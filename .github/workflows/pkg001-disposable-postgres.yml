@@ -47,6 +47,7 @@ on:
       - "db/proposals/0045_bp05_historical_command_authority_resolution.sql"
       - "db/proposals/0046_bp05_organisational_command_handover.sql"
       - "db/proposals/0047_bp07_sequential_post_occupancy.sql"
+      - "db/proposals/0088_bp07_position_rank_eligibility_guard.sql"
       - "db/proposals/0048_bp08_effective_unit_membership.sql"
       - "db/proposals/0049_bp05_handover_event_dispatch.sql"
       - "db/proposals/0050_bp05_command_authority_access_controls.sql"
@@ -232,6 +233,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0045_bp05_historical_command_authority_resolution.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0046_bp05_organisational_command_handover.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0047_bp07_sequential_post_occupancy.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0088_bp07_position_rank_eligibility_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0048_bp08_effective_unit_membership.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0049_bp05_handover_event_dispatch.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0050_bp05_command_authority_access_controls.sql
