@@ -3289,3 +3289,6 @@ Proposal `0084_bp05_chief_selection_cycle_and_assessment_writers.sql` adds an im
 
 
 **BP05 accepted-renewal scheduling (2026-11-30):** Accepted NPC renewals are now scheduled at the next term's exact exclusive boundary. The tick coordinator re-runs idempotent BP05 registrars after final-tick NPC decisions, so an acceptance can schedule the appointment before the clock advances. At the boundary, the renewal handler creates the next immutable appointment for the same incumbent, linked through renewal_of_term_id. Mandatory retirement remains higher priority and suppresses renewal offers when the term ends at the 35-year boundary. Production Neon remains unchanged.
+
+
+**BP05 rejected-renewal boundary correction (2026-11-30):** A rejected Chief renewal now schedules succession-cycle opening for the next term boundary, when the outgoing appointment has ended and the Chief post is actually vacant. This avoids trying to appoint a successor while the outgoing Chief still occupies the post. The boundary scheduler is registered alongside renewal and retirement registrars; cycle opening and interviews then occur at the same vacant boundary tick. Production Neon remains unchanged.

@@ -26,6 +26,10 @@ from runtime.bp05_chief_renewal_scheduler import (
     PostgresChiefRenewalAppointmentRegistrar,
     ChiefRenewalAppointmentScheduleHandler,
 )
+from runtime.bp05_chief_succession_scheduler import (
+    PostgresChiefSuccessionCycleRegistrar,
+    ChiefSuccessionCycleScheduleHandler,
+)
 from runtime.bp07_retirement import PostgresMandatoryRetirementService
 from runtime.bp05_chief_renewal_decision import PostgresPlayerChiefRenewalService
 from runtime.bp05_chief_term_scheduler import (
@@ -187,6 +191,7 @@ def create_postgres_player_application(
         kernel, scheduler, retirement_registrar,
         additional_registrars=(
             chief_term_schedule_registrar, chief_renewal_appointment_registrar,
+            chief_succession_cycle_registrar,
         ),
     )
     return PostgresPlayerApplication(
