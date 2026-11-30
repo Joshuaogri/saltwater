@@ -66,6 +66,7 @@ on:
       - "tests/pkg001/bp05_command_succession_positive_path_acceptance.sql"
       - "tests/pkg001/bp05_structure_change_acceptance.sql"
       - "tests/pkg001/unit_deployment_acceptance.sql"
+      - "tests/pkg001/bp11_deployment_creation_acceptance.sql"
       - "tests/pkg001/resource_readiness_acceptance.sql"
       - "tests/pkg001/incident_management_acceptance.sql"
       - "tests/pkg001/bp10_field_activity_acceptance.sql"
