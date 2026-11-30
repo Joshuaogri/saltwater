@@ -221,10 +221,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0056_bp05_chief_term_lifecycle_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0052_bp05_chief_interview_assessment_persistence.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0081_bp05_chief_term_decision_actor_binding.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0082_bp05_chief_incumbent_review_and_npc_intention.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0083_bp05_chief_review_writers_and_npc_renewal_policy.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0084_bp05_chief_selection_cycle_and_assessment_writers.sql
+
+
+
+
           psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0043_bp05_controlled_structure_change_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0045_bp05_historical_command_authority_resolution.sql
@@ -233,6 +233,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0048_bp08_effective_unit_membership.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0049_bp05_handover_event_dispatch.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0050_bp05_command_authority_access_controls.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0081_bp05_chief_term_decision_actor_binding.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0082_bp05_chief_incumbent_review_and_npc_intention.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0083_bp05_chief_review_writers_and_npc_renewal_policy.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0084_bp05_chief_selection_cycle_and_assessment_writers.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0058_bp05_structure_change_runtime_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0059_bp05_reorganisation_ownership_history.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0070_bp08_temporal_post_ownership_readers.sql
