@@ -29,6 +29,8 @@ DECLARE
   v_chief_retirement_event bigint;
   v_chief_term_id uuid := '74000000-0000-4000-8000-000000000008';
   v_chief_offer_event bigint;
+  v_chief_schedule_id bigint;
+  v_chief_schedule_repeat_id bigint;
   v_chief_accept_event bigint;
   v_chief_repeat_event bigint;
   v_chief_player_principal uuid := '75000000-0000-4000-8000-000000000008';
@@ -345,12 +347,34 @@ BEGIN
 
   UPDATE sw_runtime.state SET world_tick=34 WHERE singleton=1;
 
-  -- Preserve NPC acceptance/replay coverage in a rolled-back subtransaction.
+  -- Exercise BP05 final-tick offer scheduling and the real lifecycle writer.
+  -- The schedule and offer are rolled back after the isolated NPC decision checks.
   BEGIN
+    v_chief_schedule_id:=sw_runtime.create_schedule(
+      'police_chief',v_chief_term_id::text,34,NULL,950,34,
+      'saltwater:bp05:chief-renewal-offer:'||v_chief_term_id::text||':34'
+    );
+    v_chief_schedule_repeat_id:=sw_runtime.create_schedule(
+      'police_chief',v_chief_term_id::text,34,NULL,950,34,
+      'saltwater:bp05:chief-renewal-offer:'||v_chief_term_id::text||':34'
+    );
+    IF v_chief_schedule_id IS NULL OR v_chief_schedule_repeat_id<>v_chief_schedule_id
+       OR NOT EXISTS (
+         SELECT 1 FROM sw_runtime.schedule
+         WHERE schedule_id=v_chief_schedule_id
+           AND owner_domain='police_chief'
+           AND subject_ref=v_chief_term_id::text
+           AND due_tick=34 AND expires_at_tick=34 AND priority=950
+           AND idempotency_key='saltwater:bp05:chief-renewal-offer:'||v_chief_term_id::text||':34'
+       ) THEN
+      RAISE EXCEPTION 'Chief renewal offer schedule was not registered idempotently for the final term tick';
+    END IF;
+
     v_chief_offer_event:=sw_police.record_chief_term_event(
-      v_chief_term_id,'renewal_offered','bp05-fixture-renewal-scheduler',
-      'bp07-fixture:chief-renewal-offer','Synthetic final-tick renewal offer',
-      'bp07-fixture:chief-renewal-offer'
+      v_chief_term_id,'renewal_offered','SWPS:BP05:CHIEF-TERM-SCHEDULER',
+      'bp05:chief-term-renewal-offer:'||v_chief_term_id::text||':34',
+      'The five-year Chief term reached its final tick; a renewal decision is now due.',
+      'bp05:chief-term-renewal-offer:'||v_chief_term_id::text||':34'
     );
     BEGIN
       PERFORM sw_police.record_chief_term_event(
