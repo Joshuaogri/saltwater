@@ -211,6 +211,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0080_bp10_field_activity_review_read_model.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0033_bp06_opening_personnel_cohort.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0056_bp05_chief_term_lifecycle_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0043_bp05_controlled_structure_change_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0045_bp05_historical_command_authority_resolution.sql
