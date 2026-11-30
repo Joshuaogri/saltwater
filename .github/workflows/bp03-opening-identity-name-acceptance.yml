@@ -69,6 +69,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0004_recruit_entry.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0005_player_identity_activation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0024_bp06_personnel_service_records.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0033_bp06_opening_personnel_cohort.sql
