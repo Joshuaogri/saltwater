@@ -5,6 +5,11 @@ The active development programme is limited to **BP01–BP15**. [Streamlined BP0
 The [BP01–BP15 Gameplay Acceptance Dashboard](docs/blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md) is the active progress record. It starts with the new tests marked not yet reconciled; existing legacy evidence must be mapped to each test before any pass is recorded. BP01–BP05 are not reopened by this consolidation.
 
 
+
+## BP06 — first consolidated reconciliation (2026-11-30)
+
+Former BP06 Personnel and BP07 Career are now one active gameplay division: **BP06 Police Personnel and Careers**. Existing identity linkage, personnel dossiers, service engagements, service-number/event history, supervision references, officer-session binding and the 500-person/500-career opening cohort evidence are preserved. The two opening-cohort workflows passed in disposable PostgreSQL, not production Neon. The reduced BP06 acceptance suite has three tests; none is marked passed yet because the existing evidence does not prove the complete recruit/career lifecycle, operational eligibility integration or historical transition outcome. See the [BP06 consolidated reconciliation](docs/implementation/BP06-consolidated-reconciliation-2026-11-30.md), [33-test acceptance baseline](docs/blueprint/BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md) and [active dashboard](docs/blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md). Production Neon remains unchanged.
+
 ## Historical progress records
 
 The [former BP-01–BP-44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md) is retained only as a historical audit snapshot. It is not the active progress target. A BP01–BP15 dashboard will replace it after the legacy requirements and evidence are consolidated without duplication. Do not infer completion from a green workflow alone.
