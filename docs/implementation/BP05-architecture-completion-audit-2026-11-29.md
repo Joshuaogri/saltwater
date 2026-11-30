@@ -491,3 +491,10 @@ The focused disposable BP05 workflow [46479036642](https://github.com/Joshuaogri
 The workflow also retains the mandatory-retirement-to-successor appointment E2E, rejected-renewal succession E2E, graph dependency/rollback tests and concurrency fixtures. Full Python regression [46479036649](https://github.com/Joshuaogri/saltwater/actions/runs/46479036649) passed. No production Neon writes.
 
 **Remaining before BP05 completion:** cross-blueprint operational reconciliation remains for downstream staffing/deployability and operational-command consumers; BP31 independence/final-finding interface; BP32 qualification evidence; BP34 financial authority boundaries; BP35/BP37 paused-clock and scheduled-event execution; BP38/BP44 audit and provenance consumers; and remaining BP42 read surfaces. BP05 remains PARTIAL.
+
+
+## BP35/BP37 paused-clock Chief lifecycle verification — 2026-11-30
+
+The focused disposable BP05 workflow [46480027092](https://github.com/Joshuaogri/saltwater/actions/runs/46480027092) passed the new paused-clock runtime/database test. The test uses the canonical runtime lifecycle transition to pause the game, verifies the world tick does not move, and confirms that BP05 term events, incumbent reviews, NPC intentions, NPC renewal evaluation, selection-cycle creation and interview assessment all reject writes while paused. The retirement tick coordinator also refuses to advance. The test then resumes the runtime and confirms it is running at the unchanged tick. Full Python regression [46480027291](https://github.com/Joshuaogri/saltwater/actions/runs/46480027291) passed. This closes the identified BP35/BP37 paused-clock execution gap for BP05 Chief lifecycle operations; no production Neon writes.
+
+**Remaining before BP05 completion:** downstream staffing/deployability and operational-command consumers; BP31 independent professional-standards/final-finding interface; BP32 qualification evidence; BP34 financial authority boundaries; BP38/BP44 audit/provenance consumers; and remaining BP42 purpose-scoped read surfaces require explicit reconciliation. BP05 remains PARTIAL.
