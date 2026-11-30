@@ -91,6 +91,70 @@ class BP10FieldActivityReadTests(unittest.TestCase):
         self.assertIn("status", result[0])
         self.assertTrue(any(not item.allowed for item in audit.records))
 
+    def test_authorised_single_activity_review_redacts_completion_tick(self):
+        activity_id = uuid4()
+        source = {
+            "field_activity_id": activity_id, "deployment_id": uuid4(),
+            "unit_id": "UNIT-OPS-01", "activity_type": "directed_patrol",
+            "status": "completed", "started_tick": 20, "arrived_tick": 24,
+            "completed_tick": 31, "start_location_ref": "SWGEO:STATION",
+            "arrival_location_ref": "SWGEO:MARKET",
+            "actor_ref": "officer-person:27", "authority_ref": "command:dispatch",
+        }
+        now = datetime.now(timezone.utc)
+        principal_id = uuid4()
+        session = VerifiedSession(
+            session_id=uuid4(), principal_id=principal_id,
+            principal_kind=PrincipalKind.OFFICER,
+            principal_status=PrincipalStatus.ACTIVE, session_status=SessionStatus.ACTIVE,
+            issued_at=now-timedelta(minutes=1), expires_at=now+timedelta(hours=1),
+            active_person_id=27, roles=frozenset({"officer"}),
+        )
+        grants = [
+            Grant("bp10.field_activity.review.read",
+                  f"field-activity:{activity_id}/review", "police_workflow",
+                  Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+            Grant("bp10.field_activity.read_field", "field-activity:*",
+                  "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+            Grant("bp10.field_activity.read_field",
+                  f"field-activity:{activity_id}/field/completed_tick",
+                  "police_workflow", Effect.DENY, principal_kind=PrincipalKind.OFFICER),
+        ]
+        class SingleReader:
+            def read_current(self, *, limit=50): return []
+            def read_one(self, requested_id): return source if requested_id == activity_id else None
+        audit = InMemoryAuditSink()
+        auth = AuthorizationService(Verifier(session), audit, grants)
+        service = PostgresAuthorisedFieldActivityReader(SingleReader(), auth, principal_id)
+        result = service.read_one("officer-session", activity_id)
+        self.assertEqual(result["status"], "completed")
+        self.assertNotIn("completed_tick", result)
+        self.assertTrue(any(not item.allowed for item in audit.records))
+
+    def test_single_activity_review_default_deny_prevents_database_read(self):
+        activity_id = uuid4()
+        class SingleReader:
+            def __init__(self): self.called = False
+            def read_current(self, *, limit=50): return []
+            def read_one(self, requested_id):
+                self.called = True
+                return None
+        now = datetime.now(timezone.utc)
+        principal_id = uuid4()
+        session = VerifiedSession(
+            session_id=uuid4(), principal_id=principal_id,
+            principal_kind=PrincipalKind.OFFICER,
+            principal_status=PrincipalStatus.ACTIVE, session_status=SessionStatus.ACTIVE,
+            issued_at=now-timedelta(minutes=1), expires_at=now+timedelta(hours=1),
+            active_person_id=27, roles=frozenset({"officer"}),
+        )
+        reader = SingleReader()
+        auth = AuthorizationService(Verifier(session), InMemoryAuditSink(), ())
+        service = PostgresAuthorisedFieldActivityReader(reader, auth, principal_id)
+        with self.assertRaises(PermissionError):
+            service.read_one("officer-session", activity_id)
+        self.assertFalse(reader.called)
+
     def test_default_deny_prevents_reader_call(self):
         service, reader, audit, _ = build([activity_row()], grants=())
         with self.assertRaises(PermissionError): service.read_current("officer-session")
