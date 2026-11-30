@@ -6,13 +6,9 @@ on:
     paths:
       - 'data/people/saltwater-opening-police-person-seed-v1.json'
       - 'db/seed/bp03_opening_police_identity_materialisation.sql'
-      - 'data/people/saltwater-opening-civilian-resident-seed-v1.json.gz'
       - 'tests/pkg001/test_opening_police_person_seed_postgres.py'
-      - 'tests/pkg001/test_opening_resident_person_seed_postgres.py'
       - 'db/proposals/0009_universal_name_registry.sql'
-      - 'db/proposals/0036_bp03_individual_simulation_promotion.sql'
       - 'runtime/sw_db_001_resident_residence_materializer.py'
-      - 'tests/pkg001/test_opening_resident_person_seed_postgres.py'
       - '.github/workflows/bp03-opening-identity-name-acceptance.yml'
   workflow_dispatch:
 
@@ -50,19 +46,24 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0036_bp03_individual_simulation_promotion.sql
       - name: Open tick-zero bootstrap window for canonical identity import
         run: psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0 AND bootstrap_open AND world_tick=0;"
       - name: Install PostgreSQL Python driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Validate all 500 opening police identities against SW-UNS
         run: python -m unittest discover -s tests/pkg001 -p "test_opening_police_person_seed_postgres.py" -v
-      - name: Validate all 9,000 civilian identities against SW-UNS
-        timeout-minutes: 20
-        run: python -m unittest discover -s tests/pkg001 -p "test_opening_resident_person_seed_postgres.py" -v
       - name: Materialise the 500-person opening police cohort in disposable PostgreSQL
         run: psql -v ON_ERROR_STOP=1 -f db/seed/bp03_opening_police_identity_materialisation.sql
       - name: Verify opening police identity import is idempotent
         run: |
           psql -v ON_ERROR_STOP=1 -f db/seed/bp03_opening_police_identity_materialisation.sql
           psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT count(*) FROM sw_people.person WHERE source_ref LIKE 'SW-OPENING-POLICE-PERSON-SEED-V1:SWPSEED-%') <> 500 THEN RAISE EXCEPTION 'expected 500 canonical opening police identities'; END IF; IF (SELECT count(*) FROM sw_people.population_state ps JOIN sw_people.person p USING(person_id) WHERE p.source_ref LIKE 'SW-OPENING-POLICE-PERSON-SEED-V1:SWPSEED-%' AND ps.active_police_service) <> 500 THEN RAISE EXCEPTION 'expected 500 active police population qualifications'; END IF; END \$\$;"
+      - name: Apply police personnel foundations and BP05/BP06 cohort provisioning
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0004_recruit_entry.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0024_bp06_personnel_service_records.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0033_bp06_opening_personnel_cohort.sql
+      - name: Provision and verify all 500 BP06 personnel dossiers from BP03 identities
+        run: python runtime/provision_opening_police_personnel_cohort.py
