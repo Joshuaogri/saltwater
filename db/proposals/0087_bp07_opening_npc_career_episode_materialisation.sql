@@ -2,6 +2,7 @@
 -- Creates established career episodes for already-provisioned BP06 NPC personnel.
 -- Does not assign substantive ranks, authorised posts or BP08 unit memberships.
 -- Disposable/source proposal only; no production Neon deployment is authorised.
+-- Acceptance: tests BP03-to-BP07 opening NPC career creation and replay.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION sw_runtime.guard_event_insert() RETURNS trigger
