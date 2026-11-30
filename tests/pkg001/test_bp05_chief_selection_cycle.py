@@ -27,7 +27,7 @@ class Cursor:
         self.calls.append((query,params))
         if "FROM sw_police.chief_term t" in query: self.result=self.term_rows
         elif "FROM sw_police.career_rank_assignment ra" in query: self.result=self.candidate_rows
-        elif "record_chief_selection_cycle" in query: self.result=(self.writer_id,)
+        elif "record_chief_selection_cycle" in query: self.result=(params[0],)
         else: raise AssertionError(query)
     def fetchall(self): return self.result
     def fetchone(self): return self.result
@@ -62,6 +62,18 @@ class ChiefSelectionCycleTests(unittest.TestCase):
         self.assertEqual((args[2],args[3]),("service_year_interview",35))
         shortlist=json.loads(args[4])
         self.assertEqual([r["personnel_id"] for r in shortlist],[str(people[1]),str(people[3]),str(people[2])])
+
+    def test_cycle_identity_is_stable_across_same_tick_retries(self):
+        person=uuid4()
+        service,cursor,cycle=self.make_service(
+            [(person,"SW-RETRY",9)],{person:reading(person,34)}
+        )
+        first=service.open_for_current_outgoing_term()
+        second=service.open_for_current_outgoing_term()
+        self.assertEqual(first,second)
+        writer_params=[params for query,params in cursor.calls if "record_chief_selection_cycle" in query]
+        self.assertEqual(writer_params[0][0],writer_params[1][0])
+        self.assertEqual(first,writer_params[0][0])
 
     def test_below_thirty_fallback_uses_highest_ranked_single_officer(self):
         people=[uuid4(),uuid4()]
