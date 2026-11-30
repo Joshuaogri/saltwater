@@ -127,3 +127,10 @@ The dispatcher console exposes `review_field_activity(field_activity_id, history
 
 
 The dispatch board's current-activity section now includes each disclosed activity UUID so an officer can select the activity for review. `render_field_activity_review(review)` presents the authorised current activity, movement checkpoint sequence and field observations as a text-first patrol review. The renderer consumes already-redacted reader output and does not perform independent database access or bypass authorization.
+
+
+### Single-activity review, including completed patrols (2026-11-30)
+
+Proposal `0080_bp10_field_activity_review_read_model.sql` adds the bounded, UUID-scoped `sw_police.field_activity_review(activity_id)` SECURITY DEFINER projection. Unlike the active board feed, it returns one selected activity in any supported terminal or active state, including `completed`, and includes the completion tick plus canonical BP08 deployment/unit identity. It exposes no direct table grants; game roles receive execute only on the projection.
+
+The BP10 PostgreSQL read port validates the requested activity identity, row shape, state and tick values. Its BP42 wrapper requires the separate officer-level `bp10.field_activity.review.read` grant and independently redacts each returned field. The dispatcher review now uses this single-activity reader rather than requiring the record to remain on the active board, while movement and observation histories retain their own independent authorization. The text renderer includes the completion tick. SQL acceptance verifies a completed activity can be retrieved with matching BP08 identity; Python tests cover completed/unknown/cross-activity cases. BP10 remains PARTIAL pending broader patrol workflows and full end-to-end acceptance. Production Neon remains unchanged.
