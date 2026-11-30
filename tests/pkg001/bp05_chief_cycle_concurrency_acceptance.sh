@@ -3,7 +3,7 @@ set -euo pipefail
 PSQL=(psql -X -qAt -v ON_ERROR_STOP=1)
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
-FIXTURE="$("\${PSQL[@]}" -F '|' -c "
+FIXTURE="$("${PSQL[@]}" -F '|' -c "
   SELECT target_tick,term_id,cycle_id,candidate_personnel_id,service_number,
          rank_order,service_year,cycle_source_ref,assessment_id,metrics::text,assessment_source_ref
   FROM sw_test.bp05_chief_cycle_concurrency_fixture
@@ -16,7 +16,7 @@ if [[ -z "$TARGET_TICK" || -z "$CYCLE_ID" || -z "$ASSESSMENT_ID" ]]; then
 fi
 SHORTLIST="[{\"personnel_id\":\"$PERSONNEL_ID\",\"service_number\":\"$SERVICE_NUMBER\",\"rank_order\":$RANK_ORDER,\"service_year\":$SERVICE_YEAR}]"
 invoke_cycle() {
-  "\${PSQL[@]}" -c "
+  "${PSQL[@]}" -c "
     SELECT pg_sleep(1);
     SELECT sw_police.record_chief_selection_cycle(
       '$CYCLE_ID','$TERM_ID','highest_rank_below_30_years',NULL,
@@ -42,7 +42,7 @@ if [[ "$CYCLE_A_ID" != "$CYCLE_ID" || "$CYCLE_B_ID" != "$CYCLE_ID" ]]; then
   exit 1
 fi
 invoke_assessment() {
-  "\${PSQL[@]}" -c "
+  "${PSQL[@]}" -c "
     SELECT pg_sleep(1);
     SELECT sw_police.record_chief_interview_assessment(
       '$ASSESSMENT_ID','$CYCLE_ID','$PERSONNEL_ID','$PERSONNEL_ID',
@@ -66,7 +66,7 @@ if [[ "$ASSESS_A_ID" != "$ASSESSMENT_ID" || "$ASSESS_B_ID" != "$ASSESSMENT_ID" ]
   echo "Concurrent interview requests did not return the same assessment identity" >&2
   exit 1
 fi
-"\${PSQL[@]}" -c "
+"${PSQL[@]}" -c "
 DO \$assert\$
 BEGIN
   IF (SELECT count(*) FROM sw_police.chief_selection_cycle WHERE cycle_id='$CYCLE_ID')<>1
