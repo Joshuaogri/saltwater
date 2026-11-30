@@ -257,7 +257,12 @@ class RetirementTickCoordinator:
         for registrar in self.additional_registrars:
             registrar.schedule_due_terms()
 
-        # Process work due at the current tick before moving time forward.
+        # NPC decisions made by due handlers may create new next-boundary work
+        # (for example, an accepted Chief renewal). Re-run the idempotent
+        # registrars before advancing so that work is scheduled in time.
+        self._dispatch_due()
+        for registrar in self.additional_registrars:
+            registrar.schedule_due_terms()
         self._dispatch_due()
         next_state = self.kernel.advance_tick(idempotency_key=idempotency_key)
         # A retirement due at the newly committed tick runs before this method

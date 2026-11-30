@@ -3286,3 +3286,6 @@ Proposal `0084_bp05_chief_selection_cycle_and_assessment_writers.sql` adds an im
 
 
 **BP05 accepted-renewal appointment service (2026-11-30):** The Chief appointment service now supports an accepted renewal at the prior term's exact exclusive boundary. It verifies the prior term's accepted decision, retains the same incumbent and canonical post, and creates the next immutable appointment and term with renewal_of_term_id lineage. Scheduling this appointment automatically at the next tick remains outstanding. Production Neon is unchanged.
+
+
+**BP05 accepted-renewal scheduling (2026-11-30):** Accepted NPC renewals are now scheduled at the next term's exact exclusive boundary. The tick coordinator re-runs idempotent BP05 registrars after final-tick NPC decisions, so an acceptance can schedule the appointment before the clock advances. At the boundary, the renewal handler creates the next immutable appointment for the same incumbent, linked through renewal_of_term_id. Mandatory retirement remains higher priority and suppresses renewal offers when the term ends at the 35-year boundary. Production Neon remains unchanged.
