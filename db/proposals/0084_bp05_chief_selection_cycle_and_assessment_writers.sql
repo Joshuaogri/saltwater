@@ -86,6 +86,9 @@ DECLARE
   v_service_number text;
   v_live_rank integer;
   v_service_state text;
+  v_person_id integer;
+  v_life_status smallint;
+  v_scope_status smallint;
   v_previous_rank integer := 10;
   v_previous_id uuid;
   v_count integer := 0;
@@ -193,6 +196,18 @@ BEGIN
     FROM sw_police.personnel_service_at_tick(v_personnel_id,v_runtime.world_tick);
     IF v_service_state NOT IN ('active','probationary','leave','notice') THEN
       RAISE EXCEPTION 'frozen shortlist contains a non-serving officer';
+    END IF;
+
+    SELECT p.person_id,h.life_status,h.scope_status
+      INTO v_person_id,v_life_status,v_scope_status
+    FROM sw_police.personnel p
+    CROSS JOIN LATERAL sw_people.population_state_at_tick(p.person_id,v_runtime.world_tick) h
+    WHERE p.personnel_id=v_personnel_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'frozen shortlist candidate has no historical BP03 life/scope state at the selection tick';
+    END IF;
+    IF v_life_status<>1 OR v_scope_status<>1 THEN
+      RAISE EXCEPTION 'frozen shortlist candidate is not living and included in the Saltwater population at the selection tick';
     END IF;
     IF p_selection_route='service_year_interview' AND v_service_year<>p_cohort_year THEN
       RAISE EXCEPTION 'all shortlisted candidates must belong to the selected first eligible service-year cohort';

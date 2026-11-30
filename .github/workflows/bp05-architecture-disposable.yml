@@ -14,6 +14,9 @@ on:
       - "db/proposals/0008_bp39_checkpoint_recovery.sql"
       - "db/proposals/0009_universal_name_registry.sql"
       - "db/proposals/0010_bp03_population_qualification_union.sql"
+      - "db/migrations/0073_bp03_historical_population_state_reader.sql"
+      - "db/proposals/0085_bp03_historical_population_state_reader.sql"
+      - "tests/pkg001/bp03_historical_population_state_reader_acceptance.sql"
       - "db/domain-migrations/bp02/0001_source_archive.sql"
       - "db/domain-migrations/bp02/0002_operational_geography.sql"
       - "db/proposals/0012_bp04_canonical_property_stack.sql"
@@ -147,6 +150,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0073_bp03_historical_population_state_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0034_bp03_person_residence.sql
@@ -216,6 +220,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_temporal_personnel_reporting_acceptance.sql
       - name: Verify BP42 purpose, resource-scope and session-filtered permission grants
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql
+      - name: Verify BP03 historical life and population-scope state at a simulation tick
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp03_historical_population_state_reader_acceptance.sql
       - name: Verify persistent Chief interview assessment contract
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_chief_interview_assessment_acceptance.sql
       - name: Verify persistent Chief term ledger schema
