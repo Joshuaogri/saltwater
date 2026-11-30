@@ -50,11 +50,7 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT person_id FROM sw_police.personnel_service_current
-                    WHERE service_status='active'
-                      AND personnel_category='sworn_officer'
-                      AND service_state='active'
-                    ORDER BY person_id LIMIT 1
+                    SELECT person_id FROM sw_people.person ORDER BY person_id LIMIT 1
                     """
                 )
                 person = cur.fetchone()
@@ -65,7 +61,7 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                     INSERT INTO sw_auth.principal
                       (principal_id,issuer,subject,principal_kind,status,person_id)
                     VALUES (%s,%s,%s,'officer','active',%s)
-                    """
+                    """,
                     (principal_id, "saltwater-disposable-test", str(principal_id), active_person_id),
                 )
                 cur.execute(
