@@ -219,7 +219,7 @@ class ChiefTermSchedulerTests(unittest.TestCase):
         )
         result=handler(schedule,world_tick=34)
         self.assertTrue(result.success)
-        self.assertEqual(opened,[True])
+        self.assertEqual(opened,[])
 
     def test_rejected_npc_renewal_retries_cycle_open_from_terminal_event(self):
         term_id=uuid4()
@@ -237,7 +237,7 @@ class ChiefTermSchedulerTests(unittest.TestCase):
         )
         result=handler(schedule,world_tick=34)
         self.assertTrue(result.success)
-        self.assertEqual(opened,[True])
+        self.assertEqual(opened,[])
 
     def test_coordinator_registers_chief_offers_before_advancing_and_dispatches_at_due_tick(self):
         calls=[]

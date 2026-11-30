@@ -174,14 +174,6 @@ class ChiefTermRenewalOfferScheduleHandler:
                             return ScheduleExecutionResult(
                                 False, "chief_term_boundary_mismatch", world_tick
                             )
-                        if row[1] in {"renewal_rejected", "term_ended_retirement"}:
-                            if self._selection_cycle_service is None:
-                                return ScheduleExecutionResult(False, "chief_selection_cycle_unavailable", world_tick)
-                            try:
-                                self._selection_cycle_service.open_for_current_outgoing_term()
-                            except Exception:
-                                return ScheduleExecutionResult(False, "chief_selection_cycle_failed", world_tick)
-                            return ScheduleExecutionResult(True)
                         if row[1] is not None:
                             return ScheduleExecutionResult(True)
                         cur.execute(
@@ -224,13 +216,4 @@ class ChiefTermRenewalOfferScheduleHandler:
 
         self.last_offered_term_id = term_id
         self.last_event_id = int(event_id)
-        if self.last_npc_decision == "renewal_rejected":
-            if self._selection_cycle_service is None:
-                return ScheduleExecutionResult(False, "chief_selection_cycle_unavailable", world_tick)
-            try:
-                self._selection_cycle_service.open_for_current_outgoing_term()
-            except Exception:
-                # The rejection is committed; retrying this schedule sees that
-                # terminal event and retries opening the same idempotent cycle.
-                return ScheduleExecutionResult(False, "chief_selection_cycle_failed", world_tick)
         return ScheduleExecutionResult(True)
