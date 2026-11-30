@@ -55,6 +55,7 @@ on:
       - "db/proposals/0077_bp10_field_movement_read_model.sql"
       - "db/proposals/0078_bp10_field_activity_observations.sql"
       - "db/proposals/0079_bp10_field_observation_read_model.sql"
+      - "db/proposals/0080_bp10_field_activity_review_read_model.sql"
       - "tests/pkg001/police_architecture_acceptance.sql"
       - "tests/pkg001/bp05_architecture_controls_acceptance.sql"
       - "tests/pkg001/personnel_service_acceptance.sql"
@@ -197,6 +198,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0077_bp10_field_movement_read_model.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0078_bp10_field_activity_observations.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0079_bp10_field_observation_read_model.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0080_bp10_field_activity_review_read_model.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0033_bp06_opening_personnel_cohort.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
