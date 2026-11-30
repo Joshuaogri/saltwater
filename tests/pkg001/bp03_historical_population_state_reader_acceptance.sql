@@ -5,6 +5,11 @@ DECLARE
   v_person_id integer; v_person_event bigint; v_deceased_event bigint;
   v_event_type smallint; v_state record; v_count integer;
 BEGIN
+  UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
+  UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND bootstrap_open;
+  UPDATE sw_runtime.state SET player_present=true WHERE singleton=1 AND NOT player_present;
+  UPDATE sw_runtime.state SET state=2 WHERE singleton=1 AND state=1;
+
   IF to_regprocedure('sw_people.population_state_at_tick(integer,bigint)') IS NULL THEN
     RAISE EXCEPTION 'BP03 historical population-state reader is missing';
   END IF;
@@ -25,6 +30,7 @@ BEGIN
     usual_resident,physically_present,active_police_service
   ) VALUES(v_person_id,1,1,0,v_person_event,false,false,true);
 
+  UPDATE sw_runtime.state SET world_tick=5 WHERE singleton=1;
   SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED';
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
   VALUES(v_event_type,clock_timestamp(),5,'person',v_person_id,'BP03:HISTORICAL-LIFE-SCOPE:DECEASED',
