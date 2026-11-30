@@ -1,3 +1,5 @@
+> **Historical source specification — superseded for active scope on 2026-11-30.** This former BP07 is merged into active **BP06 Police Personnel and Careers**. Use [the consolidated requirements and acceptance](../BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md) and [BP06 reconciliation](../../implementation/BP06-consolidated-reconciliation-2026-11-30.md) as the active authority. The former CAREER-001–CAREER-044 catalogue is not an active acceptance obligation; only BP06-AT-01 through BP06-AT-03 apply.
+
 # BP-07 — Career System
 
 **Project:** Saltwater, fictional sovereign city-state; one city and one jurisdiction  
