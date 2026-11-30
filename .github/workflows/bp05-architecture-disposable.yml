@@ -62,6 +62,7 @@ on:
       - "tests/pkg001/bp30_governance_authority_records_acceptance.sql"
       - "tests/pkg001/bp05_coordinated_reorganisation_writer_acceptance.sql"
       - "tests/pkg001/bp05_coordinated_reorganisation_concurrency_acceptance.sh"
+      - "tests/pkg001/bp05_reorganisation_concurrency_setup.sql"
       - "tests/pkg001/bp05_function_coverage_supersession_acceptance.sql"
       - "tests/pkg001/bp05_reorganisation_ownership_history_acceptance.sql"
       - "db/migrations/0064_bp05_structure_change_runtime_guard.sql"
@@ -188,6 +189,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_function_coverage_supersession_acceptance.sql
       - name: Verify BP30 governance authority records and BP05 decision resolver
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
+      - name: Verify atomic coordinated BP05 reorganisation writer and late-failure rollback
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_coordinated_reorganisation_writer_acceptance.sql
       - name: Verify BP08 readers follow effective-dated BP05 post ownership
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_temporal_post_ownership_acceptance.sql
       - name: Verify BP06 temporal personnel supervision and reporting readers
@@ -206,7 +209,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_retirement_contract_acceptance.sql
       - name: Execute NPC retirement and BP05 Chief renewal identity acceptance paths
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_retirement_positive_path_acceptance.sql
-      - name: Verify atomic coordinated BP05 reorganisation writer and late-failure rollback
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_coordinated_reorganisation_writer_acceptance.sql
+      - name: Prepare isolated BP05 concurrency fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_reorganisation_concurrency_setup.sql
+      - name: Verify simultaneous duplicate and competing BP05 reorganisation requests
+        run: bash tests/pkg001/bp05_coordinated_reorganisation_concurrency_acceptance.sh
       - name: Verify simultaneous duplicate and competing BP05 reorganisation requests
         run: bash tests/pkg001/bp05_coordinated_reorganisation_concurrency_acceptance.sh
