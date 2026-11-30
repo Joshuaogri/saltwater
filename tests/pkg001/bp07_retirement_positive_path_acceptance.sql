@@ -192,18 +192,30 @@ BEGIN
     RAISE EXCEPTION 'fixture post was not filled by its appointment trigger';
   END IF;
 
-  -- Synthetic test-only temporal configuration. It is not the Saltwater calendar.
+  -- Synthetic test-only calendar using the canonical BP37 payload contract.
+  -- One one-day year makes tick 35 the exact 35-year anniversary without
+  -- inventing a Saltwater civil calendar or using an incomplete legacy payload.
   v_config_payload:=jsonb_build_object(
     'format','saltwater.temporal-configuration',
     'format_version',1,
     'configuration_id',v_config_id,
     'configuration_version',v_config_version,
+    'epoch_tick',0,
+    'ticks_per_day',1,
     'calendar',jsonb_build_object(
       'calendar_id','bp07-fixture-calendar',
-      'epoch_date','2000-01-01',
-      'ticks_per_year',1
+      'version',1,
+      'epoch_year',0,
+      'month_cycle',jsonb_build_array(jsonb_build_array(1)),
+      'weekday_names',jsonb_build_array(),
+      'weekday_epoch_index',NULL
     ),
-    'timezone',jsonb_build_object('timezone_id','fixture/UTC')
+    'timezone',jsonb_build_object(
+      'timezone_id','fixture/UTC',
+      'version',1,
+      'initial_offset_ticks',0,
+      'transitions',jsonb_build_array()
+    )
   );
 
   v_config_hash:=sw_runtime.register_temporal_configuration(
