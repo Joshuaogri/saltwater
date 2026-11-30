@@ -49,6 +49,7 @@ class PostgresNPCDispatchFactory:
         LEFT JOIN sw_police.position_definition position
           ON position.position_id = appointment.position_id
         WHERE service.life_status = 1 AND service.scope_status = 1
+          AND p.service_number NOT LIKE 'SWP-TEST-%'
           AND NOT EXISTS (
               SELECT 1 FROM sw_player.identity_binding player_binding
               WHERE player_binding.person_id = p.person_id
