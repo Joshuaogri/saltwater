@@ -96,7 +96,7 @@ class ChiefSelectionCycleTests(unittest.TestCase):
         self.assertEqual(service.open_for_current_outgoing_term(),cycle)
         term_call=cursor.calls[0]
         self.assertIn("term_ended_retirement",term_call[0])
-        self.assertEqual(term_call[1],(99,100,99,99,99))
+        self.assertEqual(term_call[1],(99,))
 
     def test_requires_exact_current_outgoing_term(self):
         service,_,_=self.make_service([], {})
