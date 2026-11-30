@@ -134,3 +134,15 @@ The dispatch board's current-activity section now includes each disclosed activi
 Proposal `0080_bp10_field_activity_review_read_model.sql` adds the bounded, UUID-scoped `sw_police.field_activity_review(activity_id)` SECURITY DEFINER projection. Unlike the active board feed, it returns one selected activity in any supported terminal or active state, including `completed`, and includes the completion tick plus canonical BP08 deployment/unit identity. It exposes no direct table grants; game roles receive execute only on the projection.
 
 The BP10 PostgreSQL read port validates the requested activity identity, row shape, state and tick values. Its BP42 wrapper requires the separate officer-level `bp10.field_activity.review.read` grant and independently redacts each returned field. The dispatcher review now uses this single-activity reader rather than requiring the record to remain on the active board, while movement and observation histories retain their own independent authorization. The text renderer includes the completion tick. SQL acceptance verifies a completed activity can be retrieved with matching BP08 identity and the expected execute ACLs; these BP10 checks passed in disposable PostgreSQL run `46326687506`. The Python regression, including completed/unknown/cross-activity cases and officer default-deny/field-redaction checks, passed in run `46326992884`. The full disposable workflow is still processing the independent BP04 20,000-name acceptance. BP10 remains PARTIAL pending broader patrol workflows and final end-to-end acceptance. Production Neon remains unchanged.
+
+### Authenticated officer command entry (2026-11-30)
+
+Added `runtime/officer_command_runtime.py`, a separate officer-facing command boundary rather than reusing the player command gateway. Each invocation verifies the trusted session, requires `PrincipalKind.OFFICER`, a UUID principal and a positive active person ID, then composes the trusted dispatcher application. The supported read-only grammar is:
+
+- `help` — show the officer command subset.
+- `dispatch` — render the authorised dispatch board.
+- `patrol review <activity-uuid>` — retrieve and render an authorised active or completed BP10 activity review.
+
+The command text cannot supply credentials, principal identity or actor identity. The existing BP10 review, movement-history and observation-history readers retain their separate officer grants and field-level redaction. Player sessions, invalid identifiers, unknown commands and malformed shell quoting fail closed. Eight focused tests are registered in the main Python regression workflow.
+
+This is a command-entry integration slice, not a complete patrol command grammar: departure, attendance, movement, observation, arrival and completion are still exposed through the trusted console/service methods and need a complete officer workflow. BP10 remains PARTIAL. No production Neon changes.
