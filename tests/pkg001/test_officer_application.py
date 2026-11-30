@@ -15,6 +15,7 @@ class Session:
     principal_status = PrincipalStatus.ACTIVE
     session_status = SessionStatus.ACTIVE
     active_person_id = 41
+    roles = frozenset({"officer"})
 
 
 class Provider:
