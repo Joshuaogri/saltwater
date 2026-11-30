@@ -13,46 +13,109 @@ CREATE TABLE sw_test.bp07_npc_post_concurrency_fixture (
 
 DO $setup$
 DECLARE
-  v_people uuid[];
-  v_posts text[];
+  v_person_created smallint;
+  v_population_changed smallint;
+  v_personnel_appointed smallint;
+  v_career_opened smallint;
+  v_rank_assigned smallint;
+  v_person_id integer;
   v_personnel_id uuid;
+  v_career_id uuid;
+  v_event_id bigint;
+  v_people uuid[]:=ARRAY[]::uuid[];
+  v_posts text[];
+  v_i integer;
 BEGIN
   UPDATE sw_runtime.state
   SET state=1,world_tick=0,player_present=false,bootstrap_open=true
   WHERE singleton=1;
 
-  SELECT array_agg(personnel_id ORDER BY service_number)
-  INTO v_people
-  FROM (
-    SELECT DISTINCT p.personnel_id,p.service_number
-    FROM sw_police.personnel p
-    JOIN sw_police.personnel_service_engagement e
-      ON e.personnel_id=p.personnel_id
-    JOIN sw_people.population_state ps
-      ON ps.person_id=p.person_id
-    WHERE p.service_status='active'
-      AND p.service_standing='established'
-      AND p.personnel_category='civilian_employee'
-      AND e.personnel_category='civilian_employee'
-      AND e.is_primary AND e.service_state='active'
-      AND e.effective_from_tick<=0
-      AND (e.effective_to_tick IS NULL OR e.effective_to_tick>=0)
-      AND ps.life_status=1 AND ps.scope_status=1
-      AND NOT EXISTS (
-        SELECT 1 FROM sw_player.identity_binding b WHERE b.person_id=p.person_id
-      )
-    ORDER BY p.service_number
-    LIMIT 3
-  ) eligible;
-  IF coalesce(cardinality(v_people),0)<>3 THEN
-    RAISE EXCEPTION 'NPC concurrency fixture requires three active established civilian NPCs; found %',
-      coalesce(cardinality(v_people),0);
-  END IF;
+  SELECT event_type_id INTO STRICT v_person_created
+  FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
+  SELECT event_type_id INTO STRICT v_population_changed
+  FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED';
+  SELECT event_type_id INTO STRICT v_personnel_appointed
+  FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
+  SELECT event_type_id INTO STRICT v_career_opened
+  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
+  SELECT event_type_id INTO STRICT v_rank_assigned
+  FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED';
 
-  FOREACH v_personnel_id IN ARRAY v_people LOOP
-    PERFORM sw_police.open_npc_career_episode(
+  FOR v_i IN 1..3 LOOP
+    v_personnel_id:=gen_random_uuid();
+
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_person_created,clock_timestamp(),0,'person',
+      'BP07:NPC-POST-CONCURRENCY:PERSON:'||v_i,
+      jsonb_build_object('disposable_fixture',true),
+      'BP07:NPC-POST-CONCURRENCY:PERSON:'||v_i
+    ) RETURNING event_id INTO v_event_id;
+
+    INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+    VALUES ('Concurrency','NPC-'||v_i,0,
+      'BP07:NPC-POST-CONCURRENCY:PERSON:'||v_i,v_event_id)
+    RETURNING person_id INTO v_person_id;
+
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_population_changed,clock_timestamp(),0,'person',v_person_id,
+      'BP07:NPC-POST-CONCURRENCY:POP:'||v_person_id,
+      jsonb_build_object('life_status',1,'scope_status',1),
+      'BP07:NPC-POST-CONCURRENCY:POP:'||v_person_id
+    ) RETURNING event_id INTO v_event_id;
+
+    INSERT INTO sw_people.population_state(
+      person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service
+    ) VALUES (v_person_id,1,1,0,v_event_id,false);
+
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_personnel_appointed,clock_timestamp(),0,'person',v_person_id,
+      'BP07:NPC-POST-CONCURRENCY:APPOINT:'||v_person_id,
+      jsonb_build_object('standing','established','personnel_category','sworn_officer'),
+      'BP07:NPC-POST-CONCURRENCY:APPOINT:'||v_person_id
+    ) RETURNING event_id INTO v_event_id;
+
+    INSERT INTO sw_police.personnel(
+      personnel_id,person_id,service_number,service_standing,service_status,
+      personnel_category,supervisor_person_id,appointment_tick,
+      appointment_source,appointment_event_id
+    ) VALUES (
+      v_personnel_id,v_person_id,'BP07-NPC-CONC-'||v_i,
+      'established','active','sworn_officer',NULL,0,
+      'BP07 disposable NPC concurrency fixture',v_event_id
+    );
+
+    v_career_id:=sw_police.open_npc_career_episode(
       v_personnel_id,'BP07:NPC-POST-CONCURRENCY:CAREER:'||v_personnel_id::text
     );
+
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_rank_assigned,clock_timestamp(),0,'person',v_person_id,
+      'BP07:NPC-POST-CONCURRENCY:RANK:'||v_personnel_id::text,
+      jsonb_build_object('rank_code','CONSTABLE','assignment_type','substantive'),
+      'BP07:NPC-POST-CONCURRENCY:RANK:'||v_personnel_id::text
+    ) RETURNING event_id INTO v_event_id;
+
+    INSERT INTO sw_police.career_rank_assignment(
+      rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
+      effective_from_tick,source_event_id,decision_ref,authorised_by_principal_id,idempotency_key
+    ) VALUES (
+      gen_random_uuid(),v_career_id,v_personnel_id,'CONSTABLE','substantive',
+      0,v_event_id,'BP07:NPC-POST-CONCURRENCY:DISPOSABLE-AUTHORITY',NULL,
+      'BP07-NPC-POST-CONC-RANK-'||v_i
+    );
+
+    v_people:=array_append(v_people,v_personnel_id);
   END LOOP;
 
   SELECT array_agg(post_id ORDER BY post_id)
@@ -61,7 +124,7 @@ BEGIN
     SELECT ap.post_id
     FROM sw_police.authorised_post ap
     JOIN sw_police.position_definition pd ON pd.position_id=ap.position_id
-    WHERE pd.position_type='civilian'
+    WHERE pd.position_id='SWPS-POS-PATROL'
       AND ap.post_status='vacant'
       AND ap.authorised_tick<=0
       AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,0,NULL)='vacant'
@@ -69,7 +132,7 @@ BEGIN
     LIMIT 2
   ) vacant;
   IF coalesce(cardinality(v_posts),0)<>2 THEN
-    RAISE EXCEPTION 'NPC concurrency fixture requires two vacant civilian authorised posts; found %',
+    RAISE EXCEPTION 'NPC concurrency fixture requires two vacant Patrol Officer authorised posts; found %',
       coalesce(cardinality(v_posts),0);
   END IF;
 
