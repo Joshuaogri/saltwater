@@ -1,5 +1,7 @@
 \set ON_ERROR_STOP on
 DO $bp11$
+DECLARE
+  v_definition text;
 BEGIN
   IF to_regprocedure('sw_police.create_authorised_unit_deployment(text,integer,uuid[],text,smallint,text,text,text,text,bigint)') IS NULL THEN
     RAISE EXCEPTION 'BP11 authorised deployment creation function missing';
@@ -9,6 +11,24 @@ BEGIN
     WHERE n.nspname='sw_police' AND p.proname='create_authorised_unit_deployment'
       AND p.prosecdef=false
   ) THEN RAISE EXCEPTION 'deployment creation must not be SECURITY DEFINER'; END IF;
+
+  SELECT pg_get_functiondef('sw_police.create_authorised_unit_deployment(text,integer,uuid[],text,smallint,text,text,text,text,bigint)'::regprocedure)
+    INTO v_definition;
+  IF position('m.effective_from_tick <= p_effective_tick' IN v_definition)=0
+     AND position('m.effective_from_tick<=p_effective_tick' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'deployment crew validation must reject memberships that start after the effective tick';
+  END IF;
+  IF position('m.planned_end_tick' IN v_definition)=0
+     OR position('m.actual_end_tick' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'deployment crew validation must enforce planned and actual membership end ticks';
+  END IF;
+  IF position('authorised_post_component_owner_at' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'deployment crew validation must confirm effective BP05 post ownership';
+  END IF;
+  IF position('unit_deployment_member' IN v_definition)=0
+     OR position('released_tick' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'deployment crew validation must prevent concurrent assignment of a membership';
+  END IF;
 END
 $bp11$;
 SELECT 'BP11 authorised deployment creation acceptance passed' AS result;
