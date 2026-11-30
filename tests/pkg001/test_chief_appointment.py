@@ -194,6 +194,7 @@ class ChiefAppointmentTests(unittest.TestCase):
             prior_term_rows=[(person_id,"chief-post",1,56,"SW-009")],
         )
         service,store,service_reader,selected=self.make_service(cursor,person_id)
+        service._runtime=SimpleNamespace(status=lambda:SimpleNamespace(world_tick=56))
         result=service.renew(prior_term_id)
         self.assertEqual(result.selection.selected_personnel_id,str(person_id))
         self.assertIsNone(result.selection_cycle_id)

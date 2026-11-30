@@ -22,6 +22,10 @@ from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
 from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleService
 from runtime.chief_appointment import PostgresChiefAppointmentService
+from runtime.bp05_chief_renewal_scheduler import (
+    PostgresChiefRenewalAppointmentRegistrar,
+    ChiefRenewalAppointmentScheduleHandler,
+)
 from runtime.bp07_retirement import PostgresMandatoryRetirementService
 from runtime.bp05_chief_renewal_decision import PostgresPlayerChiefRenewalService
 from runtime.bp05_chief_term_scheduler import (

@@ -215,6 +215,20 @@ class RetirementScheduleTests(unittest.TestCase):
         self.assertEqual(calls[0][1], 1)
         self.assertEqual(self.store.inspect(1)["status"], "completed")
 
+    def test_coordinator_reruns_idempotent_registrars_after_npc_decision_handlers(self):
+        calls=[]
+        class Registrar:
+            def schedule_due_terms(self):
+                calls.append("register")
+        class RetirementRegistrar:
+            def schedule_active_workforce(self): pass
+        coordinator=RetirementTickCoordinator(
+            self.kernel,self.scheduler,RetirementRegistrar(),
+            additional_registrars=(Registrar(),),
+        )
+        coordinator.advance_one_tick()
+        self.assertEqual(calls,["register","register"])
+
     def test_failed_retirement_holds_world_tick_for_same_tick_retry(self):
         calls = []
         def handler(schedule, *, world_tick):
