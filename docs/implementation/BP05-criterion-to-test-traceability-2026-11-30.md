@@ -9,23 +9,23 @@
 
 The 49 criteria have been classified after the evidence review:
 
-- **36 Verified**
-- **5 Partial**
+- **37 Verified**
+- **4 Partial**
 - **6 Blocked — external owner/scope interface**
 - **2 Not evidenced — external interagency interface**
 
 The BP05-owned/shared implementation denominator excludes eight criteria whose authoritative systems are outside the active BP05 remit: AC-C02 (funding-owner/scope boundary), AC-C05 (cross-domain workforce roll-up), AC-E02–E06 (BP31/BP32/BP33/interagency owners), and AC-G04 (BP32 academy admission). AC-C06 is now a shared BP07/BP32 criterion: BP07 rank-range enforcement is implemented and tested, while BP32 qualification evidence remains absent. This leaves **41 BP05-owned or directly shared criteria**.
 
-- **Strict BP05-owned/shared completion:** 36/41 = **87.8% fully verified**.
-- **Evidence-weighted BP05-owned/shared completion:** (36 + 0.5 × 5)/41 = **93.9%**.
-- **Strict full-spec evidence:** 36/49 = **73.5% fully verified**.
-- **Evidence-weighted full-spec coverage:** (36 + 0.5 × 5)/49 = **78.6%**.
+- **Strict BP05-owned/shared completion:** 37/41 = **90.2% fully verified**.
+- **Evidence-weighted BP05-owned/shared completion:** (37 + 0.5 × 4)/41 = **95.1%**.
+- **Strict full-spec evidence:** 37/49 = **75.5% fully verified**.
+- **Evidence-weighted full-spec coverage:** (37 + 0.5 × 4)/49 = **79.6%**.
 
 The weighted figures award half credit to Partial and no credit to Blocked/Not evidenced. They are transparent progress measures, not substitutes for the final all-required-criteria acceptance gate. The prior provisional 83.7% figure is superseded by this criterion-by-criterion calculation.
 
 ## Evidence anchors
 
-- **BP05-DISPOSABLE:** [focused BP05 architecture workflow 46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407), successful 36-step job `142075638772`.; and [workflow 46531750993](https://github.com/Joshuaogri/saltwater/actions/runs/46531750993), successful complete 36-step job including AC-C06 rank eligibility, mandatory-retirement successor E2E, Chief renewal, concurrency and paused-clock acceptance.
+- **BP05-DISPOSABLE:** [focused BP05 architecture workflow 46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407), successful 36-step job `142075638772`. [latest full acceptance 46532457347](https://github.com/Joshuaogri/saltwater/actions/runs/46532457347) also passed all 36 substantive steps, including occupied-post continuity through reorganisation and BP08 readiness reconciliation.; and [workflow 46531750993](https://github.com/Joshuaogri/saltwater/actions/runs/46531750993), successful complete 36-step job including AC-C06 rank eligibility, mandatory-retirement successor E2E, Chief renewal, concurrency and paused-clock acceptance.
 - **PYTHON-REGRESSION:** [full Python regression 46483169514](https://github.com/Joshuaogri/saltwater/actions/runs/46483169514), successful.
 - **COHORT-BP03-BP06:** [workflow 46496067117](https://github.com/Joshuaogri/saltwater/actions/runs/46496067117), successful disposable 500-person BP03 identity/name reservation and BP06 dossier/service-engagement path, 418 sworn / 82 civilian.
 - **COHORT-BP07:** [workflow 46496588055](https://github.com/Joshuaogri/saltwater/actions/runs/46496588055), successful disposable 500 NPC career episodes and opening history events.
@@ -104,7 +104,7 @@ Status meanings:
 | AC-F01 | BP05/BP42 | Purpose-, resource-scope- and session-filtered permission grant reader; player renewal command boundary; BP05-DISPOSABLE and BP42-RENEWAL. | Verified |
 | AC-F02 | BP42 and information owners | Recipient-specific field redaction and hidden-truth regression in PYTHON-REGRESSION. | Verified |
 | AC-F03 | BP05 | Append-only structural event/version history, controlled writers and attributable provenance; architecture/reorganisation tests in BP05-DISPOSABLE. | Verified |
-| AC-F04 | BP05 + BP06/BP07/BP08 | Structural component/reporting version history and BP08 effective-dated post-owner reader are tested. Actual occupied-post reconciliation across a structure-version change is not. | Partial |
+| AC-F04 | BP05 + BP06/BP07/BP08 | The updated `bp05_coordinated_reorganisation_writer_acceptance.sql` creates an actual BP06 civilian personnel dossier, BP07 career episode and occupied recruitment post before the tick-5 reorganisation. It proves the appointment remains intact and filled, historical owner at tick 4 remains Recruitment, owner at tick 5 moves to Performance Assurance, BP08 retains the membership record, and `unit_readiness.active_members` follows the new effective owner. Full workflow 46532457347 passed steps 14–15 and all 36 steps. | Verified |
 | AC-F05 | BP05 | Stable component identities and historical ownership/reporting references in proposals 0059/0069; ownership-history acceptance. | Verified |
 | AC-F06 | BP05 | This matrix links all 49 specification criteria to source ownership, implementation and the best located test/evidence. Rows marked partial, blocked or not evidenced explicitly identify missing proof; therefore the matrix is complete as a traceability inventory, but the acceptance evidence requirement itself is not yet fully satisfied. | Partial — inventory created; evidence gaps remain |
 
@@ -130,7 +130,7 @@ Status meanings:
 1. The BP05 institutional architecture, authority, command succession, controlled reorganisation, Chief lifecycle and the specifically tested security/temporal controls are not to be rebuilt.
 2. **AC-F06 now has a criterion-level traceability inventory**, but it remains Partial because multiple mapped criteria do not yet have executable acceptance evidence.
 3. **AC-C02 cannot be closed by inventing BP34.** The active programme is BP01–BP15; the former BP34 finance owner is outside that scope. Preserve the BP05 distinction requirement and record it as a scope/owner decision. Do not create a finance ledger or a fictitious BP34 integration.
-4. BP07 now enforces substantive rank-range eligibility at the effective appointment tick. The next work is a qualification-owner contract or, if BP32 remains outside active scope, an explicit limitation that mandatory specialist qualifications cannot yet be validated by the active simulation.
+4. BP07 now enforces substantive rank-range eligibility at the effective appointment tick, and AC-F04 occupied-post continuity through reorganisation is verified. The next technical task is AC-D03: prove permanent organisational command authority remains separate from BP12 operational incident command.
 5. AC-C05, AC-E02–E06 and AC-G04 remain dependent on owner systems/contracts outside the active BP01–BP15 implementation. AC-C06 is partially evidenced: rank eligibility is enforced, but mandatory qualification checks remain unresolved. They must not be silently counted as completed BP05 functionality.
 
 Production Neon remains unchanged.
