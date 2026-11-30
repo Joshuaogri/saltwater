@@ -215,14 +215,14 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0070_bp08_temporal_post_ownership_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0071_bp06_temporal_personnel_reporting_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
-      - name: Prepare three established NPC careers and two vacant civilian posts for concurrency acceptance
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_concurrency_setup.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_architecture_controls_acceptance.sql
       - name: Verify command succession and acting command authority
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_acceptance.sql
+      - name: Prepare three established NPC careers and two vacant civilian posts for concurrency acceptance
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_concurrency_setup.sql
       - name: Verify positive-path NPC succession, acting command and organisational handover
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
       - name: Verify concurrent NPC appointment retries and competing post claims
