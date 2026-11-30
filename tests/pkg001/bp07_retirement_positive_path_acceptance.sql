@@ -166,6 +166,25 @@ BEGIN
     v_career_id,NULL,v_personnel_id,1,'established','active',0,v_event_id
   );
 
+  -- The sworn fixture must have a substantive rank effective when appointed.
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person',v_person_id,'bp07-fixture:rank',
+    jsonb_build_object('fixture',true,'rank_code','CONSTABLE'),
+    'bp07-fixture:rank'
+  ) RETURNING event_id INTO v_event_id;
+  INSERT INTO sw_police.career_rank_assignment(
+    rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
+    effective_from_tick,source_event_id,decision_ref,idempotency_key
+  ) VALUES (
+    gen_random_uuid(),v_career_id,v_personnel_id,'CONSTABLE','substantive',
+    0,v_event_id,'BP07 disposable retirement fixture rank','bp07-fixture:rank'
+  );
+
   INSERT INTO sw_police.organisation_component(
     component_id,component_code,component_type,created_tick,source_ref
   ) VALUES(v_component_id,'TEST-BP07-COMPONENT','unit',0,'bp07-fixture');
@@ -314,6 +333,26 @@ BEGIN
     started_tick,start_event_id
   ) VALUES (
     v_chief_career_id,NULL,v_chief_personnel_id,1,'established','active',0,v_event_id
+  );
+
+  -- Chief position permits ranks 1-9; this incumbent retains a substantive rank.
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person',v_chief_person_id,'bp07-fixture:chief-rank',
+    jsonb_build_object('fixture',true,'rank_code','CHIEF_SUPERINTENDENT'),
+    'bp07-fixture:chief-rank'
+  ) RETURNING event_id INTO v_event_id;
+  INSERT INTO sw_police.career_rank_assignment(
+    rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
+    effective_from_tick,source_event_id,decision_ref,idempotency_key
+  ) VALUES (
+    gen_random_uuid(),v_chief_career_id,v_chief_personnel_id,'CHIEF_SUPERINTENDENT',
+    'substantive',0,v_event_id,'BP07 disposable Chief retirement fixture rank',
+    'bp07-fixture:chief-rank'
   );
 
   INSERT INTO sw_core.simulation_event(
