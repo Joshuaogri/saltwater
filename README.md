@@ -3257,3 +3257,8 @@ The NPC renewal decision policy is **not yet implemented**. The current database
 
 The next policy must therefore wait for authoritative term-review and NPC-intention inputs. It must distinguish allegations from final findings, fail explicitly on missing/conflicting evidence, apply mandatory-retirement precedence, record a versioned deterministic rationale and use the existing incumbent-bound lifecycle writer. No random choice, fabricated score, automatic acceptance or successor/vacancy creation is permitted. Detailed evidence inventory and acceptance criteria: [BP05 NPC renewal policy evidence gate](docs/implementation/BP05-NPC-renewal-policy-evidence-gate-2026-11-30.md). Production Neon remains unchanged.
 
+
+
+## BP05 — incumbent review and NPC career-intention ledger foundation (2026-11-30)
+
+Added disposable proposal 0082 and a PostgreSQL acceptance contract for the two missing NPC renewal evidence sources. The design reuses canonical Chief term/personnel identities and existing player identity bindings. Reviews have six separate evidence-backed dimensions; integrity/conduct is deliberately restricted to `insufficient_evidence` or `not_applicable` until BP31 has authoritative final findings. NPC intention records are effective-dated, exclude player-bound personnel, reject overlapping intervals and are append-only. Safe read projections expose review completeness and the intention effective at the current simulation tick. The new proposal and acceptance test are included in the BP05 disposable PostgreSQL workflow. This is the schema foundation only: controlled record-writer functions and positive/negative row-level acceptance fixtures remain the next step. No production Neon writes.
