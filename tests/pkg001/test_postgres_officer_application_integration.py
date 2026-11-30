@@ -1,0 +1,120 @@
+"""Disposable PostgreSQL end-to-end test for trusted officer tool authentication.
+
+Requires PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE and a migrated disposable
+Saltwater schema. Never point this test at production.
+"""
+from __future__ import annotations
+
+import os
+import unittest
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
+import psycopg
+
+from runtime.officer_application import create_postgres_officer_tool_application
+from runtime.player_host_adapter import TrustedHostContext
+from runtime.postgres_sessions import PostgresSessionLifecycle
+from runtime.security import PrincipalKind
+
+
+class Provider:
+    def __init__(self, credential: str):
+        self.credential = credential
+
+    def resolve(self, context: TrustedHostContext) -> str:
+        if not isinstance(context, TrustedHostContext):
+            raise PermissionError("trusted context required")
+        return self.credential
+
+
+def connect():
+    return psycopg.connect(
+        host=os.environ["PGHOST"],
+        port=os.environ.get("PGPORT", "5432"),
+        user=os.environ["PGUSER"],
+        password=os.environ["PGPASSWORD"],
+        dbname=os.environ["PGDATABASE"],
+    )
+
+
+@unittest.skipUnless(os.environ.get("PGHOST"), "requires disposable PostgreSQL")
+class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
+    def test_persisted_officer_session_tool_boundary_and_durable_audit(self):
+        principal_id = uuid4()
+        action = "officer.integration_probe"
+        resource = f"officer:integration-probe:{principal_id}"
+        now = datetime.now(timezone.utc)
+
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO sw_auth.principal
+                      (principal_id,issuer,subject,principal_kind,status)
+                    VALUES (%s,%s,%s,'officer','active')
+                    """,
+                    (principal_id, "saltwater-disposable-test", str(principal_id)),
+                )
+                cur.execute(
+                    "INSERT INTO sw_auth.principal_role(principal_id,role_code) VALUES (%s,'officer')",
+                    (principal_id,),
+                )
+
+        issued = PostgresSessionLifecycle(connect).issue(
+            principal_id,
+            lifetime=timedelta(minutes=10),
+            active_person_id=41,
+            now=now,
+        )
+        try:
+            app = create_postgres_officer_tool_application(
+                connect, Provider(issued.credential)
+            )
+            verified = app.verifier.verify(issued.credential)
+            self.assertIsNotNone(verified)
+            self.assertEqual(verified.principal_id, principal_id)
+            self.assertEqual(verified.principal_kind, PrincipalKind.OFFICER)
+            self.assertEqual(verified.active_person_id, 41)
+            self.assertIn("officer", verified.roles)
+
+            context = TrustedHostContext(
+                f"disposable-host-{principal_id}",
+                datetime.now(timezone.utc) + timedelta(minutes=2),
+            )
+            response = app.handle({"command_text": "help"}, context)
+            self.assertTrue(response["ok"], response)
+            self.assertIn("patrol start", response["message"])
+            self.assertNotIn(issued.credential, response["message"])
+            self.assertNotIn(context.host_session_ref, response["message"])
+
+            decision = app.authorization.decide(
+                issued.credential,
+                action=action,
+                resource=resource,
+                purpose="active_play",
+                expected_principal_id=principal_id,
+                expected_principal_kind=PrincipalKind.OFFICER,
+            )
+            self.assertFalse(decision.allowed, "ungranted probe must default-deny")
+            with connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT allowed,reason FROM sw_auth.audit
+                        WHERE principal_id=%s AND session_id=%s AND action=%s
+                        ORDER BY audit_id DESC LIMIT 1
+                        """,
+                        (principal_id, issued.session_id, action),
+                    )
+                    audit = cur.fetchone()
+            self.assertIsNotNone(audit, "authorization decision must be durably audited")
+            self.assertFalse(audit[0])
+        finally:
+            PostgresSessionLifecycle(connect).revoke(
+                issued.session_id, principal_id=principal_id
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
