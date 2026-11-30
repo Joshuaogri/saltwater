@@ -61,6 +61,7 @@ class PostgresChiefAppointmentService:
         *,
         renewal_of_term_id: UUID | None = None,
     ) -> ChiefAppointmentResult:
+        preloaded_reading = None
         if renewal_of_term_id is None:
             if not isinstance(selection_cycle_id, UUID):
                 raise TypeError("selection_cycle_id must be a UUID")
@@ -108,13 +109,17 @@ class PostgresChiefAppointmentService:
             if int(prior_end) != tick_for_prior:
                 raise ChiefAppointmentError("accepted Chief renewal can only be appointed at the next term's exact start boundary")
             winner_id = UUID(str(prior_personnel_id))
-            prior_reading = self._service_year_reader.read(winner_id, tick_for_prior)
-            if prior_reading.status != "resolved" or prior_reading.projection is None:
+            preloaded_reading = self._service_year_reader.read(winner_id, tick_for_prior)
+            if (
+                preloaded_reading.status != "resolved"
+                or preloaded_reading.projection is None
+                or preloaded_reading.projection.completed_service_years is None
+            ):
                 raise ChiefAppointmentError("incumbent service history is unresolved at the renewal boundary")
             selection = ChiefSelection(
                 selected_personnel_id=str(winner_id),
                 selected_service_number=str(service_number),
-                selected_service_year=prior_reading.projection.completed_service_years + 1,
+                selected_service_year=preloaded_reading.projection.completed_service_years + 1,
                 selection_route="renewal",
                 cohort_year=None,
                 shortlist_personnel_ids=(str(winner_id),),
@@ -130,7 +135,7 @@ class PostgresChiefAppointmentService:
             five_year_boundary = configuration.anniversary_tick(tick, 5)
         except Exception as exc:
             raise ChiefAppointmentError(f"five-year Chief term boundary is unresolved in the active BP37 calendar: {exc}") from exc
-        reading = self._service_year_reader.read(winner_id, tick)
+        reading = preloaded_reading or self._service_year_reader.read(winner_id, tick)
         if (
             reading.configuration_id != configuration.configuration_id
             or reading.configuration_version != configuration.version
@@ -377,7 +382,7 @@ class PostgresChiefAppointmentService:
                             term_id, winner_id, position_appointment_id, post_id,
                             term_number, renewal_of_term_id, tick, term_end_exclusive,
                             configuration.configuration_id, configuration.version,
-                            event_id, f"BP05:chief-term-start:{selection_cycle_id}",
+                            event_id, f"BP05:chief-term-start:{appointment_reference}",
                         ),
                     )
             return ChiefAppointmentResult(
