@@ -52,6 +52,8 @@ DECLARE
   v_unit_active_members integer;
   v_unit_staffing_eligible boolean;
   v_unit_operational_status text;
+  v_controlled_appointment uuid;
+  v_controlled_replay uuid;
 BEGIN
   IF to_regclass('sw_police.npc_career_episode') IS NULL THEN
     RAISE EXCEPTION 'BP07 NPC career episode projection is missing';
@@ -244,27 +246,59 @@ BEGIN
       'BP05-POSITIVE:RANK:'||v_person_id
     FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
 
-    INSERT INTO sw_core.simulation_event(
-      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
-      source_ref,attributes,idempotency_key
-    ) VALUES (
-      v_post_appointed,clock_timestamp(),0,'person',v_person_id,
-      'BP05-POSITIVE:POST:'||v_person_id,
-      jsonb_build_object('npc_fixture',true),
-      'BP05-POSITIVE:POST:'||v_person_id
-    ) RETURNING event_id INTO v_event_id;
+    IF EXISTS (
+      SELECT 1 FROM bp05_fixture_officer
+      WHERE person_id=v_person_id AND role_code='candidate1'
+    ) THEN
+      -- One NPC uses the controlled transactional writer; replay must return
+      -- the same appointment and must not duplicate its event or BP08 membership.
+      SELECT sw_police.appoint_npc_to_authorised_post(
+        o.personnel_id,o.post_id,'substantive',0,
+        'domain:bp05-acceptance','BP05 disposable fixture appointment authority',
+        'Controlled NPC staffing positive-path fixture',
+        'BP05-POSITIVE:CONTROLLED-POST:'||o.personnel_id::text,
+        'BP05-POSITIVE:CONTROLLED-POST:'||o.personnel_id::text
+      ) INTO v_controlled_appointment
+      FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
 
-    INSERT INTO sw_police.career_post_appointment(
-      position_appointment_id,career_id,personnel_id,post_id,position_id,
-      appointment_type,effective_from_tick,effective_to_tick,source_event_id,authority_ref,idempotency_key
-    )
-    SELECT o.position_appointment_id,o.career_id,o.personnel_id,o.post_id,o.position_id,
-      'substantive',
-      CASE WHEN o.role_code='candidate6' THEN 10 ELSE 0 END,
-      CASE WHEN o.role_code='candidate5' THEN 9 ELSE NULL END,
-      v_event_id,'BP05 disposable fixture appointment authority',
-      'BP05-POSITIVE:POST:'||v_person_id
-    FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
+      SELECT sw_police.appoint_npc_to_authorised_post(
+        o.personnel_id,o.post_id,'substantive',0,
+        'domain:bp05-acceptance','BP05 disposable fixture appointment authority',
+        'Controlled NPC staffing positive-path fixture',
+        'BP05-POSITIVE:CONTROLLED-POST:'||o.personnel_id::text,
+        'BP05-POSITIVE:CONTROLLED-POST:'||o.personnel_id::text
+      ) INTO v_controlled_replay
+      FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
+
+      IF v_controlled_replay IS DISTINCT FROM v_controlled_appointment THEN
+        RAISE EXCEPTION 'controlled NPC appointment replay must return the original appointment identity';
+      END IF;
+      UPDATE bp05_fixture_officer
+      SET position_appointment_id=v_controlled_appointment
+      WHERE person_id=v_person_id;
+    ELSE
+      INSERT INTO sw_core.simulation_event(
+        event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+        source_ref,attributes,idempotency_key
+      ) VALUES (
+        v_post_appointed,clock_timestamp(),0,'person',v_person_id,
+        'BP05-POSITIVE:POST:'||v_person_id,
+        jsonb_build_object('npc_fixture',true),
+        'BP05-POSITIVE:POST:'||v_person_id
+      ) RETURNING event_id INTO v_event_id;
+
+      INSERT INTO sw_police.career_post_appointment(
+        position_appointment_id,career_id,personnel_id,post_id,position_id,
+        appointment_type,effective_from_tick,effective_to_tick,source_event_id,authority_ref,idempotency_key
+      )
+      SELECT o.position_appointment_id,o.career_id,o.personnel_id,o.post_id,o.position_id,
+        'substantive',
+        CASE WHEN o.role_code='candidate6' THEN 10 ELSE 0 END,
+        CASE WHEN o.role_code='candidate5' THEN 9 ELSE NULL END,
+        v_event_id,'BP05 disposable fixture appointment authority',
+        'BP05-POSITIVE:POST:'||v_person_id
+      FROM bp05_fixture_officer o WHERE o.person_id=v_person_id;
+    END IF;
   END LOOP;
 
   -- The six NPC officers with Patrol-unit posts receive BP08 membership from
