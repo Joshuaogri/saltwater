@@ -331,7 +331,7 @@ BEGIN
   v_rejected:=false;
   BEGIN
     PERFORM sw_police.appoint_npc_to_authorised_post(
-      v_candidate4,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-002',
+      v_candidate4,'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-BRANCHHEAD-001',
       'substantive',5,'domain:bp05-acceptance',
       'BP05 negative rank authority','Under-ranked appointment rejection fixture',
       'BP05-POSITIVE:CONTROLLED-POST:UNDER-RANKED',
