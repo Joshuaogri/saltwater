@@ -51,8 +51,8 @@ BEGIN
        AND ps.life_status=1 AND ps.active_police_service)<>500 THEN
   RAISE EXCEPTION 'Expected all 500 canonical identities to carry active-police-service qualification';
  END IF;
- IF v_population_count<500 THEN
-  RAISE EXCEPTION 'Population counter does not include the complete opening police cohort';
+ IF v_population_count<>500 THEN
+  RAISE EXCEPTION 'Disposable opening-cohort acceptance expected exactly 500 included people, found %',v_population_count;
  END IF;
 END
 $opening_police$;
