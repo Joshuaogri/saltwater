@@ -104,10 +104,15 @@ class ChiefTermRenewalOfferScheduleHandler:
     OWNER_DOMAIN = "police_chief"
     ACTOR_REF = "SWPS:BP05:CHIEF-TERM-SCHEDULER"
 
-    def __init__(self, connect):
+    def __init__(self, connect, selection_cycle_service=None):
         if not callable(connect):
             raise TypeError("connect must be a PostgreSQL connection factory")
+        if selection_cycle_service is not None and not callable(
+            getattr(selection_cycle_service, "open_for_current_outgoing_term", None)
+        ):
+            raise TypeError("selection_cycle_service must open a current outgoing Chief term")
         self._connect = connect
+        self._selection_cycle_service = selection_cycle_service
         self.last_offered_term_id: UUID | None = None
         self.last_event_id: int | None = None
         self.last_npc_decision: str | None = None
@@ -133,13 +138,16 @@ class ChiefTermRenewalOfferScheduleHandler:
                         cur.execute(
                             """
                             SELECT t.ends_at_tick_exclusive,
-                                   EXISTS (
-                                     SELECT 1 FROM sw_police.chief_term_event e
+                                   (
+                                     SELECT e.event_kind
+                                     FROM sw_police.chief_term_event e
                                      WHERE e.term_id=t.term_id
                                        AND e.event_kind IN (
                                          'renewal_offered','renewal_accepted','renewal_rejected',
                                          'term_ended_retirement','term_ended_terminal'
                                        )
+                                     ORDER BY e.chief_term_event_id DESC
+                                     LIMIT 1
                                    )
                             FROM sw_police.chief_term t
                             WHERE t.term_id=%s
@@ -153,7 +161,15 @@ class ChiefTermRenewalOfferScheduleHandler:
                             return ScheduleExecutionResult(
                                 False, "chief_term_boundary_mismatch", world_tick
                             )
-                        if bool(row[1]):
+                        if row[1] in {"renewal_rejected", "term_ended_retirement"}:
+                            if self._selection_cycle_service is None:
+                                return ScheduleExecutionResult(False, "chief_selection_cycle_unavailable", world_tick)
+                            try:
+                                self._selection_cycle_service.open_for_current_outgoing_term()
+                            except Exception:
+                                return ScheduleExecutionResult(False, "chief_selection_cycle_failed", world_tick)
+                            return ScheduleExecutionResult(True)
+                        if row[1] is not None:
                             return ScheduleExecutionResult(True)
                         cur.execute(
                             """
@@ -195,4 +211,13 @@ class ChiefTermRenewalOfferScheduleHandler:
 
         self.last_offered_term_id = term_id
         self.last_event_id = int(event_id)
+        if self.last_npc_decision == "renewal_rejected":
+            if self._selection_cycle_service is None:
+                return ScheduleExecutionResult(False, "chief_selection_cycle_unavailable", world_tick)
+            try:
+                self._selection_cycle_service.open_for_current_outgoing_term()
+            except Exception:
+                # The rejection is committed; retrying this schedule sees that
+                # terminal event and retries opening the same idempotent cycle.
+                return ScheduleExecutionResult(False, "chief_selection_cycle_failed", world_tick)
         return ScheduleExecutionResult(True)

@@ -18,13 +18,14 @@ from runtime.scheduling import (
 
 
 class FakeCursor:
-    def __init__(self, due_terms=None, missed=0, term_row=None, event_id=91, fail_writer=False, player_bound=False):
+    def __init__(self, due_terms=None, missed=0, term_row=None, event_id=91, fail_writer=False, player_bound=False, npc_decision="renewal_accepted"):
         self.due_terms = list(due_terms or [])
         self.missed = missed
         self.term_row = term_row
         self.event_id = event_id
         self.fail_writer = fail_writer
         self.player_bound = player_bound
+        self.npc_decision = npc_decision
         self.query = None
         self.params = None
         self.calls = []
@@ -51,7 +52,7 @@ class FakeCursor:
         elif "SELECT EXISTS" in query and "sw_player.identity_binding" in query:
             self.result = (self.player_bound,)
         elif "evaluate_npc_chief_renewal" in query:
-            self.result = ("renewal_accepted",)
+            self.result = (self.npc_decision,)
         else:
             raise AssertionError(f"Unexpected query: {query}")
 
@@ -117,7 +118,7 @@ class ChiefTermSchedulerTests(unittest.TestCase):
 
     def test_handler_records_offer_and_automatically_evaluates_unbound_npc(self):
         term_id=uuid4()
-        cursor=FakeCursor(term_row=(35,False),event_id=101)
+        cursor=FakeCursor(term_row=(35,None),event_id=101)
         conn=FakeConnection(cursor)
         handler=ChiefTermRenewalOfferScheduleHandler(lambda:conn)
         schedule=DueSchedule(
@@ -141,7 +142,7 @@ class ChiefTermSchedulerTests(unittest.TestCase):
 
     def test_handler_leaves_player_bound_incumbent_for_player_response(self):
         term_id=uuid4()
-        cursor=FakeCursor(term_row=(35,False),event_id=102,player_bound=True)
+        cursor=FakeCursor(term_row=(35,None),event_id=102,player_bound=True)
         handler=ChiefTermRenewalOfferScheduleHandler(lambda:FakeConnection(cursor))
         schedule=DueSchedule(
             schedule_id=7,owner_domain="police_chief",subject_ref=str(term_id),
@@ -155,7 +156,7 @@ class ChiefTermSchedulerTests(unittest.TestCase):
 
     def test_handler_skips_a_term_already_offered_or_terminal(self):
         term_id=uuid4()
-        cursor=FakeCursor(term_row=(35,True))
+        cursor=FakeCursor(term_row=(35,"renewal_offered"))
         handler=ChiefTermRenewalOfferScheduleHandler(lambda:FakeConnection(cursor))
         schedule=DueSchedule(
             schedule_id=2,owner_domain="police_chief",subject_ref=str(term_id),
@@ -170,7 +171,7 @@ class ChiefTermSchedulerTests(unittest.TestCase):
 
     def test_handler_holds_the_same_tick_when_offer_writer_fails(self):
         term_id=uuid4()
-        cursor=FakeCursor(term_row=(35,False),fail_writer=True)
+        cursor=FakeCursor(term_row=(35,None),fail_writer=True)
         handler=ChiefTermRenewalOfferScheduleHandler(lambda:FakeConnection(cursor))
         schedule=DueSchedule(
             schedule_id=3,owner_domain="police_chief",subject_ref=str(term_id),
@@ -183,6 +184,42 @@ class ChiefTermSchedulerTests(unittest.TestCase):
         self.assertFalse(result.success)
         self.assertEqual(result.error_code,"chief_term_offer_failed")
         self.assertEqual(result.retry_after_tick,34)
+
+    def test_rejected_npc_renewal_opens_selection_cycle_before_tick_advances(self):
+        term_id=uuid4()
+        opened=[]
+        class CycleService:
+            def open_for_current_outgoing_term(self):
+                opened.append(True)
+                return uuid4()
+        cursor=FakeCursor(term_row=(35,None),event_id=103,npc_decision="renewal_rejected")
+        handler=ChiefTermRenewalOfferScheduleHandler(lambda:FakeConnection(cursor),CycleService())
+        schedule=DueSchedule(
+            schedule_id=10,owner_domain="police_chief",subject_ref=str(term_id),
+            due_tick=34,interval_ticks=None,priority=950,attempt_count=1,
+            claim_token=uuid4(),idempotency_key="chief-offer-rejected",
+        )
+        result=handler(schedule,world_tick=34)
+        self.assertTrue(result.success)
+        self.assertEqual(opened,[True])
+
+    def test_rejected_npc_renewal_retries_cycle_open_from_terminal_event(self):
+        term_id=uuid4()
+        opened=[]
+        class CycleService:
+            def open_for_current_outgoing_term(self):
+                opened.append(True)
+                return uuid4()
+        cursor=FakeCursor(term_row=(35,"renewal_rejected"))
+        handler=ChiefTermRenewalOfferScheduleHandler(lambda:FakeConnection(cursor),CycleService())
+        schedule=DueSchedule(
+            schedule_id=11,owner_domain="police_chief",subject_ref=str(term_id),
+            due_tick=34,interval_ticks=None,priority=950,attempt_count=2,
+            claim_token=uuid4(),idempotency_key="chief-offer-rejected-retry",
+        )
+        result=handler(schedule,world_tick=34)
+        self.assertTrue(result.success)
+        self.assertEqual(opened,[True])
 
     def test_coordinator_registers_chief_offers_before_advancing_and_dispatches_at_due_tick(self):
         calls=[]

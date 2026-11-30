@@ -345,6 +345,9 @@ class PlayerCommandInterface:
                     return CommandResult(True, f"Chief renewal offer for term {offer.term_id} is due at tick {offer.due_tick}. You may respond with chief accept or chief reject.")
                 event_id = self.chief_renewal.respond(action)
                 decision = "accepted" if action == "accept" else "rejected"
+                if action == "reject" and self.chief_selection_cycle is not None:
+                    self.chief_selection_cycle.open_for_current_outgoing_term()
+                    return CommandResult(True, f"Your Chief renewal offer was rejected. Event {event_id} recorded.\n{self.chief_selection_cycle.render_current_cycle()}")
                 return CommandResult(True, f"Your Chief renewal offer was {decision}. Event {event_id} recorded.")
             if self.chief_selection_cycle is None:
                 return CommandResult(False, "Chief succession service is not connected.")
