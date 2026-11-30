@@ -863,11 +863,11 @@ BEGIN
   );
 
   PERFORM sw_police.record_chief_term_event(
-    v_term,'renewal_offered','npc:fixture-chief',
+    v_term,'renewal_offered','npc:'||v_incumbent::text,
     'BP05-POSITIVE:CHIEF-OFFER','Fixture Chief renewal offer','BP05-POSITIVE:CHIEF-OFFER'
   );
   PERFORM sw_police.record_chief_term_event(
-    v_term,'renewal_rejected','npc:fixture-chief',
+    v_term,'renewal_rejected','npc:'||v_incumbent::text,
     'BP05-POSITIVE:CHIEF-REJECT','Fixture Chief renewal rejection','BP05-POSITIVE:CHIEF-REJECT'
   );
 
