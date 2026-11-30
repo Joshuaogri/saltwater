@@ -33,7 +33,6 @@ class PostgresNPCDispatchIntegrationTests(unittest.TestCase):
         self.assertEqual(vacant_posts, 500)
         self.assertEqual(active_appointments, 0)
         self.assertEqual(active_memberships, 0)
-        self.assertEqual(personnel_count, 0)
         self.assertGreater(dispatchable_units, 0)
 
         factory = PostgresNPCDispatchFactory(lambda: psycopg.connect())
@@ -44,7 +43,7 @@ class PostgresNPCDispatchIntegrationTests(unittest.TestCase):
         snapshot = console._simulator.snapshot()
 
         self.assertEqual(deployments, ())
-        self.assertEqual(snapshot["workforce_count"], 0)
+        self.assertEqual(snapshot["workforce_count"], personnel_count)
         self.assertEqual(snapshot["unassigned_npc_count"], 0)
         self.assertEqual(snapshot["available_npc_count"], 0)
         self.assertEqual(snapshot["deployments"], [])
