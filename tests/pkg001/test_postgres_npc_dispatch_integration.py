@@ -19,6 +19,7 @@ class PostgresNPCDispatchIntegrationTests(unittest.TestCase):
                 cursor.execute(
                     "SELECT count(*) FROM sw_police.personnel_service_current service "
                     "WHERE service.life_status=1 AND service.scope_status=1 "
+                    "AND service.service_number NOT LIKE 'SWP-TEST-%' "
                     "AND NOT EXISTS (SELECT 1 FROM sw_player.identity_binding b "
                     "WHERE b.person_id=service.person_id)"
                 )
