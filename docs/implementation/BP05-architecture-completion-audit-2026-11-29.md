@@ -425,3 +425,12 @@ A dedicated disposable fixture now creates a real unbound NPC Chief term, record
 - Full Python regression: [46469914248](https://github.com/Joshuaogri/saltwater/actions/runs/46469914248) — passed.
 
 The remaining BP05 lifecycle gap is a single integrated end-to-end test spanning player and NPC acceptance, rejection-to-successor appointment, and mandatory-retirement succession, followed by the remaining cross-blueprint dependency and operational acceptance matrix.
+
+
+### BP05 player/NPC lifecycle boundary integration — 2026-11-30
+
+Added `tests/pkg001/test_bp05_chief_lifecycle_integration.py`. It composes the real tick coordinator, accepted-renewal and rejected-succession registrars, and their schedule handlers. Four scenarios pass: player acceptance before advancing, NPC acceptance produced during final-tick dispatch, player rejection, and NPC rejection produced during final-tick dispatch. In each case, the coordinator's second idempotent registrar pass schedules the appropriate next-boundary work; acceptance creates the next-term appointment at the boundary, while rejection opens succession only after the outgoing post is vacant.
+
+Full Python regression [46470506032](https://github.com/Joshuaogri/saltwater/actions/runs/46470506032) passed. Disposable BP05 database/concurrency acceptance [46469914346](https://github.com/Joshuaogri/saltwater/actions/runs/46469914346) also passed, including two-session duplicate cycle and interview writer submissions.
+
+**Still required for BP05 completion:** a transaction-level end-to-end acceptance that follows actual player/NPC decisions through real database appointment creation or successor selection/interview/appointment, plus mandatory-retirement handover in the same integrated lifecycle fixture; then finish the remaining cross-blueprint dependency and operational acceptance matrix.

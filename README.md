@@ -3298,3 +3298,6 @@ Proposal `0084_bp05_chief_selection_cycle_and_assessment_writers.sql` adds an im
 
 
 **BP05 concurrent writer verification (2026-11-30):** Disposable PostgreSQL workflow [46469914346](https://github.com/Joshuaogri/saltwater/actions/runs/46469914346) passed two independent sessions submitting the same selection-cycle and interview-assessment requests; both sessions returned the same canonical identities and only one row/event was persisted for each. Full Python regression [46469914248](https://github.com/Joshuaogri/saltwater/actions/runs/46469914248) passed. Remaining BP05 work is integrated player/NPC lifecycle end-to-end acceptance and the wider cross-blueprint matrix.
+
+
+**BP05 lifecycle integration regression (2026-11-30):** The full Python regression [46470506032](https://github.com/Joshuaogri/saltwater/actions/runs/46470506032) passed four composed player/NPC boundary scenarios: acceptance schedules the same-incumbent next term at the boundary, and rejection opens succession only after the outgoing post is vacant. The disposable database concurrency run [46469914346](https://github.com/Joshuaogri/saltwater/actions/runs/46469914346) also passed concurrent duplicate cycle and interview submissions. Remaining: a transaction-level end-to-end lifecycle fixture using real database appointment/succession writes and the wider cross-blueprint matrix.

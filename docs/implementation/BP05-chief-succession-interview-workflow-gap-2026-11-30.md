@@ -88,3 +88,10 @@ Still outstanding: separate-session concurrency tests for the cycle/interview wr
 The disposable BP05 workflow now prepares an independent Chief term/cycle fixture and runs two simultaneous PostgreSQL sessions against the same selection-cycle writer request and the same interview-assessment writer request. Both sessions must return the same canonical IDs, with one cycle row, one assessment row and one source event per operation. The test passed in [BP05 workflow 46469914346](https://github.com/Joshuaogri/saltwater/actions/runs/46469914346). Full Python regression [46469914248](https://github.com/Joshuaogri/saltwater/actions/runs/46469914248) also passed.
 
 The remaining work is an integrated end-to-end player/NPC lifecycle acceptance covering accepted renewal appointment, rejected renewal to successor appointment, and mandatory-retirement succession, plus the remaining cross-blueprint operational matrix. BP05 remains PARTIAL until those are complete.
+
+
+### Player/NPC boundary integration — 2026-11-30
+
+The composed Python integration test now exercises the real tick coordinator, both BP05 boundary registrars and both boundary handlers for player and NPC acceptance/rejection. All four scenarios passed in full Python regression [46470506032](https://github.com/Joshuaogri/saltwater/actions/runs/46470506032). Concurrent SQL writer acceptance also passed in [46469914346](https://github.com/Joshuaogri/saltwater/actions/runs/46469914346).
+
+Remaining: transaction-level end-to-end acceptance through actual database appointment creation and successor selection/interview/appointment, including mandatory-retirement handover, and the wider cross-blueprint completion matrix.
