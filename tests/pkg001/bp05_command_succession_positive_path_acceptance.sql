@@ -779,8 +779,16 @@ RESET ROLE;
 DO $bp05_selection$
 DECLARE
   v_incumbent uuid;
-  v_candidate uuid;
+  v_candidate uuid:=gen_random_uuid();
   v_career uuid;
+  v_candidate_career uuid:=gen_random_uuid();
+  v_candidate_person integer;
+  v_candidate_supervisor integer;
+  v_successor_appointment uuid:=gen_random_uuid();
+  v_successor_term uuid:=gen_random_uuid();
+  v_renewal_appointment uuid:=gen_random_uuid();
+  v_renewal_term uuid:=gen_random_uuid();
+  v_event_type smallint;
   v_chief_post text;
   v_appointment uuid:=gen_random_uuid();
   v_term uuid:=gen_random_uuid();
@@ -806,8 +814,62 @@ DECLARE
 BEGIN
   SELECT personnel_id,career_id INTO STRICT v_incumbent,v_career
   FROM bp05_fixture_officer WHERE role_code='candidate6';
-  SELECT personnel_id INTO STRICT v_candidate
-  FROM bp05_fixture_officer WHERE role_code='candidate1';
+  SELECT person_id INTO STRICT v_candidate_person
+  FROM bp05_fixture_person WHERE role_code='director_supervisor';
+  SELECT person_id INTO STRICT v_candidate_supervisor
+  FROM bp05_fixture_person WHERE role_code='director';
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person',v_candidate_person,
+    'BP05-POSITIVE:SUCCESSOR-PERSONNEL',
+    jsonb_build_object('standing','established','personnel_category','sworn_officer'),
+    'BP05-POSITIVE:SUCCESSOR-PERSONNEL'
+  ) RETURNING event_id INTO v_event;
+  INSERT INTO sw_police.personnel(
+    personnel_id,person_id,service_number,service_standing,service_status,
+    personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id
+  ) VALUES (
+    v_candidate,v_candidate_person,'BP05-CI-successor','established','active','sworn_officer',
+    v_candidate_supervisor,0,'BP05 Chief succession fixture',v_event
+  );
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person',v_candidate_person,
+    'BP05-POSITIVE:SUCCESSOR-CAREER',jsonb_build_object('fixture',true),
+    'BP05-POSITIVE:SUCCESSOR-CAREER'
+  ) RETURNING event_id INTO v_event;
+  INSERT INTO sw_police.career_episode(
+    career_id,player_id,personnel_id,episode_no,career_stage,career_status,started_tick,start_event_id
+  ) VALUES (
+    v_candidate_career,NULL,v_candidate,1,'established','active',0,v_event
+  );
+
+  SELECT rank_order INTO STRICT v_rank_order
+  FROM sw_police.rank_definition WHERE rank_code='CHIEF_SUPERINTENDENT';
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),0,'person',v_candidate_person,
+    'BP05-POSITIVE:SUCCESSOR-RANK',jsonb_build_object('rank_code','CHIEF_SUPERINTENDENT'),
+    'BP05-POSITIVE:SUCCESSOR-RANK'
+  ) RETURNING event_id INTO v_event;
+  INSERT INTO sw_police.career_rank_assignment(
+    rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
+    effective_from_tick,effective_to_tick,source_event_id,decision_ref,idempotency_key
+  ) VALUES (
+    gen_random_uuid(),v_candidate_career,v_candidate,'CHIEF_SUPERINTENDENT','substantive',
+    0,NULL,v_event,'BP05 Chief succession fixture','BP05-POSITIVE:SUCCESSOR-RANK'
+  );
   SELECT post_id INTO STRICT v_chief_post
   FROM sw_police.authorised_post
   WHERE position_id='SWPS-POS-CHIEF' AND component_id='SWPS-DIV-EXEC';
@@ -875,16 +937,9 @@ BEGIN
   WHERE singleton=1 AND world_tick=0 AND state=2;
   IF NOT FOUND THEN RAISE EXCEPTION 'could not move disposable fixture to the vacant Chief term boundary'; END IF;
 
-  SELECT p.service_number,rd.rank_order
-    INTO STRICT v_service_number,v_rank_order
-  FROM sw_police.personnel p
-  JOIN bp05_fixture_officer o ON o.personnel_id=p.personnel_id
-  JOIN sw_police.career_rank_assignment ra
-    ON ra.personnel_id=o.personnel_id AND ra.assignment_type='substantive'
-   AND ra.effective_from_tick<=1
-   AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>1)
-  JOIN sw_police.rank_definition rd ON rd.rank_code=ra.rank_code
-  WHERE o.role_code='candidate1';
+  v_service_number:='BP05-CI-successor';
+  SELECT rank_order INTO STRICT v_rank_order
+  FROM sw_police.rank_definition WHERE rank_code='CHIEF_SUPERINTENDENT';
 
   v_shortlist:=jsonb_build_array(jsonb_build_object(
     'personnel_id',v_candidate::text,
@@ -982,6 +1037,79 @@ BEGIN
   IF (SELECT count(*) FROM sw_police.chief_selection_cycle WHERE cycle_id=v_cycle)<>1
      OR (SELECT count(*) FROM sw_police.chief_interview_assessment WHERE assessment_id=v_assessment)<>1 THEN
     RAISE EXCEPTION 'positive selection-cycle and interview writer records are missing or duplicated';
+  END IF;
+
+  -- The interviewed successor takes the vacant post, then accepts a same-person renewal.
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),1,'personnel','BP05-POSITIVE:SUCCESSOR-POST',
+    jsonb_build_object('personnel_id',v_candidate,'post_id',v_chief_post,'position_id','SWPS-POS-CHIEF'),
+    'BP05-POSITIVE:SUCCESSOR-POST'
+  ) RETURNING event_id INTO v_event;
+  INSERT INTO sw_police.career_post_appointment(
+    position_appointment_id,career_id,personnel_id,post_id,position_id,
+    appointment_type,effective_from_tick,effective_to_tick,source_event_id,
+    authority_ref,idempotency_key
+  ) VALUES (
+    v_successor_appointment,v_candidate_career,v_candidate,v_chief_post,'SWPS-POS-CHIEF',
+    'substantive',1,1,v_event,'BP05 interviewed successor fixture','BP05-POSITIVE:SUCCESSOR-POST'
+  );
+  INSERT INTO sw_police.chief_term(
+    term_id,personnel_id,position_appointment_id,post_id,term_number,
+    renewal_of_term_id,starts_at_tick,ends_at_tick_exclusive,
+    temporal_configuration_id,temporal_configuration_version,source_event_id,source_ref
+  ) VALUES (
+    v_successor_term,v_candidate,v_successor_appointment,v_chief_post,2,NULL,
+    1,2,v_config_id,v_config_version,v_event,'BP05-POSITIVE:SUCCESSOR-TERM'
+  );
+
+  PERFORM sw_police.record_chief_term_event(
+    v_successor_term,'renewal_offered',v_candidate::text,
+    'BP05-POSITIVE:SUCCESSOR-OFFER','Fixture successor renewal offer','BP05-POSITIVE:SUCCESSOR-OFFER'
+  );
+  PERFORM sw_police.record_chief_term_event(
+    v_successor_term,'renewal_accepted',v_candidate::text,
+    'BP05-POSITIVE:SUCCESSOR-ACCEPT','Fixture successor renewal accepted','BP05-POSITIVE:SUCCESSOR-ACCEPT'
+  );
+
+  UPDATE sw_runtime.state SET world_tick=2
+  WHERE singleton=1 AND world_tick=1 AND state=2;
+  IF NOT FOUND THEN RAISE EXCEPTION 'could not advance fixture to accepted-renewal boundary'; END IF;
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_event_type,clock_timestamp(),2,'personnel','BP05-POSITIVE:RENEWAL-POST',
+    jsonb_build_object('personnel_id',v_candidate,'post_id',v_chief_post,'position_id','SWPS-POS-CHIEF'),
+    'BP05-POSITIVE:RENEWAL-POST'
+  ) RETURNING event_id INTO v_event;
+  INSERT INTO sw_police.career_post_appointment(
+    position_appointment_id,career_id,personnel_id,post_id,position_id,
+    appointment_type,effective_from_tick,effective_to_tick,source_event_id,
+    authority_ref,idempotency_key
+  ) VALUES (
+    v_renewal_appointment,v_candidate_career,v_candidate,v_chief_post,'SWPS-POS-CHIEF',
+    'substantive',2,2,v_event,'BP05 accepted renewal fixture','BP05-POSITIVE:RENEWAL-POST'
+  );
+  INSERT INTO sw_police.chief_term(
+    term_id,personnel_id,position_appointment_id,post_id,term_number,
+    renewal_of_term_id,starts_at_tick,ends_at_tick_exclusive,
+    temporal_configuration_id,temporal_configuration_version,source_event_id,source_ref
+  ) VALUES (
+    v_renewal_term,v_candidate,v_renewal_appointment,v_chief_post,3,v_successor_term,
+    2,3,v_config_id,v_config_version,v_event,'BP05-POSITIVE:RENEWAL-TERM'
+  );
+
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.chief_term
+    WHERE term_id=v_renewal_term AND personnel_id=v_candidate
+      AND renewal_of_term_id=v_successor_term AND term_number=3
+      AND starts_at_tick=2 AND ends_at_tick_exclusive=3
+  ) THEN
+    RAISE EXCEPTION 'accepted same-incumbent Chief renewal did not create the linked next term';
   END IF;
 END
 $bp05_selection$;
