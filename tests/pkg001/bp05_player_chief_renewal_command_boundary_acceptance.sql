@@ -30,7 +30,8 @@ BEGIN
      OR position('principal_id' in v_decision_def)=0
      OR position('record_chief_term_event' in v_decision_def)=0
      OR position('FOR UPDATE' in v_decision_def)=0
-     OR position('player Chief renewal replay' in v_decision_def)=0 THEN
+     OR position('player Chief renewal replay' in v_decision_def)=0
+     OR position('e.source_event_id' in v_decision_def)=0 THEN
     RAISE EXCEPTION 'player Chief renewal command writer is missing actor binding, lock, lifecycle writer or replay checks';
   END IF;
 END

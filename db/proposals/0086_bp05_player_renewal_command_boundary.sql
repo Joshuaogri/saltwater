@@ -105,7 +105,7 @@ BEGIN
     LIMIT 1;
     IF v_latest_term_id IS NOT NULL THEN
       v_source_ref:='bp05:chief-term-player-decision:'||v_latest_term_id::text||':'||p_decision;
-      SELECT e.event_kind,e.actor_ref,e.chief_term_event_id
+      SELECT e.event_kind,e.actor_ref,e.source_event_id
         INTO v_existing_kind,v_existing_actor,v_event_id
       FROM sw_police.chief_term_event e
       WHERE e.term_id=v_latest_term_id AND e.source_ref=v_source_ref;
