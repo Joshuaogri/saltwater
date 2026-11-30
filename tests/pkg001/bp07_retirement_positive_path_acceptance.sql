@@ -27,6 +27,10 @@ DECLARE
   v_chief_career_id uuid := '71000000-0000-4000-8000-000000000008';
   v_chief_appointment_id uuid;
   v_chief_retirement_event bigint;
+  v_chief_term_id uuid := '74000000-0000-4000-8000-000000000008';
+  v_chief_offer_event bigint;
+  v_chief_accept_event bigint;
+  v_chief_repeat_event bigint;
   v_chief_post_id text := 'SWPS-POST-SWPS-DIV-EXEC-SWPS-POS-CHIEF-001';
   v_credit_decision_id uuid := '73000000-0000-4000-8000-000000000001';
   v_exclude_decision_id uuid := '73000000-0000-4000-8000-000000000002';
@@ -280,10 +284,10 @@ BEGIN
 
   INSERT INTO sw_police.career_post_appointment(
     position_appointment_id,career_id,personnel_id,post_id,position_id,
-    appointment_type,effective_from_tick,source_event_id,authority_ref,idempotency_key
+    appointment_type,effective_from_tick,effective_to_tick,source_event_id,authority_ref,idempotency_key
   ) VALUES (
     '72000000-0000-4000-8000-000000000008',v_chief_career_id,v_chief_personnel_id,
-    v_chief_post_id,'SWPS-POS-CHIEF','substantive',0,v_event_id,
+    v_chief_post_id,'SWPS-POS-CHIEF','substantive',0,34,v_event_id,
     'fixture Chief appointment authority','bp07-fixture:chief-post-appointment'
   );
 
@@ -291,6 +295,15 @@ BEGIN
     RAISE EXCEPTION 'canonical Chief post was not filled by fixture appointment';
   END IF;
 
+  INSERT INTO sw_police.chief_term(
+    term_id,personnel_id,position_appointment_id,post_id,term_number,
+    renewal_of_term_id,starts_at_tick,ends_at_tick_exclusive,
+    temporal_configuration_id,temporal_configuration_version,source_event_id,source_ref
+  ) VALUES (
+    v_chief_term_id,v_chief_personnel_id,'72000000-0000-4000-8000-000000000008',
+    v_chief_post_id,1,NULL,0,35,v_config_id,v_config_version,v_event_id,
+    'bp07-fixture:chief-term'
+  );
 
   FOR v_tick IN 1..34 LOOP
     UPDATE sw_runtime.state SET world_tick=v_tick WHERE singleton=1;
@@ -313,6 +326,43 @@ BEGIN
       WHERE appointment_id=v_appointment_id)<>'active'
      OR (SELECT post_status FROM sw_police.authorised_post WHERE post_id=v_post_id)<>'filled' THEN
     RAISE EXCEPTION 'early retirement attempt changed service or post state';
+  END IF;
+
+  UPDATE sw_runtime.state SET world_tick=34 WHERE singleton=1;
+
+  -- Exercise the actual BP05 NPC renewal-decision path at the final tick.
+  v_chief_offer_event:=sw_police.record_chief_term_event(
+    v_chief_term_id,'renewal_offered','bp05-fixture-renewal-scheduler',
+    'bp07-fixture:chief-renewal-offer','Synthetic final-tick renewal offer',
+    'bp07-fixture:chief-renewal-offer'
+  );
+
+  -- Another officer cannot accept the incumbent Chief's renewal offer.
+  BEGIN
+    PERFORM sw_police.record_chief_term_event(
+      v_chief_term_id,'renewal_accepted',v_personnel_id::text,
+      'bp07-fixture:chief-renewal-wrong-actor','Wrong officer must be rejected',
+      'bp07-fixture:chief-renewal-wrong-actor'
+    );
+    RAISE EXCEPTION 'non-incumbent NPC unexpectedly accepted the Chief renewal';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%incumbent player character or unbound NPC%' THEN RAISE; END IF;
+  END;
+
+  v_chief_accept_event:=sw_police.record_chief_term_event(
+    v_chief_term_id,'renewal_accepted',v_chief_personnel_id::text,
+    'bp07-fixture:chief-renewal-accepted','Synthetic incumbent NPC accepted renewal',
+    'bp07-fixture:chief-renewal-accepted'
+  );
+  v_chief_repeat_event:=sw_police.record_chief_term_event(
+    v_chief_term_id,'renewal_accepted',v_chief_personnel_id::text,
+    'bp07-fixture:chief-renewal-accepted','Synthetic incumbent NPC accepted renewal',
+    'bp07-fixture:chief-renewal-accepted'
+  );
+  IF v_chief_offer_event IS NULL OR v_chief_accept_event IS NULL
+     OR v_chief_repeat_event<>v_chief_accept_event
+     OR (SELECT count(*) FROM sw_police.chief_term_event WHERE term_id=v_chief_term_id)<>2 THEN
+    RAISE EXCEPTION 'incumbent NPC renewal decision or idempotent replay failed';
   END IF;
 
   UPDATE sw_runtime.state SET world_tick=35 WHERE singleton=1;
