@@ -19,6 +19,7 @@ from runtime.chief_selection_store import PostgresChiefSelectionStore
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp07_retirement import PostgresMandatoryRetirementService
 from runtime.bp05_chief_term_scheduler import PostgresChiefTermScheduleRegistrar
+from runtime.bp05_chief_renewal_decision import PostgresPlayerChiefRenewalService
 from runtime.bp07_retirement_scheduler import RetirementTickCoordinator
 
 
