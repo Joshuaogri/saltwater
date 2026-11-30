@@ -1,5 +1,6 @@
 """BP05 player-operated Chief succession cycle and interview service."""
 # Cycle IDs are deterministic so the boundary scheduler can retry safely.
+# The frozen cohort is reopened only at the exclusive vacancy boundary.
 from __future__ import annotations
 import json
 from typing import Any, Callable
