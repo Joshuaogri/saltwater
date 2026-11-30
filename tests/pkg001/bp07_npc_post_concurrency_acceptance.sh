@@ -18,12 +18,12 @@ psql -X -qAt -v ON_ERROR_STOP=1 -c "
 "
 
 FIXTURE="$(psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -c "
-  SELECT retry_personnel_id,retry_post_id,
+  SELECT effective_tick,retry_personnel_id,retry_post_id,
          compete_personnel_a,compete_personnel_b,compete_post_id
   FROM sw_test.bp07_npc_post_concurrency_fixture
   WHERE fixture_id='BP07-NPC-POST-CONCURRENCY'
 ")"
-IFS='|' read -r RETRY_PERSON RETRY_POST COMPETE_A COMPETE_B COMPETE_POST <<< "$FIXTURE"
+IFS='|' read -r TARGET_TICK RETRY_PERSON RETRY_POST COMPETE_A COMPETE_B COMPETE_POST <<< "$FIXTURE"
 if [[ -z "$RETRY_PERSON" || -z "$RETRY_POST" || -z "$COMPETE_A" || -z "$COMPETE_B" || -z "$COMPETE_POST" ]]; then
   echo "BP07 NPC post concurrency fixture is missing or incomplete" >&2
   exit 1
@@ -35,7 +35,7 @@ invoke() {
   psql -X -qAt -v ON_ERROR_STOP=1 -c "
     SELECT pg_sleep(1);
     SELECT sw_police.appoint_npc_to_authorised_post(
-      '$personnel','$post','substantive',0,'$actor','$authority',
+      '$personnel','$post','substantive',$TARGET_TICK,'$actor','$authority',
       '$reason','$source','$key'
     );
   "
