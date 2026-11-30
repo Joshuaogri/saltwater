@@ -1,0 +1,107 @@
+# BP07 — Consolidated Reconciliation (2026-11-30)
+
+**Active division:** BP07 — Police Units, Deployment and Essential Resources  
+**Consolidates:** former BP08 Units and Deployment; former BP09 Police Resources; only gameplay-essential interfaces from former BP30  
+**Branch:** main  
+**Status:** PARTIAL — foundational catalogues and readiness projections exist; playable staffing/deployment lifecycle is not yet demonstrated.  
+**Production Neon:** unchanged. No production migration, seed, import or write performed.
+
+## 1. Scope applied
+
+BP07 is deliberately limited to what makes police units operational in the single-player game:
+
+- canonical units and their approved BP05 command/post relationships;
+- personnel membership derived from BP06 personnel and career post appointments;
+- unit staffing, command coverage and availability;
+- planned duty/shift assignment only to the extent needed for gameplay;
+- basic vehicles and equipment that affect operational readiness;
+- deployment orders, acknowledgement, active status, relief and return;
+- coherent historical records and no double-booking.
+
+The former BP09 enterprise resource catalogue is not an active build target. Procurement, budgets, stores accounting, full maintenance management, facilities management, large asset taxonomies and cost reporting are excluded. Existing useful asset records and tests are retained.
+
+## 2. Existing implementation and evidence found
+
+### Unit and deployment foundation
+
+`db/proposals/0026_bp08_unit_deployment.sql` defines:
+
+- 31 canonical unit profiles tied to BP05 organisational component IDs;
+- unit membership linked to BP06 personnel and career post appointments;
+- unit status events;
+- unit deployment and deployment-member records;
+- establishment, current-status and readiness projections;
+- a unit event vocabulary for proposed, authorised, issued, acknowledged, started, changed, completed and cancelled deployment states.
+
+`db/proposals/0048_bp08_effective_unit_membership.sql` adds effective-interval overlap guards for primary membership and post membership. It makes successive membership possible without overlapping appointments.
+
+`db/proposals/0070_bp08_temporal_post_ownership_readers.sql` changes the membership writer and unit establishment/readiness projections to resolve BP05 post ownership at the requested simulation tick.
+
+### Resource readiness foundation
+
+`db/proposals/0027_bp09_police_resource_readiness.sql` defines a focused operational resource layer:
+
+- 15 resource models;
+- 527 registered assets;
+- 500 allocations;
+- 39 unit resource requirements;
+- a resource-readiness projection consumed by unit readiness;
+- dispatch eligibility that requires unit activity, verified availability, minimum staffing and required resources.
+
+The existing acceptance fixture records 50 vehicles, 500 allocated assets and resource readiness for seven dispatchable units. The fixtures explicitly leave all unit posts vacant and create no unit personnel memberships. These are opening resource fixtures, not proof that the units are staffed or deployable.
+
+### Existing disposable acceptance evidence
+
+- `tests/pkg001/unit_deployment_acceptance.sql`: verifies all 31 unit profiles and readiness rows, 480 unit-owned posts, 7 dispatchable catalogue entries, and correctly unavailable/unmanned opening units. It also verifies the career-post-to-unit-membership trigger exists.
+- `tests/pkg001/resource_readiness_acceptance.sql`: verifies 15 models, 527 assets, 500 allocations, the 39 resource requirements and all seven resource-ready projections. It confirms that resource readiness does not override the lack of staff or unit availability.
+- `tests/pkg001/bp08_temporal_post_ownership_acceptance.sql`: verifies establishment, readiness and membership creation use BP05's effective-dated post-owner resolver and that 480 posts reconcile to the 31 unit owners.
+- `tests/pkg001/test_postgres_deployment_port.py` and related runtime files exist, but their presence alone is not evidence of a complete end-to-end deployment lifecycle.
+
+These fixtures and source files are preserved. The inspection did not independently rerun the historical workflows, so no new pass is claimed.
+
+## 3. Material gaps
+
+1. **Staffed unit gameplay:** no inspected acceptance evidence demonstrates a complete playable path from eligible BP06 personnel and BP07 substantive appointments into staffed BP07 units, including command/supervisory coverage and a usable shift/duty assignment.
+2. **Deployment integration:** the schema contains deployment and deployment-member records, but the inspected evidence does not demonstrate the full player/NPC path that selects eligible personnel, checks the unit's live availability and resource readiness, authorises and issues a deployment, and prevents conflicting assignments.
+3. **Deployment continuity:** the inspected acceptance does not prove acknowledgement, status progression, relief/return and closure as one coherent historical lifecycle, including no double-booking of the same officer or vehicle.
+4. **Readiness temporal correctness:** the final gameplay path must use the current simulation tick and effective personnel, post, membership, attendance and resource states. A future or expired assignment must not count as present operational staffing.
+
+These are focused gameplay gaps, not a reason to rebuild the unit catalogue or resource subsystem.
+
+## 4. Three consolidated BP07 acceptance tests
+
+| ID | Acceptance test | Status | Reason |
+|---|---|---|---|
+| BP07-AT-01 | Deployable unit gameplay: a canonical unit has eligible staff, command/supervision, required basic resources and verified availability, and becomes deployable. | Not run | Opening catalogue and resource fixtures intentionally contain zero unit memberships and 480 vacant unit posts. No end-to-end staffed-unit proof inspected. |
+| BP07-AT-02 | BP06/BP05 integration: only eligible personnel and a unit that is available and appropriately equipped can be assigned/deployed; unavailable, unstaffed or ineligible combinations are rejected. | Not run | Membership trigger, temporal post ownership and resource gates exist, but a positive and negative end-to-end deployment scenario has not been demonstrated. |
+| BP07-AT-03 | Deployment continuity: issue, acknowledgement, operational status, relief/return and closure form one coherent history without double-booking officers or vehicles. | Not run | Deployment tables/event vocabulary exist; complete lifecycle and conflict-prevention acceptance were not established by the inspected fixtures. |
+
+No test is marked passed merely because its schema, view, trigger or partial fixture exists.
+
+## 5. Ownership boundaries
+
+- BP05 owns approved organisational components, command positions and authority.
+- BP06 owns personnel identity and service state.
+- BP07 consumes substantive career/post appointment and rank eligibility outcomes.
+- BP07 owns unit membership, staffing projections, police duty assignment and deployment.
+- BP07 owns only the essential resource availability records required to decide whether an operational unit can deploy.
+- BP08 owns call-taking, dispatch workflow, patrol/field activity and incident command/chronology.
+- BP14 owns simulation time and NPC behaviour services.
+- BP15 owns player-facing records, save/load and continuity.
+
+No duplicated command, HR, finance, procurement, dispatch or asset-management system is to be created inside BP07.
+
+## 6. Next implementation order
+
+1. Connect existing BP06 personnel and BP07 career/post records to effective-dated unit membership and current-tick staffing projections.
+2. Establish one realistic NPC unit staffing/availability scenario using existing authorised posts; do not fabricate substantive ranks or fill all 480 vacancies.
+3. Complete one deployment vertical slice with eligibility, authority, resource-readiness, acknowledgement, status and return/closure.
+4. Add only the minimum conflict guards needed to prevent one officer or serialized vehicle being assigned to incompatible simultaneous deployments.
+5. Run the three consolidated tests on disposable PostgreSQL and record exact workflow/commit evidence.
+
+## 7. Integrity and change record
+
+- Existing proposals, code, tests and historical evidence are retained.
+- No new resource catalogue or bulk personnel assignment is authorised by this reconciliation.
+- No production Neon write/import/migration was performed.
+- BP01–BP06 are not reopened by this BP07 reconciliation.
