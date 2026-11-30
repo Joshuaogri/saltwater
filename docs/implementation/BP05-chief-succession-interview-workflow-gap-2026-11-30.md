@@ -46,3 +46,16 @@ Consequently, a rejected renewal cannot safely trigger automatic successor selec
 ## Status
 
 This is an evidence audit and implementation boundary, not a claim that the succession workflow is complete. No production Neon writes were made. BP05 remains PARTIAL until the cycle/interview workflow, accepted-renewal and successor lifecycle integration, and full row-level end-to-end tests pass.
+
+## Additional lifecycle finding — scheduled post vacancy and accepted renewal (2026-11-30)
+
+Further inspection of proposals `0047_bp07_sequential_post_occupancy.sql`, `0053_bp07_exact_boundary_retirement.sql`, `0025_bp07_career_rank_and_post_history.sql`, and `runtime/chief_appointment.py` establishes:
+
+- A Chief appointment already has an immutable effective end tick. The appointment writer schedules it to end at the earlier of the five-year term boundary or the exact BP07 35-year retirement tick, minus one.
+- `authorised_post_occupancy_at_tick` resolves the post as vacant at the following tick. The retirement writer also records the career-ended event and reconciles post status at the exact mandatory-retirement tick.
+- The sequential-occupancy trigger rejects overlapping appointments and records a post-vacated event when a successor appointment begins after a prior appointment has ended. No new appointment-termination table or manual vacancy writer is required.
+- The current `PostgresChiefAppointmentService` is a successor-selection writer: it requires the selected officer's appointment to begin at the current committed tick, selects a new person, and writes a term with `renewal_of_term_id = NULL`. It cannot be reused unchanged for a same-incumbent renewal decided on the prior term's final tick, because that renewal appointment must be scheduled to begin at the next term boundary.
+- A dedicated accepted-renewal writer must schedule the same incumbent's new appointment and linked Chief term at `prior.ends_at_tick_exclusive`, while evaluating mandatory retirement first. It must cap the new term at the earlier of the next five-year anniversary and the incumbent's verified 35-year retirement tick, and set `renewal_of_term_id` to the prior term.
+- A rejected renewal needs no separate vacancy write: the existing appointment's scheduled end makes the Chief post vacant at the boundary. The successor selection cycle can be opened for that boundary, but appointment must wait for a complete fresh interview set.
+
+This narrows the remaining lifecycle implementation and avoids duplicating BP07's established sequential-post and retirement controls.
