@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-10 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** AUTOMATED ACCEPTANCE PENDING | **Verification:** PENDING
+**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** FIELD-ACTIVITY ACCEPTANCE PASSED; FULL-DIVISION ACCEPTANCE PENDING | **Verification:** PARTIAL — implemented field-activity slice verified; BP10 division not complete
 
 ## 1. Purpose
 
