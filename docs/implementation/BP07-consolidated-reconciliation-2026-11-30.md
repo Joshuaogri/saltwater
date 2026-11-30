@@ -117,7 +117,9 @@ Commits:
 - `9fb89830dd514afb789df5ad68b298319ad03246` — add deployment crew guard acceptance assertions.
 - `422d16b6cc2a4ad91719504a36a3cca0f2887312` — ensure the disposable PostgreSQL workflow runs for these changes.
 
-This is a focused correctness fix, not proof of the full staffed-unit/deployment vertical slice. The new CI execution is pending; BP07-AT-01/02/03 remain Not run until positive and negative gameplay paths and full deployment continuity are reproducibly exercised. No production Neon changes were made.
+This is a focused correctness fix, not proof of the full staffed-unit/deployment vertical slice.
+The first CI run triggered by this correction was `46525015552` and failed before reaching BP11 deployment acceptance: the pre-existing BP05 positive-path step references `sw_police.chief_term`, which is absent in the disposable workflow schema (`bp05_command_succession_positive_path_acceptance.sql:1115`). BP11 deployment acceptance was therefore skipped. This is an unrelated BP05 workflow/schema-order blocker; it is recorded here without changing BP05 scope or claiming the new BP07 guard assertions passed.
+ The new CI execution is pending; BP07-AT-01/02/03 remain Not run until positive and negative gameplay paths and full deployment continuity are reproducibly exercised. No production Neon changes were made.
 
 ## 7. Integrity and change record
 
