@@ -61,7 +61,8 @@ class ChiefSelectionCycleTests(unittest.TestCase):
         args=next(params for query,params in cursor.calls if "record_chief_selection_cycle" in query)
         self.assertEqual((args[2],args[3]),("service_year_interview",35))
         shortlist=json.loads(args[4])
-        self.assertEqual([r["personnel_id"] for r in shortlist],[str(people[1]),str(people[3]),str(people[2])])
+        expected_top_two=sorted([str(people[1]),str(people[3])])
+        self.assertEqual([r["personnel_id"] for r in shortlist],expected_top_two+[str(people[2])])
 
     def test_cycle_identity_is_stable_across_same_tick_retries(self):
         person=uuid4()
@@ -86,11 +87,11 @@ class ChiefSelectionCycleTests(unittest.TestCase):
 
     def test_mandatory_retirement_opens_cycle_at_exclusive_boundary(self):
         person=uuid4()
-        term=uuid4()
         service, cursor, cycle=self.make_service(
             [(person,"SW-RET-1",9)],
             {person:reading(person,34)},
         )
+        term=cursor.term_rows[0][0]
         cursor.term_rows=[(term,99,None,None,"term_ended_retirement")]
         self.assertEqual(service.open_for_current_outgoing_term(),cycle)
         term_call=cursor.calls[0]
