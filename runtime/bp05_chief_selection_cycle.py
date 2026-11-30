@@ -145,8 +145,8 @@ class PostgresChiefSelectionCycleService:
                         "personnel_id": str(row["personnel_id"]), "service_number": row["service_number"],
                         "rank_order": row["rank_order"], "service_year": row["service_year"],
                     } for row in shortlist_rows]
-                    cycle_id = uuid5(NAMESPACE_URL, source_ref)
                     source_ref = f"bp05:chief-selection-cycle:{term_id}"
+                    cycle_id = uuid5(NAMESPACE_URL, source_ref)
                     cur.execute("""
                         SELECT sw_police.record_chief_selection_cycle(
                           %s,%s,%s,%s,%s::jsonb,%s
