@@ -187,7 +187,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_function_coverage_supersession_acceptance.sql
       - name: Verify BP30 governance authority records and BP05 decision resolver
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
-      - name: Verify atomic coordinated BP05 reorganisation writer
+      - name: Verify atomic coordinated BP05 reorganisation writer and late-failure rollback
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_coordinated_reorganisation_writer_acceptance.sql
       - name: Verify BP08 readers follow effective-dated BP05 post ownership
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_temporal_post_ownership_acceptance.sql

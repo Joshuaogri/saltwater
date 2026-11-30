@@ -202,6 +202,99 @@ BEGIN
     RAISE EXCEPTION 'authorised component-parent cycle was accepted or left a partial batch';
   END IF;
 
+  -- Inject a deliberate failure at the final function-coverage supersession write.
+  -- All preceding structure, ownership, reporting, coverage and support writes must roll back.
+  EXECUTE $ddl$
+    CREATE FUNCTION pg_temp.bp05_reorganisation_failure_injector()
+    RETURNS trigger
+    LANGUAGE plpgsql
+    AS $fn$
+    BEGIN
+      RAISE EXCEPTION 'BP05 injected late-write failure for rollback acceptance';
+    END
+    $fn$
+  $ddl$;
+  EXECUTE 'CREATE TRIGGER zz_bp05_reorganisation_failure_injector
+           BEFORE INSERT ON sw_police.police_function_coverage_supersession
+           FOR EACH ROW EXECUTE FUNCTION pg_temp.bp05_reorganisation_failure_injector()';
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.apply_coordinated_organisation_reorganisation(
+      'TEST-BP05-REORG-ROLLBACK',5,'TEST-REORG-ACTOR','TEST-BP05-REORG-DECISION',
+      'Injected late-write rollback acceptance',v_manifest,'BP05:reorg-rollback-test',
+      'test-bp05-reorg-rollback-0001'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%BP05 injected late-write failure for rollback acceptance%' THEN
+      RAISE;
+    END IF;
+    v_rejected:=true;
+  END;
+
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'injected late-write failure did not abort coordinated reorganisation';
+  END IF;
+  IF EXISTS (
+       SELECT 1 FROM sw_police.structure_version
+       WHERE source_ref='BP05:reorg-rollback-test'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.structure_change_event
+       WHERE source_ref='BP05:reorg-rollback-test'
+          OR idempotency_key='test-bp05-reorg-rollback-0001'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.organisation_reorganisation
+       WHERE reorganisation_id='TEST-BP05-REORG-ROLLBACK'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.organisation_reorganisation_item
+       WHERE reorganisation_id='TEST-BP05-REORG-ROLLBACK'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.reorganisation_component_parent_change
+       WHERE reorganisation_id='TEST-BP05-REORG-ROLLBACK'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.reorganisation_reporting_relationship_change
+       WHERE reorganisation_id='TEST-BP05-REORG-ROLLBACK'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.reorganisation_post_reporting_change
+       WHERE reorganisation_id='TEST-BP05-REORG-ROLLBACK'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.position_component_transfer
+       WHERE reorganisation_id='TEST-BP05-REORG-ROLLBACK'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.authorised_post_component_transfer
+       WHERE reorganisation_id='TEST-BP05-REORG-ROLLBACK'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.position_reporting_relationship_termination
+       WHERE relationship_id='TEST-BP05-POST-REL-OLD'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.police_function_coverage
+       WHERE coverage_id='SWPS-FC-016-ROLLBACK'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.police_function_support
+       WHERE coverage_id='SWPS-FC-016-ROLLBACK'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.police_function_coverage_supersession
+       WHERE prior_coverage_id='SWPS-FC-016'
+     ) THEN
+    RAISE EXCEPTION 'late writer failure left one or more partial reorganisation ledger or projection records';
+  END IF;
+
+  EXECUTE 'DROP TRIGGER zz_bp05_reorganisation_failure_injector
+           ON sw_police.police_function_coverage_supersession';
+  EXECUTE 'DROP FUNCTION pg_temp.bp05_reorganisation_failure_injector()';
+
   v_event_id:=sw_police.apply_coordinated_organisation_reorganisation(
     'TEST-BP05-REORG-001',5,'TEST-REORG-ACTOR','TEST-BP05-REORG-DECISION',
     'Acceptance multi-dimensional reorganisation',v_manifest,'BP05:reorg-test',
