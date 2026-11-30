@@ -51,6 +51,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0036_bp03_individual_simulation_promotion.sql
+      - name: Open tick-zero bootstrap window for canonical identity import
+        run: psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0 AND bootstrap_open AND world_tick=0;"
       - name: Install PostgreSQL Python driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Validate all 500 opening police identities against SW-UNS
