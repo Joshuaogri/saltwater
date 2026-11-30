@@ -3171,3 +3171,8 @@ The trusted dispatcher console now provides `review_field_activity(activity_id)`
 
 
 The BP10 review workflow now has a text presentation: the dispatch board displays active activity IDs, and `render_field_activity_review(review)` formats the authorised activity state, movement checkpoints and field observations for officer review. Sensitive values remain subject to upstream field redaction.
+
+
+### BP10 — completed field-activity review (2026-11-30)
+
+The patrol review now retrieves a selected activity through a bounded, officer-authorised single-record projection, including after completion. It displays the completion tick alongside the activity, movement checkpoints and observations. The active dispatch feed remains active-only; historical review does not broaden that feed or grant direct access to BP10 tables. Proposal 0080 and its SQL/Python acceptance are registered on `main`. BP10 remains PARTIAL; production Neon is unchanged.
