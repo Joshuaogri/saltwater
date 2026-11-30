@@ -3176,3 +3176,9 @@ The BP10 review workflow now has a text presentation: the dispatch board display
 ### BP10 — completed field-activity review (2026-11-30)
 
 The patrol review now retrieves a selected activity through a bounded, officer-authorised single-record projection, including after completion. It displays the completion tick alongside the activity, movement checkpoints and observations. The active dispatch feed remains active-only; historical review does not broaden that feed or grant direct access to BP10 tables. Proposal 0080's completed-activity retrieval and ACL acceptance passed in disposable PostgreSQL run `46326687506`; the Python regression including completed-review authorisation passed in `46326992884`. The full disposable workflow is still processing the BP04 20,000-name acceptance. BP10 remains PARTIAL; production Neon is unchanged.
+
+## BP10 — authenticated officer patrol-review command entry (2026-11-30)
+
+Added `runtime/officer_command_runtime.py` as a distinct officer-session command boundary, separate from the player command router. It verifies the supplied session is an active officer context with a valid bound person identity before constructing the trusted dispatcher application. The initial read-only command grammar supports `help`, `dispatch`, and `patrol review <activity-uuid>`; patrol review retrieves the selected active or completed activity through the existing BP42-authorised console readers and renders the text review. Credentials, actor IDs and principal IDs are never accepted from command text. Player sessions, malformed UUIDs, unknown commands and malformed quoting fail closed.
+
+Added eight focused runtime tests and registered them in the main-branch Python regression workflow. This closes the gap between the callable dispatcher-console method and an authenticated officer text-command entry point; it does not complete the wider patrol lifecycle or BP10 division. Production Neon remains unchanged.
