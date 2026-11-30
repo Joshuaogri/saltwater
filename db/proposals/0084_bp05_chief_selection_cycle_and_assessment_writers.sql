@@ -117,18 +117,20 @@ BEGIN
   SELECT e.event_kind INTO v_terminal_kind
   FROM sw_police.chief_term_event e
   WHERE e.term_id=p_outgoing_term_id
-    AND e.effective_tick=v_runtime.world_tick
-    AND e.event_kind IN ('renewal_rejected','term_ended_retirement')
+    AND (
+      (e.event_kind='renewal_rejected'
+        AND e.effective_tick=v_term.ends_at_tick_exclusive-1)
+      OR
+      (e.event_kind='term_ended_retirement'
+        AND e.effective_tick=v_term.ends_at_tick_exclusive)
+    )
   ORDER BY e.chief_term_event_id DESC
   LIMIT 1;
-  IF v_terminal_kind='renewal_rejected'
-     AND v_runtime.world_tick<>v_term.ends_at_tick_exclusive-1 THEN
-    RAISE EXCEPTION 'rejected-renewal succession must open on the outgoing term final tick';
-  ELSIF v_terminal_kind='term_ended_retirement'
-     AND v_runtime.world_tick<>v_term.ends_at_tick_exclusive THEN
-    RAISE EXCEPTION 'mandatory-retirement succession must open at the outgoing term exclusive boundary';
-  ELSIF v_terminal_kind IS NULL THEN
-    RAISE EXCEPTION 'Chief succession requires a rejected renewal or mandatory-retirement event at the current tick';
+  IF v_terminal_kind IS NULL THEN
+    RAISE EXCEPTION 'Chief succession requires a rejected renewal or mandatory-retirement event at the correct term boundary';
+  END IF;
+  IF v_runtime.world_tick<>v_term.ends_at_tick_exclusive THEN
+    RAISE EXCEPTION 'Chief succession cycle must open at the outgoing term exclusive boundary';
   END IF;
 
   SELECT * INTO v_existing FROM sw_police.chief_selection_cycle

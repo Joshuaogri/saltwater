@@ -32,7 +32,7 @@ BEGIN
   IF position('v_terminal_kind' in pg_get_functiondef(
        to_regprocedure('sw_police.record_chief_selection_cycle(uuid,uuid,text,integer,jsonb,text)')
      ))=0
-     OR position('mandatory-retirement succession must open at the outgoing term exclusive boundary'
+     OR position('Chief succession cycle must open at the outgoing term exclusive boundary'
        in pg_get_functiondef(
          to_regprocedure('sw_police.record_chief_selection_cycle(uuid,uuid,text,integer,jsonb,text)')
        ))=0 THEN
