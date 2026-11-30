@@ -24,6 +24,44 @@ class PostgresFieldActivityReadPort:
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
         self._connect = connect
 
+    def read_one(self, field_activity_id: UUID) -> dict | None:
+        if not isinstance(field_activity_id, UUID):
+            raise ValueError("field_activity_id must be a UUID")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT field_activity_id,deployment_id,unit_id,activity_type,"
+                        "status,started_tick,arrived_tick,completed_tick,start_location_ref,"
+                        "arrival_location_ref,actor_ref,authority_ref "
+                        "FROM sw_police.field_activity_review(%s)", (field_activity_id,)
+                    )
+                    rows = cur.fetchall()
+            if not rows:
+                return None
+            if len(rows) != 1 or not isinstance(rows[0], (tuple, list)) or len(rows[0]) != 12:
+                raise ValueError("BP10 activity review returned a malformed result.")
+            keys = (
+                "field_activity_id","deployment_id","unit_id","activity_type","status",
+                "started_tick","arrived_tick","completed_tick","start_location_ref",
+                "arrival_location_ref","actor_ref","authority_ref",
+            )
+            record = dict(zip(keys, rows[0], strict=True))
+            if (
+                record["field_activity_id"] != field_activity_id
+                or not isinstance(record["field_activity_id"], UUID)
+                or not isinstance(record["deployment_id"], UUID)
+                or not isinstance(record["unit_id"], str) or not record["unit_id"].strip()
+                or record["status"] not in {"en_route","on_scene","completed","cancelled","handed_over","unable"}
+                or type(record["started_tick"]) is not int or record["started_tick"] < 0
+                or (record["arrived_tick"] is not None and type(record["arrived_tick"]) is not int)
+                or (record["completed_tick"] is not None and type(record["completed_tick"]) is not int)
+            ):
+                raise ValueError("BP10 activity review returned invalid identity or state.")
+            return record
+        except Exception as exc:
+            raise FieldActivityReadError("Field activity review is unavailable.") from exc
+
     def read_current(self, *, limit: int = 50) -> list[dict]:
         if type(limit) is not int or not 1 <= limit <= 100:
             raise ValueError("Field activity limit must be between 1 and 100.")
@@ -69,6 +107,29 @@ class PostgresAuthorisedFieldActivityReader:
             raise ValueError("field activity purpose must be police_workflow")
         self._reader, self._authorization = reader, authorization
         self._principal_id, self._purpose = principal_id, purpose
+
+    def read_one(self, credential: str, field_activity_id: UUID) -> dict | None:
+        if not isinstance(field_activity_id, UUID):
+            raise ValueError("field_activity_id must be a UUID")
+        decision = self._authorization.decide(
+            credential, action="bp10.field_activity.review.read",
+            resource=f"field-activity:{field_activity_id}/review",
+            purpose=self._purpose, expected_principal_id=self._principal_id,
+            expected_principal_kind=PrincipalKind.OFFICER,
+        )
+        if not decision.allowed:
+            raise PermissionError("Access denied.")
+        row = self._reader.read_one(field_activity_id)
+        if row is None:
+            return None
+        if not isinstance(row, dict) or row.get("field_activity_id") != field_activity_id:
+            raise ValueError("BP10 activity review returned a mismatched identity.")
+        rules = dict(_RULES)
+        rules["completed_tick"] = FieldAccessRule(action="bp10.field_activity.read_field")
+        return redact_record(
+            row, credential=credential, resource=f"field-activity:{field_activity_id}",
+            purpose=self._purpose, authorization=self._authorization, field_rules=rules,
+        )
 
     def read_current(self, credential: str, *, limit: int = 50) -> list[dict]:
         if type(limit) is not int or not 1 <= limit <= 100:
