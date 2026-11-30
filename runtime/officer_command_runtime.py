@@ -6,6 +6,7 @@ field-operation commands delegate to the BP42-authorised dispatcher console.
 from __future__ import annotations
 
 import shlex
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from typing import Any, Callable
 from uuid import UUID
@@ -116,7 +117,13 @@ class OfficerCommandRuntime:
                     or session.principal_status != PrincipalStatus.ACTIVE
                     or session.session_status != SessionStatus.ACTIVE
                     or "officer" not in session.roles
-                    or type(session.active_person_id) is not int or session.active_person_id < 1):
+                    or type(session.active_person_id) is not int or session.active_person_id < 1
+                    or not isinstance(session.issued_at, datetime)
+                    or not isinstance(session.expires_at, datetime)
+                    or session.issued_at.tzinfo is None or session.expires_at.tzinfo is None
+                    or session.issued_at.utcoffset() is None or session.expires_at.utcoffset() is None
+                    or datetime.now(timezone.utc) < session.issued_at
+                    or datetime.now(timezone.utc) >= session.expires_at):
                 return OfficerCommandResult(False, "Access denied.")
 
             parts = shlex.split(command_text, posix=True)
