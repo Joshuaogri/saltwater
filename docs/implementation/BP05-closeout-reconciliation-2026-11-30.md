@@ -96,3 +96,50 @@ The 40 mixed posts are Safeguarding Officer (20), Training Officer (10) and Cust
 The user approved classifying all 40 mixed BP05 posts as sworn. The source-derived 500-post establishment therefore allocates **418 sworn officers** (378 explicitly sworn + 40 mixed) and **82 civilian employees**. A separate deterministic allocation manifest has been committed at `data/people/saltwater-opening-police-person-category-allocation-v1.json`, bound to the current candidate-seed blob SHA. It assigns candidate refs SWPSEED-000001–SWPSEED-000418 to `sworn_officer` and SWPSEED-000419–SWPSEED-000500 to `civilian_employee`. The sequence rule is an explicit reproducible cohort assignment, not a claim about individual suitability and not an assignment to a particular post, rank, unit, supervisor or duty.
 
 This closes the opening cohort's category-allocation decision. The underlying identity seed remains candidate-only: no BP03 person IDs or persistent name reservations have been created; no BP06 dossiers or BP07 appointments/BP08 memberships have been created. The allocation manifest retains `production_import_authorized=false`; production Neon remains unchanged.
+
+
+## Superseding evidence reconciliation — 2026-11-30 (latest main)
+
+This section supersedes earlier statements in this document that the opening cohort has no canonical BP03 identities/category allocation, and corrects the scope of the remaining BP05 closeout items. Earlier sections are retained as historical snapshots, not current status.
+
+### Newly verified opening-cohort chain
+
+- The approved category allocation is **418 sworn / 82 civilian**; the earlier statement that the mixed-role category decision was still open is obsolete.
+- Disposable workflow [46496067117](https://github.com/Joshuaogri/saltwater/actions/runs/46496067117) passed the complete BP03-to-BP06 source path: 500 canonical BP03 identities, SW-UNS name reservations, active-police-service population qualification, idempotent re-import, and 500 BP06 personnel dossiers/service engagements. The reported population count is 500, with 418 sworn and 82 civilian.
+- Disposable workflow [46496588055](https://github.com/Joshuaogri/saltwater/actions/runs/46496588055) then passed creation of 500 BP07 established NPC career episodes and 500 career-opening history events.
+- Neither workflow created substantive ranks, authorised-post appointments or BP08 unit memberships. The people/personnel/career cohort is therefore evidenced in disposable PostgreSQL; post occupancy and unit deployment are not.
+- These are disposable acceptance results only. They do not mean production Neon was seeded or that production import is authorised.
+
+### BP05 acceptance ownership correction
+
+The acceptance matrix must not treat every named upstream/downstream interface as BP05-owned implementation. BP05 owns the institutional structure, authority model, post definitions, command continuity, structural change and Chief selection/term policy. Other divisions own the authoritative records and workflows explicitly assigned to them in the blueprint. BP05 must expose and consume their contracts, and verify integrations where available; it must not recreate their systems or hold unrelated implementation work as a BP05 feature task.
+
+| Acceptance criteria | Correct closeout treatment |
+|---|---|
+| AC-A01–A06; AC-B01–B05 | BP05 structural baseline, typed relationships, hierarchy/authority controls and effective-time resolution are covered by focused BP05 workflow [46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407). |
+| AC-C01 | BP05 owns post definitions, eligibility, reporting and status; structural establishment/post-reporting acceptance is included in [46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407). |
+| AC-C02 | BP05 owns post identity/status and establishment; funded-post financial authority is a BP34 interface. Do not add a BP05 finance ledger. A distinct funded state/reference must be evidenced at the BP05/BP34 boundary before this criterion is called fully closed. |
+| AC-C03 | Conditional on a post being filled. The 500 BP03/BP06 identities now exist in disposable acceptance, but no posts are occupied; therefore the actual person-to-filled-post link is not yet exercised. BP06 owns personnel identity; BP07 owns career/post appointment. |
+| AC-C04 | 500-person subset and 418/82 categories are verified in disposable BP03/BP06 cohort workflow [46496067117](https://github.com/Joshuaogri/saltwater/actions/runs/46496067117). This is not a production seed. |
+| AC-C05 | Full workforce-summary reconciliation across BP06, BP08 and BP33 is not yet evidenced; the 500-person BP06 cohort and BP07 episodes exist only in disposable acceptance, and no BP08 post occupancy exists. This is a cross-blueprint dependency, not a request for BP05 to create those systems. |
+| AC-C06–C07 | Qualification eligibility belongs to BP32 and career/post appointment controls belong to BP07. BP05 must consume their authoritative result; no new BP05 qualification or career subsystem is warranted. Full occupied-post acceptance remains dependent on those owners. |
+| AC-D01–D07 | Command succession, acting authority, organisational handover, effective-time resolution, controlled coordinated structure changes, rollback/concurrency and paused-clock protection are covered by focused BP05 workflow [46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407). Operational incident command remains with BP08/BP12 and is not to be duplicated in BP05. |
+| AC-E01 | BP30 governance authority records and the BP05 decision resolver are included in [46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407). |
+| AC-E02–E04 | BP31, BP32 and BP33 own their respective standards, qualification and employment/attendance records. BP05 only needs stable structural interfaces and consumption; no duplicate casework, qualification or HR implementation. End-to-end owner evidence remains a dependency where not yet present. |
+| AC-E05–E06 | Interagency authority/scope/time-validity and external-jurisdiction boundary require their owning BP01/BP27/BP30 and operational interfaces. They are not grounds to build another BP05 subsystem. Record as external interface verification, not BP05 feature work. |
+| AC-F01 | Specific BP42 purpose/scope permission and player Chief-renewal boundaries passed in [46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407) and [46481840406](https://github.com/Joshuaogri/saltwater/actions/runs/46481840406). Do not reopen those tested paths. |
+| AC-F02 | Recipient-specific field-redaction and hidden-truth regression suites passed in full Python regression [46483169514](https://github.com/Joshuaogri/saltwater/actions/runs/46483169514). |
+| AC-F03–F05 | Append-only structural events, versioned component/reporting history, historical authority resolution and reorganisation controls are covered by [46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407). |
+| AC-F06 | Source and workflow evidence exists, but the final requirement-to-test traceability matrix still needs a criterion-by-criterion closeout record; do not infer it solely from a green workflow. |
+| AC-G01–G03; AC-G05–G12 | Single-player/NPC rules, cohort ordering, top-three substantive-rank shortlist, Chief renewal/retirement lifecycle and mandatory-retirement succession have Python and disposable database/runtime coverage in [46483169514](https://github.com/Joshuaogri/saltwater/actions/runs/46483169514) and [46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407). |
+| AC-G04 | Academy admission-age enforcement is BP32-owned. BP05 records the boundary but must not implement the academy admission system. |
+
+### Current BP05 closeout position
+
+The focused BP05 architecture workflow [46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407) passed its 36-step job, including the structural baseline, authority/governance, BP06/BP08/BP42/BP03 readers, coordinated reorganisation, Chief lifecycle, retirement, concurrency and paused-clock paths. Full Python regression [46483169514](https://github.com/Joshuaogri/saltwater/actions/runs/46483169514) passed. The separate cohort workflows [46496067117](https://github.com/Joshuaogri/saltwater/actions/runs/46496067117) and [46496588055](https://github.com/Joshuaogri/saltwater/actions/runs/46496588055) passed the disposable BP03/BP06/BP07 opening cohort chain.
+
+**Do not describe the following as BP05 implementation tasks:** creating BP31 findings, BP32 qualifications/admission decisions, BP33 employment records, BP34 finance records, BP06 personnel dossiers, BP07 career appointments, or BP08 rosters/deployments. BP05 must only complete its own contracts and verify the interfaces it consumes.
+
+**Genuine BP05 closeout items still requiring explicit evidence:** (1) the BP05/BP34 funded-post status/reference boundary for AC-C02; (2) a real occupied-post acceptance path for AC-C03 and AC-C07 once BP07 appointments are available; (3) final cross-domain workforce reconciliation for AC-C05 when BP08/BP33 records exist; (4) final criterion-to-test traceability for AC-F06; and (5) interagency interface evidence for AC-E05/E06 where the owning blueprints expose it. The academy, professional-standards, qualification and employment systems remain external owner dependencies, not BP05 implementation work.
+
+Production Neon remains unchanged; no production import is authorised by these disposable tests.
