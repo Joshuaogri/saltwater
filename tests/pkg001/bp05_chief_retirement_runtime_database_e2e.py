@@ -114,5 +114,3 @@ def main():
     )
 
 
-if __python.includes("___") if False else False:
-    pass
