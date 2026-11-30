@@ -2,7 +2,7 @@
 
 **Project:** Saltwater, fictional sovereign city-state; one city and one jurisdiction  
 **Blueprint division:** BP-08 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** NOT_STARTED | **Test:** NOT_STARTED | **Verification:** NOT_STARTED
+**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** PARTIAL | **Verification:** PARTIAL
 
 ## 1. Purpose
 
@@ -485,3 +485,29 @@ Implementation, testing and verification remain separate states. This document a
 BP08's current implementation consumes BP05's authorised-post ownership history. Unit establishment counts each post against `authorised_post_component_owner_at(post_id, committed_tick)`, not the immutable opening `authorised_post.component_id`. Staffing readiness resolves a membership's owning unit through the same function at the current BP37 tick; the membership identity and appointment interval remain unchanged when a post transfers between units. Career-post membership creation also resolves the owner at the appointment's effective tick and creates a unit membership only when that owner is a registered unit. The PostgreSQL NPC dispatch workforce reader resolves the active primary membership's current unit from its post at the committed tick and applies membership/appointment effective intervals; the stored membership unit_id is not treated as current ownership after a reorganisation.
 
 Source: proposal/migration 0070. Acceptance: the BP05 coordinated-reorganisation test verifies that a post transfer moves unit establishment counts at the effective tick; the BP08 temporal-reader acceptance reconciles all 31 unit rows and 480 unit-authorised posts against the resolved ownership ledger. BP06 and BP42 access-filtered reader integration remains outstanding.
+
+
+## 20. Implementation and acceptance reconciliation (2026-11-30)
+
+**Current state: PARTIAL.** The existing implementation is a structural and temporal foundation, not a complete operational unit/deployment system.
+
+### Verified implementation
+
+- The BP08 unit catalogue and profiles are provisioned for 31 organisational units.
+- Unit establishment is reconciled against BP05's effective-dated post-owner ledger. The disposable BP05 architecture acceptance passed in workflow [46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407).
+- The BP08 temporal ownership acceptance verifies all 31 unit rows and all 480 unit-authorised posts against `authorised_post_component_owner_at(post_id, committed_tick)`.
+- BP07 career post appointments can create BP08 memberships through the BP08 appointment trigger; migration 0070 replaces the opening component lookup with effective-tick BP05 ownership resolution.
+- Proposal 0048 adds effective-tick membership intervals, post/person overlap guards, planned-end propagation, and current-tick membership counting for readiness.
+- Unit readiness consumes BP09 resource readiness and distinguishes staffing eligibility from dispatch eligibility.
+
+### Not yet accepted / intentionally unpopulated
+
+- The opening 500 BP06 personnel records and 500 BP07 NPC career episodes exist in disposable acceptance, but no substantive rank or individual authorised-post allocation was invented. Consequently, there are no opening-cohort BP08 unit memberships to claim as populated.
+- Commanding officer/supervisor assignment, duty roster content, shift allocation, geographic coverage, temporary attachments, deployment lifecycle, and operational interfaces to BP10/BP11/BP12 remain incomplete or require their owning blueprint decisions.
+- BP06/BP42 access-filtered unit roster and personnel readers remain outstanding.
+- The BP08 temporal test is a post-ownership reconciliation test; it is not evidence that the full UNIT-001–UNIT-040 acceptance suite has passed.
+- The open decisions in section 18 remain unresolved. This status update does not approve or invent unit staffing allocations, command assignments, shift patterns, deployment priorities, or readiness thresholds.
+
+### Completion boundary
+
+Do not mark BP08 complete until the remaining unit/membership/deployment workflows and owner interfaces are implemented and tested. Personnel-to-post/rank assignment must use an explicit, auditable allocation decision; category totals alone do not authorise individual assignments. No production Neon changes were made for this reconciliation.
