@@ -18,6 +18,7 @@ from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp07_retirement import PostgresMandatoryRetirementService
+from runtime.bp05_chief_term_scheduler import PostgresChiefTermScheduleRegistrar
 from runtime.bp07_retirement_scheduler import RetirementTickCoordinator
 
 
@@ -68,6 +69,9 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIsInstance(result.mandatory_retirement, PostgresMandatoryRetirementService)
         self.assertIs(result.mandatory_retirement._service_year_reader, result.service_years)
         self.assertIsInstance(result.retirement_tick_coordinator, RetirementTickCoordinator)
+        self.assertIsInstance(result.chief_term_schedule_registrar, PostgresChiefTermScheduleRegistrar)
+        self.assertIn("police", result.retirement_tick_coordinator.scheduler.handlers)
+        self.assertIn("police_chief", result.retirement_tick_coordinator.scheduler.handlers)
 
     def test_factory_can_inject_trusted_hidden_truth_revealer(self):
         connect = lambda: None

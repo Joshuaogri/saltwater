@@ -185,10 +185,18 @@ class MandatoryRetirementScheduleHandler:
 class RetirementTickCoordinator:
     """Advances one game tick only after all due mandatory retirements succeed."""
 
-    def __init__(self, kernel, scheduler: TickScheduler, registrar: PostgresRetirementScheduleRegistrar):
+    def __init__(
+        self, kernel, scheduler: TickScheduler,
+        registrar: PostgresRetirementScheduleRegistrar,
+        *, additional_registrars=(),
+    ):
         self.kernel = kernel
         self.scheduler = scheduler
         self.registrar = registrar
+        self.additional_registrars = tuple(additional_registrars)
+        if any(not callable(getattr(item, "schedule_due_terms", None))
+               for item in self.additional_registrars):
+            raise TypeError("additional registrars must provide schedule_due_terms()")
 
     def advance_one_tick(self, *, idempotency_key: str | None = None):
         state = self.kernel.status()
@@ -197,6 +205,8 @@ class RetirementTickCoordinator:
         # Discover newly appointed NPC officers as well as the opening cohort.
         # The registrar excludes officers that already have pending schedules.
         self.registrar.schedule_active_workforce()
+        for registrar in self.additional_registrars:
+            registrar.schedule_due_terms()
 
         # Process work due at the current tick before moving time forward.
         self._dispatch_due()

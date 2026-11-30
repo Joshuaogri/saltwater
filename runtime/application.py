@@ -22,6 +22,10 @@ from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp07_retirement import PostgresMandatoryRetirementService
+from runtime.bp05_chief_term_scheduler import (
+    ChiefTermRenewalOfferScheduleHandler,
+    PostgresChiefTermScheduleRegistrar,
+)
 from runtime.bp07_retirement_scheduler import (
     MandatoryRetirementScheduleHandler,
     PostgresRetirementScheduleRegistrar,
@@ -54,11 +58,12 @@ class PostgresPlayerApplication:
     chief_appointment: PostgresChiefAppointmentService | None = None
     mandatory_retirement: PostgresMandatoryRetirementService | None = None
     retirement_tick_coordinator: RetirementTickCoordinator | None = None
+    chief_term_schedule_registrar: PostgresChiefTermScheduleRegistrar | None = None
 
     def advance_one_tick(self, *, idempotency_key: str | None = None):
-        """Advance the authoritative game clock after due NPC retirements run."""
+        """Advance the game clock after due police retirements and Chief renewal offers run."""
         if self.retirement_tick_coordinator is None:
-            raise RuntimeError("automatic BP07 retirement scheduling is not configured")
+            raise RuntimeError("automatic police lifecycle scheduling is not configured")
         return self.retirement_tick_coordinator.advance_one_tick(
             idempotency_key=idempotency_key
         )
@@ -146,17 +151,20 @@ def create_postgres_player_application(
     mandatory_retirement = PostgresMandatoryRetirementService(
         connect, service_years, kernel
     )
-    schedule_handlers = {}
-    scheduler = TickScheduler(kernel, PostgresScheduleStore(connect), schedule_handlers)
+    scheduler = TickScheduler(kernel, PostgresScheduleStore(connect), {})
     retirement_registrar = PostgresRetirementScheduleRegistrar(
         connect, service_years, scheduler
     )
     retirement_handler = MandatoryRetirementScheduleHandler(
         mandatory_retirement, service_years, retirement_registrar
     )
-    schedule_handlers["police"] = retirement_handler
+    scheduler.handlers["police"] = retirement_handler
+    chief_term_schedule_registrar = PostgresChiefTermScheduleRegistrar(connect, scheduler)
+    chief_term_offer_handler = ChiefTermRenewalOfferScheduleHandler(connect)
+    scheduler.handlers["police_chief"] = chief_term_offer_handler
     retirement_tick_coordinator = RetirementTickCoordinator(
-        kernel, scheduler, retirement_registrar
+        kernel, scheduler, retirement_registrar,
+        additional_registrars=(chief_term_schedule_registrar,),
     )
     return PostgresPlayerApplication(
         kernel=kernel,
@@ -170,6 +178,7 @@ def create_postgres_player_application(
         chief_appointment=chief_appointment,
         mandatory_retirement=mandatory_retirement,
         retirement_tick_coordinator=retirement_tick_coordinator,
+        chief_term_schedule_registrar=chief_term_schedule_registrar,
     )
 
 
