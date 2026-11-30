@@ -38,9 +38,7 @@ def main() -> None:
     if totals != Counter({"sworn_officer": 418, "civilian_employee": 82}):
         raise SystemExit(f"Approved personnel category totals mismatch: {dict(totals)}")
 
-    dsn = os.environ.get("DATABASE_URL")
-    if not dsn:
-        raise SystemExit("DATABASE_URL is required for disposable BP06 acceptance")
+    dsn = os.environ.get("DATABASE_URL", "")
 
     with psycopg.connect(dsn) as conn:
         with conn.cursor() as cur:
