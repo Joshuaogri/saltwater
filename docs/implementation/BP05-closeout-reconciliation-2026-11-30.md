@@ -89,3 +89,10 @@ The 40 mixed posts are Safeguarding Officer (20), Training Officer (10) and Cust
 **Grounded result:** 378 sworn + 82 civilian + 40 unresolved mixed = 500 authorised posts, exactly matching the 500 candidate-person target. This replaces any reliance on the 400/75/25 disposable fixture split. It does not yet assign individual candidates, create BP03 identities, reserve persistent names, create BP06 dossiers or appoint people to posts. Production Neon remains unchanged.
 
 **Single remaining staffing decision:** define the BP06 category rule (and, if mixed roles may contain more than one category, the split) for the 40 mixed posts. Once that rule is recorded, the 500 candidate records can receive categories consistently and flow through the existing BP03 → BP06 → BP07 → BP08 interfaces. No new BP05 subsystem is required.
+
+
+### Approved opening-cohort category allocation — 2026-11-30
+
+The user approved classifying all 40 mixed BP05 posts as sworn. The source-derived 500-post establishment therefore allocates **418 sworn officers** (378 explicitly sworn + 40 mixed) and **82 civilian employees**. A separate deterministic allocation manifest has been committed at `data/people/saltwater-opening-police-person-category-allocation-v1.json`, bound to the current candidate-seed blob SHA. It assigns candidate refs SWPSEED-000001–SWPSEED-000418 to `sworn_officer` and SWPSEED-000419–SWPSEED-000500 to `civilian_employee`. The sequence rule is an explicit reproducible cohort assignment, not a claim about individual suitability and not an assignment to a particular post, rank, unit, supervisor or duty.
+
+This closes the opening cohort's category-allocation decision. The underlying identity seed remains candidate-only: no BP03 person IDs or persistent name reservations have been created; no BP06 dossiers or BP07 appointments/BP08 memberships have been created. The allocation manifest retains `production_import_authorized=false`; production Neon remains unchanged.
