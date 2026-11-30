@@ -59,3 +59,18 @@ Further inspection of proposals `0047_bp07_sequential_post_occupancy.sql`, `0053
 - A rejected renewal needs no separate vacancy write: the existing appointment's scheduled end makes the Chief post vacant at the boundary. The successor selection cycle can be opened for that boundary, but appointment must wait for a complete fresh interview set.
 
 This narrows the remaining lifecycle implementation and avoids duplicating BP07's established sequential-post and retirement controls.
+
+
+## Implementation update — 2026-11-30
+
+The cycle/interview workflow and core lifecycle transitions described as gaps above have now been implemented:
+
+- Proposal 0084 provides the persistent cycle ledger, foreign key and controlled cycle/interview writers.
+- The runtime freezes the first eligible 35-to-30 service-year cohort and top three substantive ranks, with the highest substantive rank below 30 years as fallback.
+- Player commands provide selection review, six-dimension interviews and appointment.
+- Rejected renewal opens the cycle at the next term's exclusive boundary, after the outgoing post appointment has ended.
+- Accepted renewal creates the same incumbent's next appointment/term at the boundary and sets renewal_of_term_id.
+- Mandatory retirement suppresses a renewal offer at the 35-year boundary and opens succession at the exact retirement boundary.
+- The tick coordinator re-runs idempotent registrars after NPC decisions, allowing accepted/rejected NPC outcomes to schedule their boundary work before advancing time.
+
+Python regression [46466735740](https://github.com/Joshuaogri/saltwater/actions/runs/46466735740) and disposable BP05 PostgreSQL acceptance [46465130952](https://github.com/Joshuaogri/saltwater/actions/runs/46465130952) passed. The remaining acceptance requirements are direct row-level SQL positive/negative/replay/concurrency tests for the new cycle and interview writers, and integrated end-to-end tests covering player/NPC acceptance, rejection-to-successor appointment, and mandatory retirement. BP05 remains PARTIAL until those checks and the wider cross-blueprint matrix pass. Production Neon remains unchanged.
