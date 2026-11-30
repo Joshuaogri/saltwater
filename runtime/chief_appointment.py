@@ -16,11 +16,12 @@ class ChiefAppointmentError(ChiefSelectionError):
 @dataclass(frozen=True, slots=True)
 class ChiefAppointmentResult:
     selection: ChiefSelection
-    selection_cycle_id: UUID
+    selection_cycle_id: UUID | None
     post_id: str
     position_appointment_id: UUID
     event_id: int
     effective_tick: int
+    renewal_of_term_id: UUID | None = None
 
 
 class PostgresChiefAppointmentService:
@@ -54,15 +55,71 @@ class PostgresChiefAppointmentService:
         self._runtime = runtime
         self._temporal_configuration_store = temporal_configuration_store
 
-    def appoint(self, selection_cycle_id: UUID) -> ChiefAppointmentResult:
-        if not isinstance(selection_cycle_id, UUID):
-            raise TypeError("selection_cycle_id must be a UUID")
-
-        selection = self._selection_store.select(selection_cycle_id)
-        try:
-            winner_id = UUID(selection.selected_personnel_id)
-        except (TypeError, ValueError) as exc:
-            raise ChiefAppointmentError("Chief selector returned an invalid personnel identity") from exc
+    def appoint(
+        self,
+        selection_cycle_id: UUID | None = None,
+        *,
+        renewal_of_term_id: UUID | None = None,
+    ) -> ChiefAppointmentResult:
+        if renewal_of_term_id is None:
+            if not isinstance(selection_cycle_id, UUID):
+                raise TypeError("selection_cycle_id must be a UUID")
+            selection = self._selection_store.select(selection_cycle_id)
+            try:
+                winner_id = UUID(selection.selected_personnel_id)
+            except (TypeError, ValueError) as exc:
+                raise ChiefAppointmentError("Chief selector returned an invalid personnel identity") from exc
+            renewal_prior_post_id = None
+        else:
+            if selection_cycle_id is not None or not isinstance(renewal_of_term_id, UUID):
+                raise TypeError("renewal appointment requires only a valid renewal_of_term_id")
+            tick_for_prior = self._runtime.status().world_tick
+            conn = self._connect()
+            try:
+                with conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            SELECT t.personnel_id,t.post_id,t.term_number,t.ends_at_tick_exclusive,
+                                   sn.service_number
+                            FROM sw_police.chief_term t
+                            JOIN sw_police.chief_term_event e
+                              ON e.term_id=t.term_id
+                             AND e.event_kind='renewal_accepted'
+                             AND e.effective_tick=t.ends_at_tick_exclusive-1
+                            JOIN LATERAL (
+                              SELECT h.service_number,h.event_kind
+                              FROM sw_police.service_number_history h
+                              WHERE h.personnel_id=t.personnel_id
+                                AND h.effective_tick<=%s
+                              ORDER BY h.effective_tick DESC,h.service_number_event_id DESC
+                              LIMIT 1
+                            ) sn ON sn.event_kind IN ('issued','changed')
+                            WHERE t.term_id=%s
+                            """,
+                            (tick_for_prior, renewal_of_term_id),
+                        )
+                        prior_rows = cur.fetchall()
+            finally:
+                conn.close()
+            if len(prior_rows) != 1:
+                raise ChiefAppointmentError("accepted Chief renewal term is missing or ambiguous")
+            prior_personnel_id, renewal_prior_post_id, _prior_term_number, prior_end, service_number = prior_rows[0]
+            if int(prior_end) != tick_for_prior:
+                raise ChiefAppointmentError("accepted Chief renewal can only be appointed at the next term's exact start boundary")
+            winner_id = UUID(str(prior_personnel_id))
+            prior_reading = self._service_year_reader.read(winner_id, tick_for_prior)
+            if prior_reading.status != "resolved" or prior_reading.projection is None:
+                raise ChiefAppointmentError("incumbent service history is unresolved at the renewal boundary")
+            selection = ChiefSelection(
+                selected_personnel_id=str(winner_id),
+                selected_service_number=str(service_number),
+                selected_service_year=prior_reading.projection.completed_service_years + 1,
+                selection_route="renewal",
+                cohort_year=None,
+                shortlist_personnel_ids=(str(winner_id),),
+                interview_scores=(),
+            )
 
         tick = self._runtime.status().world_tick
         if not isinstance(tick, int) or tick < 0:
@@ -95,8 +152,17 @@ class PostgresChiefAppointmentService:
             raise ChiefAppointmentError("Chief term has no valid interval before the retirement boundary")
         position_appointment_id = uuid4()
         term_id = uuid4()
-        idempotency_key = f"BP05:chief-appointment:{selection_cycle_id}"
-        source_ref = f"BP05:chief-selection:{selection_cycle_id}"
+        appointment_reference = selection_cycle_id if renewal_of_term_id is None else renewal_of_term_id
+        idempotency_key = (
+            f"BP05:chief-appointment:{selection_cycle_id}"
+            if renewal_of_term_id is None
+            else f"BP05:chief-renewal-appointment:{renewal_of_term_id}"
+        )
+        source_ref = (
+            f"BP05:chief-selection:{selection_cycle_id}"
+            if renewal_of_term_id is None
+            else f"BP05:chief-renewal:{renewal_of_term_id}"
+        )
 
         conn = self._connect()
         try:
@@ -148,7 +214,9 @@ class PostgresChiefAppointmentService:
                         if not isinstance(attributes, dict):
                             raise ChiefAppointmentError("existing selection event has invalid attributes")
                         if attributes.get("selected_personnel_id") != str(winner_id):
-                            raise ChiefAppointmentError("selection cycle was already used for a different Chief")
+                            raise ChiefAppointmentError("selection cycle or renewal term was already used for a different Chief")
+                        if renewal_of_term_id is not None and attributes.get("renewal_of_term_id") != str(renewal_of_term_id):
+                            raise ChiefAppointmentError("renewal appointment idempotency record references a different prior term")
                         cur.execute(
                             """
                             SELECT position_appointment_id,post_id,effective_from_tick
@@ -162,14 +230,17 @@ class PostgresChiefAppointmentService:
                             raise ChiefAppointmentError("selection event exists without its Chief post appointment")
                         appointment_id, post_id, effective_tick = existing_appointment
                         cur.execute(
-                            "SELECT term_id FROM sw_police.chief_term WHERE position_appointment_id=%s",
+                            "SELECT term_id,renewal_of_term_id FROM sw_police.chief_term WHERE position_appointment_id=%s",
                             (appointment_id,),
                         )
-                        if cur.fetchone() is None:
+                        existing_term = cur.fetchone()
+                        if existing_term is None:
                             raise ChiefAppointmentError("existing Chief appointment has no atomic five-year term ledger record")
+                        if existing_term[1] != renewal_of_term_id:
+                            raise ChiefAppointmentError("existing Chief appointment has a different renewal lineage")
                         return ChiefAppointmentResult(
                             selection, selection_cycle_id, post_id, appointment_id,
-                            event_id, effective_tick,
+                            event_id, effective_tick, renewal_of_term_id,
                         )
 
                     cur.execute(
@@ -224,6 +295,8 @@ class PostgresChiefAppointmentService:
                     post_id, position_id, post_status = posts[0]
                     if position_id != self.CHIEF_POSITION_ID or post_status in {"frozen", "abolished"}:
                         raise ChiefAppointmentError("canonical Chief post is not available")
+                    if renewal_prior_post_id is not None and post_id != renewal_prior_post_id:
+                        raise ChiefAppointmentError("accepted Chief renewal must retain the same canonical authorised post")
                     cur.execute(
                         "SELECT sw_police.authorised_post_occupancy_at_tick(%s,%s,NULL)",
                         (post_id, tick),
@@ -240,7 +313,8 @@ class PostgresChiefAppointmentService:
                         raise ChiefAppointmentError("CAREER_POST_APPOINTED event type is missing")
 
                     attributes = {
-                        "selection_cycle_id": str(selection_cycle_id),
+                        "selection_cycle_id": str(selection_cycle_id) if selection_cycle_id is not None else None,
+                        "renewal_of_term_id": str(renewal_of_term_id) if renewal_of_term_id is not None else None,
                         "selected_personnel_id": str(winner_id),
                         "selected_service_number": selection.selected_service_number,
                         "selected_service_year": selection.selected_service_year,
@@ -267,7 +341,7 @@ class PostgresChiefAppointmentService:
                         """,
                         (
                             event_type[0], tick, source_ref, json.dumps(attributes),
-                            selection_cycle_id, idempotency_key,
+                            appointment_reference, idempotency_key,
                         ),
                     )
                     event_id = cur.fetchone()[0]
@@ -297,18 +371,22 @@ class PostgresChiefAppointmentService:
                           term_number,renewal_of_term_id,starts_at_tick,
                           ends_at_tick_exclusive,temporal_configuration_id,
                           temporal_configuration_version,source_event_id,source_ref
-                        ) VALUES (%s,%s,%s,%s,%s,NULL,%s,%s,%s,%s,%s,%s)
+                        ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                         """,
                         (
                             term_id, winner_id, position_appointment_id, post_id,
-                            term_number, tick, term_end_exclusive,
+                            term_number, renewal_of_term_id, tick, term_end_exclusive,
                             configuration.configuration_id, configuration.version,
                             event_id, f"BP05:chief-term-start:{selection_cycle_id}",
                         ),
                     )
             return ChiefAppointmentResult(
                 selection, selection_cycle_id, post_id,
-                position_appointment_id, event_id, tick,
+                position_appointment_id, event_id, tick, renewal_of_term_id,
             )
         finally:
             conn.close()
+
+    def renew(self, term_id: UUID) -> ChiefAppointmentResult:
+        """Continue the same incumbent at the accepted prior term's exclusive boundary."""
+        return self.appoint(renewal_of_term_id=term_id)

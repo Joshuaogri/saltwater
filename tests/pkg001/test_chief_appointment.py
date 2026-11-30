@@ -51,7 +51,7 @@ class FakeTemporalStore:
 class FakeCursor:
     def __init__(self, runtime_row=(55, 2, True), service_row=("sworn_officer", "active"),
                  careers=None, posts=None, occupancy="vacant", event_type=(17,),
-                 existing_event=None, existing_appointment=None):
+                 existing_event=None, existing_appointment=None, prior_term_rows=None):
         self.runtime_row = runtime_row
         self.service_row = service_row
         self.careers = careers or []
@@ -60,6 +60,7 @@ class FakeCursor:
         self.event_type = event_type
         self.existing_event = existing_event
         self.existing_appointment = existing_appointment
+        self.prior_term_rows = prior_term_rows or []
         self.calls = []
         self.last = None
 
@@ -71,7 +72,9 @@ class FakeCursor:
 
     def execute(self, query, params=None):
         self.calls.append((query, params))
-        if "FROM sw_runtime.state" in query:
+        if "FROM sw_police.chief_term t" in query and "renewal_accepted" in query:
+            self.last = self.prior_term_rows
+        elif "FROM sw_runtime.state" in query:
             self.last = self.runtime_row
         elif "FROM sw_runtime.active_temporal_configuration" in query:
             self.last = ("test-calendar", 1)
@@ -181,6 +184,29 @@ class ChiefAppointmentTests(unittest.TestCase):
         self.assertEqual(term_call[1][6], 100)
         self.assertEqual(term_call[1][7], "test-calendar")
         self.assertEqual(term_call[1][8], 1)
+
+    def test_accepted_renewal_retains_incumbent_and_links_prior_term(self):
+        person_id,prior_term_id=uuid4(),uuid4()
+        cursor=FakeCursor(
+            runtime_row=(56,2,True),
+            careers=[(uuid4(),9,1,9)],
+            posts=[("chief-post","SWPS-POS-CHIEF","vacant")],
+            prior_term_rows=[(person_id,"chief-post",1,56,"SW-009")],
+        )
+        service,store,service_reader,selected=self.make_service(cursor,person_id)
+        result=service.renew(prior_term_id)
+        self.assertEqual(result.selection.selected_personnel_id,str(person_id))
+        self.assertIsNone(result.selection_cycle_id)
+        self.assertEqual(result.renewal_of_term_id,prior_term_id)
+        self.assertEqual(result.effective_tick,56)
+        self.assertEqual(store.cycles,[])
+        self.assertEqual(service_reader.calls,[(person_id,56)])
+        term_call=next((q,p) for q,p in cursor.calls if "INSERT INTO sw_police.chief_term(" in q)
+        self.assertEqual(term_call[1][1],person_id)
+        self.assertEqual(term_call[1][5],prior_term_id)
+        self.assertEqual(term_call[1][6],56)
+        self.assertEqual(term_call[1][7],100)
+        self.assertEqual(term_call[1][10],1001)
 
     def test_stale_world_tick_aborts_before_writing(self):
         person_id = uuid4()
