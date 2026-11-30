@@ -4,7 +4,7 @@
 **Snapshot:** 2026-11-30  
 **Repository baseline:** `main` at `b705e8e3baa5480e9b8b2a117c3fcb73b4d4c238` (audit starting point)  
 **Purpose:** Single project-wide record for specification acceptance, implementation evidence and verified completion.  
-**Authority:** The approved BP-01–BP-44 structure and division specifications remain authoritative. This dashboard consolidates status; it does not amend canon or approve production database writes.
+**Authority at snapshot time:** This dashboard records the former BP01–BP44 structure only. The active authority is now the BP01–BP15 consolidation map; this page does not amend canon or approve production database writes.
 
 ## How to read this dashboard
 
