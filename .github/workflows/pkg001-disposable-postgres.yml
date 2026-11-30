@@ -23,6 +23,7 @@ on:
       - "db/proposals/0082_bp05_chief_incumbent_review_and_npc_intention.sql"
       - "db/proposals/0083_bp05_chief_review_writers_and_npc_renewal_policy.sql"
       - "db/proposals/0084_bp05_chief_selection_cycle_and_assessment_writers.sql"
+      - "db/proposals/0085_bp03_historical_population_state_reader.sql"
       - "tests/pkg001/temporal_configuration_acceptance.sql"
       - "db/proposals/0009_universal_name_registry.sql"
       - "db/proposals/0010_bp03_population_qualification_union.sql"
@@ -237,6 +238,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0082_bp05_chief_incumbent_review_and_npc_intention.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0083_bp05_chief_review_writers_and_npc_renewal_policy.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0084_bp05_chief_selection_cycle_and_assessment_writers.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0085_bp03_historical_population_state_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0058_bp05_structure_change_runtime_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0059_bp05_reorganisation_ownership_history.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0070_bp08_temporal_post_ownership_readers.sql
