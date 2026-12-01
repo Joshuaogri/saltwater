@@ -7,8 +7,22 @@ DECLARE
   ev bigint;
   pid integer;
 BEGIN
-  SELECT count(*) INTO n FROM sw_geo.entity;
-  IF n <> 2 THEN RAISE EXCEPTION 'expected exactly two canonical geographic roots, got %', n; END IF;
+  -- BP02:0056 adds 4,914 child identities. Assert the two sovereign/city
+  -- roots by stable source identity, not the total geography entity count.
+  SELECT count(*) INTO n
+  FROM sw_geo.entity
+  WHERE (entity_code='saltwater-state' AND kind=1)
+     OR (entity_code='saltwater-city' AND kind=2);
+  IF n <> 2 OR (SELECT count(*) FROM sw_geo.entity WHERE kind IN (1,2)) <> 2 THEN
+    RAISE EXCEPTION 'expected exactly the canonical sovereign and playable-city roots';
+  END IF;
+  IF (SELECT count(*)
+      FROM sw_geo.entity e
+      JOIN sw_geo.version v ON v.spatial_id=e.spatial_id AND v.version_no=1
+      WHERE e.entity_code IN ('saltwater-state','saltwater-city')
+        AND v.parent_id IS NULL) <> 2 THEN
+    RAISE EXCEPTION 'canonical geographic roots must have parentless version-one records';
+  END IF;
   IF (SELECT count(*) FROM sw_geo.version WHERE geometry_payload IS NOT NULL) <> 0 THEN
     RAISE EXCEPTION 'unapproved geometry must remain absent';
   END IF;
