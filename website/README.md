@@ -77,3 +77,34 @@ The full 1.44 MB `saltwater-master-map-v2-atlas.svg` is stored at `website/asset
 The player website is being developed as the sole player-facing interface for Saltwater records. The intended search experience is a global cross-domain search plus focused register searches, filters, complete in-site record views, stable identifiers, relationship navigation and record history. It must search authoritative records rather than inventing or hard-coding results. Search must run through authenticated server-side services; browser code must never receive database credentials or hidden investigation truth. GitHub is a development and source-control system only and must not appear as a player-facing data destination.
 
 Current limitation: this static website does not yet have a connected server-side search API. The Neon production database currently exposes the BP02 geography register tables; other domains require verified source-to-record integration before they can honestly be advertised as searchable. No production database writes or migrations were performed as part of this website-link cleanup.
+
+## Authoritative in-website record search
+
+The workstation now includes a private server-side search endpoint at `/api/search` and a **Search all records** workspace. The browser calls the website API; it never connects directly to Neon.
+
+### Current connected coverage
+
+The first verified search release is deliberately limited to the 13 BP02 geography tables:
+
+- Districts, neighbourhoods, roads and road segments
+- Parcels and canonical addresses
+- Map features, junctions, access points and bridge connectors
+- Routes, route-node links and route-segment links
+
+The API searches record identifiers, display names, district/parent references and the complete approved JSON record payload. Results are paginated and can be opened in the website to inspect the complete returned record.
+
+### Security boundary
+
+- Vercel environment variable: `SALTWATER_DATABASE_URL`, encrypted and scoped to Production.
+- Neon login: `saltwater_website_reader`, a dedicated `NOINHERIT`, non-superuser, non-creation, non-replication login.
+- The role has `CONNECT`, `USAGE` on `sw_geo`, and `SELECT` on only the 13 approved BP02 geography tables.
+- It has no access to `sw_core`, `sw_ops`, `sw_geo.source_archive`, migration metadata or simulation event records.
+- No browser database credentials, direct database connection, writes, or game-time changes.
+- Vercel Authentication / SSO protection remains enabled; the API is part of the same protected deployment.
+- Queries are parameterised; record type and pagination are validated; responses are not cached.
+
+### Remaining integration work
+
+This is not yet an all-domain searchable registry. People, households, properties and property lifecycle, businesses, organisations, police personnel, units, incidents, crime, cases, evidence, custody, justice, runtime and player records are not connected to this endpoint. They must be reconciled to authoritative source tables and receive explicit least-privilege grants before being added. Hidden investigation truth, simulation events and archived source material remain excluded.
+
+The Neon read-only login and encrypted Vercel environment variable have been provisioned. No production game records, migrations, imports or seeds were changed.
