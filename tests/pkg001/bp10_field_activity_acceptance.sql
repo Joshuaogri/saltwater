@@ -52,7 +52,11 @@ DECLARE
   v_second_deployment_id uuid;
   v_membership_ids uuid[];
   v_created_status text;
-  v_second_deployment_source_event_id bigint;
+  v_creation_event_id bigint;
+  v_creation_replay_event_id bigint;
+  v_creation_replay_deployment_id uuid;
+  v_created_members integer;
+  v_replay_members integer;
   v_transition_event_id bigint;
   v_transition_replay_id bigint;
   v_unit_status text;
@@ -605,8 +609,16 @@ BEGIN
   FROM sw_police.unit_deployment_member dm
   JOIN sw_police.unit_membership m USING(membership_id)
   WHERE dm.deployment_id=v_deployment_id;
-  SELECT d.deployment_id,d.status,d.event_id
-  INTO STRICT v_second_deployment_id,v_created_status,v_second_deployment_source_event_id
+  SELECT d.deployment_id,d.status,d.event_id,d.assigned_members
+  INTO STRICT v_second_deployment_id,v_created_status,v_creation_event_id,v_created_members
+  FROM sw_police.create_authorised_unit_deployment(
+    v_unit_id,v_incident_id,v_membership_ids,
+    'BP11 full lifecycle acceptance deployment',3::smallint,
+    v_actor_ref,'bp11-test-authority','test:bp11:second-deployment',
+    'BP10-BP11-SECOND-DEPLOYMENT-001',v_tick
+  ) d;
+  SELECT d.deployment_id,d.event_id,d.assigned_members
+  INTO STRICT v_creation_replay_deployment_id,v_creation_replay_event_id,v_replay_members
   FROM sw_police.create_authorised_unit_deployment(
     v_unit_id,v_incident_id,v_membership_ids,
     'BP11 full lifecycle acceptance deployment',3::smallint,
@@ -614,9 +626,16 @@ BEGIN
     'BP10-BP11-SECOND-DEPLOYMENT-001',v_tick
   ) d;
   IF v_created_status<>'authorised'
+     OR v_creation_replay_deployment_id<>v_second_deployment_id
+     OR v_creation_replay_event_id<>v_creation_event_id
+     OR v_created_members<>v_minimum_crew OR v_replay_members<>v_minimum_crew
+     OR (SELECT source_event_id FROM sw_police.unit_deployment
+         WHERE deployment_id=v_second_deployment_id)<>v_creation_event_id
      OR (SELECT count(*) FROM sw_police.unit_deployment_member
-         WHERE deployment_id=v_second_deployment_id AND released_tick IS NULL)<>v_minimum_crew THEN
-    RAISE EXCEPTION 'BP11 authorised creation writer did not persist the complete assigned crew';
+         WHERE deployment_id=v_second_deployment_id AND released_tick IS NULL)<>v_minimum_crew
+     OR (SELECT count(*) FROM sw_police.unit_deployment_event
+         WHERE deployment_id=v_second_deployment_id AND event_kind='authorised')<>1 THEN
+    RAISE EXCEPTION 'BP11 authorised creation writer, exact replay or complete crew provenance failed';
   END IF;
 
   SELECT event_id INTO v_transition_event_id
