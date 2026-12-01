@@ -638,7 +638,7 @@ DECLARE
 BEGIN
   IF p_status_event_ref IS NULL OR length(trim(p_status_event_ref))=0
      OR p_source_domain_ref IS NULL OR length(trim(p_source_domain_ref))=0
-     OR p_source_status NOT IN ('available','degraded','unavailable')
+     OR p_source_status IS NULL OR p_source_status NOT IN ('available','degraded','unavailable')
      OR p_effective_tick IS NULL OR p_effective_tick<0
      OR p_source_watermark IS NULL OR length(trim(p_source_watermark))=0
      OR p_actor_ref IS NULL OR length(trim(p_actor_ref))=0
