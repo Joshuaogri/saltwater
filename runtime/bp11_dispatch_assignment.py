@@ -1,0 +1,272 @@
+"""Durable NPC unit selection and dispatch assignment over canonical BP08 records."""
+from __future__ import annotations
+
+from typing import Any, Callable
+from uuid import UUID
+
+from runtime.security import PrincipalKind
+
+
+class DispatchAssignmentError(RuntimeError):
+    """No valid canonical unit/crew assignment could be made."""
+
+
+class PostgresAutomaticDispatchAssignmentService:
+    """Choose a ready unit and eligible NPC crew, then use the authorised BP11 writer.
+
+    Selection is read-only. The controlled deployment writer remains responsible
+    for the atomic final eligibility, conflict and idempotency checks.
+    """
+
+    _ACTIVE_DEPLOYMENT_STATES = (
+        "authorised", "issued", "acknowledged", "mobilising", "active", "paused"
+    )
+
+    def __init__(
+        self,
+        connect: Callable[[], Any],
+        authorization: Any,
+        principal_id: UUID,
+        creation_service: Any,
+    ):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted connection factory")
+        if not callable(getattr(authorization, "decide", None)):
+            raise TypeError("authorization must provide decide")
+        if not isinstance(principal_id, UUID):
+            raise TypeError("principal_id must be a UUID")
+        if not callable(getattr(creation_service, "create", None)):
+            raise TypeError("creation_service must provide create")
+        self._connect = connect
+        self._authorization = authorization
+        self._principal_id = principal_id
+        self._creation_service = creation_service
+
+    @staticmethod
+    def _required_domain(category_code: str) -> str:
+        code = (category_code or "").casefold().replace("-", "_").replace(" ", "_")
+        if code in {"traffic", "road_traffic", "vehicle_collision", "road_collision"}:
+            return "traffic"
+        if code in {"public_order", "event", "demonstration", "crowd_disorder"}:
+            return "public_order"
+        if code in {"investigation", "fraud", "homicide", "serious_crime"}:
+            return "investigations"
+        return "general_patrol"
+
+    @staticmethod
+    def _as_uuid(value: Any) -> UUID:
+        return value if isinstance(value, UUID) else UUID(str(value))
+
+    def assign(self, credential: str, incident_id: int) -> dict:
+        if not isinstance(credential, str) or not credential:
+            raise ValueError("A trusted dispatcher credential is required.")
+        if type(incident_id) is not int or incident_id < 1:
+            raise ValueError("A positive incident ID is required.")
+
+        decision = self._authorization.decide(
+            credential,
+            action="bp11.dispatch.create",
+            resource=f"dispatch-incident:{incident_id}",
+            purpose="police_workflow",
+            expected_principal_id=self._principal_id,
+            expected_principal_kind=PrincipalKind.OFFICER,
+        )
+        if not decision.allowed or type(decision.active_person_id) is not int or decision.active_person_id < 1:
+            raise PermissionError("Access denied.")
+
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT incident_ref, status, category_code, priority
+                        FROM sw_incident.incident_current
+                        WHERE incident_id=%s
+                        """,
+                        (incident_id,),
+                    )
+                    incident = cur.fetchone()
+                    if incident is None:
+                        raise LookupError("Incident was not found.")
+                    incident_ref, incident_status, category_code, priority = incident
+                    if incident_status not in {"ASSESSED", "ALLOCATED"}:
+                        raise DispatchAssignmentError(
+                            "Only assessed or allocated incidents can be dispatched."
+                        )
+
+                    cur.execute(
+                        "SELECT world_tick FROM sw_runtime.state WHERE singleton=1"
+                    )
+                    tick_row = cur.fetchone()
+                    if tick_row is None or type(tick_row[0]) is not int or tick_row[0] < 0:
+                        raise DispatchAssignmentError("The current simulation tick is unavailable.")
+                    effective_tick = tick_row[0]
+
+                    idempotency_key = f"dispatch:{incident_ref}"
+                    cur.execute(
+                        """
+                        SELECT d.unit_id, d.objective, d.priority, d.authority_ref,
+                               d.source_ref, d.start_tick
+                        FROM sw_police.unit_deployment d
+                        WHERE d.idempotency_key=%s
+                        """,
+                        (idempotency_key,),
+                    )
+                    existing = cur.fetchone()
+                    if existing is not None:
+                        unit_id, objective, existing_priority, authority_ref, source_ref, start_tick = existing
+                        cur.execute(
+                            """
+                            SELECT membership_id
+                            FROM sw_police.unit_deployment_member
+                            WHERE deployment_id=(
+                              SELECT deployment_id FROM sw_police.unit_deployment
+                              WHERE idempotency_key=%s
+                            )
+                            ORDER BY membership_id
+                            """,
+                            (idempotency_key,),
+                        )
+                        memberships = [self._as_uuid(row[0]) for row in cur.fetchall()]
+                        if not memberships:
+                            raise DispatchAssignmentError(
+                                "The existing dispatch has no recorded crew membership."
+                            )
+                        selected = {
+                            "unit_id": unit_id,
+                            "membership_ids": memberships,
+                            "objective": objective,
+                            "priority": int(existing_priority),
+                            "authority_ref": authority_ref,
+                            "source_ref": source_ref,
+                            "effective_tick": int(start_tick),
+                            "functional_domain": None,
+                        }
+                    else:
+                        required_domain = self._required_domain(category_code or "")
+                        cur.execute(
+                            """
+                            SELECT u.unit_id, u.functional_domain, u.capability_codes,
+                                   u.minimum_crew_size, u.target_crew_size
+                            FROM sw_police.unit_profile u
+                            JOIN sw_police.unit_readiness r USING(unit_id)
+                            WHERE u.lifecycle_state='active'
+                              AND u.dispatchable=true
+                              AND r.dispatch_eligible=true
+                              AND r.operational_status='available'
+                              AND r.resources_ready=true
+                            ORDER BY u.unit_id
+                            """
+                        )
+                        candidates = cur.fetchall()
+                        ranked = []
+                        for row in candidates:
+                            unit_id, domain, capabilities, minimum, target = row
+                            capabilities = set(capabilities or ())
+                            score = (
+                                0 if required_domain in capabilities
+                                else 1 if domain == required_domain
+                                else 2 if domain == "general_patrol"
+                                else 3
+                            )
+                            ranked.append((score, str(unit_id), unit_id, domain, minimum, target))
+                        ranked.sort(key=lambda item: (item[0], item[1]))
+
+                        selected = None
+                        for _, _, unit_id, domain, minimum, target in ranked:
+                            cur.execute(
+                                """
+                                SELECT m.membership_id, rd.rank_order, rd.rank_group
+                                FROM sw_police.unit_membership m
+                                JOIN sw_police.personnel_service_current p USING(personnel_id)
+                                LEFT JOIN sw_police.career_episode ce
+                                  ON ce.personnel_id=m.personnel_id
+                                 AND ce.career_status='active'
+                                LEFT JOIN sw_police.career_current_rank cr
+                                  ON cr.career_id=ce.career_id
+                                 AND cr.personnel_id=m.personnel_id
+                                LEFT JOIN sw_police.rank_definition rd
+                                  ON rd.rank_code=cr.rank_code
+                                CROSS JOIN sw_runtime.state runtime
+                                WHERE m.unit_id=%s
+                                  AND m.membership_type IN
+                                    ('primary','attachment','temporary_task_group')
+                                  AND m.effective_from_tick<=runtime.world_tick
+                                  AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=runtime.world_tick)
+                                  AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=runtime.world_tick)
+                                  AND sw_police.authorised_post_component_owner_at(
+                                    m.post_id,runtime.world_tick
+                                  )=m.unit_id
+                                  AND p.service_state IN ('active','probationary')
+                                  AND NOT EXISTS (
+                                    SELECT 1
+                                    FROM sw_police.unit_deployment_member dm
+                                    JOIN sw_police.unit_deployment d
+                                      ON d.deployment_id=dm.deployment_id
+                                    WHERE dm.membership_id=m.membership_id
+                                      AND dm.released_tick IS NULL
+                                      AND d.status IN
+                                        ('authorised','issued','acknowledged','mobilising','active','paused')
+                                  )
+                                  AND runtime.singleton=1
+                                ORDER BY
+                                  CASE WHEN rd.rank_order>=2
+                                    AND rd.rank_group IN ('supervisory','management','executive')
+                                    THEN 0 ELSE 1 END,
+                                  rd.rank_order DESC NULLS LAST,
+                                  m.membership_id
+                                LIMIT %s
+                                """,
+                                (unit_id, target),
+                            )
+                            crew_rows = cur.fetchall()
+                            crew = [self._as_uuid(item[0]) for item in crew_rows]
+                            has_supervisor = any(
+                                type(item[1]) is int and item[1] >= 2
+                                and item[2] in {"supervisory", "management", "executive"}
+                                for item in crew_rows
+                            )
+                            if len(crew) >= minimum and has_supervisor:
+                                selected = {
+                                    "unit_id": unit_id,
+                                    "membership_ids": crew,
+                                    "objective": (
+                                        f"Respond to {category_code or 'reported'} incident {incident_ref}"
+                                    ),
+                                    "priority": int(priority) if type(priority) is int and 1 <= priority <= 5 else 3,
+                                    "authority_ref": f"officer-authority:{decision.active_person_id}",
+                                    "source_ref": f"BP12:{incident_ref}",
+                                    "effective_tick": effective_tick,
+                                    "functional_domain": domain,
+                                }
+                                break
+                        if selected is None:
+                            raise DispatchAssignmentError(
+                                "No available, staffed, supervised and equipped unit can respond."
+                            )
+            result = self._creation_service.create(
+                credential,
+                unit_id=selected["unit_id"],
+                incident_id=incident_id,
+                membership_ids=selected["membership_ids"],
+                objective=selected["objective"],
+                priority=selected["priority"],
+                authority_ref=selected["authority_ref"],
+                source_ref=selected["source_ref"],
+                idempotency_key=idempotency_key,
+                effective_tick=selected["effective_tick"],
+            )
+            if not isinstance(result, dict) or result.get("status") not in {
+                "authorised", "issued", "acknowledged", "mobilising", "active",
+                "completed", "cancelled", "stood_down", "rejected", "reassigned",
+            }:
+                raise DispatchAssignmentError("Deployment writer returned an invalid result.")
+            return {
+                **result,
+                "incident_ref": incident_ref,
+                "functional_domain": selected["functional_domain"],
+            }
+        except (PermissionError, ValueError, LookupError, DispatchAssignmentError):
+            raise
+        except Exception as exc:
+            raise DispatchAssignmentError("Automatic dispatch assignment failed.") from exc
