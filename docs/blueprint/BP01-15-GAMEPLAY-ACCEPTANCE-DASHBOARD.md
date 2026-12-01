@@ -60,9 +60,9 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 
 | ID | Test | Status | Evidence note |
 |---|---|---|---|
-| BP07-AT-01 | Deployable unit gameplay: eligible staffed unit, command/supervision, required resources and verified availability | Not run | Proposal 0026 defines 31 unit profiles, membership, status and readiness; proposal 0027 supplies resource readiness. Existing opening fixtures intentionally have zero unit memberships and 480 vacant unit posts. |
-| BP07-AT-02 | BP05/BP06 integration: only eligible personnel and available/equipped units can be assigned/deployed | Not run | Career-post membership trigger, effective-interval guards and BP05 temporal post-owner readers exist. No complete positive/negative end-to-end deployment scenario was established by inspected evidence. |
-| BP07-AT-03 | Deployment continuity: issue, acknowledgement, status, return/closure without officer/vehicle double-booking | Not run | Deployment tables and event vocabulary exist, but inspected acceptance does not prove the complete lifecycle or conflict prevention. |
+| BP07-AT-01 | Deployable unit gameplay: eligible staffed unit, command/supervision, required resources and verified availability | Not run | Positive Patrol readiness is now verified in focused BP05 workflow [46624601512](https://github.com/Joshuaogri/saltwater/actions/runs/46624601512): two members, one Sergeant supervisor, explicit availability and ready resources. The consolidated gameplay test remains Not run until the BP11 authorised creation writer is exercised in that same positive-ready path. |
+| BP07-AT-02 | BP05/BP06 integration: only eligible personnel and available/equipped units can be assigned/deployed | Not run | Controlled NPC post appointment, rank guard, BP08 membership creation, effective-tick post ownership and positive unit readiness are separately tested. The BP11 creation writer still needs to be exercised against the positively ready unit in one continuous scenario. |
+| BP07-AT-03 | Deployment continuity: issue, acknowledgement, status, return/closure without officer/vehicle double-booking | Not run | BP11 lifecycle E2E now passes as a sub-slice in PKG-001 workflow [46625595699](https://github.com/Joshuaogri/saltwater/actions/runs/46625595699): issue, acknowledgement, mobilisation, start, completion, replay, crew release and unit availability restoration. The fixture creates its deployment directly, so authorised creation-to-return and full double-booking coverage are not yet proven. |
 
 **BP07 result:** Existing unit, resource and temporal ownership implementation is retained. All three consolidated gameplay tests remain Not run; this is not a claim that the underlying legacy tests failed. See [BP07 consolidated reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md).
 
@@ -101,3 +101,10 @@ The authorised deployment writer now validates crew membership at the deployment
 1. BP06: map existing personnel and career implementation evidence to its three tests.
 2. BP07: complete staffed-unit and deployment vertical slice, then run the three consolidated tests.
 3. Continue BP08–BP15 in order, reusing relevant evidence and identifying only material gaps.
+
+
+### BP07 positive readiness and BP11 deployment lifecycle evidence (2026-12-01)
+
+The positive Patrol readiness acceptance now proves a controlled Sergeant appointment to an authorised Patrol supervisor post, the resulting BP08 membership, two active members, one rank-qualified supervisor, explicit availability, ready resources and dispatch eligibility. Traffic remains unavailable and non-dispatchable. Focused BP05 disposable workflow [46624601512](https://github.com/Joshuaogri/saltwater/actions/runs/46624601512) passed all 45 steps.
+
+BP11 proposal 0094 synchronises deployment transitions with BP08 unit status and assigned-crew release. The PKG-001 workflow [46625595699](https://github.com/Joshuaogri/saltwater/actions/runs/46625595699) passed the BP11 synchronisation acceptance and the BP10/BP11/BP12 lifecycle E2E step. The full workflow was still running at the time of this dashboard update. These are important component-level passes, not blanket consolidated gameplay passes: the E2E test currently creates its deployment directly rather than invoking the authorised creation writer from the positive Patrol readiness fixture. BP07-AT-01/02/03 therefore remain Not run.
