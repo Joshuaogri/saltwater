@@ -3,7 +3,7 @@
 -- Disposable CI/source proposal only until separately approved for production.
 BEGIN;
 
-CREATE FUNCTION sw_police.assign_npc_substantive_rank(
+CREATE FUNCTION sw_police.assign_npc_initial_constable_rank(
   p_personnel_id uuid,
   p_rank_code text,
   p_effective_from_tick bigint,
@@ -32,7 +32,7 @@ DECLARE
   v_person_id integer;
 BEGIN
   IF p_personnel_id IS NULL
-     OR p_rank_code IS NULL OR length(btrim(p_rank_code)) NOT BETWEEN 1 AND 80
+     OR p_rank_code IS DISTINCT FROM 'CONSTABLE'
      OR p_effective_from_tick IS NULL OR p_effective_from_tick<0
      OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 120
      OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 1 AND 200
@@ -40,7 +40,7 @@ BEGIN
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 500
      OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 1 AND 200
      OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 1 AND 200 THEN
-    RAISE EXCEPTION 'NPC substantive rank assignment requires personnel, rank, effective tick and complete decision provenance';
+    RAISE EXCEPTION 'initial NPC Constable rank assignment requires personnel, effective tick and complete decision provenance';
   END IF;
 
   PERFORM pg_advisory_xact_lock(
@@ -93,8 +93,8 @@ BEGIN
 
   SELECT * INTO v_rank
   FROM sw_police.rank_definition
-  WHERE rank_code=p_rank_code;
-  IF NOT FOUND THEN RAISE EXCEPTION 'unknown substantive police rank'; END IF;
+  WHERE rank_code='CONSTABLE';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Constable rank definition is missing'; END IF;
 
   SELECT * INTO v_runtime
   FROM sw_runtime.state WHERE singleton=1 FOR SHARE;
@@ -150,10 +150,10 @@ BEGIN
 END
 $bp06$;
 
-REVOKE ALL ON FUNCTION sw_police.assign_npc_substantive_rank(
+REVOKE ALL ON FUNCTION sw_police.assign_npc_initial_constable_rank(
   uuid,text,bigint,text,text,text,text,text,text
 ) FROM PUBLIC,sw_game_readonly,sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_police.assign_npc_substantive_rank(
+GRANT EXECUTE ON FUNCTION sw_police.assign_npc_initial_constable_rank(
   uuid,text,bigint,text,text,text,text,text,text
 ) TO sw_game_command;
 
