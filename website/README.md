@@ -80,7 +80,11 @@ Current limitation: this static website does not yet have a connected server-sid
 
 ## Authoritative in-website record search
 
-The workstation now includes a private server-side search endpoint at `/api/search` and a **Search all records** workspace. The browser calls the website API; it never connects directly to Neon.
+The workstation now includes a private server-side search endpoint at `/api/search` and a **Search all records** workspace. The browser calls the website API; it never connects directly to Neon. A separate BP04 archive-backed adapter (`/api/bp04-search`) is implemented and has six passing unit tests, but remains disabled until the BP04 archives are installed and cold-start/indexing checks are complete.
+
+### Prepared but not yet enabled: BP04
+
+The gated `/api/bp04-search` adapter supports property, address, building, premises, unit, access-point, business and establishment search from the two core BP04 source archives. It verifies archive hashes, validates canonical IDs and exposes only allowlisted fields. It returns 503 unless `SALTWATER_BP04_SEARCH_ENABLED=true`; that flag is not set, the route is not linked in player navigation, and the website reader has no BP04 archive grants. Its six synthetic-fixture tests pass, but it has not yet been tested against live BP04 archives or full cold-start performance. Do not enable it before the BP04 release and integration checks.
 
 ### Current connected coverage
 
