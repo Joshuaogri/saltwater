@@ -1,0 +1,56 @@
+# BP09 — Crime Model and Crime Generation: initial reconciliation
+
+**Status:** NOT YET VERIFIED against the three approved gameplay acceptance tests  
+**Date:** 1 December 2026  
+**Repository:** `Joshuaogri/saltwater`, branch `main`
+
+## 1. Scope
+
+BP09 owns the offence/scenario model and the generation of a coherent crime event. It must establish the crime's hidden truth before investigation, link the occurrence to canonical world actors and location, and ensure each NPC knows only information they could have observed or obtained.
+
+This is the crime-generation foundation only. Investigation actions and case ownership belong to BP10; arrest/custody and later legal outcomes belong to BP12–BP13. Do not create parallel incident, person, property or geography stores.
+
+## 2. Existing implementation found
+
+### 2.1 Scenario archetype catalogue
+
+The repository already contains:
+- `data/crime/scenario_catalogue_families_v1.json`
+- `data/crime/scenario_catalogue_v1.csv`
+- `runtime/crime_scenario_catalogue.py`
+- `tests/pkg001/test_crime_scenario_catalogue.py`
+
+The catalogue contains 1,600 distinct scenario archetypes: 16 offence families, each with ten method patterns and ten context patterns. The cross-product produces 100 templates per family. The catalogue describes offence/method/context, motive options and evidence channels; it deliberately does not contain a culprit, perpetrator identity or solution payload.
+
+The catalogue metadata declares three independent evidence paths, an exculpatory or alternative lead, source-bounded NPC knowledge and a solution fixed before investigation. The existing unit tests check catalogue size/uniqueness, deterministic generation from the source JSON, family/method/context coverage and these template-level fairness flags.
+
+### 2.2 Existing world and incident interfaces
+
+- BP03 provides canonical people; BP02 provides canonical spatial identities.
+- BP08/BP12 provides persistent incident, incident-party, incident-location, source-link and event-history records.
+- The current BP12 incident service handles officer-authorised operational incident intake and read/transition operations.
+- BP10 provides field activity and observations, but it is not a crime-occurrence or hidden-solution engine.
+
+## 3. Gaps against the approved acceptance tests
+
+| Test | Existing evidence | Remaining gap | Status |
+|---|---|---|---|
+| BP09-AT-01 Crime occurrence gameplay | 1,600 scenario archetypes and a deterministic catalogue builder | No verified occurrence generator that selects a template and creates a coherent event with a tick, canonical location, victim/affected person and involved NPC identities | Not run |
+| BP09-AT-02 Case-world integration | Canonical BP02/BP03 identities and BP08 incident interfaces exist | No verified crime-fact/NPC-knowledge model linking witness observations, physical/access evidence and incident records while enforcing source-bounded knowledge | Not run |
+| BP09-AT-03 Fair hidden-truth integrity | Catalogue templates declare fairness requirements and intentionally exclude solution payloads | No verified generated-case truth ledger that fixes culprit/motive/chronology before play, supports multiple independent evidence paths and an alternative/exculpatory lead, and keeps concealed facts out of player-facing reads until the exact reveal command | Not run |
+
+## 4. Minimum implementation direction
+
+1. Keep the 1,600-entry catalogue as the reusable archetype source; do not expand it into a huge legal taxonomy.
+2. Generate one complete hidden case solution before exposing any player-facing brief. Store the hidden solution separately from public incident/case projections.
+3. Use canonical person and spatial references supplied by the world; do not invent substitute people or locations.
+4. Model each fact with its origin, occurrence/discovery time, source and the NPCs entitled to know it. A witness must not know facts they did not perceive or receive.
+5. Require at least three genuinely independent evidence paths and at least one credible alternative or exculpatory lead. Avoid making every clue point directly at the culprit.
+6. Link the generated crime to the existing BP08 incident record and preserve source/event lineage. Do not create a parallel incident system.
+7. Keep the investigator's questioning open-ended; unusual or indirect questions should be answered from the case ledger rather than a fixed menu of leads.
+
+## 5. Acceptance and change control
+
+The catalogue's current unit tests are useful foundation tests, not passes for BP09-AT-01/02/03. The consolidated dashboard remains Not run until end-to-end acceptance demonstrates occurrence creation, cross-domain consistency and concealed-truth integrity.
+
+All development and acceptance fixtures remain on GitHub `main`. Database acceptance must use disposable PostgreSQL. No production Neon migration, import or write is included in this work.
