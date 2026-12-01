@@ -43,7 +43,7 @@ The active BP06 acceptance suite has only these three tests:
 | ID | Required outcome | Existing evidence mapped | Current status |
 |---|---|---|---|
 | BP06-AT-01 | Create/recruit an NPC officer and progress the minimum service/career lifecycle; personnel and career views agree | PKG-001 run [46636593589](https://github.com/Joshuaogri/saltwater/actions/runs/46636593589), step 11, passes NPC recruitment from a canonical identity, supervisor linkage, recruit-to-probationary-to-established service/career progression, current view agreement, exact replay, Constable entry rank, authorised Patrol post and BP08 membership. | Pass |
-| BP06-AT-02 | Operational eligibility integration: inactive/unavailable/unqualified personnel cannot be assigned to an incompatible role; eligible personnel can be assigned | BP05 reporting reader and officer-session/personnel binding evidence exist, but the consolidated BP07 assignment eligibility scenario has not been demonstrated. | Not run |
+| BP06-AT-02 | Operational eligibility integration: inactive/unavailable/unqualified personnel cannot be assigned to an incompatible role; eligible personnel can be assigned | PKG-001 run [46637912117](https://github.com/Joshuaogri/saltwater/actions/runs/46637912117), step 12, verifies leave-state rejection, missing/unverified qualification rejection, BP32-sourced verified qualification recording/replay and successful Investigator appointment. | Pass |
 | BP06-AT-03 | Promotion/transfer/leave/suspension/separation updates current state without erasing prior service/career history | Append-only service events and career-opening history exist; full lifecycle and historical reconstruction acceptance remain unproven. | Not run |
 
 **No consolidated BP06 acceptance test is marked passed yet.** This is deliberately conservative: the existing tests and implementation are preserved, but no legacy workflow is treated as blanket proof of the broader new gameplay tests.
@@ -59,9 +59,8 @@ The active BP06 acceptance suite has only these three tests:
 ## 5. Minimal next implementation sequence
 
 1. Add one integrated BP07 eligibility scenario covering active versus leave/suspended personnel and the remaining qualification gate for BP06-AT-02.
-2. Wire proposal 0098 and `bp06_qualification_eligibility_acceptance.sql` into disposable PKG-001 CI; resolve failures before marking BP06-AT-02 passed.
-3. Reconcile service transitions, rank closure and post transfer into one continuity test for BP06-AT-03.
-4. Record exact workflow/test evidence for BP06-AT-02 and BP06-AT-03.
+2. Reconcile service transitions, rank closure and post transfer into one continuity test for BP06-AT-03.
+3. Record exact workflow/test evidence for BP06-AT-03.
 5. Do not implement all 30 PERS and 44 CAREER legacy scenarios as a prerequisite.
 
 ## 6. Explicit boundaries
@@ -93,4 +92,15 @@ BP06 remains PARTIAL: operational eligibility/qualification integration (AT-02) 
 
 Proposal `0098_bp06_qualification_reference_and_role_gate.sql` adds only the BP06/BP07 interface needed to consume verified BP32 outcomes: append-only qualification references with issuer/version/status/validity, a current qualification projection, and effective-dated position requirements. The Investigator position now references `SWPS-QUAL-INVESTIGATIVE-PRACTICE`; the controlled NPC post-appointment path rejects missing, unverified, suspended, revoked or expired references. BP32 remains the owner of standards, training and assessment; no academy/course-management system is added.
 
-The disposable acceptance fixture `tests/pkg001/bp06_qualification_eligibility_acceptance.sql` covers leave rejection, missing/unverified qualification rejection, verified reference recording and idempotent replay, then a successful Investigator appointment. The proposal and test are committed to main but not yet wired into PKG-001 CI. BP06-AT-02 remains Not run until a reproducible CI pass. Production Neon remains unchanged.
+The disposable acceptance fixture `tests/pkg001/bp06_qualification_eligibility_acceptance.sql` covers leave rejection, missing/unverified qualification rejection, verified reference recording and idempotent replay, then a successful Investigator appointment. The proposal and test are wired into PKG-001; BP06-AT-02 passed in run [46637912117](https://github.com/Joshuaogri/saltwater/actions/runs/46637912117), step 12. It verifies that leave blocks appointment, missing/unverified qualifications block the Investigator role, and a verified BP32 outcome reference permits appointment. Production Neon remains unchanged.
+
+## 10. BP06-AT-02 operational eligibility acceptance passed (2026-12-01)
+
+PKG-001 run [46637912117](https://github.com/Joshuaogri/saltwater/actions/runs/46637912117), step 12, passed the consolidated operational eligibility test. The test demonstrates:
+- a personnel service engagement on leave cannot be appointed to an operational post;
+- an active officer without the required Investigator qualification is rejected;
+- an unverified BP32 qualification reference remains insufficient;
+- a verified BP32 outcome reference permits the appointment;
+- exact replay returns the same qualification record without duplication.
+
+The qualification model is deliberately a reference/validity interface only. BP32 retains ownership of qualification standards, training and assessment; no academy or course-management subsystem is introduced. BP06-AT-03 remains Not run. The overall PKG-001 workflow is continuing later acceptance checks; no overall workflow pass is claimed.
