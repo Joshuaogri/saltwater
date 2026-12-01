@@ -162,6 +162,12 @@ BEGIN
 END
 $$;
 
+-- The production naming trigger requires explicit provenance even in this
+-- disposable fixture; use a clearly synthetic test actor and reason.
+SELECT set_config('sw_names.actor_ref','test:geography-identity-map',true);
+SELECT set_config('sw_names.reason','disposable acceptance fixture',true);
+SELECT set_config('sw_names.source_ref','TEST:SW-GEO-V1:identity-map',true);
+
 INSERT INTO sw_geo.version
   (spatial_id,version_no,effective_from_tick,parent_id,name,active,source_ref,reason_code)
 SELECT e.spatial_id,1,0,p.spatial_id,m.display_name,true,m.source_ref,1
