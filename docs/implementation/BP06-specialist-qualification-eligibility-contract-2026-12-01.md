@@ -1,74 +1,46 @@
-# BP06 specialist qualification eligibility contract
+# BP06 qualification-reference and role-eligibility interface
 
 **Date:** 2026-12-01  
 **Branch:** `main`  
-**Status:** implementation contract; no qualification policy or production migration is claimed  
-**Purpose:** close the consolidated BP06 ownership gap exposed by BP05 criterion AC-C06 without creating a separate legacy BP32 subsystem.
+**Status:** implemented and passed for the consolidated BP06 minimum gameplay scope  
+**Purpose:** document the BP06/BP32 ownership boundary and the tested role-eligibility integration.
 
-## 1. Ownership and boundary
+## 1. Ownership
 
-The active BP01–BP15 scope assigns essential training, qualifications and personnel capability to **BP06 — Police Personnel and Careers**. BP07 owns unit/post deployment and consumes BP06 eligibility. BP05 owns the institutional position and authority architecture and consumes the result; it must not own or duplicate qualification awards.
+BP06 owns personnel-facing qualification references and role-eligibility consumption. **BP32 remains authoritative for qualification standards, training, assessment and the verified outcome.** BP06 does not award qualifications, define an academy, operate courses or replace the training authority.
 
-Former BP32 requirements are merged into BP06. References to BP32 in legacy BP05 material are historical ownership labels and must be interpreted through the consolidated ownership map.
+The consolidated BP01–BP15 scope retains only the minimum qualification-reference and eligibility behaviour needed for gameplay. Former BP32 remains a source/owner interface for verified outcomes, not a separate new division or a reason to expand BP06 into a training-management system.
 
-## 2. Required behaviour
+## 2. Implemented minimum behaviour
 
-A substantive appointment to a position that declares one or more mandatory specialist qualifications must be rejected unless the person has valid, authoritative qualification evidence at the appointment's effective simulation tick.
+Proposal `0098_bp06_qualification_reference_and_role_gate.sql` provides:
 
-The check must be temporal and fail closed:
+- append-only personnel qualification references with issuer, version, verification status and validity interval;
+- a current qualification projection;
+- effective-dated position qualification requirements;
+- an Investigator position requirement for `SWPS-QUAL-INVESTIGATIVE-PRACTICE`;
+- a controlled BP07 NPC appointment gate that rejects missing or unverified qualification references and also rejects suspended, revoked or expired references.
 
-- qualification requirement is attached to the position/role, not inferred from its title;
-- qualification award is linked to the canonical BP06 personnel identity;
-- award status, effective start and end, and any scope/discipline limitation are evaluated at the requested effective tick;
-- expired, suspended, revoked, not-yet-effective, mismatched-scope or otherwise invalid awards do not satisfy a requirement;
-- all mandatory requirements must be met; optional qualifications do not block appointment;
-- an exception can satisfy a requirement only if an explicit, valid, authorised exception record exists for that person, requirement and effective interval;
-- no implicit grandfathering, acting-rank substitution, narrative assertion or automatic qualification is permitted.
+BP06 stores the reference and consumes the BP32-sourced verification outcome. It does not independently assess whether a person has completed training.
 
-The policy owner must define the actual qualification catalogue, equivalencies, validity periods, renewal rules, suspension/revocation semantics and exception authorities. This contract deliberately does not invent those policy values.
+## 3. Tested acceptance
 
-## 3. Minimal owner interface
+`tests/pkg001/bp06_qualification_eligibility_acceptance.sql` verifies:
 
-BP06 must expose a stable, read-only eligibility interface that accepts:
+1. An officer on leave cannot be appointed to an operational post.
+2. An active officer with no required Investigator qualification is rejected.
+3. An unverified BP32-sourced reference remains insufficient.
+4. A verified BP32 outcome reference permits the Investigator appointment.
+5. Exact replay returns the same qualification-reference record without duplication.
 
-- canonical personnel identifier;
-- position identifier (or its resolved required-qualification set);
-- effective simulation tick.
+BP06-AT-02 passed in PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 12. BP06-AT-01 and BP06-AT-03 passed in the same run at steps 11 and 13. BP06 is therefore VERIFIED against all three consolidated minimum gameplay acceptance tests.
 
-It returns a deterministic decision with:
+## 4. Explicit non-claims and boundaries
 
-- eligible / ineligible;
-- each required qualification code;
-- evidence record reference for each satisfied requirement;
-- missing, invalid or out-of-period requirements;
-- any exception reference relied upon;
-- evaluation tick and policy/catalogue version.
+- This is not a qualification-award authority, academy, course-management or assessment subsystem.
+- The tested minimum does not claim comprehensive equivalency, renewal, exception, appeal or full historical qualification-policy coverage.
+- Do not invent qualification rules or additional records to satisfy unapproved legacy scope.
+- BP07 remains the appointment writer and calls the BP06 eligibility boundary; BP05 remains the structural position/authority owner.
+- All acceptance is disposable PostgreSQL. Production Neon remains unchanged.
 
-The interface must not disclose unrelated personnel information. BP07 appointment writers call this interface before committing a substantive appointment. BP05 acceptance consumes the same result through the BP07 appointment path; it must not implement a second qualification evaluator.
-
-## 4. Persistence and integrity requirements
-
-When implemented, qualification awards and exceptions must be attributable, effective-dated and auditable. Corrections, suspension, revocation and reversal must preserve prior decisions rather than silently rewriting history. Writes must be transactional and idempotent where commands can be retried. Read interfaces must use fixed search paths, least-privilege grants and a deterministic effective-tick resolver.
-
-Do not add production Neon tables or write production data as part of this contract. Build and validate against disposable PostgreSQL first.
-
-## 5. Required acceptance scenario
-
-One disposable PostgreSQL acceptance scenario must demonstrate:
-
-1. A position with a mandatory specialist qualification accepts an officer whose award is valid at the appointment tick.
-2. The same position rejects an officer with no award.
-3. It rejects an award that starts after the appointment tick, has expired before that tick, is suspended/revoked at that tick, or has incompatible scope.
-4. A valid, explicitly authorised exception is accepted only within its own effective interval and scope; an expired or unrelated exception is rejected.
-5. The appointment rejection leaves no appointment event, appointment row or BP08 unit-membership side effect.
-6. A subsequent award/renewal/exception change affects eligibility only at its effective tick; historical queries remain unchanged.
-7. The BP07 appointment writer invokes the BP06 owner interface, and the BP05 criterion fixture verifies both eligible and ineligible paths.
-8. Exact retries are idempotent; conflicting provenance and concurrent duplicate awards/appointments are rejected or resolved deterministically.
-
-The test must run in the existing disposable PostgreSQL workflow and record its source commit and successful workflow run. A green unrelated BP05 run is not evidence for qualification enforcement.
-
-## 6. Completion gate
-
-AC-C06 may be marked Verified only after the BP06 owner model, BP07 appointment integration and negative/positive effective-time acceptance all pass. Until then it remains Partial: rank-range eligibility is verified, specialist qualification enforcement is outstanding.
-
-**Production Neon:** unchanged. No production migration or import is authorised by this document.
+This document supersedes the earlier draft of this contract, which incorrectly reassigned BP32's authoritative training/qualification ownership to BP06 and specified unapproved expansion beyond the consolidated minimum.
