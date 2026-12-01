@@ -1,0 +1,67 @@
+name: Saltwater Master Map Atlas Build
+on:
+  push:
+    branches: [main]
+    paths:
+      - "runtime/build_saltwater_master_map.py"
+      - "data/geography/saltwater-geography-v1.json"
+      - "data/property/saltwater-property-world-v1.json.gz"
+      - ".github/workflows/saltwater-map-atlas-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: saltwater-map-atlas-main
+  cancel-in-progress: true
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build atlas from accepted geography and compressed canonical property data
+        run: |
+          python -m runtime.build_saltwater_master_map \
+            --property-world data/property/saltwater-property-world-v1.json.gz
+      - name: Validate complete map, legend and named inventory
+        run: |
+          python - <<'PY'
+          import json
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("docs/maps/saltwater-master-map-v2-atlas.svg")
+          root = ET.parse(path).getroot()
+          text = " ".join(node.text or "" for node in root.iter() if node.tag.endswith("text"))
+          required = ["SALTWATER", "MAP LEGEND & DATA KEY", "PROPERTY REGISTER", "BUILDING REGISTER"]
+          missing = [item for item in required if item not in text]
+          assert not missing, f"Map labels/legend missing: {missing}"
+          print(json.dumps({"svg_bytes": path.stat().st_size, "root": root.tag,
+                            "legend_present": True, "property_register_present": True,
+                            "building_register_present": True}, indent=2))
+          PY
+      - name: Commit atlas to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/maps/saltwater-master-map-v2-atlas.svg
+          if git diff --cached --quiet; then
+            echo "Master map atlas is unchanged."
+            exit 0
+          fi
+          git commit -m "Publish named Saltwater master map atlas"
+          for attempt in 1 2 3 4 5 6; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            if [ "$attempt" -eq 6 ]; then
+              echo "Unable to publish map atlas after six main-branch retries." >&2
+              exit 1
+            fi
+            sleep "$attempt"
+          done
