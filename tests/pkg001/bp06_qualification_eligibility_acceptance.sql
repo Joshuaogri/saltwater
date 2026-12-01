@@ -17,7 +17,7 @@ BEGIN
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'),clock_timestamp(),t,'person','BP06-AT02:PERSON','{"fixture":true}'::jsonb,'BP06-AT02:PERSON')
   RETURNING event_id INTO v_event_id;
   INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
-  VALUES ('BP06','Eligibility-NPC',t,'BP06-AT02:PERSON',ev) RETURNING person_id INTO v_person_id;
+  VALUES ('BP06','Eligibility-NPC',t,'BP06-AT02:PERSON',v_event_id) RETURNING person_id INTO v_person_id;
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'),clock_timestamp(),t,'person',v_person_id,'BP06-AT02:POP','{"life_status":1,"scope_status":1}'::jsonb,'BP06-AT02:POP')
   RETURNING event_id INTO v_event_id;
@@ -28,13 +28,13 @@ BEGIN
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'),clock_timestamp(),t,'person',v_person_id,'BP06-AT02:APPOINT','{"personnel_category":"sworn_officer","service_standing":"established"}'::jsonb,'BP06-AT02:APPOINT')
   RETURNING event_id INTO v_event_id;
   INSERT INTO sw_police.personnel(personnel_id,person_id,service_number,service_standing,service_status,personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id)
-  VALUES (v_personnel_id,v_person_id,'SWP-BP06-AT02','established','active','sworn_officer',NULL,t,'BP06-AT02:FIXTURE',ev);
+  VALUES (v_personnel_id,v_person_id,'SWP-BP06-AT02','established','active','sworn_officer',NULL,t,'BP06-AT02:FIXTURE',v_event_id);
 
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED'),clock_timestamp(),t,'person',v_person_id,'BP06-AT02:CAREER','{"career_stage":"established"}'::jsonb,'BP06-AT02:CAREER')
   RETURNING event_id INTO v_event_id;
   INSERT INTO sw_police.career_episode(career_id,player_id,personnel_id,episode_no,career_stage,career_status,started_tick,start_event_id)
-  VALUES (v_career_id,NULL,v_personnel_id,1,'established','active',t,ev);
+  VALUES (v_career_id,NULL,v_personnel_id,1,'established','active',t,v_event_id);
 
   v_rank_id:=sw_police.assign_npc_initial_constable_rank(
     v_personnel_id,'CONSTABLE',t,'simulation:npc-career','simulation:npc-rank-authority',
