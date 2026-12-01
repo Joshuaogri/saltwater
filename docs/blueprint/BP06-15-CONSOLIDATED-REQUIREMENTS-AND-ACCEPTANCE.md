@@ -1,8 +1,10 @@
-# BP06–BP15 Consolidated Gameplay Requirements and Acceptance
+> **HISTORICAL CONSOLIDATION SPECIFICATION — superseded as the active acceptance authority on 2026-12-01 by [SW-CANON-003](decisions/SW-CANON-003-restore-44-blueprint-framework.md).** The approved active structure is BP01–BP44. This BP06–BP15 document and its 33-test suite are retained for historical traceability and supporting evidence only. They do not merge the 44 divisions or waive, reduce or replace any original acceptance catalogue. Map evidence to exact BP01–BP44 requirements before counting it.
 
-**Status:** Active consolidated working specification  
+# Historical BP06–BP15 Consolidated Gameplay Requirements and Acceptance
+
+**Status:** HISTORICAL — not active blueprint authority  
 **Effective:** 2026-11-30  
-**Authority:** Streamlined BP01–BP15 scope decision  
+**Historical authority:** 2026-11-30 streamlined BP01–BP15 scope decision; superseded 2026-12-01  
 **Preserved:** BP01–BP05 without change  
 **Acceptance policy:** 3 essential tests per BP; shared end-to-end tests at programme level
 
