@@ -88,6 +88,8 @@ on:
       - "db/proposals/0061_bp30_governance_authority_records.sql"
       - "db/proposals/0101_bp34_police_post_funding_source.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
+      - "tests/pkg001/bp34_commitment_concurrency_setup.sql"
+      - "tests/pkg001/bp34_commitment_concurrency_acceptance.sh"
       - "db/proposals/0062_bp05_coordinated_reorganisation_writer.sql"
       - "db/migrations/0068_bp05_coordinated_reorganisation_writer.sql"
       - "db/proposals/0069_bp05_coordinated_reporting_graph.sql"
@@ -250,6 +252,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
       - name: Verify BP34 police post funding source and BP05 funded-post assessment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp34_police_post_funding_acceptance.sql
+      - name: Prepare isolated BP34 competing-commitment concurrency fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp34_commitment_concurrency_setup.sql
+      - name: Verify concurrent BP34 commitments cannot exceed allocation capacity
+        run: bash tests/pkg001/bp34_commitment_concurrency_acceptance.sh
       - name: Verify atomic coordinated BP05 reorganisation writer and late-failure rollback
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_coordinated_reorganisation_writer_acceptance.sql
       - name: Verify BP08 readers follow effective-dated BP05 post ownership
