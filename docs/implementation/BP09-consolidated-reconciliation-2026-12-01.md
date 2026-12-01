@@ -1,3 +1,5 @@
+> **HISTORICAL CONSOLIDATED RECONCILIATION — superseded as BP ownership authority on 2026-12-01 by [SW-CANON-003](../blueprint/decisions/SW-CANON-003-restore-44-blueprint-framework.md).** This crime occurrence evidence is retained and must be mapped to original BP13 Crime Architecture, BP14 Crime Generation and related owners. The former BP09 label is not the active 44-blueprint BP09 Police Resources owner.
+
 # BP09 — Crime Model and Crime Generation: initial reconciliation
 
 **Status:** NOT YET VERIFIED against the three approved gameplay acceptance tests  
