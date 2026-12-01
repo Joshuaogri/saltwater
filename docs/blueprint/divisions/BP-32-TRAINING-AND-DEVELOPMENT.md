@@ -3,8 +3,8 @@
 **Division:** BP-32  
 **Title:** Training and Development  
 **Specification version:** 1.0  
-**Status:** DESIGNED_DRAFT  
-**User approval:** PENDING  
+**Status:** APPROVED_DESIGN_BASELINE  
+**User approval:** APPROVED — 2026-12-02  
 **Implementation / test execution / verification:** NOT_STARTED  
 **Authority:** Adopted Saltwater BP-01–BP-44 master blueprint, original 52-division source and current 52→44 crosswalk. Fictional simulation specification; it neither imports a real-world jurisdiction nor authorises database writes.
 
@@ -626,8 +626,8 @@ These decisions may be resolved during later design/configuration review. They d
 
 ## 31. Status and next work
 
-**Specification:** DESIGNED_DRAFT  
-**User approval:** PENDING  
+**Specification:** APPROVED_DESIGN_BASELINE  
+**User approval:** APPROVED — 2026-12-02  
 **Implementation:** NOT_STARTED  
 **Test execution:** NOT_STARTED  
 **Verification:** NOT_STARTED
