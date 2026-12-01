@@ -299,6 +299,51 @@ BEGIN
     RAISE EXCEPTION 'historical pre-expiry assessment did not preserve original funding evidence';
   END IF;
 
+
+  -- Frozen posts suspend funding; abolition terminates the funded-post state.
+  UPDATE sw_police.authorised_post
+     SET post_status='frozen'
+   WHERE post_id=v_post;
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_post,0);
+  IF v_result.funding_state<>'funding_suspended' THEN
+    RAISE EXCEPTION 'frozen post did not resolve to funding_suspended';
+  END IF;
+
+  UPDATE sw_police.authorised_post
+     SET post_status='abolished'
+   WHERE post_id=v_post;
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_post,0);
+  IF v_result.funding_state<>'unfunded' THEN
+    RAISE EXCEPTION 'abolished post did not resolve to unfunded';
+  END IF;
+
+  UPDATE sw_police.authorised_post
+     SET post_status='vacant'
+   WHERE post_id=v_post;
+
+  -- A funding record with a decision actor other than the authorised approver
+  -- must fail closed as pending, never funded.
+  INSERT INTO sw_finance.police_post_funding(
+    funding_decision_ref,post_id,budget_version_ref,appropriation_ref,
+    allocation_ref,commitment_ref,required_minor_units,authority_decision_ref,
+    authority_actor_ref,effective_from_tick,source_watermark,policy_version,
+    reason_code,source_ref
+  ) VALUES (
+    'TEST-BP34-UNAUTH-FUNDING',v_expiring_post,'TEST-BP34-EXP-BUDGET',
+    'TEST-BP34-EXP-APPROPRIATION','TEST-BP34-EXP-ALLOCATION',
+    'TEST-BP34-EXP-COMMITMENT',100000,'TEST-BP34-EXP-DECISION',
+    'TEST-UNAUTHORISED-ACTOR',6,'test-unauthorised-watermark','test-policy-1',
+    'UNAUTHORISED_APPROVER','test:bp34:unauthorised-funding'
+  );
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_expiring_post,6);
+  IF v_result.funding_state<>'funding_pending' THEN
+    RAISE EXCEPTION 'unauthorised funding decision did not fail closed as pending';
+  END IF;
+
   -- Missing source record must resolve to pending, never funded.
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding('NONEXISTENT-POST',0);
