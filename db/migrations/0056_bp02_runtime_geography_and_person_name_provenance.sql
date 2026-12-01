@@ -319,6 +319,23 @@ FOR EACH ROW EXECUTE FUNCTION sw_people.validate_person_movement_locations();
 -- appointment trigger below. Therefore the person insert trigger is removed.
 DROP TRIGGER IF EXISTS person_name_registry_sync ON sw_people.person;
 
+-- Completeness is a database invariant even when canonical name registration
+-- is performed separately by the controlled, provenance-aware creation path.
+CREATE FUNCTION sw_people.validate_person_name_completeness()
+RETURNS trigger LANGUAGE plpgsql
+SET search_path=pg_catalog,sw_people AS $person_name_complete$
+BEGIN
+  IF NEW.given_name IS NULL OR btrim(NEW.given_name)=''
+     OR NEW.family_name IS NULL OR btrim(NEW.family_name)='' THEN
+    RAISE EXCEPTION 'every canonical person requires given and family names';
+  END IF;
+  RETURN NEW;
+END
+$person_name_complete$;
+CREATE TRIGGER person_name_completeness_guard
+BEFORE INSERT OR UPDATE OF given_name,middle_name,family_name ON sw_people.person
+FOR EACH ROW EXECUTE FUNCTION sw_people.validate_person_name_completeness();
+
 CREATE OR REPLACE FUNCTION sw_names.sync_person_name()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_names,sw_geo,sw_people,sw_core AS $person_name$
