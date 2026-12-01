@@ -45,12 +45,12 @@ The 123 passed criteria are BP-02 (37/37), BP-04 (48/48) and BP-05 (38/49). BP-0
 | BP-06 | Police Personnel | N/A | — | — | — | — | N/A | 30 numbered PERS acceptance scenarios; original criterion-to-test matrix and full lifecycle acceptance remain required. Three BP01–BP15 consolidated tests passed as supporting evidence only; they do not discharge BP06's full catalogue. |
 | BP-07 | Career System | N/A | — | — | — | — | N/A | 44 numbered CAREER acceptance scenarios; 500 opening NPC career episodes accepted in workflow [46496588055](https://github.com/Joshuaogri/saltwater/actions/runs/46496588055); full lifecycle matrix outstanding. |
 | BP-08 | Units and Deployment | N/A | — | — | — | — | N/A | 40 numbered UNIT acceptance scenarios; 31 units / 480 authorised posts reconciled in [BP05 architecture workflow](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407); full deployment acceptance remains partial. |
-| BP-09 | Police Resources | N/A | — | — | — | — | N/A | Acceptance section exists; numbered criterion/test catalogue and evidence mapping not yet inventoried. |
+| BP-09 | Police Resources | N/A | — | — | — | — | N/A | 15 resource models, 527 asset records and 500 allocations are described in the former consolidated work; map each to original BP09 resource criteria and full lifecycle tests. |
 | BP-10 | Patrol Operations | N/A | — | — | — | — | N/A | 90 numbered PAT test scenarios; field-activity vertical slice exists, but full patrol operating model remains partial. |
-| BP-11 | Emergency Communications | N/A | — | — | — | — | N/A | 120 numbered COM test scenarios; criterion/test ownership and full operational acceptance not yet reconciled. |
-| BP-12 | Incident Management | N/A | — | — | — | — | N/A | 100 numbered IM test scenarios; criterion/test ownership and full operational acceptance not yet reconciled. |
+| BP-11 | Emergency Communications | N/A | — | — | — | — | N/A | 120 numbered COM scenarios; dispatch lifecycle and call-to-response evidence exists under former consolidated BP08. Map it to original BP11 criteria; full COM catalogue remains unverified. |
+| BP-12 | Incident Management | N/A | — | — | — | — | N/A | 100 numbered IM scenarios; incident operations, source lineage, response and continuity slices exist under former consolidated BP08. Full original IM acceptance remains unverified. |
 | BP-13 | Crime Architecture | N/A | — | — | — | — | N/A | 100 numbered CA test scenarios; full design/implementation acceptance not yet reconciled. |
-| BP-14 | Crime Generation | N/A | — | — | — | — | N/A | 140 numbered CG test scenarios; full design/implementation acceptance not yet reconciled. |
+| BP-14 | Crime Generation | N/A | — | — | — | — | N/A | 140 numbered CG scenarios; deterministic generator, canonical adapter, restricted storage and atomic writer exist under former consolidated BP09. Map to original BP14 criteria and run full acceptance before verification. |
 | BP-15 | Case Management | N/A | — | — | — | — | N/A | 119 CM and 114 EC numbered acceptance items; separate criterion vs event-contract classification is required before percentages. |
 | BP-16 | Investigation | N/A | — | — | — | — | N/A | 120 numbered AT test scenarios; criterion/test ownership and full investigative workflow acceptance not yet reconciled. |
 | BP-17 | Victims and Witnesses | N/A | — | — | — | — | N/A | 125 numbered AT test scenarios; full criterion/test ownership and acceptance not yet reconciled. |
@@ -71,15 +71,15 @@ The 123 passed criteria are BP-02 (37/37), BP-04 (48/48) and BP-05 (38/49). BP-0
 | BP-32 | Training and Development | N/A | — | — | — | — | N/A | 161 numbered AT test scenarios; implementation evidence exists; full criterion-level acceptance matrix not yet reconciled. |
 | BP-33 | Human Resources | N/A | — | — | — | — | N/A | 150 numbered AT test scenarios; full criterion/test ownership and acceptance not yet reconciled. |
 | BP-34 | Finance and Procurement | N/A | — | — | — | — | N/A | 180 numbered AT test scenarios; full criterion/test ownership and acceptance not yet reconciled. |
-| BP-35 | Simulation Engine | N/A | — | — | — | — | N/A | 230 numbered AT test scenarios; BP35-01 slice has focused evidence in [test record](../implementation/test-evidence/BP35-01-run-0001.md); full engine scope remains open. |
+| BP-35 | Simulation Engine | N/A | — | — | — | — | N/A | 230 numbered AT scenarios; BP35-01 deterministic event-intake/dispatch slice has focused verification in [test record](../implementation/test-evidence/BP35-01-run-0001.md); NPC/world simulation, replay and full engine scope remain open. |
 | BP-36 | Relationships and Social Context | N/A | — | — | — | — | N/A | 230 numbered AT test scenarios; full criterion/test ownership and acceptance not yet reconciled. |
-| BP-37 | Time and Scheduling | N/A | — | — | — | — | N/A | 130 numbered AT test scenarios; BP37-01 slice has focused evidence; full time/scheduling scope remains open. |
-| BP-38 | Records and Databases | N/A | — | — | — | — | N/A | 160 numbered AT test scenarios (plus separate naming/format references); BP38-01/02 evidence exists; full records/database scope not yet accepted. |
-| BP-39 | Persistence and Recovery | N/A | — | — | — | — | N/A | 151 numbered AT test scenarios; BP39-01 slice has focused evidence; full recovery scope remains open. |
-| BP-40 | Interface | N/A | — | — | — | — | N/A | 134 numbered AT test scenarios; BP40-01/02 slices have focused evidence; complete gameplay interface remains open. |
+| BP-37 | Time and Scheduling | N/A | — | — | — | — | N/A | 130 numbered AT scenarios; BP37-01/02 clock, schedule eligibility and calendar/timezone foundations have focused evidence; full calendar/recurrence/cancellation/recovery scope remains open. |
+| BP-38 | Records and Databases | N/A | — | — | — | — | N/A | 160 numbered AT scenarios plus naming/format references; foundation migration, schema/permission checks and a BP02 read/search API exist. Full domain record search and database acceptance remain open. |
+| BP-39 | Persistence and Recovery | N/A | — | — | — | — | N/A | 151 numbered AT scenarios; BP39-01 checkpoint/recovery slice has focused evidence; full backup, restore and continuity acceptance remains open. |
+| BP-40 | Interface | N/A | — | — | — | — | N/A | 134 numbered AT scenarios; player command interface, application composition and 44-division website navigation prototype exist; trusted runtime integration and complete text workflows remain open. |
 | BP-41 | Notifications and Reporting | N/A | — | — | — | — | N/A | 189 numbered AT test scenarios; full criterion/test ownership and acceptance not yet reconciled. |
-| BP-42 | Security and Permissions | N/A | — | — | — | — | N/A | 142 numbered AT test scenarios; security boundaries have focused integration evidence; full acceptance not yet reconciled. |
-| BP-43 | Testing and Quality Assurance | N/A | — | — | — | — | N/A | 143 numbered AT test scenarios plus naming integration reference; test infrastructure exists; full QA acceptance not yet reconciled. |
+| BP-42 | Security and Permissions | N/A | — | — | — | — | N/A | 142 numbered AT scenarios; permission-reader, auth/persistence and hidden-truth boundaries have focused evidence; full security catalogue remains unverified. |
+| BP-43 | Testing and Quality Assurance | N/A | — | — | — | — | N/A | 143 numbered AT scenarios plus naming integration reference; CI, disposable PostgreSQL, Python and domain acceptance infrastructure exist; full cross-division criterion/evidence coverage remains open. |
 | BP-44 | Configuration and Change Control | N/A | — | — | — | — | N/A | 160 numbered AT test scenarios plus naming/change-control references; full acceptance not yet reconciled. |
 
 ## Audit rules and next reconciliation work
