@@ -9,7 +9,7 @@
 
 The former BP05 closeout classified several criteria as blocked because their owner divisions (BP31–BP34) were outside the temporary BP01–BP15 scope. That is no longer a valid reason to block them: BP31 Professional Standards, BP32 Training and Development, BP33 Human Resources, and BP34 Finance and Procurement are active divisions in the restored blueprint.
 
-The original specifications confirm these ownership boundaries:
+The original specifications confirm these ownership boundaries. However, the detailed BP31, BP32, BP33 and BP34 files each currently declare `DESIGNED_DRAFT`, `User approval: PENDING`, and `Implementation / test execution / verification: NOT_STARTED`. Their existence in the restored master framework establishes ownership, but does not by itself approve the detailed draft as an implementation contract. Until those specifications or bounded interface contracts are approved, do not create their domain schemas or claim their owner-side acceptance as verified:
 
 - BP31 owns professional-standards matters, complaints, investigations, allegation-specific findings and disciplinary process interfaces. BP30 owns institutional oversight and governance response; BP06/BP07/BP08/BP33 execute personnel, career, deployment or employment consequences.
 - BP32 owns police training, assessment, qualification awards, credential validity, renewal, suspension/revocation, equivalency and academy admission. BP06 consumes personnel-facing qualification references; BP05 defines role/post requirements; BP07 validates appointment eligibility; BP08 consumes competence/readiness.
