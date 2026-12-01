@@ -38,9 +38,9 @@ def build_crime_persistence_payload(
     for fact in occurrence.facts:
         if fact.channel == "witness_observation":
             witness_ids.update(fact.known_to_person_ids)
-    if len(witness_ids) != 1:
+    if len(witness_ids) > 1:
         raise CrimeOccurrencePersistenceError(
-            "exactly one explicitly designated witness is required"
+            "the occurrence has more than one designated witness identity"
         )
     required_person_ids.update(witness_ids)
 
@@ -96,7 +96,7 @@ def build_crime_persistence_payload(
         "solution_fixed_tick": truth.solution_fixed_tick,
         "source_ref": f"bp09:occurrence:{occurrence.occurrence_id}",
         "victim_person_id": mapped[truth.victim_person_id],
-        "witness_person_id": mapped[next(iter(witness_ids))],
+        "witness_person_id": mapped[next(iter(witness_ids))] if witness_ids else None,
         "hidden_truth": {
             "perpetrator_person_id": mapped[truth.perpetrator_person_id],
             "victim_person_id": mapped[truth.victim_person_id],
