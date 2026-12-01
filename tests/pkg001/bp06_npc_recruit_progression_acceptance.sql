@@ -1,0 +1,100 @@
+\set ON_ERROR_STOP on
+BEGIN;
+DO $bp06_at01$
+DECLARE
+  t bigint; sup_person integer; sup_personnel uuid:=gen_random_uuid();
+  recruit_person integer; pid uuid; cid uuid; svc text;
+  stage_event bigint; stage_replay bigint; rank_id uuid;
+  post_id text; position_id text; post_appointment uuid; ev bigint;
+BEGIN
+  UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
+  UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
+  UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1;
+  SELECT world_tick INTO STRICT t FROM sw_runtime.state WHERE singleton=1;
+
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'),clock_timestamp(),t,'person','BP06-AT01:SUP:PERSON','{"fixture":true}'::jsonb,'BP06-AT01:SUP:PERSON')
+  RETURNING event_id INTO ev;
+  INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES ('BP06','Supervisor',t,'BP06-AT01:SUP:PERSON',ev) RETURNING person_id INTO sup_person;
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'),clock_timestamp(),t,'person',sup_person,'BP06-AT01:SUP:POP','{"life_status":1,"scope_status":1}'::jsonb,'BP06-AT01:SUP:POP')
+  RETURNING event_id INTO ev;
+  INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service)
+  VALUES (sup_person,1,1,t,ev,false);
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'),clock_timestamp(),t,'person',sup_person,'BP06-AT01:SUP:APPOINT','{"personnel_category":"sworn_officer","service_standing":"established"}'::jsonb,'BP06-AT01:SUP:APPOINT')
+  RETURNING event_id INTO ev;
+  INSERT INTO sw_police.personnel(personnel_id,person_id,service_number,service_standing,service_status,personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id)
+  VALUES (sup_personnel,sup_person,'SWP-BP06-AT01-S','established','active','sworn_officer',NULL,t,'BP06 test supervisor',ev);
+
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'),clock_timestamp(),t,'person','BP06-AT01:RECRUIT:PERSON','{"fixture":true}'::jsonb,'BP06-AT01:RECRUIT:PERSON')
+  RETURNING event_id INTO ev;
+  INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES ('BP06','Recruit',t,'BP06-AT01:RECRUIT:PERSON',ev) RETURNING person_id INTO recruit_person;
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'),clock_timestamp(),t,'person',recruit_person,'BP06-AT01:RECRUIT:POP','{"life_status":1,"scope_status":1}'::jsonb,'BP06-AT01:RECRUIT:POP')
+  RETURNING event_id INTO ev;
+  INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service)
+  VALUES (recruit_person,1,1,t,ev,false);
+
+  SELECT personnel_id,career_id,service_number INTO STRICT pid,cid,svc
+  FROM sw_police.recruit_npc_officer(
+    recruit_person,sup_person,'simulation:npc-recruitment','simulation:npc-personnel-authority',
+    'Recruit eligible NPC into police service','BP06-AT01:NPC-RECRUIT','bp06-at01-npc-recruit-0001'
+  );
+  IF NOT EXISTS(SELECT 1 FROM sw_police.personnel_service_current WHERE personnel_id=pid AND service_standing='recruit' AND service_state='active')
+     OR NOT EXISTS(SELECT 1 FROM sw_police.npc_career_episode WHERE career_id=cid AND career_stage='recruit')
+     OR NOT EXISTS(SELECT 1 FROM sw_police.personnel_supervision_link WHERE supervisee_personnel_id=pid AND supervisor_personnel_id=sup_personnel AND relationship_type='recruit_supervisor') THEN
+    RAISE EXCEPTION 'NPC recruit dossier, career or supervisor linkage failed';
+  END IF;
+
+  stage_event:=sw_police.advance_npc_career_stage(cid,'recruit','probationary','simulation:npc-career','simulation:npc-career-authority','Entered probation','BP06-AT01:PROBATION','bp06-at01-probation-0001');
+  stage_replay:=sw_police.advance_npc_career_stage(cid,'recruit','probationary','simulation:npc-career','simulation:npc-career-authority','Entered probation','BP06-AT01:PROBATION','bp06-at01-probation-0001');
+  IF stage_event<>stage_replay
+     OR NOT EXISTS(SELECT 1 FROM sw_police.personnel_service_current WHERE personnel_id=pid AND service_state='probationary' AND service_standing='recruit')
+     OR NOT EXISTS(SELECT 1 FROM sw_police.npc_career_episode WHERE career_id=cid AND career_stage='probationary') THEN
+    RAISE EXCEPTION 'NPC probation progression or exact replay failed';
+  END IF;
+
+  PERFORM sw_police.advance_npc_career_stage(cid,'probationary','established','simulation:npc-career','simulation:npc-career-authority','Passed probation','BP06-AT01:CONFIRM','bp06-at01-confirm-0001');
+  IF NOT EXISTS(SELECT 1 FROM sw_police.personnel_service_current WHERE personnel_id=pid AND service_state='active' AND service_standing='established')
+     OR NOT EXISTS(SELECT 1 FROM sw_police.npc_career_episode WHERE career_id=cid AND career_stage='established') THEN
+    RAISE EXCEPTION 'probation confirmation did not synchronise personnel and career stage';
+  END IF;
+
+  rank_id:=sw_police.assign_npc_initial_constable_rank(pid,'CONSTABLE',t,'simulation:npc-career','simulation:npc-rank-authority','Initial Constable rank after probation','Assign initial rank','BP06-AT01:RANK','bp06-at01-rank-0001');
+  BEGIN
+    PERFORM sw_police.assign_npc_initial_constable_rank(pid,'SERGEANT',t,'simulation:npc-career','simulation:npc-rank-authority','Invalid senior entry rank','Must not bypass promotion','BP06-AT01:BAD-RANK','bp06-at01-bad-rank-0001');
+    RAISE EXCEPTION 'BP06 accepted direct initial Sergeant rank';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='BP06 accepted direct initial Sergeant rank' THEN RAISE; END IF;
+  END;
+
+  SELECT ap.post_id,ap.position_id INTO STRICT post_id,position_id
+  FROM sw_police.authorised_post ap
+  WHERE ap.position_id='SWPS-POS-PATROL' AND ap.post_status='vacant'
+    AND ap.authorised_tick<=t
+    AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,t,NULL)='vacant'
+  ORDER BY ap.post_id LIMIT 1;
+  post_appointment:=sw_police.appoint_npc_to_authorised_post(
+    pid,post_id,'substantive',t,'simulation:npc-career','simulation:npc-post-authority',
+    'Appoint established NPC Constable to Patrol','BP06-AT01:POST','bp06-at01-post-0001'
+  );
+
+  IF NOT EXISTS(SELECT 1 FROM sw_police.personnel_service_current WHERE personnel_id=pid AND service_state='active' AND service_standing='established')
+     OR NOT EXISTS(SELECT 1 FROM sw_police.npc_career_episode WHERE career_id=cid AND career_stage='established')
+     OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_rank WHERE career_id=cid AND rank_code='CONSTABLE' AND assignment_type='substantive')
+     OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_post WHERE career_id=cid AND position_appointment_id=post_appointment AND post_id=post_id) THEN
+    RAISE EXCEPTION 'NPC personnel and career current views disagree after recruit-to-post progression';
+  END IF;
+  IF (SELECT count(*) FROM sw_police.personnel_service_event WHERE personnel_id=pid AND event_kind IN ('appointed','service_state_changed'))<>3
+     OR (SELECT count(*) FROM sw_police.career_event WHERE career_id=cid AND event_kind IN ('career_opened','probation_reviewed','probation_confirmed','rank_assigned','post_appointed'))<>5
+     OR (SELECT count(*) FROM sw_police.unit_membership WHERE position_appointment_id=post_appointment AND unit_id='SWPS-UNIT-PATROL')<>1 THEN
+    RAISE EXCEPTION 'NPC service, career, rank, post or unit membership history is incomplete';
+  END IF;
+END
+$bp06_at01$;
+ROLLBACK;
+SELECT 'BP06-AT-01 NPC recruit-to-established personnel, Constable rank and authorised post lifecycle acceptance passed' AS result;
