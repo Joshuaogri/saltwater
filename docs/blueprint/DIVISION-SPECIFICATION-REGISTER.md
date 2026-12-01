@@ -1,8 +1,8 @@
 # Saltwater Division Specification Register
 
-**Version:** 1.1  
-**Date:** 2026-11-22  
-**Structure at historical snapshot:** Former BP01–BP44 register; superseded for active development by BP01–BP15 on 2026-11-30.  
+**Version:** 1.2  
+**Date:** 2026-12-01 (restoration update)  
+**Active structure:** BP01–BP44, restored 2026-12-01 under SW-CANON-003.  
 **Purpose:** Track design specification separately from implementation, testing and verification.
 
 ## Current status and authority
@@ -21,14 +21,14 @@
 | BP-02 | Sovereign City-State and Geographical Architecture | DESIGNED | IMPLEMENTED | TESTED | VERIFIED | [BP-02](divisions/BP-02-SOVEREIGN-CITY-STATE-GEOGRAPHY.md) |
 | BP-03 | Population and Individual Simulation | DESIGNED | COMPLETE | COMPLETE (design/source acceptance; 23/23 lightweight tests passed in run 46172452301, supported by integrated 9,500-person world, 10,000-person concurrency, identity registry, residence and household evidence; full 9,000-row relational materialisation deferred as a separate operational test) | COMPLETE (source acceptance) | [BP-03](divisions/BP-03-POPULATION-AND-INDIVIDUAL-SIMULATION.md) |
 | BP-04 | Built World, Property, Businesses and Organisations | DESIGNED | IMPLEMENTED | TESTED | VERIFIED | [BP-04](divisions/BP-04-BUILT-WORLD-PROPERTY-BUSINESSES-ORGANISATIONS.md) |
-| BP-05 | Police Architecture | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-05](divisions/BP-05-POLICE-ARCHITECTURE.md) |
-| BP-06 | Police Personnel | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-06](divisions/BP-06-POLICE-PERSONNEL.md) |
-| BP-07 | Career System | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-07](divisions/BP-07-CAREER-SYSTEM.md) |
-| BP-08 | Units and Deployment | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-08](divisions/BP-08-UNITS-AND-DEPLOYMENT.md) |
-| BP-09 | Police Resources | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-09](divisions/BP-09-POLICE-RESOURCES.md) |
-| BP-10 | Patrol Operations | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-10](divisions/BP-10-PATROL-OPERATIONS.md) |
-| BP-11 | Emergency Communications | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-11](divisions/BP-11-EMERGENCY-COMMUNICATIONS.md) |
-| BP-12 | Incident Management | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-12](divisions/BP-12-INCIDENT-MANAGEMENT.md) |
+| BP-05 | Police Architecture | DESIGNED | IMPLEMENTED | TESTED | PARTIAL — 38/49 criteria verified; closeout interfaces remain | [BP-05](divisions/BP-05-POLICE-ARCHITECTURE.md) |
+| BP-06 | Police Personnel | APPROVED_BASELINE | IN_PROGRESS | PARTIAL — three consolidated tests pass as supporting evidence; original PERS catalogue remains | PARTIAL — full 44-scope traceability pending | [BP-06](divisions/BP-06-POLICE-PERSONNEL.md) |
+| BP-07 | Career System | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — opening career episodes and transitions evidenced | PARTIAL — original CAREER catalogue reconciliation pending | [BP-07](divisions/BP-07-CAREER-SYSTEM.md) |
+| BP-08 | Units and Deployment | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — deployment/readiness evidence exists under consolidated work | PARTIAL — original UNIT catalogue reconciliation pending | [BP-08](divisions/BP-08-UNITS-AND-DEPLOYMENT.md) |
+| BP-09 | Police Resources | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — resource catalogue/readiness evidence exists | PARTIAL — original resource acceptance reconciliation pending | [BP-09](divisions/BP-09-POLICE-RESOURCES.md) |
+| BP-10 | Patrol Operations | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — field-activity lifecycle slice has focused acceptance | PARTIAL — full patrol operating model remains open | [BP-10](divisions/BP-10-PATROL-OPERATIONS.md) |
+| BP-11 | Emergency Communications | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — dispatch lifecycle and call-to-response evidence exists | PARTIAL — original COM catalogue reconciliation pending | [BP-11](divisions/BP-11-EMERGENCY-COMMUNICATIONS.md) |
+| BP-12 | Incident Management | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — incident operations and continuity slices exist | PARTIAL — full incident lifecycle acceptance pending | [BP-12](divisions/BP-12-INCIDENT-MANAGEMENT.md) |
 | BP-13 | Crime Architecture | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-13](divisions/BP-13-CRIME-ARCHITECTURE.md) |
 | BP-14 | Crime Generation | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-14](divisions/BP-14-CRIME-GENERATION.md) |
 | BP-15 | Case Management | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-15](divisions/BP-15-CASE-MANAGEMENT.md) |
@@ -51,15 +51,15 @@
 | BP-32 | Training and Development | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-32](divisions/BP-32-TRAINING-AND-DEVELOPMENT.md) |
 | BP-33 | Human Resources | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-33](divisions/BP-33-HUMAN-RESOURCES.md) |
 | BP-34 | Finance and Procurement | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-34](divisions/BP-34-FINANCE-AND-PROCUREMENT.md) |
-| BP-35 | Simulation Engine | DESIGNED_DRAFT | IMPLEMENTED (BP35-01 slice) | TESTED (BP35-01) | VERIFIED (BP35-01 slice) | [BP-35](divisions/BP-35-SIMULATION-ENGINE.md) |
+| BP-35 | Simulation Engine | DESIGNED_DRAFT | IMPLEMENTED (BP35-01 slice) | TESTED (BP35-01) | VERIFIED (BP35-01 slice only); full division remains partial | [BP-35](divisions/BP-35-SIMULATION-ENGINE.md) |
 | BP-36 | Relationships and Social Context | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-36](divisions/BP-36-RELATIONSHIPS-AND-SOCIAL-CONTEXT.md) |
-| BP-37 | Time and Scheduling | DESIGNED_DRAFT | IMPLEMENTED (BP37-01 slice) | TESTED (BP37-01) | VERIFIED (BP37-01) | [BP-37](divisions/BP-37-TIME-AND-SCHEDULING.md) |
-| BP-38 | Records and Databases | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-38](divisions/BP-38-RECORDS-AND-DATABASES.md) |
-| BP-39 | Persistence and Recovery | DESIGNED_DRAFT | IMPLEMENTED (BP39-01 slice) | TESTED (BP39-01) | VERIFIED (BP39-01 slice) | [BP-39](divisions/BP-39-PERSISTENCE-AND-RECOVERY.md) |
-| BP-40 | Interface | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-40](divisions/BP-40-INTERFACE.md) |
+| BP-37 | Time and Scheduling | DESIGNED_DRAFT | IMPLEMENTED (BP37-01/02 slices) | TESTED (focused slices) | VERIFIED (bounded slices only); full division remains partial | [BP-37](divisions/BP-37-TIME-AND-SCHEDULING.md) |
+| BP-38 | Records and Databases | DESIGNED_DRAFT | IN_PROGRESS — foundation migration, schemas and search/read APIs | PARTIAL — migration/connection and domain acceptance runs | PARTIAL — complete records/search integration not verified | [BP-38](divisions/BP-38-RECORDS-AND-DATABASES.md) |
+| BP-39 | Persistence and Recovery | DESIGNED_DRAFT | IMPLEMENTED (BP39-01 slice) | TESTED (BP39-01) | VERIFIED (BP39-01 slice only); full division remains partial | [BP-39](divisions/BP-39-PERSISTENCE-AND-RECOVERY.md) |
+| BP-40 | Interface | DESIGNED_DRAFT | IN_PROGRESS — player command interface and private website prototype | PARTIAL — focused interface and application tests | PARTIAL — full text gameplay workflow remains open | [BP-40](divisions/BP-40-INTERFACE.md) |
 | BP-41 | Notifications and Reporting | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-41](divisions/BP-41-NOTIFICATIONS-AND-REPORTING.md) |
-| BP-42 | Security and Permissions | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-42](divisions/BP-42-SECURITY-AND-PERMISSIONS.md) |
-| BP-43 | Testing and Quality Assurance | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-43](divisions/BP-43-TESTING-AND-QUALITY-ASSURANCE.md) |
+| BP-42 | Security and Permissions | APPROVED | IN_PROGRESS — identity, role and permission boundaries | PARTIAL — permission-reader and auth/persistence tests | PARTIAL — full division security acceptance remains open | [BP-42](divisions/BP-42-SECURITY-AND-PERMISSIONS.md) |
+| BP-43 | Testing and Quality Assurance | DESIGNED_DRAFT | IN_PROGRESS — CI and disposable acceptance infrastructure | PARTIAL — focused unit, integration and database suites | PARTIAL — full BP01–BP44 acceptance coverage remains open | [BP-43](divisions/BP-43-TESTING-AND-QUALITY-ASSURANCE.md) |
 | BP-44 | Configuration and Change Control | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-44](divisions/BP-44-CONFIGURATION-AND-CHANGE-CONTROL.md) |
 
 **Historical BP-04 implementation snapshot (2026-11-28; superseded by the final acceptance record below):** BP04 was `DESIGNED` at this earlier checkpoint; Section 23 resolved the eight design choices against the approved master blueprint. The implementation includes deterministic property/business archives, authenticated player lookup, officer-only lookup, BP03/BP33 employment links, BP34 rent/payment separation and organisation/facility/healthcare/transport interfaces. BP02 full parcel/address/access acceptance passed in [run 46144797735](https://github.com/Joshuaogri/saltwater/actions/runs/46144797735): 420/420 properties and addresses bind to canonical BP02 identities; 2,948 building access points and 36 BP04 site locators have effective-dated spatial references. Business schedules, observed operating state, facility availability, service dependencies, healthcare/transport metadata and temporary closure/restoration tests passed on PostgreSQL 16/18 in [run 46149069870](https://github.com/Joshuaogri/saltwater/actions/runs/46149069870). The dedicated public-authority separation test passed on PostgreSQL 16/18 in [run 46174481704](https://github.com/Joshuaogri/saltwater/actions/runs/46174481704), moving AC-D02 to PASS. The canonical BP04 property stack and full Python regression suites passed in [runs 46145689458](https://github.com/Joshuaogri/saltwater/actions/runs/46145689458) and [46145689461](https://github.com/Joshuaogri/saltwater/actions/runs/46145689461). Police lookup remains default-deny until policy grants are provisioned. At the time of this historical snapshot, the strict 48-criterion audit recorded 24 PASS, 18 PARTIAL, 1 BLOCKED, 5 NOT VERIFIED and 0 FAIL. AC-D02 public-authority separation and AC-D05 off-map organisation containment passed dedicated disposable PostgreSQL 16/18 acceptance. At that earlier checkpoint, BP04 was still `IN_PROGRESS`; this status was superseded by the final 48/48 source/gameplay acceptance below.
