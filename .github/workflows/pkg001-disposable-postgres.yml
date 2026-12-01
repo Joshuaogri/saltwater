@@ -40,6 +40,7 @@ on:
       - "db/proposals/0023_bp05_police_architecture.sql"
       - "db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql"
       - "db/proposals/0024_bp06_personnel_service_records.sql"
+      - "db/migrations/0053_bp03_person_routines_and_movement.sql"
       - "db/migrations/0056_bp02_runtime_geography_and_person_name_provenance.sql"
       - "runtime/bp02_operational_geography_package.py"
       - "runtime/bp02_operational_geography_importer.py"
@@ -265,6 +266,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_architecture_controls_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0024_bp06_personnel_service_records.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0053_bp03_person_routines_and_movement.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0056_bp02_runtime_geography_and_person_name_provenance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0025_bp07_career_rank_and_post_history.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0026_bp08_unit_deployment.sql
