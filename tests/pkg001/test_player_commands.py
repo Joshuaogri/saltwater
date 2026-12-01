@@ -113,6 +113,18 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
                          ("arrive", "SWNPC-DEP-000001"))
         self.assertFalse(parse_player_command("dispatch assign").ok)
         self.assertFalse(parse_player_command("dispatch nonsense SWINC-001").ok)
+        self.assertEqual(
+            parse_player_command("dispatch issue 123e4567-e89b-12d3-a456-426614174000").command.arguments,
+            ("issue", "123e4567-e89b-12d3-a456-426614174000"),
+        )
+        self.assertEqual(
+            parse_player_command("dispatch acknowledge 123e4567-e89b-12d3-a456-426614174000").command.arguments,
+            ("acknowledge", "123e4567-e89b-12d3-a456-426614174000"),
+        )
+        self.assertEqual(
+            parse_player_command("dispatch complete 123e4567-e89b-12d3-a456-426614174000").command.arguments,
+            ("complete", "123e4567-e89b-12d3-a456-426614174000"),
+        )
         result = parse_player_command("workspace reports-notifications")
         self.assertTrue(result.ok)
         self.assertEqual(result.command.arguments, ("reports-notifications",))
