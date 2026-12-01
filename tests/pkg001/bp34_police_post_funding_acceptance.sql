@@ -148,6 +148,63 @@ BEGIN
     IF SQLERRM NOT LIKE '%exceeds available allocation capacity%' THEN RAISE; END IF;
   END;
 
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-RELEASE-GRANT','TEST-GOVERNOR','TEST-RELEASE-AUTHOR',
+    'BUDGET_COMMITMENT_RELEASE','RELEASE_BUDGET_COMMITMENT',
+    'BUDGET_COMMITMENT','TEST-BP34-COMMITMENT-001',0,
+    'TEST-BP34-RELEASE-DECISION','test:bp34:release-grant'
+  );
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-RELEASE-DECISION','RELEASE_BUDGET_COMMITMENT','approved',
+    'TEST-RELEASE-PROPOSER','TEST-RELEASE-AUTHOR','TEST-BP34-RELEASE-GRANT',
+    'BUDGET_COMMITMENT','TEST-BP34-COMMITMENT-001',0,
+    'Disposable BP34 commitment release authority','test:bp34:release-decision',
+    'test:bp34:release-decision'
+  );
+
+  -- A release is a separate immutable, authority-checked lifecycle event.
+  IF sw_finance.release_commitment(
+    'TEST-BP34-RELEASE-EVENT-001','TEST-BP34-COMMITMENT-001',1,
+    'TEST-BP34-RELEASE-DECISION','TEST-RELEASE-AUTHOR',
+    'test:bp34:release-idempotency','test:bp34:release'
+  )<>'TEST-BP34-RELEASE-EVENT-001' THEN
+    RAISE EXCEPTION 'commitment release event was not recorded';
+  END IF;
+
+  -- Exact replay is idempotent and does not create a second lifecycle event.
+  PERFORM sw_finance.release_commitment(
+    'TEST-BP34-RELEASE-EVENT-001','TEST-BP34-COMMITMENT-001',1,
+    'TEST-BP34-RELEASE-DECISION','TEST-RELEASE-AUTHOR',
+    'test:bp34:release-idempotency','test:bp34:release'
+  );
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_post,1);
+  IF v_result.funding_state<>'unfunded' THEN
+    RAISE EXCEPTION 'released commitment still incorrectly funds the post';
+  END IF;
+
+  -- Released capacity becomes available again at the event's effective tick.
+  IF sw_finance.create_commitment(
+    'TEST-BP34-COMMITMENT-AFTER-RELEASE','TEST-BP34-ALLOCATION-001',
+    'police_post','TEST-POST-AFTER-RELEASE',100000,1,
+    'TEST-BP34-COMMIT-DECISION','TEST-COMMIT-AUTHOR','test:after-release'
+  )<>'TEST-BP34-COMMITMENT-AFTER-RELEASE' THEN
+    RAISE EXCEPTION 'capacity was not restored after authorised release';
+  END IF;
+
+  IF (SELECT count(*) FROM sw_finance.commitment_event
+      WHERE commitment_ref='TEST-BP34-COMMITMENT-001')<>1 THEN
+    RAISE EXCEPTION 'release replay created duplicate lifecycle events';
+  END IF;
+
   -- Missing source record must resolve to pending, never funded.
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding('NONEXISTENT-POST',0);
