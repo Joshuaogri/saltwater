@@ -1,4 +1,6 @@
-# Saltwater Streamlined Blueprint — BP01–BP15
+> **HISTORICAL CONSOLIDATION RECORD — superseded on 2026-12-01 by [SW-CANON-003](decisions/SW-CANON-003-restore-44-blueprint-framework.md).** BP01–BP44 are again the active canonical framework. This 15-division mapping and its scope reductions are retained for audit history only; they do not merge, retire, waive or replace any approved BP01–BP44 requirement or acceptance catalogue. Existing implementation/test evidence must be mapped back to the original 44-division owner before it is counted.
+
+# Historical Saltwater Streamlined Blueprint — BP01–BP15
 
 **Effective scope decision:** 2026-11-30  
 **Active blueprint ceiling:** 15 divisions  
