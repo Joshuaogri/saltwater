@@ -1,12 +1,12 @@
 ## Saltwater private test website
 
-The private [Saltwater City & Police Simulation Workstation](website/) now follows the approved **BP01–BP15 streamlined blueprint**. BP01–BP05 are retained unchanged; BP06–BP15 consolidate the essential gameplay responsibilities formerly spread across BP06–BP44. Former BP16–BP44 documents remain historical/source references, not active standalone workstreams.
+Saltwater's canonical project structure is the approved **44-blueprint framework (BP01–BP44)**, restored by user direction on 2026-12-01 under [SW-CANON-003](docs/blueprint/decisions/SW-CANON-003-restore-44-blueprint-framework.md). The 2026-11-30 BP01–BP15 consolidation is now a historical planning and evidence record only. All 44 original divisions, specifications, ownership boundaries and acceptance catalogues remain active. The existing private website still reflects the earlier 15-workspace prototype and must be reconciled to the 44-division authority; it is not the blueprint authority.
 
 - **Website:** https://saltwater-test.vercel.app
 - **Deployment:** private Vercel deployment; Vercel Authentication / SSO remains enabled.
 - **Source:** [website/](website/) · [website setup and capability boundaries](website/README.md)
-- **Active scope authority:** [Streamlined BP01–BP15 scope](docs/blueprint/SALTWATER-STREAMLINED-BP01-15-SCOPE.md)
-- **Interface coverage:** all 15 active BP workspaces; specialist BP02 map, BP04 property/business/organisation and BP06 essential training/qualification views; BP15 player console and evidence register.
+- **Active blueprint authority:** [Saltwater Master Blueprint BP01–BP44](docs/blueprint/SALTWATER-MASTER-BLUEPRINT.md) · [Restoration decision SW-CANON-003](docs/blueprint/decisions/SW-CANON-003-restore-44-blueprint-framework.md)
+- **Interface coverage:** the existing private website is a 15-workspace prototype from the superseded consolidation. Its navigation, ownership labels and acceptance references require reconciliation to BP01–BP44; no claim of 44-workspace coverage is made.
 - **Runtime status:** the private website now has a server-side, read-only search API for the 13 approved BP02 geography tables. Its encrypted Neon credential stays server-side. Other domain APIs and game command execution remain disconnected; the site does not fabricate live records or write game data to production Neon.
 
 The site embeds the existing read-only [Saltwater Master City Atlas v2](docs/maps/saltwater-master-map-v2-atlas.svg), including 8 districts, 24 neighbourhoods, 42 named roads, 685 connected road/bridge segments, 420 canonical properties/addresses, 1,474 building footprints and 18 landmarks. See the [map guide and legend](docs/maps/README.md).
@@ -19,40 +19,37 @@ The [domain audit](docs/implementation/website-record-search-domain-audit-2026-1
 
 **[Open the large-format Saltwater Master City Atlas v2](docs/maps/saltwater-master-map-v2-atlas.svg)** — eight district map sheets with the 42 named roads, 685 connected road segments, 420 canonical property/address records, 1,474 named building footprints and 18 named landmarks. Each district includes a full property and building name register, stable IDs, road labels, and a comprehensive legend. The atlas is built from BP02/BP04 source data and is read-only; see the [map guide and legend](docs/maps/README.md).
 
-## BP01–BP15 completion snapshot — 2026-12-01
+## BP01–BP44 completion snapshot — 2026-12-01
 
-Percentages count verified acceptance evidence only; they do not estimate how much code exists. BP01–BP05 use criterion denominators, while BP06–BP15 use the three consolidated minimum gameplay tests per division.
+The [BP01–BP44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md) is the active progress authority. Only criterion-level evidence mapped to the original 44-division requirements counts. The 33-test BP01–BP15 consolidated suite is historical supplementary evidence and cannot replace original BP acceptance catalogues.
 
-| BP | Verified completion |
-|---|---:|
-| BP01 | N/A — 47 criteria; evidence reconciliation outstanding |
-| BP02 | 100% (37/37) |
-| BP03 | N/A — 51 criteria; evidence reconciliation outstanding |
-| BP04 | 100% (48/48) |
-| BP05 | 77.6% (38/49); core architecture verified, formal closeout partial |
-| BP06 | 100% (3/3 minimum gameplay tests) |
-| BP07 | 100% (3/3 minimum gameplay tests); wider division remains partial |
-| BP08 | 100% (3/3 minimum gameplay tests) |
-| BP09 | 0% (0/3 verified; integrated acceptance pending) |
-| BP10 | 0% (0/3 verified; acceptance reconciliation outstanding) |
-| BP11 | 0% (0/3 verified; acceptance reconciliation outstanding) |
-| BP12 | 0% (0/3 verified; acceptance reconciliation outstanding) |
-| BP13 | 0% (0/3 verified; acceptance reconciliation outstanding) |
-| BP14 | 0% (0/3 verified; acceptance reconciliation outstanding) |
-| BP15 | 0% (0/3 verified; acceptance reconciliation outstanding) |
+| Measure | Current verified position |
+|---|---|
+| Canonical divisions | 44 (BP01–BP44) |
+| Source requirements/tests | 168 requirements + 60 tests across the preserved 52-source model |
+| Crosswalk coverage | 228/228 source requirement/test IDs mapped |
+| Explicit criterion inventories in the active dashboard | 5 divisions; 232 criteria |
+| Verified criteria in those inventories | 123 |
+| Partial criteria | 3 |
+| Failed criteria | 0 recorded |
+| Unverified/blocked criteria | 106 |
+| Fully criterion-verified divisions in this dashboard | BP02 (37/37), BP04 (48/48) |
+| BP05 | 38/49 verified (77.6%); 3 partial; 6 externally blocked; 2 interagency items not evidenced |
+| BP06–BP44 | Full 44-scope criterion-to-test and implementation/evidence reconciliation required; no reduced consolidated percentage substitutes |
 
-Do not average these into one project percentage: the denominators differ and BP01/BP03 are not yet measurable. A zero means no consolidated acceptance test is yet evidenced, not that no implementation exists. See the [detailed acceptance dashboard](docs/blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md).
+See the [active BP01–BP44 dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md). BP01 and BP03 have explicit denominators but are not counted complete until their existing evidence is reconciled criterion by criterion. A missing percentage is an audit gap, not zero implementation.
 
-## Blueprint status — BP01–BP15 (2026-12-01)
+## Blueprint status — restored BP01–BP44
 
-- Active scope is BP01–BP15 only. BP01–BP05 remain retained and are not reopened by the consolidation.
-- **BP05:** core police architecture is verified and frozen against feature expansion; its formal closeout remains partial because a small set of cross-blueprint owner/interface criteria is not yet evidenced. Do not describe BP05 as 100% closed. See the [BP01–BP15 acceptance dashboard](docs/blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md) and [BP05 closeout reconciliation](docs/implementation/BP05-closeout-reconciliation-2026-11-30.md).
-- **BP06:** all three consolidated acceptance tests pass.
-- **BP07:** all three consolidated acceptance tests pass; wider division remains partial (shift/duty and broader patrol gameplay).
-- **BP08:** all three consolidated acceptance tests pass.
-- **BP09:** occurrence generator, canonical adapter, restricted storage, atomic writer and trusted runtime service are implemented; integrated disposable database acceptance is pending. BP09-AT-01/02/03 remain Not run.
-- **BP10–BP15 and GAME-01–03:** reconciliation/acceptance remains outstanding as recorded on the dashboard.
-- No production Neon writes are included in these validations.
+- The 44-division master blueprint, register and completion dashboard are authoritative.
+- The 15-division scope, dashboard and 33-test acceptance baseline are historical only.
+- Existing code, migrations, disposable tests, workflows and evidence from the consolidation period are retained. They must be mapped to exact original BP criteria before being counted.
+- BP06's three consolidated tests are supporting evidence only; the full original BP06/PERS catalogue remains subject to criterion mapping and acceptance.
+- No production Neon write is authorised by the restoration decision.
+
+## Historical BP01–BP15 implementation notes
+
+The following BP06–BP15 implementation notes were written under the temporary consolidated ownership map. They remain useful evidence records but are not current BP ownership/status declarations. Reconcile each item to its original BP01–BP44 owner and criterion before relying on it.
 
 ## BP09 — atomic crime occurrence persistence and trusted runtime service (2026-12-01)
 
