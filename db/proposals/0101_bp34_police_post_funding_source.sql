@@ -199,6 +199,7 @@ AS $bp34$
   )
   SELECT s.post_id,p_as_of_tick,
     CASE
+      WHEN s.post_id IS NULL THEN 'funding_pending'
       WHEN s.post_status IN ('frozen','abolished') THEN 'funding_suspended'
       WHEN NOT sw_governance.decision_authorises(
         s.authority_decision_ref,s.authority_actor_ref,
@@ -217,6 +218,12 @@ AS $bp34$
         OR s.committed_minor_units<s.required_minor_units
         OR s.active_commitments+s.recognised_expenditure>s.allocated_minor_units
         OR s.allocated_minor_units>s.ceiling_minor_units
+        OR (SELECT coalesce(sum(a2.allocated_minor_units),0)
+              FROM sw_finance.allocation a2
+             WHERE a2.appropriation_ref=s.appropriation_ref
+               AND a2.effective_from_tick<=p_as_of_tick
+               AND (a2.effective_to_tick IS NULL OR p_as_of_tick<a2.effective_to_tick)
+           )>s.ceiling_minor_units
         THEN 'unfunded'
       ELSE 'funded'
     END,
@@ -224,7 +231,8 @@ AS $bp34$
     s.allocation_ref,s.commitment_ref,s.authority_decision_ref,
     s.effective_from_tick,s.effective_to_tick,s.source_watermark,
     s.policy_version,s.reason_code
-  FROM selected s
+  FROM (SELECT 1) request
+  LEFT JOIN selected s ON true
 $bp34$;
 
 REVOKE ALL ON sw_finance.budget_version,sw_finance.appropriation,
