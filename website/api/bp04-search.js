@@ -205,3 +205,5 @@ module.exports = async function handler(req, res) {
     return res.status(503).json({ error: "BP04 records are not available from the verified production archive yet." });
   }
 };
+
+module.exports.__test = { normalise, decodeDataset, collectionRows, buildIndex, buildPostings };
