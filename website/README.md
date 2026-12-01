@@ -1,15 +1,17 @@
+> **Scope correction — 2026-12-01:** BP01–BP44 are the active canonical structure. Any later references in this document to BP01–BP15 as the active blueprint are historical and must not override SW-CANON-003.
+
 # Saltwater City & Police Simulation Workstation
 
 ## Purpose and active scope
 
-The private browser workstation is the user-facing test and exploration interface for the approved **Saltwater BP01–BP15 streamlined blueprint**. It is not a 44-division implementation target.
+The private browser workstation is a user-facing test and exploration interface. The canonical project blueprint is **BP01–BP44**, restored on 2026-12-01 under SW-CANON-003. The current website was built during the temporary BP01–BP15 consolidation and is not yet aligned to the restored 44-division navigation/ownership model.
 
-- BP01–BP05 are retained unchanged.
-- BP06–BP15 consolidate the essential gameplay responsibilities formerly spread across BP06–BP44.
-- Former BP16–BP44 documents and code remain historical/source material where useful; they are not independent active workstreams.
-- No new standalone BP beyond BP15.
+- All 44 original divisions and their individual specifications remain active.
+- The 15-workspace navigation is a legacy prototype and must be mapped to the 44 canonical divisions; it must not be treated as a new ownership model.
+- Existing code, records and tests remain usable only after their original BP owner and criterion are identified.
+- No division is merged, removed or renamed by the website.
 
-Authoritative scope: [Streamlined BP01–BP15 decision](../docs/blueprint/SALTWATER-STREAMLINED-BP01-15-SCOPE.md).
+Authoritative scope: [Saltwater Master Blueprint BP01–BP44](../docs/blueprint/SALTWATER-MASTER-BLUEPRINT.md) · [SW-CANON-003 restoration decision](../docs/blueprint/decisions/SW-CANON-003-restore-44-blueprint-framework.md).
 
 ## Deployment and repository
 
