@@ -240,31 +240,35 @@ AS $bp34$
       JOIN sw_finance.appropriation a USING(appropriation_ref)
       JOIN sw_finance.allocation l USING(allocation_ref)
       JOIN sw_finance.commitment c USING(commitment_ref)
-      LEFT JOIN LATERAL (
-        SELECT e.exception_ref,e.exception_reason
-        FROM sw_finance.funding_exception e
-        WHERE e.post_id=f.post_id
-          AND e.effective_from_tick<=p_as_of_tick
-          AND (e.effective_to_tick IS NULL OR p_as_of_tick<e.effective_to_tick)
-          AND sw_governance.decision_authorises(
-            e.authority_decision_ref,e.authority_actor_ref,
-            'AUTHORISE_POLICE_POST_FUNDING_EXCEPTION','POLICE_POST',e.post_id,p_as_of_tick
-          )
-        ORDER BY e.effective_from_tick DESC,e.exception_ref DESC
-        LIMIT 1
-      ) fx ON true
      WHERE f.post_id=p_post_id
        AND f.effective_from_tick<=p_as_of_tick
        AND (f.effective_to_tick IS NULL OR p_as_of_tick<f.effective_to_tick)
      ORDER BY f.effective_from_tick DESC,f.funding_decision_ref DESC
      LIMIT 1
+  ), request_post AS (
+    SELECT p.post_id,p.post_status
+    FROM sw_police.authorised_post p
+    WHERE p.post_id=p_post_id
+  ), active_exception AS (
+    SELECT e.exception_ref,e.exception_reason
+    FROM sw_finance.funding_exception e
+    WHERE e.post_id=p_post_id
+      AND e.effective_from_tick<=p_as_of_tick
+      AND (e.effective_to_tick IS NULL OR p_as_of_tick<e.effective_to_tick)
+      AND sw_governance.decision_authorises(
+        e.authority_decision_ref,e.authority_actor_ref,
+        'AUTHORISE_POLICE_POST_FUNDING_EXCEPTION','POLICE_POST',e.post_id,p_as_of_tick
+      )
+    ORDER BY e.effective_from_tick DESC,e.exception_ref DESC
+    LIMIT 1
   )
-  SELECT s.post_id,p_as_of_tick,
+  SELECT COALESCE(s.post_id,rp.post_id),p_as_of_tick,
     CASE
+      WHEN rp.post_id IS NULL THEN 'funding_pending'
+      WHEN rp.post_status='frozen' THEN 'funding_suspended'
+      WHEN rp.post_status='abolished' THEN 'unfunded'
+      WHEN ex.exception_ref IS NOT NULL THEN 'funding_exception'
       WHEN s.post_id IS NULL THEN 'funding_pending'
-      WHEN s.post_status='frozen' THEN 'funding_suspended'
-      WHEN s.post_status='abolished' THEN 'unfunded'
-      WHEN s.exception_ref IS NOT NULL THEN 'funding_exception'
       WHEN NOT sw_governance.decision_authorises(
         s.authority_decision_ref,s.authority_actor_ref,
         'APPROVE_POLICE_POST_FUNDING','POLICE_POST',s.post_id,p_as_of_tick
@@ -297,9 +301,10 @@ AS $bp34$
     s.funding_decision_ref,s.budget_version_ref,s.appropriation_ref,
     s.allocation_ref,s.commitment_ref,s.authority_decision_ref,
     s.effective_from_tick,s.effective_to_tick,s.source_watermark,
-    s.policy_version,s.reason_code,s.exception_ref,s.exception_reason
-  FROM (SELECT 1) request
+    s.policy_version,s.reason_code,ex.exception_ref,ex.exception_reason
+  FROM request_post rp
   LEFT JOIN selected s ON true
+  LEFT JOIN active_exception ex ON true
 $bp34$;
 
 CREATE FUNCTION sw_finance.create_commitment(
