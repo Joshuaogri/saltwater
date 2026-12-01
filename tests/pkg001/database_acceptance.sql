@@ -16,12 +16,20 @@ BEGIN
   IF n <> 2 THEN
     RAISE EXCEPTION 'expected exactly the canonical sovereign and playable-city roots';
   END IF;
-  IF (SELECT count(*)
-      FROM sw_geo.entity e
-      JOIN sw_geo.version v ON v.spatial_id=e.spatial_id AND v.version_no=1
-      WHERE e.entity_code IN ('saltwater-state','saltwater-city')
-        AND v.parent_id IS NULL) <> 2 THEN
-    RAISE EXCEPTION 'canonical geographic roots must have parentless version-one records';
+  -- The sovereign state is the hierarchy root; the playable city is its child.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM sw_geo.entity state
+    JOIN sw_geo.version state_v
+      ON state_v.spatial_id=state.spatial_id AND state_v.version_no=1
+    JOIN sw_geo.entity city ON city.entity_code='saltwater-city'
+    JOIN sw_geo.version city_v
+      ON city_v.spatial_id=city.spatial_id AND city_v.version_no=1
+    WHERE state.entity_code='saltwater-state'
+      AND state_v.parent_id IS NULL
+      AND city_v.parent_id=state.spatial_id
+  ) THEN
+    RAISE EXCEPTION 'canonical geography must have a parentless state root and a city child';
   END IF;
   IF (SELECT count(*) FROM sw_geo.version WHERE geometry_payload IS NOT NULL) <> 0 THEN
     RAISE EXCEPTION 'unapproved geometry must remain absent';
