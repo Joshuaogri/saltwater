@@ -1,7 +1,7 @@
 # BP-01–BP-44 Completion Dashboard
 > **Active status authority — restored 2026-12-01 under SW-CANON-003.** BP01–BP44 are the canonical active divisions. The BP01–BP15 consolidation is historical only; its 33-test suite does not replace the original division requirements or acceptance catalogues. This dashboard is the project-wide criterion/evidence roll-up; each division's detailed specification and reconciliation remain authoritative for its own scope.
 
-**Snapshot:** 2026-12-01  
+**Snapshot:** 2026-12-02  
 **Restoration baseline:** `main` at `8f109db2945f710e047b0ab8d58ebd83e105c28a`; restoration decision `SW-CANON-003` committed on `main`.  
 **Purpose:** Single project-wide record for specification acceptance, implementation evidence and verified completion.  
 **Authority:** Active BP01–BP44 completion dashboard under the approved master blueprint and SW-CANON-003. This dashboard does not authorise production database writes.
@@ -25,9 +25,9 @@
 | Divisions with an explicit acceptance-criteria denominator extracted | 5 |
 | Explicit criteria inventoried in those divisions | 232 |
 | Criteria individually recorded as passed | 123 |
-| Criteria individually recorded as partial | 3 |
+| Criteria individually recorded as partial | 4 |
 | Criteria individually recorded as failed | 0 |
-| Criteria not yet individually verified | 106 |
+| Criteria not yet individually verified | 105 |
 | Divisions with criterion-level percentages | 5 |
 | Divisions with no defensible criterion percentage yet | 39 |
 
@@ -95,7 +95,7 @@ The 123 passed criteria are BP-02 (37/37), BP-04 (48/48) and BP-05 (38/49). BP-0
 ## Active 44-division reconciliation work
 
 1. Complete criterion-to-test normalization and evidence reconciliation for BP-01 and BP-03.
-2. Close BP-05's 17 outstanding criteria at the named BP34/BP07/BP06/BP08/BP33/BP27/BP30 interfaces, then record final criterion-level evidence.
+2. Close BP-05's 11 criteria not yet fully verified (4 partial and 7 unverified) at the named BP34/BP07/BP06/BP08/BP33/BP27/BP30 interfaces, then record final criterion-level evidence.
 3. Create and maintain criterion-to-test matrices for BP-06 through BP-44. Consolidated BP01–BP15 tests may be mapped as supplementary evidence, but cannot replace the original acceptance catalogues.
 4. Only after each division's full matrix is reconciled, publish its defensible completion percentage.
 
