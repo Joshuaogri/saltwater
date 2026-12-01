@@ -93,7 +93,7 @@ class PostgresDispatcherConsole:
             except Exception as exc:
                 if isinstance(exc, DispatcherConsoleError):
                     raise
-                raise DispatcherConsoleError("No dispatch assignment was completed.") from exc
+                raise DispatcherConsoleError(str(exc) or "No dispatch assignment was completed.") from exc
 
         commands = {
             "issue": ("issue", "authorised"),
