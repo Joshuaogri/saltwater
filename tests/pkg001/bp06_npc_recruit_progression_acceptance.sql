@@ -104,7 +104,8 @@ BEGIN
   IF NOT EXISTS(SELECT 1 FROM sw_police.personnel_service_current WHERE personnel_id=pid AND service_state='active' AND service_standing='established')
      OR NOT EXISTS(SELECT 1 FROM sw_police.npc_career_episode WHERE career_id=cid AND career_stage='established')
      OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_rank WHERE career_id=cid AND rank_code='CONSTABLE' AND assignment_type='substantive')
-     OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_post WHERE career_id=cid AND position_appointment_id=post_appointment AND post_id=v_post_id AND position_id=v_position_id) THEN
+     OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_post WHERE career_id=cid AND post_id=v_post_id AND position_id=v_position_id)
+     OR NOT EXISTS(SELECT 1 FROM sw_police.career_post_appointment WHERE position_appointment_id=post_appointment AND career_id=cid AND post_id=v_post_id AND position_id=v_position_id) THEN
     RAISE EXCEPTION 'NPC personnel and career current views disagree after recruit-to-post progression';
   END IF;
   IF (SELECT count(*) FROM sw_police.personnel_service_event WHERE personnel_id=pid AND event_kind IN ('appointed','service_state_changed'))<>3
