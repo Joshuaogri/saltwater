@@ -344,8 +344,8 @@ BEGIN
 
   SELECT * INTO v_engagement FROM sw_police.personnel_service_engagement
   WHERE personnel_id=v_personnel.personnel_id AND is_primary FOR UPDATE;
-  IF NOT FOUND OR v_engagement.service_state<>
-       CASE WHEN p_expected_stage='recruit' THEN 'active' ELSE 'probationary' END THEN
+  IF NOT FOUND OR v_engagement.service_state<>(
+       CASE WHEN p_expected_stage='recruit' THEN 'active' ELSE 'probationary' END) THEN
     RAISE EXCEPTION 'NPC service engagement does not match the expected career stage';
   END IF;
 
