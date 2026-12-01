@@ -1,10 +1,10 @@
-# Historical BP-01–BP-44 Completion Dashboard
-> **Historical snapshot — superseded as the active project scope on 2026-11-30.** The active programme is now BP01–BP15 only. BP01–BP05 remain unchanged; former BP06–BP44 responsibilities are consolidated under BP06–BP15 in [the streamlined scope map](SALTWATER-STREAMLINED-BP01-15-SCOPE.md). The 44-division counts below describe the former structure and must not be used as the current project completion target. Preserve this page as historical audit evidence. The active [BP01–BP15 Gameplay Acceptance Dashboard](BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md) is now published and replaces this page as the progress authority.
+# BP-01–BP-44 Completion Dashboard
+> **Active status authority — restored 2026-12-01 under SW-CANON-003.** BP01–BP44 are the canonical active divisions. The BP01–BP15 consolidation is historical only; its 33-test suite does not replace the original division requirements or acceptance catalogues. This dashboard is the project-wide criterion/evidence roll-up; each division's detailed specification and reconciliation remain authoritative for its own scope.
 
-**Snapshot:** 2026-11-30  
-**Repository baseline:** `main` at `b705e8e3baa5480e9b8b2a117c3fcb73b4d4c238` (audit starting point)  
+**Snapshot:** 2026-12-01  
+**Restoration baseline:** `main` at `8f109db2945f710e047b0ab8d58ebd83e105c28a`; restoration decision `SW-CANON-003` committed on `main`.  
 **Purpose:** Single project-wide record for specification acceptance, implementation evidence and verified completion.  
-**Authority at snapshot time:** This dashboard records the former BP01–BP44 structure only. The active authority is now the BP01–BP15 consolidation map; this page does not amend canon or approve production database writes.
+**Authority:** Active BP01–BP44 completion dashboard under the approved master blueprint and SW-CANON-003. This dashboard does not authorise production database writes.
 
 ## How to read this dashboard
 
@@ -24,14 +24,14 @@
 | Blueprint divisions | 44 |
 | Divisions with an explicit acceptance-criteria denominator extracted | 5 |
 | Explicit criteria inventoried in those divisions | 232 |
-| Criteria individually recorded as passed | 117 |
-| Criteria individually recorded as partial | 0 |
+| Criteria individually recorded as passed | 123 |
+| Criteria individually recorded as partial | 3 |
 | Criteria individually recorded as failed | 0 |
-| Criteria not yet individually verified | 115 |
+| Criteria not yet individually verified | 106 |
 | Divisions with criterion-level percentages | 5 |
 | Divisions with no defensible criterion percentage yet | 39 |
 
-The 117 passed criteria are BP-02 (37/37) and BP-04 (48/48), plus BP-05 (32/49). BP-05's remaining 17 criteria are conservatively unverified pending the owner-interface and final traceability evidence described in its closeout record. BP-01 and BP-03 have explicit criteria inventories, but their existing test evidence has not yet been reconciled criterion-by-criterion in this dashboard.
+The 123 passed criteria are BP-02 (37/37), BP-04 (48/48) and BP-05 (38/49). BP-05 additionally has 3 partial criteria, 6 criteria blocked by external owner/scope interfaces and 2 interagency criteria not yet evidenced. BP-01 and BP-03 have explicit criteria inventories, but their existing test evidence has not yet been reconciled criterion-by-criterion in this dashboard.
 
 ## Division dashboard
 
@@ -42,7 +42,7 @@ The 117 passed criteria are BP-02 (37/37) and BP-04 (48/48), plus BP-05 (32/49).
 | BP-03 | Population and Individual Simulation | 51 | 0 | 0 | 0 | 51 | N/A | 51 explicit criteria including health/education extensions; 23/23 lightweight source tests and additional population/identity evidence exist, but the full criterion matrix is not reconciled here. |
 | BP-04 | Built World, Property, Businesses and Organisations | 48 | 48 | 0 | 0 | 0 | 100% | Strict 48-row audit and traceability register; [audit](../implementation/BP04-strict-acceptance-audit-2026-11-26.md), [traceability](../implementation/BP04-criterion-to-test-traceability-register-2026-11-28.md), workflow [46184145127](https://github.com/Joshuaogri/saltwater/actions/runs/46184145127). |
 | BP-05 | Police Architecture | 49 | 32 | 0 | 0 | 17 | 65.3% | [Closeout reconciliation](../implementation/BP05-closeout-reconciliation-2026-11-30.md); focused architecture workflow [46483169407](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407); Python regression [46483169514](https://github.com/Joshuaogri/saltwater/actions/runs/46483169514). |
-| BP-06 | Police Personnel | N/A | — | — | — | — | N/A | 30 numbered PERS acceptance test scenarios; [implementation reconciliation](../implementation/BP06-implementation-reconciliation-2026-11-30.md); opening cohort workflow [46496067117](https://github.com/Joshuaogri/saltwater/actions/runs/46496067117). Criterion-to-test status matrix still required. |
+| BP-06 | Police Personnel | N/A | — | — | — | — | N/A | 30 numbered PERS acceptance scenarios; original criterion-to-test matrix and full lifecycle acceptance remain required. Three BP01–BP15 consolidated tests passed as supporting evidence only; they do not discharge BP06's full catalogue. |
 | BP-07 | Career System | N/A | — | — | — | — | N/A | 44 numbered CAREER acceptance scenarios; 500 opening NPC career episodes accepted in workflow [46496588055](https://github.com/Joshuaogri/saltwater/actions/runs/46496588055); full lifecycle matrix outstanding. |
 | BP-08 | Units and Deployment | N/A | — | — | — | — | N/A | 40 numbered UNIT acceptance scenarios; 31 units / 480 authorised posts reconciled in [BP05 architecture workflow](https://github.com/Joshuaogri/saltwater/actions/runs/46483169407); full deployment acceptance remains partial. |
 | BP-09 | Police Resources | N/A | — | — | — | — | N/A | Acceptance section exists; numbered criterion/test catalogue and evidence mapping not yet inventoried. |
@@ -92,11 +92,11 @@ The 117 passed criteria are BP-02 (37/37) and BP-04 (48/48), plus BP-05 (32/49).
 6. Re-audit the dashboard whenever a blueprint, implementation, test, evidence record or relevant workflow changes. Update README's link and the snapshot date.
 7. Production Neon deployment/import remains separate from source/gameplay completion and requires the existing explicit approval boundary.
 
-## Historical audit sequence (not the active work plan)
+## Active 44-division reconciliation work
 
 1. Complete criterion-to-test normalization and evidence reconciliation for BP-01 and BP-03.
 2. Close BP-05's 17 outstanding criteria at the named BP34/BP07/BP06/BP08/BP33/BP27/BP30 interfaces, then record final criterion-level evidence.
-3. Historical action at the time of this snapshot: create criterion-to-test matrices for BP-06 through BP-44. Superseded by the active 33-test consolidated baseline in [BP06-15 requirements and acceptance](BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md).
+3. Create and maintain criterion-to-test matrices for BP-06 through BP-44. Consolidated BP01–BP15 tests may be mapped as supplementary evidence, but cannot replace the original acceptance catalogues.
 4. Only after each division's full matrix is reconciled, publish its defensible completion percentage.
 
-**Historical conclusion at this snapshot:** BP-02 and BP-04 were the only divisions shown as fully criterion-verified in this initial consolidated dashboard. BP-05 is 32/49 passed (65.3%) and remains partial. BP-01/BP-03 have explicit denominators but are not counted complete without criterion-level evidence. The remaining divisions retain N/A rather than invented percentages.
+**Historical conclusion at this snapshot:** BP-02 and BP-04 were the only divisions shown as fully criterion-verified in this initial consolidated dashboard. BP-05 is 38/49 verified (77.6%) and remains partial. BP-01/BP-03 have explicit denominators but are not counted complete without criterion-level evidence. The remaining divisions retain N/A rather than invented percentages.
