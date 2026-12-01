@@ -12,7 +12,7 @@ BEGIN
   FROM sw_test.bp07_npc_post_concurrency_fixture
   WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
 
-  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=true;
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
   SELECT * INTO STRICT v_appointment
   FROM sw_police.career_post_appointment
   WHERE idempotency_key='bp07-npc-post-concurrency-retry-0001';
@@ -58,7 +58,7 @@ BEGIN
   END IF;
 
   UPDATE sw_runtime.state SET world_tick=v_tick+1
-  WHERE singleton=true AND world_tick=v_tick;
+  WHERE singleton=1 AND world_tick=v_tick;
   IF NOT FOUND THEN RAISE EXCEPTION 'could not advance disposable runtime to post-vacating boundary'; END IF;
 
   IF EXISTS (SELECT 1 FROM sw_police.career_current_post
