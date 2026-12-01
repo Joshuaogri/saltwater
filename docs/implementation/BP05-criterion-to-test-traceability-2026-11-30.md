@@ -1,6 +1,7 @@
 # BP05 criterion-to-test traceability matrix
 
-**Snapshot:** 2026-11-30  
+**Original evidence snapshot:** 2026-11-30  
+**Addendum:** 2026-12-02 BP34 funded-post integration  
 **Branch:** `main`  
 **Purpose:** criterion-level evidence map for the unchanged BP05 Police Architecture specification.  
 **Evidence rule:** a source file proves implementation intent or structure; only an executed assertion in a successful workflow proves the behaviour that assertion covers. A proposal, test file, or green workflow is not by itself proof that every criterion in its subject area passes.
@@ -10,16 +11,17 @@
 The 49 criteria have been classified after the evidence review:
 
 - **38 Verified**
-- **3 Partial**
-- **6 Blocked — external owner/scope interface**
+- **4 Partial**
+- **5 Blocked — external owner interface**
 - **2 Not evidenced — external interagency interface**
 
-The BP05-owned/shared implementation denominator excludes eight criteria whose authoritative systems are outside the active BP05 remit: AC-C02 (funding-owner/scope boundary), AC-C05 (cross-domain workforce roll-up), AC-E02–E06 (BP31/BP32/BP33/interagency owners), and AC-G04 (BP32 academy admission). AC-C06 is now a shared BP06/BP07 criterion under the consolidated ownership map: BP07 rank-range enforcement is implemented and tested; BP06 specialist-qualification evidence remains outstanding. Former BP32 qualification responsibilities are merged into BP06, not a separate active owner. This leaves **41 BP05-owned or directly shared criteria**.
+AC-C02 is no longer classified as externally blocked: BP34's minimum budget/appropriation/allocation/commitment source and the BP05 funded-post assessment interface are implemented in proposal `0101`, and the focused disposable acceptance passed in [BP05 workflow 46764861653, step 14](https://github.com/Joshuaogri/saltwater/actions/runs/46764861653). This is **Partial**, not Verified: the executed slice covers a valid funded vacant post, missing-source pending classification and append-only protection; the remaining AC-C02 capacity, expiry, history, replay, concurrency and exception scenarios remain open. AC-C05, AC-E02–E06 and AC-G04 remain external-owner/interface items. AC-C06 remains shared BP06/BP07: rank eligibility is implemented/tested, while specialist-qualification evidence remains outstanding. The current BP31–BP34 specifications are now approved design baselines, so their remaining criteria are implementation work rather than scope exclusions.
 
-- **Strict BP05-owned/shared completion:** 38/41 = **92.7% fully verified**.
-- **Evidence-weighted BP05-owned/shared completion:** (38 + 0.5 × 3)/41 = **96.3%**.
+The BP05-owned/shared denominator therefore includes AC-C02 and is **42 criteria**:
+- **Strict BP05-owned/shared completion:** 38/42 = **90.5% fully verified**.
+- **Evidence-weighted BP05-owned/shared completion:** (38 + 0.5 × 4)/42 = **95.2%**.
 - **Strict full-spec evidence:** 38/49 = **77.6% fully verified**.
-- **Evidence-weighted full-spec coverage:** (38 + 0.5 × 3)/49 = **80.6%**.
+- **Evidence-weighted full-spec coverage:** (38 + 0.5 × 4)/49 = **81.6%**.
 
 The weighted figures award half credit to Partial and no credit to Blocked/Not evidenced. They are transparent progress measures, not substitutes for the final all-required-criteria acceptance gate. The prior provisional 83.7% figure is superseded by this criterion-by-criterion calculation.
 
@@ -67,7 +69,7 @@ Status meanings:
 | Criterion | Owner | Implementation and test evidence | Status |
 |---|---|---|---|
 | AC-C01 | BP05 | Position/post definitions, 500 authorised posts and reporting ownership in proposals 0023/0041; baseline and architecture controls. | Verified |
-| AC-C02 | BP05 structure; finance owner not in active BP01–BP15 scope | Proposal 0023 post status currently distinguishes vacant/filled/frozen/abolished but has no funded state/reference. Legacy BP05 text names BP34, but BP34 is not an active division in the streamlined BP01–BP15 programme and no BP34 funding contract/migration is present in the complete main tree. | Blocked — owner/scope decision |
+| AC-C02 | BP05 structure + BP34 finance + BP30 authority | Proposal `0101_bp34_police_post_funding_source.sql` adds BP34 budget versions, appropriations, allocations, commitments, expenditure source records and an effective-tick BP05 post-funding assessment. [Workflow 46764861653, step 14](https://github.com/Joshuaogri/saltwater/actions/runs/46764861653) passed the focused disposable acceptance: funded vacant post, missing source => pending, and append-only protection. Remaining AC-C02 scenarios (capacity contention, expiry, historical change, replay, suspension/exception and source outage) are not yet covered. | Partial |
 | AC-C03 | BP06/BP07, consumed by BP05 | `bp05_command_succession_positive_path_acceptance.sql` creates canonical BP03 fixture people, BP06 personnel dossiers, BP07 career episodes and rank/post appointments; the BP05-DISPOSABLE workflow executes the linked positive path and resolves substantive post-holders for succession. The 500-person opening cohort is separately verified by COHORT-BP03-BP06/COHORT-BP07, but those 500 are not all appointed to posts. | Verified — disposable positive-path fixture |
 | AC-C04 | BP03/BP06 | COHORT-BP03-BP06 verifies 500 canonical people/personnel records, 418 sworn and 82 civilian, as a disposable population subset; no production import is implied. | Verified — disposable only |
 | AC-C05 | BP06/BP08/BP33 | Cohort/personnel and career records exist in separate disposable workflows; no complete reconciled headcount across personnel, unit membership/attendance and employment records was found. | Blocked — owner interface |
@@ -129,8 +131,8 @@ Status meanings:
 
 1. The BP05 institutional architecture, authority, command succession, controlled reorganisation, Chief lifecycle and the specifically tested security/temporal controls are not to be rebuilt.
 2. **AC-F06 now has a criterion-level traceability inventory**, but it remains Partial because multiple mapped criteria do not yet have executable acceptance evidence.
-3. **AC-C02 cannot be closed by inventing BP34.** The active programme is BP01–BP15; the former BP34 finance owner is outside that scope. Preserve the BP05 distinction requirement and record it as a scope/owner decision. Do not create a finance ledger or a fictitious BP34 integration.
+3. **AC-C02 is now partially implemented through the restored BP34 owner.** Proposal `0101` is a bounded BP34 financial source plus BP05 read-only consumer; it does not select a currency, create a general ledger or close all 15 AC-C02 scenarios. Continue with capacity, effective-time, authority, history, idempotency and concurrency assertions.
 4. BP07 rank-range eligibility, AC-F04 occupied-post continuity and AC-D03 BP05/BP12 command-scope separation are now verified. AC-G02 now has a controlled NPC initial-post appointment writer with replay, negative-path and separate-session concurrency acceptance; remaining work is autonomous career progression and the complete staffed/deployable unit lifecycle.
-5. AC-C05, AC-E02–E06 and AC-G04 remain dependent on owner systems/contracts outside the active BP01–BP15 implementation. AC-C06 is partially evidenced: rank eligibility is enforced, but mandatory qualification checks remain unresolved. They must not be silently counted as completed BP05 functionality.
+5. AC-C05, AC-E02–E06 and AC-G04 remain open cross-division implementation criteria. Their owner specifications are approved; they are not scope exclusions. AC-C06 is partially evidenced: rank eligibility is enforced, but mandatory qualification checks remain unresolved. They must not be silently counted as completed BP05 functionality.
 
 Production Neon remains unchanged.
