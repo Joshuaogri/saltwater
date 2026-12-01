@@ -23,6 +23,18 @@ class DispatchCreationServiceTests(unittest.TestCase):
             source_ref="CAD:5",idempotency_key="create:5",effective_tick=10)
         self.assertEqual(result["status"],"authorised")
         self.assertEqual(port.command["actor_ref"],"officer-person:42")
+    def test_exact_replay_may_return_existing_non_authorised_state(self):
+        class ReplayedPort(Port):
+            def create_deployment(self, **kw):
+                self.command=kw
+                return {"deployment_id":uuid4(),"status":"issued","unit_id":kw["unit_id"],
+                        "assigned_members":len(kw["membership_ids"]),"event_id":91}
+        service=PostgresDispatchCreationService(Auth(),uuid4(),ReplayedPort())
+        result=service.create("session",unit_id="SWPS-UNIT-PATROL",incident_id=5,
+            membership_ids=[uuid4()],objective="Respond",priority=2,authority_ref="AUTH:1",
+            source_ref="CAD:5",idempotency_key="create:5",effective_tick=10)
+        self.assertEqual(result["status"],"issued")
+
     def test_invalid_or_empty_crew_is_rejected(self):
         service=PostgresDispatchCreationService(Auth(),uuid4(),Port())
         with self.assertRaises(ValueError):
