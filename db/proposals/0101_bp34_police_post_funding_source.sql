@@ -340,6 +340,8 @@ AS $bp34$
       WHEN s.source_status IS NULL THEN 'FINANCE_SOURCE_STATUS_MISSING'
       WHEN s.source_status='unavailable' THEN 'FINANCE_SOURCE_UNAVAILABLE'
       WHEN s.source_status='degraded' THEN 'FINANCE_SOURCE_DEGRADED'
+      WHEN s.commitment_released THEN 'COMMITMENT_RELEASED'
+      WHEN s.committed_minor_units<s.required_minor_units THEN 'COMMITMENT_BALANCE_INSUFFICIENT'
       ELSE s.reason_code
     END,
     s.source_status,s.source_status_watermark,ex.exception_ref,ex.exception_reason
