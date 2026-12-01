@@ -5,9 +5,15 @@
 **Structure at historical snapshot:** Former BP01–BP44 register; superseded for active development by BP01–BP15 on 2026-11-30.  
 **Purpose:** Track design specification separately from implementation, testing and verification.
 
-## Current status and authority\n\n> **Historical register.** This file records the former 44-division design register and its dated status history. It is not the active division list. The active programme is BP01–BP15 only: [streamlined scope](SALTWATER-STREAMLINED-BP01-15-SCOPE.md), [active acceptance dashboard](BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md), and [consolidated BP06–BP15 acceptance](BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md). BP01–BP05 remain retained; former BP06–BP44 requirements are consolidated under BP06–BP15. Do not use the historical rows below as a current work queue or create standalone BP16–BP44 workstreams.\n\n## Historical master blueprint approval
+## Current status and authority
 
-**APPROVED AT THE TIME — 2026-11-23.** The user approved the former Saltwater master framework and BP01–BP44 structure. The 2026-11-30 BP01–BP15 consolidation supersedes that structure for current development. Individual division specifications are reconciled and advanced separately. BP-01 version 1.0 is now `DESIGNED`; its implementation and test evidence are in progress, and its global verification remains blocked by cross-division acceptance gaps. Implementation, testing and verification are separate statuses.
+> **Active canonical structure: BP01–BP44.** Restored 2026-12-01 under [SW-CANON-003](decisions/SW-CANON-003-restore-44-blueprint-framework.md). The 44 division specifications and their original ownership/acceptance catalogues are active. The 2026-11-30 BP01–BP15 consolidation, its scope map, dashboard and 33-test baseline are historical evidence only.
+
+**Register integrity note:** the status table below began as a 2026-11-22 design register and contains dated snapshots that are now stale or incomplete for several divisions. Do not treat old `NOT_STARTED`, `DESIGNED_DRAFT` or completion labels as current without checking the linked division specification, latest reconciliation and reproducible test evidence. The restoration audit is revalidating all 44 rows. In particular, a consolidated BP06 3/3 result is supplementary and does not satisfy the original BP06/PERS acceptance catalogue.
+
+## Approved master blueprint baseline
+
+**APPROVED — 2026-11-23; RESTORED — 2026-12-01.** The user approved the BP01–BP44 master framework and restored it as the active canonical structure under SW-CANON-003. The 2026-11-30 BP01–BP15 consolidation is retained as a historical planning/evidence record only. Individual division design approval, implementation, testing and verification remain separate. BP-01 version 1.0 is now `DESIGNED`; its implementation and test evidence are in progress, and its global verification remains blocked by cross-division acceptance gaps. Implementation, testing and verification are separate statuses.
 
 | ID | Division | Specification status | Implementation | Test | Verification | Specification |
 |---|---|---|---|---|---|---|
