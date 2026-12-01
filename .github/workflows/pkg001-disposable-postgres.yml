@@ -67,6 +67,7 @@ on:
       - "db/proposals/0095_bp11_deployment_vehicle_reservation.sql"
       - "db/proposals/0096_bp06_controlled_npc_substantive_rank_assignment.sql"
       - "db/proposals/0097_bp06_npc_recruit_and_career_progression.sql"
+      - "db/proposals/0098_bp06_qualification_reference_and_role_gate.sql"
       - "db/proposals/0073_bp10_field_activity_lifecycle.sql"
       - "db/proposals/0074_bp10_field_activity_read_model.sql"
       - "db/proposals/0075_bp10_field_activity_attendance.sql"
@@ -87,6 +88,7 @@ on:
       - "tests/pkg001/bp11_deployment_state_synchronisation_acceptance.sql"
       - "tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql"
       - "tests/pkg001/bp06_npc_recruit_progression_acceptance.sql"
+      - "tests/pkg001/bp06_qualification_eligibility_acceptance.sql"
       - "tests/pkg001/resource_readiness_acceptance.sql"
       - "tests/pkg001/incident_management_acceptance.sql"
       - "tests/pkg001/bp10_field_activity_acceptance.sql"
@@ -235,6 +237,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0096_bp06_controlled_npc_substantive_rank_assignment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0097_bp06_npc_recruit_and_career_progression.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0056_bp05_chief_term_lifecycle_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0052_bp05_chief_interview_assessment_persistence.sql
@@ -294,6 +297,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/career_history_acceptance.sql
       - name: Verify BP06 NPC recruit-to-established career and post lifecycle
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_npc_recruit_progression_acceptance.sql
+      - name: Verify BP06 operational availability and qualification eligibility
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_qualification_eligibility_acceptance.sql
       - name: Verify BP05 NPC Police Chief selection rules
         run: python -m unittest tests.pkg001.test_police_chief_selection -v
       - name: Verify BP05 empty-establishment command succession controls
