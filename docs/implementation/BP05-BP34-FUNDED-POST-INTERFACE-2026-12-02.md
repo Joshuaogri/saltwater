@@ -138,6 +138,7 @@ These are distinct assertions. Shared setup may be reused, but assertions must n
 34. **C02-34 — Expenditure capacity:** commitments plus recognised expenditure cannot exceed allocation capacity; an over-capacity expenditure is rejected.
 35. **C02-35 — Expenditure authority and integrity:** unauthorised expenditure is rejected and recorded expenditure is append-only.
 36. **C02-36 — Expenditure assessment:** recognised expenditure is included in the effective-tick funded-post capacity calculation.
+37. **C02-37 — Cross-writer concurrency:** commitment and expenditure writers serialise on the same allocation lock; simultaneous competing requests cannot over-reserve the allocation.
 
 ### Reuse of BP34 acceptance assertions
 
