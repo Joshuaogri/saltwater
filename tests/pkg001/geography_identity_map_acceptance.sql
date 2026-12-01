@@ -140,7 +140,12 @@ BEGIN
     RAISE EXCEPTION 'one or more identity-map parent codes do not resolve';
   END IF;
 END
-$$;
+$;
+
+-- Prefix fixture names so the disposable identity map cannot collide with
+-- canonical names already materialised by the operational geography package.
+UPDATE expected_geography_identity
+SET display_name = 'PKG001 ' || display_name;
 
 SELECT pg_database_size(current_database()) AS map_before_bytes \gset
 
