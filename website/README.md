@@ -30,7 +30,7 @@ The left navigation contains exactly BP01–BP15, each with its consolidated own
 
 Specialist views are nested under the correct active owner, not presented as additional blueprint divisions:
 
-- **BP02 — Master city map:** embedded Saltwater Master City Atlas v2, zoom controls, map legend and source links.
+- **BP02 — Master city map:** embedded Saltwater Master City Atlas v2, zoom controls and an in-website map legend. Players are not sent to the source repository.
 - **BP04 — Property & premises:** property/building/premises inventory and links to canonical map context.
 - **BP04 — Business directory:** business identities, sector catalogue, establishments, operating sites and canon minimum.
 - **BP04 — Organisations:** public bodies, healthcare, education, transport, logistics, utilities and civic institutions.
@@ -60,7 +60,7 @@ Do not average unlike denominators into one project percentage. Documentation an
 
 ## Local preview
 
-Open `index.html` in a browser. The map loads from the repository's raw GitHub asset and requires an internet connection. Vercel authentication protects the deployed private test site.
+Open `index.html` in a browser. The map loads from the local `website/assets/` directory. The deployed private test site is protected by Vercel Authentication / SSO. The player-facing website contains no GitHub repository links.
 
 ## Next engineering milestone
 
@@ -70,3 +70,10 @@ Connect read-only, permission-filtered server-side domain APIs in dependency ord
 ## Master map asset delivery
 
 The full 1.44 MB `saltwater-master-map-v2-atlas.svg` is stored at `website/assets/saltwater-master-map-v2-atlas.svg` and served from the same Vercel site as the workstation. The BP02 map viewer loads this local static asset (not a cross-origin GitHub raw URL), displays an explicit loading/loaded/error state, and provides zoom and reset controls. The map remains a read-only visualisation of the authoritative BP02/BP04 source datasets.
+
+
+## Website record-search requirement
+
+The player website is being developed as the sole player-facing interface for Saltwater records. The intended search experience is a global cross-domain search plus focused register searches, filters, complete in-site record views, stable identifiers, relationship navigation and record history. It must search authoritative records rather than inventing or hard-coding results. Search must run through authenticated server-side services; browser code must never receive database credentials or hidden investigation truth. GitHub is a development and source-control system only and must not appear as a player-facing data destination.
+
+Current limitation: this static website does not yet have a connected server-side search API. The Neon production database currently exposes the BP02 geography register tables; other domains require verified source-to-record integration before they can honestly be advertised as searchable. No production database writes or migrations were performed as part of this website-link cleanup.
