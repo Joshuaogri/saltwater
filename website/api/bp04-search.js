@@ -138,7 +138,8 @@ async function loadIndex(sql) {
     hashes[key] = String(row.source_sha256).trim();
   }
   const records = buildIndex(documents, hashes);
-  return { records, postings: buildPostings(records), builtAt: new Date().toISOString() };
+  const byId = Object.fromEntries(Object.entries(records).map(([type, rows]) => [type, new Map(rows.map(row => [row.id, row]))]));
+  return { records, byId, postings: buildPostings(records), builtAt: new Date().toISOString() };
 }
 
 async function getIndex(sql) {
@@ -185,7 +186,7 @@ module.exports = async function handler(req, res) {
       const sets = grams.map(gram => postings.get(gram));
       const candidates = new Set([...sets[0]].filter(id => sets.every(set => set.has(id))));
       for (const id of candidates) {
-        const row = index.records[recordType].find(record => record.id === id);
+        const row = index.byId[recordType].get(id);
         if (row && row.haystack.includes(needle)) {
           matches.push({ id: row.id, record_type: row.record_type, title: row.title, detail: row.detail, source_dataset: row.source_dataset, source_sha256: row.source_sha256 });
         }
