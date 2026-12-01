@@ -316,13 +316,20 @@ class PlayerCommandInterface:
             return CommandResult(False, "Hidden-truth reveal is unavailable.")
 
     def _dispatch(self, arguments: tuple[str, ...] = ()):
+        if self.dispatch_console is not None and callable(
+            getattr(self.dispatch_console, "execute", None)
+        ):
+            try:
+                return CommandResult(True, self.dispatch_console.execute(arguments))
+            except Exception as exc:
+                return CommandResult(False, str(exc))
         if self.npc_dispatch_console is not None:
             try:
                 return CommandResult(True, self.npc_dispatch_console.execute(arguments))
             except Exception as exc:
                 return CommandResult(False, str(exc))
         if arguments:
-            return CommandResult(False, "NPC dispatch commands are not connected. Use dispatch to view the board.")
+            return CommandResult(False, "Dispatch commands are not connected. Use dispatch to view the board.")
         if self.dispatch_console is None:
             return CommandResult(False, "Dispatcher console is not connected.")
         try:
