@@ -132,7 +132,7 @@ The BP34 source-side implementation and its disposable acceptance tests are comm
 - Immutable commitment release, idempotent replay, post-funding reassessment and restored capacity.
 - Competing 300,000-unit commitment requests against a 500,000-unit allocation: exactly one request succeeds and the other is rejected.
 
-The overall BP05 workflow is still running through its remaining integration checks. These results establish only this bounded source-side slice; they do not close AC-C02 or all BP34 acceptance assertions. The full cross-division scenarios, including the broader expiry, suspension, exception, source-outage, expenditure and historical-provenance cases, remain open.
+The added appropriation-expiry and historical-query assertions also passed at step 14 of [workflow 46766048821](https://github.com/Joshuaogri/saltwater/actions/runs/46766048821); that newer full BP05 workflow is still running through its remaining integration checks. These results establish only this bounded source-side slice; they do not close AC-C02 or all BP34 acceptance assertions. The full cross-division scenarios, including the broader expiry, suspension, exception, source-outage, expenditure and historical-provenance cases, remain open.
 
 ## 8. Implementation sequence
 
