@@ -142,3 +142,20 @@ Evidence:
 - Python regression [46619467617](https://github.com/Joshuaogri/saltwater/actions/runs/46619467617) — **passed**.
 
 This closes the controlled NPC post-vacating primitive only. It does not provide autonomous NPC progression, transfer destination selection, complete staffing of a unit, duty/shift assignment, or the full deployment/return lifecycle. BP07-AT-01/02/03 therefore remain **Not run**. No production Neon change was made.
+
+
+## 10. Controlled NPC inter-unit transfer (2026-12-01)
+
+Proposal `0092_bp07_controlled_npc_post_transfer.sql` adds `sw_police.transfer_npc_between_authorised_posts(...)`. The writer requires an active, established, unbound NPC career with a currently effective source appointment, a different authorised destination, a running/player-present runtime, a next-tick effective date and complete authority/provenance. It locks source and destination posts in stable identifier order, then calls the controlled post-vacating and appointment writers inside one transaction. Exact replay returns the original destination appointment; conflicting or incomplete replay is rejected.
+
+The source vacancy and destination appointment share one effective tick. The transfer appends a distinct `CAREER_POST_TRANSFERRED` event, plus the existing vacancy and appointment career events. It does not edit or close the immutable source appointment row, end the career, or alter substantive rank. The BP08 membership trigger closes the old unit membership at the preceding inclusive tick and creates the new primary membership at the transfer tick. The test moves a Constable-level NPC from Patrol to Traffic, verifies the distinct unit IDs and both membership histories, and proves that the old Patrol post can subsequently be occupied by another NPC.
+
+Proposal 0092 also resolves a historical occupancy constraint: the open-row unique index on post appointments would have prevented reuse of an immutable appointment row after an append-only vacancy event. It is replaced by a post-row-locking effective-time occupancy guard. The post-appointment history trigger now validates occupancy at the appointment's effective tick, so a successor can occupy a vacated post without mutating the predecessor's history. The current-post view exposes the appointment identity needed for source validation.
+
+Acceptance file: `tests/pkg001/bp07_npc_post_transfer_acceptance.sql`.
+
+Evidence:
+- Focused BP05 disposable workflow [46621229550](https://github.com/Joshuaogri/saltwater/actions/runs/46621229550) — **passed**. Steps 37–41 all passed, including NPC fixture preparation, concurrent NPC appointment retries/competing claims, immutable rank transition, post-vacating, and the new inter-unit transfer/successor-reoccupation acceptance.
+- This is disposable PostgreSQL acceptance only. Production Neon was not modified.
+
+This completes the controlled post-to-post NPC transfer primitive, not the whole staffed/deployable unit lifecycle. Duty roster and shift assignment, autonomous NPC career progression, unit resource readiness and operational deployment/return remain separate work.
