@@ -619,7 +619,7 @@ BEGIN
          WHERE deployment_id=v_second_deployment_id)<>6
      OR (SELECT count(*) FROM sw_incident.operational_timeline(v_incident_id)
          WHERE event_code='DISPATCH_ACKNOWLEDGED'
-           AND attributes->>'deployment_id'=v_second_deployment_id::text)<>1 THEN
+           AND attributes->>'dispatch_ref'='deployment:'||v_second_deployment_id::text)<>1 THEN
     RAISE EXCEPTION 'BP11 complete deployment/acknowledgement/return lifecycle failed: status %, unit %, released %',
       (SELECT status FROM sw_police.unit_deployment
        WHERE deployment_id=v_second_deployment_id),v_unit_status,v_released_count;
