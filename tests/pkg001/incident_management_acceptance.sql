@@ -65,7 +65,7 @@ BEGIN
     v_incident_id:=sw_incident.create_incident(
       'police_call','BP08-CALL-ACCEPTANCE-001','Fictional call intake for incident continuity acceptance; no real occurrence.',
       'test:bp08-call-intake','BP08-CALL-ACCEPTANCE-CREATE-001',NULL,'anonymous','unclassified',3::smallint,
-      'moderate','Central General Hospital, Civic Core','SW-POI-005','raw','high',NULL
+      'moderate','Central General Hospital, Civic Core','SW-POI-005','raw','verified',NULL
     );
     SELECT status INTO v_status FROM sw_incident.incident WHERE incident_id=v_incident_id;
     IF v_status<>'RECEIVED'
