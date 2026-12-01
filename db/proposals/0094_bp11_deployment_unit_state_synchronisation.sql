@@ -149,9 +149,9 @@ BEGIN
   END IF;
 
   IF p_resulting_status IN ('completed','cancelled','stood_down','rejected','reassigned') THEN
-    UPDATE sw_police.unit_deployment_member
+    UPDATE sw_police.unit_deployment_member AS dm
     SET released_tick=p_effective_tick
-    WHERE deployment_id=p_deployment_id AND released_tick IS NULL;
+    WHERE dm.deployment_id=p_deployment_id AND dm.released_tick IS NULL;
   END IF;
 
   IF p_event_kind='acknowledged' AND deployment_row.deployment_type='incident' THEN
