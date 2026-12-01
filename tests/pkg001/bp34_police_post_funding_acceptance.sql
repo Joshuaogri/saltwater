@@ -323,6 +323,57 @@ BEGIN
      SET post_status='vacant'
    WHERE post_id=v_post;
 
+
+  -- BP30 grant suspension, reactivation and revocation must affect the resolver
+  -- at their effective ticks, and suspended authority must fail closed.
+  INSERT INTO sw_governance.authority_grant_event(
+    authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES (
+    'TEST-BP34-GRANT-001','suspended',2,'TEST-GOVERNOR','TEST-BP30-SUSPEND-AUTH',
+    'Disposable BP34 authority suspension test','test:bp34:authority-suspended'
+  );
+
+  IF sw_governance.decision_authorises(
+    'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
+    'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,2
+  ) THEN
+    RAISE EXCEPTION 'suspended BP30 grant still authorised funding at its effective tick';
+  END IF;
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_post,2);
+  IF v_result.funding_state<>'funding_pending' THEN
+    RAISE EXCEPTION 'suspended funding authority did not fail closed as pending';
+  END IF;
+
+  INSERT INTO sw_governance.authority_grant_event(
+    authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES (
+    'TEST-BP34-GRANT-001','reactivated',3,'TEST-GOVERNOR','TEST-BP30-REACTIVATE-AUTH',
+    'Disposable BP34 authority reactivation test','test:bp34:authority-reactivated'
+  );
+
+  IF NOT sw_governance.decision_authorises(
+    'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
+    'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,3
+  ) THEN
+    RAISE EXCEPTION 'reactivated BP30 grant did not restore decision authority';
+  END IF;
+
+  INSERT INTO sw_governance.authority_grant_event(
+    authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES (
+    'TEST-BP34-GRANT-001','revoked',4,'TEST-GOVERNOR','TEST-BP30-REVOKE-AUTH',
+    'Disposable BP34 authority revocation test','test:bp34:authority-revoked'
+  );
+
+  IF sw_governance.decision_authorises(
+    'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
+    'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,4
+  ) THEN
+    RAISE EXCEPTION 'revoked BP30 grant still authorised funding at its effective tick';
+  END IF;
+
   -- A funding record with a decision actor other than the authorised approver
   -- must fail closed as pending, never funded.
   INSERT INTO sw_finance.police_post_funding(
