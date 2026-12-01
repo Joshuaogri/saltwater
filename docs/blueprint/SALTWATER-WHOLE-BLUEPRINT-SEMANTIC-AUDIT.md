@@ -710,3 +710,28 @@ The repository and Neon environment already contain a deployed platform foundati
 The review confirmed 52 source divisions, 168 source requirements, 60 source acceptance tests, 228 unique source IDs, 44 target division entries and 44 target specification files. All 228 source IDs are represented in the crosswalk; all target references resolve within BP-01–BP-44. Findings A18 (BP-36 population canon), A19 (BP-08 roster/scheduling ownership), A20 (BP-35 invalid BP-51 target reference) and A21 (obsolete population-supersession wording in BP-35/BP-36) are corrected and verified. Finding A22 records the structural crosswalk recheck. No further semantic omission, invalid target reference, obsolete project/city identity, superseded opening-population statement or competing authoritative owner was identified in the integrated scan.
 
 Open configuration dependencies and design decisions remain documented in the relevant domain reviews; they are not represented as implementation. The approved master framework does not automatically approve the 44 individual division drafts. Platform foundation implementation and verification are PARTIAL; domain simulation implementation has NOT_STARTED; blueprint acceptance-test execution is incomplete. No Neon operation was performed as part of the specification audit. The existing foundation migration remains deployed; no new migration, seed, import, bulk write or upload was performed by the audit. The next project stage is an implementation sequence/dependency plan, not another repetition of the completed semantic audit.
+
+
+## 10. Restoration addendum — 2026-12-01 (SW-CANON-003)
+
+The user explicitly restored **BP01–BP44** as Saltwater's active canonical framework on 2026-12-01. This supersedes the temporary BP01–BP15 consolidation effective 2026-11-30. No division is added, removed, merged, split, reordered or renamed.
+
+The original 52-division source JSON remains unchanged. The 52→44 crosswalk remains the active traceability bridge, and its structural result remains 52/52 source divisions reviewed, 168/168 requirements mapped, 60/60 tests mapped and 228/228 source IDs accounted for. The semantic audit remains complete at specification-draft level; this is not implementation or acceptance completion.
+
+The 44 division specification files are present. BP06–BP09 had been explicitly labelled historical/superseded by the 15-blueprint consolidation; those four source specifications have now been restored as active independent BP06, BP07, BP08 and BP09 records. The other BP01–BP44 specifications already retained the fixed 44-division identity. The 15-blueprint scope, dashboard, 33-test baseline and BP06–BP09 consolidated reconciliation documents are now explicitly historical evidence records.
+
+Current evidence reconciliation:
+- BP02 remains recorded as verified at 37/37 criteria.
+- BP04 remains recorded as verified at 48/48 criteria.
+- BP05's latest criterion audit is 38/49 verified (77.6%), 3 partial, 6 externally blocked and 2 interagency criteria not evidenced.
+- BP06 has substantial personnel implementation and three passing tests from the temporary consolidated minimum suite. Those are supporting evidence only; the original BP06/PERS catalogue and criterion mapping remain to be completed.
+- BP07–BP12 have focused implementation and test evidence across career, deployment, field activity, dispatch and incident operations. Each item must be mapped to its original 44-blueprint owner and acceptance criterion before full division status is assigned.
+- BP35, BP37 and BP39 have verified bounded implementation slices, not full-division completion.
+- BP38, BP40, BP42 and BP43 have platform/interface/security/test foundations; full division acceptance remains open.
+- The remaining BP01–BP44 records require a complete current criterion-to-code-to-test-to-evidence reconciliation. No blanket completion is inferred from the former 33-test suite.
+
+The active dashboard now reports 232 explicit criteria across BP01–BP05: 123 passed, 3 partial, 0 failed and 106 unverified/blocked. BP01 and BP03 retain explicit denominators but need criterion-level evidence reconciliation. Divisions without a defensible criterion denominator remain N/A rather than receiving invented percentages.
+
+The private website remains a 15-workspace prototype and is not yet aligned to the restored 44-division navigation. Its README now identifies this limitation. No UI capability is represented as a completed 44-division interface.
+
+**Database boundary:** no Neon read/write, migration, seed, import or production change was completed as part of this restoration. A read-only Neon project lookup was attempted but returned an authentication failure; therefore no fresh Neon inventory is claimed. All repository changes were committed directly to GitHub `main`; no branch or pull request was created.
