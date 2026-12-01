@@ -87,6 +87,8 @@ on:
       - "db/migrations/0066_bp05_function_coverage_supersession.sql"
       - "db/proposals/0061_bp30_governance_authority_records.sql"
       - "db/proposals/0101_bp34_police_post_funding_source.sql"
+      - "db/proposals/0102_bp34_controlled_budget_approval_writers.sql"
+      - "tests/pkg001/bp34_controlled_budget_approval_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
       - "tests/pkg001/bp34_commitment_concurrency_setup.sql"
       - "tests/pkg001/bp34_commitment_concurrency_acceptance.sh"
@@ -228,6 +230,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0060_bp05_function_coverage_supersession.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0061_bp30_governance_authority_records.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0101_bp34_police_post_funding_source.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0102_bp34_controlled_budget_approval_writers.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0062_bp05_coordinated_reorganisation_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0069_bp05_coordinated_reporting_graph.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0070_bp08_temporal_post_ownership_readers.sql
@@ -252,6 +255,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
       - name: Verify BP34 police post funding source and BP05 funded-post assessment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp34_police_post_funding_acceptance.sql
+      - name: Verify controlled BP34 budget, appropriation and allocation approval writers
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp34_controlled_budget_approval_acceptance.sql
       - name: Prepare isolated BP34 competing-commitment concurrency fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp34_commitment_concurrency_setup.sql
       - name: Verify concurrent BP34 commitments cannot exceed allocation capacity
