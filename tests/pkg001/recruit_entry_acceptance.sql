@@ -76,7 +76,7 @@ BEGIN
   SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
   VALUES (v_event_type,clock_timestamp(),0,'person',v_person_a,'pkg003-fixture-supervisor',
-          '{"standing":"established"}','pkg003-fixture-supervisor-appointment')
+          jsonb_build_object('standing','established','authorised_by_principal_id',v_admin),'pkg003-fixture-supervisor-appointment')
   RETURNING event_id INTO v_event;
   INSERT INTO sw_police.personnel(personnel_id,person_id,service_number,service_standing,service_status,
     supervisor_person_id,appointment_tick,appointment_source,appointment_event_id)
