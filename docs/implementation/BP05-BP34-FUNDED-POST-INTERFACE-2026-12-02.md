@@ -120,6 +120,9 @@ These are distinct assertions. Shared setup may be reused, but assertions must n
 16. **C02-16 — Commitment release history:** an authorised release is recorded as a separate immutable event, exact replay is idempotent, and historical assessment respects the release effective tick.
 17. **C02-17 — Restored capacity:** a released commitment stops reserving allocation capacity from its effective tick, allowing a new commitment only within the resulting available balance.
 18. **C02-18 — Appropriation expiry and historical query:** a post is funded immediately before an appropriation's exclusive end tick, becomes unfunded at that tick, and remains funded when the earlier historical tick is queried again.
+19. **C02-19 — Frozen post:** an otherwise funded post in frozen status resolves to `funding_suspended`.
+20. **C02-20 — Abolished post:** an abolished post resolves to `unfunded`, not to an active or suspended funded establishment.
+21. **C02-21 — Unauthorised funding decision:** a funding source whose decision actor does not match the authorised BP30 approver fails closed as `funding_pending`.
 
 ### Reuse of BP34 acceptance assertions
 
@@ -132,7 +135,7 @@ The BP34 source-side implementation and its disposable acceptance tests are comm
 - Immutable commitment release, idempotent replay, post-funding reassessment and restored capacity.
 - Competing 300,000-unit commitment requests against a 500,000-unit allocation: exactly one request succeeds and the other is rejected.
 
-The added appropriation-expiry and historical-query assertions also passed at step 14 of [workflow 46766048821](https://github.com/Joshuaogri/saltwater/actions/runs/46766048821); that newer full BP05 workflow is still running through its remaining integration checks. These results establish only this bounded source-side slice; they do not close AC-C02 or all BP34 acceptance assertions. The full cross-division scenarios, including the broader expiry, suspension, exception, source-outage, expenditure and historical-provenance cases, remain open.
+The appropriation-expiry and historical-query assertions passed at step 14 of [workflow 46766048821](https://github.com/Joshuaogri/saltwater/actions/runs/46766048821). The frozen, abolished and unauthorised-decision assertions are now added and await the latest disposable workflow. These results establish only this bounded source-side slice; they do not close AC-C02 or all BP34 acceptance assertions. Authority suspension/revocation, explicit exception handling, source outage, expenditure lifecycle and broader historical-provenance cases remain open.
 
 ## 8. Implementation sequence
 
