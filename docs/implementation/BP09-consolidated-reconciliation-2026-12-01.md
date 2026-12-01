@@ -35,9 +35,9 @@ The catalogue metadata declares three independent evidence paths, an exculpatory
 
 | Test | Existing evidence | Remaining gap | Status |
 |---|---|---|---|
-| BP09-AT-01 Crime occurrence gameplay | 1,600 scenario archetypes and a deterministic catalogue builder | No verified occurrence generator that selects a template and creates a coherent event with a tick, canonical location, victim/affected person and involved NPC identities | Not run |
-| BP09-AT-02 Case-world integration | Canonical BP02/BP03 identities and BP08 incident interfaces exist | No verified crime-fact/NPC-knowledge model linking witness observations, physical/access evidence and incident records while enforcing source-bounded knowledge | Not run |
-| BP09-AT-03 Fair hidden-truth integrity | Catalogue templates declare fairness requirements and intentionally exclude solution payloads | No verified generated-case truth ledger that fixes culprit/motive/chronology before play, supports multiple independent evidence paths and an alternative/exculpatory lead, and keeps concealed facts out of player-facing reads until the exact reveal command | Not run |
+| BP09-AT-01 Crime occurrence gameplay | 1,600 scenario archetypes, deterministic occurrence generator, canonical identity adapter and atomic BP12/BP02 persistence writer | End-to-end gameplay acceptance must verify generated occurrence creation and canonical incident/location/party persistence | Not run |
+| BP09-AT-02 Case-world integration | Persistent occurrence facts, NPC-specific knowledge, event-backed BP12 parties/location and bounded player fact reader implemented | End-to-end acceptance must verify source-bounded NPC knowledge and cross-domain persistence in disposable PostgreSQL | Not run |
+| BP09-AT-03 Fair hidden-truth integrity | Generator fixes truth before play; hidden truth is stored separately; player projections omit culprit/motive/chronology; exact `bingo` reveal is enforced in Python | End-to-end acceptance must verify SQL storage, replay, rollback and no concealed-truth leakage across player/incident reads | Not run |
 
 ## 4. Minimum implementation direction
 
