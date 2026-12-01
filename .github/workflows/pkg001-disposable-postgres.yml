@@ -41,6 +41,19 @@ on:
       - "db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql"
       - "db/proposals/0024_bp06_personnel_service_records.sql"
       - "db/migrations/0056_bp02_runtime_geography_and_person_name_provenance.sql"
+      - "runtime/bp02_operational_geography_package.py"
+      - "runtime/bp02_operational_geography_importer.py"
+      - "runtime/bp02_full_acceptance_audit.py"
+      - "runtime/bp02_fictional_geography_release.py"
+      - "runtime/parcel_candidate_generator.py"
+      - "runtime/parcel_dossier_generator.py"
+      - "runtime/physical_asset_inventory_generator.py"
+      - "runtime/bp02_parcel_address_identity.py"
+      - "runtime/bp02_address_frontage_exception_resolution.py"
+      - "runtime/bp02_bridge_connector_engineering_register.py"
+      - "scripts/migrate_bp02.py"
+      - "data/geography/**"
+      - "data/property/saltwater-property-world-v1.json.gz"
       - "db/proposals/0025_bp07_career_rank_and_post_history.sql"
       - "db/proposals/0033_bp06_opening_personnel_cohort.sql"
       - "db/proposals/0042_bp05_command_succession_and_acting_command.sql"
@@ -197,8 +210,13 @@ jobs:
       PGUSER: saltwater_test
       PGPASSWORD: test-only
       PGDATABASE: saltwater_test
+      DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
     steps:
       - uses: actions/checkout@v4
+      - name: Install BP02 package builder and PostgreSQL dependencies
+        run: python -m pip install "shapely==2.1.2" "psycopg[binary]>=3.2,<4"
+      - name: Build accepted BP02 operational geography package (no database writes)
+        run: python -m runtime.bp02_operational_geography_package
       - name: Apply foundation and PKG-001 to disposable PostgreSQL
         run: |
           psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
@@ -227,8 +245,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/population_union_acceptance.sql
           after_bp03_population=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           echo "bp03_population_service_schema_growth_bytes=$((after_bp03_population-before_bp03_population))"
-          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
-          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
+          python scripts/migrate_bp02.py --apply --expected-database saltwater_test
+          python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
           before_bp03_residence=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           psql -v ON_ERROR_STOP=1 -f db/proposals/0034_bp03_person_residence.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/person_residence_acceptance.sql
