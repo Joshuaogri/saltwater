@@ -1,0 +1,98 @@
+\set ON_ERROR_STOP on
+DO $bp07_npc_transfer$
+DECLARE
+  v_fixture sw_test.bp07_npc_post_concurrency_fixture%ROWTYPE;
+  v_old sw_police.career_post_appointment%ROWTYPE;
+  v_new sw_police.career_post_appointment%ROWTYPE;
+  v_destination text;
+  v_tick bigint;
+  v_new_id uuid;
+  v_replay uuid;
+BEGIN
+  SELECT * INTO STRICT v_fixture FROM sw_test.bp07_npc_post_concurrency_fixture
+  WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+  SELECT * INTO STRICT v_old FROM sw_police.career_post_appointment
+  WHERE idempotency_key='bp07-npc-post-concurrency-retry-0001';
+
+  SELECT ap.post_id INTO STRICT v_destination
+  FROM sw_police.authorised_post ap
+  WHERE ap.position_id=v_old.position_id
+    AND ap.post_id<>v_old.post_id
+    AND ap.post_status='vacant'
+    AND ap.authorised_tick<=v_tick+1
+    AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,v_tick+1,NULL)='vacant'
+  ORDER BY ap.post_id LIMIT 1;
+
+  v_new_id:=sw_police.transfer_npc_between_authorised_posts(
+    v_old.position_appointment_id,v_destination,v_tick+1,
+    'test:bp07-npc-transfer','test:bp07-npc-transfer-authority',
+    'Disposable acceptance: NPC transfers to another authorised Patrol post',
+    'BP07:NPC-TRANSFER:ACCEPTANCE','bp07-npc-transfer-acceptance-0001'
+  );
+  v_replay:=sw_police.transfer_npc_between_authorised_posts(
+    v_old.position_appointment_id,v_destination,v_tick+1,
+    'test:bp07-npc-transfer','test:bp07-npc-transfer-authority',
+    'Disposable acceptance: NPC transfers to another authorised Patrol post',
+    'BP07:NPC-TRANSFER:ACCEPTANCE','bp07-npc-transfer-acceptance-0001'
+  );
+  IF v_new_id<>v_replay THEN RAISE EXCEPTION 'NPC transfer exact replay returned a different appointment'; END IF;
+
+  SELECT * INTO STRICT v_new FROM sw_police.career_post_appointment
+  WHERE position_appointment_id=v_new_id;
+  IF v_new.career_id<>v_old.career_id OR v_new.personnel_id<>v_old.personnel_id
+     OR v_new.post_id<>v_destination OR v_new.effective_from_tick<>v_tick+1
+     OR v_new.appointment_type<>'substantive' THEN
+    RAISE EXCEPTION 'NPC transfer destination appointment does not preserve career/personnel or effective date';
+  END IF;
+  IF (SELECT count(*) FROM sw_police.career_event
+      WHERE event_kind='post_vacated'
+        AND source_ref='BP07:post-vacated:'||v_old.position_appointment_id::text
+        AND effective_tick=v_tick+1)<>1
+     OR (SELECT count(*) FROM sw_police.career_post_appointment
+         WHERE idempotency_key='bp07-npc-transfer-acceptance-0001:APPOINT')<>1
+     OR (SELECT count(*) FROM sw_police.unit_membership
+         WHERE position_appointment_id=v_old.position_appointment_id
+           AND actual_end_tick=v_tick)<>1
+     OR (SELECT count(*) FROM sw_police.unit_membership
+         WHERE position_appointment_id=v_new_id
+           AND effective_from_tick=v_tick+1)<>1 THEN
+    RAISE EXCEPTION 'NPC transfer must close old membership and create destination membership exactly once';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM sw_police.career_rank_assignment
+             WHERE career_id=v_old.career_id
+               AND rank_code NOT IN (SELECT rank_code FROM sw_police.career_current_rank
+                                     WHERE career_id=v_old.career_id)) THEN
+    RAISE EXCEPTION 'NPC transfer unexpectedly altered rank history';
+  END IF;
+  IF (SELECT count(*) FROM sw_police.career_current_rank
+      WHERE career_id=v_old.career_id)<>1 THEN
+    RAISE EXCEPTION 'NPC transfer must preserve exactly one substantive current rank';
+  END IF;
+
+  UPDATE sw_runtime.state SET world_tick=v_tick+1
+  WHERE singleton=1 AND world_tick=v_tick;
+  IF NOT FOUND THEN RAISE EXCEPTION 'could not advance disposable runtime to transfer boundary'; END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM sw_police.career_current_post
+                 WHERE career_id=v_old.career_id
+                   AND position_appointment_id=v_new_id)
+     OR sw_police.authorised_post_occupancy_at_tick(v_old.post_id,v_tick+1,NULL)<>'vacant'
+     OR sw_police.authorised_post_occupancy_at_tick(v_destination,v_tick+1,NULL)<>'filled' THEN
+    RAISE EXCEPTION 'NPC transfer must atomically switch current post and both post occupancy projections';
+  END IF;
+
+  IF has_function_privilege(
+       'sw_game_readonly',
+       'sw_police.transfer_npc_between_authorised_posts(uuid,text,bigint,text,text,text,text,text)',
+       'EXECUTE')
+     OR NOT has_function_privilege(
+       'sw_game_command',
+       'sw_police.transfer_npc_between_authorised_posts(uuid,text,bigint,text,text,text,text,text)',
+       'EXECUTE') THEN
+    RAISE EXCEPTION 'NPC transfer writer privileges are incorrectly scoped';
+  END IF;
+END
+$bp07_npc_transfer$;
+SELECT 'BP07 NPC transfer, exact replay, immutable career/rank continuity and BP08 unit membership handover passed' AS result;
