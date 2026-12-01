@@ -3570,3 +3570,8 @@ Disposable run [46714606504](https://github.com/Joshuaogri/saltwater/actions/run
 ## PKG-001 geography fixture correction — 2026-12-01
 
 The latest disposable run [46753677526](https://github.com/Joshuaogri/saltwater/actions/runs/46753677526) passed the BP02 package build, foundation/migration application, permission-reader check and general PKG-001 database acceptance. It then stopped in the SW-GEO-V1 identity-map fixture because its canonical names (for example, `Westgate`) were already permanently reserved by the operational geography package. The fixture now prefixes its 100 synthetic display names with `PKG001 ` before inserting versions, keeping fixture-only names distinct from canonical source names. This change is confined to the disposable acceptance fixture; BP09 checks were skipped in that failed run and remain 0/3 verified. A fresh PKG-001 run is required. Production Neon remains unchanged.
+
+
+## PKG-001 geography fixture SQL delimiter correction — 2026-12-01
+
+The fresh disposable run [46754609819](https://github.com/Joshuaogri/saltwater/actions/runs/46754609819) passed BP02 operational package construction, foundation and PKG-001 migrations, BP42 permission-reader verification, and general database acceptance. It then failed when PostgreSQL parsed the first anonymous block in `tests/pkg001/geography_identity_map_acceptance.sql`: the block ended with `END $;` instead of the required `END $$;`. Corrected the fixture delimiter in commit `55d50aa727a9f2c07e155bbb8c3329254b9bc974`. This is a disposable test-fixture syntax correction only. BP09 checks were skipped and remain unverified pending a fresh successful run. Production Neon remains unchanged.
