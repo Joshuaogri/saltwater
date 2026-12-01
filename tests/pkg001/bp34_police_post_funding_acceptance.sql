@@ -8,6 +8,7 @@ DECLARE
   v_state text;
   v_result record;
   v_expiring_post text;
+  v_exception_only_post text;
 BEGIN
   SELECT post_id INTO v_post
   FROM sw_police.authorised_post
@@ -214,6 +215,52 @@ BEGIN
   LIMIT 1;
   IF v_expiring_post IS NULL THEN
     RAISE EXCEPTION 'fixture requires a second vacant BP05 post for expiry acceptance';
+  END IF;
+
+  SELECT post_id INTO v_exception_only_post
+  FROM sw_police.authorised_post
+  WHERE post_status='vacant'
+    AND post_id NOT IN (v_post,v_expiring_post)
+  ORDER BY post_id
+  LIMIT 1;
+  IF v_exception_only_post IS NULL THEN
+    RAISE EXCEPTION 'fixture requires a third vacant post to test an exception without a funding source';
+  END IF;
+
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-EXCEPTION-ONLY-GRANT','TEST-GOVERNOR','TEST-EXCEPTION-ONLY-AUTHOR',
+    'POLICE_FUNDING_EXCEPTION','AUTHORISE_POLICE_POST_FUNDING_EXCEPTION',
+    'POLICE_POST',v_exception_only_post,0,'TEST-BP34-EXCEPTION-ONLY-DECISION',
+    'test:bp34:exception-only-grant'
+  );
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-EXCEPTION-ONLY-DECISION','AUTHORISE_POLICE_POST_FUNDING_EXCEPTION','approved',
+    'TEST-EXCEPTION-ONLY-PROPOSER','TEST-EXCEPTION-ONLY-AUTHOR',
+    'TEST-BP34-EXCEPTION-ONLY-GRANT','POLICE_POST',v_exception_only_post,0,
+    'Disposable exception-only assessment','test:bp34:exception-only-decision',
+    'test:bp34:exception-only-decision'
+  );
+
+  PERFORM sw_finance.record_funding_exception(
+    'TEST-BP34-EXCEPTION-ONLY',v_exception_only_post,0,2,
+    'Approved exception pending a separate funding source',
+    'TEST-BP34-EXCEPTION-ONLY-DECISION','TEST-EXCEPTION-ONLY-AUTHOR',
+    'test:bp34:exception-only-idempotency','test:bp34:exception-only'
+  );
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_exception_only_post,1);
+  IF v_result.funding_state<>'funding_exception'
+     OR v_result.funding_decision_ref IS NOT NULL
+     OR v_result.exception_ref<>'TEST-BP34-EXCEPTION-ONLY' THEN
+    RAISE EXCEPTION 'authorised exception without a funding source was not surfaced distinctly';
   END IF;
 
   INSERT INTO sw_governance.authority_grant(
