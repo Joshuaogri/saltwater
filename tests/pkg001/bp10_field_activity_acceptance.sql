@@ -760,7 +760,7 @@ BEGIN
   IF (SELECT status FROM sw_incident.incident WHERE incident_id=v_incident_id)<>'RESOLVED'
      OR (SELECT count(*) FROM sw_incident.incident_event
          WHERE incident_id=v_incident_id AND event_kind='state_changed')<7
-     OR (SELECT location_ref FROM sw_incident.incident WHERE incident_id=v_incident_id)<>'SW-POI-005'
+     OR (SELECT location_ref FROM sw_incident.incident_location WHERE incident_id=v_incident_id AND location_role='primary')<>'SW-POI-005'
      OR (SELECT location_ref FROM sw_police.unit_deployment
          WHERE deployment_id=v_second_deployment_id)<>'SW-POI-005'
      OR (SELECT location_ref FROM sw_police.unit_status_event
