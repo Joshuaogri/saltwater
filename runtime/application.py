@@ -50,6 +50,8 @@ from runtime.bp10_field_activity_port import PostgresFieldActivityPort
 from runtime.bp11_dispatch_board import PostgresDispatchBoard
 from runtime.bp11_dispatch_lifecycle import PostgresDispatchLifecycle
 from runtime.bp11_dispatcher_console import PostgresDispatcherConsole
+from runtime.bp11_dispatch_creation import PostgresDispatchCreationService
+from runtime.bp11_dispatch_assignment import PostgresAutomaticDispatchAssignmentService
 from runtime.postgres_deployment_port import PostgresDeploymentPort
 
 
@@ -93,6 +95,7 @@ class PostgresDispatcherApplication:
     field_activity_service: PostgresFieldActivityService
     deployment_port: PostgresDeploymentPort
     lifecycle: PostgresDispatchLifecycle
+    assignment_service: PostgresAutomaticDispatchAssignmentService
 
 
 @dataclass(frozen=True, slots=True)
@@ -276,11 +279,20 @@ def create_postgres_dispatcher_application(
     lifecycle = PostgresDispatchLifecycle(
         authorization, principal_id, deployment_port
     )
+    creation_service = PostgresDispatchCreationService(
+        authorization, principal_id, deployment_port
+    )
+    assignment_service = PostgresAutomaticDispatchAssignmentService(
+        connect, authorization, principal_id, creation_service
+    )
     console = PostgresDispatcherConsole(
         board, lifecycle, credential, field_activity_service=field_activity_service,
         field_activity_movement_reader=movement_reader,
         field_activity_observation_reader=observation_reader,
         field_activity_reader=field_reader,
+        assignment_service=assignment_service,
+        deployment_port=deployment_port,
+        tick_reader=deployment_port.current_tick,
     )
     return PostgresDispatcherApplication(
         console=console, board=board, field_activity_reader=field_reader,
@@ -289,4 +301,5 @@ def create_postgres_dispatcher_application(
         field_activity_port=field_activity_port,
         field_activity_service=field_activity_service,
         deployment_port=deployment_port, lifecycle=lifecycle,
+        assignment_service=assignment_service,
     )
