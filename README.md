@@ -1,3 +1,7 @@
+## Saltwater master city map atlas
+
+**[Open the large-format Saltwater Master City Atlas v2](docs/maps/saltwater-master-map-v2-atlas.svg)** — eight district map sheets with the 42 named roads, 685 connected road segments, 420 canonical property/address records, 1,474 named building footprints and 18 named landmarks. Each district includes a full property and building name register, stable IDs, road labels, and a comprehensive legend. The atlas is built from BP02/BP04 source data and is read-only; see the [map guide and legend](docs/maps/README.md).
+
 ## BP01–BP15 completion snapshot — 2026-12-01
 
 Percentages count verified acceptance evidence only; they do not estimate how much code exists. BP01–BP05 use criterion denominators, while BP06–BP15 use the three consolidated minimum gameplay tests per division.
