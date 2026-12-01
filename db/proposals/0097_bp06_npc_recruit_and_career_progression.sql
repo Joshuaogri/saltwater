@@ -129,10 +129,10 @@ BEGIN
   SELECT * INTO v_existing
   FROM sw_police.personnel WHERE person_id=p_person_id FOR UPDATE;
   IF FOUND THEN
-    SELECT * INTO v_existing_career
-    FROM sw_police.career_episode
-    WHERE personnel_id=v_existing.personnel_id AND player_id IS NULL
-      AND career_status='active';
+    SELECT ce.* INTO v_existing_career
+    FROM sw_police.career_episode AS ce
+    WHERE ce.personnel_id=v_existing.personnel_id AND ce.player_id IS NULL
+      AND ce.career_status='active';
     IF NOT FOUND THEN
       RAISE EXCEPTION 'existing NPC personnel dossier has no active non-player career episode';
     END IF;
@@ -210,8 +210,8 @@ BEGIN
     'simulation:npc-personnel-authority',v_event_id
   );
 
-  SELECT coalesce(max(episode_no),0)+1 INTO v_episode
-  FROM sw_police.career_episode WHERE personnel_id=v_personnel_id;
+  SELECT coalesce(max(ce.episode_no),0)+1 INTO v_episode
+  FROM sw_police.career_episode AS ce WHERE ce.personnel_id=v_personnel_id;
   v_career_id:=gen_random_uuid();
   SELECT event_type_id INTO STRICT v_event_type
   FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
