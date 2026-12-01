@@ -139,7 +139,7 @@ class PostgresAutomaticDispatchAssignmentService:
                             "priority": int(existing_priority),
                             "authority_ref": authority_ref,
                             "source_ref": source_ref,
-                            "effective_tick": int(start_tick),
+                            "effective_tick": effective_tick,
                             "functional_domain": None,
                         }
                     else:
