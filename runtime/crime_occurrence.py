@@ -60,8 +60,12 @@ class CrimeOccurrence:
     facts: tuple[CrimeFact, ...]
     hidden_truth: HiddenCrimeTruth
 
-    def player_brief(self) -> dict[str, object]:
-        """Return a safe public projection; never serialise hidden_truth."""
+    def player_brief(self, as_of_tick: int | None = None) -> dict[str, object]:
+        """Return only facts discovered by the requested tick; never serialise truth."""
+        if as_of_tick is None:
+            as_of_tick = self.occurred_tick
+        if as_of_tick < self.occurred_tick:
+            raise ValueError("public projection cannot precede the occurrence")
         return {
             "occurrence_id": self.occurrence_id,
             "scenario_type_id": self.scenario_type_id,
@@ -79,7 +83,7 @@ class CrimeOccurrence:
                     "discovered_tick": fact.discovered_tick,
                 }
                 for fact in self.facts
-                if not fact.is_exculpatory
+                if fact.discovered_tick <= as_of_tick
             ),
         }
 
