@@ -45,7 +45,12 @@ class CrimeOccurrenceTests(unittest.TestCase):
         self.assertEqual(occurrence.player_brief()["known_facts"], ())
         later = occurrence.player_brief(as_of_tick=505)
         self.assertEqual(len(later["known_facts"]), 4)
-        self.assertFalse(any("perpetrator" in str(fact).lower() for fact in later["known_facts"]))
+        # Public facts may describe perpetrator-related evidence; the concealed
+        # identity and motive, not ordinary vocabulary, must remain absent.
+        public_text = str(later)
+        self.assertNotIn(occurrence.hidden_truth.perpetrator_person_id, public_text)
+        self.assertNotIn(occurrence.hidden_truth.motive, public_text)
+        self.assertNotIn("hidden_truth", public_text)
         with self.assertRaises(ValueError):
             occurrence.player_brief(as_of_tick=499)
 
