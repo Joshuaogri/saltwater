@@ -1,3 +1,5 @@
+> **HISTORICAL CONSOLIDATED RECONCILIATION — superseded as BP ownership authority on 2026-12-01 by [SW-CANON-003](../blueprint/decisions/SW-CANON-003-restore-44-blueprint-framework.md).** This combined unit/deployment/resource evidence is retained and must be mapped to original BP08 Units and Deployment, BP09 Police Resources and any other owning division. The three-test consolidated result is not full division acceptance.
+
 # BP07 — Consolidated Reconciliation (2026-11-30)
 
 **Active division:** BP07 — Police Units, Deployment and Essential Resources  
