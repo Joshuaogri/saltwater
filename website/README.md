@@ -64,7 +64,7 @@ Open `index.html` in a browser. The map loads from the local `website/assets/` d
 
 ## Next engineering milestone
 
-Connect read-only, permission-filtered server-side domain APIs in dependency order, beginning with authoritative player/session status and BP02/BP04 source views. Use a separate disposable/test database for integration tests. Production Neon writes remain subject to the existing explicit approval boundary.
+The 2026-12-01 [website record-search domain audit](../docs/implementation/website-record-search-domain-audit-2026-12-01.md) reconciles existing source assets and runtime work against production Neon. The project already contains substantial BP03/BP04/BP06–BP10/BP14/BP15 source and disposable acceptance work, but production Neon currently contains only the foundation and BP02 geography schemas. The next domain release is the existing BP04 canonical property/business package, followed by its dependent BP03 population release. Do not recreate existing source data. Complete exact migration/package/hash/count and storage preflight first; use disposable PostgreSQL for integration tests. Production Neon writes remain subject to separate explicit user approval.
 
 
 ## Master map asset delivery
