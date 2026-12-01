@@ -3,7 +3,7 @@
 **Active division:** BP07 — Police Units, Deployment and Essential Resources  
 **Consolidates:** former BP08 Units and Deployment; former BP09 Police Resources; only gameplay-essential interfaces from former BP30  
 **Branch:** main  
-**Status:** PARTIAL — foundational catalogues and readiness projections exist; playable staffing/deployment lifecycle is not yet demonstrated.  
+**Status:** PARTIAL — all three consolidated core acceptance tests now pass; wider shift/duty and patrol gameplay remain incomplete.  
 **Production Neon:** unchanged. No production migration, seed, import or write performed.
 
 ## 1. Scope applied
@@ -63,7 +63,7 @@ These fixtures and source files are preserved. The inspection did not independen
 
 1. **Staffed unit gameplay:** no inspected acceptance evidence demonstrates a complete playable path from eligible BP06 personnel and BP07 substantive appointments into staffed BP07 units, including command/supervisory coverage and a usable shift/duty assignment.
 2. **Deployment integration:** the schema contains deployment and deployment-member records, but the inspected evidence does not demonstrate the full player/NPC path that selects eligible personnel, checks the unit's live availability and resource readiness, authorises and issues a deployment, and prevents conflicting assignments.
-3. **Deployment continuity:** the inspected acceptance does not prove acknowledgement, status progression, relief/return and closure as one coherent historical lifecycle, including no double-booking of the same officer or vehicle.
+3. **Deployment continuity:** now verified for the consolidated core path, including acknowledgement, status progression, return/closure, crew double-booking rejection and exclusive vehicle reservation/release. Wider relief and patrol shift workflows remain outside this acceptance slice.
 4. **Readiness temporal correctness:** the final gameplay path must use the current simulation tick and effective personnel, post, membership, attendance and resource states. A future or expired assignment must not count as present operational staffing.
 
 These are focused gameplay gaps, not a reason to rebuild the unit catalogue or resource subsystem.
@@ -72,9 +72,9 @@ These are focused gameplay gaps, not a reason to rebuild the unit catalogue or r
 
 | ID | Acceptance test | Status | Reason |
 |---|---|---|---|
-| BP07-AT-01 | Deployable unit gameplay: a canonical unit has eligible staff, command/supervision, required basic resources and verified availability, and becomes deployable. | Not run | Opening catalogue and resource fixtures intentionally contain zero unit memberships and 480 vacant unit posts. No end-to-end staffed-unit proof inspected. |
-| BP07-AT-02 | BP06/BP05 integration: only eligible personnel and a unit that is available and appropriately equipped can be assigned/deployed; unavailable, unstaffed or ineligible combinations are rejected. | Not run | Membership trigger, temporal post ownership and resource gates exist, but a positive and negative end-to-end deployment scenario has not been demonstrated. |
-| BP07-AT-03 | Deployment continuity: issue, acknowledgement, operational status, relief/return and closure form one coherent history without double-booking officers or vehicles. | Not run | Deployment tables/event vocabulary exist; complete lifecycle and conflict-prevention acceptance were not established by the inspected fixtures. |
+| BP07-AT-01 | Deployable unit gameplay: a canonical unit has eligible staff, command/supervision, required basic resources and verified availability, and becomes deployable. | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22, creates and deploys a two-person supervised Patrol crew with required resources and verified availability. |
+| BP07-AT-02 | BP06/BP05 integration: only eligible personnel and a unit that is available and appropriately equipped can be assigned/deployed; unavailable, unstaffed or ineligible combinations are rejected. | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22, verifies rank/post/personnel/membership/resource integration and rejects unavailable Traffic, understrength Patrol and crew double-booking. |
+| BP07-AT-03 | Deployment continuity: issue, acknowledgement, operational status, relief/return and closure form one coherent history without double-booking officers or vehicles. | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22, verifies deployment lifecycle and crew release; step 19 verifies vehicle assignment, replay, competing-deployment rejection, terminal release and reuse. |
 
 No test is marked passed merely because its schema, view, trigger or partial fixture exists.
 
@@ -217,3 +217,13 @@ The PKG-001 workflow applies proposal 0094 after the existing BP11 writers and r
 Evidence: PKG-001 workflow [46625595699](https://github.com/Joshuaogri/saltwater/actions/runs/46625595699) passed the BP11 state-synchronisation acceptance and the combined BP10/BP11/BP12 end-to-end acceptance step. The full workflow was still running at the time of this update; its overall conclusion is not represented as passed. No production Neon change was made.
 
 BP07-AT-01/02/03 remain Not run: the positive unit-readiness test and deployment lifecycle test are now evidenced as separate vertical slices, but the BP11 authorised creation writer has not yet been exercised in the same end-to-end path from a positively ready unit through final return. No blanket unit staffing or 480-post fill has been fabricated.
+
+## 5. Positive deployment and exclusive vehicle reservation verified (2026-12-01)
+
+The current PKG-001 disposable PostgreSQL run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513) passed the BP07 integrated steps:
+- Step 19: BP11 exclusive deployment vehicle reservation and release.
+- Step 22: BP10 field activity, BP11 authorised deployment lifecycle and BP12 arrival bridge.
+
+Proposal `0095_bp11_deployment_vehicle_reservation.sql` adds a minimal deployment-resource reservation ledger and append-only event history. The controlled assignment writer accepts only an authorised deployment and a serviceable vehicle actively allocated to the same unit. A partial unique index prevents one vehicle from being reserved by two unreleased deployments. Assignment replay returns the original assignment/event. A terminal deployment event releases the reservation atomically, without releasing the vehicle from its unit pool. Acceptance proves a competing deployment cannot double-book the vehicle and that the returned vehicle can be assigned to a subsequent deployment.
+
+Together with the positive Patrol readiness and deployment-to-return evidence, BP07-AT-01, AT-02 and AT-03 are now Pass. BP07 remains PARTIAL as a wider division: shift/duty assignment, patrol beat/coverage and broader NPC patrol gameplay remain incomplete. The full PKG-001 workflow is still running later BP04/NPC-dispatch checks at this snapshot; no overall workflow pass is claimed. Production Neon remains unchanged.
