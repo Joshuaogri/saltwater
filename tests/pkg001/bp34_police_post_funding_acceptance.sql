@@ -346,6 +346,81 @@ BEGIN
     'test:bp34:exp-source-status-available-1','test:bp34:exp-source-status-available-1'
   );
 
+  -- Expenditure recognition is authority-checked, idempotent and shares
+  -- the allocation capacity lock with commitment creation.
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-EXPENDITURE-GRANT','TEST-GOVERNOR','TEST-EXPENDITURE-AUTHOR',
+    'BUDGET_EXPENDITURE','RECORD_BUDGET_EXPENDITURE',
+    'BUDGET_ALLOCATION','TEST-BP34-EXP-ALLOCATION',0,
+    'TEST-BP34-EXPENDITURE-DECISION','test:bp34:expenditure-grant'
+  );
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-EXPENDITURE-DECISION','RECORD_BUDGET_EXPENDITURE','approved',
+    'TEST-EXPENDITURE-PROPOSER','TEST-EXPENDITURE-AUTHOR',
+    'TEST-BP34-EXPENDITURE-GRANT','BUDGET_ALLOCATION','TEST-BP34-EXP-ALLOCATION',0,
+    'Disposable BP34 expenditure recognition authority','test:bp34:expenditure-decision',
+    'test:bp34:expenditure-decision'
+  );
+
+  IF sw_finance.record_expenditure(
+    'TEST-BP34-EXPENDITURE-001','TEST-BP34-EXP-ALLOCATION',
+    'TEST-BP34-SOURCE-TXN-001',200000,0,
+    'TEST-BP34-EXPENDITURE-DECISION','TEST-EXPENDITURE-AUTHOR',
+    'test:bp34:expenditure-idempotency','test:bp34:expenditure'
+  )<>'TEST-BP34-EXPENDITURE-001' THEN
+    RAISE EXCEPTION 'authorised expenditure was not recognised';
+  END IF;
+
+  PERFORM sw_finance.record_expenditure(
+    'TEST-BP34-EXPENDITURE-001','TEST-BP34-EXP-ALLOCATION',
+    'TEST-BP34-SOURCE-TXN-001',200000,0,
+    'TEST-BP34-EXPENDITURE-DECISION','TEST-EXPENDITURE-AUTHOR',
+    'test:bp34:expenditure-idempotency','test:bp34:expenditure'
+  );
+
+  BEGIN
+    PERFORM sw_finance.record_expenditure(
+      'TEST-BP34-EXPENDITURE-OVER','TEST-BP34-EXP-ALLOCATION',
+      'TEST-BP34-SOURCE-TXN-OVER',1,0,
+      'TEST-BP34-EXPENDITURE-DECISION','TEST-EXPENDITURE-AUTHOR',
+      'test:bp34:expenditure-over-idempotency','test:bp34:expenditure-over'
+    );
+    RAISE EXCEPTION 'expenditure beyond available allocation unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='expenditure beyond available allocation unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%exceeds available allocation capacity%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM sw_finance.record_expenditure(
+      'TEST-BP34-EXPENDITURE-UNAUTH','TEST-BP34-EXP-ALLOCATION',
+      'TEST-BP34-SOURCE-TXN-UNAUTH',1,0,
+      'TEST-BP34-EXP-DECISION','TEST-EXP-FINANCE-AUTHOR',
+      'test:bp34:expenditure-unauth-idempotency','test:bp34:expenditure-unauth'
+    );
+    RAISE EXCEPTION 'unauthorised expenditure unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='unauthorised expenditure unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%does not permit this budget expenditure%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    UPDATE sw_finance.expenditure
+       SET amount_minor_units=1
+     WHERE expenditure_ref='TEST-BP34-EXPENDITURE-001';
+    RAISE EXCEPTION 'append-only expenditure unexpectedly allowed UPDATE';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='append-only expenditure unexpectedly allowed UPDATE' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  END;
+
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding(v_expiring_post,4);
   IF v_result.funding_state<>'funded' THEN
