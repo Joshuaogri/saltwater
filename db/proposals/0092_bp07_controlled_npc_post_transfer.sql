@@ -3,6 +3,10 @@
 -- Disposable/source proposal only; never deploy to production Neon without approval.
 BEGIN;
 
+INSERT INTO sw_core.event_type(event_code,description)
+VALUES ('CAREER_POST_TRANSFERRED','NPC career post transferred between authorised posts at an effective simulation tick')
+ON CONFLICT(event_code) DO NOTHING;
+
 CREATE OR REPLACE FUNCTION sw_police.appoint_npc_to_authorised_post(
   p_personnel_id uuid,
   p_post_id text,
@@ -272,7 +276,8 @@ BEGIN
   IF FOUND THEN
     SELECT * INTO v_existing_appointment FROM sw_police.career_post_appointment
     WHERE idempotency_key=p_idempotency_key||':APPOINT';
-    IF v_existing_event.source_ref<>p_source_ref
+    IF v_existing_event.event_type_id<>(SELECT event_type_id FROM sw_core.event_type WHERE event_code='CAREER_POST_TRANSFERRED')
+       OR v_existing_event.source_ref<>p_source_ref
        OR v_existing_event.attributes->>'source_appointment_id'<>p_position_appointment_id::text
        OR v_existing_event.attributes->>'destination_post_id'<>p_destination_post_id
        OR v_existing_event.attributes->>'effective_tick'<>p_effective_tick::text
@@ -335,7 +340,7 @@ BEGIN
   FROM sw_core.event_type et
   JOIN sw_police.personnel pe ON pe.personnel_id=v_old.personnel_id
   JOIN sw_people.person p ON p.person_id=pe.person_id
-  WHERE et.event_code='CAREER_POST_VACATED'
+  WHERE et.event_code='CAREER_POST_TRANSFERRED'
   RETURNING event_id INTO v_vacate_event;
 
   RETURN v_new_id;
