@@ -100,6 +100,15 @@ class CrimeOccurrenceServiceTests(unittest.TestCase):
         self.assertEqual(result.incident_id, 314)
         self.assertEqual(result.occurrence_id, self.occurrence.occurrence_id)
         self.assertEqual(result.player_brief["known_facts"], ())
+        self.assertEqual(
+            result.player_brief["affected_person_ids"],
+            tuple(self.person_map[source_id]
+                  for source_id in self.occurrence.affected_person_ids),
+        )
+        self.assertNotIn(
+            self.occurrence.hidden_truth.victim_person_id,
+            result.player_brief["affected_person_ids"],
+        )
         self.assertNotIn("hidden_truth", result.player_brief)
         self.assertNotIn("perpetrator_person_id", result.player_brief)
         self.assertNotIn(
