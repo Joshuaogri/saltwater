@@ -55,3 +55,8 @@ Use the district panels for detailed site lookup. The property and building regi
 ## Previous map baseline
 
 [saltwater-master-map-v1.svg](saltwater-master-map-v1.svg) is retained as the earlier geography/road-network-only map. It is superseded for presentation by v2, which adds all available canonical property and building footprints and their names.
+
+
+## Website map presentation
+
+The private workstation now provides a dedicated BP02 map workspace with the SVG atlas embedded at large size, zoom controls, a visible cartographic legend, coordinate reference, inventory counts and direct source links. The property workspace links back to this atlas for spatial context. This is a presentation layer only: BP02/BP04 source records remain authoritative, and the viewer does not modify world data or advance simulation time.

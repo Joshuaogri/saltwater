@@ -1,14 +1,15 @@
 ## Saltwater private test website
 
-The browser-based [Saltwater Simulation Workstation](website/) now provides dedicated navigation for **all 44 approved blueprint divisions (BP01–BP44)**. It includes detailed specialist workspaces for the city and roads, population, property and premises, business directory, organisations and institutions, police academy/training, the player command console, and evidence-based blueprint testing.
+The private [Saltwater City & Police Simulation Workstation](website/) now follows the approved **BP01–BP15 streamlined blueprint**. BP01–BP05 are retained unchanged; BP06–BP15 consolidate the essential gameplay responsibilities formerly spread across BP06–BP44. Former BP16–BP44 documents remain historical/source references, not active standalone workstreams.
 
 - **Website:** https://saltwater-test.vercel.app
-- **Deployment:** private Vercel deployment; Vercel Authentication is enabled for all deployment targets.
-- **Source:** [website/](website/) · [setup and capability boundaries](website/README.md)
-- **Runtime status:** the browser interface is deployed, but authenticated live data APIs and command execution are not yet connected. The website does not simulate command success, expose database credentials, or write to production Neon.
-- **Blueprint status:** visible workspaces distinguish verified baselines, bounded/partial implementation and design-only interfaces. BP-32 Academy is currently a detailed interface design view, not a live training service.
+- **Deployment:** private Vercel deployment; Vercel Authentication / SSO remains enabled.
+- **Source:** [website/](website/) · [website setup and capability boundaries](website/README.md)
+- **Active scope authority:** [Streamlined BP01–BP15 scope](docs/blueprint/SALTWATER-STREAMLINED-BP01-15-SCOPE.md)
+- **Interface coverage:** all 15 active BP workspaces; specialist BP02 map, BP04 property/business/organisation and BP06 essential training/qualification views; BP15 player console and evidence register.
+- **Runtime status:** this is a detailed private test portal, not yet a connected 15-division game UI. Authenticated domain APIs and command execution remain disconnected. It does not expose database credentials, fabricate live records or write to production Neon.
 
-The website is a comprehensive interface catalogue and test portal; domain services remain authoritative and must be connected incrementally with their existing permission and data-ownership boundaries.
+The site embeds the existing read-only [Saltwater Master City Atlas v2](docs/maps/saltwater-master-map-v2-atlas.svg), including 8 districts, 24 neighbourhoods, 42 named roads, 685 connected road/bridge segments, 420 canonical properties/addresses, 1,474 building footprints and 18 landmarks. See the [map guide and legend](docs/maps/README.md).
 
 ## Saltwater master city map atlas
 
