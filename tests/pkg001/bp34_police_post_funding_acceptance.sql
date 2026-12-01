@@ -232,10 +232,27 @@ BEGIN
   -- Released capacity becomes available again at the event's effective tick.
   IF sw_finance.create_commitment(
     'TEST-BP34-COMMITMENT-AFTER-RELEASE','TEST-BP34-ALLOCATION-001',
-    'police_post','TEST-POST-AFTER-RELEASE',100000,1,
+    'police_post',v_post,100000,1,
     'TEST-BP34-COMMIT-DECISION','TEST-COMMIT-AUTHOR','test:after-release'
   )<>'TEST-BP34-COMMITMENT-AFTER-RELEASE' THEN
     RAISE EXCEPTION 'capacity was not restored after authorised release';
+  END IF;
+
+  INSERT INTO sw_finance.police_post_funding(
+    funding_decision_ref,post_id,budget_version_ref,appropriation_ref,
+    allocation_ref,commitment_ref,required_minor_units,authority_decision_ref,
+    authority_actor_ref,effective_from_tick,source_watermark,policy_version,
+    reason_code,source_domain_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-FUNDING-AFTER-RELEASE',v_post,'TEST-BP34-BUDGET-V1',
+    'TEST-BP34-APPROPRIATION-001','TEST-BP34-ALLOCATION-001',
+    'TEST-BP34-COMMITMENT-AFTER-RELEASE',100000,'TEST-BP34-GOV-DECISION-001',
+    'TEST-FINANCE-AUTHOR',1,'test-watermark-after-release','test-policy-1',
+    'VALID_APPROPRIATION_AND_COMMITMENT','TEST-FINANCE-SOURCE','test:bp34:post-funding-after-release'
+  );
+  SELECT * INTO v_result FROM sw_finance.assess_police_post_funding(v_post,1);
+  IF v_result.funding_state<>'funded' THEN
+    RAISE EXCEPTION 'replacement commitment did not fund the post at its effective tick';
   END IF;
 
   IF (SELECT count(*) FROM sw_finance.commitment_event
