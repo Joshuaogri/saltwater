@@ -15,7 +15,7 @@ class PostgresDispatcherConsole:
     The credential is supplied by trusted host context, never by player text.
     """
 
-    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None, field_activity_movement_reader: Any = None, field_activity_observation_reader: Any = None, field_activity_reader: Any = None):
+    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None, field_activity_movement_reader: Any = None, field_activity_observation_reader: Any = None, field_activity_reader: Any = None, assignment_service: Any = None, deployment_port: Any = None, tick_reader: Any = None):
         if not callable(getattr(board, "snapshot", None)):
             raise TypeError("board must provide snapshot")
         if not callable(getattr(lifecycle, "transition", None)):
@@ -47,6 +47,15 @@ class PostgresDispatcherConsole:
         ):
             raise TypeError("field_activity_reader must provide read_current and read_one")
         self._field_activity_reader = field_activity_reader
+        if assignment_service is not None and not callable(getattr(assignment_service, "assign", None)):
+            raise TypeError("assignment_service must provide assign")
+        if deployment_port is not None and not callable(getattr(deployment_port, "get_deployment", None)):
+            raise TypeError("deployment_port must provide get_deployment")
+        if tick_reader is not None and not callable(tick_reader):
+            raise TypeError("tick_reader must be callable")
+        self._assignment_service = assignment_service
+        self._deployment_port = deployment_port
+        self._tick_reader = tick_reader
 
     def snapshot(self, *, incident_limit: int = 25) -> dict:
         try:
@@ -60,6 +69,71 @@ class PostgresDispatcherConsole:
             if isinstance(exc, DispatcherConsoleError):
                 raise
             raise DispatcherConsoleError("Dispatcher console is unavailable.") from exc
+
+    def execute(self, arguments: tuple[str, ...] = ()) -> str:
+        """Run the small durable dispatcher command surface."""
+        if not arguments:
+            return self.render(self.snapshot())
+        if len(arguments) != 2:
+            raise DispatcherConsoleError(
+                "Use dispatch assign <incident-id> or dispatch issue|acknowledge|mobilise|start|complete|stand_down|cancel|refuse|reassign <deployment-id>."
+            )
+        action, reference = arguments
+        if action == "assign":
+            if self._assignment_service is None:
+                raise DispatcherConsoleError("Automatic dispatch assignment is not configured.")
+            try:
+                incident_id = int(reference)
+                result = self._assignment_service.assign(self._credential, incident_id)
+                return (
+                    f"Dispatch authorised for {result.get('incident_ref') or incident_id}. "
+                    f"Unit: {result.get('unit_id')}. Deployment: {result.get('deployment_id')}. "
+                    f"Status: {result.get('status')}."
+                )
+            except Exception as exc:
+                if isinstance(exc, DispatcherConsoleError):
+                    raise
+                raise DispatcherConsoleError("No dispatch assignment was completed.") from exc
+
+        commands = {
+            "issue": ("issue", "authorised"),
+            "acknowledge": ("acknowledge", "issued"),
+            "mobilise": ("mobilise", "acknowledged"),
+            "start": ("start", "mobilising"),
+            "complete": ("complete", "active"),
+            "stand_down": ("stand_down", "active"),
+            "refuse": ("refuse", None),
+            "cancel": ("cancel", None),
+            "reassign": ("reassign", None),
+        }
+        if action not in commands:
+            raise DispatcherConsoleError(
+                "That command is not supported by the durable dispatch console."
+            )
+        if self._deployment_port is None or self._tick_reader is None:
+            raise DispatcherConsoleError("Durable deployment commands are not configured.")
+        try:
+            deployment_id = UUID(reference)
+            current = self._deployment_port.get_deployment(deployment_id)
+            if current is None:
+                raise DispatcherConsoleError("Deployment was not found.")
+            command, expected_status = commands[action]
+            if expected_status is None:
+                expected_status = current.get("status")
+            result = self.transition(
+                deployment_id,
+                command=command,
+                expected_status=expected_status,
+                reason=f"Dispatcher command: {action}",
+                source_ref=f"dispatch-console:{action}:{deployment_id}",
+                idempotency_key=f"dispatch-console:{deployment_id}:{action}",
+                effective_tick=self._tick_reader(),
+            )
+            return f"{result.get('deployment_id', deployment_id)} | {result.get('status')}"
+        except DispatcherConsoleError:
+            raise
+        except Exception as exc:
+            raise DispatcherConsoleError("Dispatch command was not completed.") from exc
 
     def create_deployment(self, creation_service: Any, **command: Any) -> dict:
         """Create a deployment through the officer-authorised creation service."""
