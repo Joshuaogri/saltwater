@@ -106,6 +106,7 @@ CREATE TABLE sw_finance.police_post_funding (
   source_watermark text NOT NULL,
   policy_version text NOT NULL,
   reason_code text NOT NULL,
+  source_domain_ref text NOT NULL,
   source_ref text NOT NULL,
   recorded_at timestamptz NOT NULL DEFAULT now(),
   CHECK(effective_to_tick IS NULL OR effective_to_tick>effective_from_tick),
@@ -131,12 +132,30 @@ CREATE TABLE sw_finance.funding_exception (
     AND length(trim(source_ref))>0)
 );
 
+CREATE TABLE sw_finance.source_status_event (
+  status_event_ref text PRIMARY KEY,
+  source_domain_ref text NOT NULL,
+  source_status text NOT NULL CHECK(source_status IN ('available','degraded','unavailable')),
+  effective_tick bigint NOT NULL CHECK(effective_tick>=0),
+  source_watermark text NOT NULL,
+  actor_ref text NOT NULL,
+  idempotency_key text NOT NULL UNIQUE,
+  source_ref text NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(source_domain_ref,effective_tick),
+  CHECK(length(trim(source_domain_ref))>0 AND length(trim(source_watermark))>0
+    AND length(trim(actor_ref))>0 AND length(trim(idempotency_key))>0
+    AND length(trim(source_ref))>0)
+);
+
 CREATE INDEX finance_commitment_allocation_effective_idx
   ON sw_finance.commitment(allocation_ref,effective_tick);
 CREATE INDEX finance_commitment_event_effective_idx
   ON sw_finance.commitment_event(commitment_ref,effective_tick);
 CREATE INDEX finance_expenditure_allocation_tick_idx
   ON sw_finance.expenditure(allocation_ref,recognised_tick);
+CREATE INDEX finance_source_status_history_idx
+  ON sw_finance.source_status_event(source_domain_ref,effective_tick DESC);
 CREATE INDEX finance_funding_exception_effective_idx
   ON sw_finance.funding_exception(post_id,effective_from_tick,effective_to_tick);
 CREATE INDEX finance_post_funding_effective_idx
@@ -158,7 +177,7 @@ DECLARE v_table text;
 BEGIN
   FOREACH v_table IN ARRAY ARRAY[
     'budget_version','appropriation','allocation','commitment',
-    'commitment_event','expenditure','police_post_funding','funding_exception'
+    'commitment_event','expenditure','police_post_funding','funding_exception','source_status_event'
   ] LOOP
     EXECUTE format(
       'CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON sw_finance.%I FOR EACH ROW EXECUTE FUNCTION sw_finance.reject_financial_source_mutation()',
@@ -191,6 +210,8 @@ RETURNS TABLE(
   source_watermark text,
   policy_version text,
   reason_code text,
+  source_status text,
+  source_status_watermark text,
   exception_ref text,
   exception_reason text
 )
@@ -232,7 +253,15 @@ AS $bp34$
                AND e.recognised_tick<=p_as_of_tick
            ) AS recognised_expenditure,
            b.effective_from_tick AS budget_from,b.effective_to_tick AS budget_to,
-           l.effective_from_tick AS allocation_from,l.effective_to_tick AS allocation_to
+           l.effective_from_tick AS allocation_from,l.effective_to_tick AS allocation_to,
+           (SELECT se.source_status FROM sw_finance.source_status_event se
+             WHERE se.source_domain_ref=f.source_domain_ref
+               AND se.effective_tick<=p_as_of_tick
+             ORDER BY se.effective_tick DESC,se.status_event_ref DESC LIMIT 1) AS source_status,
+           (SELECT se.source_watermark FROM sw_finance.source_status_event se
+             WHERE se.source_domain_ref=f.source_domain_ref
+               AND se.effective_tick<=p_as_of_tick
+             ORDER BY se.effective_tick DESC,se.status_event_ref DESC LIMIT 1) AS source_status_watermark
       FROM sw_finance.police_post_funding f
       JOIN sw_police.authorised_post p ON p.post_id=f.post_id
       JOIN sw_finance.budget_version b USING(budget_version_ref)
@@ -268,6 +297,7 @@ AS $bp34$
       WHEN rp.post_status='abolished' THEN 'unfunded'
       WHEN ex.exception_ref IS NOT NULL THEN 'funding_exception'
       WHEN s.post_id IS NULL THEN 'funding_pending'
+      WHEN s.source_status IS NULL OR s.source_status<>'available' THEN 'funding_pending'
       WHEN NOT sw_governance.decision_authorises(
         s.authority_decision_ref,s.authority_actor_ref,
         'APPROVE_POLICE_POST_FUNDING','POLICE_POST',s.post_id,p_as_of_tick
@@ -300,7 +330,15 @@ AS $bp34$
     s.funding_decision_ref,s.budget_version_ref,s.appropriation_ref,
     s.allocation_ref,s.commitment_ref,s.authority_decision_ref,
     s.effective_from_tick,s.effective_to_tick,s.source_watermark,
-    s.policy_version,s.reason_code,ex.exception_ref,ex.exception_reason
+    s.policy_version,
+    CASE
+      WHEN s.post_id IS NULL THEN 'FUNDING_SOURCE_MISSING'
+      WHEN s.source_status IS NULL THEN 'FINANCE_SOURCE_STATUS_MISSING'
+      WHEN s.source_status='unavailable' THEN 'FINANCE_SOURCE_UNAVAILABLE'
+      WHEN s.source_status='degraded' THEN 'FINANCE_SOURCE_DEGRADED'
+      ELSE s.reason_code
+    END,
+    s.source_status,s.source_status_watermark,ex.exception_ref,ex.exception_reason
   FROM (SELECT 1) request
   LEFT JOIN request_post rp ON true
   LEFT JOIN selected s ON true
@@ -579,14 +617,81 @@ BEGIN
 END
 $bp34$;
 
+CREATE FUNCTION sw_finance.record_finance_source_status(
+  p_status_event_ref text,
+  p_source_domain_ref text,
+  p_source_status text,
+  p_effective_tick bigint,
+  p_source_watermark text,
+  p_actor_ref text,
+  p_idempotency_key text,
+  p_source_ref text
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_finance
+AS $bp34$
+DECLARE
+  v_prior sw_finance.source_status_event%ROWTYPE;
+  v_latest_tick bigint;
+BEGIN
+  IF p_status_event_ref IS NULL OR length(trim(p_status_event_ref))=0
+     OR p_source_domain_ref IS NULL OR length(trim(p_source_domain_ref))=0
+     OR p_source_status NOT IN ('available','degraded','unavailable')
+     OR p_effective_tick IS NULL OR p_effective_tick<0
+     OR p_source_watermark IS NULL OR length(trim(p_source_watermark))=0
+     OR p_actor_ref IS NULL OR length(trim(p_actor_ref))=0
+     OR p_idempotency_key IS NULL OR length(trim(p_idempotency_key))=0
+     OR p_source_ref IS NULL OR length(trim(p_source_ref))=0 THEN
+    RAISE EXCEPTION 'invalid BP34 finance source status request';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_source_domain_ref,0));
+
+  SELECT * INTO v_prior FROM sw_finance.source_status_event
+  WHERE status_event_ref=p_status_event_ref OR idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_prior.status_event_ref=p_status_event_ref
+       AND v_prior.source_domain_ref=p_source_domain_ref
+       AND v_prior.source_status=p_source_status
+       AND v_prior.effective_tick=p_effective_tick
+       AND v_prior.source_watermark=p_source_watermark
+       AND v_prior.actor_ref=p_actor_ref
+       AND v_prior.idempotency_key=p_idempotency_key
+       AND v_prior.source_ref=p_source_ref THEN
+      RETURN p_status_event_ref;
+    END IF;
+    RAISE EXCEPTION 'finance source status idempotency reference conflicts with prior event';
+  END IF;
+
+  SELECT max(effective_tick) INTO v_latest_tick
+  FROM sw_finance.source_status_event
+  WHERE source_domain_ref=p_source_domain_ref;
+  IF v_latest_tick IS NOT NULL AND p_effective_tick<=v_latest_tick THEN
+    RAISE EXCEPTION 'finance source status events must advance effective time';
+  END IF;
+
+  INSERT INTO sw_finance.source_status_event(
+    status_event_ref,source_domain_ref,source_status,effective_tick,
+    source_watermark,actor_ref,idempotency_key,source_ref
+  ) VALUES (
+    p_status_event_ref,p_source_domain_ref,p_source_status,p_effective_tick,
+    p_source_watermark,p_actor_ref,p_idempotency_key,p_source_ref
+  );
+  RETURN p_status_event_ref;
+END
+$bp34$;
+
 REVOKE ALL ON sw_finance.budget_version,sw_finance.appropriation,
   sw_finance.allocation,sw_finance.commitment,sw_finance.commitment_event,sw_finance.expenditure,
-  sw_finance.police_post_funding,sw_finance.funding_exception FROM PUBLIC,sw_game_readonly,sw_game_command;
+  sw_finance.police_post_funding,sw_finance.funding_exception,sw_finance.source_status_event FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_finance.reject_financial_source_mutation(),
   sw_finance.assess_police_post_funding(text,bigint),
   sw_finance.create_commitment(text,text,text,text,bigint,bigint,text,text,text),
   sw_finance.release_commitment(text,text,bigint,text,text,text,text),
-  sw_finance.record_funding_exception(text,text,bigint,bigint,text,text,text,text,text)
+  sw_finance.record_funding_exception(text,text,bigint,bigint,text,text,text,text,text),
+  sw_finance.record_finance_source_status(text,text,text,bigint,text,text,text,text)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.assess_police_post_funding(text,bigint)
   TO sw_game_command,sw_game_readonly;
@@ -595,6 +700,8 @@ GRANT EXECUTE ON FUNCTION sw_finance.create_commitment(text,text,text,text,bigin
 GRANT EXECUTE ON FUNCTION sw_finance.release_commitment(text,text,bigint,text,text,text,text)
   TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.record_funding_exception(text,text,bigint,bigint,text,text,text,text,text)
+  TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_finance.record_finance_source_status(text,text,text,bigint,text,text,text,text)
   TO sw_game_command;
 
 COMMIT;
