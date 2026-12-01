@@ -86,9 +86,14 @@ CREATE TABLE sw_finance.expenditure (
   source_transaction_ref text NOT NULL,
   amount_minor_units bigint NOT NULL CHECK(amount_minor_units>0),
   recognised_tick bigint NOT NULL CHECK(recognised_tick>=0),
+  authority_decision_ref text NOT NULL,
+  actor_ref text NOT NULL,
+  idempotency_key text NOT NULL UNIQUE,
   source_ref text NOT NULL,
   recorded_at timestamptz NOT NULL DEFAULT now(),
-  CHECK(length(trim(source_transaction_ref))>0 AND length(trim(source_ref))>0)
+  UNIQUE(allocation_ref,source_transaction_ref),
+  CHECK(length(trim(source_transaction_ref))>0 AND length(trim(authority_decision_ref))>0
+    AND length(trim(actor_ref))>0 AND length(trim(idempotency_key))>0 AND length(trim(source_ref))>0)
 );
 
 CREATE TABLE sw_finance.police_post_funding (
@@ -617,6 +622,126 @@ BEGIN
 END
 $bp34$;
 
+CREATE FUNCTION sw_finance.record_expenditure(
+  p_expenditure_ref text,
+  p_allocation_ref text,
+  p_source_transaction_ref text,
+  p_amount_minor_units bigint,
+  p_recognised_tick bigint,
+  p_authority_decision_ref text,
+  p_actor_ref text,
+  p_idempotency_key text,
+  p_source_ref text
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_finance,sw_governance
+AS $bp34$
+DECLARE
+  v_allocation sw_finance.allocation%ROWTYPE;
+  v_appropriation sw_finance.appropriation%ROWTYPE;
+  v_budget sw_finance.budget_version%ROWTYPE;
+  v_prior sw_finance.expenditure%ROWTYPE;
+  v_reserved bigint;
+  v_allocated bigint;
+BEGIN
+  IF p_expenditure_ref IS NULL OR length(trim(p_expenditure_ref))=0
+     OR p_allocation_ref IS NULL OR length(trim(p_allocation_ref))=0
+     OR p_source_transaction_ref IS NULL OR length(trim(p_source_transaction_ref))=0
+     OR p_amount_minor_units IS NULL OR p_amount_minor_units<=0
+     OR p_recognised_tick IS NULL OR p_recognised_tick<0
+     OR p_authority_decision_ref IS NULL OR length(trim(p_authority_decision_ref))=0
+     OR p_actor_ref IS NULL OR length(trim(p_actor_ref))=0
+     OR p_idempotency_key IS NULL OR length(trim(p_idempotency_key))=0
+     OR p_source_ref IS NULL OR length(trim(p_source_ref))=0 THEN
+    RAISE EXCEPTION 'invalid BP34 expenditure request';
+  END IF;
+
+  SELECT * INTO v_allocation FROM sw_finance.allocation
+  WHERE allocation_ref=p_allocation_ref FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'unknown expenditure allocation'; END IF;
+
+  SELECT * INTO v_prior FROM sw_finance.expenditure
+  WHERE expenditure_ref=p_expenditure_ref OR idempotency_key=p_idempotency_key
+     OR (allocation_ref=p_allocation_ref AND source_transaction_ref=p_source_transaction_ref);
+  IF FOUND THEN
+    IF v_prior.expenditure_ref=p_expenditure_ref
+       AND v_prior.allocation_ref=p_allocation_ref
+       AND v_prior.source_transaction_ref=p_source_transaction_ref
+       AND v_prior.amount_minor_units=p_amount_minor_units
+       AND v_prior.recognised_tick=p_recognised_tick
+       AND v_prior.authority_decision_ref=p_authority_decision_ref
+       AND v_prior.actor_ref=p_actor_ref
+       AND v_prior.idempotency_key=p_idempotency_key
+       AND v_prior.source_ref=p_source_ref THEN
+      RETURN p_expenditure_ref;
+    END IF;
+    RAISE EXCEPTION 'expenditure idempotency reference conflicts with prior source record';
+  END IF;
+
+  SELECT * INTO v_appropriation FROM sw_finance.appropriation
+  WHERE appropriation_ref=v_allocation.appropriation_ref;
+  SELECT * INTO v_budget FROM sw_finance.budget_version
+  WHERE budget_version_ref=v_appropriation.budget_version_ref;
+
+  IF p_recognised_tick<v_allocation.effective_from_tick
+     OR (v_allocation.effective_to_tick IS NOT NULL AND p_recognised_tick>=v_allocation.effective_to_tick)
+     OR p_recognised_tick<v_appropriation.effective_from_tick
+     OR (v_appropriation.effective_to_tick IS NOT NULL AND p_recognised_tick>=v_appropriation.effective_to_tick)
+     OR p_recognised_tick<v_budget.effective_from_tick
+     OR (v_budget.effective_to_tick IS NOT NULL AND p_recognised_tick>=v_budget.effective_to_tick) THEN
+    RAISE EXCEPTION 'expenditure is outside the effective budget, appropriation or allocation period';
+  END IF;
+
+  IF NOT sw_governance.decision_authorises(
+    p_authority_decision_ref,p_actor_ref,'RECORD_BUDGET_EXPENDITURE',
+    'BUDGET_ALLOCATION',p_allocation_ref,p_recognised_tick
+  ) THEN
+    RAISE EXCEPTION 'BP30 authority does not permit this budget expenditure';
+  END IF;
+
+  SELECT coalesce(sum(a.allocated_minor_units),0) INTO v_allocated
+  FROM sw_finance.allocation a
+  WHERE a.appropriation_ref=v_appropriation.appropriation_ref
+    AND a.effective_from_tick<=p_recognised_tick
+    AND (a.effective_to_tick IS NULL OR p_recognised_tick<a.effective_to_tick);
+  IF v_allocated>v_appropriation.ceiling_minor_units THEN
+    RAISE EXCEPTION 'budget allocations exceed the approved appropriation ceiling';
+  END IF;
+
+  SELECT
+    coalesce((SELECT sum(c.amount_minor_units)
+      FROM sw_finance.commitment c
+      WHERE c.allocation_ref=p_allocation_ref
+        AND c.effective_tick<=p_recognised_tick
+        AND NOT EXISTS (
+          SELECT 1 FROM sw_finance.commitment_event ce
+          WHERE ce.commitment_ref=c.commitment_ref
+            AND ce.event_kind='RELEASED'
+            AND ce.effective_tick<=p_recognised_tick
+        )),0)
+    + coalesce((SELECT sum(e.amount_minor_units)
+      FROM sw_finance.expenditure e
+      WHERE e.allocation_ref=p_allocation_ref
+        AND e.recognised_tick<=p_recognised_tick),0)
+  INTO v_reserved;
+
+  IF v_reserved+p_amount_minor_units>v_allocation.allocated_minor_units THEN
+    RAISE EXCEPTION 'budget expenditure exceeds available allocation capacity';
+  END IF;
+
+  INSERT INTO sw_finance.expenditure(
+    expenditure_ref,allocation_ref,source_transaction_ref,amount_minor_units,
+    recognised_tick,authority_decision_ref,actor_ref,idempotency_key,source_ref
+  ) VALUES (
+    p_expenditure_ref,p_allocation_ref,p_source_transaction_ref,p_amount_minor_units,
+    p_recognised_tick,p_authority_decision_ref,p_actor_ref,p_idempotency_key,p_source_ref
+  );
+  RETURN p_expenditure_ref;
+END
+$bp34$;
+
 CREATE FUNCTION sw_finance.record_finance_source_status(
   p_status_event_ref text,
   p_source_domain_ref text,
@@ -691,7 +816,8 @@ REVOKE ALL ON FUNCTION sw_finance.reject_financial_source_mutation(),
   sw_finance.create_commitment(text,text,text,text,bigint,bigint,text,text,text),
   sw_finance.release_commitment(text,text,bigint,text,text,text,text),
   sw_finance.record_funding_exception(text,text,bigint,bigint,text,text,text,text,text),
-  sw_finance.record_finance_source_status(text,text,text,bigint,text,text,text,text)
+  sw_finance.record_finance_source_status(text,text,text,bigint,text,text,text,text),
+  sw_finance.record_expenditure(text,text,text,bigint,bigint,text,text,text,text)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.assess_police_post_funding(text,bigint)
   TO sw_game_command,sw_game_readonly;
@@ -702,6 +828,8 @@ GRANT EXECUTE ON FUNCTION sw_finance.release_commitment(text,text,bigint,text,te
 GRANT EXECUTE ON FUNCTION sw_finance.record_funding_exception(text,text,bigint,bigint,text,text,text,text,text)
   TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.record_finance_source_status(text,text,text,bigint,text,text,text,text)
+  TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_finance.record_expenditure(text,text,text,bigint,bigint,text,text,text,text)
   TO sw_game_command;
 
 COMMIT;
