@@ -42,7 +42,7 @@ The active BP06 acceptance suite has only these three tests:
 
 | ID | Required outcome | Existing evidence mapped | Current status |
 |---|---|---|---|
-| BP06-AT-01 | Create/recruit an NPC officer and progress the minimum service/career lifecycle; personnel and career views agree | 500 dossiers and 500 opening career episodes exist in separate successful disposable workflows. Proposals 0096/0097 and a new acceptance fixture now define an NPC recruit-to-established, Constable-rank and authorised-post path; disposable CI wiring and a passing run are still pending. | Not run |
+| BP06-AT-01 | Create/recruit an NPC officer and progress the minimum service/career lifecycle; personnel and career views agree | PKG-001 run [46636593589](https://github.com/Joshuaogri/saltwater/actions/runs/46636593589), step 11, passes NPC recruitment from a canonical identity, supervisor linkage, recruit-to-probationary-to-established service/career progression, current view agreement, exact replay, Constable entry rank, authorised Patrol post and BP08 membership. | Pass |
 | BP06-AT-02 | Operational eligibility integration: inactive/unavailable/unqualified personnel cannot be assigned to an incompatible role; eligible personnel can be assigned | BP05 reporting reader and officer-session/personnel binding evidence exist, but the consolidated BP07 assignment eligibility scenario has not been demonstrated. | Not run |
 | BP06-AT-03 | Promotion/transfer/leave/suspension/separation updates current state without erasing prior service/career history | Append-only service events and career-opening history exist; full lifecycle and historical reconstruction acceptance remain unproven. | Not run |
 
@@ -58,10 +58,9 @@ The active BP06 acceptance suite has only these three tests:
 
 ## 5. Minimal next implementation sequence
 
-1. Wire proposals 0096/0097 and `bp06_npc_recruit_progression_acceptance.sql` into disposable PKG-001 CI, then resolve any failures before marking BP06-AT-01 passed.
-2. Add one integrated eligibility scenario through BP07 covering active versus leave/suspended personnel; identify the minimum qualification gate still required.
-3. Reconcile existing service-transition, rank-closure and post-transfer evidence into one continuity test for BP06-AT-03.
-4. Record exact workflow/test evidence for BP06-AT-01 through BP06-AT-03.
+1. Add one integrated BP07 eligibility scenario covering active versus leave/suspended personnel and the remaining qualification gate for BP06-AT-02.
+2. Reconcile service transitions, rank closure and post transfer into one continuity test for BP06-AT-03.
+3. Record exact workflow/test evidence for BP06-AT-02 and BP06-AT-03.
 5. Do not implement all 30 PERS and 44 CAREER legacy scenarios as a prerequisite.
 
 ## 6. Explicit boundaries
@@ -81,4 +80,10 @@ Proposals `0096_bp06_controlled_npc_substantive_rank_assignment.sql` and `0097_b
 - assign only the initial Constable rank through the new controlled writer (higher entry ranks are rejected rather than silently treated as promotions);
 - use the existing controlled BP07 NPC post-appointment writer to occupy a compatible authorised Patrol post and create BP08 membership.
 
-Service and career history are appended, exact replay is supported, and the existing personnel/career current projections are checked together in `tests/pkg001/bp06_npc_recruit_progression_acceptance.sql`. The test and proposals are committed to main, but the disposable PKG-001 workflow has not yet been updated to apply/run them. Therefore BP06-AT-01 remains Not run; no pass is claimed. Production Neon remains unchanged.
+Service and career history are appended, exact replay is supported, and the existing personnel/career current projections are checked together in `tests/pkg001/bp06_npc_recruit_progression_acceptance.sql`. The test and proposals are committed to main and are now integrated into the disposable PKG-001 workflow. BP06-AT-01 passed in run [46636593589](https://github.com/Joshuaogri/saltwater/actions/runs/46636593589), step 11. BP06-AT-02 and BP06-AT-03 remain Not run. Production Neon remains unchanged.
+
+## 8. BP06-AT-01 integrated acceptance passed (2026-12-01)
+
+The current disposable PKG-001 run [46636593589](https://github.com/Joshuaogri/saltwater/actions/runs/46636593589), step 11, passed the NPC recruit-to-established career and post lifecycle acceptance. The test verifies the complete vertical slice from canonical BP03 identity through BP06 service dossier and recruit supervision, recruit and probationary career stages, established service, initial Constable rank, authorised Patrol post and BP08 membership. It also checks exact replay and agreement between current personnel and career projections. No production Neon write was made.
+
+BP06 remains PARTIAL: operational eligibility/qualification integration (AT-02) and broader service/career continuity with historical reconstruction (AT-03) are still open. The overall PKG-001 workflow is continuing later acceptance checks; no overall workflow pass is claimed.
