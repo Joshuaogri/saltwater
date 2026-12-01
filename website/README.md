@@ -14,7 +14,7 @@ The command runtime already exists in the repository. The missing component is a
 
 ## Private deployment
 
-Create the Vercel project under the existing ogrijoshua-5011 team and link it to Joshuaogri/saltwater, with Root Directory set to website. Configure Vercel Authentication (SSO protection) for **all deployment targets**, not preview-only, before sharing the URL. The website repository is public, so deployment protection—not an obscure URL—is the access control.
+**Deployed:** [https://saltwater-test.vercel.app](https://saltwater-test.vercel.app). The Vercel project is saltwater-test under the existing ogrijoshua-5011 team, linked to Joshuaogri/saltwater on main with Root Directory set to website. Vercel Authentication (SSO protection) is enabled for **all deployment targets**, including production. Visitors must sign in to Vercel with an account that has access to the team. The website repository is public, so deployment protection—not an obscure URL—is the access control.
 
 If the team plan does not support protecting production deployments with Vercel Authentication, stop and use Vercel password protection or another authenticated access layer. Do not publish an unprotected production URL and call it private.
 
