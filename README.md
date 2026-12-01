@@ -3543,3 +3543,10 @@ Proposal `0100_bp09_atomic_occurrence_writer.sql` adds the trusted `sw_crime.cre
 ## BP05 AC-C06 / BP06 qualification eligibility contract — 2026-12-01
 
 The consolidated BP01–BP15 ownership map assigns essential specialist training and qualification records to **BP06 — Police Personnel and Careers**. Former BP32 references are legacy traceability only; no standalone BP32 system is to be created. Added [the BP06 specialist qualification eligibility contract](docs/implementation/BP06-specialist-qualification-eligibility-contract-2026-12-01.md), defining the minimum effective-tick qualification/exception decision interface consumed by BP07 post appointments and verified through BP05 AC-C06 acceptance. This is a source contract and scope/ownership correction only: qualification tables, award writers, BP07 enforcement integration and disposable acceptance are not yet implemented or passed. AC-C06 remains Partial. No production Neon changes were made.
+
+
+## BP06 qualification ownership correction and BP09 next step — 2026-12-01
+
+The BP06 qualification interface is a minimal reference/eligibility layer, not a transfer of training authority: BP32 remains the owner of qualification standards, training and assessment. BP06 stores BP32-sourced verified outcome references and the BP07 appointment path enforces the required Investigator reference. The corrected [BP06 qualification-reference and role-eligibility interface](docs/implementation/BP06-specialist-qualification-eligibility-contract-2026-12-01.md) supersedes the earlier draft wording that incorrectly assigned qualification authority to BP06.
+
+The next incomplete consolidated division is BP09. The prior disposable run [46660066419](https://github.com/Joshuaogri/saltwater/actions/runs/46660066419) failed before BP09 checks because its workflow revision omitted the BP03 migration 0052 invocation before migration 0053. Current main explicitly applies 0052 before 0053; the workflow dependency comment was committed to trigger a fresh disposable run. BP09 remains 0/3 until that run completes its SQL writer and integration checks. Production Neon remains unchanged.
