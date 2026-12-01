@@ -102,6 +102,29 @@ BEGIN
     RAISE EXCEPTION 'valid funded post did not resolve as funded: %',row_to_json(v_result);
   END IF;
 
+  -- Source-status observations are immutable and must advance effective time.
+  BEGIN
+    PERFORM sw_finance.record_finance_source_status(
+      'TEST-BP34-SOURCE-RETROGRADE','TEST-FINANCE-SOURCE','unavailable',0,
+      'retrograde-watermark','TEST-FINANCE-SOURCE-MONITOR',
+      'test:bp34:source-status-retrograde','test:bp34:source-status-retrograde'
+    );
+    RAISE EXCEPTION 'retrograde finance source status unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='retrograde finance source status unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%must advance effective time%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    UPDATE sw_finance.source_status_event
+       SET source_status='unavailable'
+     WHERE status_event_ref='TEST-BP34-SOURCE-AVAILABLE-001';
+    RAISE EXCEPTION 'append-only source status unexpectedly allowed UPDATE';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='append-only source status unexpectedly allowed UPDATE' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  END;
+
   INSERT INTO sw_governance.authority_grant(
     authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
     scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
@@ -475,6 +498,14 @@ BEGIN
      OR v_result.source_status<>'available'
      OR v_result.source_status_watermark<>'test-exp-source-watermark-4' THEN
     RAISE EXCEPTION 'available finance source recovery did not restore funded assessment';
+  END IF;
+
+  -- Recovery does not rewrite the outage interval in historical queries.
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_expiring_post,2);
+  IF v_result.funding_state<>'funding_pending'
+     OR v_result.source_status<>'unavailable' THEN
+    RAISE EXCEPTION 'later source recovery rewrote the historical outage interval';
   END IF;
 
   SELECT * INTO v_result
