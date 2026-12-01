@@ -129,10 +129,10 @@ async function loadIndex(sql) {
       ORDER BY a.dataset_id, r.imported_at DESC`,
     [datasetIds]
   );
-  const byId = new Map(rows.map(row => [row.dataset_id, row]));
+  const datasetById = new Map(rows.map(row => [row.dataset_id, row]));
   const documents = {}, hashes = {};
   for (const [key, datasetId] of Object.entries(DATASETS)) {
-    const row = byId.get(datasetId);
+    const row = datasetById.get(datasetId);
     if (!row) throw new Error("BP04 archive not yet available: " + datasetId);
     documents[key] = decodeDataset(row, datasetId);
     hashes[key] = String(row.source_sha256).trim();
