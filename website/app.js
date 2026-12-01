@@ -1,5 +1,5 @@
 const GH="https://github.com/Joshuaogri/saltwater";
-const MAP="https://raw.githubusercontent.com/Joshuaogri/saltwater/main/docs/maps/saltwater-master-map-v2-atlas.svg";
+const MAP="./assets/saltwater-master-map-v2-atlas.svg";
 const BP=[
 ["BP01","Game Identity, Foundations and Governing Rules","Canon, player agency, one-city boundaries, command model, hidden information and governing rules.","Foundations","not-measured","47 criteria inventoried; evidence reconciliation is incomplete.","Canon and world rules|Player identity and agency|Single-player boundaries|Hidden information|Core state and events|Change authority"],
 ["BP02","Sovereign City-State and Geographical Architecture","One playable city-state: districts, neighbourhoods, roads, bridges, addresses, parcels, routes and spatial references.","City geography","verified","37/37 criteria passed. The accepted geography baseline is available in the master atlas.","City overview|Districts and neighbourhoods|Road register|Road segments and bridges|Junctions and access|Addresses and parcels|Master city map|Spatial references"],
@@ -52,7 +52,7 @@ function home(){
  '<div class="section-title-row"><div><div class="eyebrow">BINDING CANON</div><h2>Rules that shape the world</h2></div></div><div class="canon-grid"><article><b>One sovereign city-state</b><p>Saltwater is one city and one playable geography. No second city or world expansion.</p></article><article><b>10,000 people maximum</b><p>The total living population includes police and every NPC role. Housing capacity is not population.</p></article><article><b>10,000+ businesses</b><p>A canon minimum, not a claim that the current registry has been populated.</p></article><article><b>One human player</b><p>The player controls one officer. Every other person is an NPC with bounded knowledge.</p></article><article><b>One simulation clock</b><p>No world time advances while the player is absent or the simulation is paused.</p></article><article><b>Hidden case truth</b><p>Solutions remain concealed until the authoritative investigation rules permit disclosure.</p></article></div>'+
  '<div class="footnote-band"><b>Implementation honesty</b><span>Visible screens are not proof of live services. No browser action writes to production Neon or advances the simulation clock.</span></div>';
 }
-function mapPanel(){return '<div class="map-toolbar"><div><b>Saltwater Master City Atlas v2</b><small>SW-LOCAL-01 · fictional metres · X east / Y north · 12 × 9 km extent</small></div><div class="map-actions"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-reset">Reset</button><a href="'+MAP+'" target="_blank" rel="noopener">Open original SVG ↗</a></div></div><div class="map-viewport" id="map-viewport"><img id="map-image" class="map-image" src="'+MAP+'" alt="Saltwater Master City Atlas v2 showing the eight districts, neighbourhoods, roads, property parcels, building footprints and landmarks" loading="eager" decoding="async"></div>'}
+function mapPanel(){return '<div class="map-toolbar"><div><b>Saltwater Master City Atlas v2</b><small>SW-LOCAL-01 · fictional metres · X east / Y north · 12 × 9 km extent</small></div><div class="map-actions"><span id="map-load-state" class="map-load-state" role="status">Loading atlas…</span><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-reset">Reset</button><a href="'+MAP+'" target="_blank" rel="noopener">Open original SVG ↗</a></div></div><div class="map-viewport" id="map-viewport"><img id="map-image" class="map-image" src="'+MAP+'" alt="Saltwater Master City Atlas v2 showing the eight districts, neighbourhoods, roads, property parcels, building footprints and landmarks" loading="eager" decoding="async"></div>'}
 function mapPage(){
  return pageHead("BP02 · SOVEREIGN CITY-STATE","Saltwater master city map","A proper city atlas built from the accepted BP02 geography and BP04 property-world data. The map shows the road network, district boundaries, neighbourhoods, property parcels, building footprints and named landmarks.","READ-ONLY ATLAS")+
  '<div class="map-stat-grid">'+metric("Districts","8","Administrative districts")+metric("Neighbourhoods","24","Named neighbourhoods")+metric("Named roads","42","Road register")+metric("Road segments","685","Connected roads and bridges")+metric("Properties","420","Canonical property/address records")+metric("Buildings","1,474","Named building footprints")+'</div>'+
@@ -142,7 +142,10 @@ function render(){
  if(p==="map")setupMap();
 }
 function setupMap(){
- const map=$("map-image"),label=$("zoom-label"),viewport=$("map-viewport");
+ const map=$("map-image"),label=$("zoom-label"),viewport=$("map-viewport"),state=$("map-load-state");
+ map.onload=()=>{state.textContent="ATLAS LOADED · 1.44 MB";state.classList.add("loaded")};
+ map.onerror=()=>{state.textContent="ATLAS FAILED TO LOAD";state.classList.add("error")};
+ if(map.complete&&map.naturalWidth){state.textContent="ATLAS LOADED · 1.44 MB";state.classList.add("loaded")}
  function setZoom(v){S.mapZoom=Math.max(.65,Math.min(2.4,v));map.style.width=(S.mapZoom*100)+"%";label.textContent=Math.round(S.mapZoom*100)+"%"}
  $("zoom-in").onclick=()=>setZoom(S.mapZoom+.15);
  $("zoom-out").onclick=()=>setZoom(S.mapZoom-.15);
