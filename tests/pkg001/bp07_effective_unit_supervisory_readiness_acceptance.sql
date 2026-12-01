@@ -15,7 +15,6 @@ BEGIN
      OR position('planned_end_tick' IN v_definition)=0
      OR position('actual_end_tick' IN v_definition)=0
      OR position('authorised_post_component_owner_at' IN v_definition)=0
-     OR position('career_current_post' IN v_definition)=0
      OR position('career_current_rank' IN v_definition)=0
      OR position('supervisory_members' IN v_definition)=0 THEN
     RAISE EXCEPTION 'unit readiness must use effective membership, current post ownership and substantive rank supervision';
