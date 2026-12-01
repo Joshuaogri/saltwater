@@ -81,7 +81,6 @@ CROSS JOIN sw_runtime.state runtime
 LEFT JOIN sw_police.career_rank_assignment_closure closed
   ON closed.rank_assignment_id=cra.rank_assignment_id
 WHERE runtime.singleton=1
-  AND cra.assignment_type='substantive'
   AND cra.effective_from_tick<=runtime.world_tick
   AND coalesce(closed.effective_to_tick,cra.effective_to_tick,9223372036854775807)
       > runtime.world_tick
