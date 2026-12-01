@@ -133,6 +133,11 @@ These are distinct assertions. Shared setup may be reused, but assertions must n
 29. **C02-29 — Degraded source:** a `degraded` source observation fails closed as `funding_pending` with a distinct reason.
 30. **C02-30 — Source recovery:** a later `available` observation restores normal assessment from its effective tick, without rewriting prior history.
 31. **C02-31 — Missing source-health evidence:** absent source status is distinct from outage and fails closed as `funding_pending`.
+32. **C02-32 — Controlled expenditure:** expenditure recognition requires BP30 authority scoped to the target allocation and an effective budget/appropriation/allocation period.
+33. **C02-33 — Expenditure idempotency:** exact replay returns the original expenditure; conflicting references and duplicate source transactions are rejected.
+34. **C02-34 — Expenditure capacity:** commitments plus recognised expenditure cannot exceed allocation capacity; an over-capacity expenditure is rejected.
+35. **C02-35 — Expenditure authority and integrity:** unauthorised expenditure is rejected and recorded expenditure is append-only.
+36. **C02-36 — Expenditure assessment:** recognised expenditure is included in the effective-tick funded-post capacity calculation.
 
 ### Reuse of BP34 acceptance assertions
 
@@ -145,7 +150,7 @@ The BP34 source-side implementation and its disposable acceptance tests are comm
 - Immutable commitment release, idempotent replay, post-funding reassessment and restored capacity.
 - Competing 300,000-unit commitment requests against a 500,000-unit allocation: exactly one request succeeds and the other is rejected.
 
-The appropriation-expiry and historical-query assertions passed at step 14 of [workflow 46766048821](https://github.com/Joshuaogri/saltwater/actions/runs/46766048821). The frozen, abolished, unauthorised-decision and BP30 suspension/reactivation/revocation assertions are now added and await the latest disposable workflow. These results establish only this bounded source-side slice; they do not close AC-C02 or all BP34 acceptance assertions. BP30 authority lifecycle and the new explicit funding-exception implementation have been added; exception acceptance awaits CI. Source outage/degradation/recovery controls are implemented with effective-time observations and fail-closed assessment; the BP34 acceptance step passed in [workflow 46767697650](https://github.com/Joshuaogri/saltwater/actions/runs/46767697650). Expenditure lifecycle and broader historical-provenance cases remain open.
+The appropriation-expiry and historical-query assertions passed at step 14 of [workflow 46766048821](https://github.com/Joshuaogri/saltwater/actions/runs/46766048821). The frozen, abolished, unauthorised-decision and BP30 suspension/reactivation/revocation assertions are now added and await the latest disposable workflow. These results establish only this bounded source-side slice; they do not close AC-C02 or all BP34 acceptance assertions. BP30 authority lifecycle and the new explicit funding-exception implementation have been added; exception acceptance awaits CI. Source outage/degradation/recovery controls are implemented with effective-time observations and fail-closed assessment; the BP34 acceptance step passed in [workflow 46767697650](https://github.com/Joshuaogri/saltwater/actions/runs/46767697650). An authority-controlled, idempotent expenditure-recognition writer now serialises on the allocation row and counts commitments plus expenditure against capacity; its acceptance is pending CI. Broader historical-provenance cases remain open.
 
 ## 8. Implementation sequence
 
