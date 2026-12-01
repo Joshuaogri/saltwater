@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS sw_test.bp34_commitment_concurrency_fixture (
   allocation_ref text NOT NULL,
   decision_ref text NOT NULL,
   actor_ref text NOT NULL,
+  expenditure_decision_ref text NOT NULL,
+  expenditure_actor_ref text NOT NULL,
   effective_tick bigint NOT NULL
 );
 DELETE FROM sw_test.bp34_commitment_concurrency_fixture
@@ -31,6 +33,27 @@ INSERT INTO sw_governance.governance_decision(
   'BUDGET_ALLOCATION','TEST-BP34-CONC-ALLOCATION',0,
   'Disposable concurrent commitment capacity test','test:bp34:concurrency-decision',
   'test:bp34:concurrency-decision'
+);
+
+INSERT INTO sw_governance.authority_grant(
+  authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+  scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+) VALUES (
+  'TEST-BP34-CONC-EXP-GRANT','TEST-GOVERNOR','TEST-BP34-CONC-EXP-ACTOR',
+  'BUDGET_EXPENDITURE','RECORD_BUDGET_EXPENDITURE',
+  'BUDGET_ALLOCATION','TEST-BP34-CONC-ALLOCATION',0,
+  'TEST-BP34-CONC-EXP-DECISION','test:bp34:concurrency-exp-grant'
+);
+
+INSERT INTO sw_governance.governance_decision(
+  decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+  authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+) VALUES (
+  'TEST-BP34-CONC-EXP-DECISION','RECORD_BUDGET_EXPENDITURE','approved',
+  'TEST-BP34-CONC-EXP-PROPOSER','TEST-BP34-CONC-EXP-ACTOR','TEST-BP34-CONC-EXP-GRANT',
+  'BUDGET_ALLOCATION','TEST-BP34-CONC-ALLOCATION',0,
+  'Disposable concurrent expenditure capacity test','test:bp34:concurrency-exp-decision',
+  'test:bp34:concurrency-exp-decision'
 );
 
 INSERT INTO sw_finance.budget_version(
@@ -58,9 +81,10 @@ INSERT INTO sw_finance.allocation(
 );
 
 INSERT INTO sw_test.bp34_commitment_concurrency_fixture(
-  fixture_id,allocation_ref,decision_ref,actor_ref,effective_tick
+  fixture_id,allocation_ref,decision_ref,actor_ref,expenditure_decision_ref,expenditure_actor_ref,effective_tick
 ) VALUES (
   'BP34-COMMITMENT-CONCURRENCY','TEST-BP34-CONC-ALLOCATION',
-  'TEST-BP34-CONC-DECISION','TEST-BP34-CONC-ACTOR',0
+  'TEST-BP34-CONC-DECISION','TEST-BP34-CONC-ACTOR',
+  'TEST-BP34-CONC-EXP-DECISION','TEST-BP34-CONC-EXP-ACTOR',0
 );
 COMMIT;
