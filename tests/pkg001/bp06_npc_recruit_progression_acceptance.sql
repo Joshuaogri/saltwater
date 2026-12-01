@@ -21,8 +21,8 @@ BEGIN
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'),clock_timestamp(),t,'person',sup_person,'BP06-AT01:SUP:POP','{"life_status":1,"scope_status":1}'::jsonb,'BP06-AT01:SUP:POP')
   RETURNING event_id INTO ev;
-  INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service)
-  VALUES (sup_person,1,1,t,ev,false);
+  INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,usual_resident,physically_present,active_police_service)
+  VALUES (sup_person,1,1,t,ev,true,false,false);
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'),clock_timestamp(),t,'person',sup_person,'BP06-AT01:SUP:APPOINT','{"personnel_category":"sworn_officer","service_standing":"established"}'::jsonb,'BP06-AT01:SUP:APPOINT')
   RETURNING event_id INTO ev;
@@ -37,8 +37,8 @@ BEGIN
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'),clock_timestamp(),t,'person',recruit_person,'BP06-AT01:RECRUIT:POP','{"life_status":1,"scope_status":1}'::jsonb,'BP06-AT01:RECRUIT:POP')
   RETURNING event_id INTO ev;
-  INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service)
-  VALUES (recruit_person,1,1,t,ev,false);
+  INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,usual_resident,physically_present,active_police_service)
+  VALUES (recruit_person,1,1,t,ev,true,false,false);
 
   SELECT personnel_id,career_id,service_number INTO STRICT pid,cid,svc
   FROM sw_police.recruit_npc_officer(
