@@ -61,7 +61,15 @@ The cross-division read contract for one post at one simulation tick must return
 | `reason_code` | Machine-readable reason for the result |
 | `recorded_by` / `recorded_at_tick` | Attributable decision provenance |
 
-The exact physical BP34 table and identifier names are to be established in its implementation migration. This interface does not invent them or assume an unimplemented finance schema already exists.
+The disposable implementation establishes these BP34 source objects in `sw_finance`:
+
+- `budget_version`, `appropriation`, `allocation`, `commitment`, `commitment_event`, `expenditure`, and `police_post_funding`.
+- `assess_police_post_funding(post_id, as_of_tick)` is the read-only cross-division assessment.
+- `create_commitment(...)` serialises on the allocation row, checks BP30 authority and effective periods, and rejects over-capacity commitments.
+- `release_commitment(...)` records an authorised, append-only `RELEASED` event. Capacity is restored from the event's effective tick; the original commitment is not updated or deleted.
+- Commitment creation and release share the allocation-row lock, so competing operations are serialised. Idempotency references prevent duplicate source records/events.
+
+Amounts are integer minor units with an opaque `currency_ref`; no Saltwater currency or accounting basis has been selected. Source tables are not directly writable by game/read-only roles; controlled writer functions are granted only to the command role, while the assessment is read-only.
 
 ## 4. Funding decision rules
 
@@ -109,17 +117,28 @@ These are distinct assertions. Shared setup may be reused, but assertions must n
 13. **C02-13 — Provenance:** every result records actor/system, simulation tick, source IDs, policy version, watermark and correlation/idempotency reference.
 14. **C02-14 — Domain separation:** BP05 cannot write budget, appropriation, allocation, commitment, payment or ledger records.
 15. **C02-15 — Structural/funding separation:** changing funding state cannot mutate post status; changing post status cannot mutate financial source records.
+16. **C02-16 — Commitment release history:** an authorised release is recorded as a separate immutable event, exact replay is idempotent, and historical assessment respects the release effective tick.
+17. **C02-17 — Restored capacity:** a released commitment stops reserving allocation capacity from its effective tick, allowing a new commitment only within the resulting available balance.
 
 ### Reuse of BP34 acceptance assertions
 
 The following BP34 assertions are required source-side evidence for the cross-division tests: AT-025 (budget/appropriation/allocation/commitment/actual distinction), AT-026/027 (atomic commitment and concurrency), AT-028/029 (overrun/exception control), AT-032 (appropriation effective period), AT-033 (existing liability preservation), AT-174 (commitment release only on cancellation/reduction/settlement), and AT-179 (authority effective at decision time). They remain BP34-owned assertions; AC-C02 additionally proves the BP05 consumer contract.
 
-## 7. Implementation sequence
+## 7. Implementation evidence and remaining boundary
 
-1. Implement BP34's minimum budget/appropriation/allocation/commitment source records and effective-time funding assessment, with its source-side acceptance tests.
-2. Implement the BP05 read-only adapter and effective-time funding history using the interface fields above.
-3. Integrate BP30 authority validation for approvals and exceptions.
-4. Run the AC-C02 suite in a fresh disposable PostgreSQL database with BP05 and BP34 migrations applied in dependency order.
-5. Record workflow run, commit, test output and criterion traceability before changing AC-C02 from open to verified.
+The BP34 source-side implementation and its disposable acceptance tests are committed on `main`. The BP05 disposable workflow run [46765707995](https://github.com/Joshuaogri/saltwater/actions/runs/46765707995) has passed:
+- BP34 funded-post source and effective-time assessment.
+- Immutable commitment release, idempotent replay, post-funding reassessment and restored capacity.
+- Competing 300,000-unit commitment requests against a 500,000-unit allocation: exactly one request succeeds and the other is rejected.
+
+The overall BP05 workflow is still running through its remaining integration checks. These results establish only this bounded source-side slice; they do not close AC-C02 or all BP34 acceptance assertions. The full cross-division scenarios, including the broader expiry, suspension, exception, source-outage, expenditure and historical-provenance cases, remain open.
+
+## 8. Implementation sequence
+
+1. Extend the BP34 source model to the remaining approved finance lifecycle and policy cases, including cancellation, adjustment, settlement and expenditure controls.
+2. Complete the BP05 read-only adapter and effective-time funding history using the interface fields above.
+3. Expand BP30 authority validation across all BP34 approval and exception writers.
+4. Run every AC-C02 scenario in a fresh disposable PostgreSQL database with BP05 and BP34 sources applied in dependency order.
+5. Record workflow run, commit, test output and criterion traceability before changing AC-C02 from partial to verified.
 
 No BP34 financial table is currently assumed to exist. Until step 1 is implemented and tested, AC-C02 remains open. No production Neon writes, migrations, seeds, imports or bulk updates are included.
