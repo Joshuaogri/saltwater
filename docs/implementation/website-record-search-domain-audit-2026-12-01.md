@@ -97,3 +97,20 @@ Therefore the next website search implementation should reuse the existing archi
 3. Benchmark cold-start memory, decompression, index construction, search latency and result pagination against the full 14-dataset package. If process-local indexing is too large/slow, build a separate indexed projection and test its storage cost on disposable PostgreSQL.
 4. Add BP04 search endpoints and in-website record detail/relationship navigation only after the required BP04 archive release is present and the reader permissions are explicitly granted.
 5. Repeat the source-to-database audit for BP03, then prepare its separate deployment package. Do not combine the BP03 population seed with BP04 archive storage or infer household membership from dwelling candidates.
+
+
+## 8. BP04 website adapter implementation progress — 2026-12-01
+
+A first server-side BP04 archive-backed search adapter is now on `main` at `website/api/bp04-search.js`.
+
+- Reads only the two core archives `SW-PROPERTY-WORLD-V1` and `SW-BUSINESS-REGISTRY-V1` through parameterised SELECTs.
+- Verifies each compressed archive's SHA-256, dataset identity and columnar format before indexing.
+- Provides bounded search types for property, address, building, premises, unit, access point, business and establishment.
+- Builds a process-local bigram index and retains only explicit allowlisted fields in returned record details; arbitrary source columns are not exposed.
+- Validates query length, record type and pagination; uses private no-store responses.
+- **Fail-closed feature gate:** returns 503 unless `SALTWATER_BP04_SEARCH_ENABLED=true`. This variable is not configured, the endpoint is not linked into player navigation, and the production reader has not been granted access to BP04 archive tables.
+- Six Node unit tests pass in GitHub Actions run 46708000771 (checksum/identity validation, malformed rows, safe field allowlists, bigram partial search and duplicate identity rejection).
+
+This is an implemented and unit-tested adapter, not live BP04 search. The tests use synthetic fixtures. The live BP04 archives are absent from production Neon, so cold-start memory, full-package indexing latency, archive integration, full record coverage and relationship-navigation behaviour remain unverified. Do not enable the feature flag or grant archive access until the BP04 source release and those checks are complete.
+
+The production database remains unchanged. The website reader still has SELECT on exactly 13 `sw_geo` tables; `sw_property` does not exist in production. Vercel SSO remains enabled.
