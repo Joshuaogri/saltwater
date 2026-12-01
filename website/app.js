@@ -142,8 +142,8 @@ function render(){
  if(p==="map")setupMap();
 }
 function setupMap(){
- const frame=$("map-frame"),label=$("zoom-label"),viewport=$("map-viewport");
- function setZoom(v){S.mapZoom=Math.max(.65,Math.min(2.4,v));frame.style.width=(S.mapZoom*100)+"%";frame.style.height=(S.mapZoom*100)+"%";label.textContent=Math.round(S.mapZoom*100)+"%"}
+ const map=$("map-image"),label=$("zoom-label"),viewport=$("map-viewport");
+ function setZoom(v){S.mapZoom=Math.max(.65,Math.min(2.4,v));map.style.width=(S.mapZoom*100)+"%";label.textContent=Math.round(S.mapZoom*100)+"%"}
  $("zoom-in").onclick=()=>setZoom(S.mapZoom+.15);
  $("zoom-out").onclick=()=>setZoom(S.mapZoom-.15);
  $("zoom-reset").onclick=()=>{setZoom(1);viewport.scrollTo({left:0,top:0,behavior:"smooth"})};
