@@ -8,6 +8,8 @@ DECLARE
   v_tick bigint;
   v_new_id uuid;
   v_replay uuid;
+  v_successor_personnel uuid;
+  v_successor_appointment uuid;
 BEGIN
   SELECT * INTO STRICT v_fixture FROM sw_test.bp07_npc_post_concurrency_fixture
   WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
@@ -97,6 +99,40 @@ BEGIN
      OR sw_police.authorised_post_occupancy_at_tick(v_old.post_id,v_tick+1,NULL)<>'vacant'
      OR sw_police.authorised_post_occupancy_at_tick(v_destination,v_tick+1,NULL)<>'filled' THEN
     RAISE EXCEPTION 'NPC transfer must atomically switch current post and both post occupancy projections';
+  END IF;
+
+  -- A later NPC must be able to occupy the vacated source post. The
+  -- concurrency fixture leaves exactly one of its two competing NPCs unappointed.
+  SELECT candidate.personnel_id INTO STRICT v_successor_personnel
+  FROM (VALUES (v_fixture.compete_personnel_a),(v_fixture.compete_personnel_b)) candidate(personnel_id)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM sw_police.career_post_appointment prior
+    WHERE prior.personnel_id=candidate.personnel_id
+      AND prior.appointment_type='substantive'
+      AND prior.effective_from_tick<=v_tick+1
+      AND (prior.effective_to_tick IS NULL OR prior.effective_to_tick>=v_tick+1)
+      AND NOT EXISTS (
+        SELECT 1 FROM sw_police.career_event vacated
+        WHERE vacated.event_kind='post_vacated'
+          AND vacated.source_ref='BP07:post-vacated:'||prior.position_appointment_id::text
+          AND vacated.effective_tick<=v_tick+1
+      )
+  )
+  ORDER BY candidate.personnel_id LIMIT 1;
+
+  v_successor_appointment:=sw_police.appoint_npc_to_authorised_post(
+    v_successor_personnel,v_old.post_id,'substantive',v_tick+1,
+    'test:bp07-post-successor','test:bp07-post-successor-authority',
+    'Disposable acceptance: successor occupies the vacated Patrol post',
+    'BP07:NPC-TRANSFER:SOURCE-SUCCESSOR',
+    'bp07-npc-transfer-source-successor-0001'
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.career_post_appointment
+    WHERE position_appointment_id=v_successor_appointment
+      AND post_id=v_old.post_id AND personnel_id=v_successor_personnel
+  ) OR sw_police.authorised_post_occupancy_at_tick(v_old.post_id,v_tick+1,NULL)<>'filled' THEN
+    RAISE EXCEPTION 'a vacated source post must accept a successor at the effective tick';
   END IF;
 
   IF has_function_privilege(
