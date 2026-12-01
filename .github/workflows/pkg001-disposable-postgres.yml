@@ -61,6 +61,7 @@ on:
       - "db/proposals/0027_bp09_police_resource_readiness.sql"
       - "db/proposals/0028_bp12_incident_management.sql"
       - "db/proposals/0099_bp09_occurrence_storage_boundary.sql"
+      - "db/proposals/0100_bp09_atomic_occurrence_writer.sql"
       - "tests/pkg001/bp09_occurrence_storage_acceptance.sql"
       - "db/proposals/0029_bp12_command_handover.sql"
       - "db/proposals/0031_bp11_dispatch_lifecycle_writer.sql"
@@ -249,6 +250,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0027_bp09_police_resource_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0028_bp12_incident_management.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0099_bp09_occurrence_storage_boundary.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0100_bp09_atomic_occurrence_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0029_bp12_command_handover.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0031_bp11_dispatch_lifecycle_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0032_bp11_authorised_deployment_creation.sql
