@@ -98,6 +98,7 @@ The API searches record identifiers, display names, district/parent references a
 - Vercel environment variable: `SALTWATER_DATABASE_URL`, encrypted and scoped to Production.
 - Neon login: `saltwater_website_reader`, a dedicated `NOINHERIT`, non-superuser, non-creation, non-replication login.
 - The role has `CONNECT`, `USAGE` on `sw_geo`, and `SELECT` on only the 13 approved BP02 geography tables.
+- The role defaults to read-only transactions and has an 8-second statement timeout; it has no database/schema creation privileges.
 - It has no access to `sw_core`, `sw_ops`, `sw_geo.source_archive`, migration metadata or simulation event records.
 - No browser database credentials, direct database connection, writes, or game-time changes.
 - Vercel Authentication / SSO protection remains enabled; the API is part of the same protected deployment.
