@@ -57,9 +57,10 @@ BEGIN
         ON closed.rank_assignment_id=prior.rank_assignment_id
       WHERE prior.personnel_id=NEW.personnel_id
         AND prior.assignment_type='substantive'
-        AND prior.effective_from_tick<=NEW.effective_from_tick
-        AND coalesce(closed.effective_to_tick,prior.effective_to_tick,9223372036854775807)
-            > NEW.effective_from_tick
+        AND prior.effective_from_tick
+            < coalesce(NEW.effective_to_tick,9223372036854775807)
+        AND NEW.effective_from_tick
+            < coalesce(closed.effective_to_tick,prior.effective_to_tick,9223372036854775807)
         AND prior.rank_assignment_id<>NEW.rank_assignment_id
     ) THEN
       RAISE EXCEPTION 'substantive rank assignment overlaps an existing effective rank interval';
