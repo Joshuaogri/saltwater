@@ -112,6 +112,16 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.unit_membership WHERE position_appointment_id=post_appointment AND unit_id='SWPS-UNIT-PATROL')<>1 THEN
     RAISE EXCEPTION 'NPC service, career, rank, post or unit membership history is incomplete';
   END IF;
+  IF has_function_privilege(
+       'sw_game_readonly',
+       'sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)',
+       'EXECUTE')
+     OR NOT has_function_privilege(
+       'sw_game_command',
+       'sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)',
+       'EXECUTE') THEN
+    RAISE EXCEPTION 'initial NPC rank writer privileges are not correctly scoped';
+  END IF;
 END
 $bp06_at01$;
 ROLLBACK;
