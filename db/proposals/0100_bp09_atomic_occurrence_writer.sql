@@ -38,6 +38,8 @@ DECLARE
   v_party_source_ref text;
   v_fact_count integer:=0;
   v_existing_count integer;
+  v_witness_knowledge_count integer:=0;
+  v_observed_witness_id integer;
 BEGIN
   IF p_payload IS NULL OR jsonb_typeof(p_payload)<>'object'
      OR jsonb_typeof(p_payload->'facts')<>'array'
@@ -84,6 +86,24 @@ BEGIN
   END IF;
   IF v_witness_id IS NOT NULL AND (v_witness_id=v_victim_id OR v_witness_id=v_perpetrator_id) THEN
     RAISE EXCEPTION 'BP09 witness must be distinct from victim and perpetrator';
+  END IF;
+
+  -- The witness party must be the sole person whose knowledge is explicitly
+  -- grounded in a witness-observation fact. Some scenarios have no witness.
+  SELECT count(DISTINCT known.person_id),
+         min(known.person_id)::integer
+  INTO v_witness_knowledge_count,v_observed_witness_id
+  FROM jsonb_array_elements(p_payload->'facts') AS fact(value)
+  CROSS JOIN LATERAL jsonb_array_elements_text(
+    CASE WHEN jsonb_typeof(fact.value->'known_to_person_ids')='array'
+      THEN fact.value->'known_to_person_ids' ELSE '[]'::jsonb END
+  ) AS known(person_id)
+  WHERE fact.value->>'channel'='witness_observation';
+
+  IF v_witness_knowledge_count>1
+     OR (v_witness_knowledge_count=0 AND v_witness_id IS NOT NULL)
+     OR (v_witness_knowledge_count=1 AND v_witness_id IS DISTINCT FROM v_observed_witness_id) THEN
+    RAISE EXCEPTION 'BP09 witness identity must match the sole witness-observation knowledge identity';
   END IF;
 
   PERFORM pg_advisory_xact_lock(hashtextextended(v_occurrence_id, 9009));
