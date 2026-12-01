@@ -1,4 +1,4 @@
-> **Historical source specification — superseded for active scope on 2026-11-30.** This former BP07 is merged into active **BP06 Police Personnel and Careers**. Use [the consolidated requirements and acceptance](../BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md) and [BP06 reconciliation](../../implementation/BP06-consolidated-reconciliation-2026-11-30.md) as the active authority. The former CAREER-001–CAREER-044 catalogue is not an active acceptance obligation; only BP06-AT-01 through BP06-AT-03 apply.
+> **Active BP-07 division specification — restored under SW-CANON-003 on 2026-12-01.** This original division remains independently active within BP01–BP44. The BP01–BP15 consolidation is historical only; any evidence produced under it must be mapped to this division's original requirements and acceptance catalogue and cannot replace them.
 
 # BP-07 — Career System
 
