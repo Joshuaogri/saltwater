@@ -1,3 +1,9 @@
+## Saltwater private test website
+
+The browser-based test interface lives in [website/](website/). It is designed for private Vercel deployment and currently provides the project dashboard, BP acceptance snapshot, and the read-only Saltwater city atlas. The player console is intentionally marked **not connected** until a trusted HTTP adapter can safely bridge browser authentication to the existing PostgreSQL player runtime. No commands are simulated and no production database writes are performed by the website shell.
+
+See [website setup and status](website/README.md).
+
 ## Saltwater master city map atlas
 
 **[Open the large-format Saltwater Master City Atlas v2](docs/maps/saltwater-master-map-v2-atlas.svg)** — eight district map sheets with the 42 named roads, 685 connected road segments, 420 canonical property/address records, 1,474 named building footprints and 18 named landmarks. Each district includes a full property and building name register, stable IDs, road labels, and a comprehensive legend. The atlas is built from BP02/BP04 source data and is read-only; see the [map guide and legend](docs/maps/README.md).
