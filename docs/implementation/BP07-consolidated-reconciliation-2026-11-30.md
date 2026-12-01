@@ -127,3 +127,18 @@ The first CI run triggered by this correction was `46525015552` and failed befor
 - No new resource catalogue or bulk personnel assignment is authorised by this reconciliation.
 - No production Neon write/import/migration was performed.
 - BP01–BP06 are not reopened by this BP07 reconciliation.
+
+
+## 9. Controlled NPC post-vacating lifecycle (2026-12-01)
+
+Proposal `0091_bp07_controlled_npc_post_vacating.sql` adds `sw_police.vacate_npc_authorised_post(...)`, a command-role writer for an established, active NPC career. It requires an unbound NPC identity, an active primary BP06 service engagement, a currently occupied open appointment, complete authority/provenance and a running player-present simulation. Vacating takes effect exactly one tick after the current world tick.
+
+The writer appends a `CAREER_POST_VACATED` simulation event and immutable BP07 `post_vacated` career event. It does not mutate the original `career_post_appointment`, end the career or alter substantive rank. The linked BP08 unit membership closes at the preceding tick because membership intervals are inclusive. The effective-dated current-post and establishment readers resolve the vacancy at the correct tick. The proposal is deliberately applied after BP07 retirement proposal 0053 in the disposable workflow because 0053 also defines the post-occupancy reader; applying 0091 earlier would allow the later replacement to overwrite the new vacancy predicate.
+
+Acceptance file: `tests/pkg001/bp07_npc_post_vacate_acceptance.sql`. It verifies exact replay, one event only, preservation of the immutable appointment and substantive rank, no early vacancy, vacancy at the effective boundary, membership closure and rejection of a second vacating attempt.
+
+Evidence:
+- Focused BP05 disposable workflow [46619862815](https://github.com/Joshuaogri/saltwater/actions/runs/46619862815) — **passed**, including the new post-vacating acceptance step.
+- Python regression [46619467617](https://github.com/Joshuaogri/saltwater/actions/runs/46619467617) — **passed**.
+
+This closes the controlled NPC post-vacating primitive only. It does not provide autonomous NPC progression, transfer destination selection, complete staffing of a unit, duty/shift assignment, or the full deployment/return lifecycle. BP07-AT-01/02/03 therefore remain **Not run**. No production Neon change was made.
