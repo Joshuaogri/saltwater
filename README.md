@@ -7,7 +7,7 @@ The private [Saltwater City & Police Simulation Workstation](website/) now follo
 - **Source:** [website/](website/) · [website setup and capability boundaries](website/README.md)
 - **Active scope authority:** [Streamlined BP01–BP15 scope](docs/blueprint/SALTWATER-STREAMLINED-BP01-15-SCOPE.md)
 - **Interface coverage:** all 15 active BP workspaces; specialist BP02 map, BP04 property/business/organisation and BP06 essential training/qualification views; BP15 player console and evidence register.
-- **Runtime status:** this is a detailed private test portal, not yet a connected 15-division game UI. Authenticated domain APIs and command execution remain disconnected. It does not expose database credentials, fabricate live records or write to production Neon.
+- **Runtime status:** the private website now has a server-side, read-only search API for the 13 approved BP02 geography tables. Its encrypted Neon credential stays server-side. Other domain APIs and game command execution remain disconnected; the site does not fabricate live records or write game data to production Neon.
 
 The site embeds the existing read-only [Saltwater Master City Atlas v2](docs/maps/saltwater-master-map-v2-atlas.svg), including 8 districts, 24 neighbourhoods, 42 named roads, 685 connected road/bridge segments, 420 canonical properties/addresses, 1,474 building footprints and 18 landmarks. See the [map guide and legend](docs/maps/README.md).
 
