@@ -34,7 +34,7 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 
 | BP | Division | Required tests | Pass | Fail | Not run | Status |
 |---|---|---:|---:|---:|---|
-| BP06 | Police Personnel and Careers | 3 | 2 | 0 | 1 | PARTIAL implementation; BP06-AT-01 and AT-02 pass; service/career continuity and historical reconstruction remain; [reconciliation](../implementation/BP06-consolidated-reconciliation-2026-11-30.md) |
+| BP06 | Police Personnel and Careers | 3 | 3 | 0 | 0 | VERIFIED against all three consolidated acceptance tests; recruit/career lifecycle, role eligibility and service/career continuity/history pass; [reconciliation](../implementation/BP06-consolidated-reconciliation-2026-11-30.md) |
 | BP07 | Police Units, Deployment and Resources | 3 | 3 | 0 | 0 | PARTIAL wider implementation; all three consolidated acceptance tests pass; shift/duty assignment and broader patrol gameplay remain; [reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md) |
 | BP08 | Patrol, Communications and Incident Response | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP09 | Crime Model and Crime Generation | 3 | 0 | 0 | 3 | Not yet reconciled |
@@ -51,9 +51,9 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 |---|---|---|---|
 | BP06-AT-01 | NPC recruit/personnel and career lifecycle; consistent personnel and career views | Pass | PKG-001 run [46636593589](https://github.com/Joshuaogri/saltwater/actions/runs/46636593589), step 11, verifies NPC recruitment, supervisor linkage, recruit-to-probationary-to-established progression, current personnel/career agreement, exact replay, initial Constable rank controls and authorised Patrol appointment with BP08 membership. |
 | BP06-AT-02 | Eligible officer can be assigned; inactive/unavailable/unqualified officer is rejected | Pass | PKG-001 run [46637912117](https://github.com/Joshuaogri/saltwater/actions/runs/46637912117), step 12, verifies leave blocks appointment, missing/unverified BP32 qualification references block Investigator appointment, and a verified reference permits it with exact replay. |
-| BP06-AT-03 | Material personnel/career transition updates current state and preserves history | Not run | `tests/pkg001/bp06_service_career_continuity_acceptance.sql` now covers leave/return, post transfer, rank closure, current-view changes, exact replay and retained service/career history. Proposals 0090-0092 are integrated into PKG-001; a passing CI run is pending. |
+| BP06-AT-03 | Material personnel/career transition updates current state and preserves history | Pass | PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 13, verifies leave/return, authorised post transfer, rank closure, current service/post/rank projections, exact replay and retained append-only history. |
 
-**BP06 result:** BP06-AT-01 and BP06-AT-02 pass. BP06-AT-03 remains Not run pending one integrated service/career continuity and historical reconstruction acceptance.
+**BP06 result:** All three consolidated BP06 acceptance tests pass in PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), steps 11–13. BP06 is VERIFIED against its approved minimum gameplay scope.
 
 
 ## BP07 detailed test evidence
