@@ -24,9 +24,9 @@
 | New division-level acceptance tests | 30 |
 | Shared whole-game acceptance tests | 3 |
 | Total new consolidated acceptance tests | 33 |
-| New consolidated tests passed | 0 recorded at baseline |
+| New consolidated tests passed | 3 |
 | New consolidated tests failed | 0 recorded at baseline |
-| New consolidated tests not yet reconciled | 27 |
+| New consolidated tests not yet reconciled | 24 |
 
 Zero recorded passes means no new consolidated test has yet been individually mapped to reproducible evidence. It does **not** mean no implementation or legacy test evidence exists.
 
@@ -35,7 +35,7 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 | BP | Division | Required tests | Pass | Fail | Not run | Status |
 |---|---|---:|---:|---:|---|
 | BP06 | Police Personnel and Careers | 3 | 0 | 0 | 3 | PARTIAL implementation; consolidated tests not yet passed; [reconciliation](../implementation/BP06-consolidated-reconciliation-2026-11-30.md) |
-| BP07 | Police Units, Deployment and Resources | 3 | 2 | 0 | 1 | PARTIAL implementation; positive staffing/readiness and eligible deployment integration pass; vehicle double-booking acceptance remains open; [reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md) |
+| BP07 | Police Units, Deployment and Resources | 3 | 3 | 0 | 0 | PARTIAL wider implementation; all three consolidated acceptance tests pass; shift/duty assignment and broader patrol gameplay remain; [reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md) |
 | BP08 | Patrol, Communications and Incident Response | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP09 | Crime Model and Crime Generation | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP10 | Casework and Investigations | 3 | 0 | 0 | 3 | Not yet reconciled |
@@ -60,11 +60,11 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 
 | ID | Test | Status | Evidence note |
 |---|---|---|---|
-| BP07-AT-01 | Deployable unit gameplay: eligible staffed unit, command/supervision, required resources and verified availability | Pass | PKG-001 run [46630478276](https://github.com/Joshuaogri/saltwater/actions/runs/46630478276), step 21: two Patrol members including one substantive Sergeant supervisor, effective availability, ready resources and dispatch eligibility; BP11 authorised creation then succeeds. |
-| BP07-AT-02 | BP05/BP06 integration: only eligible personnel and available/equipped units can be assigned/deployed | Pass | The same PKG-001 step [46630478276](https://github.com/Joshuaogri/saltwater/actions/runs/46630478276) exercises BP05 rank/post eligibility, BP06 active personnel, BP08 memberships and BP09 resources through BP11 creation. It rejects unavailable Traffic, an understrength Patrol crew and a second active deployment reusing the assigned crew; exact creation replay returns the original event. |
-| BP07-AT-03 | Deployment continuity: issue, acknowledgement, status, return/closure without officer/vehicle double-booking | Not run | Authorised creation-to-return now passes in [46630478276](https://github.com/Joshuaogri/saltwater/actions/runs/46630478276), including issue, acknowledgement, mobilisation, start, completion, exact replay, crew release, restored availability and rejection of crew double-booking. Vehicle-to-deployment assignment/reservation and vehicle double-booking are not yet represented by this lifecycle, so the complete criterion remains open. |
+| BP07-AT-01 | Deployable unit gameplay: eligible staffed unit, command/supervision, required resources and verified availability | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22: two Patrol members including one substantive Sergeant supervisor, effective availability, ready resources and dispatch eligibility; BP11 authorised creation succeeds. |
+| BP07-AT-02 | BP05/BP06 integration: only eligible personnel and available/equipped units can be assigned/deployed | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22, exercises BP05 rank/post eligibility, BP06 active personnel, BP08 memberships and BP09 resources through BP11 creation. It rejects unavailable Traffic, an understrength Patrol crew and a second active deployment reusing the assigned crew; exact creation replay returns the original event. |
+| BP07-AT-03 | Deployment continuity: issue, acknowledgement, status, return/closure without officer/vehicle double-booking | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22, verifies issue through return, crew release, restored availability and crew double-booking rejection. Step 19 separately verifies explicit vehicle reservation, exact replay, rejection of a competing deployment, automatic release on terminal completion and reuse by a subsequent deployment. |
 
-**BP07 result:** Two consolidated gameplay tests pass; BP07-AT-03 remains Not run pending vehicle assignment/reservation and vehicle double-booking evidence. BP07 remains PARTIAL. See [BP07 consolidated reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md).
+**BP07 result:** All three consolidated gameplay tests pass. BP07 remains PARTIAL as a wider division because shift/duty assignment and broader patrol gameplay remain incomplete. See [BP07 consolidated reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md).
 
 ### BP07 NPC staffing lifecycle foundation (2026-12-01)
 
