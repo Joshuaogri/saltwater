@@ -97,7 +97,7 @@ def main():
         prop_by_district[p["source_district_id"]].append(p)
 
     # Four columns by two rows: each panel preserves its district's 2:3 geography.
-    panel_w, panel_h, gap = 1880, 2180, 36
+    panel_w, panel_h, gap = 2200, 3100, 36
     margin, title_h, legend_h = 90, 190, 340
     width = margin * 2 + 4 * panel_w + 3 * gap
     height = margin * 2 + title_h + 2 * panel_h + gap + legend_h
@@ -121,8 +121,8 @@ def main():
         px = margin + col * (panel_w + gap)
         py = margin + title_h + row * (panel_h + gap)
         map_x, map_y = px + 24, py + 100
-        map_w, map_h = 1110, 1665
-        index_x, index_y, index_w = px + 1155, py + 104, 700
+        map_w, map_h = 1300, 1950
+        index_x, index_y, index_w = px + 1345, py + 104, 820
         x0, x1, y0, y1 = district["x0"], district["x1"], district["y0"], district["y1"]
         def project(x, y):
             return map_x + (x-x0)/(x1-x0)*map_w, map_y + (y1-y)/(y1-y0)*map_h
