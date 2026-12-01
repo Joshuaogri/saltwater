@@ -4,6 +4,9 @@ BEGIN;
 DO $bp09_writer$
 DECLARE
   v_world_tick bigint;
+  v_state smallint;
+  v_present boolean;
+  v_bootstrap_open boolean;
   v_people integer[];
   v_victim integer;
   v_witness integer;
@@ -18,12 +21,27 @@ DECLARE
   v_failed boolean:=false;
   v_count integer;
 BEGIN
-  SELECT world_tick INTO v_world_tick
-  FROM sw_runtime.state
-  WHERE singleton=1 AND state=2 AND player_present;
-  IF v_world_tick IS NULL THEN
-    RAISE EXCEPTION 'BP09 writer acceptance requires the active disposable simulation';
+  -- BP12 acceptance runs in its own rollback transaction; activate this fixture again here.
+  SELECT state,player_present,bootstrap_open
+  INTO v_state,v_present,v_bootstrap_open
+  FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+  IF v_state=0 THEN
+    UPDATE sw_runtime.state SET state=1 WHERE singleton=1;
+    v_state:=1;
   END IF;
+  IF v_state=1 THEN
+    IF v_bootstrap_open THEN
+      UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1;
+    END IF;
+    UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+    v_state:=2;
+    v_present:=true;
+  ELSIF NOT (v_state=2 AND v_present) THEN
+    RAISE EXCEPTION 'BP09 writer acceptance cannot activate runtime from state %, player_present %',v_state,v_present;
+  END IF;
+
+  SELECT world_tick INTO v_world_tick
+  FROM sw_runtime.state WHERE singleton=1;
 
   SELECT array_agg(person_id ORDER BY person_id) INTO v_people
   FROM (
