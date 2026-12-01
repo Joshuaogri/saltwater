@@ -2,12 +2,12 @@
 
 **Version:** 1.1  
 **Date:** 2026-11-22  
-**Structure:** Fixed BP-01–BP-44; no structural change.  
+**Structure at historical snapshot:** Former BP01–BP44 register; superseded for active development by BP01–BP15 on 2026-11-30.  
 **Purpose:** Track design specification separately from implementation, testing and verification.
 
-## Master blueprint approval
+## Current status and authority\n\n> **Historical register.** This file records the former 44-division design register and its dated status history. It is not the active division list. The active programme is BP01–BP15 only: [streamlined scope](SALTWATER-STREAMLINED-BP01-15-SCOPE.md), [active acceptance dashboard](BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md), and [consolidated BP06–BP15 acceptance](BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md). BP01–BP05 remain retained; former BP06–BP44 requirements are consolidated under BP06–BP15. Do not use the historical rows below as a current work queue or create standalone BP16–BP44 workstreams.\n\n## Historical master blueprint approval
 
-**APPROVED — 2026-11-23.** The user approved the Saltwater master blueprint framework, binding canon and fixed BP-01–BP-44 structure. Individual division specifications are reconciled and advanced separately. BP-01 version 1.0 is now `DESIGNED`; its implementation and test evidence are in progress, and its global verification remains blocked by cross-division acceptance gaps. Implementation, testing and verification are separate statuses.
+**APPROVED AT THE TIME — 2026-11-23.** The user approved the former Saltwater master framework and BP01–BP44 structure. The 2026-11-30 BP01–BP15 consolidation supersedes that structure for current development. Individual division specifications are reconciled and advanced separately. BP-01 version 1.0 is now `DESIGNED`; its implementation and test evidence are in progress, and its global verification remains blocked by cross-division acceptance gaps. Implementation, testing and verification are separate statuses.
 
 | ID | Division | Specification status | Implementation | Test | Verification | Specification |
 |---|---|---|---|---|---|---|

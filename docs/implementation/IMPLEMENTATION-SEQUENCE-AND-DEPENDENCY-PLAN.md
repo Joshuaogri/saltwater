@@ -1,8 +1,24 @@
 # Saltwater implementation sequence and dependency plan
 
-**Status:** IMPLEMENTATION PLAN — active delivery plan. It grants no division approval and no Neon write permission. All repository development is performed directly on `main`.  
-**Authority:** Approved Saltwater master blueprint BP-01–BP-44 and completed 52→44 semantic audit.  
+**Status:** HISTORICAL IMPLEMENTATION PLAN — original 44-division sequence retained for implementation history. Its 44-division work queue is superseded by the active BP01–BP15 consolidation dated 2026-11-30. This document grants no Neon write permission. All repository development is performed directly on `main`.  
+**Authority at original preparation:** Former Saltwater BP01–BP44 master framework and 52→44 semantic audit. Current authority: [BP01–BP15 streamlined scope](../blueprint/SALTWATER-STREAMLINED-BP01-15-SCOPE.md) and [active BP01–BP15 acceptance dashboard](../blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md).  
 **Prepared:** 2026-11-23
+
+## Current active delivery authority — BP01–BP15 (2026-11-30)
+
+The original stage sequence below is retained as historical implementation planning and evidence. It is **not** the current 44-division work queue. The active programme is BP01–BP15 only:
+
+1. Retain BP01–BP05 unchanged; do not restart or reopen their accepted work solely because of consolidation.
+2. Consolidate former BP06–BP44 implementation responsibilities into BP06–BP15 according to the [approved scope map](../blueprint/SALTWATER-STREAMLINED-BP01-15-SCOPE.md).
+3. Use the [33-test consolidated acceptance baseline](../blueprint/BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md): three essential tests for each of BP06–BP15 plus three shared whole-game tests.
+4. Current evidence is recorded in the [BP01–BP15 acceptance dashboard](../blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md). Do not derive a single project percentage from unlike denominators.
+5. Preserve useful legacy code, migrations, tests and evidence. Classify legacy requirements as retain, merge or defer/drop; do not implement superseded standalone divisions or duplicate domain owners.
+6. Keep the one-player/one-city/NPC-world canon, 10,000 total living-person ceiling, 10,000+ distinct-business requirement, single simulation clock, hidden-truth boundary and SW-UNS-001 naming standard.
+7. Keep all repository work on `main`. Production Neon migrations, seeds, imports and other writes remain subject to the explicit approval and storage-measurement gates. Disposable PostgreSQL testing remains the safe default.
+
+The active dependency sequence is: BP01–BP05 retained foundation → BP06 personnel/careers and BP07 units/deployment → BP08 patrol/communications/incident response → BP09 crime generation → BP10 investigations → BP11 evidence → BP12 arrest/custody → BP13 legal outcomes → BP14 runtime/NPC/time integration → BP15 player interface, records and continuity. This is an ownership/dependency guide, not permission to bypass the evidence gates.
+
+---
 
 ## 1. Purpose
 
