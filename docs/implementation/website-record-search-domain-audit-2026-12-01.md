@@ -77,3 +77,23 @@ Do not grant the website reader direct access to raw hidden-truth, NPC-knowledge
 This audit used read-only Neon queries and read-only GitHub source inspection. It did not apply migrations, import or seed data, change game records, create domain schemas, or widen the website reader's grants. The existing `saltwater_website_reader` remains limited to the 13 BP02 geography tables.
 
 **Conclusion:** the website search is narrow because the live production database is still at foundation + BP02 geography. The project source estate is materially further ahead. The next major domain release should reuse the tested BP04 canonical property/business package, after its exact production preflight and separate explicit write approval; BP03 population depends on that property foundation.
+
+
+## 6. BP04 archive-only production release nuance
+
+A further inspection of the production release workflow and importer on 2026-12-01 establishes an important boundary:
+
+- `.github/workflows/neon-production-migrations.yml` is a manual-only workflow, requires the exact `APPLY_BP04_TO_NEON` confirmation and a supplied pre-release restore-point reference, and applies general migrations only through version 0039.
+- Its importer step explicitly uses `--archive-only`. It stores the 14 compressed BP04 datasets and source manifests; it does **not** materialise the 1.9-million-plus source rows into the 113-table typed relational model.
+- `runtime/bp04_property_stack_importer.py` defaults to archive-only mode and explicitly rejects `--typed-relational` when the expected database is production `neondb`. The typed 113-table import is accepted only in disposable PostgreSQL benchmarks.
+- `runtime/bp04_archive_reader.py` already provides checksum-verified decompression and collection loading from the compressed Neon archives. `runtime/bp04_lookup.py` already builds a process-local, read-only lookup projection for properties, addresses, buildings, premises, units, access points, businesses, establishments and selected operational collections. Its search method currently supports address, business and property, with a bounded in-memory bigram index.
+
+Therefore the next website search implementation should reuse the existing archive-reader/lookup contracts or build a separately benchmarked, explicitly safe search projection from the archive. It must not assume that the typed 113-table schema is installed in production, and must not change the existing importer to bypass its production guard. Any future production archive release still requires its own exact preflight and explicit approval; a search-index import or migration would be a separate production write requiring separate approval.
+
+## 7. Immediate next engineering slice
+
+1. Build and test a Vercel-compatible BP04 read adapter using the same checksum, source identity, allowlist and relationship-validation rules as `runtime/bp04_archive_reader.py` and `runtime/bp04_lookup.py`.
+2. Define record-type coverage and player-safe field projections for every BP04 collection; classify security, access, financial, claim, title and dispute details rather than exposing arbitrary raw JSON.
+3. Benchmark cold-start memory, decompression, index construction, search latency and result pagination against the full 14-dataset package. If process-local indexing is too large/slow, build a separate indexed projection and test its storage cost on disposable PostgreSQL.
+4. Add BP04 search endpoints and in-website record detail/relationship navigation only after the required BP04 archive release is present and the reader permissions are explicitly granted.
+5. Repeat the source-to-database audit for BP03, then prepare its separate deployment package. Do not combine the BP03 population seed with BP04 archive storage or infer household membership from dwelling candidates.
