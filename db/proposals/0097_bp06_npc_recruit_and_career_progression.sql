@@ -106,6 +106,7 @@ DECLARE
   v_runtime sw_runtime.state%ROWTYPE;
   v_existing sw_police.personnel%ROWTYPE;
   v_existing_career sw_police.career_episode%ROWTYPE;
+  v_existing_event sw_core.simulation_event%ROWTYPE;
   v_event_type smallint;
   v_event_id bigint;
   v_personnel_id uuid;
@@ -135,14 +136,17 @@ BEGIN
     FROM sw_police.career_episode
     WHERE personnel_id=v_existing.personnel_id AND player_id IS NULL
       AND career_status='active';
-    IF v_existing.service_standing='recruit'
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'existing NPC personnel dossier has no active non-player career episode';
+    END IF;
+    SELECT * INTO v_existing_event FROM sw_core.simulation_event
+    WHERE idempotency_key=p_idempotency_key||':PERSONNEL';
+    IF FOUND
        AND v_existing.supervisor_person_id=p_supervisor_person_id
-       AND EXISTS (
-         SELECT 1 FROM sw_core.simulation_event
-         WHERE idempotency_key=p_idempotency_key||':PERSONNEL'
-           AND source_ref=p_source_ref
-       )
-       AND FOUND THEN
+       AND v_existing_event.source_ref=p_source_ref
+       AND v_existing_event.attributes->>'actor_ref'=p_actor_ref
+       AND v_existing_event.attributes->>'authority_ref'=p_authority_ref
+       AND v_existing_event.attributes->>'reason'=p_reason THEN
       RETURN QUERY SELECT v_existing.personnel_id,v_existing_career.career_id,v_existing.service_number;
       RETURN;
     END IF;
@@ -271,6 +275,7 @@ DECLARE
   v_engagement sw_police.personnel_service_engagement%ROWTYPE;
   v_runtime sw_runtime.state%ROWTYPE;
   v_existing sw_police.career_event%ROWTYPE;
+  v_existing_event sw_core.simulation_event%ROWTYPE;
   v_event_type smallint;
   v_event_id bigint;
   v_service_state text;
@@ -294,12 +299,16 @@ BEGIN
   SELECT * INTO v_existing FROM sw_police.career_event
   WHERE source_ref=p_source_ref;
   IF FOUND THEN
+    SELECT * INTO v_existing_event FROM sw_core.simulation_event
+    WHERE event_id=v_existing.event_id;
     IF v_existing.career_id<>p_career_id
        OR v_existing.prior_stage<>p_expected_stage
        OR v_existing.resulting_stage<>p_resulting_stage
        OR v_existing.actor_ref<>p_actor_ref
        OR v_existing.authority_ref<>p_authority_ref
-       OR v_existing.reason<>p_reason THEN
+       OR v_existing.reason<>p_reason
+       OR NOT FOUND
+       OR v_existing_event.idempotency_key<>p_idempotency_key THEN
       RAISE EXCEPTION 'NPC career-stage idempotency key conflicts with a different transition';
     END IF;
     RETURN v_existing.event_id;
