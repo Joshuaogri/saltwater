@@ -3595,3 +3595,6 @@ The BP15–BP44 review found no safe basis to retire acceptance IDs: most divisi
 
 
 A code-level inventory of current BP06–BP08 disposable acceptance assets found repeated BP06 person/personnel/career fixture setup, but distinct domain assertions; BP07's post/rank/readiness tests are deliberately sequential and fixture-dependent. No test is retired. See the [BP06–BP08 executable test inventory](docs/implementation/BP06-BP08-EXECUTABLE-TEST-INVENTORY-2026-12-01.md).
+
+
+The [BP06–BP08 canonical traceability matrix](docs/implementation/BP06-BP08-CANONICAL-TEST-TRACEABILITY-2026-12-01.md) now maps inspected SQL assertions conservatively to the restored PERS/CAREER/UNIT catalogues. Legacy consolidated test labels are not treated as canonical IDs; unmapped scenarios remain unverified. No tests or acceptance IDs have been retired.
