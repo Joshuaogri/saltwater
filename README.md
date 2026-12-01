@@ -3473,3 +3473,8 @@ The BP09 audit confirms that Saltwater already has a deterministic catalogue of 
 ### BP09 occurrence-generation foundation (2026-12-01)
 
 Added `runtime/crime_occurrence.py` and `tests/pkg001/test_crime_occurrence.py`. The pure generator uses the existing 1,600 archetypes and caller-supplied canonical world identities, fixes a hidden perpetrator/motive/chronology before play, generates three independent evidence channels plus an alternative lead, and returns a player projection that excludes hidden truth. NPC fact visibility is source-bounded and truth reveal requires the exact `bingo` token. The disposable PKG-001 workflow now runs the catalogue and occurrence unit tests. End-to-end BP09 acceptance remains open pending passing CI and integration with persistent incident/case records; production Neon remains unchanged.
+
+
+### BP09 canonical persistence adapter foundation (2026-12-01)
+
+Added `runtime/crime_occurrence_persistence.py` with unit coverage for mapping generated people to distinct canonical BP03 identities, validating the BP02 spatial reference, preserving witness-only fact knowledge, and building the trusted write payload including concealed truth. The disposable PKG-001 workflow now runs this test suite. The atomic PostgreSQL writer and end-to-end BP12 incident integration remain outstanding; BP09 acceptance is not yet passed and production Neon remains unchanged. See [BP09 reconciliation](docs/implementation/BP09-consolidated-reconciliation-2026-12-01.md).
