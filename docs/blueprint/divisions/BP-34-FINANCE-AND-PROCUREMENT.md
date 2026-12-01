@@ -3,7 +3,7 @@
 **Project:** Saltwater, fictional sovereign city-state; one city and one jurisdiction  
 **Blueprint division:** BP-34 of the fixed 44-division structure  
 **Specification version:** 1.0  
-**Specification status:** DESIGNED_DRAFT — user review/approval pending  
+**Specification status:** APPROVED_DESIGN_BASELINE — approved by user 2026-12-02  
 **Implementation / test execution / verification:** NOT_STARTED  
 **Authority:** Saltwater BP-01–BP-44 master blueprint, original 52-division source and current 52→44 crosswalk. Fictional policy only; no real-world tax, banking, employment, procurement or accounting regime is presumed. No database write is authorised.
 
@@ -777,7 +777,7 @@ These remain explicit decisions for later configuration/review; this draft does 
 
 ## 25. Completion status
 
-- Specification: **DESIGNED_DRAFT**; user review/approval pending.
+- Specification: **APPROVED_DESIGN_BASELINE**; approved by user 2026-12-02.
 - Implementation: **NOT_STARTED**.
 - Test execution: **NOT_STARTED**. The 180 acceptance tests above are criteria, not execution evidence.
 - Verification: **NOT_STARTED**.
