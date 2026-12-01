@@ -32,13 +32,14 @@ BEGIN
   END IF;
 
   -- The preceding transfer acceptance leaves one active constable in each
-  -- unit. Neither unit has a rank-qualified supervisor or its minimum crew.
+  -- unit. Neither unit has a rank-qualified supervisor or its minimum crew; both remain unverified unavailable until a unit-status event records availability.
   IF v_patrol.active_members<>1 OR v_traffic.active_members<>1
      OR v_patrol.supervisory_members<>0 OR v_traffic.supervisory_members<>0
      OR v_patrol.supervision_eligible OR v_traffic.supervision_eligible
      OR v_patrol.dispatch_eligible OR v_traffic.dispatch_eligible
-     OR v_patrol.readiness_reason<>'below_minimum_crew'
-     OR v_traffic.readiness_reason<>'below_minimum_crew' THEN
+     OR v_patrol.readiness_reason<>'unit_not_verified_available'
+     OR v_traffic.readiness_reason<>'unit_not_verified_available'
+     OR v_patrol.staffing_eligible OR v_traffic.staffing_eligible THEN
     RAISE EXCEPTION 'one-member constable-only Patrol and Traffic units must remain below minimum staffing and supervision readiness';
   END IF;
 
