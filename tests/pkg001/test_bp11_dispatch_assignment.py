@@ -1,0 +1,198 @@
+import unittest
+from types import SimpleNamespace
+from uuid import uuid4
+
+from runtime.bp11_dispatch_assignment import (
+    DispatchAssignmentError,
+    PostgresAutomaticDispatchAssignmentService,
+)
+
+
+class Authorization:
+    def __init__(self, *, allowed=True):
+        self.allowed = allowed
+        self.calls = []
+
+    def decide(self, credential, **kwargs):
+        self.calls.append((credential, kwargs))
+        return SimpleNamespace(allowed=self.allowed, active_person_id=42)
+
+
+class Cursor:
+    def __init__(self, *, incident=None, tick=50, units=None, crews=None, existing=None):
+        self.incident = incident or ("SWI-0000005", "ASSESSED", "traffic", 1)
+        self.tick = tick
+        self.units = units if units is not None else [
+            ("SWPS-UNIT-PATROL", "general_patrol", ["patrol"], 2, 4),
+            ("SWPS-UNIT-TRAFFIC", "traffic", ["traffic"], 2, 3),
+        ]
+        self.crews = crews or {}
+        self.existing = existing
+        self.calls = []
+        self._one = None
+        self._many = []
+
+    def execute(self, query, params=None):
+        self.calls.append((query, params))
+        if "FROM sw_incident.incident_current" in query:
+            self._one = self.incident
+            self._many = []
+        elif "SELECT world_tick FROM sw_runtime.state" in query:
+            self._one = (self.tick,)
+            self._many = []
+        elif "SELECT d.unit_id, d.objective" in query:
+            self._one = self.existing
+            self._many = []
+        elif "SELECT membership_id" in query and "unit_deployment_member" in query:
+            self._one = None
+            self._many = self.crews.get("existing", [])
+        elif "FROM sw_police.unit_profile u" in query:
+            self._one = None
+            self._many = self.units
+        elif "FROM sw_police.unit_membership m" in query:
+            self._one = None
+            self._many = self.crews.get(params[0], [])
+        else:
+            raise AssertionError(f"Unexpected SQL: {query}")
+
+    def fetchone(self):
+        return self._one
+
+    def fetchall(self):
+        return list(self._many)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+class Connection:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def cursor(self):
+        return self._cursor
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+class CreationService:
+    def __init__(self, status="authorised"):
+        self.calls = []
+        self.status = status
+
+    def create(self, credential, **command):
+        self.calls.append((credential, command))
+        return {
+            "deployment_id": uuid4(),
+            "status": self.status,
+            "unit_id": command["unit_id"],
+            "assigned_members": len(command["membership_ids"]),
+            "event_id": 101,
+        }
+
+
+def make_service(cursor, *, allowed=True, creation=None):
+    auth = Authorization(allowed=allowed)
+    creation = creation or CreationService()
+    service = PostgresAutomaticDispatchAssignmentService(
+        lambda: Connection(cursor), auth, uuid4(), creation
+    )
+    return service, auth, creation
+
+
+class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
+    def test_selects_specialist_ready_unit_and_supervised_crew(self):
+        supervisor, officer = uuid4(), uuid4()
+        cursor = Cursor(crews={
+            "SWPS-UNIT-TRAFFIC": [
+                (supervisor, 3, "supervisory"),
+                (officer, 1, "operational"),
+            ],
+            "SWPS-UNIT-PATROL": [
+                (uuid4(), 3, "supervisory"),
+                (uuid4(), 1, "operational"),
+            ],
+        })
+        service, auth, creation = make_service(cursor)
+        result = service.assign("trusted-session", 5)
+
+        self.assertEqual(result["unit_id"], "SWPS-UNIT-TRAFFIC")
+        self.assertEqual(result["functional_domain"], "traffic")
+        self.assertEqual(creation.calls[0][0], "trusted-session")
+        command = creation.calls[0][1]
+        self.assertEqual(command["membership_ids"], [supervisor, officer])
+        self.assertEqual(command["priority"], 1)
+        self.assertEqual(command["effective_tick"], 50)
+        self.assertEqual(command["idempotency_key"], "dispatch:SWI-0000005")
+        self.assertEqual(auth.calls[0][1]["action"], "bp11.dispatch.create")
+        self.assertTrue(any("unit_readiness" in query for query, _ in cursor.calls))
+
+    def test_general_patrol_is_fallback_for_unmapped_incident(self):
+        cursor = Cursor(incident=("SWI-0000006", "ASSESSED", "burglary", 2))
+        cursor.units = [
+            ("SWPS-UNIT-TRAFFIC", "traffic", ["traffic"], 2, 3),
+            ("SWPS-UNIT-PATROL", "general_patrol", ["patrol"], 2, 3),
+        ]
+        supervisor, officer = uuid4(), uuid4()
+        cursor.crews = {
+            "SWPS-UNIT-TRAFFIC": [
+                (uuid4(), 3, "supervisory"), (uuid4(), 1, "operational")
+            ],
+            "SWPS-UNIT-PATROL": [
+                (supervisor, 3, "supervisory"), (officer, 1, "operational")
+            ],
+        }
+        service, _, creation = make_service(cursor)
+        result = service.assign("trusted-session", 6)
+        self.assertEqual(result["unit_id"], "SWPS-UNIT-PATROL")
+        self.assertEqual(creation.calls[0][1]["priority"], 2)
+
+    def test_unstaffed_or_unsupervised_units_are_not_assigned(self):
+        cursor = Cursor(crews={
+            "SWPS-UNIT-PATROL": [
+                (uuid4(), 1, "operational"), (uuid4(), 1, "operational")
+            ],
+            "SWPS-UNIT-TRAFFIC": [],
+        })
+        service, _, creation = make_service(cursor)
+        with self.assertRaisesRegex(
+            DispatchAssignmentError, "No available, staffed, supervised and equipped unit"
+        ):
+            service.assign("trusted-session", 5)
+        self.assertEqual(creation.calls, [])
+
+    def test_authorization_denial_prevents_all_database_reads(self):
+        cursor = Cursor()
+        service, _, creation = make_service(cursor, allowed=False)
+        with self.assertRaises(PermissionError):
+            service.assign("untrusted-session", 5)
+        self.assertEqual(cursor.calls, [])
+        self.assertEqual(creation.calls, [])
+
+    def test_exact_replay_reuses_original_unit_and_crew_at_current_tick(self):
+        supervisor, officer = uuid4(), uuid4()
+        existing = (
+            "SWPS-UNIT-PATROL", "Respond to traffic incident SWI-0000005",
+            1, "officer-authority:42", "BP12:SWI-0000005", 12,
+        )
+        cursor = Cursor(existing=existing, tick=80, crews={
+            "existing": [(supervisor,), (officer,)]
+        })
+        service, _, creation = make_service(cursor)
+        result = service.assign("trusted-session", 5)
+        self.assertEqual(result["status"], "authorised")
+        self.assertEqual(creation.calls[0][1]["unit_id"], "SWPS-UNIT-PATROL")
+        self.assertEqual(creation.calls[0][1]["membership_ids"], [supervisor, officer])
+        self.assertEqual(creation.calls[0][1]["effective_tick"], 80)
+        self.assertEqual(creation.calls[0][1]["idempotency_key"], "dispatch:SWI-0000005")
+
+
+if __name__ == "__main__":
+    unittest.main()
