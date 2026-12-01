@@ -15,10 +15,12 @@ BEGIN
   SELECT * INTO STRICT v_old FROM sw_police.career_post_appointment
   WHERE idempotency_key='bp07-npc-post-concurrency-retry-0001';
 
+  -- Move from Patrol into Traffic: different operational unit and compatible
+  -- constable-level sworn position, so both unit membership histories are exercised.
   SELECT ap.post_id INTO STRICT v_destination
   FROM sw_police.authorised_post ap
-  WHERE ap.position_id=v_old.position_id
-    AND ap.post_id<>v_old.post_id
+  WHERE ap.position_id='SWPS-POS-TRAFFIC'
+    AND ap.component_id='SWPS-UNIT-TRAFFIC'
     AND ap.post_status='vacant'
     AND ap.authorised_tick<=v_tick+1
     AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,v_tick+1,NULL)='vacant'
@@ -41,10 +43,24 @@ BEGIN
   SELECT * INTO STRICT v_new FROM sw_police.career_post_appointment
   WHERE position_appointment_id=v_new_id;
   IF v_new.career_id<>v_old.career_id OR v_new.personnel_id<>v_old.personnel_id
-     OR v_new.post_id<>v_destination OR v_new.effective_from_tick<>v_tick+1
+     OR v_new.post_id<>v_destination OR v_new.position_id<>'SWPS-POS-TRAFFIC' OR v_new.effective_from_tick<>v_tick+1
      OR v_new.appointment_type<>'substantive' THEN
     RAISE EXCEPTION 'NPC transfer destination appointment does not preserve career/personnel or effective date';
   END IF;
+  IF (SELECT count(*) FROM sw_police.unit_membership oldm
+      JOIN sw_police.unit_membership newm
+        ON newm.position_appointment_id=v_new_id
+      WHERE oldm.position_appointment_id=v_old.position_appointment_id
+        AND oldm.unit_id='SWPS-UNIT-PATROL'
+        AND newm.unit_id='SWPS-UNIT-TRAFFIC'
+        AND oldm.unit_id<>newm.unit_id)<>1
+     OR (SELECT count(*) FROM sw_core.simulation_event se
+         JOIN sw_core.event_type et ON et.event_type_id=se.event_type_id
+         WHERE se.idempotency_key='bp07-npc-transfer-acceptance-0001'
+           AND et.event_code='CAREER_POST_TRANSFERRED')<>1 THEN
+    RAISE EXCEPTION 'NPC transfer must record the distinct transfer event and hand over between different units';
+  END IF;
+
   IF (SELECT count(*) FROM sw_police.career_event
       WHERE event_kind='post_vacated'
         AND source_ref='BP07:post-vacated:'||v_old.position_appointment_id::text
