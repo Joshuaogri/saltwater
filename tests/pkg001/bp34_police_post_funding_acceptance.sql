@@ -765,7 +765,7 @@ $test$;
 -- Partial reduction and settlement preserve the remaining commitment balance
 -- at each historical simulation tick; every event is authority checked and immutable.
 DO $lifecycle$
-DECLARE v text;
+DECLARE v text; v_post text; v_result record;
 BEGIN
   INSERT INTO sw_governance.authority_grant(
     authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
@@ -813,10 +813,12 @@ BEGIN
      OR sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',2)<>60000 THEN
     RAISE EXCEPTION 'partial reduction corrupted historical or current balance';
   END IF;
-  SELECT * INTO v FROM sw_finance.assess_police_post_funding('TEST-POST-FIXTURE',2);
-  IF v.funding_state<>'funded' THEN
-    -- The real post fixture is resolved below using its recorded decision.
-    NULL;
+  SELECT post_id INTO v_post FROM sw_finance.police_post_funding
+   WHERE funding_decision_ref='TEST-BP34-FUNDING-AFTER-RELEASE';
+  SELECT * INTO v_result FROM sw_finance.assess_police_post_funding(v_post,2);
+  IF v_result.funding_state<>'unfunded'
+     OR v_result.reason_code<>'COMMITMENT_BALANCE_INSUFFICIENT' THEN
+    RAISE EXCEPTION 'partial reduction did not reduce funded-post cover at the effective tick';
   END IF;
 
   v:=sw_finance.record_commitment_lifecycle_event(
@@ -828,6 +830,11 @@ BEGIN
   IF sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',2)<>60000
      OR sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',3)<>30000 THEN
     RAISE EXCEPTION 'settlement did not release capacity at its effective tick';
+  END IF;
+  SELECT * INTO v_result FROM sw_finance.assess_police_post_funding(v_post,3);
+  IF v_result.funding_state<>'unfunded'
+     OR v_result.reason_code<>'COMMITMENT_BALANCE_INSUFFICIENT' THEN
+    RAISE EXCEPTION 'partial settlement did not preserve the remaining funding shortfall';
   END IF;
 
   BEGIN
@@ -864,6 +871,11 @@ BEGIN
   IF sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',3)<>30000
      OR sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',4)<>0 THEN
     RAISE EXCEPTION 'cancellation did not release only the remaining balance at its effective tick';
+  END IF;
+  SELECT * INTO v_result FROM sw_finance.assess_police_post_funding(v_post,4);
+  IF v_result.funding_state<>'unfunded'
+     OR v_result.reason_code<>'COMMITMENT_RELEASED' THEN
+    RAISE EXCEPTION 'full cancellation did not close the funded-post commitment at its effective tick';
   END IF;
 
   BEGIN
