@@ -42,7 +42,7 @@ The active BP06 acceptance suite has only these three tests:
 
 | ID | Required outcome | Existing evidence mapped | Current status |
 |---|---|---|---|
-| BP06-AT-01 | Create/recruit an NPC officer and progress the minimum service/career lifecycle; personnel and career views agree | 500 dossiers and 500 opening career episodes exist in separate successful disposable workflows. They do not prove a progression/appointment lifecycle end-to-end. | Not run |
+| BP06-AT-01 | Create/recruit an NPC officer and progress the minimum service/career lifecycle; personnel and career views agree | 500 dossiers and 500 opening career episodes exist in separate successful disposable workflows. Proposals 0096/0097 and a new acceptance fixture now define an NPC recruit-to-established, Constable-rank and authorised-post path; disposable CI wiring and a passing run are still pending. | Not run |
 | BP06-AT-02 | Operational eligibility integration: inactive/unavailable/unqualified personnel cannot be assigned to an incompatible role; eligible personnel can be assigned | BP05 reporting reader and officer-session/personnel binding evidence exist, but the consolidated BP07 assignment eligibility scenario has not been demonstrated. | Not run |
 | BP06-AT-03 | Promotion/transfer/leave/suspension/separation updates current state without erasing prior service/career history | Append-only service events and career-opening history exist; full lifecycle and historical reconstruction acceptance remain unproven. | Not run |
 
@@ -58,10 +58,10 @@ The active BP06 acceptance suite has only these three tests:
 
 ## 5. Minimal next implementation sequence
 
-1. Trace the existing career episode and service transition writers to establish the smallest playable recruit-to-active/career progression path.
-2. Add one integrated eligibility scenario through BP07 (the new owner of units/deployment), covering one eligible and one ineligible officer.
-3. Add one history scenario covering a material transition and historical reconstruction.
-4. Record the exact workflow/test evidence for BP06-AT-01 through BP06-AT-03.
+1. Wire proposals 0096/0097 and `bp06_npc_recruit_progression_acceptance.sql` into disposable PKG-001 CI, then resolve any failures before marking BP06-AT-01 passed.
+2. Add one integrated eligibility scenario through BP07 covering active versus leave/suspended personnel; identify the minimum qualification gate still required.
+3. Reconcile existing service-transition, rank-closure and post-transfer evidence into one continuity test for BP06-AT-03.
+4. Record exact workflow/test evidence for BP06-AT-01 through BP06-AT-03.
 5. Do not implement all 30 PERS and 44 CAREER legacy scenarios as a prerequisite.
 
 ## 6. Explicit boundaries
@@ -71,3 +71,14 @@ The active BP06 acceptance suite has only these three tests:
 - Former BP08/BP09 responsibilities are consolidated under new BP07.
 - All work stays on main. No branches or PRs.
 - Production Neon remains unchanged; this reconciliation authorises no production writes/imports.
+
+## 7. NPC recruit-to-career progression vertical slice added (2026-12-01)
+
+Proposals `0096_bp06_controlled_npc_substantive_rank_assignment.sql` and `0097_bp06_npc_recruit_and_career_progression.sql` add the missing minimum NPC career path:
+- recruit an existing living, population-included BP03 NPC identity into sworn police service under an active established NPC supervisor;
+- create the BP06 personnel dossier, service number, recruit-supervisor relationship and recruit-stage NPC career episode together;
+- progress recruit to probationary service, then confirm into established service, synchronising BP06 service state, personnel standing and BP07 career stage;
+- assign only the initial Constable rank through the new controlled writer (higher entry ranks are rejected rather than silently treated as promotions);
+- use the existing controlled BP07 NPC post-appointment writer to occupy a compatible authorised Patrol post and create BP08 membership.
+
+Service and career history are appended, exact replay is supported, and the existing personnel/career current projections are checked together in `tests/pkg001/bp06_npc_recruit_progression_acceptance.sql`. The test and proposals are committed to main, but the disposable PKG-001 workflow has not yet been updated to apply/run them. Therefore BP06-AT-01 remains Not run; no pass is claimed. Production Neon remains unchanged.
