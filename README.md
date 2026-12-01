@@ -1,3 +1,27 @@
+## BP01–BP15 completion snapshot — 2026-12-01
+
+Percentages count verified acceptance evidence only; they do not estimate how much code exists. BP01–BP05 use criterion denominators, while BP06–BP15 use the three consolidated minimum gameplay tests per division.
+
+| BP | Verified completion |
+|---|---:|
+| BP01 | N/A — 47 criteria; evidence reconciliation outstanding |
+| BP02 | 100% (37/37) |
+| BP03 | N/A — 51 criteria; evidence reconciliation outstanding |
+| BP04 | 100% (48/48) |
+| BP05 | 77.6% (38/49); core architecture verified, formal closeout partial |
+| BP06 | 100% (3/3 minimum gameplay tests) |
+| BP07 | 100% (3/3 minimum gameplay tests); wider division remains partial |
+| BP08 | 100% (3/3 minimum gameplay tests) |
+| BP09 | 0% (0/3 verified; integrated acceptance pending) |
+| BP10 | 0% (0/3 verified; acceptance reconciliation outstanding) |
+| BP11 | 0% (0/3 verified; acceptance reconciliation outstanding) |
+| BP12 | 0% (0/3 verified; acceptance reconciliation outstanding) |
+| BP13 | 0% (0/3 verified; acceptance reconciliation outstanding) |
+| BP14 | 0% (0/3 verified; acceptance reconciliation outstanding) |
+| BP15 | 0% (0/3 verified; acceptance reconciliation outstanding) |
+
+Do not average these into one project percentage: the denominators differ and BP01/BP03 are not yet measurable. A zero means no consolidated acceptance test is yet evidenced, not that no implementation exists. See the [detailed acceptance dashboard](docs/blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md).
+
 ## Blueprint status — BP01–BP15 (2026-12-01)
 
 - Active scope is BP01–BP15 only. BP01–BP05 remain retained and are not reopened by the consolidation.
