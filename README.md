@@ -3582,3 +3582,8 @@ The integrated disposable run [46755871943](https://github.com/Joshuaogri/saltwa
 ## Production Neon read-only inventory — 2026-12-01
 
 The production Neon inventory was rechecked read-only during the BP01–BP44 restoration. The default `production` branch contains 21 base tables across `sw_core` (3), `sw_geo` (16) and `sw_ops` (2), plus the public schema with no base tables. `sw_core.world_config` has one row; the simulation event/type tables are empty. BP02 geography is populated (8 districts, 24 neighbourhoods, 42 roads, 685 road segments, 420 parcels, 420 addresses and 2,948 access points). No BP03 population or police/case/evidence/justice domain tables are present in production. Database size was 16,752,640 bytes; user-table relation size was 7,012,352 bytes. No writes were performed. See the [full read-only Neon inventory](docs/implementation/neon-production-inventory-2026-12-01.md).
+
+
+## Test rationalisation — 2026-12-01
+
+The approved coverage-preserving test rationalisation is tracked in [the test rationalisation and coverage-preservation register](docs/implementation/TEST-RATIONALISATION-AND-COVERAGE-PRESERVATION-2026-12-01.md). BP01–BP04 completed evidence is frozen; BP05's substantial architecture coverage is protected. The primary deduplication scope is BP06–BP44. No acceptance scenario is removed merely to reduce counts: every retirement requires a validated replacement and complete requirement-to-test traceability. No production Neon writes are authorised.
