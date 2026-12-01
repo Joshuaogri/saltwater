@@ -191,9 +191,10 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'BP09 player occurrence projection contains concealed solution columns';
   END IF;
-  IF position(v_perpetrator::text IN
-       (SELECT original_report_text FROM sw_incident.incident WHERE incident_id=v_incident_id))>0 THEN
-    RAISE EXCEPTION 'BP09 incident report leaks perpetrator identity';
+  IF (SELECT original_report_text FROM sw_incident.incident WHERE incident_id=v_incident_id)
+       <>'Reported criminal occurrence: '||(v_payload->>'scenario_title')||
+         '. Location: '||(v_payload->>'location_ref')||'.' THEN
+    RAISE EXCEPTION 'BP09 incident report contains content outside the approved non-solution projection';
   END IF;
 
   v_replay_id:=sw_crime.create_occurrence(v_payload);
