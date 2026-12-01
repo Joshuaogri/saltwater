@@ -24,11 +24,11 @@
 | New division-level acceptance tests | 30 |
 | Shared whole-game acceptance tests | 3 |
 | Total new consolidated acceptance tests | 33 |
-| New consolidated tests passed | 3 |
+| New consolidated tests passed | 6 |
 | New consolidated tests failed | 0 recorded at baseline |
-| New consolidated tests not yet reconciled | 24 |
+| New consolidated tests not yet reconciled | 27 |
 
-Zero recorded passes means no new consolidated test has yet been individually mapped to reproducible evidence. It does **not** mean no implementation or legacy test evidence exists.
+Six new consolidated tests are now individually mapped to reproducible evidence (BP06 and BP07). The remaining 27 tests have not yet been reconciled; this does **not** mean no implementation or legacy test evidence exists.
 
 ## BP06–BP15 status
 
@@ -49,8 +49,8 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 
 | ID | Test | Status | Evidence note |
 |---|---|---|---|
-| BP06-AT-01 | NPC recruit/personnel and career lifecycle; consistent personnel and career views | Pass | PKG-001 run [46636593589](https://github.com/Joshuaogri/saltwater/actions/runs/46636593589), step 11, verifies NPC recruitment, supervisor linkage, recruit-to-probationary-to-established progression, current personnel/career agreement, exact replay, initial Constable rank controls and authorised Patrol appointment with BP08 membership. |
-| BP06-AT-02 | Eligible officer can be assigned; inactive/unavailable/unqualified officer is rejected | Pass | PKG-001 run [46637912117](https://github.com/Joshuaogri/saltwater/actions/runs/46637912117), step 12, verifies leave blocks appointment, missing/unverified BP32 qualification references block Investigator appointment, and a verified reference permits it with exact replay. |
+| BP06-AT-01 | NPC recruit/personnel and career lifecycle; consistent personnel and career views | Pass | PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 11, verifies NPC recruitment, supervisor linkage, recruit-to-probationary-to-established progression, current personnel/career agreement, exact replay, initial Constable rank controls and authorised Patrol appointment with BP08 membership. |
+| BP06-AT-02 | Eligible officer can be assigned; inactive/unavailable/unqualified officer is rejected | Pass | PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 12, verifies leave blocks appointment, missing/unverified BP32 qualification references block Investigator appointment, and a verified reference permits it with exact replay. |
 | BP06-AT-03 | Material personnel/career transition updates current state and preserves history | Pass | PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 13, verifies leave/return, authorised post transfer, rank closure, current service/post/rank projections, exact replay and retained append-only history. |
 
 **BP06 result:** All three consolidated BP06 acceptance tests pass in PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), steps 11–13. BP06 is VERIFIED against its approved minimum gameplay scope.
@@ -60,9 +60,9 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 
 | ID | Test | Status | Evidence note |
 |---|---|---|---|
-| BP07-AT-01 | Deployable unit gameplay: eligible staffed unit, command/supervision, required resources and verified availability | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22: two Patrol members including one substantive Sergeant supervisor, effective availability, ready resources and dispatch eligibility; BP11 authorised creation succeeds. |
-| BP07-AT-02 | BP05/BP06 integration: only eligible personnel and available/equipped units can be assigned/deployed | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22, exercises BP05 rank/post eligibility, BP06 active personnel, BP08 memberships and BP09 resources through BP11 creation. It rejects unavailable Traffic, an understrength Patrol crew and a second active deployment reusing the assigned crew; exact creation replay returns the original event. |
-| BP07-AT-03 | Deployment continuity: issue, acknowledgement, status, return/closure without officer/vehicle double-booking | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22, verifies issue through return, crew release, restored availability and crew double-booking rejection. Step 19 separately verifies explicit vehicle reservation, exact replay, rejection of a competing deployment, automatic release on terminal completion and reuse by a subsequent deployment. |
+| BP07-AT-01 | Deployable unit gameplay: eligible staffed unit, command/supervision, required resources and verified availability | Pass | PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 22: two Patrol members including one substantive Sergeant supervisor, effective availability, ready resources and dispatch eligibility; BP11 authorised creation succeeds. |
+| BP07-AT-02 | BP05/BP06 integration: only eligible personnel and available/equipped units can be assigned/deployed | Pass | PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 22, exercises BP05 rank/post eligibility, BP06 active personnel, BP08 memberships and BP09 resources through BP11 creation. It rejects unavailable Traffic, an understrength Patrol crew and a second active deployment reusing the assigned crew; exact creation replay returns the original event. |
+| BP07-AT-03 | Deployment continuity: issue, acknowledgement, status, return/closure without officer/vehicle double-booking | Pass | PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 22, verifies issue through return, crew release, restored availability and crew double-booking rejection. Step 19 verifies explicit vehicle reservation, exact replay, rejection of a competing deployment, automatic release on terminal completion and reuse by a subsequent deployment. |
 
 **BP07 result:** All three consolidated gameplay tests pass. BP07 remains PARTIAL as a wider division because shift/duty assignment and broader patrol gameplay remain incomplete. See [BP07 consolidated reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md).
 
@@ -72,11 +72,11 @@ Proposals 0089–0092 now provide disposable-tested controlled NPC authorised-po
  
 ### BP07 effective-tick unit readiness and supervisory gate (2026-12-01)
 
-Proposal 0093 and acceptance `bp07_effective_unit_supervisory_readiness_acceptance.sql` now evaluate current unit status, effective personnel membership intervals, BP05 post ownership, active service, substantive rank-qualified supervisory presence and resource allocation dates at the current world tick. The one-Constable Patrol and Traffic fixture units remain non-deployable. Focused BP05 disposable workflow [46622867442](https://github.com/Joshuaogri/saltwater/actions/runs/46622867442) passed all 45 steps, including the BP05 reorganisation regression. This earlier entry recorded only the negative readiness gate. The later positive Patrol integration in PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22, verifies a staffed, supervised, available unit can deploy and return; all three consolidated BP07 tests now pass.
+Proposal 0093 and acceptance `bp07_effective_unit_supervisory_readiness_acceptance.sql` now evaluate current unit status, effective personnel membership intervals, BP05 post ownership, active service, substantive rank-qualified supervisory presence and resource allocation dates at the current world tick. The one-Constable Patrol and Traffic fixture units remain non-deployable. Focused BP05 disposable workflow [46622867442](https://github.com/Joshuaogri/saltwater/actions/runs/46622867442) passed all 45 steps, including the BP05 reorganisation regression. This earlier entry recorded only the negative readiness gate. The later positive Patrol integration in PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 22, verifies a staffed, supervised, available unit can deploy and return; all three consolidated BP07 tests now pass.
 
 ### BP07 implementation correction (2026-11-30)
 
-The authorised deployment writer now validates crew membership at the deployment's effective tick, including start/end bounds, effective BP05 post ownership, and conflicting unreleased deployment assignments. The disposable PostgreSQL workflow now triggers on the writer proposal and its acceptance test. This closes a temporal-validation defect in the deployment writer. Later PKG-001 evidence [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), steps 19 and 22, establishes all three consolidated BP07 acceptance tests as passing.
+The authorised deployment writer now validates crew membership at the deployment's effective tick, including start/end bounds, effective BP05 post ownership, and conflicting unreleased deployment assignments. The disposable PostgreSQL workflow now triggers on the writer proposal and its acceptance test. This closes a temporal-validation defect in the deployment writer. Later PKG-001 evidence [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), steps 19 and 22, establishes all three consolidated BP07 acceptance tests as passing.
 
 ## Shared whole-game tests
 
