@@ -37,7 +37,7 @@ Nine new consolidated tests are now individually mapped to reproducible evidence
 | BP06 | Police Personnel and Careers | 3 | 3 | 0 | 0 | VERIFIED against all three consolidated acceptance tests; recruit/career lifecycle, role eligibility and service/career continuity/history pass; [reconciliation](../implementation/BP06-consolidated-reconciliation-2026-11-30.md) |
 | BP07 | Police Units, Deployment and Resources | 3 | 3 | 0 | 0 | PARTIAL wider implementation; all three consolidated acceptance tests pass; shift/duty assignment and broader patrol gameplay remain; [reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md) |
 | BP08 | Patrol, Communications and Incident Response | 3 | 3 | 0 | 0 | VERIFIED against all three consolidated acceptance tests; call-to-response, world integration and incident continuity pass. |
-| BP09 | Crime Model and Crime Generation | 3 | 0 | 0 | 3 | NOT RUN; deterministic occurrence generator and concealed-truth tests added; pending CI and persistent incident/case integration; [reconciliation](../implementation/BP09-consolidated-reconciliation-2026-12-01.md) |
+| BP09 | Crime Model and Crime Generation | 3 | 0 | 0 | 3 | NOT RUN; generator tests pass in disposable CI; restricted occurrence/fact/hidden-truth schema and player read boundary added, writer/integrated gameplay still outstanding; [reconciliation](../implementation/BP09-consolidated-reconciliation-2026-12-01.md) |
 | BP10 | Casework and Investigations | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP11 | Evidence and Forensic Examination | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP12 | Arrests, Warrants and Custody | 3 | 0 | 0 | 3 | Not yet reconciled |
