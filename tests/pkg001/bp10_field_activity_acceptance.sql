@@ -81,6 +81,8 @@ BEGIN
   v_tick := (SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
   IF NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SW-POI-004')
      OR NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SW-POI-005')
+     OR NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SWR-H10')
+     OR NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SWR-H15')
      OR NOT EXISTS(SELECT 1 FROM sw_incident.incident_source_link
                    WHERE incident_id=v_incident_id AND source_type='police_call'
                      AND source_record_id='BP08-CALL-RESPONSE-001')
@@ -88,6 +90,17 @@ BEGIN
                    WHERE incident_id=v_incident_id AND location_ref='SW-POI-005') THEN
     RAISE EXCEPTION 'BP08 call source or canonical geography linkage failed';
   END IF;
+  -- The deployment writer accepts only an assessed incident. Advance the
+  -- fictional test incident through the canonical BP12 state transitions.
+  PERFORM sw_incident.transition_incident(
+    v_incident_id,'AWAITING_TRIAGE','test:bp10','test-authority',
+    'Queue incident for integrated Patrol dispatch','BP10-BP11-INCIDENT-TRIAGE-001'
+  );
+  PERFORM sw_incident.transition_incident(
+    v_incident_id,'ASSESSED','test:bp10','test-authority',
+    'Incident assessed for Patrol response','BP10-BP11-INCIDENT-ASSESS-001'
+  );
+
   SELECT event_type_id INTO STRICT v_person_created_type
   FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
   SELECT event_type_id INTO STRICT v_population_changed_type
@@ -413,14 +426,14 @@ BEGIN
 
   SELECT movement_event_id INTO v_movement_event_id
   FROM sw_police.record_field_activity_movement(
-    v_activity_id,'SW-POI-004','SWGEO-TEST-ROUTE-01',v_actor_ref,
+    v_activity_id,'SW-POI-004','SWR-H10',v_actor_ref,
     'First recorded movement checkpoint','test:bp10:movement:one',
     'BP10-ACCEPTANCE-MOVEMENT-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
   );
   SELECT movement_event_id INTO v_movement_replay_id
   FROM sw_police.record_field_activity_movement(
-    v_activity_id,'SW-POI-004','SWGEO-TEST-ROUTE-01',v_actor_ref,
+    v_activity_id,'SW-POI-004','SWR-H10',v_actor_ref,
     'First recorded movement checkpoint','test:bp10:movement:one',
     'BP10-ACCEPTANCE-MOVEMENT-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -431,7 +444,7 @@ BEGIN
 
   BEGIN
     PERFORM * FROM sw_police.record_field_activity_movement(
-      v_activity_id,'SW-POI-004','SWGEO-TEST-ROUTE-02',v_actor_ref,
+      v_activity_id,'SW-POI-004','SWR-H15',v_actor_ref,
       'Invalid movement origin','test:bp10:movement:bad-origin',
       'BP10-ACCEPTANCE-MOVEMENT-BAD-ORIGIN-001',
       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -444,7 +457,7 @@ BEGIN
 
   SELECT movement_event_id INTO v_second_movement_event_id
   FROM sw_police.record_field_activity_movement(
-    v_activity_id,'SWGEO-TEST-ROUTE-01','SW-POI-005',v_actor_ref,
+    v_activity_id,'SWR-H10','SW-POI-005',v_actor_ref,
     'Final recorded movement checkpoint','test:bp10:movement:two',
     'BP10-ACCEPTANCE-MOVEMENT-002',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -602,17 +615,6 @@ BEGIN
   END IF;
 
   v_tick:=(SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
-  -- The deployment writer accepts only an assessed incident. Advance the
-  -- fictional test incident through the canonical BP12 state transitions.
-  PERFORM sw_incident.transition_incident(
-    v_incident_id,'AWAITING_TRIAGE','test:bp10','test-authority',
-    'Queue incident for integrated Patrol dispatch','BP10-BP11-INCIDENT-TRIAGE-001'
-  );
-  PERFORM sw_incident.transition_incident(
-    v_incident_id,'ASSESSED','test:bp10','test-authority',
-    'Incident assessed for Patrol response','BP10-BP11-INCIDENT-ASSESS-001'
-  );
-
   SELECT array_agg(m.membership_id ORDER BY m.membership_id)
   INTO STRICT v_membership_ids
   FROM sw_police.unit_deployment_member dm
@@ -761,6 +763,8 @@ BEGIN
      OR (SELECT location_ref FROM sw_incident.incident WHERE incident_id=v_incident_id)<>'SW-POI-005'
      OR (SELECT location_ref FROM sw_police.unit_deployment
          WHERE deployment_id=v_second_deployment_id)<>'SW-POI-005'
+     OR (SELECT location_ref FROM sw_police.unit_status_event
+         WHERE unit_id=v_unit_id AND source_ref='BP10:POSITIVE-PATROL:AVAILABLE')<>'SW-POI-004'
      OR (SELECT status FROM sw_police.unit_deployment
       WHERE deployment_id=v_second_deployment_id)<>'completed'
      OR v_unit_status<>'available'
