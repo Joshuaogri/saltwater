@@ -59,4 +59,4 @@ Use the district panels for detailed site lookup. The property and building regi
 
 ## Website map presentation
 
-The private workstation now provides a dedicated BP02 map workspace with the SVG atlas embedded at large size, zoom controls, a visible cartographic legend, coordinate reference, inventory counts and direct source links. The property workspace links back to this atlas for spatial context. This is a presentation layer only: BP02/BP04 source records remain authoritative, and the viewer does not modify world data or advance simulation time.
+The private workstation serves the 1.44 MB SVG atlas from `website/assets/saltwater-master-map-v2-atlas.svg` on the same Vercel origin, avoiding a cross-origin raw-GitHub image dependency. The dedicated BP02 map workspace displays the atlas at large size with zoom/reset controls and a visible load state, cartographic legend, coordinate reference, inventory counts and direct source links. The property workspace links back to this atlas for spatial context. This is a presentation layer only: BP02/BP04 source records remain authoritative, and the viewer does not modify world data or advance simulation time.
