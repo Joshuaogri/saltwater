@@ -50,7 +50,7 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 | ID | Test | Status | Evidence note |
 |---|---|---|---|
 | BP06-AT-01 | NPC recruit/personnel and career lifecycle; consistent personnel and career views | Pass | PKG-001 run [46636593589](https://github.com/Joshuaogri/saltwater/actions/runs/46636593589), step 11, verifies NPC recruitment, supervisor linkage, recruit-to-probationary-to-established progression, current personnel/career agreement, exact replay, initial Constable rank controls and authorised Patrol appointment with BP08 membership. |
-| BP06-AT-02 | Eligible officer can be assigned; inactive/unavailable/unqualified officer is rejected | Not run | Existing BP05 reporting-reader and officer-session/personnel binding evidence does not prove the new BP07 deployment scenario. |
+| BP06-AT-02 | Eligible officer can be assigned; inactive/unavailable/unqualified officer is rejected | Not run | Proposal 0098 adds BP32-sourced qualification references and an Investigator post gate. `tests/pkg001/bp06_qualification_eligibility_acceptance.sql` covers leave, missing/unverified qualification rejection and verified qualification acceptance; disposable CI wiring and a passing run are pending. |
 | BP06-AT-03 | Material personnel/career transition updates current state and preserves history | Not run | Append-only service/career opening history exists; lifecycle transition and historical reconstruction acceptance remain outstanding. |
 
 **BP06 result:** BP06-AT-01 passes. BP06-AT-02 remains Not run pending active/inactive/unqualified assignment gates; BP06-AT-03 remains Not run pending one integrated service/career continuity and historical reconstruction acceptance.
