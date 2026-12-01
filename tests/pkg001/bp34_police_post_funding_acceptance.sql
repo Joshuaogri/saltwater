@@ -244,7 +244,7 @@ BEGIN
   ) VALUES (
     'TEST-BP34-LIFECYCLE-FUND-GRANT','TEST-GOVERNOR','TEST-LIFECYCLE-FUND-AUTHOR',
     'POLICE_FINANCE_APPROVAL','APPROVE_POLICE_POST_FUNDING',
-    'POLICE_POST',v_post,1,'TEST-ROOT','test:bp34:lifecycle-funding'
+    'POLICE_POST',v_post,1,'TEST-BP34-GOV-DECISION-001','test:bp34:lifecycle-funding'
   );
   INSERT INTO sw_governance.governance_decision(
     decision_id,decision_class,decision_status,proposer_ref,approver_ref,
@@ -834,6 +834,10 @@ BEGIN
   END IF;
   SELECT post_id INTO v_post FROM sw_finance.police_post_funding
    WHERE funding_decision_ref='TEST-BP34-FUNDING-AFTER-RELEASE';
+  IF NOT sw_governance.decision_authorises(
+    'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
+    'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,2
+  ) THEN RAISE EXCEPTION 'independent lifecycle funding authority did not remain effective'; END IF;
   SELECT * INTO v_result FROM sw_finance.assess_police_post_funding(v_post,2);
   IF v_result.funding_state<>'unfunded'
      OR v_result.reason_code<>'COMMITMENT_BALANCE_INSUFFICIENT' THEN
