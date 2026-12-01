@@ -44,7 +44,7 @@ The active BP06 acceptance suite has only these three tests:
 |---|---|---|---|
 | BP06-AT-01 | Create/recruit an NPC officer and progress the minimum service/career lifecycle; personnel and career views agree | PKG-001 run [46636593589](https://github.com/Joshuaogri/saltwater/actions/runs/46636593589), step 11, passes NPC recruitment from a canonical identity, supervisor linkage, recruit-to-probationary-to-established service/career progression, current view agreement, exact replay, Constable entry rank, authorised Patrol post and BP08 membership. | Pass |
 | BP06-AT-02 | Operational eligibility integration: inactive/unavailable/unqualified personnel cannot be assigned to an incompatible role; eligible personnel can be assigned | PKG-001 run [46637912117](https://github.com/Joshuaogri/saltwater/actions/runs/46637912117), step 12, verifies leave-state rejection, missing/unverified qualification rejection, BP32-sourced verified qualification recording/replay and successful Investigator appointment. | Pass |
-| BP06-AT-03 | Promotion/transfer/leave/suspension/separation updates current state without erasing prior service/career history | `tests/pkg001/bp06_service_career_continuity_acceptance.sql` verifies leave/return, transfer between authorised posts, immutable rank closure, current service/post/rank projections and retained event/assignment history. Proposals 0090-0092 and the test are integrated into PKG-001; passing CI evidence is pending. | Not run |
+| BP06-AT-03 | Promotion/transfer/leave/suspension/separation updates current state without erasing prior service/career history | PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 13, passes leave/return, transfer between authorised posts, immutable rank closure, current service/post/rank projections, exact replay and retained event/assignment history. | Pass |
 
 **No consolidated BP06 acceptance test is marked passed yet.** This is deliberately conservative: the existing tests and implementation are preserved, but no legacy workflow is treated as blanket proof of the broader new gameplay tests.
 
@@ -58,9 +58,7 @@ The active BP06 acceptance suite has only these three tests:
 
 ## 5. Minimal next implementation sequence
 
-1. Complete the integrated BP06-AT-03 disposable CI run and resolve any test failures.
-2. Verify the resulting current projections and append-only history, then mark BP06-AT-03 only if all assertions pass.
-3. Record exact workflow/test evidence and the final BP06 status.
+BP06's three approved minimum gameplay acceptance tests are complete and passing. Proceed to the next incomplete blueprint division; do not reopen BP06 unless a regression or new approved requirement is identified.
 5. Do not implement all 30 PERS and 44 CAREER legacy scenarios as a prerequisite.
 
 ## 6. Explicit boundaries
@@ -103,7 +101,7 @@ PKG-001 run [46637912117](https://github.com/Joshuaogri/saltwater/actions/runs/4
 - a verified BP32 outcome reference permits the appointment;
 - exact replay returns the same qualification record without duplication.
 
-The qualification model is deliberately a reference/validity interface only. BP32 retains ownership of qualification standards, training and assessment; no academy or course-management subsystem is introduced. BP06-AT-03 remains Not run. The overall PKG-001 workflow is continuing later acceptance checks; no overall workflow pass is claimed.
+The qualification model is deliberately a reference/validity interface only. BP32 retains ownership of qualification standards, training and assessment; no academy or course-management subsystem is introduced. BP06-AT-03 passed in PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 13. All three consolidated BP06 tests now pass. The overall PKG-001 workflow is continuing later acceptance checks; no overall workflow pass is claimed.
 
 ## 11. BP06-AT-03 continuity acceptance prepared and integrated (2026-12-01)
 
@@ -113,4 +111,13 @@ Proposals `0090`, `0091` and `0092` are now applied in the PKG-001 disposable wo
 - immutable Constable-rank closure at the following tick, with the current-rank projection changed while the original assignment and closure ledger remain intact;
 - exact replay of transfer and rank closure.
 
-The test is integrated into PKG-001 but has not yet passed. BP06-AT-03 remains Not run until the CI step succeeds. Production Neon remains unchanged.
+The test is integrated into PKG-001 but has not yet passed. BP06-AT-03 passed in run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), step 13. Production Neon remains unchanged.
+
+## 12. BP06 minimum gameplay scope verified (2026-12-01)
+
+All three consolidated BP06 acceptance tests passed in PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346):
+- Step 11 — NPC recruit-to-established personnel, rank and authorised post lifecycle.
+- Step 12 — active-service and BP32-sourced verified qualification eligibility.
+- Step 13 — service leave/return, authorised post transfer, immutable rank closure and retained history.
+
+The BP06 dashboard is now VERIFIED with 3/3 acceptance tests passing. BP32 remains owner of qualification standards/training/assessment; BP06 stores only verified qualification references and enforces role eligibility. No production Neon writes were made. The full PKG-001 workflow remains in progress on later checks.
