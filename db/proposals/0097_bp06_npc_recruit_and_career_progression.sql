@@ -186,15 +186,20 @@ BEGIN
     hashtextextended('sw:bp06:npc-recruit-supervisor:'||p_supervisor_person_id::text,0)
   );
 
+  INSERT INTO sw_police.recruit_supervisor_authorisation(
+    person_id,authorised_by_principal_id,authority_source,effective_tick
+  ) VALUES (
+    p_supervisor_person_id,NULL,'simulation:npc-recruitment',v_runtime.world_tick
+  ) ON CONFLICT(person_id) DO NOTHING;
+
   SELECT * INTO v_authorisation
   FROM sw_police.recruit_supervisor_authorisation
   WHERE person_id=p_supervisor_person_id FOR UPDATE;
-  IF NOT FOUND THEN
-    INSERT INTO sw_police.recruit_supervisor_authorisation(
-      person_id,authorised_by_principal_id,authority_source,effective_tick
-    ) VALUES (
-      p_supervisor_person_id,NULL,'simulation:npc-recruitment',v_runtime.world_tick
-    );
+  IF NOT FOUND OR (
+    v_authorisation.authorised_by_principal_id IS NULL
+    AND v_authorisation.authority_source IS DISTINCT FROM 'simulation:npc-recruitment'
+  ) THEN
+    RAISE EXCEPTION 'NPC recruit supervisor has no valid simulation or principal authorisation';
   END IF;
 
   SELECT event_type_id INTO STRICT v_event_type
