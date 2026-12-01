@@ -199,7 +199,10 @@ BEGIN
   BEGIN
     PERFORM sw_crime.create_occurrence(
       jsonb_set(
-        jsonb_set(v_payload,'{occurrence_id}','"BP09-WRITER-ROLLBACK-002"',false),
+        jsonb_set(
+          jsonb_set(v_payload,'{occurrence_id}','"BP09-WRITER-ROLLBACK-002"',false),
+          '{source_ref}','"bp09:occurrence:BP09-WRITER-ROLLBACK-002"',false
+        ),
         '{hidden_truth,perpetrator_person_id}','999999999',false
       )
     );
