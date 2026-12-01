@@ -3590,3 +3590,5 @@ The approved coverage-preserving test rationalisation is tracked in [the test ra
 
 
 The first semantic overlap review covers 722 original acceptance scenarios across BP06–BP14. It identifies shared contract harness candidates for population cap, paused time, idempotency, projection rebuild/recovery and access control without retiring any unique scenario. See the [BP06–BP14 cross-division test overlap audit](docs/implementation/BP06-BP14-CROSS-DIVISION-TEST-OVERLAP-AUDIT-2026-12-01.md).
+
+The BP15–BP44 review found no safe basis to retire acceptance IDs: most divisions have no division-wide executable suite yet, while BP35/BP37/BP38/BP39/BP40/BP42/BP43/BP44 contain only bounded implementation/test slices. The reduction opportunity is shared fixtures and harnesses, with unique domain assertions and security/recovery/concurrency gates preserved. See the [BP15–BP44 overlap audit](docs/implementation/BP15-BP44-CROSS-DIVISION-TEST-OVERLAP-AUDIT-2026-12-01.md).
