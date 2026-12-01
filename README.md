@@ -3598,3 +3598,6 @@ A code-level inventory of current BP06–BP08 disposable acceptance assets found
 
 
 The [BP06–BP08 canonical traceability matrix](docs/implementation/BP06-BP08-CANONICAL-TEST-TRACEABILITY-2026-12-01.md) now maps inspected SQL assertions conservatively to the restored PERS/CAREER/UNIT catalogues. Legacy consolidated test labels are not treated as canonical IDs; unmapped scenarios remain unverified. No tests or acceptance IDs have been retired.
+
+
+**CI execution audit:** the BP06–BP08 traceability record now distinguishes repository test files from tests actually invoked by PKG-001. Several BP06/BP07 files are not independent steps in that workflow, so their presence is not counted as executed acceptance evidence. Their fixture dependencies and concurrency runner must be reconciled before enabling them.
