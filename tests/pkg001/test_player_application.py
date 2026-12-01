@@ -96,6 +96,31 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             create_postgres_player_application(connect, profile, hidden_truth_revealer=revealer)
         self.assertIs(commands_type.call_args.kwargs["hidden_truth_revealer"], revealer)
 
+    def test_factory_can_inject_trusted_durable_dispatch_console(self):
+        connect = lambda: None
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        class DispatchConsole:
+            def execute(self, arguments=()):
+                return "Durable dispatch"
+        console = DispatchConsole()
+        with patch("runtime.application.PostgresRuntimeStore"), patch(
+            "runtime.application.PostgresRecruitmentService"
+        ), patch("runtime.application.RuntimeKernel"), patch(
+            "runtime.application.PlayerCommandInterface"
+        ) as commands_type, patch("runtime.application.PostgresSessionLifecycle"), patch(
+            "runtime.application.PostgresPlayerActivationService"
+        ):
+            create_postgres_player_application(
+                connect, profile, dispatch_console=console
+            )
+        self.assertIs(commands_type.call_args.kwargs["dispatch_console"], console)
+
+    def test_factory_rejects_dispatch_console_without_execute(self):
+        connect = lambda: None
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        with self.assertRaises(TypeError):
+            create_postgres_player_application(connect, profile, dispatch_console=object())
+
     def test_dispatcher_factory_composes_authorised_bp10_feed_and_bp08_lifecycle(self):
         from contextlib import ExitStack
         connect = lambda: None
