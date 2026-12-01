@@ -1,4 +1,5 @@
 -- Disposable-only acceptance for BP06 opening personnel cohort provisioning.
+-- Uses an explicit active test principal to exercise appointment provenance.
 -- The test creates fixture BP03 people inside a transaction and rolls everything back.
 \set ON_ERROR_STOP on
 BEGIN;
