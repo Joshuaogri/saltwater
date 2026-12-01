@@ -49,7 +49,9 @@ DECLARE
   v_completion_replay_id bigint;
   v_error text;
   v_status text;
-  v_second_deployment_id uuid:=gen_random_uuid();
+  v_second_deployment_id uuid;
+  v_membership_ids uuid[];
+  v_created_status text;
   v_second_deployment_source_event_id bigint;
   v_transition_event_id bigint;
   v_transition_replay_id bigint;
@@ -86,9 +88,9 @@ BEGIN
   SELECT event_type_id INTO STRICT v_career_post_type
   FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED';
 
-  -- Build three disposable canonical identities: two assigned officers and
-  -- one established supervisor. Everything is rolled back at the end.
-  FOR v_i IN 1..3 LOOP
+  -- Build two disposable canonical identities: one Constable and one Sergeant
+  -- supervisor for the Patrol unit. Everything is rolled back at the end.
+  FOR v_i IN 1..2 LOOP
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
     ) VALUES (
@@ -118,7 +120,7 @@ BEGIN
     ) VALUES (v_person_id,1,1,v_tick,v_source_event_id,true);
   END LOOP;
 
-  FOR v_i IN 1..3 LOOP
+  FOR v_i IN 1..2 LOOP
     v_personnel_id:=gen_random_uuid();
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,subject_id,
@@ -136,24 +138,23 @@ BEGIN
     ) VALUES (
       v_personnel_id,v_person_ids[v_i],'SWP-BP10-'||lpad(v_i::text,3,'0'),
       'established','active','sworn_officer',
-      CASE WHEN v_i=3 THEN v_person_ids[1] ELSE v_person_ids[3] END,
+      CASE WHEN v_i=1 THEN v_person_ids[2] ELSE NULL END,
       v_tick,'BP10-ACCEPTANCE',v_source_event_id
     );
     v_personnel_ids:=array_append(v_personnel_ids,v_personnel_id);
   END LOOP;
 
-  SELECT u.unit_id,u.minimum_crew_size INTO v_unit_id,v_minimum_crew
+  SELECT u.unit_id,u.minimum_crew_size INTO STRICT v_unit_id,v_minimum_crew
   FROM sw_police.unit_profile u
-  JOIN sw_police.authorised_post ap ON ap.component_id=u.unit_id
-  JOIN sw_police.position_definition pd ON pd.position_id=ap.position_id
-  WHERE u.dispatchable AND u.minimum_crew_size<=2
-    AND ap.post_status='vacant' AND pd.position_type IN ('sworn','mixed')
-    AND pd.minimum_rank_order<=1 AND pd.maximum_rank_order>=1
-  GROUP BY u.unit_id,u.minimum_crew_size
-  HAVING count(*)>=u.minimum_crew_size
-  ORDER BY u.unit_id LIMIT 1;
-  IF v_unit_id IS NULL THEN
-    RAISE EXCEPTION 'BP10 acceptance requires a dispatch unit with sufficient vacant sworn posts';
+  WHERE u.unit_id='SWPS-UNIT-PATROL' AND u.dispatchable AND u.minimum_crew_size=2;
+  IF (SELECT count(*) FROM sw_police.authorised_post ap
+      JOIN sw_police.position_definition pd USING(position_id)
+      WHERE ap.component_id=v_unit_id AND ap.post_status='vacant'
+        AND pd.position_type IN ('sworn','mixed')
+        AND ((pd.position_id<>'SWPS-POS-UNITSUP'
+              AND pd.minimum_rank_order<=1 AND pd.maximum_rank_order>=1)
+          OR pd.position_id='SWPS-POS-UNITSUP'))<2 THEN
+    RAISE EXCEPTION 'BP10 Patrol acceptance requires one vacant Constable post and one vacant Unit Supervisor post';
   END IF;
 
   FOR v_i IN 1..v_minimum_crew LOOP
@@ -183,14 +184,16 @@ BEGIN
     ) VALUES (
       v_rank_assigned_type,clock_timestamp(),v_tick,'person',v_person_ids[v_i],
       'BP10-ACCEPTANCE:RANK:'||v_i,
-      jsonb_build_object('rank_code','CONSTABLE','assignment_type','substantive'),
+      jsonb_build_object('rank_code',CASE WHEN v_i=2 THEN 'SERGEANT' ELSE 'CONSTABLE' END,
+        'assignment_type','substantive'),
       'BP10-ACCEPTANCE:RANK:'||v_i
     ) RETURNING event_id INTO v_source_event_id;
     INSERT INTO sw_police.career_rank_assignment(
       rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
       effective_from_tick,source_event_id,decision_ref,authorised_by_principal_id,idempotency_key
     ) VALUES (
-      v_rank_assignment_id,v_career_id,v_personnel_ids[v_i],'CONSTABLE','substantive',
+      v_rank_assignment_id,v_career_id,v_personnel_ids[v_i],
+      CASE WHEN v_i=2 THEN 'SERGEANT' ELSE 'CONSTABLE' END,'substantive',
       v_tick,v_source_event_id,'BP10-ACCEPTANCE-RANK-DECISION',NULL,
       'BP10-ACCEPTANCE:RANK:'||v_i
     );
@@ -200,7 +203,9 @@ BEGIN
     JOIN sw_police.position_definition pd ON pd.position_id=ap.position_id
     WHERE ap.component_id=v_unit_id AND ap.post_status='vacant'
       AND pd.position_type IN ('sworn','mixed')
-      AND pd.minimum_rank_order<=1 AND pd.maximum_rank_order>=1
+      AND pd.minimum_rank_order<=CASE WHEN v_i=2 THEN 2 ELSE 1 END
+      AND pd.maximum_rank_order>=CASE WHEN v_i=2 THEN 2 ELSE 1 END
+      AND (v_i<>2 OR pd.position_id='SWPS-POS-UNITSUP')
     ORDER BY ap.post_id LIMIT 1 FOR UPDATE OF ap;
     v_position_appointment_id:=gen_random_uuid();
     INSERT INTO sw_core.simulation_event(
@@ -233,6 +238,34 @@ BEGIN
   ORDER BY m.membership_id LIMIT 1;
   v_actor_ref:='officer-person:'||v_actor_person_id::text;
 
+  -- Establish verified Patrol availability only after its Constable and
+  -- Sergeant Unit Supervisor memberships are effective at this world tick.
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+    source_ref,attributes,idempotency_key
+  ) VALUES (
+    (SELECT event_type_id FROM sw_core.event_type WHERE event_code='UNIT_STATUS_CHANGED'),
+    clock_timestamp(),v_tick,'unit',NULL,'BP10:POSITIVE-PATROL:AVAILABLE',
+    jsonb_build_object('unit_id',v_unit_id,'status','available','fixture',true,
+      'reason','BP10 integrated authorised-deployment acceptance'),
+    'BP10-PATROL-AVAILABLE-001'
+  ) RETURNING event_id INTO v_source_event_id;
+  INSERT INTO sw_police.unit_status_event(
+    unit_id,status,effective_tick,source_event_id,actor_ref,reason,location_ref,source_ref
+  ) VALUES (
+    v_unit_id,'available',v_tick,v_source_event_id,'test:bp10-patrol-readiness',
+    'Disposable integrated Patrol readiness fixture','SWPS-CENTRAL-PATROL-BASE',
+    'BP10:POSITIVE-PATROL:AVAILABLE'
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.unit_readiness
+    WHERE unit_id=v_unit_id AND operational_status='available'
+      AND active_members=2 AND supervisory_members=1
+      AND staffing_eligible AND supervision_eligible AND resources_ready
+      AND dispatch_eligible AND readiness_reason='ready'
+  ) THEN
+    RAISE EXCEPTION 'BP10 integration requires positively staffed, supervised and resourced Patrol readiness';
+  END IF;
 
   v_source_event_id:=sw_runtime.submit_event_work(
     'UNIT_DEPLOYMENT_AUTHORISED','police','bp08:deployment:create',1,1,
@@ -556,41 +589,35 @@ BEGIN
   END IF;
 
   v_tick:=(SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
-  v_second_deployment_source_event_id:=sw_runtime.submit_event_work(
-    'UNIT_DEPLOYMENT_AUTHORISED','police','bp08:deployment:create',1,1,
-    v_tick,0,'BP10-BP11-SECOND-AUTHORISED-001',v_actor_ref,'bp08',
-    'test:bp11:second-deployment-authorised',NULL,v_second_deployment_id,
-    'police_operational',5
+  -- The deployment writer accepts only an assessed incident. Advance the
+  -- fictional test incident through the canonical BP12 state transitions.
+  PERFORM sw_incident.transition_incident(
+    v_incident_id,'AWAITING_TRIAGE','test:bp10','test-authority',
+    'Queue incident for integrated Patrol dispatch','BP10-BP11-INCIDENT-TRIAGE-001'
   );
-  INSERT INTO sw_police.unit_deployment(
-    deployment_id,unit_id,deployment_type,task_ref,location_ref,objective,
-    issuing_personnel_id,authority_ref,start_tick,status,priority,
-    source_event_id,idempotency_key,source_ref
-  ) VALUES (
-    v_second_deployment_id,v_unit_id,'incident',
-    (SELECT incident_ref FROM sw_incident.incident WHERE incident_id=v_incident_id),
-    'SWGEO-TEST-INCIDENT-SITE','BP11 full lifecycle acceptance deployment',
-    (SELECT personnel_id FROM sw_police.personnel_service_current
-     WHERE person_id=v_actor_person_id LIMIT 1),
-    'bp11-test-authority',v_tick,'authorised',3,
-    v_second_deployment_source_event_id,'BP10-BP11-SECOND-DEPLOYMENT-001',
-    'test:bp11:second-deployment'
+  PERFORM sw_incident.transition_incident(
+    v_incident_id,'ASSESSED','test:bp10','test-authority',
+    'Incident assessed for Patrol response','BP10-BP11-INCIDENT-ASSESS-001'
   );
-  INSERT INTO sw_police.unit_deployment_event(
-    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
-    effective_tick,actor_ref,authority_ref,reason,source_ref
-  ) VALUES (
-    v_second_deployment_id,v_second_deployment_source_event_id,'authorised',NULL,
-    'authorised',v_tick,v_actor_ref,'bp11-test-authority',
-    'BP11 full lifecycle acceptance deployment','test:bp11:second-deployment'
-  );
-  INSERT INTO sw_police.unit_deployment_member(
-    deployment_id,membership_id,assigned_tick,role_code,source_ref
-  )
-  SELECT v_second_deployment_id,membership_id,v_tick,'incident_response',
-         'test:bp11:second-deployment-crew'
-  FROM sw_police.unit_deployment_member
-  WHERE deployment_id=v_deployment_id;
+
+  SELECT array_agg(m.membership_id ORDER BY m.membership_id)
+  INTO STRICT v_membership_ids
+  FROM sw_police.unit_deployment_member dm
+  JOIN sw_police.unit_membership m USING(membership_id)
+  WHERE dm.deployment_id=v_deployment_id;
+  SELECT d.deployment_id,d.status,d.event_id
+  INTO STRICT v_second_deployment_id,v_created_status,v_second_deployment_source_event_id
+  FROM sw_police.create_authorised_unit_deployment(
+    v_unit_id,v_incident_id,v_membership_ids,
+    'BP11 full lifecycle acceptance deployment',3::smallint,
+    v_actor_ref,'bp11-test-authority','test:bp11:second-deployment',
+    'BP10-BP11-SECOND-DEPLOYMENT-001',v_tick
+  ) d;
+  IF v_created_status<>'authorised'
+     OR (SELECT count(*) FROM sw_police.unit_deployment_member
+         WHERE deployment_id=v_second_deployment_id AND released_tick IS NULL)<>v_minimum_crew THEN
+    RAISE EXCEPTION 'BP11 authorised creation writer did not persist the complete assigned crew';
+  END IF;
 
   SELECT event_id INTO v_transition_event_id
   FROM sw_police.transition_unit_deployment(
