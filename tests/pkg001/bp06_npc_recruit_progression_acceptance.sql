@@ -5,7 +5,7 @@ DECLARE
   t bigint; sup_person integer; sup_personnel uuid:=gen_random_uuid();
   recruit_person integer; pid uuid; cid uuid; svc text;
   stage_event bigint; stage_replay bigint; rank_id uuid;
-  post_id text; position_id text; post_appointment uuid; ev bigint;
+  v_post_id text; v_position_id text; post_appointment uuid; ev bigint;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
@@ -72,21 +72,21 @@ BEGIN
     IF SQLERRM='BP06 accepted direct initial Sergeant rank' THEN RAISE; END IF;
   END;
 
-  SELECT ap.post_id,ap.position_id INTO STRICT post_id,position_id
+  SELECT ap.post_id,ap.position_id INTO STRICT v_post_id,v_position_id
   FROM sw_police.authorised_post ap
   WHERE ap.position_id='SWPS-POS-PATROL' AND ap.post_status='vacant'
     AND ap.authorised_tick<=t
     AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,t,NULL)='vacant'
   ORDER BY ap.post_id LIMIT 1;
   post_appointment:=sw_police.appoint_npc_to_authorised_post(
-    pid,post_id,'substantive',t,'simulation:npc-career','simulation:npc-post-authority',
+    pid,v_post_id,'substantive',t,'simulation:npc-career','simulation:npc-post-authority',
     'Appoint established NPC Constable to Patrol','BP06-AT01:POST','bp06-at01-post-0001'
   );
 
   IF NOT EXISTS(SELECT 1 FROM sw_police.personnel_service_current WHERE personnel_id=pid AND service_state='active' AND service_standing='established')
      OR NOT EXISTS(SELECT 1 FROM sw_police.npc_career_episode WHERE career_id=cid AND career_stage='established')
      OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_rank WHERE career_id=cid AND rank_code='CONSTABLE' AND assignment_type='substantive')
-     OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_post WHERE career_id=cid AND position_appointment_id=post_appointment AND post_id=post_id) THEN
+     OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_post WHERE career_id=cid AND position_appointment_id=post_appointment AND post_id=v_post_id AND position_id=v_position_id) THEN
     RAISE EXCEPTION 'NPC personnel and career current views disagree after recruit-to-post progression';
   END IF;
   IF (SELECT count(*) FROM sw_police.personnel_service_event WHERE personnel_id=pid AND event_kind IN ('appointed','service_state_changed'))<>3
