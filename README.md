@@ -96,7 +96,7 @@ Former BP08 Units and Deployment plus former BP09 Police Resources are consolida
 
 ## Historical progress records
 
-The [former BP-01–BP-44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md) is retained only as a historical audit snapshot. It is not the active progress target. A BP01–BP15 dashboard will replace it after the legacy requirements and evidence are consolidated without duplication. Do not infer completion from a green workflow alone.
+The [former BP-01–BP-44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md) is retained only as a historical audit snapshot. The [BP01–BP15 Gameplay Acceptance Dashboard](docs/blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md) is now the active progress record. Do not infer completion from a green workflow alone.
 
 ## BP06 — personnel administration baseline reconciled (2026-11-30)
 
@@ -325,7 +325,7 @@ The separate persistent database-backed reservation workflow is still running; i
 
 ## Binding single-player NPC-world rule
 
-Saltwater has exactly one human player: the user, who controls one individual police officer. Every other person is an NPC, including all other officers, commanders, staff, residents, business owners, officials, suspects, witnesses and criminals. There are no other human players or player-controlled factions. NPCs maintain persistent identities, roles, knowledge boundaries, routines and relationships; they make decisions and interact with one another and the world autonomously. The simulation responds to the player's actions while preserving NPC agency and causal continuity. This rule applies across all 44 blueprint divisions.
+Saltwater has exactly one human player: the user, who controls one individual police officer. Every other person is an NPC, including all other officers, commanders, staff, residents, business owners, officials, suspects, witnesses and criminals. There are no other human players or player-controlled factions. NPCs maintain persistent identities, roles, knowledge boundaries, routines and relationships; they make decisions and interact with one another and the world autonomously. The simulation responds to the player's actions while preserving NPC agency and causal continuity. This rule applies across all 15 active blueprint divisions.
 
 The binding rule is recorded in the [Saltwater Master Blueprint](docs/blueprint/SALTWATER-MASTER-BLUEPRINT.md).
 
@@ -752,8 +752,7 @@ Saltwater is a fictional sovereign city-state and a single-city police simulatio
 
 BP02 is complete and its operational geography is deployed to production Neon.
 The active division is now **BP03 — Population and Individual Simulation**.
-The full master blueprint BP01–BP44 is approved; no repeat division-approval
-gate is required.
+The former BP01–BP44 structure was approved at that point in the project history. It was subsequently consolidated by the effective 2026-11-30 BP01–BP15 scope decision; BP01–BP05 remain retained and BP06–BP15 are the active consolidated divisions. No repeat approval or restart is required.
 
 Binding population canon is already settled in SW-CANON-001: 10,000 living
 people maximum; opening target 9,000 residents plus 500 police (9,500 total);
@@ -1011,7 +1010,7 @@ The initial map baseline contains 8 districts, 24 neighbourhoods, 42 named roads
 
 ## Core universal naming standard — SW-UNS-001
 
-**Adopted 2026-11-24 as a core, mandatory Saltwater foundation.** The standard applies to all 44 blueprint divisions and every named entity: people, roads, places, properties, buildings, businesses, organisations, police units, vehicles, equipment and operational records. One shared registry must enforce permanent entity IDs, globally unique canonical names, normalization, exact/near-duplicate checks, reservations, concurrency safety, aliases and immutable historical name records. The sole user-approved exception allows the sovereign territory and playable city to both retain the exact name Saltwater, with separate IDs; no other entity may use that name. Domain-specific naming vocabularies are allowed; domain-specific bypasses or competing registries are not.
+**Adopted 2026-11-24 as a core, mandatory Saltwater foundation.** The standard applies across all 15 active blueprint divisions and every named entity: people, roads, places, properties, buildings, businesses, organisations, police units, vehicles, equipment and operational records. One shared registry must enforce permanent entity IDs, globally unique canonical names, normalization, exact/near-duplicate checks, reservations, concurrency safety, aliases and immutable historical name records. The sole user-approved exception allows the sovereign territory and playable city to both retain the exact name Saltwater, with separate IDs; no other entity may use that name. Domain-specific naming vocabularies are allowed; domain-specific bypasses or competing registries are not.
 
 - [Read SW-UNS-001 — Universal Naming Standard](docs/blueprint/decisions/SW-UNS-001-universal-naming-standard.md)
 - Existing adopted names must be preserved and registered before new names are generated, including the eight districts, 24 neighbourhoods and 42 named SW-GEO-V1 roads.
@@ -1154,7 +1153,7 @@ The next textual world layer adds a weekly operating schedule for every register
 
 ## SW-CANON-002 — primate city and global international hub
 
-**Adopted 2026-11-25 as binding canon across all 44 blueprint divisions.** Saltwater is the country's single primate city and dominant national and international metropolis: the highest national and international levels of government, diplomacy, corporate headquarters, banking and finance, entertainment, media, technology, healthcare, education, hospitality, professional services, trade and culture are concentrated here. Saltwater is also a world-leading maritime transit, export, transshipment and logistics exchange hub, comparable in strategic role to the Suez Canal and the world's major port, financial and commercial centres. It must never be modelled as an ordinary small city.
+**Adopted 2026-11-25 as binding canon across the active BP01–BP15 blueprint.** Saltwater is the sovereign city-state's single playable metropolis and dominant national and international hub: the highest national and international levels of government, diplomacy, corporate headquarters, banking and finance, entertainment, media, technology, healthcare, education, hospitality, professional services, trade and culture are concentrated here. Saltwater is also a world-leading maritime transit, export, transshipment and logistics exchange hub, comparable in strategic role to the Suez Canal and the world's major port, financial and commercial centres. It must never be modelled as an ordinary small city.
 
 The 10,000-person permanent population cap remains in force, but it does not limit corporate scale, subsidiaries, establishments, institutional capacity, cargo throughput, vessel movements, passenger flows, international reach or economic activity. Transient people must continue to be counted under the existing population rules; this canon does not authorise bypassing the person cap. The existing 10,000-business registry is an initial baseline, not a ceiling on global corporate presence or a claim that all businesses are small. Future property, business, transport, port, airport, institutional, economic and police systems must reflect this global primate-city role.
 
@@ -1723,7 +1722,7 @@ The initial map baseline contains 8 districts, 24 neighbourhoods, 42 named roads
 
 ## Core universal naming standard — SW-UNS-001
 
-**Adopted 2026-11-24 as a core, mandatory Saltwater foundation.** The standard applies to all 44 blueprint divisions and every named entity: people, roads, places, properties, buildings, businesses, organisations, police units, vehicles, equipment and operational records. One shared registry must enforce permanent entity IDs, globally unique canonical names, normalization, exact/near-duplicate checks, reservations, concurrency safety, aliases and immutable historical name records. The sole user-approved exception allows the sovereign territory and playable city to both retain the exact name Saltwater, with separate IDs; no other entity may use that name. Domain-specific naming vocabularies are allowed; domain-specific bypasses or competing registries are not.
+**Adopted 2026-11-24 as a core, mandatory Saltwater foundation.** The standard applies across all 15 active blueprint divisions and every named entity: people, roads, places, properties, buildings, businesses, organisations, police units, vehicles, equipment and operational records. One shared registry must enforce permanent entity IDs, globally unique canonical names, normalization, exact/near-duplicate checks, reservations, concurrency safety, aliases and immutable historical name records. The sole user-approved exception allows the sovereign territory and playable city to both retain the exact name Saltwater, with separate IDs; no other entity may use that name. Domain-specific naming vocabularies are allowed; domain-specific bypasses or competing registries are not.
 
 - [Read SW-UNS-001 — Universal Naming Standard](docs/blueprint/decisions/SW-UNS-001-universal-naming-standard.md)
 - Existing adopted names must be preserved and registered before new names are generated, including the eight districts, 24 neighbourhoods and 42 named SW-GEO-V1 roads.
@@ -1866,7 +1865,7 @@ The next textual world layer adds a weekly operating schedule for every register
 
 ## SW-CANON-002 — primate city and global international hub
 
-**Adopted 2026-11-25 as binding canon across all 44 blueprint divisions.** Saltwater is the country's single primate city and dominant national and international metropolis: the highest national and international levels of government, diplomacy, corporate headquarters, banking and finance, entertainment, media, technology, healthcare, education, hospitality, professional services, trade and culture are concentrated here. Saltwater is also a world-leading maritime transit, export, transshipment and logistics exchange hub, comparable in strategic role to the Suez Canal and the world's major port, financial and commercial centres. It must never be modelled as an ordinary small city.
+**Adopted 2026-11-25 as binding canon across the active BP01–BP15 blueprint.** Saltwater is the country's single primate city and dominant national and international metropolis: the highest national and international levels of government, diplomacy, corporate headquarters, banking and finance, entertainment, media, technology, healthcare, education, hospitality, professional services, trade and culture are concentrated here. Saltwater is also a world-leading maritime transit, export, transshipment and logistics exchange hub, comparable in strategic role to the Suez Canal and the world's major port, financial and commercial centres. It must never be modelled as an ordinary small city.
 
 The 10,000-person permanent population cap remains in force, but it does not limit corporate scale, subsidiaries, establishments, institutional capacity, cargo throughput, vessel movements, passenger flows, international reach or economic activity. Transient people must continue to be counted under the existing population rules; this canon does not authorise bypassing the person cap. The existing 10,000-business registry is an initial baseline, not a ceiling on global corporate presence or a claim that all businesses are small. Future property, business, transport, port, airport, institutional, economic and police systems must reflect this global primate-city role.
 
