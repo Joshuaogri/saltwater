@@ -188,6 +188,26 @@ Acceptance: tests/pkg001/bp07_positive_patrol_supervisory_readiness_acceptance.s
 
 Evidence: focused BP05 disposable workflow [46624601512](https://github.com/Joshuaogri/saltwater/actions/runs/46624601512) passed all 45 steps, including positive Patrol readiness, effective-tick negative readiness and BP05 coordinated reorganisation regression. This verifies the positive readiness gate, not yet BP07 gameplay acceptance across the BP11 creation writer.
 
+## 14. Positive Patrol authorised creation-to-return integration (2026-12-01)
+
+The PKG-001 BP10 acceptance now uses the canonical Patrol unit with a two-person minimum crew: one Constable and one Sergeant appointed to the authorised Unit Supervisor post. The test records effective availability and requires BP07 readiness to confirm two active members, one rank-qualified supervisor, eligible staffing and supervision, serviceable/effective resources and dispatch eligibility before BP11 creation is attempted.
+
+The BP11 authorised creation writer is now exercised against that ready unit and an assessed BP12 incident. Acceptance verifies:
+- unavailable Traffic is rejected;
+- an understrength Patrol crew is rejected;
+- the authorised creation writer creates the deployment and assigns the full crew;
+- exact creation replay returns the same deployment and source event without duplicate authorisation history;
+- a second active deployment cannot reserve the same Patrol crew;
+- issue, acknowledgement, mobilisation, operational start and completion/return are recorded;
+- acknowledgement is mirrored into the BP12 operational timeline with provenance;
+- crew memberships are released on return and Patrol availability is restored.
+
+The disposable acceptance remains rollback-only. Proposal `0093_bp07_effective_unit_supervisory_readiness.sql` is now applied in PKG-001 after the BP05 temporal post-ownership reader. Proposal `0032_bp11_authorised_deployment_creation.sql` also qualifies its unit-profile and readiness lookups to avoid PL/pgSQL output-column ambiguity discovered by this integration.
+
+Evidence: PKG-001 run [46630478276](https://github.com/Joshuaogri/saltwater/actions/runs/46630478276), step 21 passed with the positive and negative integration assertions. At the time of this reconciliation, the full workflow is still completing the BP04 20,000-name reservation step; no overall workflow pass is claimed. No production Neon change was made.
+
+**Acceptance status:** BP07-AT-01 and BP07-AT-02 now Pass. BP07-AT-03 remains Not run because the current deployment lifecycle does not yet assign/reserve a vehicle against a deployment or prove vehicle double-booking prevention. Crew reservation, release and double-booking rejection are verified. BP07 remains PARTIAL; no blanket staffing or 480-post fill has been fabricated.
+
 ## 13. BP11 deployment/unit-state synchronisation and lifecycle E2E (2026-12-01)
 
 Proposal 0094_bp11_deployment_unit_state_synchronisation.sql replaces the BP11 transition writer while preserving its status transition contract and BP12 acknowledgement mirror. An issued order changes the BP08 unit state to committed; mobilisation changes it to deployed. Completion, cancellation, stand-down, rejection and reassignment release every unreleased deployment-member assignment. The unit returns to available only when its latest state is still deployment-controlled (committed or deployed), so a separate out-of-service, training or administrative status is not overwritten. The writer remains invoker-scoped and exact idempotent replay returns the original event without duplicating status or release records.
