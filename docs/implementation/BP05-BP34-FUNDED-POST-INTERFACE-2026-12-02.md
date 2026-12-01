@@ -1,0 +1,125 @@
+# BP05–BP34 funded-post interface contract
+
+**Date:** 2026-12-02  
+**Status:** Approved implementation contract derived from the user-approved BP31–BP34 design baselines  
+**Primary criterion:** BP05 AC-C02  
+**Owners:** BP05 (authorised post and structural status), BP34 (financial source and funding decision), BP30 (delegation/approval authority), BP44 (controlled configuration/change)  
+**Execution boundary:** Disposable PostgreSQL only until separately authorised; no production Neon changes.
+
+## 1. Purpose and scope
+
+This contract closes the ownership ambiguity for whether an authorised police post has valid financial cover. BP05 remains the authoritative owner of the post, position, component, organisational status and post lifecycle. BP34 remains the authoritative owner of budgets, budget lines, appropriations, allocations, commitments, expenditure controls and financial source evidence. BP30 supplies the institutional approval/delegation context.
+
+The interface must not create a second finance ledger in BP05. It must not treat a vacant post as automatically funded, or a filled post as proof of funding. Funding and structural status are orthogonal facts.
+
+This is a bounded cross-division contract, not approval to implement all of BP34's public finance, payroll, tax, procurement or banking scope.
+
+## 2. Authoritative concepts
+
+### BP05-owned post facts
+
+- Stable `post_id` and `position_id`.
+- Structural lifecycle status: `vacant`, `filled`, `frozen`, or `abolished`.
+- Effective interval and immutable post-status history.
+- Component, position and authorised establishment source.
+- The post's funding requirement reference, where configured.
+
+### BP34-owned financial facts
+
+- Budget and immutable budget version.
+- Budget line / cost-centre allocation.
+- Appropriation authority, purpose, amount ceiling and effective interval.
+- Allocation and remaining available capacity after recognised expenditure and existing commitments.
+- Commitment reference and its originating obligation.
+- Funding-control decision, source watermark and policy/configuration version.
+
+BP05 may store opaque, stable BP34 source identifiers and the result of an effective-time funding assessment. It may not calculate or mutate BP34 balances, commitments, appropriations or expenditure.
+
+### BP30-owned authority facts
+
+- Approval/delegation identity, scope, limits and effective interval.
+- Approval or exception decision reference where the BP34 policy requires it.
+
+## 3. Required interface shape
+
+The cross-division read contract for one post at one simulation tick must return:
+
+| Field | Meaning |
+|---|---|
+| `post_id` | Canonical BP05 authorised-post identity |
+| `as_of_tick` | Simulation tick for the assessment |
+| `funding_state` | `funded`, `unfunded`, `funding_pending`, or `funding_suspended` |
+| `funding_decision_ref` | Stable BP34 decision/source reference |
+| `budget_version_ref` | BP34 budget version used |
+| `appropriation_ref` | BP34 appropriation supporting the post |
+| `allocation_ref` | BP34 allocation/budget-line reference |
+| `commitment_ref` | BP34 commitment, where the policy requires one |
+| `authority_ref` | BP30 approval/delegation reference where required |
+| `effective_from_tick` / `effective_to_tick` | Effective interval; open end is explicit |
+| `source_watermark` | BP34 source version/watermark used |
+| `policy_version` | Version of the funding-control policy |
+| `reason_code` | Machine-readable reason for the result |
+| `recorded_by` / `recorded_at_tick` | Attributable decision provenance |
+
+The exact physical BP34 table and identifier names are to be established in its implementation migration. This interface does not invent them or assume an unimplemented finance schema already exists.
+
+## 4. Funding decision rules
+
+A post is `funded` only where BP34 returns a valid, approved and effective funding decision that identifies the applicable budget version, appropriation and allocation, confirms available capacity after existing commitments and recognised expenditure, and supplies any required BP30 authority reference.
+
+A post is `unfunded` where no eligible funding coverage exists or available capacity is insufficient.
+
+A post is `funding_pending` where the source is incomplete, awaiting approval, unresolved or unavailable. Missing evidence must never be interpreted as funded.
+
+A post is `funding_suspended` where a valid source decision suspends or freezes financial cover. The structural post status remains a separate BP05 fact.
+
+Funding assessment must use simulation-effective time, not wall-clock time. Historical assessments remain reproducible against the original source watermark and policy version. A later funding decision does not rewrite prior history.
+
+The contract does not assume a currency, amount, pay scale, fiscal period, budget threshold or funding duration. Those remain governed by approved BP34 configuration and versioned source records.
+
+## 5. Structural status interaction
+
+| BP05 post status | Funding state | Required interpretation |
+|---|---|---|
+| vacant | funded | Authorised vacant post with valid funding cover |
+| vacant | unfunded / pending / suspended | Vacant post; funding limitation separately visible |
+| filled | funded | Occupied post with valid funding cover; appointment eligibility remains independently enforced |
+| filled | unfunded / pending / suspended | Funding exception; do not silently erase or terminate an existing appointment |
+| frozen | any funding state | No new appointment; preserve funding and historical facts |
+| abolished | any funding state | No new appointment; close/reconcile funding obligations through BP34; never delete history |
+
+A funding-state change alone must not create, fill, freeze, abolish or vacate a post. A post-status change alone must not create or release a BP34 commitment. The owning writer must record the appropriate event and cross-reference the other domain's decision where required.
+
+## 6. Acceptance scenarios for AC-C02
+
+These are distinct assertions. Shared setup may be reused, but assertions must not be removed or collapsed.
+
+1. **C02-01 — Funded vacant post:** a vacant post with valid BP34 budget version, appropriation, allocation, available capacity and required authority resolves to funded.
+2. **C02-02 — No funding evidence:** an otherwise valid vacant post with no funding decision resolves to unfunded or pending, never funded.
+3. **C02-03 — Insufficient capacity:** an appropriation/allocation with no remaining capacity after existing commitments cannot fund another post.
+4. **C02-04 — Expired appropriation:** a decision outside its effective interval cannot fund the post at the queried simulation tick.
+5. **C02-05 — Frozen post:** a funded but structurally frozen post remains frozen and cannot receive a new appointment.
+6. **C02-06 — Abolished post:** an abolished post cannot be newly funded for future appointments; open financial obligations are referred to BP34 for controlled settlement/release.
+7. **C02-07 — Filled post funding reduction:** reduced or suspended cover does not silently delete the post, appointment or financial history; an authorised resolution is required.
+8. **C02-08 — Historical query:** a query before a funding change returns the original effective decision and source watermark.
+9. **C02-09 — Replay/idempotency:** replaying the same funding decision does not duplicate BP05 funding history or BP34 commitments.
+10. **C02-10 — Concurrent capacity:** concurrent post-funding assessments cannot reserve the same remaining budget capacity twice; atomic commitment control is BP34-owned.
+11. **C02-11 — Authority failure:** expired, suspended, out-of-scope or insufficient BP30 delegation prevents a funding approval/exception.
+12. **C02-12 — Source unavailable:** missing or unavailable BP34 evidence yields pending/unverified, not funded.
+13. **C02-13 — Provenance:** every result records actor/system, simulation tick, source IDs, policy version, watermark and correlation/idempotency reference.
+14. **C02-14 — Domain separation:** BP05 cannot write budget, appropriation, allocation, commitment, payment or ledger records.
+15. **C02-15 — Structural/funding separation:** changing funding state cannot mutate post status; changing post status cannot mutate financial source records.
+
+### Reuse of BP34 acceptance assertions
+
+The following BP34 assertions are required source-side evidence for the cross-division tests: AT-025 (budget/appropriation/allocation/commitment/actual distinction), AT-026/027 (atomic commitment and concurrency), AT-028/029 (overrun/exception control), AT-032 (appropriation effective period), AT-033 (existing liability preservation), AT-174 (commitment release only on cancellation/reduction/settlement), and AT-179 (authority effective at decision time). They remain BP34-owned assertions; AC-C02 additionally proves the BP05 consumer contract.
+
+## 7. Implementation sequence
+
+1. Implement BP34's minimum budget/appropriation/allocation/commitment source records and effective-time funding assessment, with its source-side acceptance tests.
+2. Implement the BP05 read-only adapter and effective-time funding history using the interface fields above.
+3. Integrate BP30 authority validation for approvals and exceptions.
+4. Run the AC-C02 suite in a fresh disposable PostgreSQL database with BP05 and BP34 migrations applied in dependency order.
+5. Record workflow run, commit, test output and criterion traceability before changing AC-C02 from open to verified.
+
+No BP34 financial table is currently assumed to exist. Until step 1 is implemented and tested, AC-C02 remains open. No production Neon writes, migrations, seeds, imports or bulk updates are included.
