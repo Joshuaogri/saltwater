@@ -270,6 +270,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_architecture_controls_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0024_bp06_personnel_service_records.sql
+          # 0053 requires the person_simulation_state relation created by 0052.
           psql -v ON_ERROR_STOP=1 -f db/migrations/0052_bp03_individual_simulation_promotion.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0053_bp03_person_routines_and_movement.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0056_bp02_runtime_geography_and_person_name_provenance.sql
