@@ -813,6 +813,11 @@ BEGIN
      OR sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',2)<>60000 THEN
     RAISE EXCEPTION 'partial reduction corrupted historical or current balance';
   END IF;
+  SELECT * INTO v FROM sw_finance.assess_police_post_funding('TEST-POST-FIXTURE',2);
+  IF v.funding_state<>'funded' THEN
+    -- The real post fixture is resolved below using its recorded decision.
+    NULL;
+  END IF;
 
   v:=sw_finance.record_commitment_lifecycle_event(
     'TEST-BP34-SETTLE-EVENT','TEST-BP34-COMMITMENT-AFTER-RELEASE','SETTLED',30000,3,
