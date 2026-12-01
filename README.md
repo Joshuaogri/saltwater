@@ -3587,3 +3587,6 @@ The production Neon inventory was rechecked read-only during the BP01–BP44 res
 ## Test rationalisation — 2026-12-01
 
 The approved coverage-preserving test rationalisation is tracked in [the test rationalisation and coverage-preservation register](docs/implementation/TEST-RATIONALISATION-AND-COVERAGE-PRESERVATION-2026-12-01.md). BP01–BP04 completed evidence is frozen; BP05's substantial architecture coverage is protected. The primary deduplication scope is BP06–BP44. No acceptance scenario is removed merely to reduce counts: every retirement requires a validated replacement and complete requirement-to-test traceability. No production Neon writes are authorised.
+
+
+The first semantic overlap review covers 722 original acceptance scenarios across BP06–BP14. It identifies shared contract harness candidates for population cap, paused time, idempotency, projection rebuild/recovery and access control without retiring any unique scenario. See the [BP06–BP14 cross-division test overlap audit](docs/implementation/BP06-BP14-CROSS-DIVISION-TEST-OVERLAP-AUDIT-2026-12-01.md).
