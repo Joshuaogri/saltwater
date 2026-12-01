@@ -1,14 +1,26 @@
 # Saltwater Master Blueprint
 
 **Baseline:** Kingswell Master Blueprint BP-01–BP-44, approved 2026-11-20; adopted and adapted for Saltwater by user instruction 2026-11-22.  
-**Status:** HISTORICAL 44-DIVISION BASELINE — the former BP01–BP44 framework and its binding canon were approved on 2026-11-23. On 2026-11-30, the user approved the streamlined BP01–BP15 active scope. The 44-division catalogue below is retained as historical source and traceability material; it is not the active development structure. The current active authority is [SALTWATER-STREAMLINED-BP01-15-SCOPE.md](SALTWATER-STREAMLINED-BP01-15-SCOPE.md).  
+**Status:** ACTIVE CANONICAL 44-DIVISION BLUEPRINT — BP01–BP44 restored by explicit user direction on 2026-12-01 under SW-CANON-003. The 2026-11-30 BP01–BP15 consolidation is retained as historical evidence only.  
 **Source:** [Kingswell Master Blueprint](https://github.com/Joshuaogri/Kingswell-Police-Simulation/blob/main/docs/blueprint/MASTER-BLUEPRINT.md) and [Division Register](https://github.com/Joshuaogri/Kingswell-Police-Simulation/blob/main/docs/blueprint/DIVISION-REGISTER.md).
 
-## Current active blueprint authority (effective 2026-11-30)\n\nThe active Saltwater blueprint has a maximum of **15 divisions (BP01–BP15)**. BP01–BP05 are retained unchanged. BP06–BP15 consolidate the essential gameplay responsibilities formerly spread across BP06–BP44. Former BP16–BP44 documents remain historical/source references; they are not separate active workstreams. Do not create a BP16 or later as a standalone division. Preserve useful requirements, source code, migrations, tests and evidence under the canonical active owner without duplicate subsystems.\n\n- [Approved streamlined scope and full 15-division ownership map](SALTWATER-STREAMLINED-BP01-15-SCOPE.md)\n- [Active BP01–BP15 gameplay acceptance dashboard](BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md)\n- [Consolidated BP06–BP15 requirements and 33-test acceptance baseline](BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md)\n\n## Binding Saltwater canon
+## Active blueprint authority (restored 2026-12-01)
+
+Saltwater's canonical active structure is **44 divisions: BP-01–BP-44**. This restores the approved framework and supersedes the temporary BP01–BP15 streamlined scope adopted on 2026-11-30. No division is added, removed, merged, split, reordered or renamed.
+
+The 52-division source JSON remains immutable source wording. The 52→44 crosswalk remains the traceability bridge; all 228 source requirement/test IDs must remain mapped and semantically represented. The 15-blueprint scope, dashboard and 33-test baseline are historical records only. Their implementation and test evidence may be reused only after mapping to exact original BP requirements and acceptance criteria.
+
+- [Restoration decision SW-CANON-003](decisions/SW-CANON-003-restore-44-blueprint-framework.md)
+- [52→44 source requirement/test crosswalk](SALTWATER-52-TO-44-CROSSWALK.md)
+- [44-division specification register](DIVISION-SPECIFICATION-REGISTER.md)
+- [BP-01–BP-44 completion dashboard](BP-01-44-COMPLETION-DASHBOARD.md)
+- [Whole-blueprint semantic audit](SALTWATER-WHOLE-BLUEPRINT-SEMANTIC-AUDIT.md)
+
+## Binding Saltwater canon
 - Fictional sovereign **city-state** named Saltwater; one city, one sovereign jurisdiction; no second playable city, territory or world expansion.
 - Population ceiling **10,000 living people total**, police included. Initial design: 9,000 residents + 500 police = 9,500; 500 capacity reserve. Entries/deaths/permanent exits reconcile atomically.
 - At least **10,000 businesses**; all entities have stable IDs and coherent premises, people, schedules and records.
-- **SW-UNS-001 Universal Naming Standard is CORE and mandatory across all 15 active divisions and every named entity.** One shared registry enforces globally unique canonical names, normalization, collision prevention, permanent reservations and immutable name history. The sole user-approved shared-name exception permits the sovereign territory and playable city to both be named Saltwater while retaining separate IDs; no other entity may use that canonical name. [SW-UNS-001](decisions/SW-UNS-001-universal-naming-standard.md).
+- **SW-UNS-001 Universal Naming Standard is CORE and mandatory across all 44 active divisions and every named entity.** One shared registry enforces globally unique canonical names, normalization, collision prevention, permanent reservations and immutable name history. The sole user-approved shared-name exception permits the sovereign territory and playable city to both be named Saltwater while retaining separate IDs; no other entity may use that canonical name. [SW-UNS-001](decisions/SW-UNS-001-universal-naming-standard.md).
 - Police is the deepest simulation; all other systems function sufficiently to support and affect policing, without equal simulation depth.
 - **Single-player, NPC-world rule:** There is exactly one human player (the user). The player controls one individual officer; every other person in Saltwater is an NPC, including all other police officers, commanders, staff, residents, business owners, officials, suspects, witnesses and criminals. There are no other human players or player-controlled factions. NPCs have persistent identities, roles, knowledge boundaries, routines, relationships and independent decision-making; they interact with one another and the world without requiring the player to control each action. The simulation responds to the player's decisions while preserving NPC agency and causal continuity. Text-first is permanent and complete; maps/graphics are optional.
 - No simulation time advances while the player is absent.
@@ -16,7 +28,7 @@
 - Extreme storage efficiency. Measure baseline and projected/actual bytes before and after every proposed database write; no Neon migration, seed, import or bulk write without explicit user approval.
 - Preserve player agency, hidden information, causal continuity, provenance and historical records. Never reveal hidden case perpetrators unless the player types exactly **“bingo”**.
 
-## Historical master divisions — former BP01–BP44 structure (retained source only)
+## Canonical master divisions — active BP01–BP44 structure
 | ID | Saltwater division | Scope |
 |---|---|---|
 | BP-01 | Game Identity, Foundations and Governing Rules | Canon, experience, agency, boundaries, authority and change control |
@@ -66,16 +78,16 @@
 
 ## Core cross-cutting standards
 
-- [SW-UNS-001 — Universal Naming Standard](decisions/SW-UNS-001-universal-naming-standard.md) is an adopted foundational requirement. All 15 active divisions must comply; domain-specific vocabularies do not create exemptions or competing registries. Former source divisions are consolidated under their current BP owners. Policy adoption is distinct from registry implementation and testing.
+- [SW-UNS-001 — Universal Naming Standard](decisions/SW-UNS-001-universal-naming-standard.md) is an adopted foundational requirement. All 44 active divisions must comply; domain-specific vocabularies do not create exemptions or competing registries. Former source divisions are consolidated under their current BP owners. Policy adoption is distinct from registry implementation and testing.
 
 ## Specification progress
 
 - [52→44 crosswalk and semantic audit](SALTWATER-52-TO-44-CROSSWALK.md)
 - [44-division specification register](DIVISION-SPECIFICATION-REGISTER.md)
-- All 44 former BP specification drafts are retained as historical/source material; they are not 44 active workstreams.
+- All 44 BP division specifications are active canonical design records; their approval, implementation, testing and verification states are tracked separately.
 - The full S01–S52 semantic audit and integrated 44-division consistency audit are complete.
 - [Implementation sequence and dependency plan](../implementation/IMPLEMENTATION-SEQUENCE-AND-DEPENDENCY-PLAN.md)
-- The former 44-division specification register records its historical design state. Current active division scope and acceptance status are governed by the BP01–BP15 scope map and dashboard. BP01–BP05 are retained without reopening; BP06–BP15 use consolidated specifications and acceptance.
+- The BP01–BP44 specification register and completion dashboard are the active scope/status records. The BP01–BP15 consolidation records are historical and cannot replace original BP ownership or acceptance.
 - Platform foundation migration 0001 and database/benchmark workflows are implemented; the full domain simulation runtime is not yet implemented.
 - Blueprint acceptance-test execution and full-system verification remain incomplete; see the whole-blueprint audit for the verified current state.
 
@@ -83,8 +95,8 @@
 Every BP division must define: purpose; scope/exclusions; entities and fields; lifecycle/state transitions; rules and invariants; inputs/outputs; dependencies and ownership; permissions; exceptions/edge cases; cross-system effects; acceptance tests; evidence. No placeholder coverage or implied implementation.
 
 ## Governance and delivery
-- BP01–BP15 are the fixed active top-level structure. Do not create standalone divisions beyond BP15. The approved consolidation is not a restart; preserve legacy requirements and evidence under the active owner.
-- The existing Saltwater 52-division draft is source material only. The historical 52→44 crosswalk remains source material. The approved BP01–BP15 consolidation is now the active ownership map; preserve relevant requirements, not the former division count. Record unresolved conflicts; do not silently discard requirements.
+- BP01–BP44 are the fixed active top-level structure. Do not create divisions beyond BP44 or merge/split/rename existing divisions without explicit approval. Preserve all approved requirements and evidence under their canonical owners.
+- The existing Saltwater 52-division draft is source material only. The historical 52→44 crosswalk remains source material. The approved 52→44 crosswalk and BP01–BP44 master are the active ownership map; preserve all mapped requirements and original division boundaries. Record unresolved conflicts; do not silently discard requirements.
 - Blueprint approval, implementation, testing and verification are separate states. Documentation alone never proves implementation.
 - Keep the Kingswell master unchanged. Saltwater adaptations belong only in the Saltwater repository.
 - No Neon writes are authorised by this blueprint adoption.
