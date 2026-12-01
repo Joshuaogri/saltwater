@@ -488,6 +488,7 @@ AS $bp34$
 DECLARE
   v_commitment sw_finance.commitment%ROWTYPE;
   v_prior sw_finance.commitment_event%ROWTYPE;
+  v_remaining bigint;
 BEGIN
   IF p_event_ref IS NULL OR length(trim(p_event_ref))=0
      OR p_commitment_ref IS NULL OR length(trim(p_commitment_ref))=0
@@ -511,8 +512,7 @@ BEGIN
   SELECT * INTO v_prior
   FROM sw_finance.commitment_event
   WHERE commitment_event_ref=p_event_ref
-     OR idempotency_key=p_idempotency_key
-     OR commitment_ref=p_commitment_ref;
+     OR idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_prior.commitment_event_ref=p_event_ref
        AND v_prior.commitment_ref=p_commitment_ref
@@ -537,11 +537,19 @@ BEGIN
     RAISE EXCEPTION 'BP30 authority does not permit this commitment release';
   END IF;
 
+  SELECT v_commitment.amount_minor_units-coalesce(sum(released_amount_minor_units),0)
+    INTO v_remaining
+    FROM sw_finance.commitment_event
+   WHERE commitment_ref=p_commitment_ref
+     AND effective_tick<=p_effective_tick;
+  v_remaining := coalesce(v_remaining,v_commitment.amount_minor_units);
+  IF v_remaining<=0 THEN RAISE EXCEPTION 'commitment has no unreleased balance'; END IF;
+
   INSERT INTO sw_finance.commitment_event(
     commitment_event_ref,commitment_ref,event_kind,released_amount_minor_units,effective_tick,
     authority_decision_ref,actor_ref,idempotency_key,source_ref
   ) VALUES (
-    p_event_ref,p_commitment_ref,'RELEASED',v_commitment.amount_minor_units,p_effective_tick,
+    p_event_ref,p_commitment_ref,'RELEASED',v_remaining,p_effective_tick,
     p_authority_decision_ref,p_actor_ref,p_idempotency_key,p_source_ref
   );
   RETURN p_event_ref;
