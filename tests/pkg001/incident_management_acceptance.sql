@@ -270,9 +270,11 @@ BEGIN
       IF v_error<>'unit arrival requires unit, deployment and field activity references' THEN RAISE; END IF;
     END;
     v_second_id:=sw_incident.create_incident(
-      'system','BP12-ACCEPTANCE-001','Fictional test incident; no real occurrence.',
-      'test:bp12','BP12-ACCEPTANCE-CREATE-001',NULL,'unknown','unclassified',3::smallint,
-      'moderate','Fictional test location','SWPS-TEST-LOCATION','raw','unknown',NULL
+      'police_call','BP08-CALL-ACCEPTANCE-001',
+      'Fictional call intake for incident continuity acceptance; no real occurrence.',
+      'test:bp08-call-intake','BP08-CALL-ACCEPTANCE-CREATE-001',NULL,'anonymous',
+      'unclassified',3::smallint,'moderate','Central General Hospital, Civic Core',
+      'SW-POI-005','raw','high',NULL
     );
     IF v_second_id<>v_incident_id THEN RAISE EXCEPTION 'incident create idempotency failed'; END IF;
     v_assessment_event_id:=sw_incident.record_incident_assessment(
