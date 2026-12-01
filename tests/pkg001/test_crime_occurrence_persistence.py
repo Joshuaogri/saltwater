@@ -16,12 +16,18 @@ class CrimeOccurrencePersistenceTests(unittest.TestCase):
             WorldPerson("person-c", "Person C"),
             WorldPerson("person-d", "Person D"),
         )
+        from runtime.crime_scenario_catalogue import load_catalogue
+        witness_template = next(
+            row for row in load_catalogue()
+            if "witness_observation" in row["evidence_channels"].split(";")
+        )
         self.occurrence = generate_crime_occurrence(
             occurrence_id="BP09-PERSIST-001",
             seed=91,
             occurred_tick=20,
             location=WorldLocation("bp02:bp02_access_point:ACCESS-01", "Access point"),
             people=self.people,
+            scenario_type_id=witness_template["scenario_type_id"],
         )
         self.person_map = {
             person.person_id: index
