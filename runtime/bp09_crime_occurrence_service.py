@@ -84,10 +84,17 @@ class PostgresCrimeOccurrencePersistenceService:
                         raise ValueError("BP09 writer returned an invalid incident identity")
                     incident_id = row[0]
                 conn.commit()
+            player_brief = occurrence.player_brief(as_of_tick)
+            # Public identity references must use canonical BP03 person IDs,
+            # never the generator's temporary source identifiers.
+            player_brief["affected_person_ids"] = tuple(
+                person_id_map[source_person_id]
+                for source_person_id in player_brief["affected_person_ids"]
+            )
             return PersistedCrimeOccurrence(
                 occurrence_id=occurrence.occurrence_id,
                 incident_id=incident_id,
-                player_brief=occurrence.player_brief(as_of_tick),
+                player_brief=player_brief,
             )
         except Exception as exc:
             raise CrimeOccurrencePersistenceServiceError(
