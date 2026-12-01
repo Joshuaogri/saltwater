@@ -14,6 +14,7 @@ DECLARE
   v_event_id bigint;
   v_replay_event_id bigint;
   v_rank_code text:='CONSTABLE';
+  v_rejected boolean:=false;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
@@ -78,6 +79,24 @@ BEGIN
   ) VALUES (
     v_career_id,NULL,v_personnel_id,1,'established','active',v_tick,v_event_id
   );
+
+  BEGIN
+    PERFORM sw_police.assign_npc_initial_constable_rank(
+      v_personnel_id,'SERGEANT',v_tick,
+      'test:bp06-at01','test:bp06-at01-authority',
+      'Invalid initial senior rank decision',
+      'An NPC cannot enter service directly at Sergeant through the initial-rank pathway',
+      'BP06-AT01:INVALID-RANK','bp06-at01-invalid-rank-0001'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected OR EXISTS (
+    SELECT 1 FROM sw_police.career_rank_assignment
+    WHERE personnel_id=v_personnel_id
+  ) THEN
+    RAISE EXCEPTION 'BP06 initial-rank pathway must reject a non-Constable rank without creating history';
+  END IF;
 
   v_rank_assignment_id:=sw_police.assign_npc_initial_constable_rank(
     v_personnel_id,v_rank_code,v_tick,
