@@ -87,10 +87,13 @@ BEGIN
     RAISE EXCEPTION 'valid funded post did not resolve as funded: %',row_to_json(v_result);
   END IF;
 
-  -- Missing source record must never be interpreted as funded.
+  -- Missing source record must resolve to pending, never funded.
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding('NONEXISTENT-POST',0);
-  IF FOUND THEN RAISE EXCEPTION 'unknown post unexpectedly returned a funding assessment'; END IF;
+  IF v_result.funding_state<>'funding_pending'
+     OR v_result.reason_code IS NOT NULL THEN
+    RAISE EXCEPTION 'missing funding source was not safely classified as pending';
+  END IF;
 
   -- The funding decision cannot outlive the underlying appropriation.
   UPDATE sw_finance.appropriation
