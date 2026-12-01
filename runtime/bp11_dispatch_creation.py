@@ -63,7 +63,11 @@ class PostgresDispatchCreationService:
                 authority_ref=authority_ref.strip(),source_ref=source_ref.strip(),
                 idempotency_key=idempotency_key.strip(),effective_tick=effective_tick,
             )
-            if not isinstance(result,dict) or result.get("status")!="authorised":
+            if not isinstance(result,dict) or result.get("status") not in {
+                "authorised", "issued", "acknowledged", "mobilising", "active",
+                "paused", "completed", "cancelled", "stood_down", "rejected",
+                "reassigned", "expired",
+            }:
                 raise DispatchCreationError("Deployment writer returned an invalid result.")
             return result
         except (PermissionError,ValueError,DispatchCreationError):
