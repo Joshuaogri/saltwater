@@ -59,10 +59,10 @@ BEGIN
     FROM sw_police.recruit_supervisor_authorisation a
     WHERE a.person_id=NEW.supervisor_person_id;
 
-    IF NEW.appointment_source='simulation:npc-personnel-authority' THEN
+    IF lower(btrim(NEW.appointment_source)) LIKE 'simulation:npc-%' THEN
       v_authority_source:='simulation:npc-recruitment';
     ELSIF NOT FOUND OR v_authorised_by IS NULL THEN
-      RAISE EXCEPTION 'recruit supervisor authorisation is missing';
+      RAISE EXCEPTION 'recruit supervisor authorisation is missing (source %, supervisor %)',NEW.appointment_source,NEW.supervisor_person_id;
     END IF;
 
     INSERT INTO sw_police.personnel_supervision_link(
