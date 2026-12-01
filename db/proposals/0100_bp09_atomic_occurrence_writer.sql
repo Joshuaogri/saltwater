@@ -112,8 +112,54 @@ BEGIN
     END IF;
     SELECT count(*) INTO v_existing_count FROM sw_crime.occurrence_fact
     WHERE occurrence_id=v_occurrence_id;
-    IF v_existing_count<>jsonb_array_length(p_payload->'facts') THEN
-      RAISE EXCEPTION 'BP09 occurrence idempotency replay has a different fact set';
+    IF v_existing_count<>jsonb_array_length(p_payload->'facts')
+       OR EXISTS (
+         SELECT 1
+         FROM jsonb_array_elements(p_payload->'facts') AS incoming(value)
+         WHERE NOT EXISTS (
+           SELECT 1 FROM sw_crime.occurrence_fact f
+           WHERE f.occurrence_id=v_occurrence_id
+             AND f.fact_id=incoming.value->>'fact_id'
+             AND f.channel=incoming.value->>'channel'
+             AND f.description=incoming.value->>'description'
+             AND f.source_ref=incoming.value->>'source_ref'
+             AND f.occurred_tick=(incoming.value->>'occurred_tick')::bigint
+             AND f.discovered_tick=(incoming.value->>'discovered_tick')::bigint
+             AND f.is_exculpatory=(incoming.value->>'is_exculpatory')::boolean
+             AND (SELECT count(*) FROM sw_crime.fact_knowledge k
+                  WHERE k.fact_id=f.fact_id)=
+                 jsonb_array_length(incoming.value->'known_to_person_ids')
+             AND NOT EXISTS (
+               SELECT 1
+               FROM jsonb_array_elements_text(incoming.value->'known_to_person_ids') AS known(person_id)
+               WHERE NOT EXISTS (
+                 SELECT 1 FROM sw_crime.fact_knowledge k
+                 WHERE k.fact_id=f.fact_id AND k.person_id=known.person_id::integer
+               )
+             )
+         )
+       )
+       OR NOT EXISTS (
+         SELECT 1 FROM sw_incident.incident_location l
+         WHERE l.incident_id=v_prior.incident_id
+           AND l.location_type='canonical_spatial'
+           AND l.location_ref=v_location_ref AND l.spatial_id=v_spatial_id
+       )
+       OR NOT EXISTS (
+         SELECT 1 FROM sw_incident.incident_party p
+         WHERE p.incident_id=v_prior.incident_id
+           AND p.person_id=v_victim_id AND p.role_code='victim'
+       )
+       OR (v_witness_id IS NOT NULL AND NOT EXISTS (
+         SELECT 1 FROM sw_incident.incident_party p
+         WHERE p.incident_id=v_prior.incident_id
+           AND p.person_id=v_witness_id AND p.role_code='witness'
+       ))
+       OR (SELECT count(*) FROM sw_incident.incident_party p
+           WHERE p.incident_id=v_prior.incident_id
+             AND p.role_code IN ('victim','witness'))<>
+          (1+CASE WHEN v_witness_id IS NULL THEN 0 ELSE 1 END) THEN
+      RAISE EXCEPTION 'BP09 occurrence idempotency replay conflicts with its persisted facts, knowledge or incident links';
     END IF;
     RETURN v_prior.incident_id;
   END IF;
