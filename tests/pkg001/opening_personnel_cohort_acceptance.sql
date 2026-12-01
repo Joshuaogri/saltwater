@@ -15,6 +15,7 @@ DECLARE
   v_missing jsonb;
   v_person_id integer;
   v_event_id bigint;
+  v_authoriser uuid := '00000000-0000-4000-8000-000000000056';
   v_lifecycle_appointment uuid;
   v_lifecycle_person integer;
   v_lifecycle_population integer;
@@ -36,6 +37,9 @@ BEGIN
   FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
   SELECT event_type_id INTO STRICT v_population_changed
   FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED';
+
+  INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+  VALUES (v_authoriser,'saltwater:disposable-test','bp06-opening-cohort','test','active');
 
   CREATE TEMP TABLE opening_police_fixture_person(
     person_id integer PRIMARY KEY,
@@ -109,31 +113,31 @@ BEGIN
   v_missing := jsonb_set(v_members,'{0,person_id}','99999999'::jsonb);
 
   BEGIN
-    PERFORM sw_police.provision_opening_personnel_cohort(v_short,'BP06-OPENING-TEST');
+    PERFORM sw_police.provision_opening_personnel_cohort(v_short,'BP06-OPENING-TEST',v_authoriser);
     RAISE EXCEPTION '499-member cohort unexpectedly accepted';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM='499-member cohort unexpectedly accepted' THEN RAISE; END IF;
   END;
   BEGIN
-    PERFORM sw_police.provision_opening_personnel_cohort(v_duplicate,'BP06-OPENING-TEST');
+    PERFORM sw_police.provision_opening_personnel_cohort(v_duplicate,'BP06-OPENING-TEST',v_authoriser);
     RAISE EXCEPTION 'duplicate identity cohort unexpectedly accepted';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM='duplicate identity cohort unexpectedly accepted' THEN RAISE; END IF;
   END;
   BEGIN
-    PERFORM sw_police.provision_opening_personnel_cohort(v_missing,'BP06-OPENING-TEST');
+    PERFORM sw_police.provision_opening_personnel_cohort(v_missing,'BP06-OPENING-TEST',v_authoriser);
     RAISE EXCEPTION 'missing canonical person unexpectedly accepted';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM='missing canonical person unexpectedly accepted' THEN RAISE; END IF;
   END;
 
-  SELECT sw_police.provision_opening_personnel_cohort(v_members,'BP06-OPENING-TEST')
+  SELECT sw_police.provision_opening_personnel_cohort(v_members,'BP06-OPENING-TEST',v_authoriser)
   INTO v_personnel_count;
   IF v_personnel_count<>500 THEN
     RAISE EXCEPTION 'provisioner returned %, expected 500',v_personnel_count;
   END IF;
 
-  IF sw_police.provision_opening_personnel_cohort(v_members,'BP06-OPENING-TEST')<>500 THEN
+  IF sw_police.provision_opening_personnel_cohort(v_members,'BP06-OPENING-TEST',v_authoriser)<>500 THEN
     RAISE EXCEPTION 'identical cohort replay was not idempotent';
   END IF;
 
