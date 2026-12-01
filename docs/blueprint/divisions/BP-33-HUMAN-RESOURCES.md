@@ -3,8 +3,8 @@
 **Division:** BP-33  
 **Title:** Human Resources  
 **Specification version:** 1.0  
-**Status:** DESIGNED_DRAFT  
-**User approval:** PENDING  
+**Status:** APPROVED_DESIGN_BASELINE  
+**User approval:** APPROVED — 2026-12-02  
 **Implementation / test execution / verification:** NOT_STARTED  
 **Authority:** Adopted Saltwater BP-01–BP-44 master blueprint, original 52-division source and current 52→44 crosswalk. Fictional simulation specification; no real-world employment law is presumed and no database write is authorised.
 
@@ -636,8 +636,8 @@ Crosswalk-wide rules also apply:
 
 ## 27. Status and next work
 
-**Specification:** DESIGNED_DRAFT  
-**User approval:** PENDING  
+**Specification:** APPROVED_DESIGN_BASELINE  
+**User approval:** APPROVED — 2026-12-02  
 **Implementation:** NOT_STARTED  
 **Test execution:** NOT_STARTED  
 **Verification:** NOT_STARTED
