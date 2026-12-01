@@ -3,8 +3,8 @@
 **Division:** BP-31  
 **Title:** Professional Standards  
 **Specification version:** 1.0  
-**Status:** DESIGNED_DRAFT  
-**User approval:** PENDING  
+**Status:** APPROVED_DESIGN_BASELINE  
+**User approval:** APPROVED — 2026-12-02  
 **Implementation / test execution / verification:** NOT_STARTED  
 **Authority:** Adopted Saltwater BP-01–BP-44 master blueprint and binding Saltwater canon. This specification defines fictional professional-standards architecture; it does not enact real-world law or authorise database writes.
 
@@ -726,8 +726,8 @@ All 9 BP-31-mapped source IDs are explicitly traced. Source JSON and crosswalk r
 
 This document is a design draft only. It is not approved fictional law, implemented functionality or executed test evidence.
 
-- Specification: **DESIGNED_DRAFT**
-- User approval: **PENDING**
+- Specification: **APPROVED_DESIGN_BASELINE**
+- User approval: **APPROVED — 2026-12-02**
 - Implementation: **NOT_STARTED**
 - Test execution: **NOT_STARTED**
 - Verification: **NOT_STARTED**
