@@ -119,6 +119,7 @@ These are distinct assertions. Shared setup may be reused, but assertions must n
 15. **C02-15 — Structural/funding separation:** changing funding state cannot mutate post status; changing post status cannot mutate financial source records.
 16. **C02-16 — Commitment release history:** an authorised release is recorded as a separate immutable event, exact replay is idempotent, and historical assessment respects the release effective tick.
 17. **C02-17 — Restored capacity:** a released commitment stops reserving allocation capacity from its effective tick, allowing a new commitment only within the resulting available balance.
+18. **C02-18 — Appropriation expiry and historical query:** a post is funded immediately before an appropriation's exclusive end tick, becomes unfunded at that tick, and remains funded when the earlier historical tick is queried again.
 
 ### Reuse of BP34 acceptance assertions
 
