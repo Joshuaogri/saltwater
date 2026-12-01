@@ -235,30 +235,33 @@ def main():
             out.append(f'<circle cx="{tx:.2f}" cy="{ty:.2f}" r="8" fill="#8d3d55" stroke="#fff" stroke-width="2"/>')
             out.append(write_text(tx+10,ty-9,f.get("properties",{}).get("name",""),11,"#6b3044","bold","start","halo"))
 
-        # Full canonical property/building name registers beside each district map.
-        out.append(write_text(index_x,index_y+18,"PROPERTY REGISTER",15,"#284650","bold"))
-        out.append(write_text(index_x+index_w,index_y+18,f'{len(district_props)} sites',10,"#65777a","normal","end"))
-        y=index_y+42
+        # Full canonical registers are split into parallel columns so every name fits.
+        col_gap = 18
+        col_w = (index_w-col_gap)/2
+        bx = index_x+col_w+col_gap
+        out.append(write_text(index_x,index_y+18,"PROPERTY REGISTER",13,"#284650","bold"))
+        out.append(write_text(index_x+col_w,index_y+18,f'{len(district_props)} sites',9,"#65777a","normal","end"))
+        out.append(write_text(bx,index_y+18,"BUILDING REGISTER",13,"#284650","bold"))
+        out.append(write_text(index_x+index_w,index_y+18,f'{len(district_buildings)} structures',9,"#65777a","normal","end"))
+        py_list=by_list=index_y+42
         for p in district_props:
             code=p_codes[p["property_id"]]
             addr=addresses.get(p["property_id"],{})
             name=p.get("display_name","Unnamed property")
-            out.append(write_text(index_x,y,f'{code}  {name}',10,"#263f49","bold"))
-            y+=12
-            out.append(write_text(index_x+10,y,f'{addr.get("address_label","Address not recorded")}  ·  {p["property_id"]}',7.8,"#637276"))
-            y+=15
-        y += 12
-        out.append(write_text(index_x,y,"BUILDING REGISTER",15,"#284650","bold"))
-        out.append(write_text(index_x+index_w,y,f'{len(district_buildings)} structures',10,"#65777a","normal","end"))
-        y+=24
+            out.append(write_text(index_x,py_list,f'{code}  {name}',9,"#263f49","bold"))
+            py_list+=11
+            out.append(write_text(index_x+7,py_list,f'{addr.get("address_label","Address not recorded")} · {p["property_id"]}',6.6,"#637276"))
+            py_list+=13
         for b in district_buildings:
             parent=b.get("property_id","")
-            out.append(write_text(index_x,y,f'{b_codes[b["building_id"]]}  {b.get("display_name","Unnamed building")}',9,"#263f49","bold"))
-            y+=11
-            out.append(write_text(index_x+10,y,f'{b.get("building_use","")} · {b.get("storeys_above",0)} storeys · {b["building_id"]} · {parent}',7.2,"#637276"))
-            y+=13
-        if y > py + panel_h - 16:
-            raise ValueError(f"District {district['name']} register exceeds panel height ({y-py}px)")
+            out.append(write_text(bx,by_list,f'{b_codes[b["building_id"]]}  {b.get("display_name","Unnamed building")}',8.5,"#263f49","bold"))
+            by_list+=11
+            out.append(write_text(bx+7,by_list,f'{b.get("building_use","")} · {b.get("storeys_above",0)} storeys',6.6,"#637276"))
+            by_list+=11
+            out.append(write_text(bx+7,by_list,f'{b["building_id"]} · {parent}',6.2,"#637276"))
+            by_list+=11
+        if max(py_list,by_list) > py + panel_h - 16:
+            raise ValueError(f"District {district['name']} registers exceed panel height ({max(py_list,by_list)-py}px)")
         # North arrow and scale.
         ax, ay = map_x+map_w-48, map_y+40
         out.append(f'<path d="M{ax} {ay+42} L{ax} {ay} L{ax-10} {ay+16} M{ax} {ay} L{ax+10} {ay+16}" fill="none" stroke="#263f49" stroke-width="3"/>')
