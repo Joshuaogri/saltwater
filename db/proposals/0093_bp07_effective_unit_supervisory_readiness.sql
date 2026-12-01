@@ -85,7 +85,7 @@ LEFT JOIN LATERAL (
     ON cp.position_appointment_id=um.position_appointment_id
    AND cp.personnel_id=um.personnel_id
    AND cp.post_id=um.post_id
-  JOIN sw_police.career_episode ce
+  LEFT JOIN sw_police.career_episode ce
     ON ce.personnel_id=um.personnel_id AND ce.career_status='active'
   LEFT JOIN sw_police.career_current_rank cr
     ON cr.career_id=ce.career_id AND cr.personnel_id=um.personnel_id
