@@ -113,6 +113,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             "runtime.application.PostgresDispatchBoard",
             "runtime.application.PostgresDeploymentPort",
             "runtime.application.PostgresDispatchLifecycle",
+            "runtime.application.PostgresDispatchCreationService",
+            "runtime.application.PostgresAutomaticDispatchAssignmentService",
             "runtime.application.PostgresDispatcherConsole",
         ]
         with ExitStack() as stack:
@@ -120,7 +122,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             result = create_postgres_dispatcher_application(
                 connect, authorization, principal_id, "trusted-officer-session"
             )
-        port, movement_port, movement_reader, observation_port, observation_reader, command_port, command_service, reader, board, deployment, lifecycle, console = mocks
+        port, movement_port, movement_reader, observation_port, observation_reader, command_port, command_service, reader, board, deployment, lifecycle, creation, assignment, console = mocks
         self.assertIsInstance(result, PostgresDispatcherApplication)
         port.assert_called_once_with(connect)
         movement_port.assert_called_once_with(connect)
@@ -134,18 +136,26 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                                       field_activity_reader=reader.return_value)
         deployment.assert_called_once_with(connect)
         lifecycle.assert_called_once_with(authorization, principal_id, deployment.return_value)
+        creation.assert_called_once_with(authorization, principal_id, deployment.return_value)
+        assignment.assert_called_once_with(
+            connect, authorization, principal_id, creation.return_value
+        )
         console.assert_called_once_with(
             board.return_value, lifecycle.return_value, "trusted-officer-session",
             field_activity_service=command_service.return_value,
             field_activity_movement_reader=movement_reader.return_value,
             field_activity_observation_reader=observation_reader.return_value,
             field_activity_reader=reader.return_value,
+            assignment_service=assignment.return_value,
+            deployment_port=deployment.return_value,
+            tick_reader=deployment.return_value.current_tick,
         )
         self.assertIs(result.field_activity_reader, reader.return_value)
         self.assertIs(result.field_activity_port, command_port.return_value)
         self.assertIs(result.field_activity_service, command_service.return_value)
         self.assertIs(result.field_activity_movement_reader, movement_reader.return_value)
         self.assertIs(result.field_activity_observation_reader, observation_reader.return_value)
+        self.assertIs(result.assignment_service, assignment.return_value)
 
     def test_dispatcher_factory_rejects_untrusted_inputs(self):
         with self.assertRaises(TypeError):
