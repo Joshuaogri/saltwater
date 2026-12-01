@@ -1,0 +1,106 @@
+-- BP34/BP05 funded-post integration acceptance.
+-- Disposable database only. No production financial records are created.
+BEGIN;
+
+DO $test$
+DECLARE
+  v_post text;
+  v_state text;
+  v_result record;
+BEGIN
+  SELECT post_id INTO v_post
+  FROM sw_police.authorised_post
+  WHERE post_status='vacant'
+  ORDER BY post_id
+  LIMIT 1;
+  IF v_post IS NULL THEN RAISE EXCEPTION 'fixture requires one existing vacant BP05 post'; END IF;
+
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-GRANT-001','TEST-GOVERNOR','TEST-FINANCE-AUTHOR',
+    'POLICE_FINANCE_APPROVAL','APPROVE_POLICE_POST_FUNDING',
+    'POLICE_POST',v_post,0,'TEST-BP34-GOV-DECISION-001','test:bp34:grant'
+  );
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-GOV-DECISION-001','APPROVE_POLICE_POST_FUNDING','approved',
+    'TEST-FINANCE-PROPOSER','TEST-FINANCE-AUTHOR','TEST-BP34-GRANT-001',
+    'POLICE_POST',v_post,0,'Disposable BP34 funded-post acceptance authority',
+    'test:bp34:governance-decision','test:bp34:gov-decision-001'
+  );
+
+  INSERT INTO sw_finance.budget_version(
+    budget_version_ref,owner_institution_ref,version_no,currency_ref,
+    effective_from_tick,approval_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-BUDGET-V1','SWPS-DEP-001',1,'TEST-CURRENCY-REF',
+    0,'TEST-BP34-GOV-DECISION-001','test:bp34:budget'
+  );
+
+  INSERT INTO sw_finance.appropriation(
+    appropriation_ref,budget_version_ref,purpose_ref,ceiling_minor_units,
+    effective_from_tick,authority_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-APPROPRIATION-001','TEST-BP34-BUDGET-V1','POLICE_ESTABLISHMENT',
+    1000000,0,'TEST-BP34-GOV-DECISION-001','test:bp34:appropriation'
+  );
+
+  INSERT INTO sw_finance.allocation(
+    allocation_ref,appropriation_ref,cost_centre_ref,allocated_minor_units,
+    effective_from_tick,authority_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-ALLOCATION-001','TEST-BP34-APPROPRIATION-001','SWPS-CMD-CORP',
+    500000,0,'TEST-BP34-GOV-DECISION-001','test:bp34:allocation'
+  );
+
+  INSERT INTO sw_finance.commitment(
+    commitment_ref,allocation_ref,obligation_kind,obligation_ref,
+    amount_minor_units,effective_tick,authority_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-COMMITMENT-001','TEST-BP34-ALLOCATION-001','police_post',v_post,
+    100000,0,'TEST-BP34-GOV-DECISION-001','test:bp34:commitment'
+  );
+
+  INSERT INTO sw_finance.police_post_funding(
+    funding_decision_ref,post_id,budget_version_ref,appropriation_ref,
+    allocation_ref,commitment_ref,required_minor_units,authority_decision_ref,
+    authority_actor_ref,effective_from_tick,source_watermark,policy_version,
+    reason_code,source_ref
+  ) VALUES (
+    'TEST-BP34-FUNDING-001',v_post,'TEST-BP34-BUDGET-V1',
+    'TEST-BP34-APPROPRIATION-001','TEST-BP34-ALLOCATION-001',
+    'TEST-BP34-COMMITMENT-001',100000,'TEST-BP34-GOV-DECISION-001',
+    'TEST-FINANCE-AUTHOR',0,'test-watermark-1','test-policy-1',
+    'VALID_APPROPRIATION_AND_COMMITMENT','test:bp34:post-funding'
+  );
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_post,0);
+  IF v_result.funding_state<>'funded'
+     OR v_result.funding_decision_ref<>'TEST-BP34-FUNDING-001'
+     OR v_result.source_watermark<>'test-watermark-1' THEN
+    RAISE EXCEPTION 'valid funded post did not resolve as funded: %',row_to_json(v_result);
+  END IF;
+
+  -- Missing source record must never be interpreted as funded.
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding('NONEXISTENT-POST',0);
+  IF FOUND THEN RAISE EXCEPTION 'unknown post unexpectedly returned a funding assessment'; END IF;
+
+  -- The funding decision cannot outlive the underlying appropriation.
+  UPDATE sw_finance.appropriation
+    SET effective_to_tick=1
+    WHERE appropriation_ref='TEST-BP34-APPROPRIATION-001';
+  RAISE EXCEPTION 'append-only appropriation unexpectedly allowed UPDATE';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='append-only appropriation unexpectedly allowed UPDATE' THEN RAISE; END IF;
+  IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+END
+$test$;
+
+ROLLBACK;
