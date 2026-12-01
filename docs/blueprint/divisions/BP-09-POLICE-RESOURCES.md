@@ -1,7 +1,4 @@
-> **HISTORICAL SOURCE SPECIFICATION — NOT A SEPARATE ACTIVE BP**  
-> Former BP09 Police Resources is retained as historical source material. Only essential operational resource readiness is consolidated into BP07 — Police Units, Deployment and Essential Resources. Procurement, finance, stores accounting and comprehensive asset-management obligations are not active standalone build targets. See docs/implementation/BP07-consolidated-reconciliation-2026-11-30.md and the BP01–BP15 consolidated acceptance baseline. Preserve useful implementation and evidence; do not expand the resource subsystem beyond gameplay needs.
-
----
+> **Active BP-09 division specification — restored under SW-CANON-003 on 2026-12-01.** This original division remains independently active within BP01–BP44. The BP01–BP15 consolidation is historical only; any evidence produced under it must be mapped to this division's original requirements and acceptance catalogue and cannot replace them.
 
 # BP-09 — Police Resources
 
