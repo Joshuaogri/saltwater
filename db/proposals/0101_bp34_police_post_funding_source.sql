@@ -227,7 +227,8 @@ AS $bp34$
   SELECT s.post_id,p_as_of_tick,
     CASE
       WHEN s.post_id IS NULL THEN 'funding_pending'
-      WHEN s.post_status IN ('frozen','abolished') THEN 'funding_suspended'
+      WHEN s.post_status='frozen' THEN 'funding_suspended'
+      WHEN s.post_status='abolished' THEN 'unfunded'
       WHEN NOT sw_governance.decision_authorises(
         s.authority_decision_ref,s.authority_actor_ref,
         'APPROVE_POLICE_POST_FUNDING','POLICE_POST',s.post_id,p_as_of_tick
