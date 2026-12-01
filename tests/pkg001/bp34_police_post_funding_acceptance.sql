@@ -374,6 +374,83 @@ BEGIN
     RAISE EXCEPTION 'revoked BP30 grant still authorised funding at its effective tick';
   END IF;
 
+
+  -- A time-limited, separately authorised funding exception is visible as an
+  -- exception state, never as funded; its exclusive end tick closes it.
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-EXCEPTION-GRANT','TEST-GOVERNOR','TEST-EXCEPTION-AUTHOR',
+    'POLICE_FUNDING_EXCEPTION','AUTHORISE_POLICE_POST_FUNDING_EXCEPTION',
+    'POLICE_POST',v_post,5,'TEST-BP34-EXCEPTION-DECISION','test:bp34:exception-grant'
+  );
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-EXCEPTION-DECISION','AUTHORISE_POLICE_POST_FUNDING_EXCEPTION','approved',
+    'TEST-EXCEPTION-PROPOSER','TEST-EXCEPTION-AUTHOR','TEST-BP34-EXCEPTION-GRANT',
+    'POLICE_POST',v_post,5,'Disposable time-limited funding exception authority',
+    'test:bp34:exception-decision','test:bp34:exception-decision'
+  );
+
+  IF sw_finance.record_funding_exception(
+    'TEST-BP34-EXCEPTION-001',v_post,5,7,
+    'Temporary approved funding variance; does not waive appropriation controls',
+    'TEST-BP34-EXCEPTION-DECISION','TEST-EXCEPTION-AUTHOR',
+    'test:bp34:exception-idempotency','test:bp34:exception'
+  )<>'TEST-BP34-EXCEPTION-001' THEN
+    RAISE EXCEPTION 'authorised funding exception was not recorded';
+  END IF;
+
+  -- Exact replay returns the original exception without duplicating it.
+  PERFORM sw_finance.record_funding_exception(
+    'TEST-BP34-EXCEPTION-001',v_post,5,7,
+    'Temporary approved funding variance; does not waive appropriation controls',
+    'TEST-BP34-EXCEPTION-DECISION','TEST-EXCEPTION-AUTHOR',
+    'test:bp34:exception-idempotency','test:bp34:exception'
+  );
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_post,5);
+  IF v_result.funding_state<>'funding_exception'
+     OR v_result.exception_ref<>'TEST-BP34-EXCEPTION-001'
+     OR v_result.exception_reason NOT LIKE 'Temporary approved funding variance%' THEN
+    RAISE EXCEPTION 'active authorised funding exception was not exposed distinctly';
+  END IF;
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_post,7);
+  IF v_result.funding_state<>'funding_pending'
+     OR v_result.exception_ref IS NOT NULL THEN
+    RAISE EXCEPTION 'expired funding exception remained active at its exclusive end tick';
+  END IF;
+
+  BEGIN
+    PERFORM sw_finance.record_funding_exception(
+      'TEST-BP34-UNAUTH-EXCEPTION',v_post,8,10,
+      'Unauthorised attempt','TEST-BP34-GOV-DECISION-001',
+      'TEST-FINANCE-AUTHOR','test:bp34:unauthorised-exception',
+      'test:bp34:unauthorised-exception'
+    );
+    RAISE EXCEPTION 'unauthorised funding exception unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='unauthorised funding exception unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%does not permit this funding exception%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    UPDATE sw_finance.funding_exception
+       SET exception_reason='tampered'
+     WHERE exception_ref='TEST-BP34-EXCEPTION-001';
+    RAISE EXCEPTION 'append-only funding exception unexpectedly allowed UPDATE';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='append-only funding exception unexpectedly allowed UPDATE' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  END;
+
   -- A funding record with a decision actor other than the authorised approver
   -- must fail closed as pending, never funded.
   INSERT INTO sw_finance.police_post_funding(
