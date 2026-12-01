@@ -757,6 +757,9 @@ BEGIN
     'BUDGET_COMMITMENT','TEST-BP34-COMMITMENT-AFTER-RELEASE',0,'TEST-ROOT','test:bp34:lifecycle'),
    ('TEST-BP34-SETTLE-GRANT','TEST-GOVERNOR','TEST-SETTLE-AUTHOR',
     'BUDGET_COMMITMENT_SETTLEMENT','SETTLE_BUDGET_COMMITMENT',
+    'BUDGET_COMMITMENT','TEST-BP34-COMMITMENT-AFTER-RELEASE',0,'TEST-ROOT','test:bp34:lifecycle'),
+   ('TEST-BP34-CANCEL-GRANT','TEST-GOVERNOR','TEST-CANCEL-AUTHOR',
+    'BUDGET_COMMITMENT_CANCELLATION','CANCEL_BUDGET_COMMITMENT',
     'BUDGET_COMMITMENT','TEST-BP34-COMMITMENT-AFTER-RELEASE',0,'TEST-ROOT','test:bp34:lifecycle');
 
   INSERT INTO sw_governance.governance_decision(
@@ -768,7 +771,10 @@ BEGIN
     'TEST-BP34-COMMITMENT-AFTER-RELEASE',2,'test','test:bp34:lifecycle','test:bp34:reduce-decision'),
    ('TEST-BP34-SETTLE-DECISION','SETTLE_BUDGET_COMMITMENT','approved','TEST-PROP',
     'TEST-SETTLE-AUTHOR','TEST-BP34-SETTLE-GRANT','BUDGET_COMMITMENT',
-    'TEST-BP34-COMMITMENT-AFTER-RELEASE',3,'test','test:bp34:lifecycle','test:bp34:settle-decision');
+    'TEST-BP34-COMMITMENT-AFTER-RELEASE',3,'test','test:bp34:lifecycle','test:bp34:settle-decision'),
+   ('TEST-BP34-CANCEL-DECISION','CANCEL_BUDGET_COMMITMENT','approved','TEST-PROP',
+    'TEST-CANCEL-AUTHOR','TEST-BP34-CANCEL-GRANT','BUDGET_COMMITMENT',
+    'TEST-BP34-COMMITMENT-AFTER-RELEASE',4,'test','test:bp34:lifecycle','test:bp34:cancel-decision');
 
   IF sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',1)<>100000 THEN
     RAISE EXCEPTION 'opening commitment balance is incorrect';
@@ -823,6 +829,18 @@ BEGIN
     IF SQLERRM='unauthorised commitment reduction succeeded' THEN RAISE; END IF;
     IF SQLERRM NOT LIKE '%does not permit%' THEN RAISE; END IF;
   END;
+
+  IF sw_finance.record_commitment_lifecycle_event(
+    'TEST-BP34-CANCEL-EVENT','TEST-BP34-COMMITMENT-AFTER-RELEASE','CANCELLED',30000,4,
+    'TEST-BP34-CANCEL-DECISION','TEST-CANCEL-AUTHOR',
+    'test:bp34:cancel-event','test:bp34:cancel'
+  )<>'TEST-BP34-CANCEL-EVENT' THEN
+    RAISE EXCEPTION 'cancellation event was not recorded';
+  END IF;
+  IF sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',3)<>30000
+     OR sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',4)<>0 THEN
+    RAISE EXCEPTION 'cancellation did not release only the remaining balance at its effective tick';
+  END IF;
 
   BEGIN
     UPDATE sw_finance.commitment_event SET released_amount_minor_units=1
