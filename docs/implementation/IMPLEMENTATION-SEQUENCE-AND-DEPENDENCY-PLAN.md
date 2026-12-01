@@ -24,7 +24,7 @@ The active dependency sequence is: BP01–BP05 retained foundation → BP06 pers
 
 Move Saltwater from completed specification audit into staged implementation. Build on the existing GitHub/Neon foundation; do not restart the repository or treat documentation as software.
 
-The fixed 44-division structure, Saltwater canon, player agency, exact `bingo` reveal gate, no-offline-time rule, text-first interface and storage/write gate remain binding.
+The active BP01–BP15 structure, Saltwater canon, player agency, exact `bingo` reveal gate, no-offline-time rule, text-first interface and storage/write gate remain binding.
 
 ## 2. Verified starting point
 
@@ -200,7 +200,7 @@ Prove one connected officer workflow rather than isolated tables:
 8. Preserve decisions, chronology, reports and outcomes across pause/restart.
 9. Confirm hidden offender truth remains unavailable until the exact `bingo` command.
 
-This is the first end-to-end proof, not a substitute for the full 44-division simulation.
+This is the first end-to-end proof, not a substitute for the complete BP01–BP15 simulation.
 
 ## 7. Immediate next work
 
