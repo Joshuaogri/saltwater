@@ -54,15 +54,14 @@ BEGIN
   );
 
   INSERT INTO sw_core.simulation_event(
-    event_type_id,occurred_at,world_tick,subject_kind,subject_id,
-    source_ref,attributes,idempotency_key
+    event_type_id,occurred_at,subject_kind,subject_id,
+    source_ref,attributes
   ) VALUES (
     (SELECT event_type_id FROM sw_core.event_type WHERE event_code='UNIT_STATUS_CHANGED'),
-    clock_timestamp(),v_tick,'unit','SWPS-UNIT-PATROL',
+    clock_timestamp(),'unit',NULL,
     'BP07:POSITIVE-PATROL:AVAILABLE',
     jsonb_build_object('unit_id','SWPS-UNIT-PATROL','status','available',
-      'fixture',true,'reason','Disposable positive readiness acceptance'),
-    'bp07-positive-patrol-available-0001'
+      'effective_tick',v_tick,'fixture',true,'reason','Disposable positive readiness acceptance')
   ) RETURNING event_id INTO v_event_id;
 
   INSERT INTO sw_police.unit_status_event(
