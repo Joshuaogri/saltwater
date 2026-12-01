@@ -134,6 +134,7 @@ def create_postgres_player_application(
     profile: PlayerProfile,
     bp04_lookup=None,
     hidden_truth_revealer=None,
+    dispatch_console=None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -148,6 +149,8 @@ def create_postgres_player_application(
         raise TypeError("profile must be a PlayerProfile")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
+    if dispatch_console is not None and not callable(getattr(dispatch_console, "execute", None)):
+        raise TypeError("dispatch_console must provide execute(arguments)")
 
     kernel = RuntimeKernel(PostgresRuntimeStore(connect))
     recruitment = PostgresRecruitmentService(connect)
@@ -156,6 +159,8 @@ def create_postgres_player_application(
     command_options = {}
     if hidden_truth_revealer is not None:
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
+    if dispatch_console is not None:
+        command_options["dispatch_console"] = dispatch_console
     chief_renewal = PostgresPlayerChiefRenewalService(connect, profile.player_id)
     command_options["chief_renewal"] = chief_renewal
     temporal_store = PostgresTemporalConfigurationStore(connect)
