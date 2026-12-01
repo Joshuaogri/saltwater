@@ -3478,3 +3478,8 @@ Added `runtime/crime_occurrence.py` and `tests/pkg001/test_crime_occurrence.py`.
 ### BP09 canonical persistence adapter foundation (2026-12-01)
 
 Added `runtime/crime_occurrence_persistence.py` with unit coverage for mapping generated people to distinct canonical BP03 identities, validating the BP02 spatial reference, preserving witness-only fact knowledge, and building the trusted write payload including concealed truth. The disposable PKG-001 workflow now runs this test suite. The atomic PostgreSQL writer and end-to-end BP12 incident integration remain outstanding; BP09 acceptance is not yet passed and production Neon remains unchanged. See [BP09 reconciliation](docs/implementation/BP09-consolidated-reconciliation-2026-12-01.md).
+
+
+### BP09 — atomic crime occurrence persistence writer (2026-12-01)
+
+Proposal `0100_bp09_atomic_occurrence_writer.sql` adds the trusted `sw_crime.create_occurrence(jsonb)` transaction boundary. It validates canonical BP03 people and BP02 location identity, creates and links the BP12 incident/location, records victim and witness party events, and persists public facts, NPC knowledge and concealed truth atomically. Perpetrator identity stays outside ordinary incident parties and player projections; only the trusted command role can invoke the writer. Added disposable end-to-end acceptance for positive persistence, event-backed linkage, witness knowledge, discovery timing, replay, conflict rejection and rollback. A first CI attempt found and corrected a Python test-fixture issue; the fresh validation is pending. Acceptance remains unverified and BP09-AT-01/02/03 remain Not run. Production Neon remains unchanged.
