@@ -4,7 +4,8 @@ DO $bp06_at01$
 DECLARE
   t bigint; sup_person integer; sup_personnel uuid:=gen_random_uuid();
   recruit_person integer; pid uuid; cid uuid; svc text;
-  stage_event bigint; stage_replay bigint; rank_id uuid;
+  stage_event bigint; stage_replay bigint; rank_id uuid; rank_replay uuid;
+  replay_pid uuid; replay_cid uuid; replay_svc text;
   v_post_id text; v_position_id text; post_appointment uuid; ev bigint;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
@@ -64,7 +65,24 @@ BEGIN
     RAISE EXCEPTION 'probation confirmation did not synchronise personnel and career stage';
   END IF;
 
+  SELECT personnel_id,career_id,service_number INTO STRICT replay_pid,replay_cid,replay_svc
+  FROM sw_police.recruit_npc_officer(
+    recruit_person,sup_person,'simulation:npc-recruitment','simulation:npc-personnel-authority',
+    'Recruit eligible NPC into police service','BP06-AT01:NPC-RECRUIT','bp06-at01-npc-recruit-0001'
+  );
+  IF replay_pid<>pid OR replay_cid<>cid OR replay_svc<>svc THEN
+    RAISE EXCEPTION 'NPC recruitment exact replay did not return the original personnel and career identities';
+  END IF;
+
   rank_id:=sw_police.assign_npc_initial_constable_rank(pid,'CONSTABLE',t,'simulation:npc-career','simulation:npc-rank-authority','Initial Constable rank after probation','Assign initial rank','BP06-AT01:RANK','bp06-at01-rank-0001');
+  rank_replay:=sw_police.assign_npc_initial_constable_rank(
+    pid,'CONSTABLE',t,'simulation:npc-career','simulation:npc-rank-authority',
+    'Initial Constable rank after probation','Assign initial rank',
+    'BP06-AT01:RANK','bp06-at01-rank-0001'
+  );
+  IF rank_replay<>rank_id THEN
+    RAISE EXCEPTION 'initial Constable rank exact replay returned a different assignment';
+  END IF;
   BEGIN
     PERFORM sw_police.assign_npc_initial_constable_rank(pid,'SERGEANT',t,'simulation:npc-career','simulation:npc-rank-authority','Invalid senior entry rank','Must not bypass promotion','BP06-AT01:BAD-RANK','bp06-at01-bad-rank-0001');
     RAISE EXCEPTION 'BP06 accepted direct initial Sergeant rank';
