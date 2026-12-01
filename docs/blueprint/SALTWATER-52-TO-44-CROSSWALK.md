@@ -1,11 +1,12 @@
 # Saltwater 52→44 Requirement Crosswalk
 
-**Version:** 1.3 — division-by-division semantic audit register  
-**Date:** 2026-11-22  
+**Version:** 1.4 — restored active 44-division traceability register  
+**Original date:** 2026-11-22  
+**Restoration reaffirmed:** 2026-12-01 (SW-CANON-003)  
 **Source:** `docs/governance/SALTWATER_MASTER_BLUEPRINT.json` (52 divisions; unchanged)  
 **Target:** `docs/blueprint/SALTWATER-MASTER-BLUEPRINT.md` (BP-01–BP-44; fixed structure)  
 **Purpose:** Lossless traceability from every source requirement and test to its destination specification.  
-**Status:** Source-array IDs and source-wide metadata are mapped; semantic audit amendments recorded. Full specification incorporation and evidence remain pending.
+**Status:** 228/228 source requirement/test IDs mapped; all 52 source divisions and all 44 target specifications semantically reviewed at specification-draft level. The crosswalk is the active BP01–BP44 traceability bridge. Individual division approval, implementation, execution of acceptance tests and verification remain separate and evidence-led.
 
 ## 1. Rules
 
