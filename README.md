@@ -3555,3 +3555,8 @@ The next incomplete consolidated division is BP09. The prior disposable run [466
 ## PKG-001 geography root assertion correction — 2026-12-01
 
 Disposable run [46712934006](https://github.com/Joshuaogri/saltwater/actions/runs/46712934006) built and imported the accepted BP02 operational geography package and applied migration 0056 successfully. The legacy PKG-001 smoke test then failed because it counted every row in `sw_geo.entity` and expected only two roots; migration 0056 correctly adds 4,914 BP02 child identities, producing 4,916 total entities. Corrected `tests/pkg001/database_acceptance.sql` to assert the two stable root identities (`saltwater-state` kind 1 and `saltwater-city` kind 2), and that both have parentless version-one records, without rejecting legitimate child identities. This is a disposable acceptance-test correction, not a change to canonical geography or production data. The new workflow run must pass before BP09 acceptance can proceed. Production Neon remains unchanged.
+
+
+## BP09 validation update — 2026-12-01
+
+The first fresh disposable run after the BP03 migration-order correction stopped at the general database acceptance check, before BP09, because the geography-root assertion incorrectly counted child geography identities as roots. The assertion now identifies the two canonical roots by stable entity code and validates their parentless version-one records. The PKG-001 workflow now also triggers when this database acceptance test changes. BP09-AT-01/02/03 remain Not run pending a fresh successful integrated disposable run. No production Neon writes were made.
