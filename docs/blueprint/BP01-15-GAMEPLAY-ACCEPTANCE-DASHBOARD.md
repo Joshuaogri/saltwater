@@ -39,6 +39,30 @@ Nine new consolidated tests are now individually mapped to reproducible evidence
  
 BP05 is frozen against feature expansion: do not reopen, redesign or duplicate its architecture. “Core architecture verified” does not mean every cross-blueprint acceptance criterion is closed. The closeout record currently classifies 38 of 49 criteria as Verified, 3 Partial, 6 Blocked by external owner/scope interfaces and 2 Not evidenced external interagency interfaces; the 41 BP05-owned/shared criteria are 92.7% strictly verified. These figures are the latest recorded criterion-level audit, not a claim that BP05 has 100% acceptance.
 
+## Completion percentages — evidence-based snapshot (2026-12-01)
+
+**Interpretation:** A percentage counts only individually verified acceptance criteria/tests. For BP01–BP05 the denominator is the existing criterion inventory. For BP06–BP15 it is the three consolidated minimum gameplay acceptance tests per division. These two bases are shown explicitly and must not be mistaken for a single uniformly weighted project score. A 0% verified-acceptance result means no consolidated test has yet been evidenced; it does **not** mean no code or prior work exists.
+
+| BP | Division | Verified completion | Basis | Wider status / qualification |
+|---|---|---:|---|---|
+| BP01 | Game Identity, Foundations and Governing Rules | **N/A** | 47 criteria inventoried; criterion-to-evidence reconciliation not complete | Foundational work exists; not defensibly measurable yet. |
+| BP02 | Sovereign City-State and Geographical Architecture | **100%** | 37/37 criteria passed | Accepted geography baseline; map/property atlas presentation is a separate cartographic deliverable. |
+| BP03 | Population and Individual Simulation | **N/A** | 51 criteria inventoried; criterion-to-evidence reconciliation not complete | Population/identity implementation evidence exists; full criteria traceability is outstanding. |
+| BP04 | Built World, Property, Businesses and Organisations | **100%** | 48/48 criteria passed | Strict criterion audit passed; source-data breadth and map presentation continue to be maintained. |
+| BP05 | Police Architecture | **77.6%** | 38/49 criteria verified | Core architecture verified and frozen; 3 partial, 6 blocked by external owner/scope interfaces and 2 interagency criteria not evidenced. |
+| BP06 | Police Personnel and Careers | **100%** | 3/3 consolidated gameplay tests passed | Verified against approved minimum gameplay scope. |
+| BP07 | Police Units, Deployment and Resources | **100%** | 3/3 consolidated gameplay tests passed | Wider division remains **PARTIAL**: shift/duty assignment and broader patrol gameplay remain. |
+| BP08 | Patrol, Communications and Incident Response | **100%** | 3/3 consolidated gameplay tests passed | Verified against approved minimum gameplay scope. |
+| BP09 | Crime Model and Crime Generation | **0%** | 0/3 consolidated gameplay tests passed | Generator, storage, atomic writer and trusted service implemented; integrated disposable acceptance pending. |
+| BP10 | Casework and Investigations | **0%** | 0/3 consolidated gameplay tests evidenced | Acceptance reconciliation outstanding; not a claim of zero implementation. |
+| BP11 | Evidence and Forensic Examination | **0%** | 0/3 consolidated gameplay tests evidenced | Acceptance reconciliation outstanding; not a claim of zero implementation. |
+| BP12 | Arrests, Warrants and Custody | **0%** | 0/3 consolidated gameplay tests evidenced | Acceptance reconciliation outstanding; not a claim of zero implementation. |
+| BP13 | Legal Proceedings and Outcomes | **0%** | 0/3 consolidated gameplay tests evidenced | Acceptance reconciliation outstanding; not a claim of zero implementation. |
+| BP14 | Simulation Runtime, Time and NPC Behaviour | **0%** | 0/3 consolidated gameplay tests evidenced | Acceptance reconciliation outstanding; not a claim of zero implementation. |
+| BP15 | Player Interface, Records and Game Continuity | **0%** | 0/3 consolidated gameplay tests evidenced | Acceptance reconciliation outstanding; not a claim of zero implementation. |
+
+**Do not average these figures into a single project percentage:** BP01 and BP03 are not yet measurable, BP01–BP05 use criterion counts, and BP06–BP15 use the consolidated minimum gameplay test set. BP07's 100% refers only to its three minimum tests; its wider division remains partial.
+
 ## BP06–BP15 status
 
 | BP | Division | Required tests | Pass | Fail | Not run | Status |
