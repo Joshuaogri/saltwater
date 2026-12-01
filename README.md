@@ -1,8 +1,14 @@
 ## Saltwater private test website
 
-The browser-based test interface lives in [website/](website/). It is designed for private Vercel deployment and currently provides the project dashboard, BP acceptance snapshot, and the read-only Saltwater city atlas. The player console is intentionally marked **not connected** until a trusted HTTP adapter can safely bridge browser authentication to the existing PostgreSQL player runtime. No commands are simulated and no production database writes are performed by the website shell.
+The browser-based [Saltwater Simulation Workstation](website/) now provides dedicated navigation for **all 44 approved blueprint divisions (BP01–BP44)**. It includes detailed specialist workspaces for the city and roads, population, property and premises, business directory, organisations and institutions, police academy/training, the player command console, and evidence-based blueprint testing.
 
-See [website setup and status](website/README.md).
+- **Website:** https://saltwater-test.vercel.app
+- **Deployment:** private Vercel deployment; Vercel Authentication is enabled for all deployment targets.
+- **Source:** [website/](website/) · [setup and capability boundaries](website/README.md)
+- **Runtime status:** the browser interface is deployed, but authenticated live data APIs and command execution are not yet connected. The website does not simulate command success, expose database credentials, or write to production Neon.
+- **Blueprint status:** visible workspaces distinguish verified baselines, bounded/partial implementation and design-only interfaces. BP-32 Academy is currently a detailed interface design view, not a live training service.
+
+The website is a comprehensive interface catalogue and test portal; domain services remain authoritative and must be connected incrementally with their existing permission and data-ownership boundaries.
 
 ## Saltwater master city map atlas
 
