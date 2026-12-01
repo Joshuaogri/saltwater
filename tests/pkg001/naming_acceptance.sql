@@ -5,6 +5,8 @@ BEGIN;
 UPDATE sw_runtime.state SET state=1,player_present=false WHERE singleton=1 AND state=0;
 UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND world_tick=0;
 UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1 AND bootstrap_open=false;
+SELECT set_config('sw_names.actor_ref','test-runner',true);
+SELECT set_config('sw_names.reason','universal naming acceptance fixture',true);
 DO $test$
 DECLARE
   v_sovereign bigint;
