@@ -164,6 +164,7 @@ $$;
 
 -- The production naming trigger requires explicit provenance even in this
 -- disposable fixture; use a clearly synthetic test actor and reason.
+-- This fixture is included in the PKG-001 path-filtered validation workflow.
 SELECT set_config('sw_names.actor_ref','test:geography-identity-map',true);
 SELECT set_config('sw_names.reason','disposable acceptance fixture',true);
 SELECT set_config('sw_names.source_ref','TEST:SW-GEO-V1:identity-map',true);
