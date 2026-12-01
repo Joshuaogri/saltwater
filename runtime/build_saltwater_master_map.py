@@ -254,12 +254,10 @@ def main():
             py_list+=13
         for b in district_buildings:
             parent=b.get("property_id","")
-            out.append(write_text(bx,by_list,f'{b_codes[b["building_id"]]}  {b.get("display_name","Unnamed building")}',8.5,"#263f49","bold"))
-            by_list+=11
-            out.append(write_text(bx+7,by_list,f'{b.get("building_use","")} · {b.get("storeys_above",0)} storeys',6.6,"#637276"))
-            by_list+=11
-            out.append(write_text(bx+7,by_list,f'{b["building_id"]} · {parent}',6.2,"#637276"))
-            by_list+=11
+            out.append(write_text(bx,by_list,f'{b_codes[b["building_id"]]}  {b.get("display_name","Unnamed building")}',8.2,"#263f49","bold"))
+            by_list+=10
+            out.append(write_text(bx+7,by_list,f'{b.get("building_use","")} · {b.get("storeys_above",0)} floors · {b["building_id"]}',6.4,"#637276"))
+            by_list+=10
         if max(py_list,by_list) > py + panel_h - 16:
             raise ValueError(f"District {district['name']} registers exceed panel height ({max(py_list,by_list)-py}px)")
         # North arrow and scale.
