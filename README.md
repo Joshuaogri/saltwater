@@ -11,6 +11,10 @@ The private [Saltwater City & Police Simulation Workstation](website/) now follo
 
 The site embeds the existing read-only [Saltwater Master City Atlas v2](docs/maps/saltwater-master-map-v2-atlas.svg), including 8 districts, 24 neighbourhoods, 42 named roads, 685 connected road/bridge segments, 420 canonical properties/addresses, 1,474 building footprints and 18 landmarks. See the [map guide and legend](docs/maps/README.md).
 
+## Website record-search domain audit — 2026-12-01
+
+The [domain audit](docs/implementation/website-record-search-domain-audit-2026-12-01.md) confirms that substantial BP03/BP04/BP06–BP10/BP14/BP15 source data, runtime code and disposable acceptance work already exist on `main`. Production Neon currently contains only foundation and BP02 geography schemas; the website reader remains limited to 13 BP02 tables. The next release is the tested BP04 canonical property/business package, then dependent BP03 population, subject to exact production preflight and separate explicit approval for production writes.
+
 ## Saltwater master city map atlas
 
 **[Open the large-format Saltwater Master City Atlas v2](docs/maps/saltwater-master-map-v2-atlas.svg)** — eight district map sheets with the 42 named roads, 685 connected road segments, 420 canonical property/address records, 1,474 named building footprints and 18 named landmarks. Each district includes a full property and building name register, stable IDs, road labels, and a comprehensive legend. The atlas is built from BP02/BP04 source data and is read-only; see the [map guide and legend](docs/maps/README.md).
