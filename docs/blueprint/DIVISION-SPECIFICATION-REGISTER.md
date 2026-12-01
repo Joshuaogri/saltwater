@@ -30,7 +30,7 @@
 | BP-11 | Emergency Communications | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — dispatch lifecycle and call-to-response evidence exists | PARTIAL — original COM catalogue reconciliation pending | [BP-11](divisions/BP-11-EMERGENCY-COMMUNICATIONS.md) |
 | BP-12 | Incident Management | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — incident operations and continuity slices exist | PARTIAL — full incident lifecycle acceptance pending | [BP-12](divisions/BP-12-INCIDENT-MANAGEMENT.md) |
 | BP-13 | Crime Architecture | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-13](divisions/BP-13-CRIME-ARCHITECTURE.md) |
-| BP-14 | Crime Generation | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-14](divisions/BP-14-CRIME-GENERATION.md) |
+| BP-14 | Crime Generation | DESIGNED_DRAFT | IN_PROGRESS — deterministic occurrence generator, persistence adapter and atomic writer exist under former consolidated BP09 | PARTIAL — consolidated evidence exists but original BP14 catalogue not fully run | NOT_VERIFIED — exact BP14 criterion mapping pending | [BP-14](divisions/BP-14-CRIME-GENERATION.md) |
 | BP-15 | Case Management | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-15](divisions/BP-15-CASE-MANAGEMENT.md) |
 | BP-16 | Investigation | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-16](divisions/BP-16-INVESTIGATION.md) |
 | BP-17 | Victims and Witnesses | DESIGNED_DRAFT | NOT_STARTED | NOT_STARTED | NOT_STARTED | [BP-17](divisions/BP-17-VICTIMS-AND-WITNESSES.md) |
