@@ -1,5 +1,6 @@
 -- BP07 controlled NPC transfer between authorised posts, with BP08 membership continuity.
 -- Transfer is one transaction: old post vacated and destination appointed at same next tick.
+-- Transfer event, source vacancy and destination appointment commit atomically.
 -- Disposable/source proposal only; never deploy to production Neon without approval.
 BEGIN;
 
