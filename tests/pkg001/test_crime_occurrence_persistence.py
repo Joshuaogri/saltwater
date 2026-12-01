@@ -65,7 +65,16 @@ class CrimeOccurrencePersistenceTests(unittest.TestCase):
 
     def test_duplicate_canonical_identity_is_rejected(self):
         mapping = dict(self.person_map)
-        ids = list(mapping)
+        required = {
+            self.occurrence.hidden_truth.perpetrator_person_id,
+            self.occurrence.hidden_truth.victim_person_id,
+            *self.occurrence.affected_person_ids,
+        }
+        for fact in self.occurrence.facts:
+            if fact.channel == "witness_observation":
+                required.update(fact.known_to_person_ids)
+        ids = sorted(required)
+        self.assertGreaterEqual(len(ids), 2)
         mapping[ids[1]] = mapping[ids[0]]
         with self.assertRaises(CrimeOccurrencePersistenceError):
             build_crime_persistence_payload(
