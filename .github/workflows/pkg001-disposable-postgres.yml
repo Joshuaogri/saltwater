@@ -64,6 +64,7 @@ on:
       - "db/proposals/0031_bp11_dispatch_lifecycle_writer.sql"
       - "db/proposals/0032_bp11_authorised_deployment_creation.sql"
       - "db/proposals/0094_bp11_deployment_unit_state_synchronisation.sql"
+      - "db/proposals/0095_bp11_deployment_vehicle_reservation.sql"
       - "db/proposals/0073_bp10_field_activity_lifecycle.sql"
       - "db/proposals/0074_bp10_field_activity_read_model.sql"
       - "db/proposals/0075_bp10_field_activity_attendance.sql"
@@ -82,6 +83,7 @@ on:
       - "tests/pkg001/unit_deployment_acceptance.sql"
       - "tests/pkg001/bp11_deployment_creation_acceptance.sql"
       - "tests/pkg001/bp11_deployment_state_synchronisation_acceptance.sql"
+      - "tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql"
       - "tests/pkg001/resource_readiness_acceptance.sql"
       - "tests/pkg001/incident_management_acceptance.sql"
       - "tests/pkg001/bp10_field_activity_acceptance.sql"
@@ -217,6 +219,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0031_bp11_dispatch_lifecycle_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0032_bp11_authorised_deployment_creation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0094_bp11_deployment_unit_state_synchronisation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0095_bp11_deployment_vehicle_reservation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0073_bp10_field_activity_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0074_bp10_field_activity_read_model.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0075_bp10_field_activity_attendance.sql
@@ -300,6 +303,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_deployment_creation_acceptance.sql
       - name: Verify BP11 deployment and unit state synchronisation
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_deployment_state_synchronisation_acceptance.sql
+      - name: Verify BP11 exclusive deployment vehicle reservation and release
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql
       - name: Verify BP09 resource inventory and dispatch readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/resource_readiness_acceptance.sql
       - name: Verify BP12 incident schema and runtime boundary
