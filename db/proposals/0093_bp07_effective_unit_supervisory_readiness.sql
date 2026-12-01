@@ -86,7 +86,7 @@ LEFT JOIN LATERAL (
   LEFT JOIN sw_police.career_current_rank cr
     ON cr.career_id=ce.career_id AND cr.personnel_id=um.personnel_id
   LEFT JOIN sw_police.rank_definition rd ON rd.rank_code=cr.rank_code
-  WHERE um.membership_type='primary'
+  WHERE um.membership_type IN ('primary','attachment','temporary_task_group')
     AND um.effective_from_tick<=runtime.world_tick
     AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=runtime.world_tick)
     AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=runtime.world_tick)
