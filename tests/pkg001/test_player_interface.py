@@ -208,6 +208,21 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("NOT ELIGIBLE", result.message)
         self.assertIn("read-only", result.message.lower())
 
+    def test_dispatch_command_routes_to_durable_console_execute(self):
+        class DurableConsole:
+            def __init__(self): self.arguments = None
+            def execute(self, arguments=()):
+                self.arguments = arguments
+                return "Dispatch authorised for SWI-0000005."
+        console = DurableConsole()
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile, dispatch_console=console
+        )
+        result = interface.execute("dispatch assign 5")
+        self.assertTrue(result.ok)
+        self.assertEqual(console.arguments, ("assign", "5"))
+        self.assertIn("SWI-0000005", result.message)
+
     def test_dispatch_command_fails_honestly_without_console(self):
         result = self.interface.execute("dispatch")
         self.assertFalse(result.ok)
