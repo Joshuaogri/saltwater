@@ -34,14 +34,14 @@ The [BP01–BP44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBO
 | Failed criteria | 0 recorded |
 | Unverified/blocked criteria | 106 |
 | Fully criterion-verified divisions in this dashboard | BP02 (37/37), BP04 (48/48) |
-| BP05 | 38/49 verified (77.6%); 3 partial; 6 externally blocked; 2 interagency items not evidenced |
+| BP05 | 38/49 verified (77.6%); 4 partial; 5 external-owner items remain blocked pending implementation; 2 interagency items not evidenced |
 | BP06–BP44 | Full 44-scope criterion-to-test and implementation/evidence reconciliation required; no reduced consolidated percentage substitutes |
 
 See the [active BP01–BP44 dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md). BP01 and BP03 have explicit denominators but are not counted complete until their existing evidence is reconciled criterion by criterion. A missing percentage is an audit gap, not zero implementation.
 
 **BP05 restored-scope closeout:** the [BP05 restored 44-blueprint ownership reconciliation](docs/implementation/BP05-restored-44-blueprint-ownership-reconciliation-2026-12-01.md) supersedes the temporary BP01–BP15 owner/scope interpretation for BP05's open criteria. BP31–BP34 and the other original owner divisions are active again; their interfaces must be implemented and tested rather than left blocked as out of scope. BP05 remains open pending AC-C02, AC-C05/C06, AC-E02–E06, AC-F06 and AC-G02 evidence.
 
-**BP05 funded-post work:** the user approved the BP31–BP34 detailed specifications as implementation baselines on 2026-12-02; approval is recorded in each division specification without marking implementation complete. The [BP05–BP34 funded-post interface contract](docs/implementation/BP05-BP34-FUNDED-POST-INTERFACE-2026-12-02.md) defines AC-C02 ownership, source fields and 15 acceptance scenarios. BP34's source-side budget/appropriation/commitment records and BP05's read-only consumer adapter still require implementation and disposable PostgreSQL verification. Production Neon remains unchanged.
+**BP05 funded-post work:** the user approved the BP31–BP34 detailed specifications as implementation baselines on 2026-12-02; approval is recorded in each division specification without marking implementation complete. The [BP05–BP34 funded-post interface contract](docs/implementation/BP05-BP34-FUNDED-POST-INTERFACE-2026-12-02.md) defines AC-C02 ownership and 15 acceptance scenarios. Proposal [0101](db/proposals/0101_bp34_police_post_funding_source.sql) now provides BP34 budget-version, appropriation, allocation, commitment, expenditure and BP05 effective-tick funding-assessment records. Focused acceptance [passed at step 14 of workflow 46764861653](https://github.com/Joshuaogri/saltwater/actions/runs/46764861653): funded vacant post, missing-source fail-closed pending state and append-only protection. AC-C02 is now Partial, not blocked; capacity, expiry, history, replay, concurrency and exception scenarios remain open. No production Neon changes.
 
 ## Blueprint status — restored BP01–BP44
 
