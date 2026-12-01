@@ -183,5 +183,5 @@ function setupMap(){
 $("module-search").addEventListener("input",e=>{S.filter=e.target.value;nav()});
 $("mobile-toggle").onclick=()=>$("sidebar").classList.toggle("open");
 $("sidebar-scrim").onclick=()=>$("sidebar").classList.remove("open");
-window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(id==="home"||id==="map"||id==="property"||id==="businesses"||id==="organisations"||id==="training"||id==="console"||id==="tests"||byId[id])go(id)});
+window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(id==="home"||id==="map"||id==="records"||id==="property"||id==="businesses"||id==="organisations"||id==="training"||id==="console"||id==="tests"||byId[id])go(id)});
 nav();render();
