@@ -348,6 +348,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/auth_persistence_acceptance.sql
       - name: Verify BP42 session-scoped permission grant reader
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql
+      # Keep the root smoke assertion aligned with BP02:0056's child identity bridge.
       - name: Run PKG-001 database acceptance checks
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/database_acceptance.sql
       - name: Materialise SW-GEO-V1 identity map in disposable PostgreSQL only
