@@ -168,7 +168,10 @@ AS $bp34$
     SELECT f.*,p.post_status,b.currency_ref,a.ceiling_minor_units,
            a.effective_from_tick AS appropriation_from,
            a.effective_to_tick AS appropriation_to,
+           a.budget_version_ref AS appropriation_budget_version_ref,
+           l.appropriation_ref AS allocation_appropriation_ref,
            l.allocated_minor_units,
+           c.allocation_ref AS commitment_allocation_ref,
            c.amount_minor_units AS committed_minor_units,
            c.obligation_kind,c.obligation_ref,c.effective_tick AS commitment_tick,
            c.release_tick,
@@ -215,6 +218,9 @@ AS $bp34$
         OR (s.release_tick IS NOT NULL AND p_as_of_tick>=s.release_tick)
         THEN 'unfunded'
       WHEN s.obligation_kind<>'police_post' OR s.obligation_ref<>s.post_id
+        OR s.appropriation_budget_version_ref<>s.budget_version_ref
+        OR s.allocation_appropriation_ref<>s.appropriation_ref
+        OR s.commitment_allocation_ref<>s.allocation_ref
         OR s.committed_minor_units<s.required_minor_units
         OR s.active_commitments+s.recognised_expenditure>s.allocated_minor_units
         OR s.allocated_minor_units>s.ceiling_minor_units
