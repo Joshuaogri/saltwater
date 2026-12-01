@@ -47,7 +47,7 @@ SELECT DISTINCT ON (cpa.career_id)
        cpa.appointment_type,cpa.effective_from_tick,cpa.source_event_id,cpa.authority_ref
 FROM sw_police.career_post_appointment cpa
 CROSS JOIN sw_runtime.state runtime
-WHERE runtime.singleton=true
+WHERE runtime.singleton=1
   AND cpa.effective_from_tick<=runtime.world_tick
   AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=runtime.world_tick)
   AND NOT EXISTS (
@@ -76,7 +76,7 @@ FROM sw_police.unit_profile u
 JOIN sw_police.current_organisation_component c ON c.component_id=u.unit_id
 CROSS JOIN sw_runtime.state runtime
 LEFT JOIN sw_police.authorised_post p ON p.component_id=u.unit_id
-WHERE runtime.singleton=true
+WHERE runtime.singleton=1
 GROUP BY u.unit_id,c.official_name,runtime.world_tick;
 
 CREATE FUNCTION sw_police.vacate_npc_authorised_post(
@@ -140,7 +140,7 @@ BEGIN
   END IF;
 
   SELECT * INTO STRICT v_runtime
-  FROM sw_runtime.state WHERE singleton=true FOR UPDATE;
+  FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
   IF v_runtime.state<>2 OR NOT v_runtime.player_present THEN
     RAISE EXCEPTION 'NPC post-vacating requires a running, player-present simulation';
   END IF;
