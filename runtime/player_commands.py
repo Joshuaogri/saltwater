@@ -117,7 +117,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("where", "Show current workspace and selected-record state", "BP-40 Interface", CommandClass.READ_ONLY),
     _definition("find", "Search public property, address or business records", "BP-04 Property Lookup", CommandClass.READ_ONLY, "address|property|business plus search text"),
     _definition("inspect", "Inspect one property, address, building, premises, unit, access point, business or establishment", "BP-04 Property Lookup", CommandClass.READ_ONLY, "one entity type and one stable ID"),
-    _definition("dispatch", "View NPC dispatch or issue a unit assignment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "optional assign <incident-id> or deployment action <deployment-id>"),
+    _definition("dispatch", "View the dispatch board, assign a ready unit, or progress a deployment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "assign <incident-id> or a deployment lifecycle action plus deployment ID"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -288,11 +288,11 @@ def parse_player_command(
                 supplied_token=supplied,
             ))
     elif definition.token == "dispatch":
-        valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available"}
+        valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available", "issue", "acknowledge", "mobilise", "start", "complete", "cancel", "refuse", "reassign"}
         if args and (len(args) != 2 or args[0] not in valid_actions or not args[1].strip()):
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT,
-                "Use dispatch, dispatch assign <incident-id>, or a deployment action and deployment ID.",
+                "Use dispatch assign <incident-id> or dispatch issue|acknowledge|mobilise|start|complete|stand_down|cancel|refuse|reassign <deployment-id>.",
                 supplied_token=supplied,
             ))
     elif args:
