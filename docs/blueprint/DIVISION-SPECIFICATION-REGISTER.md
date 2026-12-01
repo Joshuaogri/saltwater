@@ -196,3 +196,17 @@ The historical audit entries above that state all 44 division specifications rem
 
 
 **BP-04 acceptance update (2026-11-28, historical snapshot):** The BP02 full parcel/address/access operational release passed in [run 46144797735](https://github.com/Joshuaogri/saltwater/actions/runs/46144797735), closing BP04 AC-B01 and AC-B05. At that stage, the strict BP04 audit recorded 18 PASS, 15 PARTIAL, 1 BLOCKED and 14 NOT VERIFIED. The later current 48-row status is recorded in the BP04 strict audit and the reassessment immediately above. BP04 verification remains `IN_PROGRESS`; the division is not complete. See [strict criterion-level audit](../implementation/BP04-strict-acceptance-audit-2026-11-26.md).
+
+
+## BP01–BP44 structural restoration checkpoint — 2026-12-01
+
+- Governing decision: [SW-CANON-003 — Restore the BP01–BP44 Framework](decisions/SW-CANON-003-restore-44-blueprint-framework.md).
+- Structural closeout commit: `2b3298e6cb428cea7f0589735c41100e4cfd66d4`.
+- Canonical master: BP01–BP44; all 44 division specification files are present.
+- BP06–BP09 source specifications have been reactivated as independent original divisions; the 15-division scope, dashboard, 33-test baseline and consolidated implementation records are historical.
+- Active dashboard: [BP01–BP44 Completion Dashboard](BP-01-44-COMPLETION-DASHBOARD.md).
+- Traceability: 52 source divisions, 168 requirements, 60 tests and 228/228 source IDs mapped through the 52→44 crosswalk.
+- Website: 44-division navigation catalogue; connected specialist services remain limited and are not presented as full implementation.
+- Production Neon: read-only inventory recorded in [neon-production-inventory-2026-12-01.md](../implementation/neon-production-inventory-2026-12-01.md); no database changes were made.
+
+**Important:** structural restoration is complete; full BP01–BP44 implementation, acceptance and verification reconciliation is not. Each BP remains separately tracked.
