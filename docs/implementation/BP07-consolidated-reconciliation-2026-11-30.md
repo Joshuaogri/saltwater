@@ -178,3 +178,22 @@ The acceptance runs after the NPC transfer acceptance. It verifies that the one-
 Acceptance file: `tests/pkg001/bp07_effective_unit_supervisory_readiness_acceptance.sql`.
 
 Evidence: focused BP05 disposable workflow [46622867442](https://github.com/Joshuaogri/saltwater/actions/runs/46622867442) — **passed**, all 45 steps, including the BP05 coordinated reorganisation regression and the new BP07 effective-readiness acceptance. No production Neon changes were made.
+
+
+## 12. Positive Patrol supervisory readiness (2026-12-01)
+
+The new disposable acceptance uses the Sergeant rank established by the BP07 rank-transition fixture, appoints that NPC through the controlled authorised-post writer to a vacant Patrol Unit Supervisor post, and verifies the BP08 membership created by the existing trigger. An explicit effective-tick available status is recorded. Patrol readiness must report two active members, one substantive rank-qualified supervisor, staffing and supervision eligibility, serviceable/effective resource readiness, dispatch eligibility and the ready reason. Traffic remains non-dispatchable with one Constable, no supervisor and no verified available status.
+
+Acceptance: tests/pkg001/bp07_positive_patrol_supervisory_readiness_acceptance.sql.
+
+Evidence: focused BP05 disposable workflow [46624601512](https://github.com/Joshuaogri/saltwater/actions/runs/46624601512) passed all 45 steps, including positive Patrol readiness, effective-tick negative readiness and BP05 coordinated reorganisation regression. This verifies the positive readiness gate, not yet BP07 gameplay acceptance across the BP11 creation writer.
+
+## 13. BP11 deployment/unit-state synchronisation and lifecycle E2E (2026-12-01)
+
+Proposal 0094_bp11_deployment_unit_state_synchronisation.sql replaces the BP11 transition writer while preserving its status transition contract and BP12 acknowledgement mirror. An issued order changes the BP08 unit state to committed; mobilisation changes it to deployed. Completion, cancellation, stand-down, rejection and reassignment release every unreleased deployment-member assignment. The unit returns to available only when its latest state is still deployment-controlled (committed or deployed), so a separate out-of-service, training or administrative status is not overwritten. The writer remains invoker-scoped and exact idempotent replay returns the original event without duplicating status or release records.
+
+The PKG-001 workflow applies proposal 0094 after the existing BP11 writers and runs a dedicated writer acceptance. The BP10 field-activity acceptance now also runs a BP11 lifecycle scenario through issue, acknowledgement, mobilisation, operational start and completion/return, verifies exact issue replay, BP12 dispatch acknowledgement provenance, crew release and restored unit availability. The disposable crew fixture now records a substantive Constable rank before post appointment and selects posts whose authorised rank range includes Constable.
+
+Evidence: PKG-001 workflow [46625595699](https://github.com/Joshuaogri/saltwater/actions/runs/46625595699) passed the BP11 state-synchronisation acceptance and the combined BP10/BP11/BP12 end-to-end acceptance step. The full workflow was still running at the time of this update; its overall conclusion is not represented as passed. No production Neon change was made.
+
+BP07-AT-01/02/03 remain Not run: the positive unit-readiness test and deployment lifecycle test are now evidenced as separate vertical slices, but the BP11 authorised creation writer has not yet been exercised in the same end-to-end path from a positively ready unit through final return. No blanket unit staffing or 480-post fill has been fabricated.
