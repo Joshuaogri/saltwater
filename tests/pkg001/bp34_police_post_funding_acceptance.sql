@@ -818,7 +818,7 @@ BEGIN
   SELECT * INTO v_result FROM sw_finance.assess_police_post_funding(v_post,2);
   IF v_result.funding_state<>'unfunded'
      OR v_result.reason_code<>'COMMITMENT_BALANCE_INSUFFICIENT' THEN
-    RAISE EXCEPTION 'partial reduction did not reduce funded-post cover at the effective tick';
+    RAISE EXCEPTION 'partial reduction assessment mismatch: state=%, reason=%, remaining=%, required=%, source=%', v_result.funding_state, v_result.reason_code, sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',2), 100000, v_result.source_status;
   END IF;
 
   v:=sw_finance.record_commitment_lifecycle_event(
