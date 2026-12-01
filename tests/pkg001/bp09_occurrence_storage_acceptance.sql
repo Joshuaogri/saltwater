@@ -20,7 +20,7 @@ BEGIN
     RAISE EXCEPTION 'BP09 concealed truth or NPC knowledge is directly readable';
   END IF;
   IF NOT has_table_privilege('sw_game_readonly','sw_crime.player_occurrence','SELECT')
-     OR has_function_privilege('sw_game_readonly','sw_crime.player_facts(text,bigint)','EXECUTE')
+     OR NOT has_function_privilege('sw_game_readonly','sw_crime.player_facts(text,bigint)','EXECUTE')
      OR has_function_privilege('sw_game_command','sw_crime.player_facts(text,bigint)','EXECUTE') THEN
     RAISE EXCEPTION 'BP09 player read permissions are not correctly scoped';
   END IF;
