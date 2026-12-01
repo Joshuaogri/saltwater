@@ -134,6 +134,7 @@ CREATE TABLE sw_police.opening_personnel_cohort (
   member_count smallint NOT NULL CHECK (member_count=500),
   effective_tick bigint NOT NULL CHECK (effective_tick=0),
   source_ref text NOT NULL,
+  authorised_by_principal_id uuid NOT NULL REFERENCES sw_auth.principal(principal_id),
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (jsonb_typeof(member_manifest)='array' AND jsonb_array_length(member_manifest)=500)
 );
@@ -159,7 +160,8 @@ FOR EACH ROW EXECUTE FUNCTION sw_police.reject_personnel_history_mutation();
 
 CREATE FUNCTION sw_police.provision_opening_personnel_cohort(
   p_members jsonb,
-  p_source_ref text
+  p_source_ref text,
+  p_authorised_by_principal_id uuid
 ) RETURNS integer
 LANGUAGE plpgsql
 AS $function$
@@ -167,6 +169,7 @@ DECLARE
   v_manifest jsonb;
   v_existing jsonb;
   v_existing_source_ref text;
+  v_existing_authoriser uuid;
   v_tick bigint;
   v_event_type smallint;
   v_member record;
@@ -177,6 +180,13 @@ DECLARE
 BEGIN
   IF p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200 THEN
     RAISE EXCEPTION 'opening cohort source reference must contain 1 to 200 characters';
+  END IF;
+  IF p_authorised_by_principal_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM sw_auth.principal
+    WHERE principal_id=p_authorised_by_principal_id
+      AND status='active' AND principal_kind IN ('administrator','operator','service','system','test')
+  ) THEN
+    RAISE EXCEPTION 'opening cohort provisioning requires an active authorised principal';
   END IF;
   IF p_members IS NULL OR jsonb_typeof(p_members)<>'array'
      OR jsonb_array_length(p_members)<>500 THEN
@@ -207,12 +217,14 @@ BEGIN
 
   PERFORM pg_advisory_xact_lock(hashtextextended('saltwater:opening-police-cohort-v1',0));
 
-  SELECT member_manifest,source_ref INTO v_existing,v_existing_source_ref
+  SELECT member_manifest,source_ref,authorised_by_principal_id
+    INTO v_existing,v_existing_source_ref,v_existing_authoriser
   FROM sw_police.opening_personnel_cohort
   WHERE cohort_code='OPENING-POLICE-500'
   FOR UPDATE;
   IF FOUND THEN
-    IF v_existing IS DISTINCT FROM v_manifest OR v_existing_source_ref IS DISTINCT FROM p_source_ref THEN
+    IF v_existing IS DISTINCT FROM v_manifest OR v_existing_source_ref IS DISTINCT FROM p_source_ref
+       OR v_existing_authoriser IS DISTINCT FROM p_authorised_by_principal_id THEN
       RAISE EXCEPTION 'opening police cohort already exists with a different identity manifest or source';
     END IF;
     SELECT count(*) INTO v_existing_count
@@ -261,8 +273,8 @@ BEGIN
   FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
 
   INSERT INTO sw_police.opening_personnel_cohort(
-    cohort_code,member_manifest,member_count,effective_tick,source_ref
-  ) VALUES ('OPENING-POLICE-500',v_manifest,500,0,p_source_ref);
+    cohort_code,member_manifest,member_count,effective_tick,source_ref,authorised_by_principal_id
+  ) VALUES ('OPENING-POLICE-500',v_manifest,500,0,p_source_ref,p_authorised_by_principal_id);
 
   FOR v_member IN
     SELECT x.person_id,x.personnel_category
@@ -281,7 +293,8 @@ BEGIN
       p_source_ref,
       jsonb_build_object('personnel_category',v_member.personnel_category,
                          'service_standing','established',
-                         'cohort_code','OPENING-POLICE-500'),
+                         'cohort_code','OPENING-POLICE-500',
+                         'authorised_by_principal_id',p_authorised_by_principal_id),
       'SW-OPENING-POLICE-V1:'||v_member.person_id::text
     ) RETURNING event_id INTO v_event_id;
 
@@ -315,7 +328,7 @@ $function$;
 REVOKE ALL ON TABLE sw_police.opening_personnel_cohort,
   sw_police.opening_personnel_cohort_member
   FROM PUBLIC,sw_game_readonly,sw_game_command;
-REVOKE ALL ON FUNCTION sw_police.provision_opening_personnel_cohort(jsonb,text)
+REVOKE ALL ON FUNCTION sw_police.provision_opening_personnel_cohort(jsonb,text,uuid)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 
 COMMIT;
