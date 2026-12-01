@@ -33,10 +33,13 @@ class PostgresCrimeOccurrencePersistenceService:
     accepted here. The SQL function remains the single transaction boundary.
     """
 
-    def __init__(self, connect: Callable[[], Any]):
+    def __init__(self, connect: Callable[[], Any], *, current_tick: Callable[[], int]):
         if not callable(connect):
             raise TypeError("connect must be a trusted connection factory")
+        if not callable(current_tick):
+            raise TypeError("current_tick must be a trusted simulation-clock provider")
         self._connect = connect
+        self._current_tick = current_tick
 
     def persist(
         self,
@@ -52,10 +55,16 @@ class PostgresCrimeOccurrencePersistenceService:
             person_id_map=person_id_map,
             location_identity=location_identity,
         )
+        # Never trust a caller-supplied projection tick: the in-memory occurrence
+        # contains future facts, so the simulation clock is the read boundary.
+        current_tick = self._current_tick()
+        if type(current_tick) is not int or current_tick < occurrence.occurred_tick:
+            raise ValueError("trusted simulation clock is invalid for this occurrence")
         if as_of_tick is None:
-            as_of_tick = occurrence.occurred_tick
-        if type(as_of_tick) is not int or as_of_tick < occurrence.occurred_tick:
-            raise ValueError("player projection tick cannot precede the occurrence")
+            as_of_tick = current_tick
+        if (type(as_of_tick) is not int or as_of_tick < occurrence.occurred_tick
+                or as_of_tick > current_tick):
+            raise ValueError("player projection tick must be between occurrence and current simulation time")
 
         # The payload contains the hidden solution. Keep it local to this call;
         # never attach it to the result, log it, or expose it to the player.
