@@ -11,6 +11,7 @@ DECLARE
   v_victim integer;
   v_witness integer;
   v_perpetrator integer;
+  v_other integer;
   v_location_ref text;
   v_spatial_id integer;
   v_payload jsonb;
@@ -56,7 +57,12 @@ BEGIN
     'BP09Suspect','Acceptance001','bp09:writer-acceptance:person:suspect',
     'system:bp09-test','Disposable BP09 occurrence-writer acceptance fixture'
   );
-  IF v_victim=v_witness OR v_victim=v_perpetrator OR v_witness=v_perpetrator THEN
+  v_other:=sw_people.create_person(
+    'BP09Other','Acceptance001','bp09:writer-acceptance:person:other',
+    'system:bp09-test','Disposable BP09 occurrence-writer acceptance fixture'
+  );
+  IF v_victim=v_witness OR v_victim=v_perpetrator OR v_witness=v_perpetrator
+     OR v_other IN (v_victim,v_witness,v_perpetrator) THEN
     RAISE EXCEPTION 'BP09 fixture identities were not distinct canonical BP03 people';
   END IF;
 
@@ -195,6 +201,32 @@ BEGIN
        <>'Reported criminal occurrence: '||(v_payload->>'scenario_title')||
          '. Location: '||(v_payload->>'location_ref')||'.' THEN
     RAISE EXCEPTION 'BP09 incident report contains content outside the approved non-solution projection';
+  END IF;
+
+  -- A different canonical person cannot be substituted as the witness
+  -- when the witness-observation fact is known only to v_witness.
+  v_failed:=false;
+  BEGIN
+    PERFORM sw_crime.create_occurrence(
+      jsonb_set(
+        jsonb_set(
+          jsonb_set(v_payload,'{occurrence_id}','"BP09-WRITER-WITNESS-MISMATCH-002"',false),
+          '{source_ref}','"bp09:occurrence:BP09-WRITER-WITNESS-MISMATCH-002"',false
+        ),
+        '{witness_person_id}',to_jsonb(v_other),false
+      )
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_failed:=true;
+  END;
+  IF NOT v_failed
+     OR EXISTS (SELECT 1 FROM sw_crime.occurrence
+                WHERE occurrence_id='BP09-WRITER-WITNESS-MISMATCH-002') THEN
+    RAISE EXCEPTION 'BP09 accepted a witness identity inconsistent with witness-observation knowledge';
+  END IF;
+  SELECT count(*) INTO v_after_incidents FROM sw_incident.incident;
+  IF v_after_incidents<>v_before_incidents+1 THEN
+    RAISE EXCEPTION 'BP09 rejected witness mismatch but left a partial incident';
   END IF;
 
   v_replay_id:=sw_crime.create_occurrence(v_payload);
