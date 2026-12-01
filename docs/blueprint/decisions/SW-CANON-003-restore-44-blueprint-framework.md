@@ -3,6 +3,7 @@
 **Decision date:** 2026-12-01  
 **Authority:** Explicit user direction in the Saltwater project conversation.  
 **Status:** APPROVED — canonical blueprint structure restored.  
+**Restoration state:** STRUCTURAL RESTORATION COMPLETE (2026-12-01); detailed BP-by-BP implementation and acceptance revalidation remains ongoing.  
 **Effective scope:** BP-01 through BP-44 inclusive.  
 **Repository:** `Joshuaogri/saltwater`, `main` only.
 
@@ -80,10 +81,12 @@ At restoration:
 - BP05 has a newer criterion audit of 38/49 verified, 3 partial, 6 externally blocked and 2 interagency items not evidenced;
 - BP06–BP44 require a fresh 44-division requirement-to-test-to-implementation/evidence reconciliation. The 15-blueprint minimum-test results are not substitutes.
 
-The initial repository head inspected for this restoration was `8f109db2945f710e047b0ab8d58ebd83e105c28a`. Subsequent restoration commits are to be recorded in the register and README.
+The initial repository head inspected for this restoration was `8f109db2945f710e047b0ab8d58ebd83e105c28a`. The restoration verification checkpoint immediately before this closeout update was `f39f9cbdaeefd6a657fe7ff3644e6b9e4d25af0f` on `main`.
 
 ## 8. Completion of restoration
 
 The framework is restored when all controlling records point to BP01–BP44, all 44 division specifications are active rather than labelled superseded, the historical 15-blueprint records are clearly marked non-authoritative, and the status register/dashboard state the outstanding audit work honestly.
 
-The deeper division-by-division implementation and acceptance reconciliation remains ongoing after this structural restoration.
+The structural restoration is complete: all 44 division specification files are present; BP06–BP09 have been reactivated as independent original divisions; the 15-division records are explicitly historical; the master, register, 44-division dashboard, crosswalk, README, website documentation and 44-entry website navigation point to BP01–BP44. A JavaScript syntax check passed for the updated website catalogue. The production Neon inventory was checked read-only and recorded in [the inventory report](../../implementation/neon-production-inventory-2026-12-01.md); no database changes were made.
+
+The deeper division-by-division implementation, test and acceptance reconciliation remains ongoing. Structural restoration must not be confused with implementation completion.
