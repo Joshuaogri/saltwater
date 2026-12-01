@@ -3,7 +3,7 @@ import json
 import unittest
 
 from runtime.crime_occurrence import WorldLocation, WorldPerson, generate_crime_occurrence
-from runtime.crime_occurrence_service import (
+from runtime.bp09_crime_occurrence_service import (
     CrimeOccurrencePersistenceServiceError,
     PostgresCrimeOccurrencePersistenceService,
 )
