@@ -21,6 +21,21 @@ class PostgresDeploymentPort:
             raise TypeError("connect must be a trusted connection factory")
         self._connect = connect
 
+    def current_tick(self) -> int:
+        """Read the authoritative world tick for a trusted dispatch command."""
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT world_tick FROM sw_runtime.state WHERE singleton=1")
+                    row = cur.fetchone()
+            if row is None or type(row[0]) is not int or row[0] < 0:
+                raise PostgresDeploymentPortError("Runtime tick is unavailable.")
+            return row[0]
+        except PostgresDeploymentPortError:
+            raise
+        except Exception as exc:
+            raise PostgresDeploymentPortError("Runtime tick lookup failed.") from exc
+
     def get_deployment(self, deployment_id: UUID) -> dict | None:
         if not isinstance(deployment_id, UUID):
             raise ValueError("deployment_id must be a UUID")
