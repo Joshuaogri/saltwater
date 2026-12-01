@@ -393,11 +393,15 @@ BEGIN
     RAISE EXCEPTION 'NPC transfer source must be the currently effective post appointment';
   END IF;
 
-  -- Lock destination before changing either side. The occupancy reader excludes
-  -- the source only after its effective-dated vacancy event is written below.
+  -- Lock both posts in stable identifier order before either lifecycle write.
+  -- This prevents opposing A-to-B and B-to-A transfers from deadlocking.
+  IF (SELECT count(*) FROM sw_police.authorised_post
+      WHERE post_id IN (v_old.post_id,p_destination_post_id))<>2 THEN
+    RAISE EXCEPTION 'NPC transfer source or destination authorised post does not exist';
+  END IF;
   PERFORM 1 FROM sw_police.authorised_post
-  WHERE post_id=p_destination_post_id FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'unknown NPC transfer destination post'; END IF;
+  WHERE post_id IN (v_old.post_id,p_destination_post_id)
+  ORDER BY post_id FOR UPDATE;
 
   v_vacate_event:=sw_police.vacate_npc_authorised_post(
     p_position_appointment_id,p_effective_tick,p_actor_ref,p_authority_ref,
