@@ -125,7 +125,8 @@ BEGIN
   IF v_occurred_tick>v_runtime.world_tick OR v_solution_fixed_tick>v_runtime.world_tick THEN
     RAISE EXCEPTION 'BP09 occurrence and solution must be fixed no later than current simulation time';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM sw_geo.entity WHERE spatial_id=v_spatial_id)
+  IF sw_runtime.resolve_bp02_location(v_location_ref)<>v_spatial_id
+     OR NOT EXISTS (SELECT 1 FROM sw_geo.entity WHERE spatial_id=v_spatial_id)
      OR NOT EXISTS (SELECT 1 FROM sw_geo.version
                     WHERE spatial_id=v_spatial_id AND active
                       AND name IS NOT NULL)
@@ -153,7 +154,7 @@ BEGIN
        OR (v_fact->>'occurred_tick')::bigint<0
        OR (v_fact->>'discovered_tick')::bigint<(v_fact->>'occurred_tick')::bigint
        OR (v_fact->>'is_exculpatory') IS NULL
-       OR jsonb_typeof(v_fact->'known_to_person_ids')<>'array'
+       OR jsonb_typeof(v_fact->'known_to_person_ids') IS DISTINCT FROM 'array'
        OR ((v_fact->>'channel')='alternative_hypothesis') IS DISTINCT FROM
           ((v_fact->>'is_exculpatory')::boolean) THEN
       RAISE EXCEPTION 'BP09 occurrence contains an invalid fact';
@@ -174,7 +175,7 @@ BEGIN
     'system',v_source_ref,
     'Reported criminal occurrence: '||v_scenario_title||'. Location: '||v_location_ref||'.',
     'system:bp09-occurrence-writer',
-    'bp09-occurrence:'||v_occurrence_id,
+    'bp09-occurrence:'||md5(v_occurrence_id),
     NULL,'not_applicable',v_offence_concept_code,NULL,'unassessed',
     NULL,NULL,'raw','unknown',v_occurred_tick
   );
@@ -184,7 +185,7 @@ BEGIN
     'Canonical occurrence location: '||v_location_ref,'high',
     'system:bp09-occurrence-writer','BP09:occurrence-persistence',
     v_source_ref||':location',v_source_ref||':location-address',
-    'bp09-location:'||v_occurrence_id
+    'bp09-location:'||md5(v_occurrence_id)
   );
 
   INSERT INTO sw_crime.occurrence(
@@ -215,7 +216,7 @@ BEGIN
       v_party_source_ref,
       jsonb_build_object('role_code',v_party_role,'person_id',v_party_person_id,
                          'source_ref',v_party_source_ref),
-      'bp09-party:'||v_occurrence_id||':'||v_party_role
+      'bp09-party:'||md5(v_occurrence_id)||':'||v_party_role
     ) RETURNING event_id INTO v_event_id;
     INSERT INTO sw_incident.incident_party(
       incident_id,person_id,role_code,identity_state,effective_tick,source_event_id,source_ref
@@ -263,9 +264,6 @@ BEGIN
     END LOOP;
   END LOOP;
 
-  UPDATE sw_runtime.state SET last_event_id=(
-    SELECT last_event_id FROM sw_incident.incident WHERE incident_id=v_incident_id
-  ),updated_at=now() WHERE singleton=1;
   RETURN v_incident_id;
 END
 $bp09$;
