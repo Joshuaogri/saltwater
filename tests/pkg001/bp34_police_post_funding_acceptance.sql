@@ -87,6 +87,67 @@ BEGIN
     RAISE EXCEPTION 'valid funded post did not resolve as funded: %',row_to_json(v_result);
   END IF;
 
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-COMMIT-GRANT','TEST-GOVERNOR','TEST-COMMIT-AUTHOR',
+    'BUDGET_COMMITMENT','CREATE_BUDGET_COMMITMENT',
+    'BUDGET_ALLOCATION','TEST-BP34-ALLOCATION-001',0,
+    'TEST-BP34-COMMIT-DECISION','test:bp34:commit-grant'
+  );
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-COMMIT-DECISION','CREATE_BUDGET_COMMITMENT','approved',
+    'TEST-COMMIT-PROPOSER','TEST-COMMIT-AUTHOR','TEST-BP34-COMMIT-GRANT',
+    'BUDGET_ALLOCATION','TEST-BP34-ALLOCATION-001',0,
+    'Disposable BP34 commitment authority','test:bp34:commit-decision',
+    'test:bp34:commit-decision'
+  );
+
+  -- The writer serialises against the allocation and rejects overcommit.
+  BEGIN
+    PERFORM sw_finance.create_commitment(
+      'TEST-BP34-COMMITMENT-OVER','TEST-BP34-ALLOCATION-001',
+      'police_post','TEST-OTHER-POST',400001,0,
+      'TEST-BP34-COMMIT-DECISION','TEST-COMMIT-AUTHOR','test:overcommit'
+    );
+    RAISE EXCEPTION 'over-capacity commitment unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='over-capacity commitment unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%exceeds available allocation capacity%' THEN RAISE; END IF;
+  END;
+
+  IF sw_finance.create_commitment(
+    'TEST-BP34-COMMITMENT-EXACT','TEST-BP34-ALLOCATION-001',
+    'police_post','TEST-OTHER-POST',400000,0,
+    'TEST-BP34-COMMIT-DECISION','TEST-COMMIT-AUTHOR','test:exact-capacity'
+  )<>'TEST-BP34-COMMITMENT-EXACT' THEN
+    RAISE EXCEPTION 'exact-capacity commitment was not recorded';
+  END IF;
+
+  -- Exact replay is idempotent and does not consume capacity twice.
+  PERFORM sw_finance.create_commitment(
+    'TEST-BP34-COMMITMENT-EXACT','TEST-BP34-ALLOCATION-001',
+    'police_post','TEST-OTHER-POST',400000,0,
+    'TEST-BP34-COMMIT-DECISION','TEST-COMMIT-AUTHOR','test:exact-capacity'
+  );
+
+  BEGIN
+    PERFORM sw_finance.create_commitment(
+      'TEST-BP34-COMMITMENT-EXTRA','TEST-BP34-ALLOCATION-001',
+      'police_post','TEST-THIRD-POST',1,0,
+      'TEST-BP34-COMMIT-DECISION','TEST-COMMIT-AUTHOR','test:overrun-after-exact'
+    );
+    RAISE EXCEPTION 'commitment beyond exhausted capacity unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='commitment beyond exhausted capacity unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%exceeds available allocation capacity%' THEN RAISE; END IF;
+  END;
+
   -- Missing source record must resolve to pending, never funded.
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding('NONEXISTENT-POST',0);
