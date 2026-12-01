@@ -154,7 +154,8 @@ function testsPage(){
 function render(){
  const p=S.page;let out,title="Command desk";
  if(p==="home")out=home();
- else if(p==="map"){title="Master city map";out=mapPage()}\n else if(p==="records"){title="Search all available records";out=recordsPage()}
+ else if(p==="map"){title="Master city map";out=mapPage()}
+ else if(p==="records"){title="Search all available records";out=recordsPage()}
  else if(p==="property"){title="Property and premises";out=propertyPage()}
  else if(p==="businesses"){title="Business directory";out=businessPage()}
  else if(p==="organisations"){title="Organisations";out=organisationsPage()}
@@ -165,7 +166,8 @@ function render(){
  else out=home();
  $("view").innerHTML=out;$("current-title").textContent=title;
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
- if(p==="map")setupMap();\n if(p==="records"){$("record-search-form").onsubmit=e=>{S.recordOffset=0;runRecordSearch(e)}}
+ if(p==="map")setupMap();
+ if(p==="records"){$("record-search-form").onsubmit=e=>{S.recordOffset=0;runRecordSearch(e)}}
 }
 function setupMap(){
  const map=$("map-image"),label=$("zoom-label"),viewport=$("map-viewport"),state=$("map-load-state");
