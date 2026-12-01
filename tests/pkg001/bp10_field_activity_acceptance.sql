@@ -22,12 +22,14 @@ DECLARE
   v_population_changed_type smallint;
   v_personnel_appointed_type smallint;
   v_career_opened_type smallint;
+  v_rank_assigned_type smallint;
   v_career_post_type smallint;
   v_person_ids integer[]:=ARRAY[]::integer[];
   v_personnel_ids uuid[]:=ARRAY[]::uuid[];
   v_person_id integer;
   v_personnel_id uuid;
   v_career_id uuid;
+  v_rank_assignment_id uuid;
   v_position_appointment_id uuid;
   v_post_id text;
   v_position_id text;
@@ -79,6 +81,8 @@ BEGIN
   FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
   SELECT event_type_id INTO STRICT v_career_opened_type
   FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
+  SELECT event_type_id INTO STRICT v_rank_assigned_type
+  FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED';
   SELECT event_type_id INTO STRICT v_career_post_type
   FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED';
 
@@ -167,6 +171,27 @@ BEGIN
       started_tick,start_event_id
     ) VALUES (
       v_career_id,NULL,v_personnel_ids[v_i],1,'established','active',v_tick,v_source_event_id
+    );
+
+    -- The BP07 rank/post guard requires an actual effective substantive rank;
+    -- the disposable field-activity crew receives Constable rank explicitly.
+    v_rank_assignment_id:=gen_random_uuid();
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES (
+      v_rank_assigned_type,clock_timestamp(),v_tick,'person',v_person_ids[v_i],
+      'BP10-ACCEPTANCE:RANK:'||v_i,
+      jsonb_build_object('rank_code','CONSTABLE','assignment_type','substantive'),
+      'BP10-ACCEPTANCE:RANK:'||v_i
+    ) RETURNING event_id INTO v_source_event_id;
+    INSERT INTO sw_police.career_rank_assignment(
+      rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
+      effective_from_tick,source_event_id,decision_ref,authorised_by_principal_id,idempotency_key
+    ) VALUES (
+      v_rank_assignment_id,v_career_id,v_personnel_ids[v_i],'CONSTABLE','substantive',
+      v_tick,v_source_event_id,'BP10-ACCEPTANCE-RANK-DECISION',NULL,
+      'BP10-ACCEPTANCE:RANK:'||v_i
     );
 
     SELECT ap.post_id,ap.position_id INTO STRICT v_post_id,v_position_id
