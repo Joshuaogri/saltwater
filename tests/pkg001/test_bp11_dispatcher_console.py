@@ -72,6 +72,43 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertEqual(lifecycle.args[0], "trusted-session")
         self.assertEqual(lifecycle.args[1], deployment_id)
 
+    def test_player_assignment_command_uses_authorised_automatic_dispatch_service(self):
+        class AssignmentService:
+            def __init__(self): self.calls = []
+            def assign(self, credential, incident_id):
+                self.calls.append((credential, incident_id))
+                return {
+                    "incident_ref": "SWI-0000005", "unit_id": "SWPS-UNIT-PATROL",
+                    "deployment_id": uuid4(), "status": "authorised",
+                }
+        assignment = AssignmentService()
+        console = PostgresDispatcherConsole(
+            Board(), Lifecycle(), "trusted-session",
+            assignment_service=assignment,
+        )
+        result = console.execute(("assign", "5"))
+        self.assertIn("SWI-0000005", result)
+        self.assertIn("SWPS-UNIT-PATROL", result)
+        self.assertEqual(assignment.calls, [("trusted-session", 5)])
+
+    def test_durable_lifecycle_command_uses_database_tick_and_expected_state(self):
+        class DeploymentPort:
+            def get_deployment(self, deployment_id):
+                return {"deployment_id": deployment_id, "status": "authorised"}
+        lifecycle = Lifecycle()
+        console = PostgresDispatcherConsole(
+            Board(), lifecycle, "trusted-session",
+            deployment_port=DeploymentPort(), tick_reader=lambda: 77,
+        )
+        deployment_id = uuid4()
+        result = console.execute(("issue", str(deployment_id)))
+        self.assertIn("acknowledged", result)
+        self.assertEqual(lifecycle.args[0], "trusted-session")
+        self.assertEqual(lifecycle.args[1], deployment_id)
+        self.assertEqual(lifecycle.args[2]["command"], "issue")
+        self.assertEqual(lifecycle.args[2]["expected_status"], "authorised")
+        self.assertEqual(lifecycle.args[2]["effective_tick"], 77)
+
     def test_field_activity_commands_use_trusted_credential_and_service(self):
         service = FieldActivityService()
         console = PostgresDispatcherConsole(
