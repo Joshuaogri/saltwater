@@ -59,13 +59,25 @@ CREATE TABLE sw_finance.commitment (
   obligation_ref text NOT NULL,
   amount_minor_units bigint NOT NULL CHECK(amount_minor_units>0),
   effective_tick bigint NOT NULL CHECK(effective_tick>=0),
-  release_tick bigint,
   authority_decision_ref text NOT NULL,
   source_ref text NOT NULL,
   recorded_at timestamptz NOT NULL DEFAULT now(),
-  CHECK(release_tick IS NULL OR release_tick>=effective_tick),
   CHECK(length(trim(obligation_kind))>0 AND length(trim(obligation_ref))>0
     AND length(trim(authority_decision_ref))>0 AND length(trim(source_ref))>0)
+);
+
+CREATE TABLE sw_finance.commitment_event (
+  commitment_event_ref text PRIMARY KEY,
+  commitment_ref text NOT NULL UNIQUE REFERENCES sw_finance.commitment,
+  event_kind text NOT NULL CHECK(event_kind IN ('RELEASED')),
+  effective_tick bigint NOT NULL CHECK(effective_tick>=0),
+  authority_decision_ref text NOT NULL,
+  actor_ref text NOT NULL,
+  idempotency_key text NOT NULL UNIQUE,
+  source_ref text NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  CHECK(length(trim(authority_decision_ref))>0 AND length(trim(actor_ref))>0
+    AND length(trim(idempotency_key))>0 AND length(trim(source_ref))>0)
 );
 
 CREATE TABLE sw_finance.expenditure (
@@ -103,7 +115,9 @@ CREATE TABLE sw_finance.police_post_funding (
 );
 
 CREATE INDEX finance_commitment_allocation_effective_idx
-  ON sw_finance.commitment(allocation_ref,effective_tick,release_tick);
+  ON sw_finance.commitment(allocation_ref,effective_tick);
+CREATE INDEX finance_commitment_event_effective_idx
+  ON sw_finance.commitment_event(commitment_ref,effective_tick);
 CREATE INDEX finance_expenditure_allocation_tick_idx
   ON sw_finance.expenditure(allocation_ref,recognised_tick);
 CREATE INDEX finance_post_funding_effective_idx
@@ -125,7 +139,7 @@ DECLARE v_table text;
 BEGIN
   FOREACH v_table IN ARRAY ARRAY[
     'budget_version','appropriation','allocation','commitment',
-    'expenditure','police_post_funding'
+    'commitment_event','expenditure','police_post_funding'
   ] LOOP
     EXECUTE format(
       'CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON sw_finance.%I FOR EACH ROW EXECUTE FUNCTION sw_finance.reject_financial_source_mutation()',
@@ -174,12 +188,16 @@ AS $bp34$
            c.allocation_ref AS commitment_allocation_ref,
            c.amount_minor_units AS committed_minor_units,
            c.obligation_kind,c.obligation_ref,c.effective_tick AS commitment_tick,
-           c.release_tick,
            (SELECT coalesce(sum(x.amount_minor_units),0)
               FROM sw_finance.commitment x
              WHERE x.allocation_ref=f.allocation_ref
                AND x.effective_tick<=p_as_of_tick
-               AND (x.release_tick IS NULL OR x.release_tick>p_as_of_tick)
+               AND NOT EXISTS (
+                 SELECT 1 FROM sw_finance.commitment_event xe
+                 WHERE xe.commitment_ref=x.commitment_ref
+                   AND xe.event_kind='RELEASED'
+                   AND xe.effective_tick<=p_as_of_tick
+               )
            ) AS active_commitments,
            (SELECT coalesce(sum(e.amount_minor_units),0)
               FROM sw_finance.expenditure e
@@ -215,7 +233,6 @@ AS $bp34$
         OR p_as_of_tick<s.allocation_from
         OR (s.allocation_to IS NOT NULL AND p_as_of_tick>=s.allocation_to)
         OR s.commitment_tick>p_as_of_tick
-        OR (s.release_tick IS NOT NULL AND p_as_of_tick>=s.release_tick)
         THEN 'unfunded'
       WHEN s.obligation_kind<>'police_post' OR s.obligation_ref<>s.post_id
         OR s.appropriation_budget_version_ref<>s.budget_version_ref
@@ -336,7 +353,12 @@ BEGIN
       FROM sw_finance.commitment c
       WHERE c.allocation_ref=p_allocation_ref
         AND c.effective_tick<=p_effective_tick
-        AND (c.release_tick IS NULL OR c.release_tick>p_effective_tick)),0)
+        AND NOT EXISTS (
+          SELECT 1 FROM sw_finance.commitment_event ce
+          WHERE ce.commitment_ref=c.commitment_ref
+            AND ce.event_kind='RELEASED'
+            AND ce.effective_tick<=p_effective_tick
+        )),0)
     + coalesce((SELECT sum(e.amount_minor_units)
       FROM sw_finance.expenditure e
       WHERE e.allocation_ref=p_allocation_ref
@@ -358,16 +380,97 @@ BEGIN
 END
 $bp34$;
 
+
+CREATE FUNCTION sw_finance.release_commitment(
+  p_event_ref text,
+  p_commitment_ref text,
+  p_effective_tick bigint,
+  p_authority_decision_ref text,
+  p_actor_ref text,
+  p_idempotency_key text,
+  p_source_ref text
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_finance,sw_governance
+AS $bp34$
+DECLARE
+  v_commitment sw_finance.commitment%ROWTYPE;
+  v_prior sw_finance.commitment_event%ROWTYPE;
+BEGIN
+  IF p_event_ref IS NULL OR length(trim(p_event_ref))=0
+     OR p_commitment_ref IS NULL OR length(trim(p_commitment_ref))=0
+     OR p_effective_tick IS NULL OR p_effective_tick<0
+     OR p_authority_decision_ref IS NULL OR length(trim(p_authority_decision_ref))=0
+     OR p_actor_ref IS NULL OR length(trim(p_actor_ref))=0
+     OR p_idempotency_key IS NULL OR length(trim(p_idempotency_key))=0
+     OR p_source_ref IS NULL OR length(trim(p_source_ref))=0 THEN
+    RAISE EXCEPTION 'invalid BP34 commitment release request';
+  END IF;
+
+  SELECT * INTO v_commitment
+  FROM sw_finance.commitment
+  WHERE commitment_ref=p_commitment_ref;
+  IF NOT FOUND THEN RAISE EXCEPTION 'unknown budget commitment'; END IF;
+
+  PERFORM 1 FROM sw_finance.allocation
+  WHERE allocation_ref=v_commitment.allocation_ref
+  FOR UPDATE;
+
+  SELECT * INTO v_prior
+  FROM sw_finance.commitment_event
+  WHERE commitment_event_ref=p_event_ref
+     OR idempotency_key=p_idempotency_key
+     OR commitment_ref=p_commitment_ref;
+  IF FOUND THEN
+    IF v_prior.commitment_event_ref=p_event_ref
+       AND v_prior.commitment_ref=p_commitment_ref
+       AND v_prior.effective_tick=p_effective_tick
+       AND v_prior.authority_decision_ref=p_authority_decision_ref
+       AND v_prior.actor_ref=p_actor_ref
+       AND v_prior.idempotency_key=p_idempotency_key
+       AND v_prior.source_ref=p_source_ref THEN
+      RETURN p_event_ref;
+    END IF;
+    RAISE EXCEPTION 'commitment release reference conflicts with prior event';
+  END IF;
+
+  IF p_effective_tick<v_commitment.effective_tick THEN
+    RAISE EXCEPTION 'commitment cannot be released before it becomes effective';
+  END IF;
+
+  IF NOT sw_governance.decision_authorises(
+    p_authority_decision_ref,p_actor_ref,'RELEASE_BUDGET_COMMITMENT',
+    'BUDGET_COMMITMENT',p_commitment_ref,p_effective_tick
+  ) THEN
+    RAISE EXCEPTION 'BP30 authority does not permit this commitment release';
+  END IF;
+
+  INSERT INTO sw_finance.commitment_event(
+    commitment_event_ref,commitment_ref,event_kind,effective_tick,
+    authority_decision_ref,actor_ref,idempotency_key,source_ref
+  ) VALUES (
+    p_event_ref,p_commitment_ref,'RELEASED',p_effective_tick,
+    p_authority_decision_ref,p_actor_ref,p_idempotency_key,p_source_ref
+  );
+  RETURN p_event_ref;
+END
+$bp34$;
+
 REVOKE ALL ON sw_finance.budget_version,sw_finance.appropriation,
-  sw_finance.allocation,sw_finance.commitment,sw_finance.expenditure,
+  sw_finance.allocation,sw_finance.commitment,sw_finance.commitment_event,sw_finance.expenditure,
   sw_finance.police_post_funding FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_finance.reject_financial_source_mutation(),
   sw_finance.assess_police_post_funding(text,bigint),
-  sw_finance.create_commitment(text,text,text,text,bigint,bigint,text,text,text)
+  sw_finance.create_commitment(text,text,text,text,bigint,bigint,text,text,text),
+  sw_finance.release_commitment(text,text,bigint,text,text,text,text)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.assess_police_post_funding(text,bigint)
   TO sw_game_command,sw_game_readonly;
 GRANT EXECUTE ON FUNCTION sw_finance.create_commitment(text,text,text,text,bigint,bigint,text,text,text)
+  TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_finance.release_commitment(text,text,bigint,text,text,text,text)
   TO sw_game_command;
 
 COMMIT;
