@@ -4,9 +4,6 @@
 -- Disposable CI/source proposal only until separately approved for production.
 BEGIN;
 
-ALTER TABLE sw_police.recruit_supervisor_authorisation
-  ALTER COLUMN authorised_by_principal_id DROP NOT NULL;
-
 CREATE OR REPLACE FUNCTION sw_police.create_personnel_service_dossier()
 RETURNS trigger LANGUAGE plpgsql AS $bp06$
 DECLARE
@@ -62,8 +59,9 @@ BEGIN
     FROM sw_police.recruit_supervisor_authorisation a
     WHERE a.person_id=NEW.supervisor_person_id;
 
-    IF NOT FOUND OR (v_authorised_by IS NULL
-       AND v_authority_source IS DISTINCT FROM 'simulation:npc-recruitment') THEN
+    IF NEW.appointment_source='simulation:npc-personnel-authority' THEN
+      v_authority_source:='simulation:npc-recruitment';
+    ELSIF NOT FOUND OR v_authorised_by IS NULL THEN
       RAISE EXCEPTION 'recruit supervisor authorisation is missing';
     END IF;
 
@@ -113,7 +111,6 @@ DECLARE
   v_career_id uuid;
   v_service_number text;
   v_episode smallint;
-  v_authorisation sw_police.recruit_supervisor_authorisation%ROWTYPE;
 BEGIN
   IF p_person_id IS NULL OR p_person_id<1 OR p_supervisor_person_id IS NULL
      OR p_supervisor_person_id<1
@@ -182,26 +179,6 @@ BEGIN
     RAISE EXCEPTION 'NPC recruit supervisor must be an NPC officer';
   END IF;
 
-  PERFORM pg_advisory_xact_lock(
-    hashtextextended('sw:bp06:npc-recruit-supervisor:'||p_supervisor_person_id::text,0)
-  );
-
-  INSERT INTO sw_police.recruit_supervisor_authorisation(
-    person_id,authorised_by_principal_id,authority_source,effective_tick
-  ) VALUES (
-    p_supervisor_person_id,NULL,'simulation:npc-recruitment',v_runtime.world_tick
-  ) ON CONFLICT(person_id) DO NOTHING;
-
-  SELECT * INTO v_authorisation
-  FROM sw_police.recruit_supervisor_authorisation
-  WHERE person_id=p_supervisor_person_id FOR UPDATE;
-  IF NOT FOUND OR (
-    v_authorisation.authorised_by_principal_id IS NULL
-    AND v_authorisation.authority_source IS DISTINCT FROM 'simulation:npc-recruitment'
-  ) THEN
-    RAISE EXCEPTION 'NPC recruit supervisor has no valid simulation or principal authorisation';
-  END IF;
-
   SELECT event_type_id INTO STRICT v_event_type
   FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
   INSERT INTO sw_core.simulation_event(
@@ -230,7 +207,7 @@ BEGIN
   ) VALUES (
     v_personnel_id,p_person_id,v_service_number,'recruit','active',
     'sworn_officer',p_supervisor_person_id,v_runtime.world_tick,
-    p_authority_ref,v_event_id
+    'simulation:npc-personnel-authority',v_event_id
   );
 
   SELECT coalesce(max(episode_no),0)+1 INTO v_episode
