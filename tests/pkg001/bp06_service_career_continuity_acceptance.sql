@@ -1,0 +1,181 @@
+\set ON_ERROR_STOP on
+BEGIN;
+DO $bp06_at03$
+DECLARE
+  v_tick bigint;
+  v_person_id integer;
+  v_personnel_id uuid:=gen_random_uuid();
+  v_career_id uuid:=gen_random_uuid();
+  v_event_id bigint;
+  v_service_appointment uuid;
+  v_rank_assignment_id uuid;
+  v_old_post text;
+  v_new_post text;
+  v_old_appointment uuid;
+  v_new_appointment uuid;
+  v_rank_replay uuid;
+  v_transfer_replay uuid;
+  v_rejected boolean:=false;
+BEGIN
+  UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
+  UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
+  UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1;
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'),clock_timestamp(),v_tick,'person','BP06-AT03:PERSON','{"fixture":true}'::jsonb,'BP06-AT03:PERSON')
+  RETURNING event_id INTO v_event_id;
+  INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES ('BP06','Continuity-NPC',v_tick,'BP06-AT03:PERSON',v_event_id)
+  RETURNING person_id INTO v_person_id;
+
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'),clock_timestamp(),v_tick,'person',v_person_id,'BP06-AT03:POP','{"life_status":1,"scope_status":1}'::jsonb,'BP06-AT03:POP')
+  RETURNING event_id INTO v_event_id;
+  INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,usual_resident,physically_present,active_police_service)
+  VALUES (v_person_id,1,1,v_tick,v_event_id,true,false,false);
+
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'),clock_timestamp(),v_tick,'person',v_person_id,'BP06-AT03:APPOINT','{"personnel_category":"sworn_officer","service_standing":"established"}'::jsonb,'BP06-AT03:APPOINT')
+  RETURNING event_id INTO v_event_id;
+  INSERT INTO sw_police.personnel(personnel_id,person_id,service_number,service_standing,service_status,personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id)
+  VALUES (v_personnel_id,v_person_id,'SWP-BP06-AT03','established','active','sworn_officer',NULL,v_tick,'BP06-AT03:FIXTURE',v_event_id);
+
+  SELECT appointment_id INTO STRICT v_service_appointment
+  FROM sw_police.personnel_service_current
+  WHERE personnel_id=v_personnel_id;
+
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED'),clock_timestamp(),v_tick,'person',v_person_id,'BP06-AT03:CAREER','{"career_stage":"established"}'::jsonb,'BP06-AT03:CAREER')
+  RETURNING event_id INTO v_event_id;
+  INSERT INTO sw_police.career_episode(career_id,player_id,personnel_id,episode_no,career_stage,career_status,started_tick,start_event_id)
+  VALUES (v_career_id,NULL,v_personnel_id,1,'established','active',v_tick,v_event_id);
+
+  v_rank_assignment_id:=sw_police.assign_npc_initial_constable_rank(
+    v_personnel_id,'CONSTABLE',v_tick,'simulation:npc-career','simulation:npc-rank-authority',
+    'Initial Constable rank for continuity acceptance','Set initial rank',
+    'BP06-AT03:RANK','bp06-at03-rank-0001'
+  );
+
+  SELECT post_id INTO STRICT v_old_post
+  FROM sw_police.authorised_post
+  WHERE position_id='SWPS-POS-PATROL' AND post_status='vacant'
+    AND authorised_tick<=v_tick
+    AND sw_police.authorised_post_occupancy_at_tick(post_id,v_tick,NULL)='vacant'
+  ORDER BY post_id LIMIT 1;
+  v_old_appointment:=sw_police.appoint_npc_to_authorised_post(
+    v_personnel_id,v_old_post,'substantive',v_tick,
+    'simulation:npc-career','simulation:npc-post-authority',
+    'Initial Patrol appointment for continuity acceptance',
+    'BP06-AT03:INITIAL-POST','bp06-at03-initial-post-0001'
+  );
+
+  -- Service availability changes current personnel state without erasing service events.
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_service_appointment,'leave','BP06-AT03:LEAVE',
+    'simulation:personnel-availability','Place NPC on leave'
+  );
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.personnel_service_current
+    WHERE personnel_id=v_personnel_id AND service_state='leave'
+  ) THEN RAISE EXCEPTION 'current personnel projection did not show leave'; END IF;
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_service_appointment,'active','BP06-AT03:RETURN',
+    'simulation:personnel-availability','Return NPC from leave'
+  );
+
+  SELECT post_id INTO STRICT v_new_post
+  FROM sw_police.authorised_post
+  WHERE position_id='SWPS-POS-PATROL' AND post_id<>v_old_post
+    AND post_status='vacant' AND authorised_tick<=v_tick+1
+    AND sw_police.authorised_post_occupancy_at_tick(post_id,v_tick+1,NULL)='vacant'
+  ORDER BY post_id LIMIT 1;
+
+  v_new_appointment:=sw_police.transfer_npc_between_authorised_posts(
+    v_old_appointment,v_new_post,v_tick+1,
+    'simulation:npc-career','simulation:npc-post-authority',
+    'Transfer NPC between authorised Patrol posts',
+    'BP06-AT03:POST-TRANSFER','bp06-at03-transfer-0001'
+  );
+  v_transfer_replay:=sw_police.transfer_npc_between_authorised_posts(
+    v_old_appointment,v_new_post,v_tick+1,
+    'simulation:npc-career','simulation:npc-post-authority',
+    'Transfer NPC between authorised Patrol posts',
+    'BP06-AT03:POST-TRANSFER','bp06-at03-transfer-0001'
+  );
+  IF v_new_appointment<>v_transfer_replay THEN
+    RAISE EXCEPTION 'post transfer exact replay returned a different destination appointment';
+  END IF;
+
+  UPDATE sw_runtime.state SET world_tick=v_tick+1
+  WHERE singleton=1 AND world_tick=v_tick;
+  IF NOT FOUND THEN RAISE EXCEPTION 'could not advance to post transfer effective tick'; END IF;
+
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.career_current_post
+    WHERE career_id=v_career_id AND post_id=v_new_post
+      AND position_appointment_id=v_new_appointment
+  ) OR EXISTS(
+    SELECT 1 FROM sw_police.career_current_post
+    WHERE career_id=v_career_id AND post_id=v_old_post
+  ) THEN
+    RAISE EXCEPTION 'career current-post projection did not switch to the transfer destination';
+  END IF;
+
+  PERFORM sw_police.close_npc_substantive_rank(
+    v_rank_assignment_id,v_tick+2,
+    'simulation:npc-career','simulation:npc-rank-authority',
+    'Close initial Constable rank after continuity test',
+    'BP06-AT03:RANK-CLOSE','Close substantive rank at next tick',
+    'bp06-at03-rank-close-0001'
+  );
+  v_rank_replay:=sw_police.close_npc_substantive_rank(
+    v_rank_assignment_id,v_tick+2,
+    'simulation:npc-career','simulation:npc-rank-authority',
+    'Close initial Constable rank after continuity test',
+    'BP06-AT03:RANK-CLOSE','Close substantive rank at next tick',
+    'bp06-at03-rank-close-0001'
+  );
+  IF v_rank_replay<>v_rank_assignment_id THEN
+    RAISE EXCEPTION 'rank closure exact replay failed';
+  END IF;
+
+  UPDATE sw_runtime.state SET world_tick=v_tick+2
+  WHERE singleton=1 AND world_tick=v_tick+1;
+  IF NOT FOUND THEN RAISE EXCEPTION 'could not advance to rank closure effective tick'; END IF;
+
+  IF EXISTS(
+    SELECT 1 FROM sw_police.career_current_rank
+    WHERE career_id=v_career_id AND rank_code='CONSTABLE'
+  ) OR NOT EXISTS(
+    SELECT 1 FROM sw_police.career_rank_assignment
+    WHERE rank_assignment_id=v_rank_assignment_id AND effective_to_tick IS NULL
+  ) OR NOT EXISTS(
+    SELECT 1 FROM sw_police.career_rank_assignment_closure
+    WHERE rank_assignment_id=v_rank_assignment_id AND effective_to_tick=v_tick+2
+  ) THEN
+    RAISE EXCEPTION 'rank current projection/history did not preserve immutable assignment and closure ledger';
+  END IF;
+
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.personnel_service_current
+    WHERE personnel_id=v_personnel_id AND service_state='active'
+  ) OR (SELECT count(*) FROM sw_police.personnel_service_event
+        WHERE personnel_id=v_personnel_id
+          AND event_kind IN ('appointed','service_state_changed'))<>3
+     OR (SELECT count(*) FROM sw_police.career_post_appointment
+         WHERE career_id=v_career_id)<>2
+     OR (SELECT count(*) FROM sw_police.career_event
+         WHERE career_id=v_career_id
+           AND event_kind IN ('career_opened','rank_assigned','rank_changed','post_appointed','post_vacated'))<>6
+     OR NOT EXISTS(
+       SELECT 1 FROM sw_core.simulation_event
+       WHERE idempotency_key='bp06-at03-transfer-0001'
+         AND event_type_id=(SELECT event_type_id FROM sw_core.event_type WHERE event_code='CAREER_POST_TRANSFERRED')
+     ) THEN
+    RAISE EXCEPTION 'service/career historical ledgers did not retain all lifecycle transitions';
+  END IF;
+END
+$bp06_at03$;
+ROLLBACK;
+SELECT 'BP06-AT-03 service, rank and post continuity/history acceptance passed' AS result;
