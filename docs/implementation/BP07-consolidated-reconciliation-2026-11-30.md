@@ -159,3 +159,22 @@ Evidence:
 - This is disposable PostgreSQL acceptance only. Production Neon was not modified.
 
 This completes the controlled post-to-post NPC transfer primitive, not the whole staffed/deployable unit lifecycle. Duty roster and shift assignment, autonomous NPC career progression, unit resource readiness and operational deployment/return remain separate work.
+
+
+## 11. Effective-tick unit readiness and rank-qualified supervision (2026-12-01)
+
+Proposal `0093_bp07_effective_unit_supervisory_readiness.sql` replaces the readiness projections so they answer from the current simulation tick rather than treating open-ended rows as automatically current.
+
+- Unit status selects only the latest status event effective at or before the current world tick.
+- Resource readiness counts only active allocations whose effective interval includes the current tick, with assets currently allocated and serviceable.
+- Crew readiness checks membership start, planned end and actual end ticks; active/probationary BP06 service; and effective BP05 post ownership.
+- Memberships are resolved through the effective post-owner ledger, not the immutable/stale `unit_membership.unit_id` captured when the appointment was first made. This preserves the existing BP05 reorganisation contract.
+- Primary, attachment and temporary-task-group memberships can contribute to the operational crew count; liaison-only membership does not.
+- Rank-qualified supervisory presence is calculated from the current substantive career rank and rank group. A dispatchable unit requires at least one member at supervisory, management or executive rank as well as its minimum crew.
+- The readiness projection exposes the evaluated `readiness_tick`, `supervisory_members` and `supervision_eligible` values, and returns a specific reason when a unit is not ready.
+
+The acceptance runs after the NPC transfer acceptance. It verifies that the one-member, Constable-only Patrol and Traffic fixtures remain non-deployable, with no false supervisory coverage. This test is a negative readiness gate, not yet the positive staffed-unit deployment scenario; that requires a controlled supervisor appointment, an explicit available status, a ready resource pool and the deployment lifecycle.
+
+Acceptance file: `tests/pkg001/bp07_effective_unit_supervisory_readiness_acceptance.sql`.
+
+Evidence: focused BP05 disposable workflow [46622867442](https://github.com/Joshuaogri/saltwater/actions/runs/46622867442) — **passed**, all 45 steps, including the BP05 coordinated reorganisation regression and the new BP07 effective-readiness acceptance. No production Neon changes were made.
