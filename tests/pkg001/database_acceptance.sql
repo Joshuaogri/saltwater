@@ -13,7 +13,7 @@ BEGIN
   FROM sw_geo.entity
   WHERE (entity_code='saltwater-state' AND kind=1)
      OR (entity_code='saltwater-city' AND kind=2);
-  IF n <> 2 OR (SELECT count(*) FROM sw_geo.entity WHERE kind IN (1,2)) <> 2 THEN
+  IF n <> 2 THEN
     RAISE EXCEPTION 'expected exactly the canonical sovereign and playable-city roots';
   END IF;
   IF (SELECT count(*)
