@@ -182,6 +182,10 @@ BEGIN
     RAISE EXCEPTION 'NPC recruit supervisor must be an NPC officer';
   END IF;
 
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended('sw:bp06:npc-recruit-supervisor:'||p_supervisor_person_id::text,0)
+  );
+
   SELECT * INTO v_authorisation
   FROM sw_police.recruit_supervisor_authorisation
   WHERE person_id=p_supervisor_person_id FOR UPDATE;
