@@ -79,14 +79,14 @@ BEGIN
     v_career_id,NULL,v_personnel_id,1,'established','active',v_tick,v_event_id
   );
 
-  v_rank_assignment_id:=sw_police.assign_npc_substantive_rank(
+  v_rank_assignment_id:=sw_police.assign_npc_initial_constable_rank(
     v_personnel_id,v_rank_code,v_tick,
     'test:bp06-at01','test:bp06-at01-authority',
     'BP06-AT01 initial substantive rank decision',
     'Assign the initial substantive constable rank to the established NPC career',
     'BP06-AT01:RANK','bp06-at01-rank-0001'
   );
-  v_rank_replay_id:=sw_police.assign_npc_substantive_rank(
+  v_rank_replay_id:=sw_police.assign_npc_initial_constable_rank(
     v_personnel_id,v_rank_code,v_tick,
     'test:bp06-at01','test:bp06-at01-authority',
     'BP06-AT01 initial substantive rank decision',
@@ -144,11 +144,11 @@ BEGIN
 
   IF has_function_privilege(
        'sw_game_readonly',
-       'sw_police.assign_npc_substantive_rank(uuid,text,bigint,text,text,text,text,text,text)',
+       'sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)',
        'EXECUTE')
      OR NOT has_function_privilege(
        'sw_game_command',
-       'sw_police.assign_npc_substantive_rank(uuid,text,bigint,text,text,text,text,text,text)',
+       'sw_police.assign_npc_initial_constable_rank(uuid,text,bigint,text,text,text,text,text,text)',
        'EXECUTE') THEN
     RAISE EXCEPTION 'NPC rank assignment writer privileges are not correctly scoped';
   END IF;
