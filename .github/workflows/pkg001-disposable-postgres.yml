@@ -318,6 +318,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/database_acceptance.sql
       - name: Materialise SW-GEO-V1 identity map in disposable PostgreSQL only
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/geography_identity_map_acceptance.sql
+      - name: Verify BP09 occurrence storage and player/hidden-truth boundary
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_occurrence_storage_acceptance.sql
       - name: Run PKG-003 recruit-entry acceptance checks
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/recruit_entry_acceptance.sql
       - name: Verify BP06 personnel service dossier and supervisor links
