@@ -32,6 +32,7 @@ on:
       - "db/domain-migrations/bp02/0001_source_archive.sql"
       - "db/domain-migrations/bp02/0002_operational_geography.sql"
       - "tests/pkg001/person_residence_acceptance.sql"
+      - "tests/pkg001/database_acceptance.sql"
       - "tests/pkg001/household_membership_acceptance.sql"
       - "tests/pkg001/population_union_acceptance.sql"
       - "db/proposals/0012_bp04_canonical_property_stack.sql"
