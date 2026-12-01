@@ -3565,3 +3565,8 @@ The first fresh disposable run after the BP03 migration-order correction stopped
 ## PKG-001 canonical geography hierarchy assertion correction — 2026-12-01
 
 Disposable run [46714606504](https://github.com/Joshuaogri/saltwater/actions/runs/46714606504) passed BP02 package construction and foundation/migration application, then failed the general database acceptance test. The remaining assertion had incorrectly required both canonical geography entities to be parentless. BP02's actual hierarchy is a parentless sovereign-state root with the playable city as its child. Corrected the test to assert that exact parent relationship, based on proposal 0002's canonical seed. The previous README statement that both records were parentless was incorrect and is superseded. BP09 tests were not reached; BP09-AT-01/02/03 remain Not run. The change is test-only; production Neon remains unchanged.
+
+
+## PKG-001 geography fixture correction — 2026-12-01
+
+The latest disposable run [46753677526](https://github.com/Joshuaogri/saltwater/actions/runs/46753677526) passed the BP02 package build, foundation/migration application, permission-reader check and general PKG-001 database acceptance. It then stopped in the SW-GEO-V1 identity-map fixture because its canonical names (for example, `Westgate`) were already permanently reserved by the operational geography package. The fixture now prefixes its 100 synthetic display names with `PKG001 ` before inserting versions, keeping fixture-only names distinct from canonical source names. This change is confined to the disposable acceptance fixture; BP09 checks were skipped in that failed run and remain 0/3 verified. A fresh PKG-001 run is required. Production Neon remains unchanged.
