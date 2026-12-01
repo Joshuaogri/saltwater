@@ -139,6 +139,8 @@ These are distinct assertions. Shared setup may be reused, but assertions must n
 35. **C02-35 — Expenditure authority and integrity:** unauthorised expenditure is rejected and recorded expenditure is append-only.
 36. **C02-36 — Expenditure assessment:** recognised expenditure is included in the effective-tick funded-post capacity calculation.
 37. **C02-37 — Cross-writer concurrency:** commitment and expenditure writers serialise on the same allocation lock; simultaneous competing requests cannot over-reserve the allocation.
+38. **C02-38 — Source-status chronology:** source-status events must advance effective time; retrograde observations are rejected.
+39. **C02-39 — Source-status history integrity:** source-status records are append-only, and a later recovery does not rewrite the earlier outage interval in historical queries.
 
 ### Reuse of BP34 acceptance assertions
 
