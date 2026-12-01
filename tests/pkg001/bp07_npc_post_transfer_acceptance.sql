@@ -14,8 +14,17 @@ BEGIN
   SELECT * INTO STRICT v_fixture FROM sw_test.bp07_npc_post_concurrency_fixture
   WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
-  SELECT * INTO STRICT v_old FROM sw_police.career_post_appointment
-  WHERE idempotency_key='bp07-npc-post-concurrency-retry-0001';
+  -- The preceding post-vacating acceptance already vacated the retry NPC.
+  -- Select the still-active winner of the competing-claim test as this transfer source.
+  SELECT cpa.* INTO STRICT v_old
+  FROM sw_police.career_post_appointment cpa
+  JOIN sw_police.career_current_post cp
+    ON cp.position_appointment_id=cpa.position_appointment_id
+  WHERE cpa.personnel_id IN (
+    v_fixture.compete_personnel_a,v_fixture.compete_personnel_b
+  )
+  ORDER BY cpa.position_appointment_id
+  LIMIT 1;
 
   -- Move from Patrol into Traffic: different operational unit and compatible
   -- constable-level sworn position, so both unit membership histories are exercised.
