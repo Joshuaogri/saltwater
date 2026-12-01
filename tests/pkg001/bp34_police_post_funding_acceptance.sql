@@ -732,13 +732,15 @@ BEGIN
   END IF;
 
   -- The funding decision cannot outlive the underlying appropriation.
-  UPDATE sw_finance.appropriation
-    SET effective_to_tick=1
-    WHERE appropriation_ref='TEST-BP34-APPROPRIATION-001';
-  RAISE EXCEPTION 'append-only appropriation unexpectedly allowed UPDATE';
-EXCEPTION WHEN raise_exception THEN
-  IF SQLERRM='append-only appropriation unexpectedly allowed UPDATE' THEN RAISE; END IF;
-  IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  BEGIN
+    UPDATE sw_finance.appropriation
+      SET effective_to_tick=1
+      WHERE appropriation_ref='TEST-BP34-APPROPRIATION-001';
+    RAISE EXCEPTION 'append-only appropriation unexpectedly allowed UPDATE';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='append-only appropriation unexpectedly allowed UPDATE' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  END;
 END
 $test$;
 
