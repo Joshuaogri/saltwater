@@ -146,7 +146,13 @@ def generate_crime_occurrence(
     channels = template["evidence_channels"].split(";")
     if len(set(channels)) < 3:
         raise ValueError("scenario template lacks three independent evidence channels")
-    selected_channels = rng.sample(channels, 3)
+    witness_channel = "witness_observation" if "witness_observation" in channels else None
+    remaining_channels = [channel for channel in channels if channel != witness_channel]
+    selected_channels = (
+        [witness_channel, *rng.sample(remaining_channels, 2)]
+        if witness_channel
+        else rng.sample(channels, 3)
+    )
 
     facts: list[CrimeFact] = []
     for index, channel in enumerate(selected_channels, start=1):
