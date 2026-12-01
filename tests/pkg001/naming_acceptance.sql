@@ -164,6 +164,10 @@ BEGIN
     IF SQLERRM='cross-type alias collision unexpectedly succeeded' THEN RAISE; END IF;
   END;
 
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,source_ref)
+  SELECT event_type_id,clock_timestamp(),v_tick,'person','sw-nam-incomplete'
+  FROM sw_core.event_type WHERE event_code='PERSON_CREATED'
+  RETURNING event_id INTO v_person_event;
   BEGIN
     INSERT INTO sw_people.person(given_name,created_tick,source_ref,last_event_id)
     VALUES ('Incomplete',v_tick,'sw-nam-incomplete',v_person_event);
