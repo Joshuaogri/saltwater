@@ -72,13 +72,22 @@ BEGIN
   END IF;
 
   v_incident_id:=sw_incident.create_incident(
-    'system','BP10-ACCEPTANCE-INCIDENT-001',
-    'Fictional incident for BP10 field activity acceptance.',
-    'test:bp10','BP10-ACCEPTANCE-INCIDENT-CREATE-001',
-    NULL,'unknown','unclassified',3::smallint,'moderate',
-    'Fictional test location','SWPS-BP10-TEST-LOCATION','raw','unknown',NULL
+    'police_call','BP08-CALL-RESPONSE-001',
+    'Fictional police call for BP08 call-to-response acceptance.',
+    'test:bp08-call-taker','BP08-CALL-RESPONSE-CREATE-001',
+    NULL,'anonymous','unclassified',3::smallint,'moderate',
+    'Central General Hospital, Civic Core','SW-POI-005','raw','verified',NULL
   );
   v_tick := (SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
+  IF NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SW-POI-004')
+     OR NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SW-POI-005')
+     OR NOT EXISTS(SELECT 1 FROM sw_incident.incident_source_link
+                   WHERE incident_id=v_incident_id AND source_type='police_call'
+                     AND source_record_id='BP08-CALL-RESPONSE-001')
+     OR NOT EXISTS(SELECT 1 FROM sw_incident.incident_location
+                   WHERE incident_id=v_incident_id AND location_ref='SW-POI-005') THEN
+    RAISE EXCEPTION 'BP08 call source or canonical geography linkage failed';
+  END IF;
   SELECT event_type_id INTO STRICT v_person_created_type
   FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
   SELECT event_type_id INTO STRICT v_population_changed_type
@@ -258,7 +267,7 @@ BEGIN
     unit_id,status,effective_tick,source_event_id,actor_ref,reason,location_ref,source_ref
   ) VALUES (
     v_unit_id,'available',v_tick,v_source_event_id,'test:bp10-patrol-readiness',
-    'Disposable integrated Patrol readiness fixture','SWPS-CENTRAL-PATROL-BASE',
+    'Disposable integrated Patrol readiness fixture','SW-POI-004',
     'BP10:POSITIVE-PATROL:AVAILABLE'
   );
   IF NOT EXISTS (
@@ -278,12 +287,12 @@ BEGIN
     'test:bp10:deployment-source',NULL,v_deployment_id,'police_operational',5
   );
   INSERT INTO sw_police.unit_deployment(
-    deployment_id,unit_id,deployment_type,task_ref,objective,authority_ref,
+    deployment_id,unit_id,deployment_type,task_ref,location_ref,objective,authority_ref,
     start_tick,status,priority,source_event_id,idempotency_key,source_ref
   ) VALUES (
     v_deployment_id,v_unit_id,'incident',
     (SELECT incident_ref FROM sw_incident.incident WHERE incident_id=v_incident_id),
-    'Fictional BP10 field response','bp10-test-authority',
+    'SW-POI-005','Fictional BP10 field response','bp10-test-authority',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
     'active',3,v_source_event_id,'BP10-ACCEPTANCE-DEPLOYMENT-001',
     'test:bp10:deployment'
@@ -319,7 +328,7 @@ BEGIN
   BEGIN
     PERFORM * FROM sw_police.start_field_activity(
       gen_random_uuid(),v_deployment_id,'incident_response','officer-person:999999',
-      'SWGEO-TEST-STATION','Unauthorised crew member departure',
+      'SW-POI-004','Unauthorised crew member departure',
       'test:bp10:non-crew','BP10-ACCEPTANCE-NON-CREW-001',
       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
     );
@@ -336,14 +345,14 @@ BEGIN
   SELECT event_id INTO v_start_event_id
   FROM sw_police.start_field_activity(
     v_activity_id,v_deployment_id,'incident_response',v_actor_ref,
-    'SWGEO-TEST-STATION','Begin response movement',
+    'SW-POI-004','Begin response movement',
     'test:bp10:departure','BP10-ACCEPTANCE-START-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
   );
   SELECT event_id INTO v_start_replay_id
   FROM sw_police.start_field_activity(
     v_activity_id,v_deployment_id,'incident_response',v_actor_ref,
-    'SWGEO-TEST-STATION','Begin response movement',
+    'SW-POI-004','Begin response movement',
     'test:bp10:departure','BP10-ACCEPTANCE-START-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
   );
@@ -378,7 +387,7 @@ BEGIN
   );
   BEGIN
     PERFORM * FROM sw_police.record_field_activity_arrival(
-      v_activity_id,v_actor_ref,'SWGEO-TEST-INCIDENT-SITE',
+      v_activity_id,v_actor_ref,'SW-POI-005',
       'Arrival before minimum crew attendance','test:bp10:arrival:early',
       'BP10-ACCEPTANCE-ARRIVAL-LOW-ATTENDANCE-001',
       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -404,14 +413,14 @@ BEGIN
 
   SELECT movement_event_id INTO v_movement_event_id
   FROM sw_police.record_field_activity_movement(
-    v_activity_id,'SWGEO-TEST-STATION','SWGEO-TEST-ROUTE-01',v_actor_ref,
+    v_activity_id,'SW-POI-004','SWGEO-TEST-ROUTE-01',v_actor_ref,
     'First recorded movement checkpoint','test:bp10:movement:one',
     'BP10-ACCEPTANCE-MOVEMENT-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
   );
   SELECT movement_event_id INTO v_movement_replay_id
   FROM sw_police.record_field_activity_movement(
-    v_activity_id,'SWGEO-TEST-STATION','SWGEO-TEST-ROUTE-01',v_actor_ref,
+    v_activity_id,'SW-POI-004','SWGEO-TEST-ROUTE-01',v_actor_ref,
     'First recorded movement checkpoint','test:bp10:movement:one',
     'BP10-ACCEPTANCE-MOVEMENT-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -422,7 +431,7 @@ BEGIN
 
   BEGIN
     PERFORM * FROM sw_police.record_field_activity_movement(
-      v_activity_id,'SWGEO-TEST-STATION','SWGEO-TEST-ROUTE-02',v_actor_ref,
+      v_activity_id,'SW-POI-004','SWGEO-TEST-ROUTE-02',v_actor_ref,
       'Invalid movement origin','test:bp10:movement:bad-origin',
       'BP10-ACCEPTANCE-MOVEMENT-BAD-ORIGIN-001',
       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -435,7 +444,7 @@ BEGIN
 
   SELECT movement_event_id INTO v_second_movement_event_id
   FROM sw_police.record_field_activity_movement(
-    v_activity_id,'SWGEO-TEST-ROUTE-01','SWGEO-TEST-INCIDENT-SITE',v_actor_ref,
+    v_activity_id,'SWGEO-TEST-ROUTE-01','SW-POI-005',v_actor_ref,
     'Final recorded movement checkpoint','test:bp10:movement:two',
     'BP10-ACCEPTANCE-MOVEMENT-002',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -449,14 +458,14 @@ BEGIN
 
   SELECT event_id,incident_event_id INTO v_arrival_event_id,v_incident_event_id
   FROM sw_police.record_field_activity_arrival(
-    v_activity_id,v_actor_ref,'SWGEO-TEST-INCIDENT-SITE',
+    v_activity_id,v_actor_ref,'SW-POI-005',
     'Arrived at the recorded incident access point',
     'test:bp10:arrival','BP10-ACCEPTANCE-ARRIVAL-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
   );
   SELECT event_id,incident_event_id INTO v_arrival_replay_id,v_incident_replay_id
   FROM sw_police.record_field_activity_arrival(
-    v_activity_id,v_actor_ref,'SWGEO-TEST-INCIDENT-SITE',
+    v_activity_id,v_actor_ref,'SW-POI-005',
     'Arrived at the recorded incident access point',
     'test:bp10:arrival','BP10-ACCEPTANCE-ARRIVAL-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -503,7 +512,7 @@ BEGIN
        WHERE observation_id=v_observation_id
          AND field_activity_id=v_activity_id
          AND observation_type='road_hazard'
-         AND location_ref='SWGEO-TEST-INCIDENT-SITE'
+         AND location_ref='SW-POI-005'
          AND actor_ref=v_actor_ref
          AND subject_ref='asset:SW-TEST-SIGNAL-01'
      ) THEN
@@ -516,7 +525,7 @@ BEGIN
     AND field_activity_id=v_activity_id
     AND observation_type='road_hazard'
     AND actor_ref=v_actor_ref
-    AND location_ref='SWGEO-TEST-INCIDENT-SITE';
+    AND location_ref='SW-POI-005';
   IF v_observation_history_count<>1 THEN
     RAISE EXCEPTION 'BP10 bounded observation history projection failed';
   END IF;
@@ -652,6 +661,10 @@ BEGIN
     v_actor_ref,'bp11-test-authority','test:bp11:second-deployment',
     'BP10-BP11-SECOND-DEPLOYMENT-001',v_tick
   ) d;
+  PERFORM sw_incident.transition_incident(
+    v_incident_id,'ALLOCATED','test:bp08','test-authority',
+    'Suitable Patrol unit allocated to the police call','BP10-BP08-ALLOCATED-001'
+  );
   IF v_created_status<>'authorised'
      OR v_creation_replay_deployment_id<>v_second_deployment_id
      OR v_creation_replay_event_id<>v_creation_event_id
@@ -689,6 +702,10 @@ BEGIN
     v_second_deployment_id,'authorised','issued','issued',v_actor_ref,
     'Dispatch order issued','test:bp11:issued','BP10-BP11-ISSUED-001',v_tick
   );
+  PERFORM sw_incident.transition_incident(
+    v_incident_id,'DISPATCHED','test:bp08','test-authority',
+    'Dispatch order issued to Patrol unit','BP10-BP08-DISPATCHED-001'
+  );
   IF v_transition_event_id<>v_transition_replay_id
      OR (SELECT operational_status FROM sw_police.unit_current_status
          WHERE unit_id=v_unit_id)<>'committed' THEN
@@ -704,6 +721,10 @@ BEGIN
     v_second_deployment_id,'acknowledged','mobilising','mobilising',v_actor_ref,
     'Crew mobilising','test:bp11:mobilising','BP10-BP11-MOBILISING-001',v_tick
   );
+  PERFORM sw_incident.transition_incident(
+    v_incident_id,'RESPONDING','test:bp08','test-authority',
+    'Patrol unit mobilised and is responding','BP10-BP08-RESPONDING-001'
+  );
   IF (SELECT operational_status FROM sw_police.unit_current_status
       WHERE unit_id=v_unit_id)<>'deployed' THEN
     RAISE EXCEPTION 'BP11 mobilisation did not mark the unit deployed';
@@ -714,10 +735,19 @@ BEGIN
     'Crew commenced operational response','test:bp11:started',
     'BP10-BP11-STARTED-001',v_tick
   );
+  PERFORM sw_incident.transition_incident(
+    v_incident_id,'ATTENDED','test:bp08','test-authority',
+    'Unit attendance confirmed at canonical incident location','BP10-BP08-ATTENDED-001'
+  );
   PERFORM * FROM sw_police.transition_unit_deployment(
     v_second_deployment_id,'active','completed','completed',v_actor_ref,
     'Crew returned and deployment completed','test:bp11:completed',
     'BP10-BP11-COMPLETED-001',v_tick
+  );
+  PERFORM sw_incident.transition_incident(
+    v_incident_id,'RESOLVED','test:bp08','test-authority',
+    'Call response completed after attendance and unit return',
+    'BP10-BP08-RESOLVED-001',NULL,'resolved'
   );
 
   SELECT operational_status INTO v_unit_status
@@ -725,7 +755,13 @@ BEGIN
   SELECT count(*) INTO v_released_count
   FROM sw_police.unit_deployment_member
   WHERE deployment_id=v_second_deployment_id AND released_tick=v_tick;
-  IF (SELECT status FROM sw_police.unit_deployment
+  IF (SELECT status FROM sw_incident.incident WHERE incident_id=v_incident_id)<>'RESOLVED'
+     OR (SELECT count(*) FROM sw_incident.incident_event
+         WHERE incident_id=v_incident_id AND event_kind='state_changed')<7
+     OR (SELECT location_ref FROM sw_incident.incident WHERE incident_id=v_incident_id)<>'SW-POI-005'
+     OR (SELECT location_ref FROM sw_police.unit_deployment
+         WHERE deployment_id=v_second_deployment_id)<>'SW-POI-005'
+     OR (SELECT status FROM sw_police.unit_deployment
       WHERE deployment_id=v_second_deployment_id)<>'completed'
      OR v_unit_status<>'available'
      OR v_released_count<>v_minimum_crew
