@@ -127,6 +127,7 @@ These are distinct assertions. Shared setup may be reused, but assertions must n
 23. **C02-23 — Explicit funding exception:** an exception requires a separate BP30 decision scoped to the post and is exposed as `funding_exception`, never as `funded`.
 24. **C02-24 — Exception expiry:** an exception ceases to apply at its exclusive end tick; historical queries before expiry retain the exception.
 25. **C02-25 — Exception replay and integrity:** exact replay is idempotent, an unauthorised actor/action is rejected, and exception source records are append-only.
+26. **C02-26 — Exception without funding source:** an authorised exception is still visible for a known post when no underlying funding decision exists; the result remains `funding_exception`, never `funded`.
 
 ### Reuse of BP34 acceptance assertions
 
