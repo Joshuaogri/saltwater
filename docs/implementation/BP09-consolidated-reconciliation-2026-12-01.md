@@ -79,3 +79,10 @@ Proposal `0099_bp09_occurrence_storage_boundary.sql` adds a first persistent sch
 Direct table access is revoked from both `sw_game_readonly` and `sw_game_command`; the read-only role receives only the public occurrence view and bounded fact-reader function. The schema is deliberately not yet a complete persistence writer: the trusted adapter that atomically creates the BP12 incident, canonical location/party links, public facts, NPC knowledge and hidden truth remains to be implemented and tested. No BP09 acceptance test is marked Pass on the basis of this schema alone.
 
 The disposable PKG-001 workflow now applies proposal 0099 and runs `tests/pkg001/bp09_occurrence_storage_acceptance.sql`. This checks object presence, role grants, direct hidden-table isolation and rejection of future-tick fact reads. Production Neon remains unchanged.
+
+
+## 8. Canonical persistence adapter foundation (2026-12-01)
+
+Added `runtime/crime_occurrence_persistence.py` and `tests/pkg001/test_crime_occurrence_persistence.py`. The trusted adapter maps generated string person IDs to distinct canonical BP03 integer identities, verifies that the supplied BP02 location reference matches its spatial identity, derives the witness only from an explicitly designated witness-observation fact, and builds a complete trusted write payload containing the concealed solution and NPC knowledge. It rejects missing/invalid mappings, identity collisions, mismatched locations and invalid spatial IDs. It performs no database I/O and its output must never be returned to player-facing code.
+
+The disposable PKG-001 workflow now runs these adapter tests when either source or test changes. This is a payload-construction foundation only: the atomic PostgreSQL writer that consumes the payload, creates the BP12 incident and event-backed location/party links, and persists facts/knowledge/hidden truth is still outstanding. BP09-AT-01/02/03 remain Not run; no production Neon changes were made.
