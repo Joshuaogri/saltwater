@@ -53,3 +53,28 @@ They do not establish the complete UNIT-001–UNIT-040 catalogue. The division s
 ## Next executable step
 
 Extract assertion-level line ranges and run-order dependencies for the BP06/BP07 SQL files, then compare those with the canonical requirement register and CI runner. Only after a disposable end-to-end run can a fixture helper be introduced safely. Production Neon remains untouched.
+
+
+## CI runner reconciliation — important execution gap
+
+Inspection of `.github/workflows/pkg001-disposable-postgres.yml` confirms the workflow explicitly executes:
+- `personnel_service_acceptance.sql` and `career_history_acceptance.sql` (legacy broad tests);
+- `bp06_npc_recruit_progression_acceptance.sql`;
+- `bp06_qualification_eligibility_acceptance.sql`;
+- `bp06_service_career_continuity_acceptance.sql`;
+- `unit_deployment_acceptance.sql`.
+
+The workflow does **not** currently invoke the following inspected test assets as independent steps:
+- `bp06_npc_personnel_career_acceptance.sql`;
+- `bp06_temporal_personnel_reporting_acceptance.sql`;
+- `bp07_npc_post_concurrency_acceptance.sh` and its setup script;
+- `bp07_npc_post_vacate_acceptance.sql`;
+- `bp07_npc_post_transfer_acceptance.sql`;
+- `bp07_npc_rank_transition_acceptance.sql`;
+- `bp07_effective_unit_supervisory_readiness_acceptance.sql`;
+- `bp07_retirement_contract_acceptance.sql`;
+- `bp07_retirement_positive_path_acceptance.sql`.
+
+This means their existence in the repository is not evidence that the current PKG-001 workflow runs them. Some may be invoked by a separate focused workflow or another orchestrator; that must be verified before any status is assigned. In particular, do not claim the current PKG-001 run validates these files unless a workflow step or called script proves it.
+
+**Runner decision:** do not add these steps blindly. The BP07 files have documented fixture-order dependencies, and the concurrency script requires a separate-session runner. The next change must establish a deterministic disposable test sequence (including fixture setup, shell execution, transaction cleanup and prerequisites) and run it end-to-end. No production database is involved.
