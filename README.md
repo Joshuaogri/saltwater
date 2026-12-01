@@ -39,6 +39,8 @@ The [BP01–BP44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBO
 
 See the [active BP01–BP44 dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md). BP01 and BP03 have explicit denominators but are not counted complete until their existing evidence is reconciled criterion by criterion. A missing percentage is an audit gap, not zero implementation.
 
+**BP05 restored-scope closeout:** the [BP05 restored 44-blueprint ownership reconciliation](docs/implementation/BP05-restored-44-blueprint-ownership-reconciliation-2026-12-01.md) supersedes the temporary BP01–BP15 owner/scope interpretation for BP05's open criteria. BP31–BP34 and the other original owner divisions are active again; their interfaces must be implemented and tested rather than left blocked as out of scope. BP05 remains open pending AC-C02, AC-C05/C06, AC-E02–E06, AC-F06 and AC-G02 evidence.
+
 ## Blueprint status — restored BP01–BP44
 
 - The 44-division master blueprint, register and completion dashboard are authoritative.
