@@ -58,7 +58,7 @@ BEGIN
     source_ref,attributes,idempotency_key
   ) VALUES (
     (SELECT event_type_id FROM sw_core.event_type WHERE event_code='UNIT_STATUS_CHANGED'),
-    clock_timestamp(),v_tick,'unit',NULL,
+    clock_timestamp(),v_tick,'unit','SWPS-UNIT-PATROL',
     'BP07:POSITIVE-PATROL:AVAILABLE',
     jsonb_build_object('unit_id','SWPS-UNIT-PATROL','status','available',
       'fixture',true,'reason','Disposable positive readiness acceptance'),
@@ -115,7 +115,7 @@ BEGIN
        'EXECUTE')
      OR NOT has_function_privilege(
        'sw_game_command',
-       'sw_police.appoint_npc_to_authorised_post(uuid,text,text,text,bigint,text,text,text,text)',
+       'sw_police.appoint_npc_to_authorised_post(uuid,text,text,bigint,text,text,text,text,text)',
        'EXECUTE') THEN
     RAISE EXCEPTION 'NPC post appointment writer privileges are incorrectly scoped';
   END IF;
