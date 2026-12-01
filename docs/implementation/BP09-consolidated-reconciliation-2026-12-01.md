@@ -64,3 +64,18 @@ The hidden truth is held in a separate immutable value object. The player-facing
 Acceptance coverage is in `tests/pkg001/test_crime_occurrence.py`: deterministic replay, concealed truth, three distinct channels, alternative lead, witness knowledge boundary, canonical references, invalid input rejection and exact reveal token. The disposable PKG-001 workflow now runs both catalogue and occurrence tests when their source/test files change.
 
 **Important boundary:** this is a deterministic domain foundation, not yet a live autonomous city scheduler or persistent crime/case ledger. The caller must still provide canonical world identities and trusted seed/occurrence IDs. BP09-AT-01/02/03 remain Not run until the tests pass and the occurrence is integrated with persistent BP08 incident/source records and player-facing investigation reads. No production Neon changes were made.
+
+
+## 7. Persistent storage boundary foundation (2026-12-01)
+
+Proposal `0099_bp09_occurrence_storage_boundary.sql` adds a first persistent schema layer after the existing BP02/BP03/BP12 foundations:
+
+- `sw_crime.occurrence` links one occurrence to the canonical BP12 incident, BP02 spatial entity and canonical location reference.
+- `sw_crime.occurrence_fact` stores sourced public facts with separate occurrence and discovery ticks.
+- `sw_crime.fact_knowledge` stores NPC-specific knowledge separately from the player fact projection.
+- `sw_crime.hidden_truth` stores perpetrator, victim, motive, method pattern and chronology outside the player-facing schema.
+- `sw_crime.player_occurrence` omits hidden truth and NPC knowledge. `sw_crime.player_facts()` returns only facts discovered by the requested tick and rejects reads beyond the current simulation tick.
+
+Direct table access is revoked from both `sw_game_readonly` and `sw_game_command`; the read-only role receives only the public occurrence view and bounded fact-reader function. The schema is deliberately not yet a complete persistence writer: the trusted adapter that atomically creates the BP12 incident, canonical location/party links, public facts, NPC knowledge and hidden truth remains to be implemented and tested. No BP09 acceptance test is marked Pass on the basis of this schema alone.
+
+The disposable PKG-001 workflow now applies proposal 0099 and runs `tests/pkg001/bp09_occurrence_storage_acceptance.sql`. This checks object presence, role grants, direct hidden-table isolation and rejection of future-tick fact reads. Production Neon remains unchanged.
