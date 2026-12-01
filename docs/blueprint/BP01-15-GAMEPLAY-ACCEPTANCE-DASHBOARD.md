@@ -1,6 +1,6 @@
 # BP01–BP15 Gameplay Acceptance Dashboard
 
-**Snapshot:** 2026-11-30  
+**Snapshot:** 2026-12-01  
 **Active scope:** BP01–BP15 only  
 **Acceptance authority:** [Consolidated BP06–BP15 requirements and acceptance](BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md)  
 **Scope authority:** [Streamlined BP01–BP15 scope](SALTWATER-STREAMLINED-BP01-15-SCOPE.md)
@@ -66,6 +66,10 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 
 **BP07 result:** Existing unit, resource and temporal ownership implementation is retained. All three consolidated gameplay tests remain Not run; this is not a claim that the underlying legacy tests failed. See [BP07 consolidated reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md).
 
+### BP07 NPC staffing lifecycle foundation (2026-12-01)
+
+Proposals 0089–0092 now provide disposable-tested controlled NPC authorised-post appointment, immutable rank-history closure, post-vacating and atomic inter-unit transfer. The transfer acceptance moves a Constable-level NPC from Patrol to Traffic, checks old/new BP08 membership intervals, exact replay, preservation of rank/career history, and successor reuse of the vacated Patrol post. Full BP05 disposable workflow [46621229550](https://github.com/Joshuaogri/saltwater/actions/runs/46621229550) passed these NPC lifecycle steps. This is implementation regression evidence, not the complete BP07 gameplay acceptance: staffing a unit to its required crew, command/supervision, resources, verified availability and dispatch/return remain unproven. BP07-AT-01/02/03 therefore remain **Not run**.
+ 
 ### BP07 implementation correction (2026-11-30)
 
 The authorised deployment writer now validates crew membership at the deployment's effective tick, including start/end bounds, effective BP05 post ownership, and conflicting unreleased deployment assignments. The disposable PostgreSQL workflow now triggers on the writer proposal and its acceptance test. This closes a temporal-validation defect in the deployment writer; it does not establish the full BP07 positive/negative operational acceptance. BP07-AT-01/02/03 remain **Not run** pending CI and end-to-end staffed-unit/deployment evidence.
