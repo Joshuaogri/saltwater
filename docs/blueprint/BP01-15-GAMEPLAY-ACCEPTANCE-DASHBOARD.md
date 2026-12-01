@@ -34,7 +34,7 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 
 | BP | Division | Required tests | Pass | Fail | Not run | Status |
 |---|---|---:|---:|---:|---|
-| BP06 | Police Personnel and Careers | 3 | 1 | 0 | 2 | PARTIAL implementation; BP06-AT-01 passes; eligibility/qualification integration and full continuity acceptance remain; [reconciliation](../implementation/BP06-consolidated-reconciliation-2026-11-30.md) |
+| BP06 | Police Personnel and Careers | 3 | 2 | 0 | 1 | PARTIAL implementation; BP06-AT-01 and AT-02 pass; service/career continuity and historical reconstruction remain; [reconciliation](../implementation/BP06-consolidated-reconciliation-2026-11-30.md) |
 | BP07 | Police Units, Deployment and Resources | 3 | 3 | 0 | 0 | PARTIAL wider implementation; all three consolidated acceptance tests pass; shift/duty assignment and broader patrol gameplay remain; [reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md) |
 | BP08 | Patrol, Communications and Incident Response | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP09 | Crime Model and Crime Generation | 3 | 0 | 0 | 3 | Not yet reconciled |
@@ -50,10 +50,10 @@ Zero recorded passes means no new consolidated test has yet been individually ma
 | ID | Test | Status | Evidence note |
 |---|---|---|---|
 | BP06-AT-01 | NPC recruit/personnel and career lifecycle; consistent personnel and career views | Pass | PKG-001 run [46636593589](https://github.com/Joshuaogri/saltwater/actions/runs/46636593589), step 11, verifies NPC recruitment, supervisor linkage, recruit-to-probationary-to-established progression, current personnel/career agreement, exact replay, initial Constable rank controls and authorised Patrol appointment with BP08 membership. |
-| BP06-AT-02 | Eligible officer can be assigned; inactive/unavailable/unqualified officer is rejected | Not run | Proposal 0098 adds BP32-sourced qualification references and an Investigator post gate. `tests/pkg001/bp06_qualification_eligibility_acceptance.sql` covers leave, missing/unverified qualification rejection and verified qualification acceptance; disposable CI wiring and a passing run are pending. |
+| BP06-AT-02 | Eligible officer can be assigned; inactive/unavailable/unqualified officer is rejected | Pass | PKG-001 run [46637912117](https://github.com/Joshuaogri/saltwater/actions/runs/46637912117), step 12, verifies leave blocks appointment, missing/unverified BP32 qualification references block Investigator appointment, and a verified reference permits it with exact replay. |
 | BP06-AT-03 | Material personnel/career transition updates current state and preserves history | Not run | Append-only service/career opening history exists; lifecycle transition and historical reconstruction acceptance remain outstanding. |
 
-**BP06 result:** BP06-AT-01 passes. BP06-AT-02 remains Not run pending active/inactive/unqualified assignment gates; BP06-AT-03 remains Not run pending one integrated service/career continuity and historical reconstruction acceptance.
+**BP06 result:** BP06-AT-01 and BP06-AT-02 pass. BP06-AT-03 remains Not run pending one integrated service/career continuity and historical reconstruction acceptance.
 
 
 ## BP07 detailed test evidence
