@@ -148,13 +148,15 @@ BEGIN
      OR p_qualification_ref IS NULL OR p_qualification_ref !~ '^SWPS-QUAL-[A-Z0-9-]{2,80}$'
      OR length(btrim(coalesce(p_qualification_version,''))) NOT BETWEEN 1 AND 40
      OR length(btrim(coalesce(p_issuer_ref,''))) NOT BETWEEN 1 AND 160
-     OR p_verification_status NOT IN ('verified','unverified','suspended','revoked','expired')
+     OR p_verification_status IS NULL OR p_verification_status NOT IN ('verified','unverified','suspended','revoked','expired')
      OR p_effective_from_tick IS NULL OR p_effective_from_tick<0
      OR (p_valid_to_tick IS NOT NULL AND p_valid_to_tick<p_effective_from_tick)
      OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 120
      OR p_authority_ref IS NULL OR p_authority_ref NOT LIKE 'BP32:%'
+     OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 5 AND 200
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 500
      OR p_source_ref IS NULL OR p_source_ref NOT LIKE 'BP32:%'
+     OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 5 AND 200
      OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 1 AND 180 THEN
     RAISE EXCEPTION 'qualification reference requires a BP32-sourced outcome and complete bounded provenance';
   END IF;
