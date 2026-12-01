@@ -3601,3 +3601,6 @@ The [BP06–BP08 canonical traceability matrix](docs/implementation/BP06-BP08-CA
 
 
 **CI execution audit:** the BP06–BP08 traceability record now distinguishes repository test files from tests actually invoked by PKG-001. Several BP06/BP07 files are not independent steps in that workflow, so their presence is not counted as executed acceptance evidence. Their fixture dependencies and concurrency runner must be reconciled before enabling them.
+
+
+The [BP06–BP08 disposable runner plan](docs/implementation/BP06-BP08-DISPOSABLE-RUNNER-PLAN-2026-12-01.md) records fixture preconditions and safe execution boundaries for focused tests missing from PKG-001. It recommends isolated disposable jobs rather than appending state-resetting tests to the existing shared runtime sequence.
