@@ -72,13 +72,26 @@ BEGIN
     funding_decision_ref,post_id,budget_version_ref,appropriation_ref,
     allocation_ref,commitment_ref,required_minor_units,authority_decision_ref,
     authority_actor_ref,effective_from_tick,source_watermark,policy_version,
-    reason_code,source_ref
+    reason_code,source_domain_ref,source_ref
   ) VALUES (
     'TEST-BP34-FUNDING-001',v_post,'TEST-BP34-BUDGET-V1',
     'TEST-BP34-APPROPRIATION-001','TEST-BP34-ALLOCATION-001',
     'TEST-BP34-COMMITMENT-001',100000,'TEST-BP34-GOV-DECISION-001',
     'TEST-FINANCE-AUTHOR',0,'test-watermark-1','test-policy-1',
-    'VALID_APPROPRIATION_AND_COMMITMENT','test:bp34:post-funding'
+    'VALID_APPROPRIATION_AND_COMMITMENT','TEST-FINANCE-SOURCE','test:bp34:post-funding'
+  );
+
+  IF sw_finance.record_finance_source_status(
+    'TEST-BP34-SOURCE-AVAILABLE-001','TEST-FINANCE-SOURCE','available',0,
+    'test-source-watermark-1','TEST-FINANCE-SOURCE-MONITOR',
+    'test:bp34:source-status-available-1','test:bp34:source-status-available-1'
+  )<>'TEST-BP34-SOURCE-AVAILABLE-001' THEN
+    RAISE EXCEPTION 'available finance source status was not recorded';
+  END IF;
+  PERFORM sw_finance.record_finance_source_status(
+    'TEST-BP34-SOURCE-AVAILABLE-001','TEST-FINANCE-SOURCE','available',0,
+    'test-source-watermark-1','TEST-FINANCE-SOURCE-MONITOR',
+    'test:bp34:source-status-available-1','test:bp34:source-status-available-1'
   );
 
   SELECT * INTO v_result
@@ -318,19 +331,75 @@ BEGIN
     funding_decision_ref,post_id,budget_version_ref,appropriation_ref,
     allocation_ref,commitment_ref,required_minor_units,authority_decision_ref,
     authority_actor_ref,effective_from_tick,source_watermark,policy_version,
-    reason_code,source_ref
+    reason_code,source_domain_ref,source_ref
   ) VALUES (
     'TEST-BP34-EXP-FUNDING',v_expiring_post,'TEST-BP34-EXP-BUDGET',
     'TEST-BP34-EXP-APPROPRIATION','TEST-BP34-EXP-ALLOCATION',
     'TEST-BP34-EXP-COMMITMENT',100000,'TEST-BP34-EXP-DECISION',
     'TEST-EXP-FINANCE-AUTHOR',0,'test-expiry-watermark','test-policy-1',
-    'TIME_BOUNDED_APPROPRIATION','test:bp34:expiry-funding'
+    'TIME_BOUNDED_APPROPRIATION','TEST-FINANCE-SOURCE-EXP','test:bp34:expiry-funding'
+  );
+
+  PERFORM sw_finance.record_finance_source_status(
+    'TEST-BP34-EXP-SOURCE-AVAILABLE-001','TEST-FINANCE-SOURCE-EXP','available',0,
+    'test-exp-source-watermark-1','TEST-FINANCE-SOURCE-MONITOR',
+    'test:bp34:exp-source-status-available-1','test:bp34:exp-source-status-available-1'
   );
 
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding(v_expiring_post,4);
   IF v_result.funding_state<>'funded' THEN
     RAISE EXCEPTION 'post should be funded immediately before appropriation expiry';
+  END IF;
+
+  -- Finance source outage/degradation is effective-time aware and fails closed.
+  PERFORM sw_finance.record_finance_source_status(
+    'TEST-BP34-EXP-SOURCE-UNAVAILABLE-002','TEST-FINANCE-SOURCE-EXP','unavailable',2,
+    'test-exp-source-watermark-2','TEST-FINANCE-SOURCE-MONITOR',
+    'test:bp34:exp-source-status-unavailable-2','test:bp34:exp-source-status-unavailable-2'
+  );
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_expiring_post,2);
+  IF v_result.funding_state<>'funding_pending'
+     OR v_result.reason_code<>'FINANCE_SOURCE_UNAVAILABLE'
+     OR v_result.source_status<>'unavailable' THEN
+    RAISE EXCEPTION 'unavailable finance source did not fail closed with an explicit reason';
+  END IF;
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_expiring_post,1);
+  IF v_result.funding_state<>'funded'
+     OR v_result.source_status<>'available' THEN
+    RAISE EXCEPTION 'historical query did not retain the pre-outage available state';
+  END IF;
+
+  PERFORM sw_finance.record_finance_source_status(
+    'TEST-BP34-EXP-SOURCE-DEGRADED-003','TEST-FINANCE-SOURCE-EXP','degraded',3,
+    'test-exp-source-watermark-3','TEST-FINANCE-SOURCE-MONITOR',
+    'test:bp34:exp-source-status-degraded-3','test:bp34:exp-source-status-degraded-3'
+  );
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_expiring_post,3);
+  IF v_result.funding_state<>'funding_pending'
+     OR v_result.reason_code<>'FINANCE_SOURCE_DEGRADED'
+     OR v_result.source_status<>'degraded' THEN
+    RAISE EXCEPTION 'degraded finance source did not fail closed with an explicit reason';
+  END IF;
+
+  PERFORM sw_finance.record_finance_source_status(
+    'TEST-BP34-EXP-SOURCE-AVAILABLE-004','TEST-FINANCE-SOURCE-EXP','available',4,
+    'test-exp-source-watermark-4','TEST-FINANCE-SOURCE-MONITOR',
+    'test:bp34:exp-source-status-available-4','test:bp34:exp-source-status-available-4'
+  );
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_expiring_post,4);
+  IF v_result.funding_state<>'funded'
+     OR v_result.source_status<>'available'
+     OR v_result.source_status_watermark<>'test-exp-source-watermark-4' THEN
+    RAISE EXCEPTION 'available finance source recovery did not restore funded assessment';
   END IF;
 
   SELECT * INTO v_result
@@ -504,26 +573,55 @@ BEGIN
     funding_decision_ref,post_id,budget_version_ref,appropriation_ref,
     allocation_ref,commitment_ref,required_minor_units,authority_decision_ref,
     authority_actor_ref,effective_from_tick,source_watermark,policy_version,
-    reason_code,source_ref
+    reason_code,source_domain_ref,source_ref
   ) VALUES (
     'TEST-BP34-UNAUTH-FUNDING',v_expiring_post,'TEST-BP34-EXP-BUDGET',
     'TEST-BP34-EXP-APPROPRIATION','TEST-BP34-EXP-ALLOCATION',
     'TEST-BP34-EXP-COMMITMENT',100000,'TEST-BP34-EXP-DECISION',
     'TEST-UNAUTHORISED-ACTOR',6,'test-unauthorised-watermark','test-policy-1',
-    'UNAUTHORISED_APPROVER','test:bp34:unauthorised-funding'
+    'UNAUTHORISED_APPROVER','TEST-FINANCE-SOURCE-EXP','test:bp34:unauthorised-funding'
+  );
+
+  PERFORM sw_finance.record_finance_source_status(
+    'TEST-BP34-EXP-SOURCE-AVAILABLE-006','TEST-FINANCE-SOURCE-EXP','available',6,
+    'test-exp-source-watermark-6','TEST-FINANCE-SOURCE-MONITOR',
+    'test:bp34:exp-source-status-available-6','test:bp34:exp-source-status-available-6'
   );
 
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding(v_expiring_post,6);
-  IF v_result.funding_state<>'funding_pending' THEN
+  IF v_result.funding_state<>'funding_pending'
+     OR v_result.reason_code<>'UNAUTHORISED_APPROVER' THEN
     RAISE EXCEPTION 'unauthorised funding decision did not fail closed as pending';
+  END IF;
+
+  -- Missing source-health evidence is distinct from an unavailable source.
+  INSERT INTO sw_finance.police_post_funding(
+    funding_decision_ref,post_id,budget_version_ref,appropriation_ref,
+    allocation_ref,commitment_ref,required_minor_units,authority_decision_ref,
+    authority_actor_ref,effective_from_tick,source_watermark,policy_version,
+    reason_code,source_domain_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-MISSING-STATUS',v_expiring_post,'TEST-BP34-EXP-BUDGET',
+    'TEST-BP34-EXP-APPROPRIATION','TEST-BP34-EXP-ALLOCATION',
+    'TEST-BP34-EXP-COMMITMENT',100000,'TEST-BP34-EXP-DECISION',
+    'TEST-EXP-FINANCE-AUTHOR',7,'test-no-status-watermark','test-policy-1',
+    'MISSING_SOURCE_STATUS','TEST-UNKNOWN-FINANCE-SOURCE','test:bp34:missing-source-status'
+  );
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_expiring_post,7);
+  IF v_result.funding_state<>'funding_pending'
+     OR v_result.reason_code<>'FINANCE_SOURCE_STATUS_MISSING'
+     OR v_result.source_status IS NOT NULL THEN
+    RAISE EXCEPTION 'missing source-health evidence did not fail closed distinctly';
   END IF;
 
   -- Missing source record must resolve to pending, never funded.
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding('NONEXISTENT-POST',0);
   IF v_result.funding_state<>'funding_pending'
-     OR v_result.reason_code IS NOT NULL THEN
+     OR v_result.reason_code<>'FUNDING_SOURCE_MISSING' THEN
     RAISE EXCEPTION 'missing funding source was not safely classified as pending';
   END IF;
 
