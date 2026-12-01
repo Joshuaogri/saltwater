@@ -13,7 +13,7 @@ The site embeds the existing read-only [Saltwater Master City Atlas v2](docs/map
 
 ## Website record-search domain audit — 2026-12-01
 
-The [domain audit](docs/implementation/website-record-search-domain-audit-2026-12-01.md) confirms that substantial BP03/BP04/BP06–BP10/BP14/BP15 source data, runtime code and disposable acceptance work already exist on `main`. Production Neon currently contains only foundation and BP02 geography schemas; the website reader remains limited to 13 BP02 tables. The next release is the tested BP04 canonical property/business package, then dependent BP03 population, subject to exact production preflight and separate explicit approval for production writes.
+The [domain audit](docs/implementation/website-record-search-domain-audit-2026-12-01.md) confirms that substantial BP03/BP04/BP06–BP10/BP14/BP15 source data, runtime code and disposable acceptance work already exist on `main`. Production Neon currently contains only foundation and BP02 geography schemas; the website reader remains limited to 13 BP02 tables. The next release reuses the existing BP04 property/business source package and archive-reader/lookup code. The current production workflow stores BP04 archives only; typed relational import remains disposable-only. A safe website search projection must be built and benchmarked before adding BP04 search. BP03 population depends on BP04 and remains a separate, explicitly approved production release.
 
 ## Saltwater master city map atlas
 
