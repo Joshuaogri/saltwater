@@ -609,6 +609,33 @@ BEGIN
   FROM sw_police.unit_deployment_member dm
   JOIN sw_police.unit_membership m USING(membership_id)
   WHERE dm.deployment_id=v_deployment_id;
+  -- Negative deployment gates: Traffic remains unavailable, and a Patrol crew
+  -- below the required minimum must both be rejected before any deployment write.
+  BEGIN
+    PERFORM * FROM sw_police.create_authorised_unit_deployment(
+      'SWPS-UNIT-TRAFFIC',v_incident_id,v_membership_ids,
+      'Invalid unavailable Traffic dispatch',3::smallint,
+      v_actor_ref,'bp11-test-authority','test:bp11:traffic-negative',
+      'BP10-BP11-TRAFFIC-NEGATIVE-001',v_tick
+    );
+    RAISE EXCEPTION 'BP11 accepted deployment to unavailable Traffic';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+    IF v_error<>'unit is not dispatch eligible: unit_not_verified_available' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM * FROM sw_police.create_authorised_unit_deployment(
+      v_unit_id,v_incident_id,ARRAY[v_membership_ids[1]],
+      'Invalid understrength Patrol dispatch',3::smallint,
+      v_actor_ref,'bp11-test-authority','test:bp11:understrength-negative',
+      'BP10-BP11-UNDERSTRENGTH-NEGATIVE-001',v_tick
+    );
+    RAISE EXCEPTION 'BP11 accepted Patrol crew below minimum strength';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+    IF v_error<>'crew membership is invalid or below minimum staffing' THEN RAISE; END IF;
+  END;
+
   SELECT d.deployment_id,d.status,d.event_id,d.assigned_members
   INTO STRICT v_second_deployment_id,v_created_status,v_creation_event_id,v_created_members
   FROM sw_police.create_authorised_unit_deployment(
@@ -637,6 +664,20 @@ BEGIN
          WHERE deployment_id=v_second_deployment_id AND event_kind='authorised')<>1 THEN
     RAISE EXCEPTION 'BP11 authorised creation writer, exact replay or complete crew provenance failed';
   END IF;
+
+  -- A second active deployment cannot reserve the same crew again.
+  BEGIN
+    PERFORM * FROM sw_police.create_authorised_unit_deployment(
+      v_unit_id,v_incident_id,v_membership_ids,
+      'Conflicting duplicate Patrol crew deployment',3::smallint,
+      v_actor_ref,'bp11-test-authority','test:bp11:double-booking',
+      'BP10-BP11-DOUBLE-BOOKING-001',v_tick
+    );
+    RAISE EXCEPTION 'BP11 accepted a second active deployment for the same crew';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+    IF v_error<>'crew membership is invalid or below minimum staffing' THEN RAISE; END IF;
+  END;
 
   SELECT event_id INTO v_transition_event_id
   FROM sw_police.transition_unit_deployment(
