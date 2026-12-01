@@ -148,6 +148,7 @@ BEGIN
   JOIN sw_police.position_definition pd ON pd.position_id=ap.position_id
   WHERE u.dispatchable AND u.minimum_crew_size<=2
     AND ap.post_status='vacant' AND pd.position_type IN ('sworn','mixed')
+    AND pd.minimum_rank_order<=1 AND pd.maximum_rank_order>=1
   GROUP BY u.unit_id,u.minimum_crew_size
   HAVING count(*)>=u.minimum_crew_size
   ORDER BY u.unit_id LIMIT 1;
@@ -199,6 +200,7 @@ BEGIN
     JOIN sw_police.position_definition pd ON pd.position_id=ap.position_id
     WHERE ap.component_id=v_unit_id AND ap.post_status='vacant'
       AND pd.position_type IN ('sworn','mixed')
+      AND pd.minimum_rank_order<=1 AND pd.maximum_rank_order>=1
     ORDER BY ap.post_id LIMIT 1 FOR UPDATE OF ap;
     v_position_appointment_id:=gen_random_uuid();
     INSERT INTO sw_core.simulation_event(
