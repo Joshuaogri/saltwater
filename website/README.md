@@ -4,10 +4,10 @@
 
 ## Purpose and active scope
 
-The private browser workstation is a user-facing test and exploration interface. The canonical project blueprint is **BP01–BP44**, restored on 2026-12-01 under SW-CANON-003. The current website was built during the temporary BP01–BP15 consolidation and is not yet aligned to the restored 44-division navigation/ownership model.
+The private browser workstation is a user-facing test and exploration interface. The canonical project blueprint is **BP01–BP44**, restored on 2026-12-01 under SW-CANON-003. The website navigation now lists all 44 canonical divisions. Generic division pages show scope and evidence position; specialist data views remain limited to the connected geography/property services and must not be mistaken for complete domain implementations.
 
 - All 44 original divisions and their individual specifications remain active.
-- The 15-workspace navigation is a legacy prototype and must be mapped to the 44 canonical divisions; it must not be treated as a new ownership model.
+- The 44-division navigation catalogue follows the canonical BP01–BP44 ownership model; specialist workspaces remain limited to verified connected services.
 - Existing code, records and tests remain usable only after their original BP owner and criterion are identified.
 - No division is merged, removed or renamed by the website.
 
