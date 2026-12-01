@@ -1,3 +1,14 @@
+## Blueprint status — BP01–BP15 (2026-12-01)
+
+- Active scope is BP01–BP15 only. BP01–BP05 remain retained and are not reopened by the consolidation.
+- **BP05:** core police architecture is verified and frozen against feature expansion; its formal closeout remains partial because a small set of cross-blueprint owner/interface criteria is not yet evidenced. Do not describe BP05 as 100% closed. See the [BP01–BP15 acceptance dashboard](docs/blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md) and [BP05 closeout reconciliation](docs/implementation/BP05-closeout-reconciliation-2026-11-30.md).
+- **BP06:** all three consolidated acceptance tests pass.
+- **BP07:** all three consolidated acceptance tests pass; wider division remains partial (shift/duty and broader patrol gameplay).
+- **BP08:** all three consolidated acceptance tests pass.
+- **BP09:** occurrence generator, canonical adapter, restricted storage, atomic writer and trusted runtime service are implemented; integrated disposable database acceptance is pending. BP09-AT-01/02/03 remain Not run.
+- **BP10–BP15 and GAME-01–03:** reconciliation/acceptance remains outstanding as recorded on the dashboard.
+- No production Neon writes are included in these validations.
+
 ## BP09 — atomic crime occurrence persistence and trusted runtime service (2026-12-01)
 
 BP09 now has a deterministic occurrence generator over the 1,600-archetype catalogue, a canonical BP03/BP02 payload adapter, restricted occurrence/fact/NPC-knowledge/hidden-truth storage (`0099`), and an atomic writer (`0100`) that creates the linked BP12 incident, canonical location and event-backed victim/witness parties together with the facts and concealed solution. Exact replay is idempotent; conflicting replay is rejected; the perpetrator is excluded from ordinary incident parties and report text. `runtime/bp09_crime_occurrence_service.py` now connects the trusted payload adapter to `sw_crime.create_occurrence(jsonb)` and returns only the safe, discovery-timed player brief. Six service regression tests cover projection isolation, discovery timing, invalid writer results, invalid canonical mappings and rejection of future-tick player projections. The service requires a trusted simulation-clock provider and refuses to project facts beyond the current world tick. The disposable PKG-001 workflow includes the service tests and SQL writer acceptance. The integrated database run is pending; BP09-AT-01/02/03 remain Not run until it passes. No production Neon changes were made.
