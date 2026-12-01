@@ -24,7 +24,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 function statusName(s){return ({verified:"Verified baseline",partial:"Partial / bounded", "not-measured":"Not yet measurable","not-run":"Acceptance not yet evidenced"})[s]||"Not yet reconciled"}
 function statusClass(s){return "state-"+s}
 function nav(){
- const quick=[["home","⌂","Command desk"],["map","⌖","Master city map"],["property","▦","Property & premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"],["training","✦","Training & qualifications"],["console","›_","Player command console"],["tests","✓","Acceptance & evidence"]];
+ const quick=[["home","⌂","Command desk"],["map","⌖","Master city map"],["records","⌕","Search all records"],["property","▦","Property & premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"],["training","✦","Training & qualifications"],["console","›_","Player command console"],["tests","✓","Acceptance & evidence"]];
  $("quick-nav").innerHTML='<div class="nav-caption">PINNED WORKSPACES</div>'+quick.map(x=>'<button class="nav-link '+(S.page===x[0]?"active":"")+'" data-go="'+x[0]+'"><span class="nav-symbol">'+x[1]+'</span><span>'+x[2]+'</span></button>').join("");
  const q=S.filter.trim().toLowerCase();
  $("main-nav").innerHTML='<div class="nav-caption">ACTIVE BLUEPRINT · 15 DIVISIONS</div>'+BP.filter(x=>!q||(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(q)).map(x=>'<button class="nav-link bp-link '+(S.page===x[0]?"active":"")+'" data-go="'+x[0]+'"><span class="bp-code">'+x[0]+'</span><span class="bp-name">'+esc(x[1])+'</span></button>').join("");
@@ -108,6 +108,33 @@ function relatedFor(id){
  const m={"BP02":[["map","⌖","Master city map"]],"BP04":[["property","▦","Property and premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"]],"BP06":[["training","✦","Training and qualifications"]],"BP15":[["console","›_","Player command console"],["tests","✓","Acceptance and evidence"]]};
  return m[id]||[["home","⌂","Command desk"]];
 }
+function recordsPage(){
+ return pageHead("BP15 · AUTHORITATIVE RECORD LOOKUP","Search all available records","Search across the connected authoritative Saltwater registers. Results open complete source records without sending you outside the website.","LIVE · BP02 GEOGRAPHY")+
+ '<form id="record-search-form" class="record-search-form"><label for="record-q">Search terms</label><div class="record-search-controls"><input id="record-q" name="q" minlength="2" maxlength="120" placeholder="Try a street name, district, address, parcel ID or road ID" required><select id="record-type" aria-label="Record type"><option value="all">All connected record types</option><option value="district">Districts</option><option value="neighbourhood">Neighbourhoods</option><option value="road">Roads</option><option value="road_segment">Road segments</option><option value="parcel">Parcels</option><option value="address">Addresses</option><option value="feature">Map features and buildings</option><option value="junction">Road junctions</option><option value="access_point">Access points</option><option value="bridge_connector">Bridge connectors</option><option value="route">Routes</option><option value="route_node">Route nodes</option><option value="route_segment">Route segments</option></select><button class="primary-btn" type="submit">Search records</button></div></form>'+
+ '<div id="record-search-status" class="record-search-status" role="status">Search the live BP02 registers. Enter at least two characters.</div><div id="record-search-results" class="record-search-results"></div>'+
+ note("Current verified coverage","The connected service searches all 13 approved BP02 geography tables, including district, neighbourhood, road, segment, parcel, address, feature, junction, access, bridge and route records. People, businesses, property lifecycle, police and case records are not yet connected; they will not be represented as searchable until verified and safely integrated.")+
+ note("Privacy and access","Search runs through the private Vercel server API. Database credentials remain server-side; the browser cannot query Neon directly. The reader role cannot access hidden simulation events or archived source records.");
+}
+async function runRecordSearch(event){
+ if(event)event.preventDefault();
+ const q=$("record-q").value.trim(),type=$("record-type").value,limit=25;
+ if(q.length<2){$("record-search-status").textContent="Enter at least two characters.";return}
+ const status=$("record-search-status"),results=$("record-search-results");
+ status.textContent="Searching connected authoritative registers…";results.innerHTML="";
+ try{
+  const params=new URLSearchParams({q,type,limit:String(limit),offset:String(S.recordOffset||0)});
+  const response=await fetch("/api/search?"+params.toString(),{headers:{Accept:"application/json"},credentials:"same-origin"});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Search failed");
+  status.textContent=data.total+" matching record(s) · "+data.source+" · "+data.coverage;
+  if(!data.records.length){results.innerHTML='<div class="record-empty">No matching records were found in the connected registers.</div>';return}
+  results.innerHTML=data.records.map(r=>'<article class="record-result"><div class="record-result-head"><span class="record-type">'+esc(r.record_type.replace(/_/g," "))+'</span><code>'+esc(r.id)+'</code></div><h3>'+esc(r.title||r.id)+'</h3>'+(r.district?'<p class="record-district">District / parent: '+esc(r.district)+'</p>':'')+'<details class="record-detail"><summary>Inspect complete record data</summary><pre>'+esc(JSON.stringify(r.detail,null,2))+'</pre></details></article>').join("");
+  const pages='<div class="record-pagination">'+((S.recordOffset||0)>0?'<button type="button" id="record-prev" class="quiet-btn">Previous 25</button>':'')+((S.recordOffset||0)+data.records.length<data.total?'<button type="button" id="record-next" class="quiet-btn">Next 25</button>':'')+'</div>';
+  results.insertAdjacentHTML("beforeend",pages);
+  if($("record-prev"))$("record-prev").onclick=()=>{S.recordOffset=Math.max(0,(S.recordOffset||0)-limit);runRecordSearch()};
+  if($("record-next"))$("record-next").onclick=()=>{S.recordOffset=(S.recordOffset||0)+limit;runRecordSearch()};
+ }catch(error){status.textContent=error.message||"The record search could not be completed.";results.innerHTML='<div class="record-empty">The search service is temporarily unavailable. No data has been changed.</div>'}
+}
 function consolePage(){
  return pageHead("BP15 · PLAYER INTERFACE","Player command console","The intended command surface for the single human player. Execution remains disconnected until the trusted session bridge is connected to the authoritative runtime.","NOT CONNECTED")+
  note("No simulated responses are generated","The current runtime requires a verified opaque session and authorised player principal. This browser page cannot establish identity or call protected commands.")+
@@ -127,7 +154,7 @@ function testsPage(){
 function render(){
  const p=S.page;let out,title="Command desk";
  if(p==="home")out=home();
- else if(p==="map"){title="Master city map";out=mapPage()}
+ else if(p==="map"){title="Master city map";out=mapPage()}\n else if(p==="records"){title="Search all available records";out=recordsPage()}
  else if(p==="property"){title="Property and premises";out=propertyPage()}
  else if(p==="businesses"){title="Business directory";out=businessPage()}
  else if(p==="organisations"){title="Organisations";out=organisationsPage()}
@@ -138,7 +165,7 @@ function render(){
  else out=home();
  $("view").innerHTML=out;$("current-title").textContent=title;
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
- if(p==="map")setupMap();
+ if(p==="map")setupMap();\n if(p==="records"){$("record-search-form").onsubmit=e=>{S.recordOffset=0;runRecordSearch(e)}}
 }
 function setupMap(){
  const map=$("map-image"),label=$("zoom-label"),viewport=$("map-viewport"),state=$("map-load-state");
