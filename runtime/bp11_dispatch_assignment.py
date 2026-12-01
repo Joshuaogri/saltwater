@@ -89,11 +89,6 @@ class PostgresAutomaticDispatchAssignmentService:
                     if incident is None:
                         raise LookupError("Incident was not found.")
                     incident_ref, incident_status, category_code, priority = incident
-                    if incident_status not in {"ASSESSED", "ALLOCATED"}:
-                        raise DispatchAssignmentError(
-                            "Only assessed or allocated incidents can be dispatched."
-                        )
-
                     cur.execute(
                         "SELECT world_tick FROM sw_runtime.state WHERE singleton=1"
                     )
@@ -143,6 +138,10 @@ class PostgresAutomaticDispatchAssignmentService:
                             "functional_domain": None,
                         }
                     else:
+                        if incident_status not in {"ASSESSED", "ALLOCATED"}:
+                            raise DispatchAssignmentError(
+                                "Only assessed or allocated incidents can be dispatched."
+                            )
                         required_domain = self._required_domain(category_code or "")
                         cur.execute(
                             """
