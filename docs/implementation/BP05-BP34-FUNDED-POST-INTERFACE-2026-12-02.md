@@ -124,6 +124,9 @@ These are distinct assertions. Shared setup may be reused, but assertions must n
 20. **C02-20 — Abolished post:** an abolished post resolves to `unfunded`, not to an active or suspended funded establishment.
 21. **C02-21 — Unauthorised funding decision:** a funding source whose decision actor does not match the authorised BP30 approver fails closed as `funding_pending`.
 22. **C02-22 — BP30 authority lifecycle:** suspension disables a funding decision at its effective tick, reactivation restores it, and revocation disables it permanently.
+23. **C02-23 — Explicit funding exception:** an exception requires a separate BP30 decision scoped to the post and is exposed as `funding_exception`, never as `funded`.
+24. **C02-24 — Exception expiry:** an exception ceases to apply at its exclusive end tick; historical queries before expiry retain the exception.
+25. **C02-25 — Exception replay and integrity:** exact replay is idempotent, an unauthorised actor/action is rejected, and exception source records are append-only.
 
 ### Reuse of BP34 acceptance assertions
 
@@ -136,7 +139,7 @@ The BP34 source-side implementation and its disposable acceptance tests are comm
 - Immutable commitment release, idempotent replay, post-funding reassessment and restored capacity.
 - Competing 300,000-unit commitment requests against a 500,000-unit allocation: exactly one request succeeds and the other is rejected.
 
-The appropriation-expiry and historical-query assertions passed at step 14 of [workflow 46766048821](https://github.com/Joshuaogri/saltwater/actions/runs/46766048821). The frozen, abolished, unauthorised-decision and BP30 suspension/reactivation/revocation assertions are now added and await the latest disposable workflow. These results establish only this bounded source-side slice; they do not close AC-C02 or all BP34 acceptance assertions. Authority suspension/revocation, explicit exception handling, source outage, expenditure lifecycle and broader historical-provenance cases remain open.
+The appropriation-expiry and historical-query assertions passed at step 14 of [workflow 46766048821](https://github.com/Joshuaogri/saltwater/actions/runs/46766048821). The frozen, abolished, unauthorised-decision and BP30 suspension/reactivation/revocation assertions are now added and await the latest disposable workflow. These results establish only this bounded source-side slice; they do not close AC-C02 or all BP34 acceptance assertions. BP30 authority lifecycle and the new explicit funding-exception implementation have been added; exception acceptance awaits CI. Source-outage, expenditure lifecycle and broader historical-provenance cases remain open.
 
 ## 8. Implementation sequence
 
