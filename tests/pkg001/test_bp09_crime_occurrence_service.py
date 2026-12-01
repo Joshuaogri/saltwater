@@ -80,7 +80,10 @@ class CrimeOccurrenceServiceTests(unittest.TestCase):
 
     def test_persists_json_payload_and_returns_only_safe_player_projection(self):
         connection = FakeConnection()
-        service = PostgresCrimeOccurrencePersistenceService(lambda: connection, current_tick=lambda: self.occurrence.occurred_tick)
+        service = PostgresCrimeOccurrencePersistenceService(
+            lambda: connection,
+            current_tick=lambda: self.occurrence.occurred_tick,
+        )
         result = service.persist(
             self.occurrence,
             person_id_map=self.person_map,
@@ -161,7 +164,10 @@ class CrimeOccurrenceServiceTests(unittest.TestCase):
         self.assertEqual(called, [])
 
     def test_player_projection_cannot_precede_occurrence(self):
-        service = PostgresCrimeOccurrencePersistenceService(lambda: FakeConnection(), current_tick=lambda: self.occurrence.occurred_tick)
+        service = PostgresCrimeOccurrencePersistenceService(
+            lambda: FakeConnection(),
+            current_tick=lambda: self.occurrence.occurred_tick,
+        )
         with self.assertRaises(ValueError):
             service.persist(
                 self.occurrence,
