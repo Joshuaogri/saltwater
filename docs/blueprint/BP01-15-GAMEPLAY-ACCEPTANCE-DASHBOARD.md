@@ -30,6 +30,15 @@
 
 Nine new consolidated tests are now individually mapped to reproducible evidence (BP06, BP07 and BP08). The remaining 24 tests have not yet been reconciled; this does **not** mean no implementation or legacy test evidence exists.
 
+## BP01–BP05 retained baseline
+
+| BP | Division | Current blueprint position |
+|---|---|---|
+| BP01–BP04 | Foundations, geography, population and built world | Retained under their approved specifications; not reopened by the BP01–BP15 consolidation. |
+| BP05 | Police Architecture | **CORE ARCHITECTURE VERIFIED; FORMAL CLOSEOUT PARTIAL.** The institutional structure, hierarchy, posts, command continuity, controlled reorganisation and Chief lifecycle have passed focused disposable acceptance. The 500-person opening cohort and NPC career foundations are also evidenced in disposable workflows. Remaining closeout items are cross-blueprint owner/interface evidence, including funded-post boundary, qualifications, workforce reconciliation and selected restricted-read/interagency traceability. These belong to their owning divisions and must not become duplicate BP05 subsystems. See [BP05 closeout reconciliation](../implementation/BP05-closeout-reconciliation-2026-11-30.md). |
+ 
+BP05 is frozen against feature expansion: do not reopen, redesign or duplicate its architecture. “Core architecture verified” does not mean every cross-blueprint acceptance criterion is closed. The closeout record currently classifies 38 of 49 criteria as Verified, 3 Partial, 6 Blocked by external owner/scope interfaces and 2 Not evidenced external interagency interfaces; the 41 BP05-owned/shared criteria are 92.7% strictly verified. These figures are the latest recorded criterion-level audit, not a claim that BP05 has 100% acceptance.
+
 ## BP06–BP15 status
 
 | BP | Division | Required tests | Pass | Fail | Not run | Status |
