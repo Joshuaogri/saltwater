@@ -235,13 +235,133 @@ AS $bp34$
   LEFT JOIN selected s ON true
 $bp34$;
 
+CREATE FUNCTION sw_finance.create_commitment(
+  p_commitment_ref text,
+  p_allocation_ref text,
+  p_obligation_kind text,
+  p_obligation_ref text,
+  p_amount_minor_units bigint,
+  p_effective_tick bigint,
+  p_authority_decision_ref text,
+  p_actor_ref text,
+  p_source_ref text
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_finance,sw_governance
+AS $bp34$
+DECLARE
+  v_allocation sw_finance.allocation%ROWTYPE;
+  v_appropriation sw_finance.appropriation%ROWTYPE;
+  v_budget sw_finance.budget_version%ROWTYPE;
+  v_prior sw_finance.commitment%ROWTYPE;
+  v_reserved bigint;
+  v_allocated bigint;
+BEGIN
+  IF p_commitment_ref IS NULL OR length(trim(p_commitment_ref))=0
+     OR p_allocation_ref IS NULL OR length(trim(p_allocation_ref))=0
+     OR p_obligation_kind IS NULL OR length(trim(p_obligation_kind))=0
+     OR p_obligation_ref IS NULL OR length(trim(p_obligation_ref))=0
+     OR p_amount_minor_units IS NULL OR p_amount_minor_units<=0
+     OR p_effective_tick IS NULL OR p_effective_tick<0
+     OR p_authority_decision_ref IS NULL OR length(trim(p_authority_decision_ref))=0
+     OR p_actor_ref IS NULL OR length(trim(p_actor_ref))=0
+     OR p_source_ref IS NULL OR length(trim(p_source_ref))=0 THEN
+    RAISE EXCEPTION 'invalid BP34 commitment request';
+  END IF;
+
+  SELECT * INTO v_allocation
+  FROM sw_finance.allocation
+  WHERE allocation_ref=p_allocation_ref
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'unknown budget allocation'; END IF;
+
+  SELECT * INTO v_prior FROM sw_finance.commitment
+  WHERE commitment_ref=p_commitment_ref;
+  IF FOUND THEN
+    IF v_prior.allocation_ref=p_allocation_ref
+       AND v_prior.obligation_kind=p_obligation_kind
+       AND v_prior.obligation_ref=p_obligation_ref
+       AND v_prior.amount_minor_units=p_amount_minor_units
+       AND v_prior.effective_tick=p_effective_tick
+       AND v_prior.authority_decision_ref=p_authority_decision_ref
+       AND v_prior.source_ref=p_source_ref THEN
+      RETURN p_commitment_ref;
+    END IF;
+    RAISE EXCEPTION 'commitment idempotency reference conflicts with prior source record';
+  END IF;
+
+  SELECT * INTO v_appropriation
+  FROM sw_finance.appropriation
+  WHERE appropriation_ref=v_allocation.appropriation_ref;
+  SELECT * INTO v_budget
+  FROM sw_finance.budget_version
+  WHERE budget_version_ref=v_appropriation.budget_version_ref;
+
+  IF p_effective_tick<v_allocation.effective_from_tick
+     OR (v_allocation.effective_to_tick IS NOT NULL AND p_effective_tick>=v_allocation.effective_to_tick)
+     OR p_effective_tick<v_appropriation.effective_from_tick
+     OR (v_appropriation.effective_to_tick IS NOT NULL AND p_effective_tick>=v_appropriation.effective_to_tick)
+     OR p_effective_tick<v_budget.effective_from_tick
+     OR (v_budget.effective_to_tick IS NOT NULL AND p_effective_tick>=v_budget.effective_to_tick) THEN
+    RAISE EXCEPTION 'commitment is outside the effective budget, appropriation or allocation period';
+  END IF;
+
+  IF NOT sw_governance.decision_authorises(
+    p_authority_decision_ref,p_actor_ref,'CREATE_BUDGET_COMMITMENT',
+    'BUDGET_ALLOCATION',p_allocation_ref,p_effective_tick
+  ) THEN
+    RAISE EXCEPTION 'BP30 authority does not permit this budget commitment';
+  END IF;
+
+  SELECT coalesce(sum(a.allocated_minor_units),0) INTO v_allocated
+  FROM sw_finance.allocation a
+  WHERE a.appropriation_ref=v_appropriation.appropriation_ref
+    AND a.effective_from_tick<=p_effective_tick
+    AND (a.effective_to_tick IS NULL OR p_effective_tick<a.effective_to_tick);
+  IF v_allocated>v_appropriation.ceiling_minor_units
+     OR v_allocation.allocated_minor_units>v_appropriation.ceiling_minor_units THEN
+    RAISE EXCEPTION 'budget allocations exceed the approved appropriation ceiling';
+  END IF;
+
+  SELECT
+    coalesce((SELECT sum(c.amount_minor_units)
+      FROM sw_finance.commitment c
+      WHERE c.allocation_ref=p_allocation_ref
+        AND c.effective_tick<=p_effective_tick
+        AND (c.release_tick IS NULL OR c.release_tick>p_effective_tick)),0)
+    + coalesce((SELECT sum(e.amount_minor_units)
+      FROM sw_finance.expenditure e
+      WHERE e.allocation_ref=p_allocation_ref
+        AND e.recognised_tick<=p_effective_tick),0)
+  INTO v_reserved;
+
+  IF v_reserved+p_amount_minor_units>v_allocation.allocated_minor_units THEN
+    RAISE EXCEPTION 'budget commitment exceeds available allocation capacity';
+  END IF;
+
+  INSERT INTO sw_finance.commitment(
+    commitment_ref,allocation_ref,obligation_kind,obligation_ref,
+    amount_minor_units,effective_tick,authority_decision_ref,source_ref
+  ) VALUES (
+    p_commitment_ref,p_allocation_ref,p_obligation_kind,p_obligation_ref,
+    p_amount_minor_units,p_effective_tick,p_authority_decision_ref,p_source_ref
+  );
+  RETURN p_commitment_ref;
+END
+$bp34$;
+
 REVOKE ALL ON sw_finance.budget_version,sw_finance.appropriation,
   sw_finance.allocation,sw_finance.commitment,sw_finance.expenditure,
   sw_finance.police_post_funding FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_finance.reject_financial_source_mutation(),
-  sw_finance.assess_police_post_funding(text,bigint)
+  sw_finance.assess_police_post_funding(text,bigint),
+  sw_finance.create_commitment(text,text,text,text,bigint,bigint,text,text,text)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.assess_police_post_funding(text,bigint)
   TO sw_game_command,sw_game_readonly;
+GRANT EXECUTE ON FUNCTION sw_finance.create_commitment(text,text,text,text,bigint,bigint,text,text,text)
+  TO sw_game_command;
 
 COMMIT;
