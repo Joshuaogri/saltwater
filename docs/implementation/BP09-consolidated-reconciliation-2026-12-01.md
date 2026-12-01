@@ -54,3 +54,13 @@ The catalogue metadata declares three independent evidence paths, an exculpatory
 The catalogue's current unit tests are useful foundation tests, not passes for BP09-AT-01/02/03. The consolidated dashboard remains Not run until end-to-end acceptance demonstrates occurrence creation, cross-domain consistency and concealed-truth integrity.
 
 All development and acceptance fixtures remain on GitHub `main`. Database acceptance must use disposable PostgreSQL. No production Neon migration, import or write is included in this work.
+
+## 6. First occurrence-generation implementation (2026-12-01)
+
+A deterministic, pure-Python occurrence generator now exists in `runtime/crime_occurrence.py`. It accepts canonical person and location references from a trusted caller, selects one of the existing 1,600 catalogue archetypes, chooses distinct perpetrator/victim/witness identities, fixes motive and chronology before returning the occurrence, and generates three distinct evidence channels plus a separate alternative/exculpatory lead.
+
+The hidden truth is held in a separate immutable value object. The player-facing projection excludes the perpetrator, motive, method truth and chronology; it exposes only occurrence identity, offence, canonical location, affected person and limited fact summaries. NPC fact access is explicitly source-bounded; only the designated witness receives the witness-observation fact. The hidden-truth helper accepts only the exact `bingo` token.
+
+Acceptance coverage is in `tests/pkg001/test_crime_occurrence.py`: deterministic replay, concealed truth, three distinct channels, alternative lead, witness knowledge boundary, canonical references, invalid input rejection and exact reveal token. The disposable PKG-001 workflow now runs both catalogue and occurrence tests when their source/test files change.
+
+**Important boundary:** this is a deterministic domain foundation, not yet a live autonomous city scheduler or persistent crime/case ledger. The caller must still provide canonical world identities and trusted seed/occurrence IDs. BP09-AT-01/02/03 remain Not run until the tests pass and the occurrence is integrated with persistent BP08 incident/source records and player-facing investigation reads. No production Neon changes were made.
