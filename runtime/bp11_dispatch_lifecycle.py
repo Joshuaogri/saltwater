@@ -136,18 +136,19 @@ class PostgresDispatchLifecycle:
             current = self._port.get_deployment(deployment_id)
             if current is None:
                 raise LookupError("Deployment was not found.")
-            actual_status = current.get("status")
-            if actual_status != expected_status:
-                raise DispatchLifecycleError("Deployment status has changed; refresh the dispatch record.")
-            allowed = _TRANSITIONS.get(actual_status, {})
+            # The database writer owns the atomic compare-and-transition.
+            # It checks an exact idempotent replay before comparing current status,
+            # so retrying a command after a later state change can return its
+            # original event without weakening stale-write protection.
+            allowed = _TRANSITIONS.get(expected_status, {})
             if command not in allowed:
                 raise DispatchLifecycleError(
-                    f"Command {command!r} is not valid from status {actual_status!r}."
+                    f"Command {command!r} is not valid from status {expected_status!r}."
                 )
             resulting_status, event_kind = allowed[command]
             result = self._port.transition_deployment(
                 deployment_id=deployment_id,
-                expected_status=actual_status,
+                expected_status=expected_status,
                 resulting_status=resulting_status,
                 event_kind=event_kind,
                 actor_ref=actor_ref,
