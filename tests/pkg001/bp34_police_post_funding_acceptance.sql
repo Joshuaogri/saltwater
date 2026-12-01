@@ -7,6 +7,7 @@ DECLARE
   v_post text;
   v_state text;
   v_result record;
+  v_expiring_post text;
 BEGIN
   SELECT post_id INTO v_post
   FROM sw_police.authorised_post
@@ -203,6 +204,99 @@ BEGIN
   IF (SELECT count(*) FROM sw_finance.commitment_event
       WHERE commitment_ref='TEST-BP34-COMMITMENT-001')<>1 THEN
     RAISE EXCEPTION 'release replay created duplicate lifecycle events';
+  END IF;
+
+  -- Effective-time appropriation expiry must preserve the historical result.
+  SELECT post_id INTO v_expiring_post
+  FROM sw_police.authorised_post
+  WHERE post_status='vacant' AND post_id<>v_post
+  ORDER BY post_id
+  LIMIT 1;
+  IF v_expiring_post IS NULL THEN
+    RAISE EXCEPTION 'fixture requires a second vacant BP05 post for expiry acceptance';
+  END IF;
+
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-EXP-GRANT','TEST-GOVERNOR','TEST-EXP-FINANCE-AUTHOR',
+    'POLICE_FINANCE_APPROVAL','APPROVE_POLICE_POST_FUNDING',
+    'POLICE_POST',v_expiring_post,0,'TEST-BP34-EXP-DECISION','test:bp34:expiry-grant'
+  );
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-EXP-DECISION','APPROVE_POLICE_POST_FUNDING','approved',
+    'TEST-EXP-PROPOSER','TEST-EXP-FINANCE-AUTHOR','TEST-BP34-EXP-GRANT',
+    'POLICE_POST',v_expiring_post,0,'Disposable BP34 expiry acceptance authority',
+    'test:bp34:expiry-decision','test:bp34:expiry-decision'
+  );
+
+  INSERT INTO sw_finance.budget_version(
+    budget_version_ref,owner_institution_ref,version_no,currency_ref,
+    effective_from_tick,approval_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-EXP-BUDGET','SWPS-DEP-001',2,'TEST-CURRENCY-REF',
+    0,'TEST-BP34-EXP-DECISION','test:bp34:expiry-budget'
+  );
+
+  INSERT INTO sw_finance.appropriation(
+    appropriation_ref,budget_version_ref,purpose_ref,ceiling_minor_units,
+    effective_from_tick,effective_to_tick,authority_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-EXP-APPROPRIATION','TEST-BP34-EXP-BUDGET','EXPIRING_POLICE_ESTABLISHMENT',
+    500000,0,5,'TEST-BP34-EXP-DECISION','test:bp34:expiry-appropriation'
+  );
+
+  INSERT INTO sw_finance.allocation(
+    allocation_ref,appropriation_ref,cost_centre_ref,allocated_minor_units,
+    effective_from_tick,effective_to_tick,authority_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-EXP-ALLOCATION','TEST-BP34-EXP-APPROPRIATION','SWPS-CMD-EXP',
+    300000,0,5,'TEST-BP34-EXP-DECISION','test:bp34:expiry-allocation'
+  );
+
+  INSERT INTO sw_finance.commitment(
+    commitment_ref,allocation_ref,obligation_kind,obligation_ref,
+    amount_minor_units,effective_tick,authority_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-EXP-COMMITMENT','TEST-BP34-EXP-ALLOCATION','police_post',v_expiring_post,
+    100000,0,'TEST-BP34-EXP-DECISION','test:bp34:expiry-commitment'
+  );
+
+  INSERT INTO sw_finance.police_post_funding(
+    funding_decision_ref,post_id,budget_version_ref,appropriation_ref,
+    allocation_ref,commitment_ref,required_minor_units,authority_decision_ref,
+    authority_actor_ref,effective_from_tick,source_watermark,policy_version,
+    reason_code,source_ref
+  ) VALUES (
+    'TEST-BP34-EXP-FUNDING',v_expiring_post,'TEST-BP34-EXP-BUDGET',
+    'TEST-BP34-EXP-APPROPRIATION','TEST-BP34-EXP-ALLOCATION',
+    'TEST-BP34-EXP-COMMITMENT',100000,'TEST-BP34-EXP-DECISION',
+    'TEST-EXP-FINANCE-AUTHOR',0,'test-expiry-watermark','test-policy-1',
+    'TIME_BOUNDED_APPROPRIATION','test:bp34:expiry-funding'
+  );
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_expiring_post,4);
+  IF v_result.funding_state<>'funded' THEN
+    RAISE EXCEPTION 'post should be funded immediately before appropriation expiry';
+  END IF;
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_expiring_post,5);
+  IF v_result.funding_state<>'unfunded' THEN
+    RAISE EXCEPTION 'expired appropriation incorrectly funds post at its exclusive end tick';
+  END IF;
+
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_expiring_post,4);
+  IF v_result.funding_state<>'funded'
+     OR v_result.source_watermark<>'test-expiry-watermark' THEN
+    RAISE EXCEPTION 'historical pre-expiry assessment did not preserve original funding evidence';
   END IF;
 
   -- Missing source record must resolve to pending, never funded.
