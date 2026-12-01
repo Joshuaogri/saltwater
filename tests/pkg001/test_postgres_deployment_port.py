@@ -105,7 +105,11 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
         )
         self.assertEqual(reservation_call[0], deployment_id)
         self.assertEqual(reservation_call[1], "SWPS-ASSET-PATROL-01")
-        self.assertEqual(reservation_call[2], "primary_vehicle")
+        self.assertIn("'primary_vehicle'", next(
+            query for query, params in cursor.calls
+            if "assign_unit_deployment_vehicle" in query
+        ))
+        self.assertEqual(reservation_call[2], "officer-person:19")
 
     def test_create_allows_a_foot_unit_without_allocated_vehicle(self):
         deployment_id = uuid4()
