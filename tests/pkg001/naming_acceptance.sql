@@ -108,7 +108,10 @@ BEGIN
 
   BEGIN
     INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
-    VALUES ('Registry Fixture','Road',v_tick,'sw-nam-person-test',v_person_event);
+    VALUES ('Registry Fixture','Road',v_tick,'sw-nam-person-test',v_person_event)
+    RETURNING person_id INTO v_person_id;
+    PERFORM sw_names.reserve_name('PERSON',v_person_id,'canonical','Registry Fixture Road',
+      'sw-nam-person-test','test-runner','cross-type canonical collision',v_tick);
     RAISE EXCEPTION 'cross-type duplicate person name unexpectedly succeeded';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='cross-type duplicate person name unexpectedly succeeded' THEN RAISE; END IF;
@@ -121,6 +124,10 @@ BEGIN
   INSERT INTO sw_people.person(given_name,middle_name,family_name,created_tick,source_ref,last_event_id)
   VALUES ('Aderonke','Mira','Bennett',v_tick,'sw-nam-person-success',v_person_event)
   RETURNING person_id INTO v_person_id;
+  -- Migration 0056 intentionally removes implicit INSERT-time naming; the
+  -- controlled creation path reserves the canonical name explicitly.
+  PERFORM sw_names.reserve_name('PERSON',v_person_id,'canonical','Aderonke Mira Bennett',
+    'sw-nam-person-success','test-runner','controlled person creation',v_tick);
 
   IF (SELECT count(*) FROM sw_names.registry
       WHERE entity_type='PERSON' AND entity_id=v_person_id
@@ -171,7 +178,10 @@ BEGIN
     FROM sw_core.event_type WHERE event_code='PERSON_CREATED'
     RETURNING event_id INTO v_person_event;
     INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
-    VALUES ('Aderonke','Mira Bennett',v_tick,'sw-nam-duplicate-person',v_person_event);
+    VALUES ('Aderonke','Mira Bennett',v_tick,'sw-nam-duplicate-person',v_person_event)
+    RETURNING person_id INTO v_person_id;
+    PERFORM sw_names.reserve_name('PERSON',v_person_id,'canonical','Aderonke Mira Bennett',
+      'sw-nam-duplicate-person','test-runner','duplicate canonical person test',v_tick);
     RAISE EXCEPTION 'duplicate complete person name unexpectedly succeeded';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='duplicate complete person name unexpectedly succeeded' THEN RAISE; END IF;
