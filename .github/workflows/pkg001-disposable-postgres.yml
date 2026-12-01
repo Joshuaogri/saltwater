@@ -103,8 +103,10 @@ on:
       - "tests/pkg001/test_postgres_npc_dispatch_integration.py"
       - "runtime/application.py"
       - "runtime/crime_occurrence.py"
+      - "runtime/crime_occurrence_persistence.py"
       - "runtime/crime_scenario_catalogue.py"
       - "tests/pkg001/test_crime_occurrence.py"
+      - "tests/pkg001/test_crime_occurrence_persistence.py"
       - "tests/pkg001/test_crime_scenario_catalogue.py"
       - "runtime/bp11_dispatch_assignment.py"
       - "runtime/bp11_dispatch_creation.py"
@@ -355,6 +357,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_crime_scenario_catalogue -v
       - name: Verify BP09 crime occurrence, concealed truth and source-bounded knowledge
         run: python -m unittest tests.pkg001.test_crime_occurrence -v
+      - name: Verify BP09 canonical persistence payload mapping
+        run: python -m unittest tests.pkg001.test_crime_occurrence_persistence -v
       - name: Verify BP09 resource inventory and dispatch readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/resource_readiness_acceptance.sql
       - name: Verify BP12 incident schema and runtime boundary
