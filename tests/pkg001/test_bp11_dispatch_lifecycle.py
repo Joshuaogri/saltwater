@@ -23,14 +23,29 @@ class DeploymentPort:
     def __init__(self, status="issued"):
         self.status = status
         self.commands = []
+        self.replays = {}
 
     def get_deployment(self, deployment_id):
         return {"deployment_id": deployment_id, "status": self.status}
 
     def transition_deployment(self, **command):
+        key = command["idempotency_key"]
+        if key in self.replays:
+            prior, result = self.replays[key]
+            if prior != command:
+                raise DispatchLifecycleError("idempotency key conflicts")
+            return result
+        if self.status != command["expected_status"]:
+            raise DispatchLifecycleError("deployment status conflict")
         self.commands.append(command)
         self.status = command["resulting_status"]
-        return {"deployment_id": command["deployment_id"], "status": self.status}
+        result = {
+            "deployment_id": command["deployment_id"],
+            "status": self.status,
+            "event_id": 100 + len(self.commands),
+        }
+        self.replays[key] = (dict(command), result)
+        return result
 
 
 def make_service(port, *, grants=None, principal_kind=PrincipalKind.OFFICER):
@@ -105,6 +120,22 @@ class BP11DispatchLifecycleTests(unittest.TestCase):
         with self.assertRaises(DispatchLifecycleError):
             self.invoke(service, "acknowledge", "issued")
         self.assertEqual(port.commands, [])
+
+    def test_exact_command_replay_returns_original_event_after_status_advanced(self):
+        port = DeploymentPort(status="authorised")
+        service, _ = make_service(port)
+        deployment_id = uuid4()
+        arguments = dict(
+            command="issue", expected_status="authorised",
+            reason="Dispatcher operational decision",
+            source_ref="CAD:CALL-1001", idempotency_key="dispatch-issue-42",
+            effective_tick=42,
+        )
+        first = service.transition("dispatcher-session", deployment_id, **arguments)
+        second = service.transition("dispatcher-session", deployment_id, **arguments)
+        self.assertEqual(first, second)
+        self.assertEqual(first["event_id"], 101)
+        self.assertEqual(len(port.commands), 1)
 
     def test_invalid_transition_rejected(self):
         port = DeploymentPort(status="proposed")
