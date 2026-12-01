@@ -661,10 +661,6 @@ BEGIN
     v_actor_ref,'bp11-test-authority','test:bp11:second-deployment',
     'BP10-BP11-SECOND-DEPLOYMENT-001',v_tick
   ) d;
-  PERFORM sw_incident.transition_incident(
-    v_incident_id,'ALLOCATED','test:bp08','test-authority',
-    'Suitable Patrol unit allocated to the police call','BP10-BP08-ALLOCATED-001'
-  );
   IF v_created_status<>'authorised'
      OR v_creation_replay_deployment_id<>v_second_deployment_id
      OR v_creation_replay_event_id<>v_creation_event_id
@@ -692,6 +688,10 @@ BEGIN
     IF v_error<>'crew membership is invalid or below minimum staffing' THEN RAISE; END IF;
   END;
 
+  PERFORM sw_incident.transition_incident(
+    v_incident_id,'ALLOCATED','test:bp08','test-authority',
+    'Suitable Patrol unit allocated to the police call','BP10-BP08-ALLOCATED-001'
+  );
   SELECT event_id INTO v_transition_event_id
   FROM sw_police.transition_unit_deployment(
     v_second_deployment_id,'authorised','issued','issued',v_actor_ref,
