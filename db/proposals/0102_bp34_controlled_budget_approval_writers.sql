@@ -144,11 +144,27 @@ BEGIN
       'APPROVE_BUDGET_ALLOCATION','BUDGET_ALLOCATION',p_ref,p_from_tick) THEN
     RAISE EXCEPTION 'BP30 authority does not permit allocation approval';
   END IF;
-  SELECT coalesce(sum(allocated_minor_units),0) INTO v_total
-    FROM sw_finance.allocation
-   WHERE appropriation_ref=p_appropriation_ref
-     AND effective_from_tick<=p_from_tick
-     AND (effective_to_tick IS NULL OR p_from_tick<effective_to_tick);
+  -- Check every point where an existing allocation can increase the concurrent
+  -- reserved total during the proposed interval, not only its opening tick.
+  SELECT coalesce(max(active_total),0) INTO v_total
+    FROM (
+      SELECT t.tick,
+        (SELECT coalesce(sum(x.allocated_minor_units),0)
+           FROM sw_finance.allocation x
+          WHERE x.appropriation_ref=p_appropriation_ref
+            AND x.effective_from_tick<=t.tick
+            AND (x.effective_to_tick IS NULL OR t.tick<x.effective_to_tick)
+        ) AS active_total
+      FROM (
+        SELECT p_from_tick AS tick
+        UNION
+        SELECT x.effective_from_tick
+          FROM sw_finance.allocation x
+         WHERE x.appropriation_ref=p_appropriation_ref
+           AND x.effective_from_tick>p_from_tick
+           AND (p_to_tick IS NULL OR x.effective_from_tick<p_to_tick)
+      ) t
+    ) totals;
   IF v_total+p_amount>a.ceiling_minor_units THEN
     RAISE EXCEPTION 'approved allocations exceed appropriation ceiling';
   END IF;
