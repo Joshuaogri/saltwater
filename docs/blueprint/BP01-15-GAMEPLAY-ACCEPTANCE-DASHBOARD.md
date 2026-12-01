@@ -1,4 +1,6 @@
-# BP01–BP15 Gameplay Acceptance Dashboard
+> **HISTORICAL ACCEPTANCE SNAPSHOT — not the active completion authority after 2026-12-01.** The canonical structure is BP01–BP44 under [SW-CANON-003](decisions/SW-CANON-003-restore-44-blueprint-framework.md). The 33-test BP01–BP15 suite is retained as supplementary evidence only and cannot replace original BP01–BP44 criterion/test catalogues.
+
+# Historical BP01–BP15 Gameplay Acceptance Dashboard
 
 **Snapshot:** 2026-12-01  
 **Active scope:** BP01–BP15 only  
