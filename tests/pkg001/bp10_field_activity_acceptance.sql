@@ -76,7 +76,7 @@ BEGIN
     'Fictional police call for BP08 call-to-response acceptance.',
     'test:bp08-call-taker','BP08-CALL-RESPONSE-CREATE-001',
     NULL,'anonymous','unclassified',3::smallint,'moderate',
-    'Central General Hospital, Civic Core','SW-POI-005','raw','verified',NULL
+    'Central General Hospital, Civic Core','SW-POI-005','raw','high',NULL
   );
   v_tick := (SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
   IF NOT EXISTS(SELECT 1 FROM sw_geo.entity WHERE entity_code='SW-POI-004')
