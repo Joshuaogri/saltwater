@@ -40,7 +40,7 @@ DECLARE
 BEGIN
   IF p_event_ref IS NULL OR btrim(p_event_ref)=''
      OR p_commitment_ref IS NULL OR btrim(p_commitment_ref)=''
-     OR p_event_kind NOT IN ('CANCELLED','REDUCED','SETTLED')
+     OR p_event_kind IS NULL OR p_event_kind NOT IN ('CANCELLED','REDUCED','SETTLED')
      OR p_release_amount_minor_units IS NULL OR p_release_amount_minor_units<=0
      OR p_effective_tick IS NULL OR p_effective_tick<0
      OR p_authority_decision_ref IS NULL OR btrim(p_authority_decision_ref)=''
