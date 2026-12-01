@@ -742,4 +742,97 @@ EXCEPTION WHEN raise_exception THEN
 END
 $test$;
 
+
+-- Partial reduction and settlement preserve the remaining commitment balance
+-- at each historical simulation tick; every event is authority checked and immutable.
+DO $lifecycle$
+DECLARE v text;
+BEGIN
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES
+   ('TEST-BP34-REDUCE-GRANT','TEST-GOVERNOR','TEST-REDUCE-AUTHOR',
+    'BUDGET_COMMITMENT_REDUCTION','REDUCE_BUDGET_COMMITMENT',
+    'BUDGET_COMMITMENT','TEST-BP34-COMMITMENT-AFTER-RELEASE',0,'TEST-ROOT','test:bp34:lifecycle'),
+   ('TEST-BP34-SETTLE-GRANT','TEST-GOVERNOR','TEST-SETTLE-AUTHOR',
+    'BUDGET_COMMITMENT_SETTLEMENT','SETTLE_BUDGET_COMMITMENT',
+    'BUDGET_COMMITMENT','TEST-BP34-COMMITMENT-AFTER-RELEASE',0,'TEST-ROOT','test:bp34:lifecycle');
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,authority_grant_id,
+    scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES
+   ('TEST-BP34-REDUCE-DECISION','REDUCE_BUDGET_COMMITMENT','approved','TEST-PROP',
+    'TEST-REDUCE-AUTHOR','TEST-BP34-REDUCE-GRANT','BUDGET_COMMITMENT',
+    'TEST-BP34-COMMITMENT-AFTER-RELEASE',2,'test','test:bp34:lifecycle','test:bp34:reduce-decision'),
+   ('TEST-BP34-SETTLE-DECISION','SETTLE_BUDGET_COMMITMENT','approved','TEST-PROP',
+    'TEST-SETTLE-AUTHOR','TEST-BP34-SETTLE-GRANT','BUDGET_COMMITMENT',
+    'TEST-BP34-COMMITMENT-AFTER-RELEASE',3,'test','test:bp34:lifecycle','test:bp34:settle-decision');
+
+  IF sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',1)<>100000 THEN
+    RAISE EXCEPTION 'opening commitment balance is incorrect';
+  END IF;
+  v:=sw_finance.record_commitment_lifecycle_event(
+    'TEST-BP34-REDUCE-EVENT','TEST-BP34-COMMITMENT-AFTER-RELEASE','REDUCED',40000,2,
+    'TEST-BP34-REDUCE-DECISION','TEST-REDUCE-AUTHOR',
+    'test:bp34:reduce-event','test:bp34:reduce'
+  );
+  IF v<>'TEST-BP34-REDUCE-EVENT' THEN RAISE EXCEPTION 'partial reduction was not recorded'; END IF;
+  PERFORM sw_finance.record_commitment_lifecycle_event(
+    'TEST-BP34-REDUCE-EVENT','TEST-BP34-COMMITMENT-AFTER-RELEASE','REDUCED',40000,2,
+    'TEST-BP34-REDUCE-DECISION','TEST-REDUCE-AUTHOR',
+    'test:bp34:reduce-event','test:bp34:reduce'
+  );
+  IF sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',1)<>100000
+     OR sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',2)<>60000 THEN
+    RAISE EXCEPTION 'partial reduction corrupted historical or current balance';
+  END IF;
+
+  v:=sw_finance.record_commitment_lifecycle_event(
+    'TEST-BP34-SETTLE-EVENT','TEST-BP34-COMMITMENT-AFTER-RELEASE','SETTLED',30000,3,
+    'TEST-BP34-SETTLE-DECISION','TEST-SETTLE-AUTHOR',
+    'test:bp34:settle-event','test:bp34:settle'
+  );
+  IF v<>'TEST-BP34-SETTLE-EVENT' THEN RAISE EXCEPTION 'settlement was not recorded'; END IF;
+  IF sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',2)<>60000
+     OR sw_finance.commitment_outstanding_amount('TEST-BP34-COMMITMENT-AFTER-RELEASE',3)<>30000 THEN
+    RAISE EXCEPTION 'settlement did not release capacity at its effective tick';
+  END IF;
+
+  BEGIN
+    PERFORM sw_finance.record_commitment_lifecycle_event(
+      'TEST-BP34-OVERRELEASE','TEST-BP34-COMMITMENT-AFTER-RELEASE','SETTLED',40000,4,
+      'TEST-BP34-SETTLE-DECISION','TEST-SETTLE-AUTHOR',
+      'test:bp34:overrelease','test:bp34:overrelease'
+    );
+    RAISE EXCEPTION 'over-release of commitment succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='over-release of commitment succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%exceeds outstanding obligation%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM sw_finance.record_commitment_lifecycle_event(
+      'TEST-BP34-UNAUTH-REDUCE','TEST-BP34-COMMITMENT-AFTER-RELEASE','REDUCED',1000,4,
+      'TEST-BP34-SETTLE-DECISION','TEST-SETTLE-AUTHOR',
+      'test:bp34:unauth-reduce','test:bp34:unauth-reduce'
+    );
+    RAISE EXCEPTION 'unauthorised commitment reduction succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='unauthorised commitment reduction succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%does not permit%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    UPDATE sw_finance.commitment_event SET released_amount_minor_units=1
+     WHERE commitment_event_ref='TEST-BP34-REDUCE-EVENT';
+    RAISE EXCEPTION 'commitment lifecycle event allowed mutation';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='commitment lifecycle event allowed mutation' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  END;
+END
+$lifecycle$;
+
 ROLLBACK;
