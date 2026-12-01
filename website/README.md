@@ -1,36 +1,47 @@
-# Saltwater website — setup and current status
+# Saltwater Simulation Workstation — Website
 
 ## Purpose
 
-This is the first browser interface for the Saltwater fictional police simulation. It provides a navigable project dashboard, the canonical city atlas, blueprint acceptance status, and an honest view of runtime integration readiness.
+The browser website is the detailed interface catalogue for the fixed Saltwater BP-01–BP-44 blueprint. It is a laptop-style, text-first police and city simulation workstation. Every blueprint division has a dedicated workspace. Additional detailed workspaces cover the city, roads, property, businesses, organisations and the police academy.
 
-## Current scope
+## Deployment
 
-- **Available:** browser navigation, project dashboard, blueprint test register, read-only city atlas.
-- **Not yet connected:** player login/session bridge, browser-to-server command API, live simulation state.
-- **Not provided:** mock command execution, fake database data, or browser-side database credentials.
+- URL: https://saltwater-test.vercel.app
+- Vercel project: saltwater-test
+- Repository: Joshuaogri/saltwater
+- Branch: main only
+- Root directory: website
+- Access: Vercel Authentication (SSO protection) enabled for all deployment targets.
 
-The command runtime already exists in the repository. The missing component is a trusted HTTP transport that authenticates a browser session and resolves it to an existing player identity before calling the runtime. Do not expose the player credential, database URL, authorization internals, or hidden case truth to browser JavaScript.
+## Interface coverage
 
-## Private deployment
+- Home / command desk and all 44 BP division workspaces.
+- BP02: districts, neighbourhoods, road register, road segments, bridges, addresses, access and master map.
+- BP04: property, buildings, premises, units, ownership, tenure, maintenance, security, lifecycle, businesses, organisations, establishments, facilities and service dependencies.
+- BP32: academy home, course catalogue, curriculum, recruit cohorts, instructors, timetable, attendance, assessments, qualifications, remediation and development plans.
+- BP40: workstation navigation, command console, record views, search and visual views.
+- BP43: evidence-based acceptance summary.
 
-**Deployed:** [https://saltwater-test.vercel.app](https://saltwater-test.vercel.app). The Vercel project is saltwater-test under the existing ogrijoshua-5011 team, linked to Joshuaogri/saltwater on main with Root Directory set to website. Vercel Authentication (SSO protection) is enabled for **all deployment targets**, including production. Visitors must sign in to Vercel with an account that has access to the team. The website repository is public, so deployment protection—not an obscure URL—is the access control.
+## Truthful capability status
 
-If the team plan does not support protecting production deployments with Vercel Authentication, stop and use Vercel password protection or another authenticated access layer. Do not publish an unprotected production URL and call it private.
+This is an interface and navigation expansion. It does not claim all 44 domain services are implemented or connected. Each division's implementation status is labelled. The BP32 academy workspace is a detailed design view only: BP-32 is DESIGNED_DRAFT and implementation/testing have not started. Business canon requires at least 10,000 businesses; the website does not claim an actual registry total until verified from authoritative data. Property-world figures are from the versioned source summary and do not imply production Neon seeding.
 
-## Safety boundaries
+The player console remains disconnected until a server-side authentication and command adapter securely resolves an authenticated session to the existing player runtime. No mock command responses are generated.
 
-1. Never place database credentials or game-session credentials in frontend code or public environment variables.
-2. Keep the browser transport server-side and enforce the existing session verifier and authorization gateway on every command.
-3. Do not issue a game session by trusting a browser-supplied player/person/principal identifier.
-4. Keep the test database separate from production before enabling state-changing commands.
-5. No migrations, seed operations, or production database writes are part of this website shell.
-6. Do not mark a feature as working until an end-to-end test demonstrates the real runtime response.
+## Security and simulation boundaries
+
+1. No database credentials, player tokens or private game records are embedded in browser JavaScript.
+2. Browser code does not connect directly to Neon.
+3. No production Neon writes, migrations, imports or seeds are performed by this website.
+4. A visible workspace does not grant permission to read or mutate domain records.
+5. Hidden case truth is not exposed. The exact bingo reveal rule remains owned by the investigation runtime.
+6. Navigation, rendering, map viewing and page changes never advance simulation time.
+7. A feature is labelled live only after its owning service, permission boundary and end-to-end test are connected.
 
 ## Local preview
 
-Open index.html in a browser. The city atlas loads from the public GitHub raw-file URL and requires an internet connection.
+Open index.html in a browser. The map embed loads the SVG atlas from GitHub and requires internet access.
 
-## Next implementation milestone
+## Next technical milestone
 
-Build and test the server-side authentication/session transport, then connect a single safe read-only command first. Add state-changing commands only after test-database isolation and end-to-end authorization tests are in place.
+Connect authenticated, permission-filtered, read-only domain APIs incrementally, starting with player session/status and BP02/BP04 read views. Keep the API server-side and use a separate test database before enabling state-changing actions.
