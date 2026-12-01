@@ -1,0 +1,86 @@
+"""Trusted BP09 persistence service for deterministic crime occurrences.
+
+This is an internal simulation-engine boundary, not a player-facing command.
+The complete solution exists only in the bound SQL payload and is never
+returned from this service.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from typing import Any, Callable, Mapping
+
+from runtime.crime_occurrence import CrimeOccurrence
+from runtime.crime_occurrence_persistence import build_crime_persistence_payload
+
+
+class CrimeOccurrencePersistenceServiceError(RuntimeError):
+    """A crime occurrence could not be committed through the trusted writer."""
+
+
+@dataclass(frozen=True, slots=True)
+class PersistedCrimeOccurrence:
+    occurrence_id: str
+    incident_id: int
+    player_brief: Mapping[str, object]
+
+
+class PostgresCrimeOccurrencePersistenceService:
+    """Call the atomic BP09 writer using a trusted simulation database role.
+
+    Only the simulation engine should hold this service. Its connection must
+    authenticate as the dedicated command role; player credentials are never
+    accepted here. The SQL function remains the single transaction boundary.
+    """
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted connection factory")
+        self._connect = connect
+
+    def persist(
+        self,
+        occurrence: CrimeOccurrence,
+        *,
+        person_id_map: Mapping[str, int],
+        location_identity: Mapping[str, object],
+        as_of_tick: int | None = None,
+    ) -> PersistedCrimeOccurrence:
+        """Persist one occurrence and return only its safe player projection."""
+        payload = build_crime_persistence_payload(
+            occurrence,
+            person_id_map=person_id_map,
+            location_identity=location_identity,
+        )
+        if as_of_tick is None:
+            as_of_tick = occurrence.occurred_tick
+        if type(as_of_tick) is not int or as_of_tick < occurrence.occurred_tick:
+            raise ValueError("player projection tick cannot precede the occurrence")
+
+        # The payload contains the hidden solution. Keep it local to this call;
+        # never attach it to the result, log it, or expose it to the player.
+        encoded_payload = json.dumps(
+            payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT sw_crime.create_occurrence(%s::jsonb)",
+                        (encoded_payload,),
+                    )
+                    row = cursor.fetchone()
+                    if (not isinstance(row, (tuple, list)) or len(row) != 1
+                            or type(row[0]) is not int or row[0] < 1):
+                        raise ValueError("BP09 writer returned an invalid incident identity")
+                    incident_id = row[0]
+                conn.commit()
+            return PersistedCrimeOccurrence(
+                occurrence_id=occurrence.occurrence_id,
+                incident_id=incident_id,
+                player_brief=occurrence.player_brief(as_of_tick),
+            )
+        except Exception as exc:
+            raise CrimeOccurrencePersistenceServiceError(
+                "Crime occurrence persistence is unavailable."
+            ) from exc
