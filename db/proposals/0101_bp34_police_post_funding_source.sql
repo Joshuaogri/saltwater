@@ -234,7 +234,10 @@ AS $bp34$
            l.appropriation_ref AS allocation_appropriation_ref,
            l.allocated_minor_units,
            c.allocation_ref AS commitment_allocation_ref,
-           c.amount_minor_units AS committed_minor_units,
+           greatest(c.amount_minor_units - (SELECT coalesce(sum(ce_amount.released_amount_minor_units),0)
+             FROM sw_finance.commitment_event ce_amount
+            WHERE ce_amount.commitment_ref=c.commitment_ref
+              AND ce_amount.effective_tick<=p_as_of_tick),0) AS committed_minor_units,
            c.obligation_kind,c.obligation_ref,c.effective_tick AS commitment_tick,
            (c.amount_minor_units - (SELECT coalesce(sum(ce.released_amount_minor_units),0)
               FROM sw_finance.commitment_event ce
