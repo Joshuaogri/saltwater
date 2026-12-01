@@ -1,3 +1,5 @@
+> **Historical initial audit snapshot.** This early 2026-11-23 review was superseded by the completed [whole-blueprint semantic audit](SALTWATER-WHOLE-BLUEPRINT-SEMANTIC-AUDIT.md), which reconciles all 168 requirements and 60 source tests against the 44 target specifications. The BP01–BP44 framework was restored as active on 2026-12-01 under [SW-CANON-003](decisions/SW-CANON-003-restore-44-blueprint-framework.md). Preserve this file as the initial audit work record; use the whole-blueprint audit for the current semantic-audit conclusion.
+
 # Saltwater Whole-Blueprint Semantic Audit
 
 **Status: IN_PROGRESS — not a completion certificate.**  
