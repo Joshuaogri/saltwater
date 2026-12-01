@@ -80,7 +80,7 @@ class CrimeOccurrenceServiceTests(unittest.TestCase):
 
     def test_persists_json_payload_and_returns_only_safe_player_projection(self):
         connection = FakeConnection()
-        service = PostgresCrimeOccurrencePersistenceService(lambda: connection)
+        service = PostgresCrimeOccurrencePersistenceService(lambda: connection, current_tick=lambda: self.occurrence.occurred_tick)
         result = service.persist(
             self.occurrence,
             person_id_map=self.person_map,
@@ -109,7 +109,7 @@ class CrimeOccurrenceServiceTests(unittest.TestCase):
     def test_discovered_facts_appear_only_at_the_requested_tick(self):
         connection = FakeConnection()
         result = PostgresCrimeOccurrencePersistenceService(
-            lambda: connection
+            lambda: connection, current_tick=lambda: self.occurrence.occurred_tick + 10
         ).persist(
             self.occurrence,
             person_id_map=self.person_map,
@@ -122,7 +122,7 @@ class CrimeOccurrenceServiceTests(unittest.TestCase):
 
     def test_invalid_writer_result_fails_closed(self):
         connection = FakeConnection(result=("314",))
-        service = PostgresCrimeOccurrencePersistenceService(lambda: connection)
+        service = PostgresCrimeOccurrencePersistenceService(lambda: connection, current_tick=lambda: self.occurrence.occurred_tick)
         with self.assertRaises(CrimeOccurrencePersistenceServiceError):
             service.persist(
                 self.occurrence,
@@ -135,7 +135,7 @@ class CrimeOccurrenceServiceTests(unittest.TestCase):
     def test_invalid_canonical_mapping_fails_before_database_connection(self):
         called = []
         service = PostgresCrimeOccurrencePersistenceService(
-            lambda: called.append(True)
+            lambda: called.append(True), current_tick=lambda: self.occurrence.occurred_tick
         )
         with self.assertRaises(ValueError):
             service.persist(
@@ -145,8 +145,23 @@ class CrimeOccurrenceServiceTests(unittest.TestCase):
             )
         self.assertEqual(called, [])
 
+    def test_future_projection_tick_is_rejected_before_database_connection(self):
+        called = []
+        service = PostgresCrimeOccurrencePersistenceService(
+            lambda: called.append(True),
+            current_tick=lambda: self.occurrence.occurred_tick + 2,
+        )
+        with self.assertRaises(ValueError):
+            service.persist(
+                self.occurrence,
+                person_id_map=self.person_map,
+                location_identity=self.location,
+                as_of_tick=self.occurrence.occurred_tick + 3,
+            )
+        self.assertEqual(called, [])
+
     def test_player_projection_cannot_precede_occurrence(self):
-        service = PostgresCrimeOccurrencePersistenceService(lambda: FakeConnection())
+        service = PostgresCrimeOccurrencePersistenceService(lambda: FakeConnection(), current_tick=lambda: self.occurrence.occurred_tick)
         with self.assertRaises(ValueError):
             service.persist(
                 self.occurrence,
