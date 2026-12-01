@@ -65,3 +65,8 @@ Open `index.html` in a browser. The map loads from the repository's raw GitHub a
 ## Next engineering milestone
 
 Connect read-only, permission-filtered server-side domain APIs in dependency order, beginning with authoritative player/session status and BP02/BP04 source views. Use a separate disposable/test database for integration tests. Production Neon writes remain subject to the existing explicit approval boundary.
+
+
+## Master map asset delivery
+
+The full 1.44 MB `saltwater-master-map-v2-atlas.svg` is stored at `website/assets/saltwater-master-map-v2-atlas.svg` and served from the same Vercel site as the workstation. The BP02 map viewer loads this local static asset (not a cross-origin GitHub raw URL), displays an explicit loading/loaded/error state, and provides zoom and reset controls. The map remains a read-only visualisation of the authoritative BP02/BP04 source datasets.
