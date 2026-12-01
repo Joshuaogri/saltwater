@@ -3464,3 +3464,8 @@ The BP07 vehicle-reservation proposal and acceptance now prove that a serviceabl
 ## BP09 — crime model and generation audit (2026-12-01)
 
 The BP09 audit confirms that Saltwater already has a deterministic catalogue of **1,600 scenario archetypes** across 16 offence families, with ten method patterns and ten context patterns per family. The catalogue and its unit tests verify template coverage and declare fairness requirements, but they do not generate a live crime occurrence or prove case-world integration. The remaining vertical slice must generate a complete hidden truth before play, link canonical people/location and the BP08 incident, keep NPC knowledge source-bounded, and provide three independent evidence paths plus a credible alternative/exculpatory lead without leaking the solution to the player. BP09-AT-01/02/03 remain Not run. See [BP09 initial reconciliation](docs/implementation/BP09-consolidated-reconciliation-2026-12-01.md). No production Neon changes were made.
+
+
+### BP09 occurrence-generation foundation (2026-12-01)
+
+Added `runtime/crime_occurrence.py` and `tests/pkg001/test_crime_occurrence.py`. The pure generator uses the existing 1,600 archetypes and caller-supplied canonical world identities, fixes a hidden perpetrator/motive/chronology before play, generates three independent evidence channels plus an alternative lead, and returns a player projection that excludes hidden truth. NPC fact visibility is source-bounded and truth reveal requires the exact `bingo` token. The disposable PKG-001 workflow now runs the catalogue and occurrence unit tests. End-to-end BP09 acceptance remains open pending passing CI and integration with persistent incident/case records; production Neon remains unchanged.
