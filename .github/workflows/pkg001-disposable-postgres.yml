@@ -386,6 +386,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_crime_occurrence -v
       - name: Verify BP09 canonical persistence payload mapping
         run: python -m unittest tests.pkg001.test_crime_occurrence_persistence -v
+      - name: Verify BP09 trusted PostgreSQL persistence service
+        run: python -m unittest tests.pkg001.test_bp09_crime_occurrence_service -v
       - name: Verify BP09 resource inventory and dispatch readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/resource_readiness_acceptance.sql
       - name: Verify BP12 incident schema and runtime boundary
