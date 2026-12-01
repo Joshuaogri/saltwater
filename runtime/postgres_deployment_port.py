@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 from uuid import UUID
+import hashlib
 
 
 class PostgresDeploymentPortError(RuntimeError):
@@ -86,8 +87,78 @@ class PostgresDeploymentPort:
                         ),
                     )
                     row = cur.fetchone()
-            if row is None:
-                raise PostgresDeploymentPortError("BP08 creation function returned no result.")
+                    if row is None:
+                        raise PostgresDeploymentPortError("BP08 creation function returned no result.")
+
+                    # Reserve a serviceable unit vehicle to the deployment in
+                    # the same transaction when the unit has one available.
+                    # Foot-based units remain valid when no vehicle is allocated.
+                    if row[1] == "authorised":
+                        cur.execute(
+                            """
+                            SELECT 1
+                            FROM sw_police.unit_deployment_resource
+                            WHERE deployment_id=%s
+                              AND role_code='primary_vehicle'
+                              AND released_tick IS NULL
+                            """,
+                            (row[0],),
+                        )
+                        has_vehicle = cur.fetchone() is not None
+                        if not has_vehicle:
+                            cur.execute(
+                                """
+                                SELECT a.asset_id
+                                FROM sw_police.resource_allocation ra
+                                JOIN sw_police.resource_asset a USING(asset_id)
+                                JOIN sw_police.resource_model rm USING(resource_model_id)
+                                CROSS JOIN sw_runtime.state runtime
+                                WHERE ra.unit_id=%s
+                                  AND rm.category_code='vehicle'
+                                  AND ra.status='active'
+                                  AND ra.effective_from_tick<=runtime.world_tick
+                                  AND (ra.effective_to_tick IS NULL
+                                       OR ra.effective_to_tick>=runtime.world_tick)
+                                  AND a.lifecycle_state='allocated'
+                                  AND a.serviceability_state='serviceable'
+                                  AND NOT EXISTS (
+                                    SELECT 1
+                                    FROM sw_police.unit_deployment_resource existing
+                                    WHERE existing.asset_id=a.asset_id
+                                      AND existing.released_tick IS NULL
+                                  )
+                                  AND runtime.singleton=1
+                                ORDER BY a.asset_id
+                                LIMIT 1
+                                FOR UPDATE OF a SKIP LOCKED
+                                """,
+                                (command["unit_id"],),
+                            )
+                            vehicle = cur.fetchone()
+                            if vehicle is not None:
+                                key_digest = hashlib.sha256(
+                                    command["idempotency_key"].encode("utf-8")
+                                ).hexdigest()[:40]
+                                vehicle_key = f"dispatch-vehicle:{key_digest}"
+                                cur.execute(
+                                    """
+                                    SELECT deployment_resource_id,event_id
+                                    FROM sw_police.assign_unit_deployment_vehicle(
+                                      %s,%s,'primary_vehicle',%s,%s,%s,%s,%s,%s
+                                    )
+                                    """,
+                                    (
+                                        row[0], vehicle[0], command["actor_ref"],
+                                        command["authority_ref"],
+                                        "Reserve the unit's serviceable vehicle for this deployment",
+                                        f"dispatch-vehicle:{key_digest}",
+                                        vehicle_key, command["effective_tick"],
+                                    ),
+                                )
+                                if cur.fetchone() is None:
+                                    raise PostgresDeploymentPortError(
+                                        "Vehicle reservation writer returned no result."
+                                    )
             return {"deployment_id": row[0], "status": row[1], "unit_id": row[2],
                     "assigned_members": row[3], "event_id": row[4]}
         except PostgresDeploymentPortError:
