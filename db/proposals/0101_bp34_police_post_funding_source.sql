@@ -68,8 +68,9 @@ CREATE TABLE sw_finance.commitment (
 
 CREATE TABLE sw_finance.commitment_event (
   commitment_event_ref text PRIMARY KEY,
-  commitment_ref text NOT NULL UNIQUE REFERENCES sw_finance.commitment,
-  event_kind text NOT NULL CHECK(event_kind IN ('RELEASED')),
+  commitment_ref text NOT NULL REFERENCES sw_finance.commitment,
+  event_kind text NOT NULL CHECK(event_kind IN ('RELEASED','CANCELLED','REDUCED','SETTLED')),
+  released_amount_minor_units bigint NOT NULL CHECK(released_amount_minor_units>0),
   effective_tick bigint NOT NULL CHECK(effective_tick>=0),
   authority_decision_ref text NOT NULL,
   actor_ref text NOT NULL,
@@ -441,16 +442,13 @@ BEGIN
   END IF;
 
   SELECT
-    coalesce((SELECT sum(c.amount_minor_units)
+    coalesce((SELECT sum(greatest(c.amount_minor_units - (SELECT coalesce(sum(ce.released_amount_minor_units),0)
+      FROM sw_finance.commitment_event ce
+      WHERE ce.commitment_ref=c.commitment_ref
+        AND ce.effective_tick<=p_effective_tick),0))
       FROM sw_finance.commitment c
       WHERE c.allocation_ref=p_allocation_ref
-        AND c.effective_tick<=p_effective_tick
-        AND NOT EXISTS (
-          SELECT 1 FROM sw_finance.commitment_event ce
-          WHERE ce.commitment_ref=c.commitment_ref
-            AND ce.event_kind='RELEASED'
-            AND ce.effective_tick<=p_effective_tick
-        )),0)
+        AND c.effective_tick<=p_effective_tick),0)
     + coalesce((SELECT sum(e.amount_minor_units)
       FROM sw_finance.expenditure e
       WHERE e.allocation_ref=p_allocation_ref
@@ -540,10 +538,10 @@ BEGIN
   END IF;
 
   INSERT INTO sw_finance.commitment_event(
-    commitment_event_ref,commitment_ref,event_kind,effective_tick,
+    commitment_event_ref,commitment_ref,event_kind,released_amount_minor_units,effective_tick,
     authority_decision_ref,actor_ref,idempotency_key,source_ref
   ) VALUES (
-    p_event_ref,p_commitment_ref,'RELEASED',p_effective_tick,
+    p_event_ref,p_commitment_ref,'RELEASED',v_commitment.amount_minor_units,p_effective_tick,
     p_authority_decision_ref,p_actor_ref,p_idempotency_key,p_source_ref
   );
   RETURN p_event_ref;
@@ -711,16 +709,13 @@ BEGIN
   END IF;
 
   SELECT
-    coalesce((SELECT sum(c.amount_minor_units)
+    coalesce((SELECT sum(greatest(c.amount_minor_units - (SELECT coalesce(sum(ce.released_amount_minor_units),0)
+      FROM sw_finance.commitment_event ce
+      WHERE ce.commitment_ref=c.commitment_ref
+        AND ce.effective_tick<=p_recognised_tick),0))
       FROM sw_finance.commitment c
       WHERE c.allocation_ref=p_allocation_ref
-        AND c.effective_tick<=p_recognised_tick
-        AND NOT EXISTS (
-          SELECT 1 FROM sw_finance.commitment_event ce
-          WHERE ce.commitment_ref=c.commitment_ref
-            AND ce.event_kind='RELEASED'
-            AND ce.effective_tick<=p_recognised_tick
-        )),0)
+        AND c.effective_tick<=p_recognised_tick),0)
     + coalesce((SELECT sum(e.amount_minor_units)
       FROM sw_finance.expenditure e
       WHERE e.allocation_ref=p_allocation_ref
