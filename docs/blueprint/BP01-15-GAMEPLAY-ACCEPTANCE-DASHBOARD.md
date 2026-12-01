@@ -24,11 +24,11 @@
 | New division-level acceptance tests | 30 |
 | Shared whole-game acceptance tests | 3 |
 | Total new consolidated acceptance tests | 33 |
-| New consolidated tests passed | 6 |
+| New consolidated tests passed | 9 |
 | New consolidated tests failed | 0 recorded at baseline |
-| New consolidated tests not yet reconciled | 27 |
+| New consolidated tests not yet reconciled | 24 |
 
-Six new consolidated tests are now individually mapped to reproducible evidence (BP06 and BP07). The remaining 27 tests have not yet been reconciled; this does **not** mean no implementation or legacy test evidence exists.
+Nine new consolidated tests are now individually mapped to reproducible evidence (BP06, BP07 and BP08). The remaining 24 tests have not yet been reconciled; this does **not** mean no implementation or legacy test evidence exists.
 
 ## BP06–BP15 status
 
@@ -36,7 +36,7 @@ Six new consolidated tests are now individually mapped to reproducible evidence 
 |---|---|---:|---:|---:|---|
 | BP06 | Police Personnel and Careers | 3 | 3 | 0 | 0 | VERIFIED against all three consolidated acceptance tests; recruit/career lifecycle, role eligibility and service/career continuity/history pass; [reconciliation](../implementation/BP06-consolidated-reconciliation-2026-11-30.md) |
 | BP07 | Police Units, Deployment and Resources | 3 | 3 | 0 | 0 | PARTIAL wider implementation; all three consolidated acceptance tests pass; shift/duty assignment and broader patrol gameplay remain; [reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md) |
-| BP08 | Patrol, Communications and Incident Response | 3 | 0 | 0 | 3 | Not yet reconciled |
+| BP08 | Patrol, Communications and Incident Response | 3 | 3 | 0 | 0 | VERIFIED against all three consolidated acceptance tests; call-to-response, world integration and incident continuity pass. |
 | BP09 | Crime Model and Crime Generation | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP10 | Casework and Investigations | 3 | 0 | 0 | 3 | Not yet reconciled |
 | BP11 | Evidence and Forensic Examination | 3 | 0 | 0 | 3 | Not yet reconciled |
@@ -66,9 +66,19 @@ Six new consolidated tests are now individually mapped to reproducible evidence 
 
 **BP07 result:** All three consolidated gameplay tests pass. BP07 remains PARTIAL as a wider division because shift/duty assignment and broader patrol gameplay remain incomplete. See [BP07 consolidated reconciliation](../implementation/BP07-consolidated-reconciliation-2026-11-30.md).
 
+### BP08 consolidated acceptance results
+
+| Test | Acceptance | Status | Evidence |
+|---|---|---|---|
+| BP08-AT-01 | A police call creates an incident that is triaged, assessed, allocated, dispatched, answered, attended and resolved | Pass | PKG-001 run [46641033128](https://github.com/Joshuaogri/saltwater/actions/runs/46641033128), step 25, verifies police-call source, incident state progression, BP11 dispatch lifecycle, field activity, arrival and resolution. |
+| BP08-AT-02 | Canonical location, people, unit readiness, movement and arrival agree across world/police systems | Pass | PKG-001 run [46641033128](https://github.com/Joshuaogri/saltwater/actions/runs/46641033128), step 25, verifies canonical HQ/hospital/road identity references, active crew, ready Patrol unit/resources, movement checkpoints and arrival at the incident location. |
+| BP08-AT-03 | Incident source, material updates, current state and history survive continuity/reopen operations | Pass | PKG-001 run [46641033128](https://github.com/Joshuaogri/saltwater/actions/runs/46641033128), step 24, verifies police-call source lineage, canonical incident location, state history, idempotent intake, closure/reopen and retained event records. |
+
+**BP08 result:** All three consolidated gameplay tests pass. BP08 is VERIFIED against its approved minimum gameplay scope.
+
 ### BP07 NPC staffing lifecycle foundation (2026-12-01)
 
-Proposals 0089–0092 now provide disposable-tested controlled NPC authorised-post appointment, immutable rank-history closure, post-vacating and atomic inter-unit transfer. The transfer acceptance moves a Constable-level NPC from Patrol to Traffic, checks old/new BP08 membership intervals, exact replay, preservation of rank/career history, and successor reuse of the vacated Patrol post. Full BP05 disposable workflow [46621229550](https://github.com/Joshuaogri/saltwater/actions/runs/46621229550) passed these NPC lifecycle steps. This was an earlier implementation snapshot. The later PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), steps 19 and 22, supersedes it: all three consolidated BP07 acceptance tests now pass.
+Proposals 0089–0092 now provide disposable-tested controlled NPC authorised-post appointment, immutable rank-history closure, post-vacating and atomic inter-unit transfer. The transfer acceptance moves a Constable-level NPC from Patrol to Traffic, checks old/new BP08 membership intervals, exact replay, preservation of rank/career history, and successor reuse of the vacated Patrol post. Full BP05 disposable workflow [46621229550](https://github.com/Joshuaogri/saltwater/actions/runs/46621229550) passed these NPC lifecycle steps. This was an earlier implementation snapshot. The later PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346), steps 19 and 22, supersedes it: all three consolidated BP07 acceptance tests now pass.
  
 ### BP07 effective-tick unit readiness and supervisory gate (2026-12-01)
 
