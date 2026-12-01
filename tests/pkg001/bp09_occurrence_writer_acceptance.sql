@@ -43,16 +43,22 @@ BEGIN
   SELECT world_tick INTO v_world_tick
   FROM sw_runtime.state WHERE singleton=1;
 
-  SELECT array_agg(person_id ORDER BY person_id) INTO v_people
-  FROM (
-    SELECT person_id FROM sw_people.person ORDER BY person_id LIMIT 3
-  ) p;
-  IF coalesce(array_length(v_people,1),0)<>3 THEN
-    RAISE EXCEPTION 'BP09 writer acceptance requires three canonical BP03 people';
+  -- Create isolated canonical BP03 identities through the normal SW-UNS/person writer.
+  v_victim:=sw_people.create_person(
+    'BP09Victim','Acceptance001','bp09:writer-acceptance:person:victim',
+    'system:bp09-test','Disposable BP09 occurrence-writer acceptance fixture'
+  );
+  v_witness:=sw_people.create_person(
+    'BP09Witness','Acceptance001','bp09:writer-acceptance:person:witness',
+    'system:bp09-test','Disposable BP09 occurrence-writer acceptance fixture'
+  );
+  v_perpetrator:=sw_people.create_person(
+    'BP09Suspect','Acceptance001','bp09:writer-acceptance:person:suspect',
+    'system:bp09-test','Disposable BP09 occurrence-writer acceptance fixture'
+  );
+  IF v_victim=v_witness OR v_victim=v_perpetrator OR v_witness=v_perpetrator THEN
+    RAISE EXCEPTION 'BP09 fixture identities were not distinct canonical BP03 people';
   END IF;
-  v_victim:=v_people[1];
-  v_witness:=v_people[2];
-  v_perpetrator:=v_people[3];
 
   SELECT 'bp02:'||m.bp02_table||':'||m.bp02_source_id,m.spatial_id
   INTO v_location_ref,v_spatial_id
