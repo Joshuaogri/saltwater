@@ -282,8 +282,8 @@ DECLARE
   v_event_kind text;
 BEGIN
   IF p_career_id IS NULL
-     OR NOT ((p_expected_stage='recruit' AND p_resulting_stage='probationary')
-          OR (p_expected_stage='probationary' AND p_resulting_stage='established'))
+     OR NOT ((p_expected_stage IS NOT DISTINCT FROM 'recruit' AND p_resulting_stage IS NOT DISTINCT FROM 'probationary')
+          OR (p_expected_stage IS NOT DISTINCT FROM 'probationary' AND p_resulting_stage IS NOT DISTINCT FROM 'established'))
      OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 120
      OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 1 AND 200
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 500
