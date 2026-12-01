@@ -1,3 +1,5 @@
+> **HISTORICAL CONSOLIDATED RECONCILIATION — superseded as BP ownership authority on 2026-12-01 by [SW-CANON-003](../blueprint/decisions/SW-CANON-003-restore-44-blueprint-framework.md).** This former combined BP06 evidence is retained. Its tests and implementation must be mapped separately to original BP06 Police Personnel, BP07 Career System and any other owning division. Three consolidated tests do not discharge the original BP06/PERS catalogue.
+
 # BP06 consolidated reconciliation — 2026-11-30
 
 **Active owner:** BP06 Police Personnel and Careers  
