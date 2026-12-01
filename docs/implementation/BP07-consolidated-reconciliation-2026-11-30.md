@@ -72,9 +72,9 @@ These are focused gameplay gaps, not a reason to rebuild the unit catalogue or r
 
 | ID | Acceptance test | Status | Reason |
 |---|---|---|---|
-| BP07-AT-01 | Deployable unit gameplay: a canonical unit has eligible staff, command/supervision, required basic resources and verified availability, and becomes deployable. | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22, creates and deploys a two-person supervised Patrol crew with required resources and verified availability. |
-| BP07-AT-02 | BP06/BP05 integration: only eligible personnel and a unit that is available and appropriately equipped can be assigned/deployed; unavailable, unstaffed or ineligible combinations are rejected. | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22, verifies rank/post/personnel/membership/resource integration and rejects unavailable Traffic, understrength Patrol and crew double-booking. |
-| BP07-AT-03 | Deployment continuity: issue, acknowledgement, operational status, relief/return and closure form one coherent history without double-booking officers or vehicles. | Pass | PKG-001 run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513), step 22, verifies deployment lifecycle and crew release; step 19 verifies vehicle assignment, replay, competing-deployment rejection, terminal release and reuse. |
+| BP07-AT-01 | Deployable unit gameplay: a canonical unit has eligible staff, command/supervision, required basic resources and verified availability, and becomes deployable. | Pass | PKG-001 run [46641033128](https://github.com/Joshuaogri/saltwater/actions/runs/46641033128), step 22, creates and deploys a two-person supervised Patrol crew with required resources and verified availability. |
+| BP07-AT-02 | BP06/BP05 integration: only eligible personnel and a unit that is available and appropriately equipped can be assigned/deployed; unavailable, unstaffed or ineligible combinations are rejected. | Pass | PKG-001 run [46641033128](https://github.com/Joshuaogri/saltwater/actions/runs/46641033128), step 25, verifies rank/post/personnel/membership/resource integration and rejects unavailable Traffic, understrength Patrol and crew double-booking. |
+| BP07-AT-03 | Deployment continuity: issue, acknowledgement, operational status, relief/return and closure form one coherent history without double-booking officers or vehicles. | Pass | PKG-001 run [46641033128](https://github.com/Joshuaogri/saltwater/actions/runs/46641033128), step 25, verifies deployment lifecycle and crew release; step 22 verifies vehicle assignment, replay, competing-deployment rejection, terminal release and reuse. |
 
 No test is marked passed merely because its schema, view, trigger or partial fixture exists.
 
@@ -220,10 +220,15 @@ BP07-AT-01/02/03 remain Not run: the positive unit-readiness test and deployment
 
 ## 5. Positive deployment and exclusive vehicle reservation verified (2026-12-01)
 
-The current PKG-001 disposable PostgreSQL run [46632652513](https://github.com/Joshuaogri/saltwater/actions/runs/46632652513) passed the BP07 integrated steps:
+The current PKG-001 disposable PostgreSQL run [46641033128](https://github.com/Joshuaogri/saltwater/actions/runs/46641033128) passed the BP07 integrated steps:
 - Step 19: BP11 exclusive deployment vehicle reservation and release.
 - Step 22: BP10 field activity, BP11 authorised deployment lifecycle and BP12 arrival bridge.
 
 Proposal `0095_bp11_deployment_vehicle_reservation.sql` adds a minimal deployment-resource reservation ledger and append-only event history. The controlled assignment writer accepts only an authorised deployment and a serviceable vehicle actively allocated to the same unit. A partial unique index prevents one vehicle from being reserved by two unreleased deployments. Assignment replay returns the original assignment/event. A terminal deployment event releases the reservation atomically, without releasing the vehicle from its unit pool. Acceptance proves a competing deployment cannot double-book the vehicle and that the returned vehicle can be assigned to a subsequent deployment.
 
 Together with the positive Patrol readiness and deployment-to-return evidence, BP07-AT-01, AT-02 and AT-03 are now Pass. BP07 remains PARTIAL as a wider division: shift/duty assignment, patrol beat/coverage and broader NPC patrol gameplay remain incomplete. The full PKG-001 workflow is still running later BP04/NPC-dispatch checks at this snapshot; no overall workflow pass is claimed. Production Neon remains unchanged.
+
+
+## 6. Latest integrated verification (2026-12-01)
+
+The corrected BP12 exact-replay fixture and BP10 primary-location assertion now pass in PKG-001 run [46641033128](https://github.com/Joshuaogri/saltwater/actions/runs/46641033128). Step 22 passes exclusive deployment vehicle reservation/release; step 25 passes the positive Patrol, BP11 authorised deployment lifecycle, BP10 field activity and BP12 arrival/resolution bridge. BP07-AT-01/02/03 are therefore Pass. The run is still executing the separate BP04 20,000-name acceptance at this snapshot, so no overall PKG-001 pass is claimed. Production Neon remains unchanged.
