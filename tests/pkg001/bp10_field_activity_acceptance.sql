@@ -47,6 +47,12 @@ DECLARE
   v_completion_replay_id bigint;
   v_error text;
   v_status text;
+  v_second_deployment_id uuid:=gen_random_uuid();
+  v_second_deployment_source_event_id bigint;
+  v_transition_event_id bigint;
+  v_transition_replay_id bigint;
+  v_unit_status text;
+  v_released_count integer;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false
@@ -505,7 +511,120 @@ BEGIN
     GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
     IF v_error<>'field activity arrival already recorded with different details' THEN RAISE; END IF;
   END;
+
+  -- BP11 deployment lifecycle E2E: complete the field-response deployment,
+  -- then run a second deployment through issue, acknowledgement, mobilisation,
+  -- operational start and return. The same crew is reusable only after release.
+  PERFORM * FROM sw_police.transition_unit_deployment(
+    v_deployment_id,'active','completed','completed',v_actor_ref,
+    'Complete the initial field-response deployment',
+    'test:bp11:first-return','BP10-BP11-FIRST-RETURN-001',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  SELECT count(*) INTO v_released_count
+  FROM sw_police.unit_deployment_member
+  WHERE deployment_id=v_deployment_id AND released_tick IS NOT NULL;
+  IF v_released_count<>v_minimum_crew THEN
+    RAISE EXCEPTION 'BP11 first return did not release every assigned crew member';
+  END IF;
+
+  v_tick:=(SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
+  v_second_deployment_source_event_id:=sw_runtime.submit_event_work(
+    'UNIT_DEPLOYMENT_AUTHORISED','police','bp08:deployment:create',1,1,
+    v_tick,0,'BP10-BP11-SECOND-AUTHORISED-001',v_actor_ref,'bp08',
+    'test:bp11:second-deployment-authorised',NULL,v_second_deployment_id,
+    'police_operational',5
+  );
+  INSERT INTO sw_police.unit_deployment(
+    deployment_id,unit_id,deployment_type,task_ref,location_ref,objective,
+    issuing_personnel_id,authority_ref,start_tick,status,priority,
+    source_event_id,idempotency_key,source_ref
+  ) VALUES (
+    v_second_deployment_id,v_unit_id,'incident',
+    (SELECT incident_ref FROM sw_incident.incident WHERE incident_id=v_incident_id),
+    'SWGEO-TEST-INCIDENT-SITE','BP11 full lifecycle acceptance deployment',
+    (SELECT personnel_id FROM sw_police.personnel_service_current
+     WHERE person_id=v_actor_person_id LIMIT 1),
+    'bp11-test-authority',v_tick,'authorised',3,
+    v_second_deployment_source_event_id,'BP10-BP11-SECOND-DEPLOYMENT-001',
+    'test:bp11:second-deployment'
+  );
+  INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES (
+    v_second_deployment_id,v_second_deployment_source_event_id,'authorised',NULL,
+    'authorised',v_tick,v_actor_ref,'bp11-test-authority',
+    'BP11 full lifecycle acceptance deployment','test:bp11:second-deployment'
+  );
+  INSERT INTO sw_police.unit_deployment_member(
+    deployment_id,membership_id,assigned_tick,role_code,source_ref
+  )
+  SELECT v_second_deployment_id,membership_id,v_tick,'incident_response',
+         'test:bp11:second-deployment-crew'
+  FROM sw_police.unit_deployment_member
+  WHERE deployment_id=v_deployment_id;
+
+  SELECT event_id INTO v_transition_event_id
+  FROM sw_police.transition_unit_deployment(
+    v_second_deployment_id,'authorised','issued','issued',v_actor_ref,
+    'Dispatch order issued','test:bp11:issued','BP10-BP11-ISSUED-001',v_tick
+  );
+  SELECT event_id INTO v_transition_replay_id
+  FROM sw_police.transition_unit_deployment(
+    v_second_deployment_id,'authorised','issued','issued',v_actor_ref,
+    'Dispatch order issued','test:bp11:issued','BP10-BP11-ISSUED-001',v_tick
+  );
+  IF v_transition_event_id<>v_transition_replay_id
+     OR (SELECT operational_status FROM sw_police.unit_current_status
+         WHERE unit_id=v_unit_id)<>'committed' THEN
+    RAISE EXCEPTION 'BP11 issue transition or exact replay did not commit the unit';
+  END IF;
+
+  PERFORM * FROM sw_police.transition_unit_deployment(
+    v_second_deployment_id,'issued','acknowledged','acknowledged',v_actor_ref,
+    'Crew acknowledged dispatch','test:bp11:acknowledged',
+    'BP10-BP11-ACKNOWLEDGED-001',v_tick
+  );
+  PERFORM * FROM sw_police.transition_unit_deployment(
+    v_second_deployment_id,'acknowledged','mobilising','mobilising',v_actor_ref,
+    'Crew mobilising','test:bp11:mobilising','BP10-BP11-MOBILISING-001',v_tick
+  );
+  IF (SELECT operational_status FROM sw_police.unit_current_status
+      WHERE unit_id=v_unit_id)<>'deployed' THEN
+    RAISE EXCEPTION 'BP11 mobilisation did not mark the unit deployed';
+  END IF;
+
+  PERFORM * FROM sw_police.transition_unit_deployment(
+    v_second_deployment_id,'mobilising','active','started',v_actor_ref,
+    'Crew commenced operational response','test:bp11:started',
+    'BP10-BP11-STARTED-001',v_tick
+  );
+  PERFORM * FROM sw_police.transition_unit_deployment(
+    v_second_deployment_id,'active','completed','completed',v_actor_ref,
+    'Crew returned and deployment completed','test:bp11:completed',
+    'BP10-BP11-COMPLETED-001',v_tick
+  );
+
+  SELECT operational_status INTO v_unit_status
+  FROM sw_police.unit_current_status WHERE unit_id=v_unit_id;
+  SELECT count(*) INTO v_released_count
+  FROM sw_police.unit_deployment_member
+  WHERE deployment_id=v_second_deployment_id AND released_tick=v_tick;
+  IF (SELECT status FROM sw_police.unit_deployment
+      WHERE deployment_id=v_second_deployment_id)<>'completed'
+     OR v_unit_status<>'available'
+     OR v_released_count<>v_minimum_crew
+     OR (SELECT count(*) FROM sw_police.unit_deployment_event
+         WHERE deployment_id=v_second_deployment_id)<>6
+     OR (SELECT count(*) FROM sw_incident.operational_timeline(v_incident_id)
+         WHERE event_code='DISPATCH_ACKNOWLEDGED'
+           AND attributes->>'deployment_id'=v_second_deployment_id::text)<>1 THEN
+    RAISE EXCEPTION 'BP11 complete deployment/acknowledgement/return lifecycle failed: status %, unit %, released %',
+      (SELECT status FROM sw_police.unit_deployment
+       WHERE deployment_id=v_second_deployment_id),v_unit_status,v_released_count;
+  END IF;
 END
 $bp10$;
 ROLLBACK;
-SELECT 'BP10 field activity lifecycle and BP12 arrival bridge acceptance passed' AS result;
+SELECT 'BP10 field activity, BP11 deployment lifecycle and BP12 arrival bridge acceptance passed' AS result;
