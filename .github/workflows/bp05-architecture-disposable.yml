@@ -57,6 +57,7 @@ on:
       - "tests/pkg001/bp07_npc_post_vacate_acceptance.sql"
       - "tests/pkg001/bp07_npc_post_transfer_acceptance.sql"
       - "tests/pkg001/bp07_effective_unit_supervisory_readiness_acceptance.sql"
+      - "tests/pkg001/bp07_positive_patrol_supervisory_readiness_acceptance.sql"
       - ".github/workflows/bp05-architecture-disposable.yml"
       - "db/proposals/0048_bp08_effective_unit_membership.sql"
       - "db/proposals/0049_bp05_handover_event_dispatch.sql"
@@ -302,3 +303,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_transfer_acceptance.sql
       - name: Verify effective-tick unit staffing and rank-qualified supervision readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_effective_unit_supervisory_readiness_acceptance.sql
+      - name: Verify positive Patrol staffing, Sergeant supervision, availability and resource readiness
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_positive_patrol_supervisory_readiness_acceptance.sql
