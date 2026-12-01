@@ -40,6 +40,15 @@ class CrimeOccurrenceTests(unittest.TestCase):
         self.assertNotIn(occurrence.hidden_truth.perpetrator_person_id, str(brief))
         self.assertNotIn("motive", brief)
 
+    def test_player_projection_reveals_facts_only_after_discovery(self):
+        occurrence = self.generate()
+        self.assertEqual(occurrence.player_brief()["known_facts"], ())
+        later = occurrence.player_brief(as_of_tick=505)
+        self.assertEqual(len(later["known_facts"]), 4)
+        self.assertFalse(any("perpetrator" in str(fact).lower() for fact in later["known_facts"]))
+        with self.assertRaises(ValueError):
+            occurrence.player_brief(as_of_tick=499)
+
     def test_three_independent_evidence_paths_and_alternative_lead(self):
         occurrence = self.generate()
         independent = [f for f in occurrence.facts if not f.is_exculpatory]
