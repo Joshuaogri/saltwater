@@ -236,22 +236,17 @@ AS $bp34$
            c.allocation_ref AS commitment_allocation_ref,
            c.amount_minor_units AS committed_minor_units,
            c.obligation_kind,c.obligation_ref,c.effective_tick AS commitment_tick,
-           EXISTS (
-             SELECT 1 FROM sw_finance.commitment_event ce
+           (c.amount_minor_units - (SELECT coalesce(sum(ce.released_amount_minor_units),0)
+              FROM sw_finance.commitment_event ce
              WHERE ce.commitment_ref=c.commitment_ref
-               AND ce.event_kind='RELEASED'
-               AND ce.effective_tick<=p_as_of_tick
-           ) AS commitment_released,
-           (SELECT coalesce(sum(x.amount_minor_units),0)
+               AND ce.effective_tick<=p_as_of_tick))<=0 AS commitment_released,
+           (SELECT coalesce(sum(greatest(x.amount_minor_units - (SELECT coalesce(sum(xe.released_amount_minor_units),0)
+                   FROM sw_finance.commitment_event xe
+                  WHERE xe.commitment_ref=x.commitment_ref
+                    AND xe.effective_tick<=p_as_of_tick),0)),0)
               FROM sw_finance.commitment x
              WHERE x.allocation_ref=f.allocation_ref
                AND x.effective_tick<=p_as_of_tick
-               AND NOT EXISTS (
-                 SELECT 1 FROM sw_finance.commitment_event xe
-                 WHERE xe.commitment_ref=x.commitment_ref
-                   AND xe.event_kind='RELEASED'
-                   AND xe.effective_tick<=p_as_of_tick
-               )
            ) AS active_commitments,
            (SELECT coalesce(sum(e.amount_minor_units),0)
               FROM sw_finance.expenditure e
