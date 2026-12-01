@@ -232,8 +232,7 @@ AS $bp34$
                AND e.recognised_tick<=p_as_of_tick
            ) AS recognised_expenditure,
            b.effective_from_tick AS budget_from,b.effective_to_tick AS budget_to,
-           l.effective_from_tick AS allocation_from,l.effective_to_tick AS allocation_to,
-           fx.exception_ref,fx.exception_reason
+           l.effective_from_tick AS allocation_from,l.effective_to_tick AS allocation_to
       FROM sw_finance.police_post_funding f
       JOIN sw_police.authorised_post p ON p.post_id=f.post_id
       JOIN sw_finance.budget_version b USING(budget_version_ref)
@@ -302,7 +301,8 @@ AS $bp34$
     s.allocation_ref,s.commitment_ref,s.authority_decision_ref,
     s.effective_from_tick,s.effective_to_tick,s.source_watermark,
     s.policy_version,s.reason_code,ex.exception_ref,ex.exception_reason
-  FROM request_post rp
+  FROM (SELECT 1) request
+  LEFT JOIN request_post rp ON true
   LEFT JOIN selected s ON true
   LEFT JOIN active_exception ex ON true
 $bp34$;
