@@ -3560,3 +3560,8 @@ Disposable run [46712934006](https://github.com/Joshuaogri/saltwater/actions/run
 ## BP09 validation update — 2026-12-01
 
 The first fresh disposable run after the BP03 migration-order correction stopped at the general database acceptance check, before BP09, because the geography-root assertion incorrectly counted child geography identities as roots. The assertion now identifies the two canonical roots by stable entity code and validates their parentless version-one records. The PKG-001 workflow now also triggers when this database acceptance test changes. BP09-AT-01/02/03 remain Not run pending a fresh successful integrated disposable run. No production Neon writes were made.
+
+
+## PKG-001 canonical geography hierarchy assertion correction — 2026-12-01
+
+Disposable run [46714606504](https://github.com/Joshuaogri/saltwater/actions/runs/46714606504) passed BP02 package construction and foundation/migration application, then failed the general database acceptance test. The remaining assertion had incorrectly required both canonical geography entities to be parentless. BP02's actual hierarchy is a parentless sovereign-state root with the playable city as its child. Corrected the test to assert that exact parent relationship, based on proposal 0002's canonical seed. The previous README statement that both records were parentless was incorrect and is superseded. BP09 tests were not reached; BP09-AT-01/02/03 remain Not run. The change is test-only; production Neon remains unchanged.
