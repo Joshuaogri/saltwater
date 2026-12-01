@@ -8,6 +8,30 @@ INSERT INTO sw_core.event_type(event_code,description)
 VALUES ('CAREER_POST_TRANSFERRED','NPC career post transferred between authorised posts at an effective simulation tick')
 ON CONFLICT(event_code) DO NOTHING;
 
+-- Expose the immutable appointment identity for transfer-source validation.
+CREATE OR REPLACE VIEW sw_police.career_current_post AS
+SELECT DISTINCT ON (cpa.career_id)
+       cpa.career_id,cpa.personnel_id,cpa.post_id,cpa.position_id,
+       cpa.appointment_type,cpa.effective_from_tick,cpa.source_event_id,
+       cpa.authority_ref,cpa.position_appointment_id
+FROM sw_police.career_post_appointment cpa
+CROSS JOIN sw_runtime.state runtime
+WHERE runtime.singleton=1
+  AND cpa.effective_from_tick<=runtime.world_tick
+  AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=runtime.world_tick)
+  AND NOT EXISTS (
+    SELECT 1 FROM sw_police.career_event ended
+    WHERE ended.career_id=cpa.career_id AND ended.event_kind='career_ended'
+      AND ended.effective_tick<=runtime.world_tick
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM sw_police.career_event vacated
+    WHERE vacated.event_kind='post_vacated'
+      AND vacated.source_ref='BP07:post-vacated:'||cpa.position_appointment_id::text
+      AND vacated.effective_tick<=runtime.world_tick
+  )
+ORDER BY cpa.career_id,cpa.effective_from_tick DESC,cpa.position_appointment_id;
+
 CREATE OR REPLACE FUNCTION sw_police.appoint_npc_to_authorised_post(
   p_personnel_id uuid,
   p_post_id text,
