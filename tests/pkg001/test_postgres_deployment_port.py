@@ -5,15 +5,15 @@ from runtime.postgres_deployment_port import PostgresDeploymentPort
 
 
 class Cursor:
-    def __init__(self, row):
-        self.row = row
+    def __init__(self, row=None, rows=None):
+        self.rows = list(rows) if rows is not None else [row]
         self.calls = []
 
     def execute(self, query, params=None):
         self.calls.append((query, params))
 
     def fetchone(self):
-        return self.row
+        return self.rows.pop(0) if self.rows else None
 
     def __enter__(self):
         return self
@@ -77,6 +77,61 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
         self.assertEqual(result["assigned_members"], 2)
         self.assertIn("create_authorised_unit_deployment", cursor.calls[0][0])
         self.assertEqual(cursor.calls[0][1][2], [membership_id])
+
+    def test_create_reserves_available_vehicle_in_same_transaction(self):
+        deployment_id = uuid4()
+        assignment_id = uuid4()
+        cursor = Cursor(rows=[
+            (deployment_id, "authorised", "SWPS-UNIT-PATROL", 2, 902),
+            None,
+            ("SWPS-ASSET-PATROL-01",),
+            (assignment_id, 903),
+        ])
+        port = PostgresDeploymentPort(lambda: Connection(cursor))
+        result = port.create_deployment(
+            unit_id="SWPS-UNIT-PATROL", incident_id=12,
+            membership_ids=[uuid4(), uuid4()], objective="Respond to incident",
+            priority=2, actor_ref="officer-person:19", authority_ref="AUTH:19",
+            source_ref="CAD:CALL-12", idempotency_key="dispatch:create:12",
+            effective_tick=53,
+        )
+        self.assertEqual(result["deployment_id"], deployment_id)
+        self.assertTrue(any(
+            "assign_unit_deployment_vehicle" in query for query, _ in cursor.calls
+        ))
+        reservation_call = next(
+            params for query, params in cursor.calls
+            if "assign_unit_deployment_vehicle" in query
+        )
+        self.assertEqual(reservation_call[0], deployment_id)
+        self.assertEqual(reservation_call[1], "SWPS-ASSET-PATROL-01")
+        self.assertEqual(reservation_call[2], "primary_vehicle")
+
+    def test_create_allows_a_foot_unit_without_allocated_vehicle(self):
+        deployment_id = uuid4()
+        cursor = Cursor(rows=[
+            (deployment_id, "authorised", "SWPS-UNIT-FOOT", 2, 902),
+            None,
+            None,
+        ])
+        port = PostgresDeploymentPort(lambda: Connection(cursor))
+        result = port.create_deployment(
+            unit_id="SWPS-UNIT-FOOT", incident_id=13,
+            membership_ids=[uuid4(), uuid4()], objective="Foot response",
+            priority=3, actor_ref="officer-person:19", authority_ref="AUTH:19",
+            source_ref="CAD:CALL-13", idempotency_key="dispatch:create:13",
+            effective_tick=54,
+        )
+        self.assertEqual(result["deployment_id"], deployment_id)
+        self.assertFalse(any(
+            "assign_unit_deployment_vehicle" in query for query, _ in cursor.calls
+        ))
+
+    def test_current_tick_reads_authoritative_runtime_state(self):
+        cursor = Cursor((55,))
+        port = PostgresDeploymentPort(lambda: Connection(cursor))
+        self.assertEqual(port.current_tick(), 55)
+        self.assertIn("sw_runtime.state", cursor.calls[0][0])
 
     def test_create_rejects_non_uuid_membership(self):
         port = PostgresDeploymentPort(lambda: Connection(Cursor(None)))
