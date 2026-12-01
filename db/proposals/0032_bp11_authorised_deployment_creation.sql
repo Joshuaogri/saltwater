@@ -71,13 +71,13 @@ BEGIN
     RAISE EXCEPTION 'incident must be assessed or allocated before deployment';
   END IF;
 
-  SELECT * INTO v_profile FROM sw_police.unit_profile
-  WHERE unit_id=p_unit_id FOR SHARE;
+  SELECT up.* INTO v_profile FROM sw_police.unit_profile AS up
+  WHERE up.unit_id=p_unit_id FOR SHARE;
   IF NOT FOUND OR v_profile.lifecycle_state<>'active' OR NOT v_profile.dispatchable THEN
     RAISE EXCEPTION 'unit is not an active dispatch unit';
   END IF;
-  SELECT * INTO v_readiness FROM sw_police.unit_readiness
-  WHERE unit_id=p_unit_id;
+  SELECT ur.* INTO v_readiness FROM sw_police.unit_readiness AS ur
+  WHERE ur.unit_id=p_unit_id;
   IF NOT FOUND OR v_readiness.dispatch_eligible IS DISTINCT FROM true
      OR v_readiness.operational_status<>'available'
      OR v_readiness.resources_ready IS DISTINCT FROM true THEN
