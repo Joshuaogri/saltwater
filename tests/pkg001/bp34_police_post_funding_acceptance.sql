@@ -678,9 +678,9 @@ BEGIN
 
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding(v_post,7);
-  IF v_result.funding_state<>'funding_pending'
+  IF v_result.funding_state<>'funded'
      OR v_result.exception_ref IS NOT NULL THEN
-    RAISE EXCEPTION 'expired funding exception remained active at its exclusive end tick: %',row_to_json(v_result);
+    RAISE EXCEPTION 'expired funding exception did not close and restore the underlying funded state: %',row_to_json(v_result);
   END IF;
 
   BEGIN
