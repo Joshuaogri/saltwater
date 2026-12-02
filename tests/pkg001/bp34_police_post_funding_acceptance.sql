@@ -942,8 +942,6 @@ BEGIN
 END
 $lifecycle$;
 
-ROLLBACK;
-
 
 -- Future-dated commitment events may be recorded before earlier-effective events.
 -- Historical balances must remain effective-time correct and cumulative releases
@@ -1025,3 +1023,5 @@ BEGIN
   END IF;
 END
 $future_chronology$;
+
+ROLLBACK;
