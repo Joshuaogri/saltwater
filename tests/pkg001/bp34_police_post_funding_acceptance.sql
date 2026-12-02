@@ -865,7 +865,7 @@ BEGIN
   SELECT post_id INTO v_post FROM sw_finance.police_post_funding
    WHERE funding_decision_ref='TEST-BP34-FUNDING-AFTER-RELEASE';
   IF NOT sw_governance.decision_authorises(
-    'TEST-BP34-AUTH-LIFECYCLE-DECISION','TEST-AUTH-LIFECYCLE-ACTOR',
+    'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
     'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,2
   ) THEN RAISE EXCEPTION 'independent lifecycle funding authority did not remain effective'; END IF;
   SELECT * INTO v_result FROM sw_finance.assess_police_post_funding(v_post,2);
