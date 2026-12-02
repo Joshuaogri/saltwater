@@ -629,21 +629,6 @@ BEGIN
     RAISE EXCEPTION 'revoked BP30 grant still authorised funding at its effective tick';
   END IF;
 
-  -- A later reactivation restores authority for the post-revocation funding
-  -- record, allowing the separate exception-expiry test to assess its baseline.
-  INSERT INTO sw_governance.authority_grant_event(
-    authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
-  ) VALUES (
-    'TEST-BP34-LIFECYCLE-FUND-GRANT','reactivated',5,'TEST-GOVERNOR','TEST-BP30-RESTORE-AUTH',
-    'Disposable BP34 post-revocation reactivation','test:bp34:authority-reactivated-after-revocation'
-  );
-  IF NOT sw_governance.decision_authorises(
-    'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
-    'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,5
-  ) THEN
-    RAISE EXCEPTION 'reactivated BP30 grant did not restore authority after revocation';
-  END IF;
-
   -- A time-limited, separately authorised funding exception is visible as an
   -- exception state, never as funded; its exclusive end tick closes it.
   INSERT INTO sw_governance.authority_grant(
@@ -692,9 +677,9 @@ BEGIN
 
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding(v_post,7);
-  IF v_result.funding_state<>'funded'
+  IF v_result.funding_state<>'funding_pending'
      OR v_result.exception_ref IS NOT NULL THEN
-    RAISE EXCEPTION 'expired funding exception did not close and restore the underlying funded state: %',row_to_json(v_result);
+    RAISE EXCEPTION 'expired funding exception remained active or bypassed permanently revoked authority: %',row_to_json(v_result);
   END IF;
 
   BEGIN
