@@ -281,6 +281,16 @@ AS $bp34$
     SELECT p.post_id,p.post_status
     FROM sw_police.authorised_post p
     WHERE p.post_id=p_post_id
+  ), authority_check AS MATERIALIZED (
+    -- Resolve BP30 grant events once against this assessment statement's
+    -- snapshot. Keeping the decision check explicit prevents planner
+    -- pull-up/re-evaluation from obscuring the effective-tick authority state.
+    SELECT s.post_id,
+      sw_governance.decision_authorises(
+        s.authority_decision_ref,s.authority_actor_ref,
+        'APPROVE_POLICE_POST_FUNDING','POLICE_POST',s.post_id,p_as_of_tick
+      ) AS authorised
+    FROM selected s
   ), active_exception AS (
     SELECT e.exception_ref,e.exception_reason
     FROM sw_finance.funding_exception e
@@ -302,10 +312,7 @@ AS $bp34$
       WHEN ex.exception_ref IS NOT NULL THEN 'funding_exception'
       WHEN s.post_id IS NULL THEN 'funding_pending'
       WHEN s.source_status IS NULL OR s.source_status<>'available' THEN 'funding_pending'
-      WHEN NOT sw_governance.decision_authorises(
-        s.authority_decision_ref,s.authority_actor_ref,
-        'APPROVE_POLICE_POST_FUNDING','POLICE_POST',s.post_id,p_as_of_tick
-      ) THEN 'funding_pending'
+      WHEN NOT COALESCE(ac.authorised,false) THEN 'funding_pending'
       WHEN s.post_status NOT IN ('vacant','filled') THEN 'funding_pending'
       WHEN s.commitment_released THEN 'unfunded'
       WHEN p_as_of_tick<s.budget_from OR (s.budget_to IS NOT NULL AND p_as_of_tick>=s.budget_to)
@@ -348,6 +355,7 @@ AS $bp34$
   FROM (SELECT 1) request
   LEFT JOIN request_post rp ON true
   LEFT JOIN selected s ON true
+  LEFT JOIN authority_check ac ON ac.post_id=s.post_id
   LEFT JOIN active_exception ex ON true
 $bp34$;
 
