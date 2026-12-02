@@ -590,12 +590,12 @@ BEGIN
   INSERT INTO sw_governance.authority_grant_event(
     authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
   ) VALUES (
-    'TEST-BP34-GRANT-001','suspended',2,'TEST-GOVERNOR','TEST-BP30-SUSPEND-AUTH',
+    'TEST-BP34-LIFECYCLE-FUND-GRANT','suspended',2,'TEST-GOVERNOR','TEST-BP30-SUSPEND-AUTH',
     'Disposable BP34 authority suspension test','test:bp34:authority-suspended'
   );
 
   IF sw_governance.decision_authorises(
-    'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
+    'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
     'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,2
   ) THEN
     RAISE EXCEPTION 'suspended BP30 grant still authorised funding at its effective tick';
@@ -604,12 +604,12 @@ BEGIN
   INSERT INTO sw_governance.authority_grant_event(
     authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
   ) VALUES (
-    'TEST-BP34-GRANT-001','reactivated',3,'TEST-GOVERNOR','TEST-BP30-REACTIVATE-AUTH',
+    'TEST-BP34-LIFECYCLE-FUND-GRANT','reactivated',3,'TEST-GOVERNOR','TEST-BP30-REACTIVATE-AUTH',
     'Disposable BP34 authority reactivation test','test:bp34:authority-reactivated'
   );
 
   IF NOT sw_governance.decision_authorises(
-    'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
+    'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
     'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,3
   ) THEN
     RAISE EXCEPTION 'reactivated BP30 grant did not restore decision authority';
@@ -618,12 +618,12 @@ BEGIN
   INSERT INTO sw_governance.authority_grant_event(
     authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
   ) VALUES (
-    'TEST-BP34-GRANT-001','revoked',4,'TEST-GOVERNOR','TEST-BP30-REVOKE-AUTH',
+    'TEST-BP34-LIFECYCLE-FUND-GRANT','revoked',4,'TEST-GOVERNOR','TEST-BP30-REVOKE-AUTH',
     'Disposable BP34 authority revocation test','test:bp34:authority-revoked'
   );
 
   IF sw_governance.decision_authorises(
-    'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
+    'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
     'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,4
   ) THEN
     RAISE EXCEPTION 'revoked BP30 grant still authorised funding at its effective tick';
@@ -786,7 +786,7 @@ CREATE TEMP TABLE bp34_suspended_authority_guard (
 ) ON COMMIT DROP;
 INSERT INTO bp34_suspended_authority_guard(authorised)
 SELECT sw_governance.decision_authorises(
-  'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
+  'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
   'APPROVE_POLICE_POST_FUNDING','POLICE_POST',post_id,2
 )
 FROM bp34_test_post;
@@ -794,7 +794,7 @@ FROM bp34_test_post;
 CREATE TEMP TABLE bp34_suspended_assessment_guard ON COMMIT DROP AS
 SELECT a.funding_state,a.reason_code,a.authority_ref,
        sw_governance.decision_authorises(
-         'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
+         'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
          'APPROVE_POLICE_POST_FUNDING','POLICE_POST',p.post_id,2
        ) AS resolver_authorised
 FROM bp34_test_post p
