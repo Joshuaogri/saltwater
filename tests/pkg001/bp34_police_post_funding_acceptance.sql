@@ -779,25 +779,25 @@ $test$;
 
 -- Run the read-only STABLE assessment in its own SQL statement so it receives
 -- a fresh statement snapshot after the authority-event writes above.
-DO $suspended_assessment$
-DECLARE
-  v_post text;
-  v_result record;
-BEGIN
-  SELECT post_id INTO STRICT v_post FROM bp34_test_post;
-  IF sw_governance.decision_authorises(
-    'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
-    'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,2
-  ) THEN
-    RAISE EXCEPTION 'suspended funding authority unexpectedly authorised in fresh assessment statement';
-  END IF;
-  SELECT * INTO v_result
-  FROM sw_finance.assess_police_post_funding(v_post,2);
-  IF v_result.funding_state<>'funding_pending' THEN
-    RAISE EXCEPTION 'suspended funding authority did not fail closed as pending (state=%, reason=%)',v_result.funding_state,v_result.reason_code;
-  END IF;
-END
-$suspended_assessment$;
+-- Use top-level SQL statements (not a DO block) so STABLE readers
+-- receive a fresh statement snapshot after the preceding authority-event writes.
+CREATE TEMP TABLE bp34_suspended_authority_guard (
+  authorised boolean CHECK (authorised=false)
+) ON COMMIT DROP;
+INSERT INTO bp34_suspended_authority_guard(authorised)
+SELECT sw_governance.decision_authorises(
+  'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
+  'APPROVE_POLICE_POST_FUNDING','POLICE_POST',post_id,2
+)
+FROM bp34_test_post;
+
+CREATE TEMP TABLE bp34_suspended_assessment_guard (
+  funding_pending boolean CHECK (funding_pending)
+) ON COMMIT DROP;
+INSERT INTO bp34_suspended_assessment_guard(funding_pending)
+SELECT funding_state='funding_pending'
+FROM bp34_test_post p
+CROSS JOIN LATERAL sw_finance.assess_police_post_funding(p.post_id,2);
 
 
 -- Partial reduction and settlement preserve the remaining commitment balance
