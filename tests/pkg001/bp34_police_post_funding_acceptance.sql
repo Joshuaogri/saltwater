@@ -2,6 +2,8 @@
 -- Disposable database only. No production financial records are created.
 BEGIN;
 
+CREATE TEMP TABLE bp34_test_post(post_id text PRIMARY KEY) ON COMMIT DROP;
+
 DO $test$
 DECLARE
   v_post text;
@@ -16,6 +18,7 @@ BEGIN
   ORDER BY post_id
   LIMIT 1;
   IF v_post IS NULL THEN RAISE EXCEPTION 'fixture requires one existing vacant BP05 post'; END IF;
+  INSERT INTO bp34_test_post(post_id) VALUES (v_post);
 
   INSERT INTO sw_governance.authority_grant(
     authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
@@ -598,12 +601,6 @@ BEGIN
     RAISE EXCEPTION 'suspended BP30 grant still authorised funding at its effective tick';
   END IF;
 
-  SELECT * INTO v_result
-  FROM sw_finance.assess_police_post_funding(v_post,2);
-  IF v_result.funding_state<>'funding_pending' THEN
-    RAISE EXCEPTION 'suspended funding authority did not fail closed as pending (state=%, reason=%)',v_result.funding_state,v_result.reason_code;
-  END IF;
-
   INSERT INTO sw_governance.authority_grant_event(
     authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
   ) VALUES (
@@ -779,6 +776,22 @@ BEGIN
   END;
 END
 $test$;
+
+-- Run the read-only STABLE assessment in its own SQL statement so it receives
+-- a fresh statement snapshot after the authority-event writes above.
+DO $suspended_assessment$
+DECLARE
+  v_post text;
+  v_result record;
+BEGIN
+  SELECT post_id INTO STRICT v_post FROM bp34_test_post;
+  SELECT * INTO v_result
+  FROM sw_finance.assess_police_post_funding(v_post,2);
+  IF v_result.funding_state<>'funding_pending' THEN
+    RAISE EXCEPTION 'suspended funding authority did not fail closed as pending (state=%, reason=%)',v_result.funding_state,v_result.reason_code;
+  END IF;
+END
+$suspended_assessment$;
 
 
 -- Partial reduction and settlement preserve the remaining commitment balance
