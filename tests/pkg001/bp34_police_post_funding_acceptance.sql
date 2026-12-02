@@ -791,13 +791,24 @@ SELECT sw_governance.decision_authorises(
 )
 FROM bp34_test_post;
 
-CREATE TEMP TABLE bp34_suspended_assessment_guard (
-  funding_pending boolean CHECK (funding_pending)
-) ON COMMIT DROP;
-INSERT INTO bp34_suspended_assessment_guard(funding_pending)
-SELECT funding_state='funding_pending'
+CREATE TEMP TABLE bp34_suspended_assessment_guard ON COMMIT DROP AS
+SELECT a.funding_state,a.reason_code,a.authority_ref,
+       sw_governance.decision_authorises(
+         'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
+         'APPROVE_POLICE_POST_FUNDING','POLICE_POST',p.post_id,2
+       ) AS resolver_authorised
 FROM bp34_test_post p
-CROSS JOIN LATERAL sw_finance.assess_police_post_funding(p.post_id,2);
+CROSS JOIN LATERAL sw_finance.assess_police_post_funding(p.post_id,2) a;
+DO $diagnostic$
+DECLARE v record;
+BEGIN
+  SELECT * INTO v FROM bp34_suspended_assessment_guard;
+  IF v.funding_state<>'funding_pending' THEN
+    RAISE EXCEPTION 'suspended assessment diagnostic: state=%, reason=%, authority=%, resolver=%',
+      v.funding_state,v.reason_code,v.authority_ref,v.resolver_authorised;
+  END IF;
+END
+$diagnostic$;
 
 
 -- Partial reduction and settlement preserve the remaining commitment balance
