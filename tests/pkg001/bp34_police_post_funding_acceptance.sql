@@ -806,7 +806,7 @@ CREATE TEMP TABLE bp34_suspended_authority_guard (
 ) ON COMMIT DROP;
 INSERT INTO bp34_suspended_authority_guard(authorised)
 SELECT sw_governance.decision_authorises(
-  'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
+  'TEST-BP34-AUTH-LIFECYCLE-DECISION','TEST-AUTH-LIFECYCLE-ACTOR',
   'APPROVE_POLICE_POST_FUNDING','POLICE_POST',post_id,2
 )
 FROM bp34_test_post;
@@ -814,7 +814,7 @@ FROM bp34_test_post;
 CREATE TEMP TABLE bp34_suspended_assessment_guard ON COMMIT DROP AS
 SELECT a.funding_state,a.reason_code,a.authority_ref,
        sw_governance.decision_authorises(
-         'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
+         'TEST-BP34-AUTH-LIFECYCLE-DECISION','TEST-AUTH-LIFECYCLE-ACTOR',
          'APPROVE_POLICE_POST_FUNDING','POLICE_POST',p.post_id,2
        ) AS resolver_authorised
 FROM bp34_test_post p
@@ -885,7 +885,7 @@ BEGIN
   SELECT post_id INTO v_post FROM sw_finance.police_post_funding
    WHERE funding_decision_ref='TEST-BP34-FUNDING-AFTER-RELEASE';
   IF NOT sw_governance.decision_authorises(
-    'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
+    'TEST-BP34-AUTH-LIFECYCLE-DECISION','TEST-AUTH-LIFECYCLE-ACTOR',
     'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,2
   ) THEN RAISE EXCEPTION 'independent lifecycle funding authority did not remain effective'; END IF;
   SELECT * INTO v_result FROM sw_finance.assess_police_post_funding(v_post,2);
