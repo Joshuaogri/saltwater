@@ -136,3 +136,14 @@ Status meanings:
 5. AC-C05, AC-E02–E06 and AC-G04 remain open cross-division implementation criteria. Their owner specifications are approved; they are not scope exclusions. AC-C06 is partially evidenced: rank eligibility is enforced, but mandatory qualification checks remain unresolved. They must not be silently counted as completed BP05 functionality.
 
 Production Neon remains unchanged.
+
+## BP34/BP05 integrated acceptance update — 2026-12-03
+
+The BP34 funded-post consumer and commitment lifecycle acceptance now passes in the complete BP05 disposable workflow on commit `d4f7ed1a5c4776a36ab76f20023086dde07ce618`:
+
+- [BP05 disposable acceptance workflow 46994663788](https://github.com/Joshuaogri/saltwater/actions/runs/46994663788) — **passed**. The BP34 funding step passed, and the workflow continued through the remaining BP05/BP06/BP07 integration steps to completion.
+- [Saltwater Python regression workflow 46994663610](https://github.com/Joshuaogri/saltwater/actions/runs/46994663610) — **passed**.
+- BP34 disposable acceptance now exercises controlled budget/appropriation/allocation approvals, commitment release/cancellation/reduction/settlement, outstanding-balance reassessment, historical effective-time balances, authority suspension/reactivation/permanent revocation, time-limited exception expiry, source-health failure/recovery, expenditure controls, idempotency and append-only protections. The latest run confirms the integrated suite passes as a whole.
+- Test fixtures were corrected to keep permanent BP30 revocation immutable, isolate grant-lifecycle tests from the baseline funding authority, and retain the chronology fixture inside the disposable transaction. No production Neon migration, seed or write occurred.
+
+**AC-C02 remains Partial**, not Verified: the integrated disposable acceptance now covers the funded-post and commitment lifecycle paths, but the remaining explicit adjustment/correction and broader historical-provenance requirements still need criterion-matched evidence. Do not inflate the completion percentage from a single green workflow; retain the existing 38 Verified / 4 Partial / 5 Blocked / 2 Not evidenced classification until the outstanding criteria are individually reconciled.
