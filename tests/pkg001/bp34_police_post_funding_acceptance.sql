@@ -785,6 +785,12 @@ DECLARE
   v_result record;
 BEGIN
   SELECT post_id INTO STRICT v_post FROM bp34_test_post;
+  IF sw_governance.decision_authorises(
+    'TEST-BP34-GOV-DECISION-001','TEST-FINANCE-AUTHOR',
+    'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,2
+  ) THEN
+    RAISE EXCEPTION 'suspended funding authority unexpectedly authorised in fresh assessment statement';
+  END IF;
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding(v_post,2);
   IF v_result.funding_state<>'funding_pending' THEN
