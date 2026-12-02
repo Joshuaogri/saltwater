@@ -913,3 +913,85 @@ END
 $lifecycle$;
 
 ROLLBACK;
+
+
+-- Future-dated commitment events may be recorded before earlier-effective events.
+-- Historical balances must remain effective-time correct and cumulative releases
+-- must never exceed the original obligation, regardless of insertion order.
+DO $future_chronology$
+DECLARE
+  v_commitment text := 'TEST-BP34-CHRONO-COMMITMENT';
+  v_balance bigint;
+BEGIN
+  IF sw_finance.create_commitment(
+    v_commitment,'TEST-BP34-ALLOCATION-001',
+    'police_post','TEST-BP34-CHRONO-POST',50000,4,
+    'TEST-BP34-COMMIT-DECISION','TEST-COMMIT-AUTHOR',
+    'test:bp34:chronology-commitment'
+  )<>v_commitment THEN
+    RAISE EXCEPTION 'chronology commitment was not created';
+  END IF;
+
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-CHRONO-GRANT','TEST-GOVERNOR','TEST-CHRONO-AUTHOR',
+    'BUDGET_COMMITMENT_SETTLEMENT','SETTLE_BUDGET_COMMITMENT',
+    'BUDGET_COMMITMENT',v_commitment,0,'TEST-BP34-CHRONO-DECISION',
+    'test:bp34:chronology-grant'
+  );
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-CHRONO-DECISION','SETTLE_BUDGET_COMMITMENT','approved',
+    'TEST-CHRONO-PROPOSER','TEST-CHRONO-AUTHOR','TEST-BP34-CHRONO-GRANT',
+    'BUDGET_COMMITMENT',v_commitment,0,
+    'Disposable future-effective commitment chronology acceptance',
+    'test:bp34:chronology-decision','test:bp34:chronology-decision'
+  );
+
+  -- Record a later-effective settlement first.
+  PERFORM sw_finance.record_commitment_lifecycle_event(
+    'TEST-BP34-CHRONO-FUTURE-EVENT',v_commitment,'SETTLED',30000,8,
+    'TEST-BP34-CHRONO-DECISION','TEST-CHRONO-AUTHOR',
+    'test:bp34:chrono-future-event','test:bp34:chrono-future'
+  );
+
+  -- A subsequently recorded earlier-effective settlement must fit the
+  -- outstanding balance at every affected tick, including the future event.
+  PERFORM sw_finance.record_commitment_lifecycle_event(
+    'TEST-BP34-CHRONO-EARLIER-EVENT',v_commitment,'SETTLED',20000,6,
+    'TEST-BP34-CHRONO-DECISION','TEST-CHRONO-AUTHOR',
+    'test:bp34:chrono-earlier-event','test:bp34:chrono-earlier'
+  );
+
+  IF sw_finance.commitment_outstanding_amount(v_commitment,5)<>50000
+     OR sw_finance.commitment_outstanding_amount(v_commitment,6)<>30000
+     OR sw_finance.commitment_outstanding_amount(v_commitment,7)<>30000
+     OR sw_finance.commitment_outstanding_amount(v_commitment,8)<>0 THEN
+    RAISE EXCEPTION 'future-effective settlement chronology produced incorrect historical balances';
+  END IF;
+
+  -- Inserting another earlier-effective event would make the already-recorded
+  -- tick-8 cumulative release exceed the original 50,000-unit obligation.
+  BEGIN
+    PERFORM sw_finance.record_commitment_lifecycle_event(
+      'TEST-BP34-CHRONO-OVERRELEASE',v_commitment,'SETTLED',1,7,
+      'TEST-BP34-CHRONO-DECISION','TEST-CHRONO-AUTHOR',
+      'test:bp34:chrono-overrelease','test:bp34:chrono-overrelease'
+    );
+    RAISE EXCEPTION 'out-of-order event caused cumulative future over-release but was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='out-of-order event caused cumulative future over-release but was accepted' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%would release more than the original obligation%' THEN RAISE; END IF;
+  END;
+
+  IF (SELECT count(*) FROM sw_finance.commitment_event
+      WHERE commitment_ref=v_commitment)<>2 THEN
+    RAISE EXCEPTION 'rejected chronology event left a partial or duplicate record';
+  END IF;
+END
+$future_chronology$;
