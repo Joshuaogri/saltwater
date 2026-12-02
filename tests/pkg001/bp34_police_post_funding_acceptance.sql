@@ -601,7 +601,7 @@ BEGIN
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding(v_post,2);
   IF v_result.funding_state<>'funding_pending' THEN
-    RAISE EXCEPTION 'suspended funding authority did not fail closed as pending';
+    RAISE EXCEPTION 'suspended funding authority did not fail closed as pending (state=%, reason=%)',v_result.funding_state,v_result.reason_code;
   END IF;
 
   INSERT INTO sw_governance.authority_grant_event(
