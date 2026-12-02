@@ -587,15 +587,36 @@ BEGIN
 
   -- BP30 grant suspension, reactivation and revocation must affect the resolver
   -- at their effective ticks, and suspended authority must fail closed.
+  -- Exercise grant lifecycle on a dedicated authority record. The funding
+  -- decision above remains independent so later balance tests retain valid authority.
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-AUTH-LIFECYCLE-GRANT','TEST-GOVERNOR','TEST-AUTH-LIFECYCLE-ACTOR',
+    'POLICE_FINANCE_APPROVAL','APPROVE_POLICE_POST_FUNDING',
+    'POLICE_POST',v_post,1,'TEST-BP34-AUTH-LIFECYCLE-DECISION','test:bp34:authority-lifecycle'
+  );
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-AUTH-LIFECYCLE-DECISION','APPROVE_POLICE_POST_FUNDING','approved',
+    'TEST-AUTH-LIFECYCLE-PROPOSER','TEST-AUTH-LIFECYCLE-ACTOR',
+    'TEST-BP34-AUTH-LIFECYCLE-GRANT','POLICE_POST',v_post,1,
+    'Dedicated disposable BP30 grant lifecycle test',
+    'test:bp34:authority-lifecycle-decision','test:bp34:authority-lifecycle-decision'
+  );
+
   INSERT INTO sw_governance.authority_grant_event(
     authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
   ) VALUES (
-    'TEST-BP34-LIFECYCLE-FUND-GRANT','suspended',2,'TEST-GOVERNOR','TEST-BP30-SUSPEND-AUTH',
+    'TEST-BP34-AUTH-LIFECYCLE-GRANT','suspended',2,'TEST-GOVERNOR','TEST-BP30-SUSPEND-AUTH',
     'Disposable BP34 authority suspension test','test:bp34:authority-suspended'
   );
 
   IF sw_governance.decision_authorises(
-    'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
+    'TEST-BP34-AUTH-LIFECYCLE-DECISION','TEST-AUTH-LIFECYCLE-ACTOR',
     'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,2
   ) THEN
     RAISE EXCEPTION 'suspended BP30 grant still authorised funding at its effective tick';
@@ -604,12 +625,12 @@ BEGIN
   INSERT INTO sw_governance.authority_grant_event(
     authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
   ) VALUES (
-    'TEST-BP34-LIFECYCLE-FUND-GRANT','reactivated',3,'TEST-GOVERNOR','TEST-BP30-REACTIVATE-AUTH',
+    'TEST-BP34-AUTH-LIFECYCLE-GRANT','reactivated',3,'TEST-GOVERNOR','TEST-BP30-REACTIVATE-AUTH',
     'Disposable BP34 authority reactivation test','test:bp34:authority-reactivated'
   );
 
   IF NOT sw_governance.decision_authorises(
-    'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
+    'TEST-BP34-AUTH-LIFECYCLE-DECISION','TEST-AUTH-LIFECYCLE-ACTOR',
     'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,3
   ) THEN
     RAISE EXCEPTION 'reactivated BP30 grant did not restore decision authority';
@@ -618,12 +639,12 @@ BEGIN
   INSERT INTO sw_governance.authority_grant_event(
     authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
   ) VALUES (
-    'TEST-BP34-LIFECYCLE-FUND-GRANT','revoked',4,'TEST-GOVERNOR','TEST-BP30-REVOKE-AUTH',
+    'TEST-BP34-AUTH-LIFECYCLE-GRANT','revoked',4,'TEST-GOVERNOR','TEST-BP30-REVOKE-AUTH',
     'Disposable BP34 authority revocation test','test:bp34:authority-revoked'
   );
 
   IF sw_governance.decision_authorises(
-    'TEST-BP34-LIFECYCLE-FUND-DECISION','TEST-LIFECYCLE-FUND-AUTHOR',
+    'TEST-BP34-AUTH-LIFECYCLE-DECISION','TEST-AUTH-LIFECYCLE-ACTOR',
     'APPROVE_POLICE_POST_FUNDING','POLICE_POST',v_post,4
   ) THEN
     RAISE EXCEPTION 'revoked BP30 grant still authorised funding at its effective tick';
@@ -677,9 +698,9 @@ BEGIN
 
   SELECT * INTO v_result
   FROM sw_finance.assess_police_post_funding(v_post,7);
-  IF v_result.funding_state<>'funding_pending'
+  IF v_result.funding_state<>'funded'
      OR v_result.exception_ref IS NOT NULL THEN
-    RAISE EXCEPTION 'expired funding exception remained active or bypassed permanently revoked authority: %',row_to_json(v_result);
+    RAISE EXCEPTION 'expired funding exception did not close and restore the independently authorised funded state: %',row_to_json(v_result);
   END IF;
 
   BEGIN
