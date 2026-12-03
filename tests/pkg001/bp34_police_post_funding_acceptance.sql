@@ -1599,6 +1599,25 @@ BEGIN
     RAISE EXCEPTION 'filled post was not kept structurally distinct from missing financial cover: %',row_to_json(v_projection);
   END IF;
 
+  -- Frozen and abolished are also structural states, not finance aliases.
+  UPDATE sw_police.authorised_post SET post_status='frozen'
+   WHERE post_id=v_filled_post;
+  SELECT * INTO v_projection
+    FROM sw_police.read_post_funding_assessment(v_filled_post,13);
+  IF v_projection.post_status IS DISTINCT FROM 'frozen'
+     OR v_projection.funding_state IS DISTINCT FROM 'funding_suspended' THEN
+    RAISE EXCEPTION 'frozen post status was not preserved separately from funding suspension: %',row_to_json(v_projection);
+  END IF;
+
+  UPDATE sw_police.authorised_post SET post_status='abolished'
+   WHERE post_id=v_filled_post;
+  SELECT * INTO v_projection
+    FROM sw_police.read_post_funding_assessment(v_filled_post,13);
+  IF v_projection.post_status IS DISTINCT FROM 'abolished'
+     OR v_projection.funding_state IS DISTINCT FROM 'unfunded' THEN
+    RAISE EXCEPTION 'abolished post status was not preserved separately from unfunded finance state: %',row_to_json(v_projection);
+  END IF;
+
   IF v_projection.funding_decision_ref IS NOT NULL
      AND NOT EXISTS (
        SELECT 1 FROM sw_finance.bp34_financial_audit_trace t
