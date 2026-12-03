@@ -97,6 +97,23 @@ CREATE TABLE sw_finance.expenditure (
     AND length(trim(actor_ref))>0 AND length(trim(idempotency_key))>0 AND length(trim(source_ref))>0)
 );
 
+CREATE TABLE sw_finance.expenditure_reversal_event (
+  reversal_event_ref text PRIMARY KEY,
+  expenditure_ref text NOT NULL REFERENCES sw_finance.expenditure,
+  reversed_amount_minor_units bigint NOT NULL CHECK(reversed_amount_minor_units>0),
+  effective_tick bigint NOT NULL CHECK(effective_tick>=0),
+  authority_decision_ref text NOT NULL,
+  actor_ref text NOT NULL,
+  reason text NOT NULL,
+  source_watermark text NOT NULL,
+  idempotency_key text NOT NULL UNIQUE,
+  source_ref text NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  CHECK(length(trim(authority_decision_ref))>0 AND length(trim(actor_ref))>0
+    AND length(trim(reason))>0 AND length(trim(source_watermark))>0
+    AND length(trim(idempotency_key))>0 AND length(trim(source_ref))>0)
+);
+
 CREATE TABLE sw_finance.police_post_funding (
   funding_decision_ref text PRIMARY KEY,
   post_id text NOT NULL REFERENCES sw_police.authorised_post(post_id),
@@ -160,6 +177,8 @@ CREATE INDEX finance_commitment_event_effective_idx
   ON sw_finance.commitment_event(commitment_ref,effective_tick);
 CREATE INDEX finance_expenditure_allocation_tick_idx
   ON sw_finance.expenditure(allocation_ref,recognised_tick);
+CREATE INDEX finance_expenditure_reversal_effective_idx
+  ON sw_finance.expenditure_reversal_event(expenditure_ref,effective_tick);
 CREATE INDEX finance_source_status_history_idx
   ON sw_finance.source_status_event(source_domain_ref,effective_tick DESC);
 CREATE INDEX finance_funding_exception_effective_idx
@@ -183,7 +202,7 @@ DECLARE v_table text;
 BEGIN
   FOREACH v_table IN ARRAY ARRAY[
     'budget_version','appropriation','allocation','commitment',
-    'commitment_event','expenditure','police_post_funding','funding_exception','source_status_event'
+    'commitment_event','expenditure','expenditure_reversal_event','police_post_funding','funding_exception','source_status_event'
   ] LOOP
     EXECUTE format(
       'CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON sw_finance.%I FOR EACH ROW EXECUTE FUNCTION sw_finance.reject_financial_source_mutation()',
@@ -251,7 +270,12 @@ AS $bp34$
              WHERE x.allocation_ref=f.allocation_ref
                AND x.effective_tick<=p_as_of_tick
            ) AS active_commitments,
-           (SELECT coalesce(sum(e.amount_minor_units),0)
+           (SELECT coalesce(sum(greatest(e.amount_minor_units - (
+                     SELECT coalesce(sum(er.reversed_amount_minor_units),0)
+                     FROM sw_finance.expenditure_reversal_event er
+                     WHERE er.expenditure_ref=e.expenditure_ref
+                       AND er.effective_tick<=p_as_of_tick
+                   ),0)),0)
               FROM sw_finance.expenditure e
              WHERE e.allocation_ref=f.allocation_ref
                AND e.recognised_tick<=p_as_of_tick
@@ -457,7 +481,12 @@ BEGIN
       FROM sw_finance.commitment c
       WHERE c.allocation_ref=p_allocation_ref
         AND c.effective_tick<=p_effective_tick),0)
-    + coalesce((SELECT sum(e.amount_minor_units)
+    + coalesce((SELECT sum(greatest(e.amount_minor_units - (
+        SELECT coalesce(sum(er.reversed_amount_minor_units),0)
+        FROM sw_finance.expenditure_reversal_event er
+        WHERE er.expenditure_ref=e.expenditure_ref
+          AND er.effective_tick<=p_effective_tick
+      ),0))
       FROM sw_finance.expenditure e
       WHERE e.allocation_ref=p_allocation_ref
         AND e.recognised_tick<=p_effective_tick),0)
@@ -732,7 +761,12 @@ BEGIN
       FROM sw_finance.commitment c
       WHERE c.allocation_ref=p_allocation_ref
         AND c.effective_tick<=p_recognised_tick),0)
-    + coalesce((SELECT sum(e.amount_minor_units)
+    + coalesce((SELECT sum(greatest(e.amount_minor_units - (
+        SELECT coalesce(sum(er.reversed_amount_minor_units),0)
+        FROM sw_finance.expenditure_reversal_event er
+        WHERE er.expenditure_ref=e.expenditure_ref
+          AND er.effective_tick<=p_recognised_tick
+      ),0))
       FROM sw_finance.expenditure e
       WHERE e.allocation_ref=p_allocation_ref
         AND e.recognised_tick<=p_recognised_tick),0)
@@ -750,6 +784,100 @@ BEGIN
     p_recognised_tick,p_authority_decision_ref,p_actor_ref,p_idempotency_key,p_source_ref
   );
   RETURN p_expenditure_ref;
+END
+$bp34$;
+
+CREATE FUNCTION sw_finance.record_expenditure_reversal(
+  p_reversal_event_ref text,
+  p_expenditure_ref text,
+  p_reversed_amount_minor_units bigint,
+  p_effective_tick bigint,
+  p_authority_decision_ref text,
+  p_actor_ref text,
+  p_reason text,
+  p_source_watermark text,
+  p_idempotency_key text,
+  p_source_ref text
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_finance,sw_governance
+AS $bp34$
+DECLARE
+  v_expenditure sw_finance.expenditure%ROWTYPE;
+  v_prior sw_finance.expenditure_reversal_event%ROWTYPE;
+  v_reversed_total bigint;
+BEGIN
+  IF p_reversal_event_ref IS NULL OR length(trim(p_reversal_event_ref))=0
+     OR p_expenditure_ref IS NULL OR length(trim(p_expenditure_ref))=0
+     OR p_reversed_amount_minor_units IS NULL OR p_reversed_amount_minor_units<=0
+     OR p_effective_tick IS NULL OR p_effective_tick<0
+     OR p_authority_decision_ref IS NULL OR length(trim(p_authority_decision_ref))=0
+     OR p_actor_ref IS NULL OR length(trim(p_actor_ref))=0
+     OR p_reason IS NULL OR length(trim(p_reason))=0
+     OR p_source_watermark IS NULL OR length(trim(p_source_watermark))=0
+     OR p_idempotency_key IS NULL OR length(trim(p_idempotency_key))=0
+     OR p_source_ref IS NULL OR length(trim(p_source_ref))=0 THEN
+    RAISE EXCEPTION 'invalid BP34 expenditure reversal request';
+  END IF;
+
+  SELECT * INTO v_expenditure
+  FROM sw_finance.expenditure
+  WHERE expenditure_ref=p_expenditure_ref;
+  IF NOT FOUND THEN RAISE EXCEPTION 'unknown original expenditure'; END IF;
+
+  PERFORM 1 FROM sw_finance.allocation
+  WHERE allocation_ref=v_expenditure.allocation_ref
+  FOR UPDATE;
+
+  SELECT * INTO v_prior FROM sw_finance.expenditure_reversal_event
+  WHERE reversal_event_ref=p_reversal_event_ref
+     OR idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_prior.reversal_event_ref=p_reversal_event_ref
+       AND v_prior.expenditure_ref=p_expenditure_ref
+       AND v_prior.reversed_amount_minor_units=p_reversed_amount_minor_units
+       AND v_prior.effective_tick=p_effective_tick
+       AND v_prior.authority_decision_ref=p_authority_decision_ref
+       AND v_prior.actor_ref=p_actor_ref
+       AND v_prior.reason=p_reason
+       AND v_prior.source_watermark=p_source_watermark
+       AND v_prior.idempotency_key=p_idempotency_key
+       AND v_prior.source_ref=p_source_ref THEN
+      RETURN p_reversal_event_ref;
+    END IF;
+    RAISE EXCEPTION 'expenditure reversal idempotency reference conflicts with prior event';
+  END IF;
+
+  IF p_effective_tick<v_expenditure.recognised_tick THEN
+    RAISE EXCEPTION 'expenditure reversal cannot precede original recognition';
+  END IF;
+
+  IF NOT sw_governance.decision_authorises(
+    p_authority_decision_ref,p_actor_ref,'REVERSE_BUDGET_EXPENDITURE',
+    'BUDGET_ALLOCATION',v_expenditure.allocation_ref,p_effective_tick
+  ) THEN
+    RAISE EXCEPTION 'BP30 authority does not permit this expenditure reversal';
+  END IF;
+
+  SELECT coalesce(sum(reversed_amount_minor_units),0)
+    INTO v_reversed_total
+  FROM sw_finance.expenditure_reversal_event
+  WHERE expenditure_ref=p_expenditure_ref;
+
+  IF v_reversed_total+p_reversed_amount_minor_units>v_expenditure.amount_minor_units THEN
+    RAISE EXCEPTION 'cumulative expenditure reversals exceed the original expenditure';
+  END IF;
+
+  INSERT INTO sw_finance.expenditure_reversal_event(
+    reversal_event_ref,expenditure_ref,reversed_amount_minor_units,effective_tick,
+    authority_decision_ref,actor_ref,reason,source_watermark,idempotency_key,source_ref
+  ) VALUES (
+    p_reversal_event_ref,p_expenditure_ref,p_reversed_amount_minor_units,p_effective_tick,
+    p_authority_decision_ref,p_actor_ref,p_reason,p_source_watermark,p_idempotency_key,p_source_ref
+  );
+  RETURN p_reversal_event_ref;
 END
 $bp34$;
 
@@ -820,7 +948,7 @@ END
 $bp34$;
 
 REVOKE ALL ON sw_finance.budget_version,sw_finance.appropriation,
-  sw_finance.allocation,sw_finance.commitment,sw_finance.commitment_event,sw_finance.expenditure,
+  sw_finance.allocation,sw_finance.commitment,sw_finance.commitment_event,sw_finance.expenditure,sw_finance.expenditure_reversal_event,
   sw_finance.police_post_funding,sw_finance.funding_exception,sw_finance.source_status_event FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_finance.reject_financial_source_mutation(),
   sw_finance.assess_police_post_funding(text,bigint),
@@ -828,7 +956,8 @@ REVOKE ALL ON FUNCTION sw_finance.reject_financial_source_mutation(),
   sw_finance.release_commitment(text,text,bigint,text,text,text,text),
   sw_finance.record_funding_exception(text,text,bigint,bigint,text,text,text,text,text),
   sw_finance.record_finance_source_status(text,text,text,bigint,text,text,text,text),
-  sw_finance.record_expenditure(text,text,text,bigint,bigint,text,text,text,text)
+  sw_finance.record_expenditure(text,text,text,bigint,bigint,text,text,text,text),
+  sw_finance.record_expenditure_reversal(text,text,bigint,bigint,text,text,text,text,text,text)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.assess_police_post_funding(text,bigint)
   TO sw_game_command,sw_game_readonly;
@@ -841,6 +970,8 @@ GRANT EXECUTE ON FUNCTION sw_finance.record_funding_exception(text,text,bigint,b
 GRANT EXECUTE ON FUNCTION sw_finance.record_finance_source_status(text,text,text,bigint,text,text,text,text)
   TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.record_expenditure(text,text,text,bigint,bigint,text,text,text,text)
+  TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_finance.record_expenditure_reversal(text,text,bigint,bigint,text,text,text,text,text,text)
   TO sw_game_command;
 
 COMMIT;
