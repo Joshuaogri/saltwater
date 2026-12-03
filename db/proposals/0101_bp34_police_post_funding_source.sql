@@ -186,6 +186,29 @@ CREATE INDEX finance_funding_exception_effective_idx
 CREATE INDEX finance_post_funding_effective_idx
   ON sw_finance.police_post_funding(post_id,effective_from_tick,effective_to_tick);
 
+CREATE TABLE sw_finance.source_supersession_event (
+  supersession_event_ref text PRIMARY KEY,
+  source_kind text NOT NULL CHECK(source_kind IN ('BUDGET_VERSION','BUDGET_APPROPRIATION','BUDGET_ALLOCATION')),
+  original_ref text NOT NULL,
+  replacement_ref text NOT NULL,
+  effective_tick bigint NOT NULL CHECK(effective_tick>=0),
+  authority_decision_ref text NOT NULL,
+  actor_ref text NOT NULL,
+  reason text NOT NULL,
+  source_watermark text NOT NULL,
+  idempotency_key text NOT NULL UNIQUE,
+  source_ref text NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(source_kind,original_ref),
+  CHECK(original_ref<>replacement_ref),
+  CHECK(length(trim(authority_decision_ref))>0 AND length(trim(actor_ref))>0
+    AND length(trim(reason))>0 AND length(trim(source_watermark))>0
+    AND length(trim(idempotency_key))>=8 AND length(trim(source_ref))>0)
+);
+
+CREATE INDEX source_supersession_effective_idx
+  ON sw_finance.source_supersession_event(source_kind,original_ref,effective_tick);
+
 CREATE FUNCTION sw_finance.reject_financial_source_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -215,29 +238,6 @@ BEGIN
   END LOOP;
 END
 $bp34$;
-
-CREATE TABLE sw_finance.source_supersession_event (
-  supersession_event_ref text PRIMARY KEY,
-  source_kind text NOT NULL CHECK(source_kind IN ('BUDGET_VERSION','BUDGET_APPROPRIATION','BUDGET_ALLOCATION')),
-  original_ref text NOT NULL,
-  replacement_ref text NOT NULL,
-  effective_tick bigint NOT NULL CHECK(effective_tick>=0),
-  authority_decision_ref text NOT NULL,
-  actor_ref text NOT NULL,
-  reason text NOT NULL,
-  source_watermark text NOT NULL,
-  idempotency_key text NOT NULL UNIQUE,
-  source_ref text NOT NULL,
-  recorded_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(source_kind,original_ref),
-  CHECK(original_ref<>replacement_ref),
-  CHECK(length(trim(authority_decision_ref))>0 AND length(trim(actor_ref))>0
-    AND length(trim(reason))>0 AND length(trim(source_watermark))>0
-    AND length(trim(idempotency_key))>=8 AND length(trim(source_ref))>0)
-);
-
-CREATE INDEX source_supersession_effective_idx
-  ON sw_finance.source_supersession_event(source_kind,original_ref,effective_tick);
 
 CREATE FUNCTION sw_finance.resolve_source_supersession(
   p_source_kind text,p_source_ref text,p_as_of_tick bigint
