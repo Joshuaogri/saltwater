@@ -113,6 +113,13 @@ BEGIN
     RAISE EXCEPTION 'funding decision replay created duplicate source records';
   END IF;
 
+  IF (SELECT idempotency_key FROM sw_finance.bp34_financial_audit_trace
+      WHERE event_type='FUNDING_DECISION'
+        AND event_ref='TEST-BP34-FUNDING-001')
+      IS DISTINCT FROM 'test:bp34:funding-decision-001' THEN
+    RAISE EXCEPTION 'financial audit trace omitted funding-decision idempotency provenance';
+  END IF;
+
   IF sw_finance.record_finance_source_status(
     'TEST-BP34-SOURCE-AVAILABLE-001','TEST-FINANCE-SOURCE','available',0,
     'test-source-watermark-1','TEST-FINANCE-SOURCE-MONITOR',
