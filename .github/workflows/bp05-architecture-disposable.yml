@@ -91,6 +91,7 @@ on:
       - "db/proposals/0103_bp34_commitment_cancellation_reduction_settlement.sql"
       - "db/proposals/0104_bp34_financial_audit_trace.sql"
       - "db/proposals/0105_bp34_financial_correlation_links.sql"
+      - "db/proposals/0106_bp34_transactional_correlation_context.sql"
       - "tests/pkg001/bp34_controlled_budget_approval_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
@@ -238,6 +239,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0103_bp34_commitment_cancellation_reduction_settlement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0104_bp34_financial_audit_trace.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0105_bp34_financial_correlation_links.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0106_bp34_transactional_correlation_context.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0062_bp05_coordinated_reorganisation_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0069_bp05_coordinated_reporting_graph.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0070_bp08_temporal_post_ownership_readers.sql
