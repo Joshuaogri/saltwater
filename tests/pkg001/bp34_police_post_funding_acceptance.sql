@@ -1536,26 +1536,26 @@ BEGIN
   -- in this same transaction, not by a later manual linking call.
   IF sw_finance.begin_financial_correlation_context(
     'TEST-BP34-ATOMIC-CORRELATION',
-    'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',4,
+    'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',3,
     'test:bp34:atomic-context','test:bp34:atomic-context-source'
   )<>'TEST-BP34-ATOMIC-CORRELATION' THEN
     RAISE EXCEPTION 'BP34 transaction correlation context was not opened';
   END IF;
   PERFORM sw_finance.begin_financial_correlation_context(
     'TEST-BP34-ATOMIC-CORRELATION',
-    'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',4,
+    'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',3,
     'test:bp34:atomic-context','test:bp34:atomic-context-source'
   );
 
   PERFORM sw_finance.record_finance_source_status(
     'TEST-BP34-ATOMIC-SOURCE-STATUS','TEST-BP34-ATOMIC-SOURCE',
-    'available',4,'test:bp34:atomic-source-watermark',
+    'available',3,'test:bp34:atomic-source-watermark',
     'TEST-CORRELATION-AUTHOR','test:bp34:atomic-source-status',
     'test:bp34:atomic-source-status'
   );
   PERFORM sw_finance.record_expenditure_reversal(
     'TEST-BP34-ATOMIC-REVERSAL','TEST-BP34-EXPENDITURE-001',
-    10000,4,'TEST-BP34-REVERSAL-DECISION','TEST-REVERSAL-AUTHOR',
+    10000,3,'TEST-BP34-REVERSAL-DECISION','TEST-REVERSAL-AUTHOR',
     'Atomic correction linked by transaction context',
     'test:bp34:atomic-reversal-watermark',
     'test:bp34:atomic-reversal','test:bp34:atomic-reversal'
