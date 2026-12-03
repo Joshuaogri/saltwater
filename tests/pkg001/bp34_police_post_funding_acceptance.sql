@@ -1185,6 +1185,13 @@ BEGIN
     'TEST-BP34-BUDGET-V3','SWPS-DEP-001',100,'TEST-CURRENCY-REF',10,
     'TEST-BP34-GOV-DECISION-001','test:bp34:budget-v3'
   );
+  INSERT INTO sw_finance.budget_version(
+    budget_version_ref,owner_institution_ref,version_no,currency_ref,effective_from_tick,
+    approval_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-BUDGET-V4','SWPS-DEP-001',101,'TEST-CURRENCY-REF',10,
+    'TEST-BP34-GOV-DECISION-001','test:bp34:budget-v4'
+  );
   INSERT INTO sw_finance.appropriation(
     appropriation_ref,budget_version_ref,purpose_ref,ceiling_minor_units,
     effective_from_tick,authority_decision_ref,source_ref
@@ -1287,8 +1294,8 @@ BEGIN
 
   BEGIN
     PERFORM sw_finance.record_source_supersession(
-      'TEST-BP34-SUP-UNAUTH','BUDGET_VERSION','TEST-BP34-BUDGET-V1',
-      'TEST-BP34-BUDGET-V3',10,'TEST-BP34-SUP-BUDGET-DECISION','UNAUTHORISED-ACTOR',
+      'TEST-BP34-SUP-UNAUTH','BUDGET_VERSION','TEST-BP34-BUDGET-V3',
+      'TEST-BP34-BUDGET-V4',10,'TEST-BP34-SUP-BUDGET-DECISION','UNAUTHORISED-ACTOR',
       'Unauthorised supersession','test:sup:unauth:watermark',
       'test:bp34:sup:unauth','test:bp34:sup:unauth'
     );
