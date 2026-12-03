@@ -173,3 +173,55 @@ The BP34 funded-post consumer and commitment lifecycle acceptance now passes in 
 - [Corrected Python regression workflow 47173536057](https://github.com/Joshuaogri/saltwater/actions/runs/47173536057) — **passed**.
 - The five rejected attempts are also checked not to leave supersession events. These are disposable acceptance checks only; no production Neon migration, seed, or write occurred.
 - This verifies the five source-compatibility rejection paths. It does not by itself close AC-C02; adjustment/correction semantics and broader historical-provenance requirements remain for criterion-level reconciliation. **AC-C02 remains Partial.**
+
+## BP05 test-file requirement index (2026-12-03)
+
+This file-level index supplements the criterion register above. It maps every BP05-specific acceptance file executed by the current BP05 disposable workflow to its source requirement IDs. The mapping is intentionally many-to-many: a shared integration test may support BP05 and another blueprint, but does not transfer ownership of that other blueprint's unfinished requirements to BP05. Setup/fixture files are listed with the acceptance that consumes them. Workflow-level reproducibility for the current snapshot: BP05 disposable acceptance run **47173535801** (success); Python regression run **47173536057** (success). These are disposable CI runs; no production Neon write is implied.
+
+| Test source (under `tests/pkg001/`) | Source requirement IDs | Evidence role |
+|---|---|---|
+| `police_architecture_acceptance.sql` | AC-A01, AC-A02, AC-A04, AC-C01 | Canonical establishment identity, scope, hierarchy and authorised-post baseline |
+| `bp05_architecture_controls_acceptance.sql` | AC-A03–A06, AC-B04, AC-C01, AC-F03 | Temporal reporting, functional coverage, accountable ownership and immutable establishment event |
+| `bp05_command_succession_acceptance.sql` | AC-A06, AC-B01–B05, AC-D01, AC-D02, AC-D05 | Authority distinctions, acting command and historical succession boundaries |
+| `bp05_command_succession_positive_path_acceptance.sql` | AC-B01–B03, AC-C03, AC-C06, AC-C07, AC-D01–D03, AC-G02 | Positive/negative appointment and succession path, substantive rank, post occupancy and command handover |
+| `bp05_structure_change_acceptance.sql` | AC-D04, AC-F03 | Controlled organisational structure changes and rollback |
+| `bp05_reorganisation_ownership_history_acceptance.sql` | AC-D05, AC-F05 | Stable component identity and effective-dated ownership history |
+| `bp05_function_coverage_supersession_acceptance.sql` | AC-A06, AC-D05, AC-F03, AC-F05 | Immutable, effective-dated functional coverage supersession |
+| `bp30_governance_authority_records_acceptance.sql` | AC-E01 | External governance authority record and BP05 decision resolver integration |
+| `bp34_police_post_funding_acceptance.sql` | AC-C02 | Funding-state assessment, source integrity, effective-time cover and release/reduction/settlement behaviour |
+| `bp34_controlled_budget_approval_acceptance.sql` | AC-C02 | Controlled budget-version, appropriation and allocation approvals |
+| `bp34_commitment_concurrency_setup.sql` | AC-C02 | Isolated fixture for the commitment concurrency acceptance |
+| `bp34_commitment_concurrency_acceptance.sh` | AC-C02 | Competing commitments remain within allocation capacity |
+| `bp05_coordinated_reorganisation_writer_acceptance.sql` | AC-D04, AC-D06, AC-F03, AC-F04, AC-F05 | Atomic cross-owner reorganisation, dependency continuity, historical ownership and rollback |
+| `bp08_temporal_post_ownership_acceptance.sql` | AC-C03, AC-D04, AC-F04 | BP08 membership/readiness readers follow effective-dated BP05 post ownership |
+| `bp06_temporal_personnel_reporting_acceptance.sql` | AC-C03, AC-C05 | BP06 personnel reporting consumes effective-dated organisational ownership; not a complete headcount reconciliation |
+| `bp42_decision_scoped_permission_reader_acceptance.sql` | AC-F01, AC-F02 | Purpose-, resource-scope- and session-filtered permission grants |
+| `bp03_historical_population_state_reader_acceptance.sql` | AC-C04 | Canonical person/population state consumed by the disposable personnel fixture |
+| `bp05_player_chief_renewal_command_boundary_acceptance.sql` | AC-F01, AC-G10 | Authenticated player-scoped Chief renewal offer and decision boundary |
+| `bp05_chief_interview_assessment_acceptance.sql` | AC-G05, AC-G06 | Persistent interview assessment contract |
+| `bp05_chief_term_ledger_acceptance.sql` | AC-G09, AC-G11, AC-G12 | Persistent Chief term history and lifecycle constraints |
+| `bp05_chief_term_lifecycle_writer_acceptance.sql` | AC-G09–G12 | Controlled term lifecycle event writer |
+| `bp05_chief_incumbent_review_and_npc_intention_acceptance.sql` | AC-G10 | Evidence-backed incumbent review and NPC renewal intention |
+| `bp05_chief_review_writers_and_npc_renewal_policy_acceptance.sql` | AC-G10, AC-G11 | Controlled review evidence and NPC renewal policy |
+| `bp05_chief_selection_cycle_acceptance.sql` | AC-G05–G07 | Ordered cohort, top-three shortlist and fallback selection cycle |
+| `bp05_structure_change_security_acceptance.sql` | AC-D04, AC-F01, AC-F03 | Controlled writer privilege and unauthorised-change rejection |
+| `bp07_retirement_contract_acceptance.sql` | AC-G03, AC-G08, AC-G12 | Mandatory service retirement and Chief-term precedence contract |
+| `bp07_retirement_positive_path_acceptance.sql` | AC-G03, AC-G08, AC-G10, AC-G12 | Runtime retirement and renewal-offer scheduling path |
+| `bp05_chief_retirement_runtime_database_e2e.py` | AC-G03, AC-G08, AC-G12 | Database-backed mandatory-retirement and successor appointment |
+| `bp05_reorganisation_concurrency_setup.sql` | AC-D06, AC-F03 | Isolated fixture for simultaneous reorganisation requests |
+| `bp05_coordinated_reorganisation_concurrency_acceptance.sh` | AC-D06, AC-F03 | Duplicate/competing reorganisation requests are serialised safely |
+| `bp05_chief_cycle_concurrency_setup.sql` | AC-G05, AC-G06, AC-G10 | Isolated fixture for concurrent Chief cycle and interview writers |
+| `bp05_chief_cycle_concurrency_acceptance.sh` | AC-G05, AC-G06, AC-G10 | Duplicate and competing Chief cycle/interview requests are serialised |
+| `bp05_chief_runtime_database_e2e.py` | AC-G05, AC-G06, AC-G08–G11 | Database-backed selection, successor appointment, NPC renewal and player decision boundary |
+| `bp05_paused_clock_runtime_database_e2e.py` | AC-D07, AC-G09, AC-G10 | Lifecycle writers and scheduler remain paused with the game clock |
+| `bp07_npc_post_concurrency_setup.sql` | AC-G02 | Disposable NPC career/post fixture for appointment concurrency |
+| `bp07_npc_post_concurrency_acceptance.sh` | AC-G02 | Idempotent NPC appointment retries and competing claims for one post |
+| `bp07_npc_rank_transition_acceptance.sql` | AC-B02, AC-C06, AC-G02 | Immutable substantive-rank transition and effective-tick rank boundary |
+| `bp07_npc_post_vacate_acceptance.sql` | AC-C07, AC-G02 | Controlled NPC post vacating and BP08 membership lifecycle |
+| `bp07_npc_post_transfer_acceptance.sql` | AC-C07, AC-G02 | Controlled NPC transfer and BP08 membership handover |
+| `bp07_effective_unit_supervisory_readiness_acceptance.sql` | AC-C05, AC-G02 | Effective-tick staffing and rank-qualified supervisory readiness |
+| `bp07_positive_patrol_supervisory_readiness_acceptance.sql` | AC-C05, AC-G02 | Patrol staffing, supervisory coverage, availability and resource readiness |
+
+### AC-F06 disposition
+
+The index now supplies explicit test-file-to-requirement links for the BP05 disposable workflow's acceptance sources and records reproducible workflow IDs. AC-F06 remains **Partial**, not Verified: the full blueprint's shared/external owner tests and the broader Python regression inventory have not yet been exhaustively indexed at individual test-case level. No new tests were added for this documentation step. The outstanding AC-C02, AC-C05, AC-C06, AC-E02–E06 and AC-G02/G04 evidence gaps remain visible in their own rows and are not treated as passed merely because a test file is listed.
