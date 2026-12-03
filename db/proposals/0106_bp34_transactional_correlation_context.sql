@@ -48,12 +48,8 @@ BEGIN
     RAISE EXCEPTION 'invalid BP34 transaction correlation context';
   END IF;
 
-  IF NOT sw_governance.decision_authorises(
-    p_authority_decision_ref,p_actor_ref,'CORRELATE_FINANCIAL_RECORDS',
-    'FINANCIAL_CORRELATION',p_correlation_id,p_effective_tick
-  ) THEN
-    RAISE EXCEPTION 'BP30 authority does not permit this transaction correlation context';
-  END IF;
+  -- Authority is checked for each inserted source event by the immutable
+  -- correlation-link writer at that event's own effective tick.
 
   v_tx:=txid_current();
   PERFORM pg_advisory_xact_lock(hashtextextended(v_tx::text,3406));
