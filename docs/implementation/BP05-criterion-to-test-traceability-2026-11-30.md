@@ -222,6 +222,23 @@ This file-level index supplements the criterion register above. It maps every BP
 | `bp07_effective_unit_supervisory_readiness_acceptance.sql` | AC-C05, AC-G02 | Effective-tick staffing and rank-qualified supervisory readiness |
 | `bp07_positive_patrol_supervisory_readiness_acceptance.sql` | AC-C05, AC-G02 | Patrol staffing, supervisory coverage, availability and resource readiness |
 
+### Python regression test-file links (2026-12-03)
+
+The BP05 Python/runtime regression sources in the repository are also mapped here. The successful Python regression run **47173536057** is the reproducible workflow anchor for these tests; individual unit-test case names remain in their source files.
+
+| Test source (under `tests/pkg001/`) | Source requirement IDs | Evidence role |
+|---|---|---|
+| `test_bp05_chief_lifecycle_integration.py` | AC-G08–G11, AC-D07 | Player/NPC renewal and succession scheduling integration |
+| `test_bp05_chief_renewal_decision.py` | AC-F01, AC-G10 | Incumbent-bound player renewal decision and command boundary |
+| `test_bp05_chief_renewal_scheduler.py` | AC-G10, AC-G11 | Accepted Chief renewal appointment scheduling |
+| `test_bp05_chief_selection_cycle.py` | AC-G05–G07 | Selection-cycle opening, service-year cohort and shortlist rules |
+| `test_bp05_chief_succession_scheduler.py` | AC-G08, AC-G11, AC-G12 | Rejected-renewal successor-cycle boundary |
+| `test_bp05_chief_term_scheduler.py` | AC-G09, AC-G10 | Exact final-tick renewal-offer scheduling |
+| `test_chief_appointment.py` | AC-G05, AC-G06, AC-G10 | Atomic NPC Chief appointment from verified selection data |
+| `test_chief_selection_integration.py` | AC-G05–G07 | Verified-record service-year and interview selection integration |
+| `test_chief_selection_store.py` | AC-G05, AC-G06 | Frozen selection snapshot and interview evidence persistence |
+| `test_police_chief_selection.py` | AC-G05–G07 | Pure Chief selection policy: service-year cohort, rank and shortlist/fallback |
+
 ### AC-F06 disposition
 
-The index now supplies explicit test-file-to-requirement links for the BP05 disposable workflow's acceptance sources and records reproducible workflow IDs. AC-F06 remains **Partial**, not Verified: the full blueprint's shared/external owner tests and the broader Python regression inventory have not yet been exhaustively indexed at individual test-case level. No new tests were added for this documentation step. The outstanding AC-C02, AC-C05, AC-C06, AC-E02–E06 and AC-G02/G04 evidence gaps remain visible in their own rows and are not treated as passed merely because a test file is listed.
+The file-level index now covers the BP05-specific disposable acceptance sources and the BP05 Chief Python regression sources, with successful workflow anchors **47173535801** and **47173536057**. AC-F06 remains **Partial**, not Verified: the complete shared/external-owner test inventory and case-level evidence references across every contributing blueprint have not yet been reconciled. The index does not claim that a listed test file proves every criterion it touches; criterion status remains controlled by the criterion register above. No new tests were added for this documentation step. Outstanding AC-C02, AC-C05, AC-C06, AC-E02–E06 and AC-G02/G04 gaps remain visible and are not treated as passed merely because a test file is listed.
