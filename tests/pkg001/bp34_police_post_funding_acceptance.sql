@@ -71,18 +71,47 @@ BEGIN
     100000,0,'TEST-BP34-GOV-DECISION-001','test:bp34:commitment'
   );
 
-  INSERT INTO sw_finance.police_post_funding(
-    funding_decision_ref,post_id,budget_version_ref,appropriation_ref,
-    allocation_ref,commitment_ref,required_minor_units,authority_decision_ref,
-    authority_actor_ref,effective_from_tick,source_watermark,policy_version,
-    reason_code,source_domain_ref,source_ref
-  ) VALUES (
+  IF sw_finance.record_police_post_funding(
     'TEST-BP34-FUNDING-001',v_post,'TEST-BP34-BUDGET-V1',
     'TEST-BP34-APPROPRIATION-001','TEST-BP34-ALLOCATION-001',
     'TEST-BP34-COMMITMENT-001',100000,'TEST-BP34-GOV-DECISION-001',
-    'TEST-FINANCE-AUTHOR',0,'test-watermark-1','test-policy-1',
-    'VALID_APPROPRIATION_AND_COMMITMENT','TEST-FINANCE-SOURCE','test:bp34:post-funding'
+    'TEST-FINANCE-AUTHOR',0,NULL,'test-watermark-1','test-policy-1',
+    'VALID_APPROPRIATION_AND_COMMITMENT','TEST-FINANCE-SOURCE',
+    'test:bp34:funding-decision-001','test:bp34:post-funding'
+  )<>'TEST-BP34-FUNDING-001' THEN
+    RAISE EXCEPTION 'authorised police-post funding decision was not recorded';
+  END IF;
+
+  -- Exact replay returns the original immutable decision.
+  PERFORM sw_finance.record_police_post_funding(
+    'TEST-BP34-FUNDING-001',v_post,'TEST-BP34-BUDGET-V1',
+    'TEST-BP34-APPROPRIATION-001','TEST-BP34-ALLOCATION-001',
+    'TEST-BP34-COMMITMENT-001',100000,'TEST-BP34-GOV-DECISION-001',
+    'TEST-FINANCE-AUTHOR',0,NULL,'test-watermark-1','test-policy-1',
+    'VALID_APPROPRIATION_AND_COMMITMENT','TEST-FINANCE-SOURCE',
+    'test:bp34:funding-decision-001','test:bp34:post-funding'
   );
+
+  -- Reusing the same request key for a different decision is rejected.
+  BEGIN
+    PERFORM sw_finance.record_police_post_funding(
+      'TEST-BP34-FUNDING-CONFLICT',v_post,'TEST-BP34-BUDGET-V1',
+      'TEST-BP34-APPROPRIATION-001','TEST-BP34-ALLOCATION-001',
+      'TEST-BP34-COMMITMENT-001',100000,'TEST-BP34-GOV-DECISION-001',
+      'TEST-FINANCE-AUTHOR',0,NULL,'test-watermark-1','test-policy-1',
+      'VALID_APPROPRIATION_AND_COMMITMENT','TEST-FINANCE-SOURCE',
+      'test:bp34:funding-decision-001','test:bp34:post-funding-conflict'
+    );
+    RAISE EXCEPTION 'conflicting funding decision replay unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='conflicting funding decision replay unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%idempotency reference conflicts with prior record%' THEN RAISE; END IF;
+  END;
+
+  IF (SELECT count(*) FROM sw_finance.police_post_funding
+      WHERE idempotency_key='test:bp34:funding-decision-001')<>1 THEN
+    RAISE EXCEPTION 'funding decision replay created duplicate source records';
+  END IF;
 
   IF sw_finance.record_finance_source_status(
     'TEST-BP34-SOURCE-AVAILABLE-001','TEST-FINANCE-SOURCE','available',0,
