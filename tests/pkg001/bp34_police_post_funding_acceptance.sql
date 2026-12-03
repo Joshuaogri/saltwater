@@ -1461,7 +1461,76 @@ DO $financial_audit_trace$
 DECLARE
   v_count integer;
   v_actor text;
+  v_correlation text;
 BEGIN
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-CORRELATION-GRANT','TEST-GOVERNOR','TEST-CORRELATION-AUTHOR',
+    'FINANCIAL_AUDIT_CORRELATION','CORRELATE_FINANCIAL_RECORDS',
+    'FINANCIAL_CORRELATION','TEST-BP34-CORRELATION-001',0,
+    'TEST-BP34-CORRELATION-DECISION','test:bp34:correlation-grant'
+  );
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-CORRELATION-DECISION','CORRELATE_FINANCIAL_RECORDS','approved',
+    'TEST-CORRELATION-PROPOSER','TEST-CORRELATION-AUTHOR',
+    'TEST-BP34-CORRELATION-GRANT','FINANCIAL_CORRELATION',
+    'TEST-BP34-CORRELATION-001',0,
+    'Disposable BP34 cross-domain correlation authority',
+    'test:bp34:correlation-decision','test:bp34:correlation-decision'
+  );
+
+  IF sw_finance.record_financial_correlation_link(
+    'TEST-BP34-CORR-LINK-REVERSAL','TEST-BP34-CORRELATION-001',
+    'EXPENDITURE_REVERSAL','TEST-BP34-REVERSAL-001',3,
+    'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',
+    'test:bp34:corr-link-reversal','test:bp34:corr-link-reversal'
+  )<>'TEST-BP34-CORR-LINK-REVERSAL' THEN
+    RAISE EXCEPTION 'financial reversal correlation link was not recorded';
+  END IF;
+  PERFORM sw_finance.record_financial_correlation_link(
+    'TEST-BP34-CORR-LINK-REVERSAL','TEST-BP34-CORRELATION-001',
+    'EXPENDITURE_REVERSAL','TEST-BP34-REVERSAL-001',3,
+    'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',
+    'test:bp34:corr-link-reversal','test:bp34:corr-link-reversal'
+  );
+  PERFORM sw_finance.record_financial_correlation_link(
+    'TEST-BP34-CORR-LINK-RESTATEMENT','TEST-BP34-CORRELATION-001',
+    'COMMITMENT_REPLACEMENT','TEST-BP34-RESTATEMENT-EVENT',12,
+    'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',
+    'test:bp34:corr-link-restatement','test:bp34:corr-link-restatement'
+  );
+
+  BEGIN
+    PERFORM sw_finance.record_financial_correlation_link(
+      'TEST-BP34-CORR-LINK-UNAUTH','TEST-BP34-CORRELATION-001',
+      'EXPENDITURE_REVERSAL','TEST-BP34-REVERSAL-001',3,
+      'TEST-BP34-REVERSAL-DECISION','TEST-REVERSAL-AUTHOR',
+      'test:bp34:corr-link-unauth','test:bp34:corr-link-unauth'
+    );
+    RAISE EXCEPTION 'unauthorised financial correlation link unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='unauthorised financial correlation link unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%does not permit this financial correlation link%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM sw_finance.record_financial_correlation_link(
+      'TEST-BP34-CORR-LINK-MISSING','TEST-BP34-CORRELATION-001',
+      'EXPENDITURE_REVERSAL','TEST-BP34-MISSING-EVENT',3,
+      'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',
+      'test:bp34:corr-link-missing','test:bp34:corr-link-missing'
+    );
+    RAISE EXCEPTION 'missing financial event was accepted for correlation';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='missing financial event was accepted for correlation' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%target event does not exist%' THEN RAISE; END IF;
+  END;
+
   SELECT count(*) INTO v_count
   FROM sw_finance.bp34_financial_audit_trace
   WHERE event_type IN (
@@ -1481,13 +1550,30 @@ BEGIN
     RAISE EXCEPTION 'commitment creator provenance did not resolve from its BP30 decision: %',v_actor;
   END IF;
 
+  SELECT count(DISTINCT correlation_id) INTO v_count
+  FROM sw_finance.bp34_financial_audit_trace
+  WHERE correlation_id='TEST-BP34-CORRELATION-001'
+    AND (event_type,event_ref) IN (
+      ('EXPENDITURE_REVERSAL','TEST-BP34-REVERSAL-001'),
+      ('COMMITMENT_REPLACEMENT','TEST-BP34-RESTATEMENT-EVENT')
+    );
+  IF v_count<>1 OR (
+    SELECT count(*) FROM sw_finance.bp34_financial_audit_trace
+    WHERE correlation_id='TEST-BP34-CORRELATION-001'
+      AND event_type IN ('EXPENDITURE_REVERSAL','COMMITMENT_REPLACEMENT')
+  )<>2 THEN
+    RAISE EXCEPTION 'cross-domain correlation group did not resolve both linked financial events';
+  END IF;
+
   IF NOT has_table_privilege('sw_game_readonly',
        'sw_finance.bp34_financial_audit_trace','SELECT')
      OR has_table_privilege('sw_game_readonly',
        'sw_finance.bp34_financial_audit_trace','INSERT')
      OR has_table_privilege('sw_game_command',
-       'sw_finance.bp34_financial_audit_trace','SELECT') THEN
-    RAISE EXCEPTION 'BP34 audit trace role boundary is not read-only';
+       'sw_finance.bp34_financial_audit_trace','SELECT')
+     OR has_table_privilege('sw_game_command',
+       'sw_finance.financial_correlation_link','SELECT') THEN
+    RAISE EXCEPTION 'BP34 audit trace or correlation-link role boundary is not read-only';
   END IF;
 
   IF NOT EXISTS (
@@ -1497,10 +1583,23 @@ BEGIN
       AND actor_ref='TEST-RESTATEMENT-AUTHOR'
       AND source_watermark='test:bp34:restatement-watermark'
       AND idempotency_key='test:bp34:restatement-idempotency'
+      AND correlation_id='TEST-BP34-CORRELATION-001'
   ) THEN
-    RAISE EXCEPTION 'commitment replacement trace lost actor, watermark or idempotency provenance';
+    RAISE EXCEPTION 'commitment replacement trace lost actor, watermark, idempotency or correlation provenance';
   END IF;
+
+  BEGIN
+    UPDATE sw_finance.financial_correlation_link
+       SET correlation_id='TEST-BP34-CORRELATION-MUTATED'
+     WHERE correlation_link_ref='TEST-BP34-CORR-LINK-REVERSAL';
+    RAISE EXCEPTION 'financial correlation link unexpectedly allowed mutation';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='financial correlation link unexpectedly allowed mutation' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  END;
 END
 $financial_audit_trace$;
+
+
 
 ROLLBACK;
