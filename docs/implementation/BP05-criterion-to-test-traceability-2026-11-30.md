@@ -161,5 +161,15 @@ The BP34 funded-post consumer and commitment lifecycle acceptance now passes in 
 - Commit `127dd709116862c6260dfd84f21026a75317147b` adds direct BP05 consumer-projection assertions for the remaining structural post states: `frozen` returns `post_status='frozen'` with `funding_state='funding_suspended'`; `abolished` returns `post_status='abolished'` with `funding_state='unfunded'`. These complement the previously verified `vacant/funded` and `filled/funding_pending` consumer assertions.
 - [BP05 disposable acceptance workflow 47170800169](https://github.com/Joshuaogri/saltwater/actions/runs/47170800169) — **passed**.
 - [Python regression workflow 47170800183](https://github.com/Joshuaogri/saltwater/actions/runs/47170800183) — **passed**.
-- All five structural states (vacant, filled, frozen, abolished, plus their distinct funding outcomes) now have direct consumer-layer assertions in the disposable suite. This closes the consumer-state assertion gap only; it does not establish that every AC-C02 financial adjustment/correction and historical-provenance scenario is complete. **AC-C02 remains Partial** pending that broader criterion-level reconciliation.
+- All four structural post states exercised here (vacant, filled, frozen and abolished) now have direct consumer-layer assertions, with their funding outcomes checked separately. This closes the consumer-state assertion gap only; it does not establish that every AC-C02 financial adjustment/correction and historical-provenance scenario is complete. **AC-C02 remains Partial** pending that broader criterion-level reconciliation.
 - Assertions execute in the disposable acceptance transaction. No production Neon migration, seed, or write occurred.
+
+
+## BP34 source-supersession compatibility verification — 2026-12-03
+
+- Commit `fea09ba90e11be686f4057775a9fac9f2b34e23a` added five negative-path acceptance cases proving that source supersession rejects replacement budget versions with a different owner or currency, replacement appropriations with a different purpose, replacement allocations with a different cost centre, and replacement allocations outside the parent appropriation period.
+- The first BP05 run exposed a test-fixture timing error: the out-of-period allocation attempt was evaluated before the parent appropriation expired. The fixture was corrected on `main` in commit `44c3c546fc183c3b461065a50988e6a61a21fae8` to evaluate at the parent expiry tick.
+- [Corrected BP05 disposable acceptance workflow 47173535801](https://github.com/Joshuaogri/saltwater/actions/runs/47173535801) — **passed**.
+- [Corrected Python regression workflow 47173536057](https://github.com/Joshuaogri/saltwater/actions/runs/47173536057) — **passed**.
+- The five rejected attempts are also checked not to leave supersession events. These are disposable acceptance checks only; no production Neon migration, seed, or write occurred.
+- This verifies the five source-compatibility rejection paths. It does not by itself close AC-C02; adjustment/correction semantics and broader historical-provenance requirements remain for criterion-level reconciliation. **AC-C02 remains Partial.**
