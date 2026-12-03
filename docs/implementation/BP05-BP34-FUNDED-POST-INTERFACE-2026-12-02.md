@@ -63,7 +63,8 @@ The cross-division read contract for one post at one simulation tick must return
 
 The disposable implementation establishes these BP34 source objects in `sw_finance`:
 
-- `budget_version`, `appropriation`, `allocation`, `commitment`, `commitment_event`, `expenditure`, and `police_post_funding`.
+- `budget_version`, `appropriation`, `allocation`, `source_supersession_event`, `commitment`, `commitment_event`, `expenditure`, `expenditure_reversal_event`, and `police_post_funding`.
+- `record_source_supersession(...)` records an authorised, immutable replacement link for a budget version, appropriation or allocation; `resolve_source_supersession(...)` follows that lineage at a requested simulation tick. The funded-post assessment resolves all three references through this effective-time lineage. Replacement commitments are created against the replacement allocation; the original commitment is not silently transferred.
 - `assess_police_post_funding(post_id, as_of_tick)` is the read-only cross-division assessment.
 - `create_commitment(...)` serialises on the allocation row, checks BP30 authority and effective periods, and rejects over-capacity commitments.
 - `release_commitment(...)` records an authorised, append-only `RELEASED` event. Capacity is restored from the event's effective tick; the original commitment is not updated or deleted.
@@ -141,6 +142,10 @@ These are distinct assertions. Shared setup may be reused, but assertions must n
 37. **C02-37 — Cross-writer concurrency:** commitment and expenditure writers serialise on the same allocation lock; simultaneous competing requests cannot over-reserve the allocation.
 38. **C02-38 — Source-status chronology:** source-status events must advance effective time; retrograde observations are rejected.
 39. **C02-39 — Source-status history integrity:** source-status records are append-only, and a later recovery does not rewrite the earlier outage interval in historical queries.
+40. **C02-40 — Finance source supersession:** budget-version, appropriation and allocation replacements require matching BP30 authority and preserve immutable original source records.
+41. **C02-41 — Supersession effective time and lineage:** pre-effective queries retain the original reference; queries at/after the replacement tick resolve the replacement, and a cycle or second replacement from the same source is rejected.
+42. **C02-42 — Parent compatibility:** replacement appropriation/allocation references must preserve required purpose, cost-centre and parent-period compatibility.
+43. **C02-43 — Superseded funding assessment:** a new funding decision and commitment against replacement sources resolves as funded using the replacement budget, appropriation and allocation references; old commitments are not silently reparented.
 
 ### Reuse of BP34 acceptance assertions
 
@@ -148,7 +153,7 @@ The following BP34 assertions are required source-side evidence for the cross-di
 
 ## 7. Implementation evidence and remaining boundary
 
-The BP34 source-side implementation and its disposable acceptance tests are committed on `main`. The latest integrated BP05 acceptance is [workflow 46994663788](https://github.com/Joshuaogri/saltwater/actions/runs/46994663788) on commit `d4f7ed1a5c4776a36ab76f20023086dde07ce618` — **passed**. The paired [Python regression workflow 46994663610](https://github.com/Joshuaogri/saltwater/actions/runs/46994663610) also **passed**.
+The BP34 source-side implementation and its disposable acceptance tests are committed on `main`. The latest integrated BP05 acceptance is [workflow 47106477676](https://github.com/Joshuaogri/saltwater/actions/runs/47106477676) on commit `b1170f4e8a28676e56f7e311a31f2557b75badca` — **passed**. The paired [Python regression workflow 47106477736](https://github.com/Joshuaogri/saltwater/actions/runs/47106477736) also **passed**.
 
 The integrated disposable acceptance covers:
 - BP34 funded-post source and effective-time assessment, including partial-reduction effects on BP05 funding cover.
@@ -157,17 +162,18 @@ The integrated disposable acceptance covers:
 - Future-dated event chronology: later-effective events may be recorded first, but subsequently inserted earlier-effective events must preserve the outstanding-balance ceiling at every affected tick.
 - Funding exception expiry, BP30 authority suspension/reactivation/permanent revocation, source outage/degradation/recovery, historical source-watermark preservation, expenditure controls and commitment/expenditure concurrency.
 - **Expenditure reversal:** a BP30-authorised, append-only partial/full reversal event linked to the original expenditure; exact replay; rejection of unauthorised and cumulative over-reversal; unchanged original amount; effective-tick netting in funding assessment, commitment capacity and expenditure capacity; and capacity restored only from the reversal's effective tick.
+- **Finance-source supersession:** controlled BP30-authorised replacement links for budget versions, appropriations and allocations; effective-tick lineage lookup; immutable originals; exact replay; rejection of unauthorised, duplicate and cyclic replacements; parent-period compatibility; and a funded-post assessment using replacement source references with a newly authorised commitment on the replacement allocation.
 
 The test-fixture corrections preserve BP30's permanent-revocation rule and isolate the grant-lifecycle test from the baseline funding authority. No production Neon migration, seed, import or write occurred.
 
-**AC-C02 remains Partial.** The passing workflow establishes the implemented funded-post, controlled-approval and commitment lifecycle paths, but it does not demonstrate a complete correction/supersession workflow for erroneous source records or the full historical-provenance contract. These are the remaining financial requirements; they must be addressed without updating or deleting original financial records.
+**AC-C02 remains Partial.** The passing workflow now establishes tested expenditure reversals and effective-dated supersession of budget versions, appropriations and allocations, including replacement-source funding assessment. The broader correction/supersession contract remains incomplete for commitment restatement, complete cross-domain provenance and the remaining BP34 financial correction cases. Do not promote AC-C02 to Verified until those remaining requirements are evidenced.
 
 ## 8. Implementation sequence
 
-1. **Budget version, appropriation and allocation correction:** add a controlled supersession record that identifies the source type, original reference, replacement reference, effective tick, reason, approving BP30 decision, actor, source watermark, correlation and idempotency key. Validate that the replacement is the same source type, preserves required parent relationships, has a non-retrograde effective period, and cannot create a supersession cycle. The original row remains immutable and queryable.
+1. **Budget version, appropriation and allocation correction — implemented and disposable-tested:** `source_supersession_event`, `record_source_supersession(...)` and `resolve_source_supersession(...)` now provide immutable, BP30-authorised, idempotent, effective-dated replacement lineage. The writer checks source type, same-owner/currency budget continuity, appropriation purpose, allocation cost centre, replacement parent periods and cycles. `assess_police_post_funding(...)` resolves the effective budget, appropriation and allocation. Acceptance verifies historical lookup, unauthorised and cyclic rejection, append-only protection, and a funded replacement-source path with a newly authorised commitment.
 2. **Commitment correction:** use the existing authorised, append-only commitment lifecycle events for cancellation/reduction/settlement where the correction is a release of an obligation. Do not treat a release as a replacement commitment. If the obligation itself must be re-stated, create a separately authorised replacement commitment and link it to the corrected source lineage; preserve both commitments and all release events.
-3. **Expenditure correction — implemented and disposable-tested:** the proposal now defines an append-only reversal event and BP30-authorised writer, with idempotency, cumulative-reversal ceiling, original-record preservation and effective-tick netting in assessment and both capacity writers. The BP34 acceptance step passed these scenarios in workflow run [47104247891](https://github.com/Joshuaogri/saltwater/actions/runs/47104247891). The implementation is still proposal/disposable-only.
-4. **Remaining historical resolver and capacity:** extend the same effective-time discipline to controlled supersession of budget versions, appropriations and allocations. Prove source lineage, parent compatibility, cycle prevention, historical lookback and concurrent capacity integrity.
+3. **Expenditure correction — implemented and disposable-tested:** the proposal defines an append-only reversal event and BP30-authorised writer, with idempotency, cumulative-reversal ceiling, original-record preservation and effective-tick netting in assessment and both capacity writers. The latest full BP05 disposable workflow includes these tests.
+4. **Remaining historical resolver and capacity:** complete controlled commitment restatement/lineage and the broader historical provenance contract; retain the tested budget/appropriation/allocation resolver and ensure future corrections preserve capacity and historical results under concurrent writers.
 5. **Consumer boundary and evidence:** confirm the BP05 adapter remains read-only and returns corrected source references plus provenance without permitting BP05 to mutate BP34 records. Run the remaining AC-C02 scenarios in a fresh disposable PostgreSQL database, then record criterion-level evidence before changing AC-C02 from Partial to Verified.
 
 The finance source remains a proposal/disposable-test implementation; no production BP34 tables or data are assumed. AC-C02 remains partial. No production Neon writes, migrations, seeds, imports or bulk updates are included.
