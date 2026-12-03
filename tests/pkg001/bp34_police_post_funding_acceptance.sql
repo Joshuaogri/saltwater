@@ -1455,6 +1455,60 @@ END
 $commitment_replacement$;
 
 
+-- Explicit caller-keyed commitment creation: replay under the same request key
+-- returns the original source record, while conflicting reuse is rejected.
+DO $commitment_idempotency$
+DECLARE
+  v_ref text;
+BEGIN
+  v_ref:=sw_finance.create_commitment(
+    'TEST-BP34-IDEMP-COMMITMENT','TEST-BP34-ALLOCATION-002',
+    'police_post','TEST-BP34-IDEMP-OBLIGATION',1000,13,
+    'TEST-BP34-SUP-NEW-COMMIT-DECISION','TEST-SUP-NEW-COMMIT-AUTHOR',
+    'test:bp34:idempotent-commitment-source','test:bp34:commitment-request-001'
+  );
+  IF v_ref<>'TEST-BP34-IDEMP-COMMITMENT' THEN
+    RAISE EXCEPTION 'caller-keyed commitment was not created';
+  END IF;
+
+  IF sw_finance.create_commitment(
+    'TEST-BP34-IDEMP-COMMITMENT','TEST-BP34-ALLOCATION-002',
+    'police_post','TEST-BP34-IDEMP-OBLIGATION',1000,13,
+    'TEST-BP34-SUP-NEW-COMMIT-DECISION','TEST-SUP-NEW-COMMIT-AUTHOR',
+    'test:bp34:idempotent-commitment-source','test:bp34:commitment-request-001'
+  )<>v_ref THEN
+    RAISE EXCEPTION 'exact caller-keyed commitment replay did not return the original reference';
+  END IF;
+
+  BEGIN
+    PERFORM sw_finance.create_commitment(
+      'TEST-BP34-IDEMP-COMMITMENT-CONFLICT','TEST-BP34-ALLOCATION-002',
+      'police_post','TEST-BP34-OTHER-OBLIGATION',1000,13,
+      'TEST-BP34-SUP-NEW-COMMIT-DECISION','TEST-SUP-NEW-COMMIT-AUTHOR',
+      'test:bp34:idempotent-commitment-conflict','test:bp34:commitment-request-001'
+    );
+    RAISE EXCEPTION 'conflicting reuse of a commitment idempotency key unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='conflicting reuse of a commitment idempotency key unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%idempotency key or reference conflicts%' THEN RAISE; END IF;
+  END;
+
+  IF (SELECT count(*) FROM sw_finance.commitment
+      WHERE idempotency_key='test:bp34:commitment-request-001')<>1 THEN
+    RAISE EXCEPTION 'caller-keyed commitment retry created duplicate financial records';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_finance.bp34_financial_audit_trace
+    WHERE event_type='COMMITMENT_CREATED'
+      AND event_ref='TEST-BP34-IDEMP-COMMITMENT'
+      AND idempotency_key='test:bp34:commitment-request-001'
+  ) THEN
+    RAISE EXCEPTION 'commitment audit trace omitted caller-supplied idempotency key';
+  END IF;
+END
+$commitment_idempotency$;
+
 -- Unified financial audit trace exposes all implemented BP34 correction and
 -- lifecycle events without granting game roles mutation access.
 DO $financial_audit_trace$
