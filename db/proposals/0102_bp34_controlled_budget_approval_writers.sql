@@ -197,7 +197,7 @@ DECLARE
   v_cycle boolean;
 BEGIN
   IF p_event_ref IS NULL OR btrim(p_event_ref)='' OR
-     p_source_kind NOT IN ('BUDGET_VERSION','BUDGET_APPROPRIATION','BUDGET_ALLOCATION') OR
+     p_source_kind IS NULL OR p_source_kind NOT IN ('BUDGET_VERSION','BUDGET_APPROPRIATION','BUDGET_ALLOCATION') OR
      p_original_ref IS NULL OR btrim(p_original_ref)='' OR
      p_replacement_ref IS NULL OR btrim(p_replacement_ref)='' OR
      p_original_ref=p_replacement_ref OR p_effective_tick IS NULL OR p_effective_tick<0 OR
