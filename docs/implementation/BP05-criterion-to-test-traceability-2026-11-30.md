@@ -229,6 +229,11 @@ The BP05 Python/runtime regression sources in the repository are also mapped her
 | Test source (under `tests/pkg001/`) | Source requirement IDs | Evidence role |
 |---|---|---|
 | `test_bp05_chief_lifecycle_integration.py` | AC-G08–G11, AC-D07 | Player/NPC renewal and succession scheduling integration |
+
+| `test_bp07_retirement.py` | AC-G03, AC-G08, AC-G12 | Exact 35th-service-year retirement writer, pre/post-boundary rejection, unresolved/suspended service fail-closed and idempotent completed-retirement lookup |
+| `test_bp07_retirement_scheduler.py` | AC-G03, AC-G08, AC-G11, AC-G12 | Workforce retirement scheduling at verified anniversaries, exact-tick execution and Chief succession cycle after retirement |
+| `test_bp07_service_year.py` | AC-G03, AC-G08 | Calendar-based completed-service-year projection, exact 35th-anniversary boundary, unresolved calendar history and effective-dated service-credit history reader |
+
 | `test_bp05_chief_renewal_decision.py` | AC-F01, AC-G10 | Incumbent-bound player renewal decision and command boundary |
 | `test_bp05_chief_renewal_scheduler.py` | AC-G10, AC-G11 | Accepted Chief renewal appointment scheduling |
 | `test_bp05_chief_selection_cycle.py` | AC-G05–G07 | Selection-cycle opening, service-year cohort and shortlist rules |
