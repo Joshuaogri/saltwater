@@ -176,57 +176,6 @@ BEGIN
   RETURN p_ref;
 END $fn$;
 
--- Immutable, effective-dated lineage between approved finance source records.
-CREATE TABLE sw_finance.source_supersession_event (
-  supersession_event_ref text PRIMARY KEY,
-  source_kind text NOT NULL CHECK(source_kind IN ('BUDGET_VERSION','BUDGET_APPROPRIATION','BUDGET_ALLOCATION')),
-  original_ref text NOT NULL,
-  replacement_ref text NOT NULL,
-  effective_tick bigint NOT NULL CHECK(effective_tick>=0),
-  authority_decision_ref text NOT NULL,
-  actor_ref text NOT NULL,
-  reason text NOT NULL,
-  source_watermark text NOT NULL,
-  idempotency_key text NOT NULL UNIQUE,
-  source_ref text NOT NULL,
-  recorded_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(source_kind,original_ref),
-  CHECK(original_ref<>replacement_ref),
-  CHECK(length(trim(authority_decision_ref))>0 AND length(trim(actor_ref))>0
-    AND length(trim(reason))>0 AND length(trim(source_watermark))>0
-    AND length(trim(idempotency_key))>=8 AND length(trim(source_ref))>0)
-);
-
-CREATE TRIGGER source_supersession_event_immutable
-BEFORE UPDATE OR DELETE ON sw_finance.source_supersession_event
-FOR EACH ROW EXECUTE FUNCTION sw_finance.reject_financial_source_mutation();
-CREATE TRIGGER source_supersession_event_no_truncate
-BEFORE TRUNCATE ON sw_finance.source_supersession_event
-FOR EACH STATEMENT EXECUTE FUNCTION sw_finance.reject_financial_source_mutation();
-
-CREATE INDEX source_supersession_effective_idx
-  ON sw_finance.source_supersession_event(source_kind,original_ref,effective_tick);
-
-CREATE FUNCTION sw_finance.resolve_source_supersession(
-  p_source_kind text,p_source_ref text,p_as_of_tick bigint
-) RETURNS text
-LANGUAGE sql STABLE SECURITY DEFINER
-SET search_path=pg_catalog,sw_finance
-AS $resolve$
-  WITH RECURSIVE lineage(source_ref,depth) AS (
-    SELECT p_source_ref,0
-    UNION ALL
-    SELECT e.replacement_ref,l.depth+1
-    FROM lineage l
-    JOIN sw_finance.source_supersession_event e
-      ON e.source_kind=p_source_kind
-     AND e.original_ref=l.source_ref
-     AND e.effective_tick<=p_as_of_tick
-    WHERE l.depth<64
-  )
-  SELECT source_ref FROM lineage ORDER BY depth DESC LIMIT 1
-$resolve$;
-
 CREATE FUNCTION sw_finance.record_source_supersession(
   p_event_ref text,p_source_kind text,p_original_ref text,p_replacement_ref text,
   p_effective_tick bigint,p_decision_ref text,p_actor_ref text,p_reason text,
@@ -360,15 +309,12 @@ $supersede$;
 REVOKE ALL ON FUNCTION sw_finance.approve_budget_version(text,text,integer,text,bigint,bigint,text,text,text,text),
   sw_finance.approve_appropriation(text,text,text,bigint,bigint,bigint,text,text,text,text),
   sw_finance.approve_allocation(text,text,text,bigint,bigint,bigint,text,text,text,text),
-  sw_finance.record_source_supersession(text,text,text,text,bigint,text,text,text,text,text,text),
-  sw_finance.resolve_source_supersession(text,text,bigint)
+  sw_finance.record_source_supersession(text,text,text,text,bigint,text,text,text,text,text,text)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.approve_budget_version(text,text,integer,text,bigint,bigint,text,text,text,text),
   sw_finance.approve_appropriation(text,text,text,bigint,bigint,bigint,text,text,text,text),
   sw_finance.approve_allocation(text,text,text,bigint,bigint,bigint,text,text,text,text),
   sw_finance.record_source_supersession(text,text,text,text,bigint,text,text,text,text,text,text)
   TO sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_finance.resolve_source_supersession(text,text,bigint)
-  TO sw_game_command,sw_game_readonly;
 
 COMMIT;
