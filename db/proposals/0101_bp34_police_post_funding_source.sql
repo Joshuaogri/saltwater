@@ -997,7 +997,7 @@ END
 $bp34$;
 
 REVOKE ALL ON sw_finance.budget_version,sw_finance.appropriation,
-  sw_finance.allocation,sw_finance.commitment,sw_finance.commitment_event,sw_finance.expenditure,sw_finance.expenditure_reversal_event,
+  sw_finance.allocation,sw_finance.source_supersession_event,sw_finance.commitment,sw_finance.commitment_event,sw_finance.expenditure,sw_finance.expenditure_reversal_event,
   sw_finance.police_post_funding,sw_finance.funding_exception,sw_finance.source_status_event FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_finance.reject_financial_source_mutation(),
   sw_finance.assess_police_post_funding(text,bigint),
