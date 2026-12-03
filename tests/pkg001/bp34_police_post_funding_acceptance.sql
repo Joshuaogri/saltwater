@@ -1531,6 +1531,57 @@ BEGIN
     IF SQLERRM NOT LIKE '%target event does not exist%' THEN RAISE; END IF;
   END;
 
+  -- Begin one authorised transaction context, then create two different
+  -- source events. Their audit links must be inserted by AFTER INSERT triggers
+  -- in this same transaction, not by a later manual linking call.
+  IF sw_finance.begin_financial_correlation_context(
+    'TEST-BP34-ATOMIC-CORRELATION',
+    'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',4,
+    'test:bp34:atomic-context','test:bp34:atomic-context-source'
+  )<>'TEST-BP34-ATOMIC-CORRELATION' THEN
+    RAISE EXCEPTION 'BP34 transaction correlation context was not opened';
+  END IF;
+  PERFORM sw_finance.begin_financial_correlation_context(
+    'TEST-BP34-ATOMIC-CORRELATION',
+    'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',4,
+    'test:bp34:atomic-context','test:bp34:atomic-context-source'
+  );
+
+  PERFORM sw_finance.record_finance_source_status(
+    'TEST-BP34-ATOMIC-SOURCE-STATUS','TEST-BP34-ATOMIC-SOURCE',
+    'available',4,'test:bp34:atomic-source-watermark',
+    'TEST-CORRELATION-AUTHOR','test:bp34:atomic-source-status',
+    'test:bp34:atomic-source-status'
+  );
+  PERFORM sw_finance.record_expenditure_reversal(
+    'TEST-BP34-ATOMIC-REVERSAL','TEST-BP34-EXPENDITURE-001',
+    10000,4,'TEST-BP34-REVERSAL-DECISION','TEST-REVERSAL-AUTHOR',
+    'Atomic correction linked by transaction context',
+    'test:bp34:atomic-reversal-watermark',
+    'test:bp34:atomic-reversal','test:bp34:atomic-reversal'
+  );
+
+  IF (SELECT count(*) FROM sw_finance.bp34_financial_audit_trace
+      WHERE correlation_id='TEST-BP34-ATOMIC-CORRELATION'
+        AND (event_type,event_ref) IN (
+          ('SOURCE_HEALTH','TEST-BP34-ATOMIC-SOURCE-STATUS'),
+          ('EXPENDITURE_REVERSAL','TEST-BP34-ATOMIC-REVERSAL')
+        ))<>2 THEN
+    RAISE EXCEPTION 'BP34 source events were not atomically correlated by insert triggers';
+  END IF;
+
+  BEGIN
+    PERFORM sw_finance.begin_financial_correlation_context(
+      'TEST-BP34-OTHER-CORRELATION',
+      'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',4,
+      'test:bp34:other-context','test:bp34:other-context-source'
+    );
+    RAISE EXCEPTION 'second correlation context unexpectedly replaced the first in one transaction';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='second correlation context unexpectedly replaced the first in one transaction' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%already has a different correlation context%' THEN RAISE; END IF;
+  END;
+
   SELECT count(*) INTO v_count
   FROM sw_finance.bp34_financial_audit_trace
   WHERE event_type IN (
