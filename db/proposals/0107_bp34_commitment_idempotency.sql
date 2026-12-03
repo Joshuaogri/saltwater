@@ -142,6 +142,50 @@ BEGIN
 END
 $bp34_idempotent$;
 
+-- Keep the legacy nine-argument API, but give every new legacy-path
+-- commitment a deterministic key. Existing pre-migration rows remain immutable.
+CREATE OR REPLACE FUNCTION sw_finance.create_commitment(
+  p_commitment_ref text,
+  p_allocation_ref text,
+  p_obligation_kind text,
+  p_obligation_ref text,
+  p_amount_minor_units bigint,
+  p_effective_tick bigint,
+  p_authority_decision_ref text,
+  p_actor_ref text,
+  p_source_ref text
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_finance,sw_governance
+AS $bp34_legacy_compat$
+DECLARE
+  v_prior sw_finance.commitment%ROWTYPE;
+BEGIN
+  SELECT * INTO v_prior FROM sw_finance.commitment
+   WHERE commitment_ref=p_commitment_ref;
+  IF FOUND THEN
+    IF v_prior.allocation_ref=p_allocation_ref
+       AND v_prior.obligation_kind=p_obligation_kind
+       AND v_prior.obligation_ref=p_obligation_ref
+       AND v_prior.amount_minor_units=p_amount_minor_units
+       AND v_prior.effective_tick=p_effective_tick
+       AND v_prior.authority_decision_ref=p_authority_decision_ref
+       AND v_prior.source_ref=p_source_ref THEN
+      RETURN p_commitment_ref;
+    END IF;
+    RAISE EXCEPTION 'commitment idempotency reference conflicts with prior source record';
+  END IF;
+
+  RETURN sw_finance.create_commitment(
+    p_commitment_ref,p_allocation_ref,p_obligation_kind,p_obligation_ref,
+    p_amount_minor_units,p_effective_tick,p_authority_decision_ref,p_actor_ref,
+    p_source_ref,'legacy:commitment:'||p_commitment_ref
+  );
+END
+$bp34_legacy_compat$;
+
 -- Preserve the read-only audit contract while exposing the newly stored key.
 CREATE OR REPLACE VIEW sw_finance.bp34_financial_audit_trace
 WITH (security_barrier=true)
