@@ -56,7 +56,7 @@ BEGIN
   END IF;
 
   v_tx:=txid_current();
-  PERFORM pg_advisory_xact_lock(v_tx,3406);
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_tx::text,3406));
   SELECT * INTO v_prior FROM sw_finance.financial_correlation_context
    WHERE transaction_id=v_tx OR idempotency_key=p_idempotency_key;
   IF FOUND THEN
