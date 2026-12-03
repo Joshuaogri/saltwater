@@ -1266,12 +1266,12 @@ BEGIN
      'TEST-BP34-GOV-DECISION-001','test:bp34:budget-wrong-currency');
   INSERT INTO sw_finance.appropriation(
     appropriation_ref,budget_version_ref,purpose_ref,ceiling_minor_units,
-    effective_from_tick,authority_decision_ref,source_ref
+    effective_from_tick,effective_to_tick,authority_decision_ref,source_ref
   ) VALUES
     ('TEST-BP34-APPROPRIATION-WRONG-PURPOSE','TEST-BP34-BUDGET-V2','NON_POLICE_PURPOSE',
-     1200000,10,'TEST-BP34-GOV-DECISION-001','test:bp34:app-wrong-purpose'),
+     1200000,10,NULL,'TEST-BP34-GOV-DECISION-001','test:bp34:app-wrong-purpose'),
     ('TEST-BP34-APPROPRIATION-SHORT-PERIOD','TEST-BP34-BUDGET-V2','POLICE_ESTABLISHMENT',
-     1200000,10,'TEST-BP34-GOV-DECISION-001','test:bp34:app-short-period');
+     1200000,10,15,'TEST-BP34-GOV-DECISION-001','test:bp34:app-short-period');
   INSERT INTO sw_finance.allocation(
     allocation_ref,appropriation_ref,cost_centre_ref,allocated_minor_units,
     effective_from_tick,effective_to_tick,authority_decision_ref,source_ref
