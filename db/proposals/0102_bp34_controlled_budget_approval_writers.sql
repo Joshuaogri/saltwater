@@ -292,21 +292,21 @@ BEGIN
        OR (v_replacement_allocation.effective_to_tick IS NOT NULL AND p_effective_tick>=v_replacement_allocation.effective_to_tick)
        OR (SELECT purpose_ref FROM sw_finance.appropriation WHERE appropriation_ref=v_original_allocation.appropriation_ref)
           <>(SELECT purpose_ref FROM sw_finance.appropriation WHERE appropriation_ref=v_replacement_allocation.appropriation_ref)
-       OR p_effective_tick<(SELECT effective_from_tick FROM sw_finance.appropriation
-          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref)
-       OR (SELECT effective_to_tick FROM sw_finance.appropriation
-          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref) IS NOT NULL
-          AND p_effective_tick>=(SELECT effective_to_tick FROM sw_finance.appropriation
-          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref)
-       OR p_effective_tick<(SELECT effective_from_tick FROM sw_finance.budget_version
-          JOIN sw_finance.appropriation USING(budget_version_ref)
-          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref)
-       OR (SELECT effective_to_tick FROM sw_finance.budget_version
-          JOIN sw_finance.appropriation USING(budget_version_ref)
-          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref) IS NOT NULL
-          AND p_effective_tick>=(SELECT effective_to_tick FROM sw_finance.budget_version
-          JOIN sw_finance.appropriation USING(budget_version_ref)
-          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref) THEN
+       OR p_effective_tick<(SELECT ap.effective_from_tick FROM sw_finance.appropriation ap
+          WHERE ap.appropriation_ref=v_replacement_allocation.appropriation_ref)
+       OR (SELECT ap.effective_to_tick FROM sw_finance.appropriation ap
+          WHERE ap.appropriation_ref=v_replacement_allocation.appropriation_ref) IS NOT NULL
+          AND p_effective_tick>=(SELECT ap.effective_to_tick FROM sw_finance.appropriation ap
+          WHERE ap.appropriation_ref=v_replacement_allocation.appropriation_ref)
+       OR p_effective_tick<(SELECT b.effective_from_tick FROM sw_finance.budget_version b
+          JOIN sw_finance.appropriation ap USING(budget_version_ref)
+          WHERE ap.appropriation_ref=v_replacement_allocation.appropriation_ref)
+       OR (SELECT b.effective_to_tick FROM sw_finance.budget_version b
+          JOIN sw_finance.appropriation ap USING(budget_version_ref)
+          WHERE ap.appropriation_ref=v_replacement_allocation.appropriation_ref) IS NOT NULL
+          AND p_effective_tick>=(SELECT b.effective_to_tick FROM sw_finance.budget_version b
+          JOIN sw_finance.appropriation ap USING(budget_version_ref)
+          WHERE ap.appropriation_ref=v_replacement_allocation.appropriation_ref) THEN
       RAISE EXCEPTION 'replacement allocation is incompatible or not effective at supersession tick';
     END IF;
     v_action:='SUPERSEDE_BUDGET_ALLOCATION'; v_scope:='BUDGET_ALLOCATION';
