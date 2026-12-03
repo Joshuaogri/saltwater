@@ -97,7 +97,7 @@ Status meanings:
 | AC-E03 | BP32 authoritative; BP06 reference interface consumed by BP07/BP05 | BP06 qualification contract explicitly assigns standards, training, assessment and verified outcomes to BP32; BP06 stores only BP32-sourced outcome references and enforces the position requirement at the appointment boundary. Proposal `0098_bp06_qualification_reference_and_role_gate.sql` requires `BP32:` authority/source provenance and rejects missing, unverified, suspended, revoked or expired outcomes. `bp06_qualification_eligibility_acceptance.sql` proves missing/unverified rejection, verified BP32 outcome acceptance and idempotent replay. BP06-AT-02 passed in PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346). Academy admission age remains separately owned by BP32 under AC-G04 and is not claimed by this criterion. | Verified — qualification requirements resolve to BP32; BP06 only consumes verified outcomes |
 | AC-E04 | BP33 | BP05 post establishment is distinct from employment/attendance. No active BP33 authoritative employment/attendance interface is present in BP01–BP15. | Blocked — owner interface |
 | AC-E05 | BP01/BP27/BP30 and operational owners | No complete interagency relationship contract with authority, purpose, scope and effective-time acceptance was found in the active main-branch implementation. | Not evidenced |
-| AC-E06 | BP01/BP27/BP30 and operational owners | No executable negative test was found proving external liaison cannot create another playable jurisdiction. | Not evidenced |
+| AC-E06 | BP01/BP27/BP30 and operational owners | BP01 `FoundationalCanon` fixes `playable_city_count` and `sovereign_jurisdiction_count` at exactly one and rejects construction with `playable_city_count=2`; `test_bp01_foundations.py::test_inconsistent_canon_cannot_be_constructed` exercises the rejection. BP01 workflow 45864752181 passed (156 tests). This proves the global single-jurisdiction invariant, but no external-liaison writer/adapter is present to prove that a liaison request is specifically rejected at that boundary. | Partial — global invariant verified; liaison-specific negative path not evidenced |
 
 ### F. Security and quality
 
@@ -247,3 +247,11 @@ The BP05 Python/runtime regression sources in the repository are also mapped her
 ### AC-F06 disposition
 
 The file-level index now covers the BP05-specific disposable acceptance sources and the BP05 Chief Python regression sources, with successful workflow anchors **47173535801** and **47173536057**. AC-F06 remains **Partial**, not Verified: the complete shared/external-owner test inventory and case-level evidence references across every contributing blueprint have not yet been reconciled. The index does not claim that a listed test file proves every criterion it touches; criterion status remains controlled by the criterion register above. No new tests were added for this documentation step. Outstanding AC-C02, AC-C05, AC-C06, AC-E02–E06 and AC-G02/G04 gaps remain visible and are not treated as passed merely because a test file is listed.
+
+
+## AC-E06 single-jurisdiction evidence reconciliation — 2026-12-03
+
+- Existing BP01 source `runtime/bp01_foundations.py` makes the canonical playable-city and sovereign-jurisdiction counts immutable at one and rejects a constructed canon with two playable cities.
+- `tests/pkg001/test_bp01_foundations.py::test_inconsistent_canon_cannot_be_constructed` covers the attempted second-city case. The BP01 foundational workflow [45864752181](https://github.com/Joshuaogri/saltwater/actions/runs/45864752181) passed all 156 tests on `main`.
+- This closes the global one-jurisdiction invariant evidence gap without adding code or tests. It does **not** prove an external liaison request is rejected by a liaison-specific writer because no such writer/adapter exists in the active implementation. AC-E06 is therefore **Partial**, not Verified.
+- No production Neon connection, migration, seed or write occurred.
