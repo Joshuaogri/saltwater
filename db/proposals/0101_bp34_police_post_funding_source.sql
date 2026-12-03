@@ -352,7 +352,7 @@ AS $bp34$
                   WHERE xe.commitment_ref=x.commitment_ref
                     AND xe.effective_tick<=p_as_of_tick),0)),0)
               FROM sw_finance.commitment x
-             WHERE x.allocation_ref=f.allocation_ref
+             WHERE x.allocation_ref=l.allocation_ref
                AND x.effective_tick<=p_as_of_tick
            ) AS active_commitments,
            (SELECT coalesce(sum(greatest(e.amount_minor_units - (
@@ -362,7 +362,7 @@ AS $bp34$
                        AND er.effective_tick<=p_as_of_tick
                    ),0)),0)
               FROM sw_finance.expenditure e
-             WHERE e.allocation_ref=f.allocation_ref
+             WHERE e.allocation_ref=l.allocation_ref
                AND e.recognised_tick<=p_as_of_tick
            ) AS recognised_expenditure,
            b.effective_from_tick AS budget_from,b.effective_to_tick AS budget_to,
