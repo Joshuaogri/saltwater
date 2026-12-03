@@ -348,3 +348,17 @@ For AC-E02 only, the smallest acceptable BP31 owner slice is:
 5. One disposable acceptance covering canonical NPC identity linkage, conflict rejection, allegation-specific finding/provenance, idempotent history preservation, access boundary, and proof that a finding alone creates no downstream personnel/career mutation.
 
 A complaint receipt, allegation, investigation conclusion, finding, disciplinary decision and personnel consequence remain distinct states. This closeout is a narrow owner-interface gate for AC-E02, **not** a claim that the full BP31 approved design is implemented or that the complete BP31 blueprint is finished. No real-world agency or workforce integration is in scope; every person is an NPC and the user is the only human player. No production Neon change is authorised or implied.
+
+
+## AC-E04 BP33 minimum closeout boundary — 2026-12-03
+
+The approved BP33 specification is intentionally much broader than the BP05 cross-owner criterion. AC-E04 does **not** require implementing the entire HR division (recruitment, contracts, policy/balances, timesheets, payroll, employee relations, separation and workforce analytics). The existing BP33 employment episode and BP10 operational roll-call records must be reused, not duplicated.
+
+For AC-E04 only, the smallest acceptable BP33 owner slice is:
+
+1. A BP33-owned, effective-dated leave request/decision for an existing canonical NPC employment episode. Record policy/version reference, decision actor and authority, reason/access classification, approved interval and immutable decision/cancellation provenance. Do not invent leave entitlements or policy balances.
+2. A BP33-owned actual HR attendance assertion linked to an employment episode and (where applicable) a BP08 planned-shift reference. Record actual interval, status, source and verification state; preserve corrections as linked events. Do not infer attendance from a roster or copy BP10 field-activity roll-call into HR.
+3. A narrow read/notification contract: BP33 reports availability and actual attendance; BP08 alone decides and writes duty-roster/deployment changes. Approved leave must not mutate BP06 police service/personnel state, BP08 roster/membership or BP07 career. BP34 alone converts approved time inputs into payroll/ledger results.
+4. One disposable acceptance proving: (a) approved leave changes availability only within its effective interval and leaves service/roster unchanged, (b) planned shift and BP10 operational attendance do not imply BP33 actual HR attendance, (c) attendance source/verification and correction history are preserved, and (d) BP33 time inputs cannot directly create BP34 payroll or deployment changes.
+
+This is one compact BP33-owned leave/actual-attendance interface, not a new employment master, operational attendance system, roster writer or payroll engine. The acceptance should use existing NPC employment/person IDs and disposable fixtures only. AC-E04 remains **Blocked — owner interface** until the owner slice and acceptance exist. All employees and approvers are NPCs; the user is the only human player. No production Neon write is authorised or implied.
