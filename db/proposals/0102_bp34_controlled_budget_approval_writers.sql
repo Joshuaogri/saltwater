@@ -176,13 +176,199 @@ BEGIN
   RETURN p_ref;
 END $fn$;
 
+-- Immutable, effective-dated lineage between approved finance source records.
+CREATE TABLE sw_finance.source_supersession_event (
+  supersession_event_ref text PRIMARY KEY,
+  source_kind text NOT NULL CHECK(source_kind IN ('BUDGET_VERSION','BUDGET_APPROPRIATION','BUDGET_ALLOCATION')),
+  original_ref text NOT NULL,
+  replacement_ref text NOT NULL,
+  effective_tick bigint NOT NULL CHECK(effective_tick>=0),
+  authority_decision_ref text NOT NULL,
+  actor_ref text NOT NULL,
+  reason text NOT NULL,
+  source_watermark text NOT NULL,
+  idempotency_key text NOT NULL UNIQUE,
+  source_ref text NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(source_kind,original_ref),
+  CHECK(original_ref<>replacement_ref),
+  CHECK(length(trim(authority_decision_ref))>0 AND length(trim(actor_ref))>0
+    AND length(trim(reason))>0 AND length(trim(source_watermark))>0
+    AND length(trim(idempotency_key))>=8 AND length(trim(source_ref))>0)
+);
+
+CREATE TRIGGER source_supersession_event_immutable
+BEFORE UPDATE OR DELETE ON sw_finance.source_supersession_event
+FOR EACH ROW EXECUTE FUNCTION sw_finance.reject_financial_source_mutation();
+CREATE TRIGGER source_supersession_event_no_truncate
+BEFORE TRUNCATE ON sw_finance.source_supersession_event
+FOR EACH STATEMENT EXECUTE FUNCTION sw_finance.reject_financial_source_mutation();
+
+CREATE INDEX source_supersession_effective_idx
+  ON sw_finance.source_supersession_event(source_kind,original_ref,effective_tick);
+
+CREATE FUNCTION sw_finance.resolve_source_supersession(
+  p_source_kind text,p_source_ref text,p_as_of_tick bigint
+) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_finance
+AS $resolve$
+  WITH RECURSIVE lineage(source_ref,depth) AS (
+    SELECT p_source_ref,0
+    UNION ALL
+    SELECT e.replacement_ref,l.depth+1
+    FROM lineage l
+    JOIN sw_finance.source_supersession_event e
+      ON e.source_kind=p_source_kind
+     AND e.original_ref=l.source_ref
+     AND e.effective_tick<=p_as_of_tick
+    WHERE l.depth<64
+  )
+  SELECT source_ref FROM lineage ORDER BY depth DESC LIMIT 1
+$resolve$;
+
+CREATE FUNCTION sw_finance.record_source_supersession(
+  p_event_ref text,p_source_kind text,p_original_ref text,p_replacement_ref text,
+  p_effective_tick bigint,p_decision_ref text,p_actor_ref text,p_reason text,
+  p_source_watermark text,p_idempotency_key text,p_source_ref text
+) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_finance,sw_governance
+AS $supersede$
+DECLARE
+  v_existing sw_finance.source_supersession_event%ROWTYPE;
+  v_original_budget sw_finance.budget_version%ROWTYPE;
+  v_replacement_budget sw_finance.budget_version%ROWTYPE;
+  v_original_appropriation sw_finance.appropriation%ROWTYPE;
+  v_replacement_appropriation sw_finance.appropriation%ROWTYPE;
+  v_original_allocation sw_finance.allocation%ROWTYPE;
+  v_replacement_allocation sw_finance.allocation%ROWTYPE;
+  v_action text;
+  v_scope text;
+  v_cycle boolean;
+BEGIN
+  IF p_event_ref IS NULL OR btrim(p_event_ref)='' OR
+     p_source_kind NOT IN ('BUDGET_VERSION','BUDGET_APPROPRIATION','BUDGET_ALLOCATION') OR
+     p_original_ref IS NULL OR btrim(p_original_ref)='' OR
+     p_replacement_ref IS NULL OR btrim(p_replacement_ref)='' OR
+     p_original_ref=p_replacement_ref OR p_effective_tick IS NULL OR p_effective_tick<0 OR
+     p_decision_ref IS NULL OR btrim(p_decision_ref)='' OR
+     p_actor_ref IS NULL OR btrim(p_actor_ref)='' OR
+     p_reason IS NULL OR btrim(p_reason)='' OR
+     p_source_watermark IS NULL OR btrim(p_source_watermark)='' OR
+     p_idempotency_key IS NULL OR length(btrim(p_idempotency_key))<8 OR
+     p_source_ref IS NULL OR btrim(p_source_ref)='' THEN
+    RAISE EXCEPTION 'invalid BP34 source supersession request';
+  END IF;
+
+  -- Serialise lineage creation so concurrent writers cannot introduce a cycle.
+  PERFORM pg_advisory_xact_lock(hashtext('bp34-source-supersession'));
+
+  SELECT * INTO v_existing FROM sw_finance.source_supersession_event
+   WHERE supersession_event_ref=p_event_ref OR idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.supersession_event_ref=p_event_ref
+       AND v_existing.source_kind=p_source_kind
+       AND v_existing.original_ref=p_original_ref
+       AND v_existing.replacement_ref=p_replacement_ref
+       AND v_existing.effective_tick=p_effective_tick
+       AND v_existing.authority_decision_ref=p_decision_ref
+       AND v_existing.actor_ref=p_actor_ref AND v_existing.reason=p_reason
+       AND v_existing.source_watermark=p_source_watermark
+       AND v_existing.idempotency_key=p_idempotency_key
+       AND v_existing.source_ref=p_source_ref THEN RETURN p_event_ref; END IF;
+    RAISE EXCEPTION 'BP34 source supersession idempotency conflict';
+  END IF;
+
+  IF EXISTS (
+    WITH RECURSIVE descendants(source_ref) AS (
+      SELECT p_replacement_ref
+      UNION
+      SELECT e.replacement_ref FROM descendants d
+      JOIN sw_finance.source_supersession_event e
+        ON e.source_kind=p_source_kind AND e.original_ref=d.source_ref
+    )
+    SELECT 1 FROM descendants WHERE source_ref=p_original_ref
+  ) THEN RAISE EXCEPTION 'BP34 source supersession would create a lineage cycle'; END IF;
+
+  IF EXISTS(SELECT 1 FROM sw_finance.source_supersession_event
+    WHERE source_kind=p_source_kind AND original_ref=p_original_ref) THEN
+    RAISE EXCEPTION 'source record already has a superseding replacement';
+  END IF;
+
+  IF p_source_kind='BUDGET_VERSION' THEN
+    SELECT * INTO v_original_budget FROM sw_finance.budget_version WHERE budget_version_ref=p_original_ref;
+    SELECT * INTO v_replacement_budget FROM sw_finance.budget_version WHERE budget_version_ref=p_replacement_ref;
+    IF v_original_budget.budget_version_ref IS NULL OR v_replacement_budget.budget_version_ref IS NULL
+       OR v_original_budget.owner_institution_ref<>v_replacement_budget.owner_institution_ref
+       OR v_original_budget.currency_ref<>v_replacement_budget.currency_ref
+       OR v_replacement_budget.version_no<=v_original_budget.version_no
+       OR p_effective_tick<v_original_budget.effective_from_tick
+       OR (v_original_budget.effective_to_tick IS NOT NULL AND p_effective_tick>v_original_budget.effective_to_tick)
+       OR p_effective_tick<v_replacement_budget.effective_from_tick
+       OR (v_replacement_budget.effective_to_tick IS NOT NULL AND p_effective_tick>=v_replacement_budget.effective_to_tick) THEN
+      RAISE EXCEPTION 'replacement budget version is incompatible or not effective at supersession tick';
+    END IF;
+    v_action:='SUPERSEDE_BUDGET_VERSION'; v_scope:='BUDGET_VERSION';
+  ELSIF p_source_kind='BUDGET_APPROPRIATION' THEN
+    SELECT * INTO v_original_appropriation FROM sw_finance.appropriation WHERE appropriation_ref=p_original_ref;
+    SELECT * INTO v_replacement_appropriation FROM sw_finance.appropriation WHERE appropriation_ref=p_replacement_ref;
+    IF v_original_appropriation.appropriation_ref IS NULL OR v_replacement_appropriation.appropriation_ref IS NULL
+       OR v_original_appropriation.purpose_ref<>v_replacement_appropriation.purpose_ref
+       OR p_effective_tick<v_original_appropriation.effective_from_tick
+       OR (v_original_appropriation.effective_to_tick IS NOT NULL AND p_effective_tick>v_original_appropriation.effective_to_tick)
+       OR p_effective_tick<v_replacement_appropriation.effective_from_tick
+       OR (v_replacement_appropriation.effective_to_tick IS NOT NULL AND p_effective_tick>=v_replacement_appropriation.effective_to_tick)
+       OR (SELECT owner_institution_ref FROM sw_finance.budget_version WHERE budget_version_ref=v_original_appropriation.budget_version_ref)
+          <>(SELECT owner_institution_ref FROM sw_finance.budget_version WHERE budget_version_ref=v_replacement_appropriation.budget_version_ref)
+       OR (SELECT currency_ref FROM sw_finance.budget_version WHERE budget_version_ref=v_original_appropriation.budget_version_ref)
+          <>(SELECT currency_ref FROM sw_finance.budget_version WHERE budget_version_ref=v_replacement_appropriation.budget_version_ref) THEN
+      RAISE EXCEPTION 'replacement appropriation is incompatible or not effective at supersession tick';
+    END IF;
+    v_action:='SUPERSEDE_BUDGET_APPROPRIATION'; v_scope:='BUDGET_APPROPRIATION';
+  ELSE
+    SELECT * INTO v_original_allocation FROM sw_finance.allocation WHERE allocation_ref=p_original_ref;
+    SELECT * INTO v_replacement_allocation FROM sw_finance.allocation WHERE allocation_ref=p_replacement_ref;
+    IF v_original_allocation.allocation_ref IS NULL OR v_replacement_allocation.allocation_ref IS NULL
+       OR v_original_allocation.cost_centre_ref<>v_replacement_allocation.cost_centre_ref
+       OR p_effective_tick<v_original_allocation.effective_from_tick
+       OR (v_original_allocation.effective_to_tick IS NOT NULL AND p_effective_tick>v_original_allocation.effective_to_tick)
+       OR p_effective_tick<v_replacement_allocation.effective_from_tick
+       OR (v_replacement_allocation.effective_to_tick IS NOT NULL AND p_effective_tick>=v_replacement_allocation.effective_to_tick)
+       OR (SELECT purpose_ref FROM sw_finance.appropriation WHERE appropriation_ref=v_original_allocation.appropriation_ref)
+          <>(SELECT purpose_ref FROM sw_finance.appropriation WHERE appropriation_ref=v_replacement_allocation.appropriation_ref) THEN
+      RAISE EXCEPTION 'replacement allocation is incompatible or not effective at supersession tick';
+    END IF;
+    v_action:='SUPERSEDE_BUDGET_ALLOCATION'; v_scope:='BUDGET_ALLOCATION';
+  END IF;
+
+  IF NOT sw_governance.decision_authorises(
+    p_decision_ref,p_actor_ref,v_action,v_scope,p_original_ref,p_effective_tick
+  ) THEN RAISE EXCEPTION 'BP30 authority does not permit this source supersession'; END IF;
+
+  INSERT INTO sw_finance.source_supersession_event(
+    supersession_event_ref,source_kind,original_ref,replacement_ref,effective_tick,
+    authority_decision_ref,actor_ref,reason,source_watermark,idempotency_key,source_ref
+  ) VALUES (
+    p_event_ref,p_source_kind,p_original_ref,p_replacement_ref,p_effective_tick,
+    p_decision_ref,p_actor_ref,p_reason,p_source_watermark,p_idempotency_key,p_source_ref
+  );
+  RETURN p_event_ref;
+END
+$supersede$;
+
 REVOKE ALL ON FUNCTION sw_finance.approve_budget_version(text,text,integer,text,bigint,bigint,text,text,text,text),
   sw_finance.approve_appropriation(text,text,text,bigint,bigint,bigint,text,text,text,text),
-  sw_finance.approve_allocation(text,text,text,bigint,bigint,bigint,text,text,text,text)
+  sw_finance.approve_allocation(text,text,text,bigint,bigint,bigint,text,text,text,text),
+  sw_finance.record_source_supersession(text,text,text,text,bigint,text,text,text,text,text,text),
+  sw_finance.resolve_source_supersession(text,text,bigint)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.approve_budget_version(text,text,integer,text,bigint,bigint,text,text,text,text),
   sw_finance.approve_appropriation(text,text,text,bigint,bigint,bigint,text,text,text,text),
-  sw_finance.approve_allocation(text,text,text,bigint,bigint,bigint,text,text,text,text)
+  sw_finance.approve_allocation(text,text,text,bigint,bigint,bigint,text,text,text,text),
+  sw_finance.record_source_supersession(text,text,text,text,bigint,text,text,text,text,text,text)
   TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_finance.resolve_source_supersession(text,text,bigint)
+  TO sw_game_command,sw_game_readonly;
 
 COMMIT;
