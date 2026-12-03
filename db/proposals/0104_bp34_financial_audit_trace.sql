@@ -4,7 +4,7 @@
 BEGIN;
 
 CREATE OR REPLACE VIEW sw_finance.bp34_financial_audit_trace
-WITH (security_invoker=true)
+WITH (security_barrier=true)
 AS
 SELECT
   'BUDGET_VERSION'::text AS event_type,
