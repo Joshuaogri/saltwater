@@ -1454,4 +1454,53 @@ BEGIN
 END
 $commitment_replacement$;
 
+
+-- Unified financial audit trace exposes all implemented BP34 correction and
+-- lifecycle events without granting game roles mutation access.
+DO $financial_audit_trace$
+DECLARE
+  v_count integer;
+  v_actor text;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM sw_finance.bp34_financial_audit_trace
+  WHERE event_type IN (
+    'COMMITMENT_CREATED','COMMITMENT_LIFECYCLE','COMMITMENT_REPLACEMENT',
+    'EXPENDITURE_RECOGNISED','EXPENDITURE_REVERSAL','SOURCE_SUPERSESSION',
+    'FUNDING_DECISION','SOURCE_HEALTH'
+  );
+  IF v_count<8 THEN
+    RAISE EXCEPTION 'BP34 audit trace omitted one or more implemented source/event classes: %',v_count;
+  END IF;
+
+  SELECT actor_ref INTO v_actor
+  FROM sw_finance.bp34_financial_audit_trace
+  WHERE event_type='COMMITMENT_CREATED'
+    AND event_ref='TEST-BP34-RESTATED-REPLACEMENT';
+  IF v_actor IS DISTINCT FROM 'TEST-SUP-NEW-COMMIT-AUTHOR' THEN
+    RAISE EXCEPTION 'commitment creator provenance did not resolve from its BP30 decision: %',v_actor;
+  END IF;
+
+  IF NOT has_table_privilege('sw_game_readonly',
+       'sw_finance.bp34_financial_audit_trace','SELECT')
+     OR has_table_privilege('sw_game_readonly',
+       'sw_finance.bp34_financial_audit_trace','INSERT')
+     OR has_table_privilege('sw_game_command',
+       'sw_finance.bp34_financial_audit_trace','SELECT') THEN
+    RAISE EXCEPTION 'BP34 audit trace role boundary is not read-only';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_finance.bp34_financial_audit_trace
+    WHERE event_type='COMMITMENT_REPLACEMENT'
+      AND event_ref='TEST-BP34-RESTATEMENT-EVENT'
+      AND actor_ref='TEST-RESTATEMENT-AUTHOR'
+      AND source_watermark='test:bp34:restatement-watermark'
+      AND idempotency_key='test:bp34:restatement-idempotency'
+  ) THEN
+    RAISE EXCEPTION 'commitment replacement trace lost actor, watermark or idempotency provenance';
+  END IF;
+END
+$financial_audit_trace$;
+
 ROLLBACK;
