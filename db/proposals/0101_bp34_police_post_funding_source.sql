@@ -209,6 +209,28 @@ CREATE TABLE sw_finance.source_supersession_event (
 CREATE INDEX source_supersession_effective_idx
   ON sw_finance.source_supersession_event(source_kind,original_ref,effective_tick);
 
+CREATE TABLE sw_finance.commitment_replacement_event (
+  replacement_event_ref text PRIMARY KEY,
+  original_commitment_ref text NOT NULL REFERENCES sw_finance.commitment,
+  replacement_commitment_ref text NOT NULL REFERENCES sw_finance.commitment,
+  effective_tick bigint NOT NULL CHECK(effective_tick>=0),
+  authority_decision_ref text NOT NULL,
+  actor_ref text NOT NULL,
+  reason text NOT NULL,
+  source_watermark text NOT NULL,
+  idempotency_key text NOT NULL UNIQUE,
+  source_ref text NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(original_commitment_ref),
+  CHECK(original_commitment_ref<>replacement_commitment_ref),
+  CHECK(length(trim(authority_decision_ref))>0 AND length(trim(actor_ref))>0
+    AND length(trim(reason))>0 AND length(trim(source_watermark))>0
+    AND length(trim(idempotency_key))>=8 AND length(trim(source_ref))>0)
+);
+
+CREATE INDEX commitment_replacement_effective_idx
+  ON sw_finance.commitment_replacement_event(original_commitment_ref,effective_tick);
+
 CREATE FUNCTION sw_finance.reject_financial_source_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -224,7 +246,7 @@ DO $bp34$
 DECLARE v_table text;
 BEGIN
   FOREACH v_table IN ARRAY ARRAY[
-    'budget_version','appropriation','allocation','source_supersession_event','commitment',
+    'budget_version','appropriation','allocation','source_supersession_event','commitment','commitment_replacement_event',
     'commitment_event','expenditure','expenditure_reversal_event','police_post_funding','funding_exception','source_status_event'
   ] LOOP
     EXECUTE format(
@@ -258,6 +280,25 @@ AS $resolve$
   )
   SELECT source_ref FROM lineage ORDER BY depth DESC LIMIT 1
 $resolve$;
+
+CREATE FUNCTION sw_finance.resolve_commitment_replacement(
+  p_commitment_ref text,p_as_of_tick bigint
+) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_finance
+AS $resolve_commitment$
+  WITH RECURSIVE lineage(commitment_ref,depth) AS (
+    SELECT p_commitment_ref,0
+    UNION ALL
+    SELECT e.replacement_commitment_ref,l.depth+1
+    FROM lineage l
+    JOIN sw_finance.commitment_replacement_event e
+      ON e.original_commitment_ref=l.commitment_ref
+     AND e.effective_tick<=p_as_of_tick
+    WHERE l.depth<64
+  )
+  SELECT commitment_ref FROM lineage ORDER BY depth DESC LIMIT 1
+$resolve_commitment$;
 
 CREATE FUNCTION sw_finance.assess_police_post_funding(
   p_post_id text,
@@ -344,7 +385,8 @@ AS $bp34$
       JOIN sw_finance.allocation l
         ON l.allocation_ref=sw_finance.resolve_source_supersession(
           'BUDGET_ALLOCATION',f.allocation_ref,p_as_of_tick)
-      JOIN sw_finance.commitment c USING(commitment_ref)
+      JOIN sw_finance.commitment c
+        ON c.commitment_ref=sw_finance.resolve_commitment_replacement(f.commitment_ref,p_as_of_tick)
      WHERE f.post_id=p_post_id
        AND f.effective_from_tick<=p_as_of_tick
        AND (f.effective_to_tick IS NULL OR p_as_of_tick<f.effective_to_tick)
@@ -997,7 +1039,7 @@ END
 $bp34$;
 
 REVOKE ALL ON sw_finance.budget_version,sw_finance.appropriation,
-  sw_finance.allocation,sw_finance.source_supersession_event,sw_finance.commitment,sw_finance.commitment_event,sw_finance.expenditure,sw_finance.expenditure_reversal_event,
+  sw_finance.allocation,sw_finance.source_supersession_event,sw_finance.commitment,sw_finance.commitment_replacement_event,sw_finance.commitment_event,sw_finance.expenditure,sw_finance.expenditure_reversal_event,
   sw_finance.police_post_funding,sw_finance.funding_exception,sw_finance.source_status_event FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_finance.reject_financial_source_mutation(),
   sw_finance.assess_police_post_funding(text,bigint),
@@ -1007,7 +1049,8 @@ REVOKE ALL ON FUNCTION sw_finance.reject_financial_source_mutation(),
   sw_finance.record_finance_source_status(text,text,text,bigint,text,text,text,text),
   sw_finance.record_expenditure(text,text,text,bigint,bigint,text,text,text,text),
   sw_finance.record_expenditure_reversal(text,text,bigint,bigint,text,text,text,text,text,text),
-  sw_finance.resolve_source_supersession(text,text,bigint)
+  sw_finance.resolve_source_supersession(text,text,bigint),
+  sw_finance.resolve_commitment_replacement(text,bigint)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.assess_police_post_funding(text,bigint)
   TO sw_game_command,sw_game_readonly;
@@ -1024,6 +1067,8 @@ GRANT EXECUTE ON FUNCTION sw_finance.record_expenditure(text,text,text,bigint,bi
 GRANT EXECUTE ON FUNCTION sw_finance.record_expenditure_reversal(text,text,bigint,bigint,text,text,text,text,text,text)
   TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_finance.resolve_source_supersession(text,text,bigint)
+  TO sw_game_command,sw_game_readonly;
+GRANT EXECUTE ON FUNCTION sw_finance.resolve_commitment_replacement(text,bigint)
   TO sw_game_command,sw_game_readonly;
 
 COMMIT;
