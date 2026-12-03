@@ -1174,6 +1174,13 @@ BEGIN
     'TEST-BP34-BUDGET-V2','SWPS-DEP-001',2,'TEST-CURRENCY-REF',10,
     'TEST-BP34-GOV-DECISION-001','test:bp34:budget-v2'
   );
+  INSERT INTO sw_finance.budget_version(
+    budget_version_ref,owner_institution_ref,version_no,currency_ref,effective_from_tick,
+    approval_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-BUDGET-V3','SWPS-DEP-001',3,'TEST-CURRENCY-REF',10,
+    'TEST-BP34-GOV-DECISION-001','test:bp34:budget-v3'
+  );
   INSERT INTO sw_finance.appropriation(
     appropriation_ref,budget_version_ref,purpose_ref,ceiling_minor_units,
     effective_from_tick,authority_decision_ref,source_ref
@@ -1233,17 +1240,28 @@ BEGIN
 
   BEGIN
     PERFORM sw_finance.record_source_supersession(
-      'TEST-BP34-SUP-UNAUTH','BUDGET_VERSION','TEST-BP34-BUDGET-V2',
-      'TEST-BP34-BUDGET-V1',10,'TEST-BP34-SUP-BUDGET-DECISION','UNAUTHORISED-ACTOR',
+      'TEST-BP34-SUP-UNAUTH','BUDGET_VERSION','TEST-BP34-BUDGET-V1',
+      'TEST-BP34-BUDGET-V3',10,'TEST-BP34-SUP-BUDGET-DECISION','UNAUTHORISED-ACTOR',
       'Unauthorised supersession','test:sup:unauth:watermark',
       'test:bp34:sup:unauth','test:bp34:sup:unauth'
     );
     RAISE EXCEPTION 'unauthorised BP34 supersession unexpectedly succeeded';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='unauthorised BP34 supersession unexpectedly succeeded' THEN RAISE; END IF;
-    IF SQLERRM NOT LIKE '%would create a lineage cycle%' THEN
-      IF SQLERRM NOT LIKE '%does not permit this source supersession%' THEN RAISE; END IF;
-    END IF;
+    IF SQLERRM NOT LIKE '%does not permit this source supersession%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM sw_finance.record_source_supersession(
+      'TEST-BP34-SUP-CYCLE','BUDGET_VERSION','TEST-BP34-BUDGET-V2',
+      'TEST-BP34-BUDGET-V1',10,'TEST-BP34-SUP-BUDGET-DECISION','TEST-SUP-AUTHOR',
+      'Attempt a cycle','test:sup:cycle:watermark',
+      'test:bp34:sup:cycle','test:bp34:sup:cycle'
+    );
+    RAISE EXCEPTION 'cyclic BP34 supersession unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='cyclic BP34 supersession unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%would create a lineage cycle%' THEN RAISE; END IF;
   END;
 
   BEGIN
