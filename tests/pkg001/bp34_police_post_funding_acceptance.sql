@@ -1336,7 +1336,7 @@ BEGIN
   BEGIN
     PERFORM sw_finance.record_source_supersession(
       'TEST-BP34-SUP-OUTSIDE-PARENT','BUDGET_ALLOCATION','TEST-BP34-ALLOCATION-001',
-      'TEST-BP34-ALLOCATION-OUTSIDE-PARENT',10,'TEST-BP34-SUP-ALLOC-DECISION','TEST-SUP-AUTHOR',
+      'TEST-BP34-ALLOCATION-OUTSIDE-PARENT',15,'TEST-BP34-SUP-ALLOC-DECISION','TEST-SUP-AUTHOR',
       'Reject replacement outside parent appropriation period','test:sup:outside-parent:watermark',
       'test:bp34:sup:outside-parent','test:bp34:sup:outside-parent'
     );
