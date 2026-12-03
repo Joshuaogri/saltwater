@@ -1611,7 +1611,10 @@ BEGIN
   IF v_count<>1 OR (
     SELECT count(*) FROM sw_finance.bp34_financial_audit_trace
     WHERE correlation_id='TEST-BP34-CORRELATION-001'
-      AND event_type IN ('EXPENDITURE_REVERSAL','COMMITMENT_REPLACEMENT')
+      AND (event_type,event_ref) IN (
+        ('EXPENDITURE_REVERSAL','TEST-BP34-REVERSAL-001'),
+        ('COMMITMENT_REPLACEMENT','TEST-BP34-RESTATEMENT-EVENT')
+      )
   )<>2 THEN
     RAISE EXCEPTION 'cross-domain correlation group did not resolve both linked financial events';
   END IF;
