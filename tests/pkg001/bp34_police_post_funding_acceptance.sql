@@ -1520,6 +1520,7 @@ $commitment_idempotency$;
 DO $bp05_funded_post_consumer$
 DECLARE
   v_post text;
+  v_filled_post text;
   v_projection record;
   v_finance record;
 BEGIN
@@ -1530,15 +1531,36 @@ BEGIN
     FROM sw_finance.assess_police_post_funding(v_post,13);
 
   IF v_projection.post_id IS DISTINCT FROM v_post
-     OR v_projection.post_status IS NULL
+     OR v_projection.post_status IS DISTINCT FROM 'vacant'
      OR v_projection.as_of_tick<>13
      OR v_projection.funding_state IS DISTINCT FROM v_finance.funding_state
+     OR v_projection.funding_state IS DISTINCT FROM 'funded'
      OR v_projection.funding_decision_ref IS DISTINCT FROM v_finance.funding_decision_ref
      OR v_projection.budget_version_ref IS DISTINCT FROM v_finance.budget_version_ref
      OR v_projection.appropriation_ref IS DISTINCT FROM v_finance.appropriation_ref
      OR v_projection.allocation_ref IS DISTINCT FROM v_finance.allocation_ref
      OR v_projection.commitment_ref IS DISTINCT FROM v_finance.commitment_ref THEN
-    RAISE EXCEPTION 'BP05 consumer projection diverged from BP34 effective-tick assessment or lost structural post status';
+    RAISE EXCEPTION 'BP05 consumer projection did not preserve vacant structural status separately from funded finance state';
+  END IF;
+
+  -- A filled post is a separate structural state, not proof of financial cover.
+  SELECT post_id INTO v_filled_post
+    FROM sw_police.authorised_post
+   WHERE post_status='vacant' AND post_id<>v_post
+   ORDER BY post_id
+   LIMIT 1;
+  IF v_filled_post IS NULL THEN
+    RAISE EXCEPTION 'BP05 consumer acceptance requires a second vacant post for the filled-state distinction';
+  END IF;
+  UPDATE sw_police.authorised_post
+     SET post_status='filled'
+   WHERE post_id=v_filled_post;
+
+  SELECT * INTO v_projection
+    FROM sw_police.read_post_funding_assessment(v_filled_post,13);
+  IF v_projection.post_status IS DISTINCT FROM 'filled'
+     OR v_projection.funding_state IS DISTINCT FROM 'funding_pending' THEN
+    RAISE EXCEPTION 'filled post was not kept structurally distinct from missing financial cover: %',row_to_json(v_projection);
   END IF;
 
   IF v_projection.funding_decision_ref IS NOT NULL
