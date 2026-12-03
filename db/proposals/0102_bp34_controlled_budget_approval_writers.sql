@@ -271,7 +271,13 @@ BEGIN
        OR (SELECT owner_institution_ref FROM sw_finance.budget_version WHERE budget_version_ref=v_original_appropriation.budget_version_ref)
           <>(SELECT owner_institution_ref FROM sw_finance.budget_version WHERE budget_version_ref=v_replacement_appropriation.budget_version_ref)
        OR (SELECT currency_ref FROM sw_finance.budget_version WHERE budget_version_ref=v_original_appropriation.budget_version_ref)
-          <>(SELECT currency_ref FROM sw_finance.budget_version WHERE budget_version_ref=v_replacement_appropriation.budget_version_ref) THEN
+          <>(SELECT currency_ref FROM sw_finance.budget_version WHERE budget_version_ref=v_replacement_appropriation.budget_version_ref)
+       OR p_effective_tick<(SELECT effective_from_tick FROM sw_finance.budget_version
+          WHERE budget_version_ref=v_replacement_appropriation.budget_version_ref)
+       OR (SELECT effective_to_tick FROM sw_finance.budget_version
+          WHERE budget_version_ref=v_replacement_appropriation.budget_version_ref) IS NOT NULL
+          AND p_effective_tick>=(SELECT effective_to_tick FROM sw_finance.budget_version
+          WHERE budget_version_ref=v_replacement_appropriation.budget_version_ref) THEN
       RAISE EXCEPTION 'replacement appropriation is incompatible or not effective at supersession tick';
     END IF;
     v_action:='SUPERSEDE_BUDGET_APPROPRIATION'; v_scope:='BUDGET_APPROPRIATION';
@@ -285,7 +291,22 @@ BEGIN
        OR p_effective_tick<v_replacement_allocation.effective_from_tick
        OR (v_replacement_allocation.effective_to_tick IS NOT NULL AND p_effective_tick>=v_replacement_allocation.effective_to_tick)
        OR (SELECT purpose_ref FROM sw_finance.appropriation WHERE appropriation_ref=v_original_allocation.appropriation_ref)
-          <>(SELECT purpose_ref FROM sw_finance.appropriation WHERE appropriation_ref=v_replacement_allocation.appropriation_ref) THEN
+          <>(SELECT purpose_ref FROM sw_finance.appropriation WHERE appropriation_ref=v_replacement_allocation.appropriation_ref)
+       OR p_effective_tick<(SELECT effective_from_tick FROM sw_finance.appropriation
+          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref)
+       OR (SELECT effective_to_tick FROM sw_finance.appropriation
+          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref) IS NOT NULL
+          AND p_effective_tick>=(SELECT effective_to_tick FROM sw_finance.appropriation
+          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref)
+       OR p_effective_tick<(SELECT effective_from_tick FROM sw_finance.budget_version
+          JOIN sw_finance.appropriation USING(budget_version_ref)
+          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref)
+       OR (SELECT effective_to_tick FROM sw_finance.budget_version
+          JOIN sw_finance.appropriation USING(budget_version_ref)
+          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref) IS NOT NULL
+          AND p_effective_tick>=(SELECT effective_to_tick FROM sw_finance.budget_version
+          JOIN sw_finance.appropriation USING(budget_version_ref)
+          WHERE appropriation_ref=v_replacement_allocation.appropriation_ref) THEN
       RAISE EXCEPTION 'replacement allocation is incompatible or not effective at supersession tick';
     END IF;
     v_action:='SUPERSEDE_BUDGET_ALLOCATION'; v_scope:='BUDGET_ALLOCATION';
