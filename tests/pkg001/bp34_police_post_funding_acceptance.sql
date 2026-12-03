@@ -1175,14 +1175,14 @@ BEGIN
     budget_version_ref,owner_institution_ref,version_no,currency_ref,effective_from_tick,
     approval_decision_ref,source_ref
   ) VALUES (
-    'TEST-BP34-BUDGET-V2','SWPS-DEP-001',2,'TEST-CURRENCY-REF',10,
+    'TEST-BP34-BUDGET-V2','SWPS-DEP-001',99,'TEST-CURRENCY-REF',10,
     'TEST-BP34-GOV-DECISION-001','test:bp34:budget-v2'
   );
   INSERT INTO sw_finance.budget_version(
     budget_version_ref,owner_institution_ref,version_no,currency_ref,effective_from_tick,
     approval_decision_ref,source_ref
   ) VALUES (
-    'TEST-BP34-BUDGET-V3','SWPS-DEP-001',3,'TEST-CURRENCY-REF',10,
+    'TEST-BP34-BUDGET-V3','SWPS-DEP-001',100,'TEST-CURRENCY-REF',10,
     'TEST-BP34-GOV-DECISION-001','test:bp34:budget-v3'
   );
   INSERT INTO sw_finance.appropriation(
