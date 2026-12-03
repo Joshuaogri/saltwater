@@ -1254,6 +1254,109 @@ BEGIN
     RAISE EXCEPTION 'budget supersession changed historical pre-effective lookup';
   END IF;
 
+  -- Negative parent-compatibility paths: these deliberately malformed
+  -- replacement sources must be rejected before any lineage event is written.
+  INSERT INTO sw_finance.budget_version(
+    budget_version_ref,owner_institution_ref,version_no,currency_ref,effective_from_tick,
+    approval_decision_ref,source_ref
+  ) VALUES
+    ('TEST-BP34-BUDGET-WRONG-OWNER','OTHER-INSTITUTION',102,'TEST-CURRENCY-REF',10,
+     'TEST-BP34-GOV-DECISION-001','test:bp34:budget-wrong-owner'),
+    ('TEST-BP34-BUDGET-WRONG-CURRENCY','SWPS-DEP-001',102,'OTHER-CURRENCY-REF',10,
+     'TEST-BP34-GOV-DECISION-001','test:bp34:budget-wrong-currency');
+  INSERT INTO sw_finance.appropriation(
+    appropriation_ref,budget_version_ref,purpose_ref,ceiling_minor_units,
+    effective_from_tick,authority_decision_ref,source_ref
+  ) VALUES
+    ('TEST-BP34-APPROPRIATION-WRONG-PURPOSE','TEST-BP34-BUDGET-V2','NON_POLICE_PURPOSE',
+     1200000,10,'TEST-BP34-GOV-DECISION-001','test:bp34:app-wrong-purpose'),
+    ('TEST-BP34-APPROPRIATION-SHORT-PERIOD','TEST-BP34-BUDGET-V2','POLICE_ESTABLISHMENT',
+     1200000,10,'TEST-BP34-GOV-DECISION-001','test:bp34:app-short-period');
+  INSERT INTO sw_finance.allocation(
+    allocation_ref,appropriation_ref,cost_centre_ref,allocated_minor_units,
+    effective_from_tick,effective_to_tick,authority_decision_ref,source_ref
+  ) VALUES
+    ('TEST-BP34-ALLOCATION-WRONG-COST-CENTRE','TEST-BP34-APPROPRIATION-002','OTHER-COST-CENTRE',
+     600000,10,NULL,'TEST-BP34-GOV-DECISION-001','test:bp34:alloc-wrong-cost-centre'),
+    ('TEST-BP34-ALLOCATION-OUTSIDE-PARENT','TEST-BP34-APPROPRIATION-SHORT-PERIOD','SWPS-CMD-CORP',
+     600000,10,16,'TEST-BP34-GOV-DECISION-001','test:bp34:alloc-outside-parent');
+
+  BEGIN
+    PERFORM sw_finance.record_source_supersession(
+      'TEST-BP34-SUP-WRONG-OWNER','BUDGET_VERSION','TEST-BP34-BUDGET-V1',
+      'TEST-BP34-BUDGET-WRONG-OWNER',10,'TEST-BP34-SUP-BUDGET-DECISION','TEST-SUP-AUTHOR',
+      'Reject replacement with different owner','test:sup:wrong-owner:watermark',
+      'test:bp34:sup:wrong-owner','test:bp34:sup:wrong-owner'
+    );
+    RAISE EXCEPTION 'budget supersession accepted a replacement with a different owner';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='budget supersession accepted a replacement with a different owner' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%replacement budget version is incompatible%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM sw_finance.record_source_supersession(
+      'TEST-BP34-SUP-WRONG-CURRENCY','BUDGET_VERSION','TEST-BP34-BUDGET-V1',
+      'TEST-BP34-BUDGET-WRONG-CURRENCY',10,'TEST-BP34-SUP-BUDGET-DECISION','TEST-SUP-AUTHOR',
+      'Reject replacement with different currency','test:sup:wrong-currency:watermark',
+      'test:bp34:sup:wrong-currency','test:bp34:sup:wrong-currency'
+    );
+    RAISE EXCEPTION 'budget supersession accepted a replacement with a different currency';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='budget supersession accepted a replacement with a different currency' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%replacement budget version is incompatible%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM sw_finance.record_source_supersession(
+      'TEST-BP34-SUP-WRONG-PURPOSE','BUDGET_APPROPRIATION','TEST-BP34-APPROPRIATION-001',
+      'TEST-BP34-APPROPRIATION-WRONG-PURPOSE',10,'TEST-BP34-SUP-APP-DECISION','TEST-SUP-AUTHOR',
+      'Reject replacement with different purpose','test:sup:wrong-purpose:watermark',
+      'test:bp34:sup:wrong-purpose','test:bp34:sup:wrong-purpose'
+    );
+    RAISE EXCEPTION 'appropriation supersession accepted a different purpose';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='appropriation supersession accepted a different purpose' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%replacement appropriation is incompatible%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM sw_finance.record_source_supersession(
+      'TEST-BP34-SUP-WRONG-COST-CENTRE','BUDGET_ALLOCATION','TEST-BP34-ALLOCATION-001',
+      'TEST-BP34-ALLOCATION-WRONG-COST-CENTRE',10,'TEST-BP34-SUP-ALLOC-DECISION','TEST-SUP-AUTHOR',
+      'Reject replacement with different cost centre','test:sup:wrong-cost-centre:watermark',
+      'test:bp34:sup:wrong-cost-centre','test:bp34:sup:wrong-cost-centre'
+    );
+    RAISE EXCEPTION 'allocation supersession accepted a different cost centre';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='allocation supersession accepted a different cost centre' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%replacement allocation is incompatible%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM sw_finance.record_source_supersession(
+      'TEST-BP34-SUP-OUTSIDE-PARENT','BUDGET_ALLOCATION','TEST-BP34-ALLOCATION-001',
+      'TEST-BP34-ALLOCATION-OUTSIDE-PARENT',10,'TEST-BP34-SUP-ALLOC-DECISION','TEST-SUP-AUTHOR',
+      'Reject replacement outside parent appropriation period','test:sup:outside-parent:watermark',
+      'test:bp34:sup:outside-parent','test:bp34:sup:outside-parent'
+    );
+    RAISE EXCEPTION 'allocation supersession accepted a replacement outside its parent period';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='allocation supersession accepted a replacement outside its parent period' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%replacement allocation is incompatible%' THEN RAISE; END IF;
+  END;
+
+  IF EXISTS (
+    SELECT 1 FROM sw_finance.source_supersession_event
+    WHERE supersession_event_ref IN (
+      'TEST-BP34-SUP-WRONG-OWNER','TEST-BP34-SUP-WRONG-CURRENCY',
+      'TEST-BP34-SUP-WRONG-PURPOSE','TEST-BP34-SUP-WRONG-COST-CENTRE',
+      'TEST-BP34-SUP-OUTSIDE-PARENT'
+    )
+  ) THEN
+    RAISE EXCEPTION 'rejected source-compatibility attempts left supersession events';
+  END IF;
+
   PERFORM sw_finance.record_source_supersession(
     'TEST-BP34-SUP-BUDGET-EVENT','BUDGET_VERSION','TEST-BP34-BUDGET-V1',
     'TEST-BP34-BUDGET-V2',10,'TEST-BP34-SUP-BUDGET-DECISION','TEST-SUP-AUTHOR',
