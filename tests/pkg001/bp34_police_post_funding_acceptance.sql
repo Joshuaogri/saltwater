@@ -1135,7 +1135,11 @@ $future_chronology$;
 DO $supersession$
 DECLARE
   v_ref text;
+  v_post text;
+  v_result record;
 BEGIN
+  SELECT post_id INTO v_post FROM sw_finance.police_post_funding
+   WHERE funding_decision_ref='TEST-BP34-FUNDING-001';
   INSERT INTO sw_governance.authority_grant(
     authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
     scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
@@ -1236,6 +1240,49 @@ BEGIN
      OR sw_finance.resolve_source_supersession('BUDGET_ALLOCATION','TEST-BP34-ALLOCATION-001',10)
        <>'TEST-BP34-ALLOCATION-002' THEN
     RAISE EXCEPTION 'BP34 source supersession did not resolve the correct effective lineage';
+  END IF;
+
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-SUP-NEW-COMMIT-GRANT','TEST-GOVERNOR','TEST-SUP-NEW-COMMIT-AUTHOR',
+    'BUDGET_COMMITMENT','CREATE_BUDGET_COMMITMENT','BUDGET_ALLOCATION',
+    'TEST-BP34-ALLOCATION-002',10,'TEST-BP34-SUP-NEW-COMMIT-DECISION',
+    'test:bp34:sup-new-commit-grant'
+  );
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-SUP-NEW-COMMIT-DECISION','CREATE_BUDGET_COMMITMENT','approved',
+    'TEST-SUP-PROPOSER','TEST-SUP-NEW-COMMIT-AUTHOR','TEST-BP34-SUP-NEW-COMMIT-GRANT',
+    'BUDGET_ALLOCATION','TEST-BP34-ALLOCATION-002',10,
+    'Commitment on replacement allocation','test:bp34:sup-new-commit-decision',
+    'test:bp34:sup-new-commit-decision'
+  );
+  PERFORM sw_finance.create_commitment(
+    'TEST-BP34-SUP-NEW-COMMITMENT','TEST-BP34-ALLOCATION-002',
+    'police_post',v_post,100000,10,'TEST-BP34-SUP-NEW-COMMIT-DECISION',
+    'TEST-SUP-NEW-COMMIT-AUTHOR','test:bp34:sup-new-commitment'
+  );
+  INSERT INTO sw_finance.police_post_funding(
+    funding_decision_ref,post_id,budget_version_ref,appropriation_ref,allocation_ref,
+    commitment_ref,required_minor_units,authority_decision_ref,authority_actor_ref,
+    effective_from_tick,source_watermark,policy_version,reason_code,source_domain_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-FUNDING-SUPERSEDED-002',v_post,'TEST-BP34-BUDGET-V2',
+    'TEST-BP34-APPROPRIATION-002','TEST-BP34-ALLOCATION-002',
+    'TEST-BP34-SUP-NEW-COMMITMENT',100000,'TEST-BP34-GOV-DECISION-001',
+    'TEST-FINANCE-AUTHOR',10,'test-watermark-superseded','test-policy-1',
+    'VALID_SUPERSEDED_FINANCE_SOURCES','TEST-FINANCE-SOURCE','test:bp34:superseded-funding'
+  );
+  SELECT * INTO v_result FROM sw_finance.assess_police_post_funding(v_post,10);
+  IF v_result.funding_state<>'funded'
+     OR v_result.budget_version_ref<>'TEST-BP34-BUDGET-V2'
+     OR v_result.appropriation_ref<>'TEST-BP34-APPROPRIATION-002'
+     OR v_result.allocation_ref<>'TEST-BP34-ALLOCATION-002' THEN
+    RAISE EXCEPTION 'funding assessment did not use the replacement source lineage: %',row_to_json(v_result);
   END IF;
 
   BEGIN
