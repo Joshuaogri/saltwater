@@ -8,22 +8,21 @@
 
 ## Completion calculation
 
-The 49 criteria have been classified after the evidence review:
+The criterion-level register contains **49 criteria**. Recounting the current status column (including the qualified Verified labels) gives:
 
-- **38 Verified**
-- **4 Partial**
-- **5 Blocked — external owner interface**
-- **2 Not evidenced — external interagency interface**
+- **42 Verified**
+- **2 Partial** — AC-E06 and AC-F06
+- **4 Blocked — owner interface** — AC-C05, AC-E02, AC-E04 and AC-G04
+- **1 Not evidenced** — AC-E05
 
-AC-C02 is no longer classified as externally blocked: BP34's minimum budget/appropriation/allocation/commitment source, immutable release-event writer and BP05 funded-post assessment interface are implemented in proposal `0101`. In [BP05 workflow 46765707995](https://github.com/Joshuaogri/saltwater/actions/runs/46765707995), the BP34 source acceptance and competing-commitment concurrency steps passed: funded vacant post, missing-source pending classification, append-only source protection, authorised/idempotent commitment release, effective-time funding reassessment, restored capacity and serialised competing commitments. The full BP05 workflow completed successfully, and the Python regression workflow [46765708077](https://github.com/Joshuaogri/saltwater/actions/runs/46765708077) also passed. Subsequent BP34 acceptance now covers controlled budget/appropriation/allocation approval and commitment release, cancellation, reduction and settlement. This is **Partial**, not Verified: adjustment/correction semantics and broader historical-provenance requirements remain open. AC-C05, AC-E02–E06 and AC-G04 remain external-owner/interface items. AC-C06 remains shared BP06/BP07: rank eligibility is implemented/tested, while specialist-qualification evidence remains outstanding. The current BP31–BP34 specifications are now approved design baselines, so their remaining criteria are implementation work rather than scope exclusions.
+Accordingly:
 
-The BP05-owned/shared denominator therefore includes AC-C02 and is **42 criteria**:
-- **Strict BP05-owned/shared completion:** 38/42 = **90.5% fully verified**.
-- **Evidence-weighted BP05-owned/shared completion:** (38 + 0.5 × 4)/42 = **95.2%**.
-- **Strict full-spec evidence:** 38/49 = **77.6% fully verified**.
-- **Evidence-weighted full-spec coverage:** (38 + 0.5 × 4)/49 = **81.6%**.
+- **Strict full-spec evidence:** 42/49 = **85.7% fully verified**.
+- **Evidence-weighted full-spec coverage:** (42 + 0.5 × 2)/49 = **87.8%**.
 
-The weighted figures award half credit to Partial and no credit to Blocked/Not evidenced. They are transparent progress measures, not substitutes for the final all-required-criteria acceptance gate. The prior provisional 83.7% figure is superseded by this criterion-by-criterion calculation.
+The weighted figure awards half credit to each Partial criterion and no credit to Blocked or Not evidenced criteria. It is a progress measure, not a substitute for the final all-required-criteria acceptance gate. A separate BP05-owned/shared denominator is not reported here because the register spans multiple blueprint owners and the previous 42-criterion ownership grouping was not consistently defined against the current register. AC-C02 is now **Verified** at the BP05 consumer-state boundary; its four structural post states and corresponding funding outcomes have direct disposable consumer assertions. This does not claim that every wider BP34 financial adjustment/correction feature is complete.
+
+All people and organisations referenced by these criteria are fictional simulation entities: the user is the only human player and all other people are NPCs. No real-world workforce or external-agency integration is implied.
 
 ## Evidence anchors
 
