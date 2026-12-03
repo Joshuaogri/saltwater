@@ -1535,14 +1535,14 @@ BEGIN
   -- source events. Their audit links must be inserted by AFTER INSERT triggers
   -- in this same transaction, not by a later manual linking call.
   IF sw_finance.begin_financial_correlation_context(
-    'TEST-BP34-ATOMIC-CORRELATION',
+    'TEST-BP34-CORRELATION-001',
     'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',3,
     'test:bp34:atomic-context','test:bp34:atomic-context-source'
-  )<>'TEST-BP34-ATOMIC-CORRELATION' THEN
+  )<>'TEST-BP34-CORRELATION-001' THEN
     RAISE EXCEPTION 'BP34 transaction correlation context was not opened';
   END IF;
   PERFORM sw_finance.begin_financial_correlation_context(
-    'TEST-BP34-ATOMIC-CORRELATION',
+    'TEST-BP34-CORRELATION-001',
     'TEST-BP34-CORRELATION-DECISION','TEST-CORRELATION-AUTHOR',3,
     'test:bp34:atomic-context','test:bp34:atomic-context-source'
   );
@@ -1562,7 +1562,7 @@ BEGIN
   );
 
   IF (SELECT count(*) FROM sw_finance.bp34_financial_audit_trace
-      WHERE correlation_id='TEST-BP34-ATOMIC-CORRELATION'
+      WHERE correlation_id='TEST-BP34-CORRELATION-001'
         AND (event_type,event_ref) IN (
           ('SOURCE_HEALTH','TEST-BP34-ATOMIC-SOURCE-STATUS'),
           ('EXPENDITURE_REVERSAL','TEST-BP34-ATOMIC-REVERSAL')
