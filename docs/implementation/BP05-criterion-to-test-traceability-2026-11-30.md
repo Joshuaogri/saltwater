@@ -333,3 +333,18 @@ The current `.github/workflows/bp05-architecture-disposable.yml` explicitly invo
 The four BP03 files above are recorded as out-of-scope supporting tests, not forced into unrelated BP05 criteria. BP06 and BP10 files are linked only to the specific dependency/boundary criteria they can actually support. In particular, no test here is allowed to convert activity attendance into HR attendance, unit membership into a workforce total, or authorised posts into actual NPC staffing.
 
 The inventory now accounts for all **64 candidate files** (50 previously indexed + 14 newly dispositioned). AC-F06 remains **Partial** because the evidence ledger still lacks stable per-case assertion identifiers and a complete reproducible-run mapping for every contributing test source, including sources executed only through broader PKG-001 runs. The criterion-level register continues to govern pass/fail; no missing BP31/BP32/BP33/BP30 owner implementation is masked by an inventory entry. All people and institutions are fictional simulation entities; the user is the only human player and all people in the world are NPCs. No production Neon migration, seed, import or write occurred.
+
+
+## AC-E02 BP31 minimum closeout boundary — 2026-12-03
+
+The BP31 approved specification is intentionally broader than the single BP05 cross-owner criterion. AC-E02 does **not** require implementing the complete public-complaints, investigation, disclosure, interim-measures, disciplinary, appeal, publication and organisational-learning catalogue before this criterion can pass. Do not duplicate that entire division or create parallel BP03/BP05/BP06/BP07/BP19/BP23/BP30/BP42 records.
+
+For AC-E02 only, the smallest acceptable BP31 owner slice is:
+
+1. A BP31-owned NPC professional-standards matter with stable ID, intake provenance, status and canonical BP03 person references; one or more allegation records remain allegations, not findings.
+2. A recorded investigator assignment that rejects self-investigation and a declared conflict (including a subject's direct supervisor where that relationship is available); failed assignment leaves the matter pending and preserves its history.
+3. A final, allegation-specific BP31 finding that records decision authority, applicable standard/version, source references, rationale, effective simulation tick and review route. It must preserve uncertainty and must not expose hidden crime-generation truth.
+4. A read-only, authorised outcome/finding reference for downstream owners. BP31 must not directly mutate BP06 personnel dossiers, BP07 career/rank/appointment history, BP08 deployment, BP32 qualifications or BP33 employment. Any consequence is separately decided by its owning division.
+5. One disposable acceptance covering canonical NPC identity linkage, conflict rejection, allegation-specific finding/provenance, idempotent history preservation, access boundary, and proof that a finding alone creates no downstream personnel/career mutation.
+
+A complaint receipt, allegation, investigation conclusion, finding, disciplinary decision and personnel consequence remain distinct states. This closeout is a narrow owner-interface gate for AC-E02, **not** a claim that the full BP31 approved design is implemented or that the complete BP31 blueprint is finished. No real-world agency or workforce integration is in scope; every person is an NPC and the user is the only human player. No production Neon change is authorised or implied.
