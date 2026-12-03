@@ -1515,6 +1515,81 @@ BEGIN
 END
 $commitment_idempotency$;
 
+-- BP05 consumes funding through a read-only projection that keeps structural
+-- post status distinct from finance state and preserves both source audit traces.
+DO $bp05_funded_post_consumer$
+DECLARE
+  v_post text;
+  v_projection record;
+  v_finance record;
+BEGIN
+  SELECT post_id INTO v_post FROM bp34_test_post;
+  SELECT * INTO v_projection
+    FROM sw_police.read_post_funding_assessment(v_post,13);
+  SELECT * INTO v_finance
+    FROM sw_finance.assess_police_post_funding(v_post,13);
+
+  IF v_projection.post_id IS DISTINCT FROM v_post
+     OR v_projection.post_status IS NULL
+     OR v_projection.as_of_tick<>13
+     OR v_projection.funding_state IS DISTINCT FROM v_finance.funding_state
+     OR v_projection.funding_decision_ref IS DISTINCT FROM v_finance.funding_decision_ref
+     OR v_projection.budget_version_ref IS DISTINCT FROM v_finance.budget_version_ref
+     OR v_projection.appropriation_ref IS DISTINCT FROM v_finance.appropriation_ref
+     OR v_projection.allocation_ref IS DISTINCT FROM v_finance.allocation_ref
+     OR v_projection.commitment_ref IS DISTINCT FROM v_finance.commitment_ref THEN
+    RAISE EXCEPTION 'BP05 consumer projection diverged from BP34 effective-tick assessment or lost structural post status';
+  END IF;
+
+  IF v_projection.funding_decision_ref IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM sw_finance.bp34_financial_audit_trace t
+       WHERE t.event_type='FUNDING_DECISION'
+         AND t.event_ref=v_projection.funding_decision_ref
+         AND t.actor_ref IS NOT DISTINCT FROM v_projection.funding_actor_ref
+         AND t.authority_decision_ref IS NOT DISTINCT FROM v_projection.funding_authority_decision_ref
+         AND t.source_ref IS NOT DISTINCT FROM v_projection.funding_source_ref
+         AND t.idempotency_key IS NOT DISTINCT FROM v_projection.funding_idempotency_key
+         AND t.correlation_id IS NOT DISTINCT FROM v_projection.funding_correlation_id
+     ) THEN
+    RAISE EXCEPTION 'BP05 consumer projection did not preserve funding decision provenance';
+  END IF;
+
+  IF v_projection.commitment_ref IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM sw_finance.bp34_financial_audit_trace t
+       WHERE t.event_type='COMMITMENT_CREATED'
+         AND t.event_ref=v_projection.commitment_ref
+         AND t.actor_ref IS NOT DISTINCT FROM v_projection.commitment_actor_ref
+         AND t.authority_decision_ref IS NOT DISTINCT FROM v_projection.commitment_authority_decision_ref
+         AND t.source_ref IS NOT DISTINCT FROM v_projection.commitment_source_ref
+         AND t.idempotency_key IS NOT DISTINCT FROM v_projection.commitment_idempotency_key
+         AND t.correlation_id IS NOT DISTINCT FROM v_projection.commitment_correlation_id
+     ) THEN
+    RAISE EXCEPTION 'BP05 consumer projection did not preserve resolved commitment provenance';
+  END IF;
+
+  IF NOT has_function_privilege('sw_game_command',
+       'sw_police.read_post_funding_assessment(text,bigint)','EXECUTE')
+     OR NOT has_function_privilege('sw_game_readonly',
+       'sw_police.read_post_funding_assessment(text,bigint)','EXECUTE')
+     OR has_table_privilege('sw_game_command','sw_finance.commitment','SELECT')
+     OR has_table_privilege('sw_game_readonly','sw_finance.commitment','SELECT')
+     OR has_table_privilege('sw_game_command','sw_finance.commitment','INSERT')
+     OR has_table_privilege('sw_game_readonly','sw_police.authorised_post','UPDATE') THEN
+    RAISE EXCEPTION 'BP05 funded-post consumer permissions expose source tables or omit read-only function access';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid='sw_police.read_post_funding_assessment(text,bigint)'::regprocedure
+      AND provolatile='s' AND prosecdef
+  ) THEN
+    RAISE EXCEPTION 'BP05 funded-post consumer projection is not a stable security-definer reader';
+  END IF;
+END
+$bp05_funded_post_consumer$;
+
 -- Unified financial audit trace exposes all implemented BP34 correction and
 -- lifecycle events without granting game roles mutation access.
 DO $financial_audit_trace$
