@@ -89,6 +89,7 @@ on:
       - "db/proposals/0101_bp34_police_post_funding_source.sql"
       - "db/proposals/0102_bp34_controlled_budget_approval_writers.sql"
       - "db/proposals/0103_bp34_commitment_cancellation_reduction_settlement.sql"
+      - "db/proposals/0104_bp34_financial_audit_trace.sql"
       - "tests/pkg001/bp34_controlled_budget_approval_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
