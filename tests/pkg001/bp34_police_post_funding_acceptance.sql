@@ -473,6 +473,112 @@ BEGIN
     IF SQLERRM NOT LIKE '%does not permit this budget expenditure%' THEN RAISE; END IF;
   END;
 
+  -- A partial reversal is a separate BP30-authorised immutable event.
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-REVERSAL-GRANT','TEST-GOVERNOR','TEST-REVERSAL-AUTHOR',
+    'BUDGET_EXPENDITURE_REVERSAL','REVERSE_BUDGET_EXPENDITURE',
+    'BUDGET_ALLOCATION','TEST-BP34-EXP-ALLOCATION',0,
+    'TEST-BP34-REVERSAL-DECISION','test:bp34:reversal-grant'
+  );
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP34-REVERSAL-DECISION','REVERSE_BUDGET_EXPENDITURE','approved',
+    'TEST-REVERSAL-PROPOSER','TEST-REVERSAL-AUTHOR',
+    'TEST-BP34-REVERSAL-GRANT','BUDGET_ALLOCATION','TEST-BP34-EXP-ALLOCATION',0,
+    'Disposable BP34 expenditure reversal authority','test:bp34:reversal-decision',
+    'test:bp34:reversal-decision'
+  );
+
+  -- Capacity is still exhausted before the reversal's effective tick.
+  BEGIN
+    PERFORM sw_finance.record_expenditure(
+      'TEST-BP34-EXPENDITURE-BEFORE-REVERSAL','TEST-BP34-EXP-ALLOCATION',
+      'TEST-BP34-SOURCE-TXN-BEFORE-REVERSAL',1,2,
+      'TEST-BP34-EXPENDITURE-DECISION','TEST-EXPENDITURE-AUTHOR',
+      'test:bp34:expenditure-before-reversal','test:bp34:expenditure-before-reversal'
+    );
+    RAISE EXCEPTION 'capacity was released before the reversal effective tick';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='capacity was released before the reversal effective tick' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%exceeds available allocation capacity%' THEN RAISE; END IF;
+  END;
+
+  IF sw_finance.record_expenditure_reversal(
+    'TEST-BP34-REVERSAL-001','TEST-BP34-EXPENDITURE-001',50000,3,
+    'TEST-BP34-REVERSAL-DECISION','TEST-REVERSAL-AUTHOR',
+    'Correct duplicate portion of recognised expenditure','test-reversal-watermark-1',
+    'test:bp34:reversal-idempotency','test:bp34:reversal'
+  )<>'TEST-BP34-REVERSAL-001' THEN
+    RAISE EXCEPTION 'authorised expenditure reversal was not recorded';
+  END IF;
+
+  PERFORM sw_finance.record_expenditure_reversal(
+    'TEST-BP34-REVERSAL-001','TEST-BP34-EXPENDITURE-001',50000,3,
+    'TEST-BP34-REVERSAL-DECISION','TEST-REVERSAL-AUTHOR',
+    'Correct duplicate portion of recognised expenditure','test-reversal-watermark-1',
+    'test:bp34:reversal-idempotency','test:bp34:reversal'
+  );
+
+  IF (SELECT amount_minor_units FROM sw_finance.expenditure
+      WHERE expenditure_ref='TEST-BP34-EXPENDITURE-001')<>200000
+     OR (SELECT count(*) FROM sw_finance.expenditure_reversal_event
+         WHERE expenditure_ref='TEST-BP34-EXPENDITURE-001')<>1 THEN
+    RAISE EXCEPTION 'reversal changed the original expenditure or duplicated its event';
+  END IF;
+
+  -- Effective-time accounting preserves the original balance at tick 2 and
+  -- releases 50,000 units only from tick 3 onward.
+  BEGIN
+    PERFORM sw_finance.record_expenditure_reversal(
+      'TEST-BP34-REVERSAL-UNAUTH','TEST-BP34-EXPENDITURE-001',1,3,
+      'TEST-BP34-EXPENDITURE-DECISION','TEST-EXPENDITURE-AUTHOR',
+      'Unauthorised reversal','test-reversal-watermark-unauth',
+      'test:bp34:reversal-unauth','test:bp34:reversal-unauth'
+    );
+    RAISE EXCEPTION 'unauthorised expenditure reversal unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='unauthorised expenditure reversal unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%does not permit this expenditure reversal%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM sw_finance.record_expenditure_reversal(
+      'TEST-BP34-REVERSAL-OVER','TEST-BP34-EXPENDITURE-001',150001,4,
+      'TEST-BP34-REVERSAL-DECISION','TEST-REVERSAL-AUTHOR',
+      'Over-reversal rejection','test-reversal-watermark-over',
+      'test:bp34:reversal-over','test:bp34:reversal-over'
+    );
+    RAISE EXCEPTION 'cumulative expenditure reversal beyond original was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='cumulative expenditure reversal beyond original was accepted' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%cumulative expenditure reversals exceed the original%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    UPDATE sw_finance.expenditure_reversal_event
+       SET reversed_amount_minor_units=1
+     WHERE reversal_event_ref='TEST-BP34-REVERSAL-001';
+    RAISE EXCEPTION 'append-only expenditure reversal unexpectedly allowed UPDATE';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='append-only expenditure reversal unexpectedly allowed UPDATE' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  END;
+
+  IF sw_finance.record_expenditure(
+    'TEST-BP34-EXPENDITURE-AFTER-REVERSAL','TEST-BP34-EXP-ALLOCATION',
+    'TEST-BP34-SOURCE-TXN-AFTER-REVERSAL',50000,3,
+    'TEST-BP34-EXPENDITURE-DECISION','TEST-EXPENDITURE-AUTHOR',
+    'test:bp34:expenditure-after-reversal','test:bp34:expenditure-after-reversal'
+  )<>'TEST-BP34-EXPENDITURE-AFTER-REVERSAL' THEN
+    RAISE EXCEPTION 'reversal did not restore allocation capacity at its effective tick';
+  END IF;
+
   BEGIN
     UPDATE sw_finance.expenditure
        SET amount_minor_units=1
