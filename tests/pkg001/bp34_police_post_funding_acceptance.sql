@@ -177,6 +177,12 @@ BEGIN
     'TEST-BP34-COMMIT-DECISION','TEST-COMMIT-AUTHOR','test:exact-capacity'
   );
 
+  IF (SELECT idempotency_key FROM sw_finance.commitment
+      WHERE commitment_ref='TEST-BP34-COMMITMENT-EXACT')
+      IS DISTINCT FROM 'legacy:commitment:TEST-BP34-COMMITMENT-EXACT' THEN
+    RAISE EXCEPTION 'legacy nine-argument commitment writer did not persist its deterministic idempotency key';
+  END IF;
+
   BEGIN
     PERFORM sw_finance.create_commitment(
       'TEST-BP34-COMMITMENT-EXTRA','TEST-BP34-ALLOCATION-001',
