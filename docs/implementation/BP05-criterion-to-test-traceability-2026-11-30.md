@@ -154,3 +154,12 @@ The BP34 funded-post consumer and commitment lifecycle acceptance now passes in 
 - Test fixtures were corrected to keep permanent BP30 revocation immutable, isolate grant-lifecycle tests from the baseline funding authority, and retain the chronology fixture inside the disposable transaction. No production Neon migration, seed or write occurred.
 
 **AC-C02 remains Partial**, not Verified: the integrated disposable acceptance now covers the funded-post and commitment lifecycle paths, but the remaining explicit adjustment/correction and broader historical-provenance requirements still need criterion-matched evidence. Do not inflate the completion percentage from a single green workflow; retain the existing 38 Verified / 4 Partial / 5 Blocked / 2 Not evidenced classification until the outstanding criteria are individually reconciled.
+
+
+## BP05 funded-post consumer state verification — 2026-12-03 (continued)
+
+- Commit `127dd709116862c6260dfd84f21026a75317147b` adds direct BP05 consumer-projection assertions for the remaining structural post states: `frozen` returns `post_status='frozen'` with `funding_state='funding_suspended'`; `abolished` returns `post_status='abolished'` with `funding_state='unfunded'`. These complement the previously verified `vacant/funded` and `filled/funding_pending` consumer assertions.
+- [BP05 disposable acceptance workflow 47170800169](https://github.com/Joshuaogri/saltwater/actions/runs/47170800169) — **passed**.
+- [Python regression workflow 47170800183](https://github.com/Joshuaogri/saltwater/actions/runs/47170800183) — **passed**.
+- All five structural states (vacant, filled, frozen, abolished, plus their distinct funding outcomes) now have direct consumer-layer assertions in the disposable suite. This closes the consumer-state assertion gap only; it does not establish that every AC-C02 financial adjustment/correction and historical-provenance scenario is complete. **AC-C02 remains Partial** pending that broader criterion-level reconciliation.
+- Assertions execute in the disposable acceptance transaction. No production Neon migration, seed, or write occurred.
