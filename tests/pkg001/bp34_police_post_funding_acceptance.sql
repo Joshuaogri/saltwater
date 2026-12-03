@@ -1330,4 +1330,128 @@ BEGIN
 END
 $supersession$;
 
+-- Commitment restatement closes the old obligation before a separately
+-- authorised replacement becomes effective, while preserving historical reads.
+DO $commitment_replacement$
+DECLARE
+  v_post text;
+  v_result record;
+BEGIN
+  SELECT post_id INTO v_post FROM sw_finance.police_post_funding
+   WHERE funding_decision_ref='TEST-BP34-FUNDING-001';
+
+  IF sw_finance.create_commitment(
+    'TEST-BP34-RESTATED-ORIGINAL','TEST-BP34-ALLOCATION-002',
+    'police_post',v_post,30000,11,'TEST-BP34-SUP-NEW-COMMIT-DECISION',
+    'TEST-SUP-NEW-COMMIT-AUTHOR','test:bp34:restatement-original'
+  )<>'TEST-BP34-RESTATED-ORIGINAL' THEN
+    RAISE EXCEPTION 'original commitment for restatement fixture was not created';
+  END IF;
+
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES
+    ('TEST-BP34-RESTATEMENT-CANCEL-GRANT','TEST-GOVERNOR','TEST-RESTATEMENT-AUTHOR',
+     'BUDGET_COMMITMENT_CANCELLATION','CANCEL_BUDGET_COMMITMENT',
+     'BUDGET_COMMITMENT','TEST-BP34-RESTATED-ORIGINAL',11,
+     'TEST-BP34-RESTATEMENT-CANCEL-DECISION','test:bp34:restatement-cancel-grant'),
+    ('TEST-BP34-RESTATEMENT-GRANT','TEST-GOVERNOR','TEST-RESTATEMENT-AUTHOR',
+     'BUDGET_COMMITMENT_RESTATEMENT','RESTATEMENT_BUDGET_COMMITMENT',
+     'BUDGET_COMMITMENT','TEST-BP34-RESTATED-ORIGINAL',12,
+     'TEST-BP34-RESTATEMENT-DECISION','test:bp34:restatement-grant');
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES
+    ('TEST-BP34-RESTATEMENT-CANCEL-DECISION','CANCEL_BUDGET_COMMITMENT','approved',
+     'TEST-RESTATEMENT-PROPOSER','TEST-RESTATEMENT-AUTHOR',
+     'TEST-BP34-RESTATEMENT-CANCEL-GRANT','BUDGET_COMMITMENT',
+     'TEST-BP34-RESTATED-ORIGINAL',11,'Cancel original before commitment restatement',
+     'test:bp34:restatement-cancel-decision','test:bp34:restatement-cancel-decision'),
+    ('TEST-BP34-RESTATEMENT-DECISION','RESTATEMENT_BUDGET_COMMITMENT','approved',
+     'TEST-RESTATEMENT-PROPOSER','TEST-RESTATEMENT-AUTHOR',
+     'TEST-BP34-RESTATEMENT-GRANT','BUDGET_COMMITMENT',
+     'TEST-BP34-RESTATED-ORIGINAL',12,'Authorise corrected replacement obligation',
+     'test:bp34:restatement-decision','test:bp34:restatement-decision');
+
+  INSERT INTO sw_finance.police_post_funding(
+    funding_decision_ref,post_id,budget_version_ref,appropriation_ref,allocation_ref,
+    commitment_ref,required_minor_units,authority_decision_ref,authority_actor_ref,
+    effective_from_tick,source_watermark,policy_version,reason_code,source_domain_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-FUNDING-RESTATEMENT-003',v_post,'TEST-BP34-BUDGET-V2',
+    'TEST-BP34-APPROPRIATION-002','TEST-BP34-ALLOCATION-002',
+    'TEST-BP34-RESTATED-ORIGINAL',30000,'TEST-BP34-GOV-DECISION-001',
+    'TEST-FINANCE-AUTHOR',11,'test-watermark-restatement','test-policy-1',
+    'VALID_ORIGINAL_COMMITMENT','TEST-FINANCE-SOURCE','test:bp34:restatement-funding'
+  );
+
+  SELECT * INTO v_result FROM sw_finance.assess_police_post_funding(v_post,11);
+  IF v_result.funding_state<>'funded'
+     OR v_result.commitment_ref<>'TEST-BP34-RESTATED-ORIGINAL' THEN
+    RAISE EXCEPTION 'original commitment was not returned before restatement tick';
+  END IF;
+
+  PERFORM sw_finance.record_commitment_lifecycle_event(
+    'TEST-BP34-RESTATEMENT-CANCEL-EVENT','TEST-BP34-RESTATED-ORIGINAL',
+    'CANCELLED',30000,12,'TEST-BP34-RESTATEMENT-CANCEL-DECISION',
+    'TEST-RESTATEMENT-AUTHOR','test:bp34:restatement-cancel-event',
+    'test:bp34:restatement-cancel-event'
+  );
+
+  IF sw_finance.create_commitment(
+    'TEST-BP34-RESTATED-REPLACEMENT','TEST-BP34-ALLOCATION-002',
+    'police_post',v_post,35000,12,'TEST-BP34-SUP-NEW-COMMIT-DECISION',
+    'TEST-SUP-NEW-COMMIT-AUTHOR','test:bp34:restatement-replacement'
+  )<>'TEST-BP34-RESTATED-REPLACEMENT' THEN
+    RAISE EXCEPTION 'replacement commitment for restatement fixture was not created';
+  END IF;
+
+  IF sw_finance.record_commitment_replacement(
+    'TEST-BP34-RESTATEMENT-EVENT','TEST-BP34-RESTATED-ORIGINAL',
+    'TEST-BP34-RESTATED-REPLACEMENT',12,'TEST-BP34-RESTATEMENT-DECISION',
+    'TEST-RESTATEMENT-AUTHOR','Correct original obligation amount',
+    'test:bp34:restatement-watermark','test:bp34:restatement-idempotency',
+    'test:bp34:restatement-source'
+  )<>'TEST-BP34-RESTATEMENT-EVENT' THEN
+    RAISE EXCEPTION 'authorised commitment replacement was not recorded';
+  END IF;
+  PERFORM sw_finance.record_commitment_replacement(
+    'TEST-BP34-RESTATEMENT-EVENT','TEST-BP34-RESTATED-ORIGINAL',
+    'TEST-BP34-RESTATED-REPLACEMENT',12,'TEST-BP34-RESTATEMENT-DECISION',
+    'TEST-RESTATEMENT-AUTHOR','Correct original obligation amount',
+    'test:bp34:restatement-watermark','test:bp34:restatement-idempotency',
+    'test:bp34:restatement-source'
+  );
+
+  IF sw_finance.resolve_commitment_replacement('TEST-BP34-RESTATED-ORIGINAL',11)
+       <>'TEST-BP34-RESTATED-ORIGINAL'
+     OR sw_finance.resolve_commitment_replacement('TEST-BP34-RESTATED-ORIGINAL',12)
+       <>'TEST-BP34-RESTATED-REPLACEMENT'
+     OR (SELECT amount_minor_units FROM sw_finance.commitment
+         WHERE commitment_ref='TEST-BP34-RESTATED-ORIGINAL')<>30000
+     OR sw_finance.commitment_outstanding_amount('TEST-BP34-RESTATED-ORIGINAL',12)<>0 THEN
+    RAISE EXCEPTION 'commitment restatement changed the original record or historical balance';
+  END IF;
+
+  SELECT * INTO v_result FROM sw_finance.assess_police_post_funding(v_post,12);
+  IF v_result.funding_state<>'funded'
+     OR v_result.commitment_ref<>'TEST-BP34-RESTATED-REPLACEMENT' THEN
+    RAISE EXCEPTION 'funding assessment did not resolve the replacement commitment: %',row_to_json(v_result);
+  END IF;
+
+  BEGIN
+    UPDATE sw_finance.commitment_replacement_event
+       SET reason='mutated'
+     WHERE replacement_event_ref='TEST-BP34-RESTATEMENT-EVENT';
+    RAISE EXCEPTION 'commitment replacement event unexpectedly allowed mutation';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='commitment replacement event unexpectedly allowed mutation' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  END;
+END
+$commitment_replacement$;
+
 ROLLBACK;
