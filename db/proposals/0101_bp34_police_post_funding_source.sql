@@ -337,6 +337,7 @@ AS $bp34$
            l.appropriation_ref AS allocation_appropriation_ref,
            l.allocated_minor_units,
            c.allocation_ref AS commitment_allocation_ref,
+           c.commitment_ref AS resolved_commitment_ref,
            greatest(c.amount_minor_units - (SELECT coalesce(sum(ce_amount.released_amount_minor_units),0)
              FROM sw_finance.commitment_event ce_amount
             WHERE ce_amount.commitment_ref=c.commitment_ref
@@ -454,7 +455,7 @@ AS $bp34$
       ELSE 'funded'
     END,
     s.funding_decision_ref,s.budget_version_ref,s.appropriation_ref,
-    s.allocation_ref,s.commitment_ref,s.authority_decision_ref,
+    s.allocation_ref,s.resolved_commitment_ref,s.authority_decision_ref,
     s.effective_from_tick,s.effective_to_tick,s.source_watermark,
     s.policy_version,
     CASE
