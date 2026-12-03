@@ -1130,4 +1130,132 @@ BEGIN
 END
 $future_chronology$;
 
+-- Controlled budget/appropriation/allocation supersession preserves immutable
+-- source rows and resolves the active lineage only from its effective tick.
+DO $supersession$
+DECLARE
+  v_ref text;
+BEGIN
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES
+    ('TEST-BP34-SUP-BUDGET-GRANT','TEST-GOVERNOR','TEST-SUP-AUTHOR','BUDGET_SUPERSESSION',
+     'SUPERSEDE_BUDGET_VERSION','BUDGET_VERSION','TEST-BP34-BUDGET-V1',0,
+     'TEST-BP34-SUP-BUDGET-DECISION','test:bp34:sup-budget-grant'),
+    ('TEST-BP34-SUP-APP-GRANT','TEST-GOVERNOR','TEST-SUP-AUTHOR','APPROPRIATION_SUPERSESSION',
+     'SUPERSEDE_BUDGET_APPROPRIATION','BUDGET_APPROPRIATION','TEST-BP34-APPROPRIATION-001',0,
+     'TEST-BP34-SUP-APP-DECISION','test:bp34:sup-app-grant'),
+    ('TEST-BP34-SUP-ALLOC-GRANT','TEST-GOVERNOR','TEST-SUP-AUTHOR','ALLOCATION_SUPERSESSION',
+     'SUPERSEDE_BUDGET_ALLOCATION','BUDGET_ALLOCATION','TEST-BP34-ALLOCATION-001',0,
+     'TEST-BP34-SUP-ALLOC-DECISION','test:bp34:sup-alloc-grant');
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES
+    ('TEST-BP34-SUP-BUDGET-DECISION','SUPERSEDE_BUDGET_VERSION','approved',
+     'TEST-SUP-PROPOSER','TEST-SUP-AUTHOR','TEST-BP34-SUP-BUDGET-GRANT',
+     'BUDGET_VERSION','TEST-BP34-BUDGET-V1',0,'Disposable budget supersession authority',
+     'test:bp34:sup-budget-decision','test:bp34:sup-budget-decision'),
+    ('TEST-BP34-SUP-APP-DECISION','SUPERSEDE_BUDGET_APPROPRIATION','approved',
+     'TEST-SUP-PROPOSER','TEST-SUP-AUTHOR','TEST-BP34-SUP-APP-GRANT',
+     'BUDGET_APPROPRIATION','TEST-BP34-APPROPRIATION-001',0,'Disposable appropriation supersession authority',
+     'test:bp34:sup-app-decision','test:bp34:sup-app-decision'),
+    ('TEST-BP34-SUP-ALLOC-DECISION','SUPERSEDE_BUDGET_ALLOCATION','approved',
+     'TEST-SUP-PROPOSER','TEST-SUP-AUTHOR','TEST-BP34-SUP-ALLOC-GRANT',
+     'BUDGET_ALLOCATION','TEST-BP34-ALLOCATION-001',0,'Disposable allocation supersession authority',
+     'test:bp34:sup-alloc-decision','test:bp34:sup-alloc-decision');
+
+  INSERT INTO sw_finance.budget_version(
+    budget_version_ref,owner_institution_ref,version_no,currency_ref,effective_from_tick,
+    approval_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-BUDGET-V2','SWPS-DEP-001',2,'TEST-CURRENCY-REF',10,
+    'TEST-BP34-GOV-DECISION-001','test:bp34:budget-v2'
+  );
+  INSERT INTO sw_finance.appropriation(
+    appropriation_ref,budget_version_ref,purpose_ref,ceiling_minor_units,
+    effective_from_tick,authority_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-APPROPRIATION-002','TEST-BP34-BUDGET-V2','POLICE_ESTABLISHMENT',
+    1200000,10,'TEST-BP34-GOV-DECISION-001','test:bp34:appropriation-2'
+  );
+  INSERT INTO sw_finance.allocation(
+    allocation_ref,appropriation_ref,cost_centre_ref,allocated_minor_units,
+    effective_from_tick,authority_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP34-ALLOCATION-002','TEST-BP34-APPROPRIATION-002','SWPS-CMD-CORP',
+    600000,10,'TEST-BP34-GOV-DECISION-001','test:bp34:allocation-2'
+  );
+
+  IF sw_finance.resolve_source_supersession('BUDGET_VERSION','TEST-BP34-BUDGET-V1',9)
+       <>'TEST-BP34-BUDGET-V1' THEN
+    RAISE EXCEPTION 'budget supersession changed historical pre-effective lookup';
+  END IF;
+
+  PERFORM sw_finance.record_source_supersession(
+    'TEST-BP34-SUP-BUDGET-EVENT','BUDGET_VERSION','TEST-BP34-BUDGET-V1',
+    'TEST-BP34-BUDGET-V2',10,'TEST-BP34-SUP-BUDGET-DECISION','TEST-SUP-AUTHOR',
+    'Replace the approved budget version','test:sup:budget:watermark',
+    'test:bp34:sup:budget:idempotency','test:bp34:sup:budget'
+  );
+  PERFORM sw_finance.record_source_supersession(
+    'TEST-BP34-SUP-APP-EVENT','BUDGET_APPROPRIATION','TEST-BP34-APPROPRIATION-001',
+    'TEST-BP34-APPROPRIATION-002',10,'TEST-BP34-SUP-APP-DECISION','TEST-SUP-AUTHOR',
+    'Replace the approved appropriation','test:sup:app:watermark',
+    'test:bp34:sup:app:idempotency','test:bp34:sup:app'
+  );
+  PERFORM sw_finance.record_source_supersession(
+    'TEST-BP34-SUP-ALLOC-EVENT','BUDGET_ALLOCATION','TEST-BP34-ALLOCATION-001',
+    'TEST-BP34-ALLOCATION-002',10,'TEST-BP34-SUP-ALLOC-DECISION','TEST-SUP-AUTHOR',
+    'Replace the approved allocation','test:sup:alloc:watermark',
+    'test:bp34:sup:alloc:idempotency','test:bp34:sup:alloc'
+  );
+
+  -- Exact retries are idempotent; historical and current references differ.
+  PERFORM sw_finance.record_source_supersession(
+    'TEST-BP34-SUP-BUDGET-EVENT','BUDGET_VERSION','TEST-BP34-BUDGET-V1',
+    'TEST-BP34-BUDGET-V2',10,'TEST-BP34-SUP-BUDGET-DECISION','TEST-SUP-AUTHOR',
+    'Replace the approved budget version','test:sup:budget:watermark',
+    'test:bp34:sup:budget:idempotency','test:bp34:sup:budget'
+  );
+  IF sw_finance.resolve_source_supersession('BUDGET_VERSION','TEST-BP34-BUDGET-V1',9)
+       <>'TEST-BP34-BUDGET-V1'
+     OR sw_finance.resolve_source_supersession('BUDGET_VERSION','TEST-BP34-BUDGET-V1',10)
+       <>'TEST-BP34-BUDGET-V2'
+     OR sw_finance.resolve_source_supersession('BUDGET_APPROPRIATION','TEST-BP34-APPROPRIATION-001',10)
+       <>'TEST-BP34-APPROPRIATION-002'
+     OR sw_finance.resolve_source_supersession('BUDGET_ALLOCATION','TEST-BP34-ALLOCATION-001',10)
+       <>'TEST-BP34-ALLOCATION-002' THEN
+    RAISE EXCEPTION 'BP34 source supersession did not resolve the correct effective lineage';
+  END IF;
+
+  BEGIN
+    PERFORM sw_finance.record_source_supersession(
+      'TEST-BP34-SUP-UNAUTH','BUDGET_VERSION','TEST-BP34-BUDGET-V2',
+      'TEST-BP34-BUDGET-V1',10,'TEST-BP34-SUP-BUDGET-DECISION','UNAUTHORISED-ACTOR',
+      'Unauthorised supersession','test:sup:unauth:watermark',
+      'test:bp34:sup:unauth','test:bp34:sup:unauth'
+    );
+    RAISE EXCEPTION 'unauthorised BP34 supersession unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='unauthorised BP34 supersession unexpectedly succeeded' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%would create a lineage cycle%' THEN
+      IF SQLERRM NOT LIKE '%does not permit this source supersession%' THEN RAISE; END IF;
+    END IF;
+  END;
+
+  BEGIN
+    UPDATE sw_finance.source_supersession_event
+       SET reason='mutated'
+     WHERE supersession_event_ref='TEST-BP34-SUP-BUDGET-EVENT';
+    RAISE EXCEPTION 'BP34 supersession event unexpectedly allowed mutation';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='BP34 supersession event unexpectedly allowed mutation' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%append-only%' THEN RAISE; END IF;
+  END;
+END
+$supersession$;
+
 ROLLBACK;
