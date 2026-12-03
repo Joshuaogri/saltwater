@@ -255,3 +255,16 @@ The file-level index now covers the BP05-specific disposable acceptance sources 
 - `tests/pkg001/test_bp01_foundations.py::test_inconsistent_canon_cannot_be_constructed` covers the attempted second-city case. The BP01 foundational workflow [45864752181](https://github.com/Joshuaogri/saltwater/actions/runs/45864752181) passed all 156 tests on `main`.
 - This closes the global one-jurisdiction invariant evidence gap without adding code or tests. It does **not** prove an external liaison request is rejected by a liaison-specific writer because no such writer/adapter exists in the active implementation. AC-E06 is therefore **Partial**, not Verified.
 - No production Neon connection, migration, seed or write occurred.
+
+
+## 2026-12-03 AC-C05 cross-source staffing reconciliation audit
+
+**Result: remains Blocked — no cross-blueprint reconciliation evidence found.** The main-branch review checked the active BP06 personnel service records and temporal reporting readers, BP08 effective unit membership/readiness and temporal post-ownership acceptance, BP33 employment integration migration, and BP10 field-activity attendance proposal.
+
+- BP06 records canonical personnel dossiers and effective-dated service engagements. Its reporting reader resolves personnel-to-post supervision; it is not a combined workforce headcount.
+- BP08 unit readiness counts active/probationary personnel memberships at the current tick. Its establishment acceptance reconciles 31 units and 480 authorised posts to BP05 post ownership; those are authorised posts, not the number of serving people.
+- BP33 records person-linked employment and employment events, but the inspected migration does not provide a combined police personnel + civilian employment staffing projection.
+- BP10 attendance records present/absent/excused for a specific field activity and its deployment crew. It is operational roll-call evidence, not a workforce-wide attendance denominator or a substitute for service status.
+- The repository tree contains no cross-source staffing/headcount acceptance test or consolidated staffing view joining BP06 service engagement, BP08 membership/attendance and BP33 employment.
+
+Therefore AC-C05 must not be marked Verified by adding 500 authorised posts, 500 opening personnel dossiers, unit membership counts, employment rows or field-activity attendance together. These are distinct populations/measures and may overlap. The smallest remaining requirement is an effective-tick, deduplicated staffing reconciliation contract with explicit categories (serving police personnel, assigned unit members, civilian/other BP33 employees, and activity attendance as a separate operational measure), plus one disposable acceptance proving source parity and no double-counting. No code or database changes were made in this audit; production Neon remains unchanged.
