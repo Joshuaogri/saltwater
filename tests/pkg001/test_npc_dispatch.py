@@ -67,6 +67,27 @@ class NPCDispatchSimulatorTests(unittest.TestCase):
         first = engine.assign_best_unit(incident)
         self.assertEqual(first, engine.assign_best_unit(incident))
 
+    def test_missing_task_capability_fails_closed(self):
+        engine = simulator()
+        with self.assertRaisesRegex(NPCDispatchError, "no explicit task capability"):
+            engine.assign_best_unit(DispatchIncident("INC-UNKNOWN", "unmapped incident"))
+
+    def test_functional_domain_cannot_substitute_for_declared_capability(self):
+        engine = NPCDispatchSimulator(
+            roster(),
+            [
+                {"unit_id": "UNIT-PATROL", "functional_domain": "general_patrol",
+                 "capability_codes": ["patrol"], "minimum_crew_size": 2},
+                {"unit_id": "UNIT-TRAFFIC", "functional_domain": "traffic",
+                 "capability_codes": ["traffic"], "minimum_crew_size": 2},
+            ],
+            current_shift="Alpha",
+        )
+        with self.assertRaisesRegex(NPCDispatchError, "No available NPC unit"):
+            engine.assign_best_unit(DispatchIncident(
+                "INC-COLLISION", "road collision", "traffic", required_capability="collision_response"
+            ))
+
     def test_no_eligible_crew_returns_playable_dispatch_message(self):
         engine = NPCDispatchSimulator(
             roster(), [{"unit_id": "UNIT-PATROL", "functional_domain": "general_patrol",
