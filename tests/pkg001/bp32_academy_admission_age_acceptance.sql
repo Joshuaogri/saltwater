@@ -27,6 +27,7 @@ $bp32_runtime$;
 DO $bp32$
 DECLARE
   v_tick bigint;
+  v_event_type smallint;
   v_date jsonb;
   v_before_transition jsonb;
   v_after_transition jsonb;
@@ -89,25 +90,56 @@ BEGIN
     'day',99
   );
 
-  v_person_35:=sw_people.create_person('NPC','Academy Age Thirty Five',
-    'BP32:PERSON:AGE35','npc:bp32-fixture','Disposable academy age boundary fixture');
-  PERFORM sw_people.set_population_qualifications(v_person_35,true,false,false,
-    'BP32:POPULATION:AGE35','npc:bp32-fixture','Include academy candidate in canonical population');
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
 
-  v_person_36:=sw_people.create_person('NPC','Academy Age Thirty Six',
-    'BP32:PERSON:AGE36','npc:bp32-fixture','Disposable academy age boundary fixture');
-  PERFORM sw_people.set_population_qualifications(v_person_36,true,false,false,
-    'BP32:POPULATION:AGE36','npc:bp32-fixture','Include academy candidate in canonical population');
+  v_person_35:=nextval(pg_get_serial_sequence('sw_people.person','person_id'));
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES(v_event_type,clock_timestamp(),v_tick,'person',v_person_35,'BP32:PERSON:AGE35',
+    '{"fixture":true}','BP32:PERSON:AGE35') RETURNING event_id INTO v_source_event;
+  INSERT INTO sw_people.person(person_id,given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES(v_person_35,'NPC','Academy Age Thirty Five',v_tick,'BP32:PERSON:AGE35',v_source_event);
+  INSERT INTO sw_people.population_state(
+    person_id,life_status,scope_status,effective_tick,last_event_id,
+    usual_resident,physically_present,active_police_service
+  ) VALUES(v_person_35,1,1,v_tick,v_source_event,true,false,false);
 
-  v_person_unknown:=sw_people.create_person('NPC','Academy Unknown Birth',
-    'BP32:PERSON:UNKNOWN','npc:bp32-fixture','Disposable unresolved birth-date fixture');
-  PERFORM sw_people.set_population_qualifications(v_person_unknown,true,false,false,
-    'BP32:POPULATION:UNKNOWN','npc:bp32-fixture','Include academy candidate in canonical population');
+  v_person_36:=nextval(pg_get_serial_sequence('sw_people.person','person_id'));
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES(v_event_type,clock_timestamp(),v_tick,'person',v_person_36,'BP32:PERSON:AGE36',
+    '{"fixture":true}','BP32:PERSON:AGE36') RETURNING event_id INTO v_source_event;
+  INSERT INTO sw_people.person(person_id,given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES(v_person_36,'NPC','Academy Age Thirty Six',v_tick,'BP32:PERSON:AGE36',v_source_event);
+  INSERT INTO sw_people.population_state(
+    person_id,life_status,scope_status,effective_tick,last_event_id,
+    usual_resident,physically_present,active_police_service
+  ) VALUES(v_person_36,1,1,v_tick,v_source_event,true,false,false);
 
-  v_person_invalid:=sw_people.create_person('NPC','Academy Invalid Birth',
-    'BP32:PERSON:INVALID','npc:bp32-fixture','Disposable malformed birth-date fixture');
-  PERFORM sw_people.set_population_qualifications(v_person_invalid,true,false,false,
-    'BP32:POPULATION:INVALID','npc:bp32-fixture','Include academy candidate in canonical population');
+  v_person_unknown:=nextval(pg_get_serial_sequence('sw_people.person','person_id'));
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES(v_event_type,clock_timestamp(),v_tick,'person',v_person_unknown,'BP32:PERSON:UNKNOWN',
+    '{"fixture":true}','BP32:PERSON:UNKNOWN') RETURNING event_id INTO v_source_event;
+  INSERT INTO sw_people.person(person_id,given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES(v_person_unknown,'NPC','Academy Unknown Birth',v_tick,'BP32:PERSON:UNKNOWN',v_source_event);
+  INSERT INTO sw_people.population_state(
+    person_id,life_status,scope_status,effective_tick,last_event_id,
+    usual_resident,physically_present,active_police_service
+  ) VALUES(v_person_unknown,1,1,v_tick,v_source_event,true,false,false);
+
+  v_person_invalid:=nextval(pg_get_serial_sequence('sw_people.person','person_id'));
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES(v_event_type,clock_timestamp(),v_tick,'person',v_person_invalid,'BP32:PERSON:INVALID',
+    '{"fixture":true}','BP32:PERSON:INVALID') RETURNING event_id INTO v_source_event;
+  INSERT INTO sw_people.person(person_id,given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES(v_person_invalid,'NPC','Academy Invalid Birth',v_tick,'BP32:PERSON:INVALID',v_source_event);
+  INSERT INTO sw_people.population_state(
+    person_id,life_status,scope_status,effective_tick,last_event_id,
+    usual_resident,physically_present,active_police_service
+  ) VALUES(v_person_invalid,1,1,v_tick,v_source_event,true,false,false);
 
   SELECT last_event_id INTO STRICT v_source_event FROM sw_people.person WHERE person_id=v_person_35;
   PERFORM sw_people.record_person_attribute_claim(
