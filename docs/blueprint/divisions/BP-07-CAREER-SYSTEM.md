@@ -394,3 +394,14 @@ CAREER-012–014 now have a tested NPC acting-rank slice. Proposal `0117_bp07_co
 Disposable PostgreSQL acceptance passed in workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107).
 
 This does not yet implement acting-post occupancy, player-controlled acting appointments, delegated-power enforcement in BP42, or automatic scheduler invocation of expiry. The reference recorded in the career event is not itself a grant of operational authority or clearance.
+
+
+## 22. Promotion dependency reconciliation — 2026-12-04
+
+The promotion workflow is not ready for a full decision writer. The institutional rank catalogue, rank order, position definitions, authorised posts and authority framework are BP-05-owned and already defined; BP-07 consumes these and does not create a duplicate rank ladder. BP-06 remains the authoritative personnel/service source. BP-32 remains the authoritative training/qualification source and supplies verified outcomes without deciding promotion.
+
+Existing BP-07 proposals 0047 and 0090 provide effective-tick post occupancy, sequential vacancy, immutable substantive-rank closure and current-rank projection. The rank-transition acceptance proves a future-effective rank boundary using a disposable fixture, not an approved promotion workflow. The BP06 qualification acceptance proves verified qualification evidence gates a controlled operational post appointment, not a career promotion assessment.
+
+The following promotion policy decisions remain open and must not be guessed: minimum service/time-in-rank; whether every promotion requires a vacant authorised post; examination/practical formats, panel composition, scoring and tie-break; appeal/review windows and effects; the mandatory qualification matrix and competency thresholds (BP-32); and permitted performance evidence/weighting.
+
+Accordingly, CAREER-008 is partial (post vacancy primitives exist, promotion vacancy policy is unresolved); CAREER-009 is not evidenced (no versioned eligibility snapshot/no-side-effect workflow); CAREER-010 is partial (effective rank boundary exists, no approved promotion writer); CAREER-034 is not evidenced (no versioned policy-change workflow). Do not create promotion scoring, quotas, eligibility thresholds or panel rules until their owning policy is resolved.
