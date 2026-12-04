@@ -636,3 +636,8 @@ These decisions may be resolved during later design/configuration review. They d
 Next division: **BP-33 — Human Resources**, preserving the fixed BP-01–BP-44 structure and the same full specification and traceability contract.
 
 No Neon writes have been made or authorised by this specification.
+
+
+## 32. Police Academy institutional skeleton
+
+The Academy's broad institutional remit and reserved coverage domains are established in [Saltwater Police Academy — Institutional Skeleton](../academy/SALTWATER-POLICE-ACADEMY-SKELETON.md). It is a skeletal framework under BP-32, not a new numbered BP division. The Academy is intended to cover all police learning and professional-development ranges, including intelligence training, investigations, forensics, digital/cyber, general duties, specialist disciplines, supervision and command. The domains are placeholders only; detailed schools, courses, curricula, staff, facilities, schedules, assessments and operating procedures are expressly deferred. BP-32 remains the sole authoritative owner of training and qualification records. BP-07 consumes verified outcomes but the Academy does not make promotion decisions.
