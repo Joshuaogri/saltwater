@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Callable
 from uuid import UUID
 import hashlib
+import re
 
 
 class PostgresDeploymentPortError(RuntimeError):
@@ -60,7 +61,7 @@ class PostgresDeploymentPort:
 
     def create_deployment(self, **command: Any) -> dict:
         required = {
-            "unit_id", "incident_id", "membership_ids", "objective", "priority",
+            "unit_id", "capability_code", "incident_id", "membership_ids", "objective", "priority",
             "actor_ref", "authority_ref", "source_ref", "idempotency_key", "effective_tick",
         }
         if set(command) != required:
@@ -69,6 +70,8 @@ class PostgresDeploymentPort:
             isinstance(value, UUID) for value in command["membership_ids"]
         ):
             raise ValueError("membership_ids must be UUID values.")
+        if not isinstance(command["capability_code"],str) or not re.fullmatch(r"[a-z][a-z0-9_]{1,63}",command["capability_code"]):
+            raise ValueError("capability_code must be explicit and canonical.")
         if type(command["incident_id"]) is not int or command["incident_id"] < 1:
             raise ValueError("incident_id must be a positive integer.")
         try:
@@ -77,9 +80,9 @@ class PostgresDeploymentPort:
                     cur.execute(
                         """SELECT deployment_id,status,unit_id,assigned_members,event_id
                            FROM sw_police.create_authorised_unit_deployment(
-                             %s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                             %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                         (
-                            command["unit_id"], command["incident_id"],
+                            command["unit_id"], command["capability_code"], command["incident_id"],
                             list(command["membership_ids"]), command["objective"],
                             command["priority"], command["actor_ref"],
                             command["authority_ref"], command["source_ref"],

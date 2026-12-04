@@ -18,11 +18,13 @@ class DispatchCreationServiceTests(unittest.TestCase):
     def test_creation_requires_officer_and_passes_verified_actor(self):
         port=Port(); service=PostgresDispatchCreationService(Auth(),uuid4(),port)
         member=uuid4()
-        result=service.create("session",unit_id="SWPS-UNIT-PATROL",incident_id=5,
+        result=service.create("session",unit_id="SWPS-UNIT-PATROL",capability_code="patrol",incident_id=5,
             membership_ids=[member],objective="Respond",priority=2,authority_ref="AUTH:1",
             source_ref="CAD:5",idempotency_key="create:5",effective_tick=10)
         self.assertEqual(result["status"],"authorised")
         self.assertEqual(port.command["actor_ref"],"officer-person:42")
+        self.assertEqual(port.command["capability_code"],"patrol")
+
     def test_exact_replay_may_return_existing_non_authorised_state(self):
         class ReplayedPort(Port):
             def create_deployment(self, **kw):
@@ -30,15 +32,23 @@ class DispatchCreationServiceTests(unittest.TestCase):
                 return {"deployment_id":uuid4(),"status":"issued","unit_id":kw["unit_id"],
                         "assigned_members":len(kw["membership_ids"]),"event_id":91}
         service=PostgresDispatchCreationService(Auth(),uuid4(),ReplayedPort())
-        result=service.create("session",unit_id="SWPS-UNIT-PATROL",incident_id=5,
+        result=service.create("session",unit_id="SWPS-UNIT-PATROL",capability_code="patrol",incident_id=5,
             membership_ids=[uuid4()],objective="Respond",priority=2,authority_ref="AUTH:1",
             source_ref="CAD:5",idempotency_key="create:5",effective_tick=10)
         self.assertEqual(result["status"],"issued")
 
+    def test_missing_or_invalid_capability_is_rejected(self):
+        service=PostgresDispatchCreationService(Auth(),uuid4(),Port())
+        for code in ("", "Patrol", "not a code"):
+            with self.assertRaises(ValueError):
+                service.create("session",unit_id="u",capability_code=code,incident_id=1,
+                    membership_ids=[uuid4()],objective="Respond",priority=2,authority_ref="a",
+                    source_ref="s",idempotency_key="k",effective_tick=0)
+
     def test_invalid_or_empty_crew_is_rejected(self):
         service=PostgresDispatchCreationService(Auth(),uuid4(),Port())
         with self.assertRaises(ValueError):
-            service.create("session",unit_id="u",incident_id=1,membership_ids=[],
+            service.create("session",unit_id="u",capability_code="patrol",incident_id=1,membership_ids=[],
                 objective="Respond",priority=2,authority_ref="a",source_ref="s",
                 idempotency_key="k",effective_tick=0)
 

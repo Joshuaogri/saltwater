@@ -1,6 +1,7 @@
 """Officer-authorised BP11 creation of incident-response deployments."""
 from __future__ import annotations
 
+import re
 from typing import Any
 from uuid import UUID
 
@@ -24,13 +25,15 @@ class PostgresDispatchCreationService:
         self._port = deployment_port
 
     def create(
-        self, credential: str, *, unit_id: str, incident_id: int,
+        self, credential: str, *, unit_id: str, capability_code: str, incident_id: int,
         membership_ids: list[UUID], objective: str, priority: int,
         authority_ref: str, source_ref: str, idempotency_key: str,
         effective_tick: int,
     ) -> dict:
         if not isinstance(unit_id, str) or not unit_id.strip():
             raise ValueError("unit_id is required")
+        if not isinstance(capability_code,str) or not re.fullmatch(r'[a-z][a-z0-9_]{1,63}',capability_code):
+            raise ValueError('capability_code must be an explicit canonical capability code')
         if type(incident_id) is not int or incident_id < 1:
             raise ValueError("incident_id must be positive")
         if not isinstance(membership_ids, list) or not membership_ids or not all(
@@ -57,7 +60,7 @@ class PostgresDispatchCreationService:
             raise PermissionError("Access denied.")
         try:
             result=self._port.create_deployment(
-                unit_id=unit_id.strip(),incident_id=incident_id,
+                unit_id=unit_id.strip(),capability_code=capability_code,incident_id=incident_id,
                 membership_ids=membership_ids,objective=objective.strip(),
                 priority=priority,actor_ref=f"officer-person:{decision.active_person_id}",
                 authority_ref=authority_ref.strip(),source_ref=source_ref.strip(),

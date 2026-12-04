@@ -399,6 +399,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0121_bp11_task_capability_crew_qualification.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/opening_personnel_cohort_acceptance.sql
           after_naming=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           echo "sw_nam_001_database_bytes_before=$before_naming"
@@ -457,6 +458,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_dispatch_lifecycle_acceptance.sql
       - name: Verify BP11 authorised deployment creation
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_deployment_creation_acceptance.sql
+      - name: Verify BP11 task-specific crew qualification gate
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_task_capability_qualification_acceptance.sql
       - name: Verify BP11 deployment and unit state synchronisation
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_deployment_state_synchronisation_acceptance.sql
       - name: Verify BP11 exclusive deployment vehicle reservation and release

@@ -3,7 +3,7 @@ DO $bp11$
 DECLARE
   v_definition text;
 BEGIN
-  IF to_regprocedure('sw_police.create_authorised_unit_deployment(text,integer,uuid[],text,smallint,text,text,text,text,bigint)') IS NULL THEN
+  IF to_regprocedure('sw_police.create_authorised_unit_deployment(text,text,integer,uuid[],text,smallint,text,text,text,text,bigint)') IS NULL THEN
     RAISE EXCEPTION 'BP11 authorised deployment creation function missing';
   END IF;
   IF NOT EXISTS (
@@ -12,8 +12,11 @@ BEGIN
       AND p.prosecdef=false
   ) THEN RAISE EXCEPTION 'deployment creation must not be SECURITY DEFINER'; END IF;
 
-  SELECT pg_get_functiondef('sw_police.create_authorised_unit_deployment(text,integer,uuid[],text,smallint,text,text,text,text,bigint)'::regprocedure)
+  SELECT pg_get_functiondef('sw_police.create_authorised_unit_deployment(text,text,integer,uuid[],text,smallint,text,text,text,text,bigint)'::regprocedure)
     INTO v_definition;
+  IF position('task_capability_code' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'deployment creation must persist the explicit task capability';
+  END IF;
   IF position('m.effective_from_tick <= p_effective_tick' IN v_definition)=0
      AND position('m.effective_from_tick<=p_effective_tick' IN v_definition)=0 THEN
     RAISE EXCEPTION 'deployment crew validation must reject memberships that start after the effective tick';
