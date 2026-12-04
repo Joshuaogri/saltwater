@@ -40,7 +40,7 @@ class Cursor:
         elif "SELECT world_tick FROM sw_runtime.state" in query:
             self._one = (self.tick,)
             self._many = []
-        elif "SELECT d.unit_id, d.objective" in query:
+        elif "SELECT d.unit_id, d.task_capability_code" in query:
             self._one = self.existing
             self._many = []
         elif "SELECT membership_id" in query and "unit_deployment_member" in query:
@@ -192,6 +192,28 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertEqual(creation.calls[0][1]["membership_ids"], [supervisor, officer])
         self.assertEqual(creation.calls[0][1]["effective_tick"], 80)
         self.assertEqual(creation.calls[0][1]["idempotency_key"], "dispatch:SWI-0000005")
+
+
+    def test_unit_without_explicit_required_capability_is_not_selected(self):
+        cursor = Cursor(incident=("SWI-0000007", "ASSESSED", "vehicle_collision", 2))
+        cursor.units = [
+            ("SWPS-UNIT-TRAFFIC", "traffic", ["traffic"], 2, 3),
+            ("SWPS-UNIT-PATROL", "general_patrol", ["patrol"], 2, 3),
+        ]
+        cursor.crews = {
+            "SWPS-UNIT-TRAFFIC": [
+                (uuid4(), 3, "supervisory"), (uuid4(), 1, "operational")
+            ],
+            "SWPS-UNIT-PATROL": [
+                (uuid4(), 3, "supervisory"), (uuid4(), 1, "operational")
+            ],
+        }
+        service, _, creation = make_service(cursor)
+        with self.assertRaisesRegex(
+            DispatchAssignmentError, "No available, staffed, supervised and equipped unit"
+        ):
+            service.assign("trusted-session", 7)
+        self.assertEqual(creation.calls, [])
 
 
 if __name__ == "__main__":

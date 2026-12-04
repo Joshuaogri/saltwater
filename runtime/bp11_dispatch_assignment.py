@@ -54,6 +54,21 @@ class PostgresAutomaticDispatchAssignmentService:
         return "general_patrol"
 
     @staticmethod
+    def _required_capability(category_code: str) -> str:
+        code = (category_code or "").casefold().replace("-", "_").replace(" ", "_")
+        capability_by_category = {
+            "traffic": "traffic", "road_traffic": "traffic",
+            "vehicle_collision": "collision_response", "road_collision": "collision_response",
+            "public_order": "public_order", "event": "event_support",
+            "demonstration": "public_order", "crowd_disorder": "public_order",
+            "fraud": "fraud", "financial_crime": "fraud",
+            "homicide": "major_crime", "serious_crime": "major_crime",
+            "maritime": "maritime_crime", "cargo_theft": "cargo_theft",
+            "shipping_fraud": "shipping_fraud",
+        }
+        return capability_by_category.get(code, "patrol")
+
+    @staticmethod
     def _as_uuid(value: Any) -> UUID:
         return value if isinstance(value, UUID) else UUID(str(value))
 
@@ -100,8 +115,8 @@ class PostgresAutomaticDispatchAssignmentService:
                     idempotency_key = f"dispatch:{incident_ref}"
                     cur.execute(
                         """
-                        SELECT d.unit_id, d.objective, d.priority, d.authority_ref,
-                               d.source_ref, d.start_tick
+                        SELECT d.unit_id, d.task_capability_code, d.objective, d.priority,
+                               d.authority_ref, d.source_ref, d.start_tick
                         FROM sw_police.unit_deployment d
                         WHERE d.idempotency_key=%s
                         """,
@@ -109,7 +124,11 @@ class PostgresAutomaticDispatchAssignmentService:
                     )
                     existing = cur.fetchone()
                     if existing is not None:
-                        unit_id, objective, existing_priority, authority_ref, source_ref, start_tick = existing
+                        unit_id, capability_code, objective, existing_priority, authority_ref, source_ref, start_tick = existing
+                        if not capability_code:
+                            raise DispatchAssignmentError(
+                                "The existing dispatch has no recorded task capability."
+                            )
                         cur.execute(
                             """
                             SELECT membership_id
@@ -129,6 +148,7 @@ class PostgresAutomaticDispatchAssignmentService:
                             )
                         selected = {
                             "unit_id": unit_id,
+                            "capability_code": capability_code,
                             "membership_ids": memberships,
                             "objective": objective,
                             "priority": int(existing_priority),
@@ -143,6 +163,7 @@ class PostgresAutomaticDispatchAssignmentService:
                                 "Only assessed or allocated incidents can be dispatched."
                             )
                         required_domain = self._required_domain(category_code or "")
+                        required_capability = self._required_capability(category_code or "")
                         cur.execute(
                             """
                             SELECT u.unit_id, u.functional_domain, u.capability_codes,
@@ -162,17 +183,22 @@ class PostgresAutomaticDispatchAssignmentService:
                         for row in candidates:
                             unit_id, domain, capabilities, minimum, target = row
                             capabilities = set(capabilities or ())
+                            # Never infer task authority from the unit label or
+                            # incident narrative. The required capability must
+                            # be explicitly declared by the candidate unit.
+                            if required_capability not in capabilities:
+                                continue
                             score = (
-                                0 if required_domain in capabilities
-                                else 1 if domain == required_domain
-                                else 2 if domain == "general_patrol"
-                                else 3
+                                0 if domain == required_domain
+                                else 1 if domain == "general_patrol"
+                                else 2
                             )
-                            ranked.append((score, str(unit_id), unit_id, domain, minimum, target))
+                            ranked.append((score, str(unit_id), unit_id, domain,
+                                           required_capability, minimum, target))
                         ranked.sort(key=lambda item: (item[0], item[1]))
 
                         selected = None
-                        for _, _, unit_id, domain, minimum, target in ranked:
+                        for _, _, unit_id, domain, capability_code, minimum, target in ranked:
                             cur.execute(
                                 """
                                 SELECT m.membership_id, rd.rank_order, rd.rank_group
@@ -228,6 +254,7 @@ class PostgresAutomaticDispatchAssignmentService:
                             if len(crew) >= minimum and has_supervisor:
                                 selected = {
                                     "unit_id": unit_id,
+                                    "capability_code": capability_code,
                                     "membership_ids": crew,
                                     "objective": (
                                         f"Respond to {category_code or 'reported'} incident {incident_ref}"
@@ -246,6 +273,7 @@ class PostgresAutomaticDispatchAssignmentService:
             result = self._creation_service.create(
                 credential,
                 unit_id=selected["unit_id"],
+                capability_code=selected["capability_code"],
                 incident_id=incident_id,
                 membership_ids=selected["membership_ids"],
                 objective=selected["objective"],
