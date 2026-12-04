@@ -609,3 +609,34 @@ BP-30 must define a reasonable filing period, service/notification rules, extens
 The original Board must not be the sole reviewer of its own decision. Review findings, reasons, remedy, reviewer authority and timestamps are recorded as a separate governance event linked to (not overwriting) the original decision. Any further challenge beyond the internal review route follows the applicable external/legal framework; BP07 does not invent a court, tribunal or jurisdictional procedure.
 
 This is the BP07 review design standard. BP30 must supply the formal independent reviewer appointment/delegation, filing deadlines, extension/stay rules and any escalation mechanism. No promotion decision is created, no acceptance status is changed, and no production Neon write is authorised.
+
+
+## 34. Promotion decision notification, recording and effective transition
+
+### Authoritative decision record
+A Board decision is not itself a change to substantive rank or post. The final decision must first be recorded as a governed, attributable decision linked to the candidate's existing BP06 personnel identity and BP07 career episode. Reuse the existing career-event and rank-assignment history; do not create a parallel promotion, notification or decision ledger.
+
+The decision record must capture, at minimum: unique decision reference; candidate and career-episode references; target substantive rank; any separately proposed post; decision outcome; reasoned findings; Board exercise and meeting references; voting membership, chair, quorum, conflicts and recusals; applicable policy and qualification-matrix versions; evidence-pack and eligibility-snapshot references; decision and approval authority; decision tick; proposed effective tick; notification status/tick; review status/reference; source and idempotency references. A deferred, refused, withdrawn or ineligible outcome must not create a rank assignment.
+
+### Confidential notification
+The candidate receives an individual, confidential written notice through an authorised channel. The notice states the outcome, concise reasons, target rank and any post decision separately, decision date/tick, proposed effective date/tick, conditions still outstanding, review route and applicable deadline once BP30 defines it. A successful candidate must be told clearly whether the decision is rank-only or includes a distinct post appointment. The notice must not disclose other candidates' personal information or restricted evidence.
+
+The secretary records the notice reference, recipient, delivery channel, dispatch tick and delivery/acknowledgement status where available. Failed delivery is retried through an approved alternative channel and escalated under BP30; it does not silently alter the decision or effective tick. Notification is evidence of communication, not the source of rank authority.
+
+### Conditions before an effective promotion
+Before the effective tick, the controlled BP07 transition must revalidate that the decision remains valid and authorised; the candidate still has an active eligible career episode and service; the decision has not been withdrawn, stayed or set aside; mandatory rank-entry qualifications remain valid under BP32; and all rank-specific policy conditions remain satisfied. Where a post appointment is bundled, BP05 vacancy, establishment, eligibility and appointment controls are checked separately. A failed check blocks the transition and produces a recorded exception for authorised resolution; it must not be bypassed by editing history.
+
+The effective tick must be explicit and valid in BP37 simulation time. It cannot precede the approval decision tick, cannot be silently backdated, and must not take effect while the simulation clock is paused. If a decision specifies a future effective tick, the controlled transition may be executed only when that tick is reached and the conditions are revalidated. A delayed execution is recorded with its actual processing tick while preserving the authorised effective tick; any discrepancy requiring backdating or retrospective effect needs a separately authorised, versioned and auditable exception under BP30/BP44.
+
+### Career-history transition
+At the authorised effective tick, BP07 uses the existing controlled substantive-rank assignment writer to close the prior substantive-rank interval and append the new rank interval and corresponding career event atomically. It must preserve the prior rank history, source decision reference, effective tick, processing tick and actor/authority provenance. The new substantive rank must not be inferred from acting rank, eligibility status, Academy results, a recommendation or the notification itself. An acting-rank assignment remains distinct and must not overwrite the substantive-rank transition.
+
+Where the decision also appoints the candidate to a post, the BP05 controlled post-appointment transition is a separately validated operation. Rank promotion and post appointment must be linked to the same decision reference but must not be represented as the same state change. If either operation fails, the system must not leave a misleading partial outcome: use a transactionally safe coordinated workflow or record a blocked/exception state for authorised resolution without rewriting immutable history.
+
+### Changes after decision
+A decision may be corrected, withdrawn, stayed or set aside only by an authority empowered under BP30/BP44. Corrections and review outcomes are appended as linked events; original decision and career-history records are not deleted or overwritten. If a promotion has already taken effect and is later lawfully reversed, the remedy must be a new prospective or expressly authorised corrective career event with a clear legal/policy basis, not erasure of the historical interval. Any pay, access, clearance, unit or deployment consequences remain owned by their respective blueprints and must be triggered only through their authorised interfaces.
+
+### Audit, access and operational boundaries
+Only authorised command roles may record, approve, notify or execute the relevant transition. Candidate self-service may expose only the candidate's permitted outcome and review information. Every read or change to restricted decision material is access-controlled and auditable under BP42/BP44. Idempotent replay of the same authorised operation must not create duplicate career events or rank intervals; conflicting replay must be rejected. No direct table edits, manual rank-field overrides or second promotion ledger are permitted.
+
+This section defines the BP07 lifecycle contract and reuses existing career history. It does not claim that the complete notification/effective-transition workflow is implemented or tested. Detailed interfaces and cross-blueprint integrations remain subject to their owning BPs. No production Neon write is authorised.
