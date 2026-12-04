@@ -8,8 +8,8 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 8 |
-| Partial implementation/evidence | 13 |
+| Verified at the stated test boundary | 9 |
+| Partial implementation/evidence | 12 |
 | Not evidenced | 9 |
 | Total | 30 |
 
@@ -30,7 +30,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 | PERS-003 | Commence accepted appointment | **Verified** | Personnel-service and NPC recruit progression acceptances verify effective appointment/service event creation and resulting current state. |
 | PERS-004 | Duplicate source event replay | **Verified** | NPC recruit progression acceptance verifies replay returns the existing personnel/career references without duplicating lifecycle history. |
 | PERS-005 | Change person's name | **Not evidenced** | BP03 owns canonical identity/name changes. No BP06 acceptance proves historical personnel display follows the same person identity without creating a duplicate dossier. |
-| PERS-006 | Replace service number | **Partial — CI pending** | Proposal `0116_bp06_controlled_service_number_replacement.sql` now adds a controlled current-tick replacement writer. The BP06-AT-03 continuity acceptance now checks exact replay, preservation/reservation of the old number, rejection of reuse and command-only execution. Integrated PKG-001 workflow [47382354970](https://github.com/Joshuaogri/saltwater/actions/runs/47382354970) is running; retain Partial until that step passes. |
+| PERS-006 | Replace service number | **Verified** | Proposal `0116_bp06_controlled_service_number_replacement.sql` adds the controlled current-tick replacement writer. BP06-AT-03 verifies exact replay, preservation/reservation of the old number, rejection of reuse and command-only execution; integrated PKG-001 workflow [47405336649](https://github.com/Joshuaogri/saltwater/actions/runs/47405336649) passed. |
 | PERS-007 | Record rank and position separately | **Verified** | BP06/BP07 continuity acceptance verifies substantive rank and position/post appointment are separate historical records. |
 | PERS-008 | Expire specialist qualification | **Partial** | BP06 qualification references and the BP32-sourced appointment gate exist; acceptance proves missing/unverified rejection and verified acceptance. Expiry-at-effective-tick and historical validity boundary still need direct acceptance. |
 | PERS-009 | Place employee on leave | **Verified** | BP06 service leave boundary rejects a new operational appointment while on leave; BP33 owns the general employment leave/availability record. |
@@ -64,6 +64,6 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 4. No production Neon migration, seed, import or write is authorised by this matrix.
 
 
-### PERS-006 in-progress implementation note — 2026-12-04
+### PERS-006 closeout — 2026-12-04
 
-The minimum writer and test are now on `main` in proposal `0116_bp06_controlled_service_number_replacement.sql` and the existing `bp06_service_career_continuity_acceptance.sql`. The acceptance reuses the existing BP06 NPC fixture; it does not add a new test harness or personnel ledger. Workflow [47382354970](https://github.com/Joshuaogri/saltwater/actions/runs/47382354970) is currently running. PERS-006 remains Partial until the named acceptance step reports success.
+The minimum writer and test remain in proposal `0116_bp06_controlled_service_number_replacement.sql` and the existing `bp06_service_career_continuity_acceptance.sql`. The acceptance reuses the existing BP06 NPC fixture; it adds no new personnel ledger or test harness. The named BP06-AT-03 step passed in integrated PKG-001 workflow [47405336649](https://github.com/Joshuaogri/saltwater/actions/runs/47405336649). PERS-006 is now Verified at that test boundary.
