@@ -532,7 +532,7 @@ These decisions do not prevent the core data model, identity linkage, lifecycle,
 - Specification: `APPROVED_BASELINE` — this supersedes the stale draft/pending labels in the original status text.
 - User approval: approved baseline, as recorded in the project status header and decision history.
 - Implementation: `PARTIAL`.
-- Tests: `PARTIAL` — the initial PERS-001–PERS-030 reconciliation records **8 Verified, 13 Partial and 9 Not evidenced**. See [BP06 PERS-001–PERS-030 evidence matrix](../../implementation/BP06-PERS-001-030-traceability-2026-12-04.md).
+- Tests: `PARTIAL` — the current PERS-001–PERS-030 reconciliation records **9 Verified, 12 Partial and 9 Not evidenced**. See [BP06 PERS-001–PERS-030 evidence matrix](../../implementation/BP06-PERS-001-030-traceability-2026-12-04.md).
 - Verification: `PARTIAL` — the verified slices are listed in the evidence matrix and dated addenda below; no full-division completion claim is made.
 - Neon schema, migration, seed or data write: none authorised or performed by this document.
 
@@ -569,3 +569,8 @@ The original status section above is reconciled to the current repository eviden
 The PKG-001 run was later cancelled during unrelated downstream workflow work, but the listed BP06 acceptance steps themselves completed successfully. The BP05 workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) completed successfully. These runs verify only the named slices; they do not establish that all 30 PERS tests pass.
 
 **Current next task:** create a compact PERS-001–PERS-030 evidence matrix using existing implementation and test sources, then close only the missing gaps. No new personnel ledger, no duplicated owner subsystem and no production Neon write is authorised.
+
+
+### PERS-006 service-number replacement verification — 2026-12-04
+
+PERS-006 is now **Verified** at its stated acceptance boundary. The controlled replacement writer in `0116_bp06_controlled_service_number_replacement.sql` and the existing BP06-AT-03 continuity acceptance passed in integrated PKG-001 disposable PostgreSQL workflow [47405336649](https://github.com/Joshuaogri/saltwater/actions/runs/47405336649). The passing step covers exact replay, preservation/reservation of the previous service number, rejection of reuse and command-only execution. No new personnel ledger was introduced; no production Neon write was performed.
