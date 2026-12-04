@@ -1,5 +1,11 @@
 ## Saltwater private test website
 
+> **MANDATORY SPECIFICATION STANDARD — READ BEFORE EDITING ANY BLUEPRINT**
+>
+> **Use the original BP-01–BP-44 division specifications only. BP-44 is the required structural and documentation standard for all division work.** Follow its level of detail and control discipline: purpose, binding canon, scope and exclusions, ownership, entities/data, lifecycle and state transitions, rules/invariants, inputs/outputs and interfaces, dependencies, permissions, exceptions, cross-system effects, acceptance criteria/tests, evidence, and change control. Tailor sections to the domain; do not copy BP-44's domain content into other divisions.
+>
+> **DO NOT use the historical BP01–BP15 consolidated documents as active specifications, merge divisions, or recreate work already completed.** In particular, BP-06 means the original **Police Personnel** specification in `docs/blueprint/divisions/BP-06-POLICE-PERSONNEL.md`; BP-07 Career System and BP-15 Case Management remain separate active divisions. Preserve existing successful implementation and evidence, and map it to the original division requirements before claiming completion.
+
 Saltwater's canonical project structure is the approved **44-blueprint framework (BP01–BP44)**, restored by user direction on 2026-12-01 under [SW-CANON-003](docs/blueprint/decisions/SW-CANON-003-restore-44-blueprint-framework.md). The 2026-11-30 BP01–BP15 consolidation is now a historical planning and evidence record only. All 44 original divisions, specifications, ownership boundaries and acceptance catalogues remain active. The private website now presents the 44-division navigation catalogue. Its specialist connected views remain limited; generic BP pages are scope/evidence summaries, not proof that all 44 domain services are implemented or connected. Structural restoration was recorded in [SW-CANON-003](docs/blueprint/decisions/SW-CANON-003-restore-44-blueprint-framework.md) and closed out at commit `2b3298e6cb428cea7f0589735c41100e4cfd66d4`; full BP-by-BP implementation and acceptance reconciliation remains ongoing.
 
 - **Website:** https://saltwater-test.vercel.app
