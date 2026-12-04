@@ -68,7 +68,7 @@ BEGIN
   v_calendar_version:=(v_payload->'calendar'->>'version')::integer;
   v_epoch_year:=(v_payload->'calendar'->>'epoch_year')::integer;
   v_month_cycle:=v_payload->'calendar'->'month_cycle';
-  IF v_ticks_per_day IS NULL OR v_ticks_per_day<1
+  IF v_epoch_tick IS NULL OR v_ticks_per_day IS NULL OR v_ticks_per_day<1
      OR v_calendar_id IS NULL OR length(btrim(v_calendar_id))=0
      OR v_calendar_version IS NULL OR v_calendar_version<1
      OR v_epoch_year IS NULL
