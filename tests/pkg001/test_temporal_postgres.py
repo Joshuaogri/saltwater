@@ -22,10 +22,10 @@ class PersistedTemporalRuntimeIntegrationTests(unittest.TestCase):
     def test_runtime_clock_reads_active_configuration_from_disposable_postgres(self):
         store = PostgresTemporalConfigurationStore(connect)
         active = store.load_active()
-        self.assertEqual(active.configuration.configuration_id, "ci-runtime-calendar")
+        self.assertEqual(active.configuration.configuration_id, "saltwater-gregorian")
         self.assertEqual(active.configuration.version, 1)
-        self.assertEqual(active.configuration.calendar.calendar_id, "ci-calendar")
-        self.assertEqual(active.configuration.timezone.timezone_id, "ci-zone")
+        self.assertEqual(active.configuration.calendar.calendar_id, "saltwater-gregorian")
+        self.assertEqual(active.configuration.timezone.timezone_id, "UTC")
         self.assertEqual(len(active.content_sha256), 64)
         self.assertGreater(active.activation_event_id, 0)
 
