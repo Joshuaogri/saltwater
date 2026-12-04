@@ -89,7 +89,13 @@ BEGIN
   END IF;
   IF EXISTS(
     SELECT 1 FROM jsonb_array_elements(v_month_cycle) AS y(value)
-    WHERE jsonb_typeof(y.value) IS DISTINCT FROM 'array' OR jsonb_array_length(y.value)<1
+    WHERE jsonb_typeof(y.value) IS DISTINCT FROM 'array'
+  ) THEN
+    RAISE EXCEPTION 'BP37 calendar year cycle entries must be arrays';
+  END IF;
+  IF EXISTS(
+    SELECT 1 FROM jsonb_array_elements(v_month_cycle) AS y(value)
+    WHERE jsonb_array_length(y.value)<1
   ) OR EXISTS(
     SELECT 1 FROM jsonb_array_elements(v_month_cycle) AS y(value)
     CROSS JOIN LATERAL jsonb_array_elements(y.value) AS m(value)
