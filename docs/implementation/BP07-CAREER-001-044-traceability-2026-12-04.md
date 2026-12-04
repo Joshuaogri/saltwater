@@ -1,0 +1,84 @@
+# BP-07 Career System — CAREER-001–044 Traceability
+
+**Snapshot:** 2026-12-04  
+**Authority:** Original active BP-07 Career System specification.  
+**Branch:** `main`  
+**Scope:** Evidence reconciliation only. No production Neon write, migration or import.
+
+## Status key
+
+- **Verified:** a named existing acceptance assertion directly demonstrates the scenario.
+- **Partial:** a relevant primitive or adjacent integration is tested, but the complete scenario is not.
+- **Not evidenced:** no sufficient direct acceptance evidence was identified in the existing source/workflow records inspected for this snapshot.
+
+The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are not an acceptance-criteria denominator and must not be converted into a division completion percentage.
+
+## Scenario traceability
+
+| ID | Scenario | Status | Existing evidence / remaining proof |
+|---|---|---|---|
+| CAREER-001 | Start recruit from valid BP-06 identity | **Verified** | `bp06_npc_recruit_progression_acceptance.sql`: recruit dossier, shared career episode and supervisor link; disposable workflow [47405336649](https://github.com/Joshuaogri/saltwater/actions/runs/47405336649), step 17. |
+| CAREER-002 | Start without personnel identity | Not evidenced | Add a negative assertion proving no partial career/personnel record is created. |
+| CAREER-003 | Appointment without authorised establishment | Not evidenced | Prove BP-05 establishment/post dependency blocks appointment atomically. |
+| CAREER-004 | Recruit access/powers | **Partial** | `career_history_acceptance.sql` proves recruit has no invented rank/post; full BP42 power/access denial remains to be tested. |
+| CAREER-005 | Probation while simulation paused | Not evidenced | Prove probation duration does not advance while BP37 clock is paused. |
+| CAREER-006 | Complete probation with required reviews | **Partial** | Recruit-to-probationary-to-established path and replay pass; required review evidence/authority gates are not yet demonstrated. |
+| CAREER-007 | Probation duration passes without assessment | Not evidenced | Prove elapsed time alone cannot confirm probation. |
+| CAREER-008 | Promotion requires vacancy but none exists | Not evidenced | Promotion-case/vacancy decision path remains open. |
+| CAREER-009 | Eligibility without selection | Not evidenced | Prove eligibility snapshot cannot itself change rank or post. |
+| CAREER-010 | Approved promotion has future effective date | **Partial** | Immutable rank closure and next-rank interval are tested; a fully approved promotion decision and future-effective transition are not. |
+| CAREER-011 | Lateral transfer | **Verified** | Controlled NPC post transfer acceptance [46621229550](https://github.com/Joshuaogri/saltwater/actions/runs/46621229550): same career/personnel, different authorised post, rank preserved, unit membership handover and exact replay. |
+| CAREER-012 | Acting appointment begins | **Partial** | Existing career tables support acting assignment types; a general controlled acting-appointment writer and complete acceptance path remain. |
+| CAREER-013 | Acting appointment expires | **Partial** | Effective-dated post/rank readers exist; general acting expiry and substantive restoration are not directly tested. |
+| CAREER-014 | Acting extension lacks approval | Not evidenced | Explicit rejection test for unauthorised extension is outstanding. |
+| CAREER-015 | Mandatory qualification missing/expired | **Partial** | BP06 qualification eligibility integration exists; BP07 promotion/specialist pathway consumption needs direct acceptance. |
+| CAREER-016 | Pending allegation | Not evidenced | Prove allegation is never treated as a final conduct finding. |
+| CAREER-017 | Final finding affects eligibility | Not evidenced | Policy-authorised final-outcome integration needs a career eligibility test. |
+| CAREER-018 | Finding overturned | Not evidenced | Reassessment and preserved decision history need direct acceptance. |
+| CAREER-019 | Service reaches 35 years | **Verified** | Exact-boundary service projection and coordinated retirement writer; positive-path disposable acceptance [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012). |
+| CAREER-020 | Age 35, service below 35 years | Not evidenced | Add explicit age-only non-retirement assertion. |
+| CAREER-021 | Formal Chief appointment before 35 service years | **Partial** | BP05 Chief appointment/selection is integrated; BP07-specific service/tenure eligibility linkage needs direct criterion evidence. |
+| CAREER-022 | Acting Chief only | Not evidenced | Prove acting Chief status cannot create a formal Chief tenure exception. |
+| CAREER-023 | Chief five-year term and one valid renewal | **Partial** | BP05 Chief renewal/offer path is exercised in the integrated retirement fixture; map the complete term rules to BP07 service/retirement acceptance. |
+| CAREER-024 | Chief attempts third term | **Partial** | BP05 renewal controls exist; retain a direct BP07 cross-boundary assertion for the service/tenure invariant. |
+| CAREER-025 | Chief tenure ends before 35 service years | **Partial** | Command succession/handover path exists; ordinary service continuation after tenure end needs direct BP07 evidence. |
+| CAREER-026 | Chief tenure ends after 35 service years | **Verified** | The same exact-boundary retirement writer retires the Police Chief; positive-path disposable acceptance [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012). |
+| CAREER-027 | Approved service calculation correction | Not evidenced | A governed calculation correction and deterministic recalculation test remain. |
+| CAREER-028 | Duplicate service-credit event | **Verified** | Proposal 0054 append-only decision ledger; positive-path fixture proves exact replay, conflict detection and reversal in [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012). |
+| CAREER-029 | Resignation | Not evidenced | Separation event and dependent-system closure path remain. |
+| CAREER-030 | Re-entry after separation | Not evidenced | New episode/reactivation and explicit service-credit decision path remain. |
+| CAREER-031 | Death in service | Not evidenced | Career closure with retained identity/history needs direct acceptance. |
+| CAREER-032 | Player declines promotion | Not evidenced | Player agency and no-adverse-inference outcome remain. |
+| CAREER-033 | NPC career trigger while game paused | **Partial** | NPC career writer requires running/player-present runtime; a direct paused-state rejection/no-change test remains. |
+| CAREER-034 | Policy changes during open promotion | Not evidenced | Versioned promotion decision basis and transition handling remain. |
+| CAREER-035 | Recruitment exceeds 10,000 living people | Not evidenced | Opening cohort was provisioned and verified; this specific over-cap rejection scenario has not been proven by the reviewed BP07 evidence. |
+| CAREER-036 | Rank differs from position | **Partial** | Rank and post are separate immutable records and rank-range guards exist; full independent rank/position lifecycle acceptance remains. |
+| CAREER-037 | Acting title conflicts with clearance | Not evidenced | Prove acting title never elevates clearance/access. |
+| CAREER-038 | Rebuild projection from events | Not evidenced | Deterministic rebuild/reconciliation test remains. |
+| CAREER-039 | Unauthorised panel-record access | Not evidenced | BP42 permission test for confidential career/panel records remains. |
+| CAREER-040 | Out-of-order career event | Not evidenced | Prove stale/out-of-order event cannot corrupt career projection. |
+| CAREER-041 | Specialist move without promotion | Not evidenced | Specialist qualification/post move with unchanged rank needs acceptance. |
+| CAREER-042 | Occupied position abolished | Not evidenced | Preserve incumbent history and route controlled transition through BP05/BP08/BP33. |
+| CAREER-043 | Break and re-entry | Not evidenced | Service-credit policy for breaks/re-entry remains an explicit open decision. |
+| CAREER-044 | Player views own career | Not evidenced | Authorised player-facing career read and confidentiality filter remain. |
+
+## Reconciliation summary
+
+| Status | Scenarios |
+|---|---:|
+| Verified | 5 |
+| Partial | 12 |
+| Not evidenced | 27 |
+| Total | 44 |
+
+**No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
+
+## Next work, in dependency order
+
+1. CAREER-012–014: general acting appointment start, expiry/restoration and rejection of an unapproved extension. Reuse the existing append-only career rank/post records; do not create a parallel appointment ledger.
+2. CAREER-008–010 and CAREER-034: promotion case/decision lifecycle after the open policy choices in BP-07 section 18 are resolved. Do not invent scoring, panel composition, minimum service or promotion quotas.
+3. CAREER-027–028 and CAREER-043: complete service-credit calculation policy before applying unresolved intervals to service totals. The existing ledger is persistence, not a policy engine.
+4. CAREER-029–031: separation, death-in-service and re-entry with BP06/BP33 ownership preserved.
+5. CAREER-038–044: projection rebuild, ordering, permission and player read acceptance.
+
+Existing successful work is retained. No production Neon change was made by this reconciliation.
