@@ -1,5 +1,5 @@
 name: PKG-001 disposable PostgreSQL validation
-# BP06 opening-cohort acceptance runs immediately after schema proposals, at tick-zero bootstrap.
+# BP06 opening-cohort and BP07 CAREER-009 acceptance run against disposable PostgreSQL only.
 
 on:
   push:
