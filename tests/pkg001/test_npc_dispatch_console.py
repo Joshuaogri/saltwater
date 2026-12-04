@@ -18,10 +18,10 @@ def build_console():
     officers = NPCWorkforceGenerator(seed=10).generate_shift_roster(posts)
     simulator = NPCDispatchSimulator(
         officers,
-        [{"unit_id": "UNIT-PATROL", "functional_domain": "general_patrol",
+        [{"unit_id": "UNIT-PATROL", "functional_domain": "general_patrol", "capability_codes": ["patrol"],
           "minimum_crew_size": 2, "target_crew_size": 3}],
     )
-    incidents = [DispatchIncident("SWINC-001", "Burglary", "general_patrol", 2, "ADDR-1")]
+    incidents = [DispatchIncident("SWINC-001", "Burglary", "general_patrol", 2, "ADDR-1", "patrol")]
     return NPCDispatchConsole(simulator, incidents)
 
 
@@ -46,8 +46,8 @@ class NPCDispatchConsoleTests(unittest.TestCase):
               "minimum_crew_size": 2, "target_crew_size": 3}],
         )
         console = NPCDispatchConsole(simulator, [
-            DispatchIncident("INC-LOW", "Theft", "general_patrol", 4),
-            DispatchIncident("INC-HIGH", "Robbery", "general_patrol", 1),
+            DispatchIncident("INC-LOW", "Theft", "general_patrol", 4, required_capability="patrol"),
+            DispatchIncident("INC-HIGH", "Robbery", "general_patrol", 1, required_capability="patrol"),
         ])
         assigned = console.process_dispatch_tick(max_assignments=1)
         self.assertEqual(len(assigned), 1)
