@@ -15,6 +15,9 @@ DECLARE
   v_new_appointment uuid;
   v_rank_replay uuid;
   v_transfer_replay uuid;
+  v_old_service_number text;
+  v_new_service_number text:='SWP-BP06-AT03-REPLACED';
+  v_service_number_replay text;
   v_rejected boolean:=false;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
@@ -44,6 +47,55 @@ BEGIN
   SELECT appointment_id INTO STRICT v_service_appointment
   FROM sw_police.personnel_service_current
   WHERE personnel_id=v_personnel_id;
+  SELECT service_number INTO STRICT v_old_service_number
+  FROM sw_police.personnel WHERE personnel_id=v_personnel_id;
+
+  IF sw_police.replace_personnel_service_number(
+    v_personnel_id,v_new_service_number,v_tick,
+    'simulation:personnel-admin','simulation:personnel-number-authority',
+    'Replace NPC service number while preserving its historical identity',
+    'BP06-AT03:SERVICE-NUMBER-CHANGE','bp06-at03-service-number-change-0001'
+  )<>v_new_service_number THEN
+    RAISE EXCEPTION 'service-number replacement returned an unexpected value';
+  END IF;
+  v_service_number_replay:=sw_police.replace_personnel_service_number(
+    v_personnel_id,v_new_service_number,v_tick,
+    'simulation:personnel-admin','simulation:personnel-number-authority',
+    'Replace NPC service number while preserving its historical identity',
+    'BP06-AT03:SERVICE-NUMBER-CHANGE','bp06-at03-service-number-change-0001'
+  );
+  IF v_service_number_replay<>v_new_service_number
+     OR (SELECT service_number FROM sw_police.personnel WHERE personnel_id=v_personnel_id)<>v_new_service_number
+     OR NOT EXISTS(SELECT 1 FROM sw_police.service_number_history
+                   WHERE personnel_id=v_personnel_id AND service_number=v_old_service_number AND event_kind='issued')
+     OR NOT EXISTS(SELECT 1 FROM sw_police.service_number_history
+                   WHERE personnel_id=v_personnel_id AND service_number=v_new_service_number AND event_kind='changed')
+     OR (SELECT count(*) FROM sw_police.personnel_service_event
+         WHERE personnel_id=v_personnel_id AND event_kind='service_number_changed')<>1 THEN
+    RAISE EXCEPTION 'service-number replacement did not preserve the old reserved number and one immutable change event';
+  END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.replace_personnel_service_number(
+      v_personnel_id,v_old_service_number,v_tick,
+      'simulation:personnel-admin','simulation:personnel-number-authority',
+      'Attempt to reuse a previously issued service number',
+      'BP06-AT03:SERVICE-NUMBER-REUSE','bp06-at03-service-number-reuse-0001'
+    );
+    RAISE EXCEPTION 'previously issued service number was reused';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='previously issued service number was reused' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'previous service number reuse was not rejected'; END IF;
+
+  IF has_function_privilege('sw_game_readonly',
+       'sw_police.replace_personnel_service_number(uuid,text,bigint,text,text,text,text,text)','EXECUTE')
+     OR NOT has_function_privilege('sw_game_command',
+       'sw_police.replace_personnel_service_number(uuid,text,bigint,text,text,text,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'service-number replacement writer privileges are not correctly scoped';
+  END IF;
 
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED'),clock_timestamp(),v_tick,'person',v_person_id,'BP06-AT03:CAREER','{"career_stage":"established"}'::jsonb,'BP06-AT03:CAREER')
@@ -178,4 +230,4 @@ BEGIN
 END
 $bp06_at03$;
 ROLLBACK;
-SELECT 'BP06-AT-03 service, rank and post continuity/history acceptance passed' AS result;
+SELECT 'BP06-AT-03 service, service-number, rank and post continuity/history acceptance passed' AS result;
