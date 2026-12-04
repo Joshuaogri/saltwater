@@ -43,7 +43,7 @@ class NPCDispatchConsoleTests(unittest.TestCase):
         simulator = NPCDispatchSimulator(
             officers,
             [{"unit_id": "UNIT-PATROL", "functional_domain": "general_patrol",
-              "minimum_crew_size": 2, "target_crew_size": 3}],
+              "capability_codes": ["patrol"], "minimum_crew_size": 2, "target_crew_size": 3}],
         )
         console = NPCDispatchConsole(simulator, [
             DispatchIncident("INC-LOW", "Theft", "general_patrol", 4, required_capability="patrol"),
