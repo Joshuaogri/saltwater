@@ -2,7 +2,8 @@
 BEGIN;
 DO $bp06_at02$
 DECLARE
-  t bigint; v_person_id integer; v_personnel_id uuid:=gen_random_uuid();
+  t bigint; v_admin uuid:=gen_random_uuid();
+  v_person_id integer; v_personnel_id uuid:=gen_random_uuid();
   v_career_id uuid:=gen_random_uuid(); v_event_id bigint;
   v_rank_id uuid; v_investigator_post text; v_qualification_id bigint;
   v_replay_qualification_id bigint; v_post_appointment uuid;
@@ -12,6 +13,11 @@ BEGIN
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1;
   SELECT world_tick INTO STRICT t FROM sw_runtime.state WHERE singleton=1;
+
+  INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+  VALUES (v_admin,'saltwater-test','bp06-at02-fixture-approver','administrator','active');
+  INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
+  VALUES (v_admin,'recruitment_approver',v_admin);
 
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key)
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'),clock_timestamp(),t,'person','BP06-AT02:PERSON','{"fixture":true}'::jsonb,'BP06-AT02:PERSON')
@@ -25,7 +31,7 @@ BEGIN
   VALUES (v_person_id,1,1,t,v_event_id,true,false,false);
 
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
-  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'),clock_timestamp(),t,'person',v_person_id,'BP06-AT02:APPOINT','{"personnel_category":"sworn_officer","service_standing":"established"}'::jsonb,'BP06-AT02:APPOINT')
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'),clock_timestamp(),t,'person',v_person_id,'BP06-AT02:APPOINT',jsonb_build_object('personnel_category','sworn_officer','service_standing','established','authorised_by_principal_id',v_admin),'BP06-AT02:APPOINT')
   RETURNING event_id INTO v_event_id;
   INSERT INTO sw_police.personnel(personnel_id,person_id,service_number,service_standing,service_status,personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id)
   VALUES (v_personnel_id,v_person_id,'SWP-BP06-AT02','established','active','sworn_officer',NULL,t,'BP06-AT02:FIXTURE',v_event_id);
