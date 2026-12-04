@@ -2,6 +2,7 @@
 BEGIN;
 DO $bp10$
 DECLARE
+  v_admin_principal_id uuid:=gen_random_uuid();
   v_incident_id integer;
   v_unit_id text;
   v_actor_person_id integer;
@@ -62,6 +63,11 @@ DECLARE
   v_unit_status text;
   v_released_count integer;
 BEGIN
+  INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+  VALUES (v_admin_principal_id,'saltwater-test','bp10-fixture-recruitment-approver','administrator','active');
+  INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
+  VALUES (v_admin_principal_id,'recruitment_approver',v_admin_principal_id);
+
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false
   WHERE singleton=1 AND state=1 AND bootstrap_open;
@@ -154,7 +160,8 @@ BEGIN
     ) VALUES (
       v_personnel_appointed_type,clock_timestamp(),v_tick,'person',v_person_ids[v_i],
       'BP10-ACCEPTANCE:APPOINTMENT:'||v_i,
-      jsonb_build_object('personnel_category','sworn_officer','service_standing','established'),
+      jsonb_build_object('personnel_category','sworn_officer','service_standing','established',
+                         'authorised_by_principal_id',v_admin_principal_id),
       'BP10-ACCEPTANCE:APPOINTMENT:'||v_i
     ) RETURNING event_id INTO v_source_event_id;
     INSERT INTO sw_police.personnel(
