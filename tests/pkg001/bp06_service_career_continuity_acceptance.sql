@@ -16,6 +16,10 @@ DECLARE
   v_new_appointment uuid;
   v_rank_replay uuid;
   v_transfer_replay uuid;
+  v_acting_rank_assignment_id uuid;
+  v_acting_rank_replay uuid;
+  v_acting_end_event bigint;
+  v_acting_end_replay bigint;
   v_old_service_number text;
   v_new_service_number text:='SWP-BP06-AT03-REPLACED';
   v_service_number_replay text;
@@ -180,15 +184,93 @@ BEGIN
     RAISE EXCEPTION 'career current-post projection did not switch to the transfer destination';
   END IF;
 
+  -- A temporary acting rank overlays, but never rewrites, the substantive rank.
+  v_acting_rank_assignment_id:=sw_police.appoint_npc_acting_rank(
+    v_personnel_id,'SERGEANT',v_tick+1,v_tick+2,
+    'simulation:npc-career','simulation:acting-rank-authority',
+    'BP07:ACTING:AT03','Temporary acting supervisory duties only',
+    'BP05 delegated acting authority reference',
+    'Disposable acting-rank interval for continuity acceptance',
+    'BP06-AT03:ACTING-RANK','bp06-at03-acting-rank-0001'
+  );
+  v_acting_rank_replay:=sw_police.appoint_npc_acting_rank(
+    v_personnel_id,'SERGEANT',v_tick+1,v_tick+2,
+    'simulation:npc-career','simulation:acting-rank-authority',
+    'BP07:ACTING:AT03','Temporary acting supervisory duties only',
+    'BP05 delegated acting authority reference',
+    'Disposable acting-rank interval for continuity acceptance',
+    'BP06-AT03:ACTING-RANK','bp06-at03-acting-rank-0001'
+  );
+  IF v_acting_rank_assignment_id<>v_acting_rank_replay
+     OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_acting_rank
+                   WHERE career_id=v_career_id AND rank_code='SERGEANT')
+     OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_substantive_rank
+                   WHERE career_id=v_career_id AND rank_code='CONSTABLE') THEN
+    RAISE EXCEPTION 'acting rank appointment/replay failed or changed substantive rank';
+  END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.appoint_npc_acting_rank(
+      v_personnel_id,'SERGEANT',v_tick+1,v_tick+3,
+      'simulation:npc-career','simulation:acting-rank-authority',
+      'BP07:ACTING:AT03','Temporary acting supervisory duties only',
+      'BP05 delegated acting authority reference',
+      'Attempted unapproved acting extension',
+      'BP06-AT03:ACTING-RANK','bp06-at03-acting-rank-0001'
+    );
+    RAISE EXCEPTION 'acting appointment accepted a conflicting unapproved extension replay';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='acting appointment accepted a conflicting unapproved extension replay' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'conflicting acting extension was not rejected'; END IF;
+
+  UPDATE sw_runtime.state SET world_tick=v_tick+2
+  WHERE singleton=1 AND world_tick=v_tick+1;
+  IF NOT FOUND THEN RAISE EXCEPTION 'could not advance to acting appointment expiry boundary'; END IF;
+
+  v_acting_end_event:=sw_police.expire_npc_acting_rank(
+    v_acting_rank_assignment_id,'system:bp07-acting-expiry',
+    'BP07:acting-expiry-scheduler',
+    'Acting appointment expired at its authorised end tick',
+    'BP06-AT03:ACTING-EXPIRY','bp06-at03-acting-expiry-0001'
+  );
+  v_acting_end_replay:=sw_police.expire_npc_acting_rank(
+    v_acting_rank_assignment_id,'system:bp07-acting-expiry',
+    'BP07:acting-expiry-scheduler',
+    'Acting appointment expired at its authorised end tick',
+    'BP06-AT03:ACTING-EXPIRY','bp06-at03-acting-expiry-0001'
+  );
+  IF v_acting_end_event<>v_acting_end_replay
+     OR EXISTS(SELECT 1 FROM sw_police.career_current_acting_rank
+               WHERE career_id=v_career_id)
+     OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_substantive_rank
+                   WHERE career_id=v_career_id AND rank_code='CONSTABLE')
+     OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_rank
+                   WHERE career_id=v_career_id AND rank_code='CONSTABLE')
+     OR (SELECT count(*) FROM sw_police.career_event
+         WHERE career_id=v_career_id AND event_kind='acting_ended')<>1 THEN
+    RAISE EXCEPTION 'acting expiry did not end the temporary rank and restore the substantive projection exactly once';
+  END IF;
+
+  IF has_function_privilege('sw_game_readonly',
+       'sw_police.appoint_npc_acting_rank(uuid,text,bigint,bigint,text,text,text,text,text,text,text,text)','EXECUTE')
+     OR NOT has_function_privilege('sw_game_command',
+       'sw_police.appoint_npc_acting_rank(uuid,text,bigint,bigint,text,text,text,text,text,text,text,text)','EXECUTE')
+     OR has_function_privilege('sw_game_command','sw_police.career_rank_assignment','INSERT') THEN
+    RAISE EXCEPTION 'acting-rank writer or immutable ledger privileges are incorrectly scoped';
+  END IF;
+
   PERFORM sw_police.close_npc_substantive_rank(
-    v_rank_assignment_id,v_tick+2,
+    v_rank_assignment_id,v_tick+3,
     'simulation:npc-career','simulation:npc-rank-authority',
     'Close initial Constable rank after continuity test',
     'BP06-AT03:RANK-CLOSE','Close substantive rank at next tick',
     'bp06-at03-rank-close-0001'
   );
   v_rank_replay:=sw_police.close_npc_substantive_rank(
-    v_rank_assignment_id,v_tick+2,
+    v_rank_assignment_id,v_tick+3,
     'simulation:npc-career','simulation:npc-rank-authority',
     'Close initial Constable rank after continuity test',
     'BP06-AT03:RANK-CLOSE','Close substantive rank at next tick',
@@ -198,8 +280,8 @@ BEGIN
     RAISE EXCEPTION 'rank closure exact replay failed';
   END IF;
 
-  UPDATE sw_runtime.state SET world_tick=v_tick+2
-  WHERE singleton=1 AND world_tick=v_tick+1;
+  UPDATE sw_runtime.state SET world_tick=v_tick+3
+  WHERE singleton=1 AND world_tick=v_tick+2;
   IF NOT FOUND THEN RAISE EXCEPTION 'could not advance to rank closure effective tick'; END IF;
 
   IF EXISTS(
@@ -210,7 +292,7 @@ BEGIN
     WHERE rank_assignment_id=v_rank_assignment_id AND effective_to_tick IS NULL
   ) OR NOT EXISTS(
     SELECT 1 FROM sw_police.career_rank_assignment_closure
-    WHERE rank_assignment_id=v_rank_assignment_id AND effective_to_tick=v_tick+2
+    WHERE rank_assignment_id=v_rank_assignment_id AND effective_to_tick=v_tick+3
   ) THEN
     RAISE EXCEPTION 'rank current projection/history did not preserve immutable assignment and closure ledger';
   END IF;
@@ -225,7 +307,7 @@ BEGIN
          WHERE career_id=v_career_id)<>2
      OR (SELECT count(*) FROM sw_police.career_event
          WHERE career_id=v_career_id
-           AND event_kind IN ('career_opened','rank_assigned','rank_changed','post_appointed','post_vacated'))<>6
+           AND event_kind IN ('career_opened','rank_assigned','rank_changed','post_appointed','post_vacated','acting_appointed','acting_ended'))<>8
      OR NOT EXISTS(
        SELECT 1 FROM sw_core.simulation_event
        WHERE idempotency_key='bp06-at03-transfer-0001'
