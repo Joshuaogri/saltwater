@@ -27,6 +27,8 @@ $bp32_runtime$;
 DO $bp32$
 DECLARE
   v_tick bigint;
+  v_config jsonb;
+  v_month_cycle jsonb;
   v_date jsonb;
   v_before_transition jsonb;
   v_after_transition jsonb;
@@ -41,8 +43,44 @@ DECLARE
   v_birth_invalid jsonb;
   v_rejected boolean;
 BEGIN
-  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state
-    WHERE singleton=1 AND state=2 AND player_present;
+  SELECT jsonb_agg(months ORDER BY y)
+    INTO v_month_cycle
+  FROM generate_series(2026,2425) AS years(y)
+  CROSS JOIN LATERAL (
+    SELECT jsonb_agg(
+      CASE
+        WHEN m=2 THEN CASE WHEN (y%4=0 AND (y%100<>0 OR y%400=0)) THEN 29 ELSE 28 END
+        WHEN m IN (4,6,9,11) THEN 30
+        ELSE 31
+      END ORDER BY m
+    ) AS months
+    FROM generate_series(1,12) AS months(m)
+  ) month_shapes;
+  v_config:=jsonb_build_object(
+    'format','saltwater.temporal-configuration',
+    'format_version',1,
+    'configuration_id','saltwater-gregorian',
+    'configuration_version',1,
+    'epoch_tick',0,
+    'ticks_per_day',1440,
+    'calendar',jsonb_build_object(
+      'calendar_id','saltwater-gregorian','version',1,'epoch_year',2026,
+      'month_cycle',v_month_cycle,
+      'weekday_names',jsonb_build_array('Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'),
+      'weekday_epoch_index',3
+    ),
+    'timezone',jsonb_build_object(
+      'timezone_id','UTC','version',1,'initial_offset_ticks',0,'transitions','[]'::jsonb
+    )
+  );
+  PERFORM sw_runtime.register_temporal_configuration(
+    'saltwater-gregorian',1,v_config,'npc:calendar-configuration',
+    'game:calendar-approval-2026-12-04','fixture:approved-gregorian-calendar'
+  );
+  PERFORM sw_runtime.activate_temporal_configuration(
+    'saltwater-gregorian',1,v_tick,'saltwater-gregorian-fixture-activation',
+    'npc:calendar-configuration','game:calendar-approval-2026-12-04'
+  );
 
   v_date:=sw_runtime.world_date_at_tick(v_tick);
   IF (v_date->>'calendar_id')<>'saltwater-gregorian'
