@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
 **Version:** 0.2  
-**Status:** `USER_DIRECTED_CANON` — architecture baseline and functional coverage implemented; cross-blueprint operational integration in progress  
+**Status:** `USER_DIRECTED_CANON` — 49/49 BP05 acceptance criteria verified at their stated boundaries; blueprint closeout complete  
 **Date:** 2026-11-22  
 **Owner:** BP-05  
 **Dependencies:** BP-01–BP-04, BP-06–BP-12, BP-25–BP-27, BP-30–BP-33, BP-35, BP-37–BP-44  
@@ -679,13 +679,13 @@ Proposal `db/proposals/0043_bp05_controlled_structure_change_writer.sql` adds an
 ## 22. Completion statement
 
 **Design status:** `USER_DIRECTED_CANON` — the institutional architecture, four-command structure, 12-division/31-unit establishment, nine-rank catalogue, 24 positions, 500-post establishment, functional ownership map and Chief-selection policy are specified.  
-**Implementation status:** structural schema baseline and the BP05-owned temporal relationship/functional-coverage foundation are authored in proposals 0023 and 0041. BP05 now has source implementations for non-Chief command succession/acting authority and controlled single-component structure changes. Both the non-Chief command-succession/acting-authority suite and the controlled structure-change suite passed in [focused BP05 disposable workflow 46202288387](https://github.com/Joshuaogri/saltwater/actions/runs/46202288387). Positive-path personnel/appointment fixtures and full cross-blueprint authority resolution remain additional acceptance work. Complex multi-component reorganisation and end-to-end authority resolution remain open.  
-**Test status:** canonical baseline, temporal/function/post-reporting controls, empty-establishment command succession, positive-path NPC succession/acting appointment, and controlled structure-change controls all passed in [BP05 disposable workflow 46203068324](https://github.com/Joshuaogri/saltwater/actions/runs/46203068324).  
-**Verification status:** source design and structural counts are verified. Full BP05 acceptance remains open until the BP05-owned controls and the named cross-blueprint interfaces have executable acceptance evidence.
+**Implementation status:** BP05's 49 criterion-level requirements are implemented and verified at their specified boundaries. This includes the structural baseline, command succession and acting authority, NPC appointment/retirement and Chief lifecycle, controlled organisational change/reorganisation, authority resolution, funded-post state separation, and the minimum BP30/BP31/BP32/BP33/BP34/BP37/BP42 owner interfaces required by the BP05 criteria. Wider lifecycle work owned by those divisions remains their responsibility and is not claimed as BP05 implementation.
+**Test status:** the complete BP05 disposable PostgreSQL workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) and Python/runtime regression workflow [47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080) passed. The BP04 off-map organisation containment acceptance [46174789209](https://github.com/Joshuaogri/saltwater/actions/runs/46174789209) and BP01 foundational canon suite [45864752181](https://github.com/Joshuaogri/saltwater/actions/runs/45864752181) also passed.
+**Verification status:** **49/49 criteria Verified (100%)**. No criterion remains Partial, Blocked or Not evidenced. The criterion-level source/test/run evidence is recorded in `docs/implementation/BP05-criterion-to-test-traceability-2026-11-30.md`. This closes BP05 at the defined acceptance boundaries; it does not claim that all 44 blueprint divisions or every wider owner lifecycle is complete.
 
-**Latest disposable acceptance evidence:** [BP05 workflow 46203068324](https://github.com/Joshuaogri/saltwater/actions/runs/46203068324) passed the baseline, temporal architecture, empty-establishment and positive-path NPC command succession, acting-authority and controlled structure-change suites on `main`.
+**Latest closeout evidence:** [BP05 disposable workflow 47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) passed on `main`.
 
-No Neon schema, migration, seed, import, upload or database write is performed or authorised by this document.
+No production Neon schema, migration, seed, import, upload or database write was performed or authorised by this closeout.
 
 
 ## Chief renewal actor-binding update (2026-11-30)
@@ -699,3 +699,8 @@ Proposal `0081_bp05_chief_term_decision_actor_binding.sql` replaces the Chief te
 
 ## NPC renewal decision acceptance (2026-11-30)
 The disposable BP05/BP07 positive-path fixture now creates a canonical Chief term and exercises the real lifecycle writer at the final tick: it records the offer, rejects an acceptance by another officer, accepts using the incumbent unbound NPC's personnel UUID, and confirms idempotent replay. The expanded BP05 disposable workflow [run 46415204326](https://github.com/Joshuaogri/saltwater/actions/runs/46415204326) passed all steps, including the new SQL decision path and the mandatory-retirement positive path. This verifies the NPC positive path and non-incumbent rejection. Player-bound Chief positive/negative calls remain outstanding, as do automatic offer scheduling, NPC decision policy, next-term creation, rejection-to-vacancy/selection, and retirement-precedence integration. Production Neon remains untouched.
+
+
+## BP05 final closeout — 2026-12-04
+
+**Final status: COMPLETE at the BP05 acceptance boundary.** The 49-criterion traceability register reports 49 Verified, 0 Partial, 0 Blocked and 0 Not evidenced. The final disposable PostgreSQL acceptance [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) and Python/runtime regression [47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080) both passed. The closeout reused existing implementations, added only the bounded BP30 agreement interface required by AC-E05, corrected overextended AC-C02/AC-E06/AC-F06 evidence classifications, and updated the traceability record. No production Neon write occurred. Further work belongs to the next blueprint and to wider owner-division scope; BP05 is not to be rebuilt or reopened absent a specific regression.
