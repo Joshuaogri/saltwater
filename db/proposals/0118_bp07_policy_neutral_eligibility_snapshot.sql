@@ -69,13 +69,16 @@ BEGIN
      OR p_assessed_tick IS NULL OR p_assessed_tick<0
      OR length(btrim(coalesce(p_policy_version_ref,''))) NOT BETWEEN 1 AND 240
      OR jsonb_typeof(p_criterion_results) IS DISTINCT FROM 'array'
-     OR CASE WHEN jsonb_typeof(p_criterion_results)='array' THEN jsonb_array_length(p_criterion_results)=0 ELSE true END
      OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 120
      OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 1 AND 200
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 500
      OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 1 AND 200
      OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 1 AND 200 THEN
     RAISE EXCEPTION 'eligibility snapshot requires a candidate, target rank, policy version, criteria evidence and complete provenance';
+  END IF;
+
+  IF jsonb_array_length(p_criterion_results)=0 THEN
+    RAISE EXCEPTION 'eligibility snapshot requires at least one criterion result';
   END IF;
 
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_criterion_results)
@@ -85,12 +88,12 @@ BEGIN
        OR v_item->>'outcome' IS NULL
        OR (v_item->>'outcome') NOT IN ('met','not_met','not_assessed','not_applicable')
        OR jsonb_typeof(v_item->'evidence_refs') IS DISTINCT FROM 'array'
-       OR length(btrim(coalesce(v_item->>'reason',''))) NOT BETWEEN 1 AND 500
-       OR CASE WHEN jsonb_typeof(v_item->'evidence_refs')='array' THEN
-            EXISTS(SELECT 1 FROM jsonb_array_elements(v_item->'evidence_refs') e
-                   WHERE jsonb_typeof(e)<>'string' OR length(btrim(e#>>'{}'))=0)
-          ELSE true END THEN
+       OR length(btrim(coalesce(v_item->>'reason',''))) NOT BETWEEN 1 AND 500 THEN
       RAISE EXCEPTION 'each criterion requires a code, permitted outcome, evidence_refs array and reason';
+    END IF;
+    IF EXISTS(SELECT 1 FROM jsonb_array_elements(v_item->'evidence_refs') e
+              WHERE jsonb_typeof(e)<>'string' OR length(btrim(e#>>'{}'))=0) THEN
+      RAISE EXCEPTION 'criterion evidence references must be non-empty strings';
     END IF;
   END LOOP;
 
