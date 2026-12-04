@@ -230,7 +230,7 @@ jobs:
           path: |
             build/bp02-operational-geography-v1.json.gz
             build/bp02-operational-geography-v1.manifest.json
-          key: bp02-operational-geography-v1-${{ runner.os }}-${{ hashFiles('runtime/**/*.py', 'scripts/**/*.py', 'data/**', 'db/domain-migrations/bp02/**', 'pyproject.toml', 'requirements*.txt') }}
+          key: bp02-operational-geography-v1-${{ runner.os }}-${{ hashFiles('runtime/**/*.py', 'scripts/**/*.py', 'data/geography/**', 'data/property/saltwater-property-world-v1.json.gz', 'db/domain-migrations/bp02/**', 'pyproject.toml', 'requirements*.txt') }}
       - name: Build accepted BP02 operational geography package (no database writes)
         if: steps.bp02-package-cache.outputs.cache-hit != 'true'
         run: python -m runtime.bp02_operational_geography_package
