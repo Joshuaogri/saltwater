@@ -795,3 +795,65 @@ Retain the exercise model, cohort, policy versions, capacity authority, criteria
 BP05/BP30/BP32/BP33 and BP44 remain owners of rank requirements, governance/delegation, qualifications, HR evidence and policy control respectively. This section does not set a universal scoring method or tie-break. Those remain explicit policy decisions before competitive selection is operationalised.
 
 This is a specification-level NPC competition standard. It creates no promotion decision, implementation claim or acceptance-status change and authorises no production Neon write.
+
+
+## 38. NPC promotion readiness and consideration triggers
+
+### Purpose and separation from promotion
+
+BP07 maintains a controlled view of NPC officers who may be approaching or meeting the published requirements for consideration at the next substantive rank. A readiness indication is an administrative career-management signal only. It is not an application, eligibility determination, Board recommendation, selection, promotion decision, appointment to a post or guarantee of advancement.
+
+Only the Board of Promotions, through the authorised exercise and decision process, approves ordinary substantive-rank promotions. A readiness signal must never write to immutable rank history, alter substantive or acting rank, reserve a vacancy, change pay, grant authority or change BP08 unit membership.
+
+### Readiness states
+
+The career view may classify an NPC officer using the following non-decisional states:
+
+- **Not yet approaching:** one or more known mandatory thresholds are not close to satisfaction, or no upcoming consideration window is identified.
+- **Approaching:** a published time/service threshold or planned review window is approaching; other requirements may remain outstanding.
+- **Evidence review due:** a scheduled career review or material change indicates that authoritative evidence should be refreshed.
+- **Potentially ready for eligibility assessment:** available source records suggest the officer may meet the published threshold, but a formal, current eligibility snapshot has not yet confirmed it.
+- **Eligibility assessed — not eligible:** a controlled eligibility snapshot records one or more unmet mandatory requirements.
+- **Eligibility assessed — eligible for consideration:** a current policy-bound snapshot records that the defined eligibility requirements are met. This still confers no entitlement or promotion.
+- **Deferred / insufficient source evidence:** required source data is missing, stale, disputed or awaiting an authoritative correction.
+- **Not in scope / inactive:** the NPC is not in an active career state or is outside the scope of the relevant promotion exercise.
+
+These are career-management states, not new ranks or employment statuses. Where an existing authoritative state already expresses the same fact, BP07 references it rather than creating a competing record.
+
+### Permitted triggers
+
+Readiness review may be prompted by:
+- approaching or reaching the applicable substantive time-in-rank threshold, using the existing effective-dated career history and BP37 simulation time;
+- a scheduled career review under an approved policy;
+- verification, completion, expiry or revocation of a mandatory BP32 qualification;
+- a material change in authoritative service, appointment, conduct or performance records;
+- publication of a new promotion exercise or target-rank policy version;
+- a candidate NPC's simulated career event where the governing policy makes it relevant.
+
+Triggers initiate a review or refresh; they do not directly create an eligibility conclusion. Acting-rank service does not satisfy substantive time-in-rank unless an authorised policy expressly provides otherwise. Paused simulation time does not accrue service or cause deadlines to expire.
+
+### Controlled assessment and evidence freshness
+
+When a trigger occurs, BP07 may request or schedule a controlled review of source records. The review must identify the applicable policy version and target rank, verify the active NPC career episode, and reference the authoritative BP05/BP06/BP31/BP32/BP33/BP08 records as relevant.
+
+Where the policy requires a formal eligibility determination, BP07 uses the existing policy-neutral eligibility snapshot mechanism. A snapshot is immutable and time-bound to the source facts and policy version assessed. A material source correction, qualification expiry/revocation, policy change or change in career state may make the snapshot stale for a future decision; it does not rewrite the original snapshot. A new snapshot is recorded through the existing controlled writer when reassessment is authorised.
+
+No readiness algorithm may infer missing qualifications, treat allegations as findings, equate raw operational counts with merit, or convert incomplete evidence into an adverse conclusion. Missing or stale data produces an evidence-review/deferred state, not an invented failure.
+
+### NPC agency and review cadence
+
+NPC career reviews and responses are generated only through established simulation rules and authorised institutional processes. The system may schedule routine review points under a future approved policy, but this section sets no universal review interval, automatic application, notification deadline or numerical readiness score.
+
+NPCs do not all apply for promotion automatically. Where an application or expression of interest is required, it is an in-world NPC action governed by the applicable rank policy, eligibility, career circumstances and NPC agency. Where the system uses a nomination or centrally initiated exercise, that route must be explicitly authorised and applied consistently. The user is the sole player; no additional human applicant, Board member or administrator is assumed.
+
+### Display and audit boundary
+
+A command-facing readiness view may show the NPC identity, current substantive rank, relevant service/time-in-rank facts, target-rank policy version, readiness state, outstanding verified requirements, source freshness and next authorised review action. Sensitive evidence is disclosed only to roles permitted under BP42. The view must distinguish clearly between a preliminary signal and a formal eligibility snapshot.
+
+Retain the trigger, processing tick, policy version, source references, resulting state, reason, reviewer/authority where required, stale-data indicators and any resulting snapshot reference. Reuse the existing career history and eligibility snapshot records; do not create duplicate readiness, application, qualification, performance or promotion-decision ledgers.
+
+### Ownership and boundary
+
+BP05 owns rank requirements and post prerequisites; BP06 owns personnel and service source facts; BP32 owns qualifications and Academy outcomes; BP31 owns final conduct findings; BP33 owns authoritative HR review records; BP08 owns operational source records; BP37 governs simulation time; BP42 controls access; BP44 governs policy/version changes. BP07 coordinates readiness signals and consumes these sources without taking ownership of their underlying records.
+
+This is a specification-level NPC career-management rule. It does not automatically apply for, shortlist, recommend, select or promote an NPC; it creates no new ledger, implementation claim or acceptance-status change and authorises no production Neon write.
