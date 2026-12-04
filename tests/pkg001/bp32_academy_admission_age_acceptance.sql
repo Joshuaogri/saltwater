@@ -27,8 +27,6 @@ $bp32_runtime$;
 DO $bp32$
 DECLARE
   v_tick bigint;
-  v_config jsonb;
-  v_month_cycle jsonb;
   v_date jsonb;
   v_before_transition jsonb;
   v_after_transition jsonb;
@@ -43,41 +41,8 @@ DECLARE
   v_birth_invalid jsonb;
   v_rejected boolean;
 BEGIN
-  SELECT jsonb_agg(
-    jsonb_build_array(
-      31,
-      CASE WHEN ((2026+y.year_offset)%400=0)
-             OR ((2026+y.year_offset)%4=0 AND (2026+y.year_offset)%100<>0)
-           THEN 29 ELSE 28 END,
-      31,30,31,30,31,31,30,31,30,31
-    ) ORDER BY y.year_offset
-  ) INTO v_month_cycle
-  FROM generate_series(0,399) AS y(year_offset);
-
-  v_config:=jsonb_build_object(
-    'format','saltwater.temporal-configuration',
-    'format_version',1,
-    'configuration_id','bp32-gregorian-age-fixture',
-    'configuration_version',1,
-    'epoch_tick',v_tick,
-    'ticks_per_day',1440,
-    'calendar',jsonb_build_object(
-      'calendar_id','saltwater-gregorian','version',1,'epoch_year',2026,
-      'month_cycle',v_month_cycle
-    ),
-    'timezone',jsonb_build_object(
-      'timezone_id','saltwater-academy-local','version',1,
-      'initial_offset_ticks',0,'transitions','[]'::jsonb
-    )
-  );
-  PERFORM sw_runtime.register_temporal_configuration(
-    'bp32-gregorian-age-fixture',1,v_config,'npc:bp32-fixture',
-    'game:bp37-calendar-test','fixture:bp32-gregorian-calendar'
-  );
-  PERFORM sw_runtime.activate_temporal_configuration(
-    'bp32-gregorian-age-fixture',1,v_tick,'BP32:AGE:GREGORIAN:ACTIVATION',
-    'npc:bp32-fixture','game:bp37-calendar-test'
-  );
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state
+    WHERE singleton=1 AND state=2 AND player_present;
 
   v_date:=sw_runtime.world_date_at_tick(v_tick);
   IF (v_date->>'calendar_id')<>'saltwater-gregorian'
