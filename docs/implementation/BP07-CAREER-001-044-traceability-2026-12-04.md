@@ -28,9 +28,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-009 | Eligibility without selection | Not evidenced | Prove eligibility snapshot cannot itself change rank or post. |
 | CAREER-010 | Approved promotion has future effective date | **Partial** | Immutable rank closure and next-rank interval are tested; a fully approved promotion decision and future-effective transition are not. |
 | CAREER-011 | Lateral transfer | **Verified** | Controlled NPC post transfer acceptance [46621229550](https://github.com/Joshuaogri/saltwater/actions/runs/46621229550): same career/personnel, different authorised post, rank preserved, unit membership handover and exact replay. |
-| CAREER-012 | Acting appointment begins | **Partial** | Existing career tables support acting assignment types; a general controlled acting-appointment writer and complete acceptance path remain. |
-| CAREER-013 | Acting appointment expires | **Partial** | Effective-dated post/rank readers exist; general acting expiry and substantive restoration are not directly tested. |
-| CAREER-014 | Acting extension lacks approval | Not evidenced | Explicit rejection test for unauthorised extension is outstanding. |
+| CAREER-012 | Acting appointment begins | **Verified** | Controlled finite NPC acting-rank writer records authority, decision, scope, delegated-authority reference and effective interval; substantive rank remains unchanged. Disposable acceptance passed in workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107). |
+| CAREER-013 | Acting appointment expires | **Verified** | Acting-rank projection expires at the committed end tick; explicit expiry event is append-only and replay-safe; substantive rank is restored in current projection. Workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107) passed. |
+| CAREER-014 | Acting extension lacks approval | **Verified** | A consecutive same-rank interval reusing the prior authority or decision reference is rejected; a conflicting replay is also rejected. Disposable acceptance passed in workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107). |
 | CAREER-015 | Mandatory qualification missing/expired | **Partial** | BP06 qualification eligibility integration exists; BP07 promotion/specialist pathway consumption needs direct acceptance. |
 | CAREER-016 | Pending allegation | Not evidenced | Prove allegation is never treated as a final conduct finding. |
 | CAREER-017 | Final finding affects eligibility | Not evidenced | Policy-authorised final-outcome integration needs a career eligibility test. |
@@ -66,19 +66,27 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 5 |
-| Partial | 12 |
-| Not evidenced | 27 |
+| Verified | 8 |
+| Partial | 10 |
+| Not evidenced | 26 |
 | Total | 44 |
 
 **No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
 
 ## Next work, in dependency order
 
-1. CAREER-012–014: general acting appointment start, expiry/restoration and rejection of an unapproved extension. Reuse the existing append-only career rank/post records; do not create a parallel appointment ledger.
-2. CAREER-008–010 and CAREER-034: promotion case/decision lifecycle after the open policy choices in BP-07 section 18 are resolved. Do not invent scoring, panel composition, minimum service or promotion quotas.
+1. CAREER-008–010 and CAREER-034: promotion case/decision lifecycle after the open policy choices in BP-07 section 18 are resolved. Do not invent scoring, panel composition, minimum service or promotion quotas.
 3. CAREER-027–028 and CAREER-043: complete service-credit calculation policy before applying unresolved intervals to service totals. The existing ledger is persistence, not a policy engine.
 4. CAREER-029–031: separation, death-in-service and re-entry with BP06/BP33 ownership preserved.
 5. CAREER-038–044: projection rebuild, ordering, permission and player read acceptance.
 
 Existing successful work is retained. No production Neon change was made by this reconciliation.
+
+
+## Acting-rank lifecycle evidence — 2026-12-04
+
+Proposal `0117_bp07_controlled_npc_acting_rank_appointment.sql` adds controlled finite acting-rank appointment and expiry on the existing immutable `career_rank_assignment` and `career_event` records. It records authority, decision, scope, delegated-authority reference and reason; preserves a separate substantive-rank projection; prevents overlapping acting intervals; and requires fresh authority and decision references for a consecutive acting extension. Expiry is derived from the effective interval and an explicit replay-safe `acting_ended` event is appended when processed.
+
+The extended disposable acceptance in `tests/pkg001/bp06_service_career_continuity_acceptance.sql` passed in workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107). It verifies appointment, exact replay, substantive-rank preservation, rejection of an extension reusing prior authority/decision, expiry, restoration and permission boundaries.
+
+**Scope limitation:** this verified slice implements acting *rank* for NPC personnel. Acting-post appointment, player-controlled acting appointments, operational delegated-power enforcement and automated expiry scheduling remain separate integration work; recording a delegated-authority reference does not grant BP42 access or operational powers.
