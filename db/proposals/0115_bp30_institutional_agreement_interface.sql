@@ -127,6 +127,7 @@ BEGIN
     v_signatory := v_party->>'signatory_ref';
     v_grant := v_party->>'authority_grant_id';
     IF v_org IS NULL OR v_signatory IS NULL OR v_grant IS NULL
+       OR v_party->>'responsibility' IS NULL
        OR length(trim(v_party->>'responsibility'))=0 THEN
       RAISE EXCEPTION 'agreement party is missing required fields';
     END IF;
@@ -215,9 +216,35 @@ BEGIN
   END IF;
   IF p_effective_tick IS NULL OR p_effective_tick<0
      OR (v_last_tick IS NOT NULL AND p_effective_tick<=v_last_tick)
-     OR length(trim(p_actor_ref))=0 OR length(trim(p_authority_ref))=0
-     OR length(trim(p_reason))=0 OR length(trim(p_source_ref))=0 THEN
+     OR p_actor_ref IS NULL OR length(trim(p_actor_ref))=0
+     OR p_authority_ref IS NULL OR length(trim(p_authority_ref))=0
+     OR p_reason IS NULL OR length(trim(p_reason))=0
+     OR p_source_ref IS NULL OR length(trim(p_source_ref))=0 THEN
     RAISE EXCEPTION 'invalid agreement termination event';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_governance.authority_grant g
+    WHERE g.authority_grant_id=p_authority_ref
+      AND g.recipient_ref=p_actor_ref
+      AND g.permitted_action='interagency_agreement_terminate'
+      AND g.scope_kind='agreement' AND g.scope_ref=p_agreement_id
+      AND g.effective_from_tick<=p_effective_tick
+      AND (g.effective_to_tick IS NULL OR p_effective_tick<g.effective_to_tick)
+      AND NOT EXISTS (
+        SELECT 1 FROM sw_governance.authority_grant_event e
+        WHERE e.authority_grant_id=g.authority_grant_id
+          AND e.effective_tick<=p_effective_tick
+          AND e.event_kind IN ('suspended','revoked')
+          AND NOT EXISTS (
+            SELECT 1 FROM sw_governance.authority_grant_event r
+            WHERE r.authority_grant_id=e.authority_grant_id
+              AND r.effective_tick>e.effective_tick
+              AND r.effective_tick<=p_effective_tick
+              AND r.event_kind='reactivated'
+          )
+      )
+  ) THEN
+    RAISE EXCEPTION 'agreement termination lacks active authority';
   END IF;
   IF EXISTS(SELECT 1 FROM sw_governance.institutional_agreement_event
             WHERE agreement_id=p_agreement_id AND event_kind='terminated') THEN
