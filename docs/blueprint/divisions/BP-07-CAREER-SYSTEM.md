@@ -569,3 +569,43 @@ The chair must not chair or vote on their own promotion case, a case involving a
 An independent review of process and material error must be available outside the original decision-making panel. The review body must not simply rehear merits as a second promotion board unless the governing policy expressly provides that authority. Review grounds, filing period and remedy are administered under BP-30; until that instrument defines them, no invented deadline applies. Board composition, appointment, recusals, quorum and voting are auditable and subject to periodic governance review.
 
 This standard sets the BP-07 default composition and procedure. BP-30 remains the authority for the formal appointment/delegation instrument and independent review mechanism. No promotion decision is created and no production Neon write is authorised.
+
+
+## 33. Promotion decision review and appeal safeguards
+
+### Right to seek review
+A candidate directly affected by a final Board of Promotions decision may request an independent review under the BP-30 procedure. This includes a decision not to promote, defer, or find the candidate ineligible where that outcome materially affects the candidate's progression. A review request is not a second opportunity to compete on undisclosed or unpublished criteria. Third parties have no standing to appeal another candidate's outcome, although protected reporting channels remain available for misconduct or systemic concerns.
+
+### Permitted review grounds
+The review is limited to one or more of the following grounds, supported by specific particulars:
+1. **Material procedural error:** a mandatory step, notice, representation opportunity, quorum, conflict rule or required process was materially breached.
+2. **Misapplication of governing policy:** the Board used the wrong policy/version, applied a criterion inconsistently, or acted outside its authority.
+3. **Material factual or evidential error:** a relevant record was inaccurate, omitted, wrongly attributed, or treated as verified when it was not, and the error could reasonably have affected the outcome.
+4. **Bias or conflict:** actual bias, an unmanaged material conflict, or circumstances giving rise to a reasonable appearance of partiality.
+5. **Unreasoned or irrational outcome:** the recorded reasons do not address a material criterion or are not rationally supported by the evidence considered.
+6. **New material evidence:** evidence that could not reasonably have been supplied earlier and that is credible, relevant and potentially outcome-changing. The reviewer may remit the matter for fresh Board consideration rather than decide merits directly.
+
+Disagreement with a properly reasoned comparative judgement, standing alone, is not sufficient. Review must not introduce retrospective criteria or lower/raise standards for an individual candidate.
+
+### Independent reviewer and separation of functions
+The reviewer or review panel must be appointed under BP-30 and must be institutionally and personally independent of the original decision. No original Board member, secretary involved in the disputed decision, candidate advocate or materially conflicted person may determine the review. The reviewer must have appropriate seniority, procedural competence and access to independent legal/governance advice where needed. The reviewer must not be the Police Chief merely by virtue of office; the identity and delegation of the review authority must be explicit in BP-30.
+
+### Notice, reasons and access to records
+Each candidate must receive a confidential written outcome notice stating the decision, effective date if applicable, concise reasons against the published criteria, and the applicable review route and deadline. The candidate must be able to inspect the material parts of their own assessment and the evidence relied upon, correct objective factual errors, and submit a reasoned review request. Access to other candidates' personal data, confidential third-party information, protected intelligence, or legally restricted material must be limited or appropriately redacted; the reviewer must still assess whether withheld material was fairly and lawfully relied upon. No candidate is entitled to another candidate's confidential file or comparative personal details.
+
+### Process, outcome and remedies
+The review is normally conducted on the recorded decision, contemporaneous evidence and the candidate's submissions. The reviewer may request focused clarification or admit new material only under the new-evidence ground above. The original Board may provide a response but must not control the review. The reviewer issues a reasoned written determination and may:
+- uphold the original decision;
+- correct a demonstrable record or procedural error that does not require a new merits decision;
+- set aside the decision and remit it to a newly constituted, unconflicted Board with directions to reconsider lawfully; or
+- where BP-30 expressly delegates the power and the record is complete, substitute a lawful outcome within the reviewer's authority.
+
+The reviewer must not appoint a candidate to a BP05 post, bypass vacancy controls, alter BP32 qualification records, rewrite immutable BP06/BP07 career history directly, or confer BP42 access/authority. Any corrected promotion outcome must use the normal controlled BP07 transition and BP05 post appointment route where applicable.
+
+### Timeliness, interim effect and protection
+BP-30 must define a reasonable filing period, service/notification rules, extension grounds, review target times, and any further escalation route before the process is operational. BP07 does not invent a number of days. A review request does not automatically suspend an otherwise valid promotion or appointment; BP-30 must define when a stay is justified, who may order it, and how operational safety and third-party reliance are protected. No adverse treatment or retaliation is permitted because a candidate sought review in good faith. Records are access-controlled, retained under BP44, and auditable.
+
+### Independence and finality
+The original Board must not be the sole reviewer of its own decision. Review findings, reasons, remedy, reviewer authority and timestamps are recorded as a separate governance event linked to (not overwriting) the original decision. Any further challenge beyond the internal review route follows the applicable external/legal framework; BP07 does not invent a court, tribunal or jurisdictional procedure.
+
+This is the BP07 review design standard. BP30 must supply the formal independent reviewer appointment/delegation, filing deadlines, extension/stay rules and any escalation mechanism. No promotion decision is created, no acceptance status is changed, and no production Neon write is authorised.
