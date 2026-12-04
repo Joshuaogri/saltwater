@@ -9,6 +9,7 @@ UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND st
 
 DO $bp05$
 DECLARE
+  v_admin uuid:=gen_random_uuid();
   v_person_created smallint;
   v_population_changed smallint;
   v_personnel_appointed smallint;
@@ -55,6 +56,11 @@ DECLARE
   v_controlled_appointment uuid;
   v_controlled_replay uuid;
 BEGIN
+  INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+  VALUES (v_admin,'saltwater-test','bp05-positive-fixture-approver','administrator','active');
+  INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
+  VALUES (v_admin,'recruitment_approver',v_admin);
+
   IF to_regclass('sw_police.npc_career_episode') IS NULL THEN
     RAISE EXCEPTION 'BP07 NPC career episode projection is missing';
   END IF;
@@ -171,7 +177,8 @@ BEGIN
     ) VALUES (
       v_personnel_appointed,clock_timestamp(),0,'person',v_person_id,
       'BP05-POSITIVE:APPOINTMENT:'||v_person_id,
-      jsonb_build_object('standing','established','personnel_category','sworn_officer'),
+      jsonb_build_object('standing','established','personnel_category','sworn_officer',
+        'authorised_by_principal_id',v_admin),
       'BP05-POSITIVE:APPOINTMENT:'||v_person_id
     ) RETURNING event_id INTO v_appointment_event;
 
