@@ -77,7 +77,8 @@ BEGIN
   SELECT personnel_id,career_id,service_number INTO STRICT replay_pid,replay_cid,replay_svc
   FROM sw_police.recruit_npc_officer(
     recruit_person,sup_person,'simulation:npc-recruitment','simulation:npc-personnel-authority',
-    'Recruit eligible NPC into police service','BP06-AT01:NPC-RECRUIT','bp06-at01-npc-recruit-0001'
+    'Recruit eligible NPC into police service','BP06-AT01:NPC-RECRUIT','bp06-at01-npc-recruit-0001',
+    v_admin
   );
   IF replay_pid<>pid OR replay_cid<>cid OR replay_svc<>svc THEN
     RAISE EXCEPTION 'NPC recruitment exact replay did not return the original personnel and career identities';
