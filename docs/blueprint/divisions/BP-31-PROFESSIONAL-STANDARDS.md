@@ -724,7 +724,7 @@ All 9 BP-31-mapped source IDs are explicitly traced. Source JSON and crosswalk r
 
 ## 33. Status and next dependencies
 
-This document is a design draft only. It is not approved fictional law, implemented functionality or executed test evidence.
+This document is the approved fictional design baseline (user approval: 2026-12-02). Approval establishes the design only; it does not mean the workflows are implemented, tested or verified. No real-world law is enacted by this fictional specification.
 
 - Specification: **APPROVED_DESIGN_BASELINE**
 - User approval: **APPROVED — 2026-12-02**
