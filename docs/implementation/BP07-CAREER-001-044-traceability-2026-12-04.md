@@ -128,3 +128,8 @@ The existing disposable BP06 service/career continuity fixture now exercises sna
 
 
 **Validation note:** the first disposable run (47418470824) stopped while applying proposal 0118 because its initial guarded JSON-array validation expression was syntactically invalid. The proposal was corrected on `main` in commit `302c970` by separating type and length checks and validating evidence arrays only after confirming their type. That failed run predates the correction; CAREER-009 is not marked Verified. A corrected run subsequently passed the targeted CAREER-009 acceptance step (workflow 47418718029, step 19); the later cancellation was at an unrelated BP04 step.
+
+
+## User-approved promotion authority — 2026-12-04
+
+The user has confirmed that the **Board of Promotions is the final approving authority for ordinary officers' substantive-rank promotions**. CAREER-010's approval path must therefore require an attributable Board decision/reference and the applicable governing authority/policy version. Eligibility snapshots, panel assessments and recommendations are not final approval. This decision does not define Board membership, quorum, voting, conflict handling, appeals/reviews or delegated exceptions; those remain open and must not be assumed. The other unresolved promotion policy inputs (minimum service/time-in-rank, qualification thresholds, examinations/practicals, panel composition, scoring/tie-break, quotas, appeal/review effects and permitted performance evidence) remain blockers. No implementation or production Neon write is authorised by recording this policy decision alone.
