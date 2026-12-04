@@ -51,7 +51,7 @@ class PostgresNPCDispatchFactoryTests(unittest.TestCase):
         cursor = Cursor([staff_rows(), unit_rows()])
         factory = PostgresNPCDispatchFactory(lambda: Connection(cursor), seed=3)
         console = factory.build(
-            [DispatchIncident("INC-1", "Burglary", "patrol")],
+            [DispatchIncident("INC-1", "Burglary", "patrol", required_capability="patrol")],
             current_shift="Alpha",
         )
         rendered = console.execute()
@@ -78,7 +78,7 @@ class PostgresNPCDispatchFactoryTests(unittest.TestCase):
         )]
         cursor = Cursor([recruit, unit_rows()])
         console = PostgresNPCDispatchFactory(lambda: Connection(cursor)).build(
-            [DispatchIncident("INC-RECRUIT", "Routine patrol", "patrol")],
+            [DispatchIncident("INC-RECRUIT", "Routine patrol", "patrol", required_capability="patrol")],
             current_shift="Alpha",
         )
         self.assertEqual(console.process_dispatch_tick(), ())
@@ -90,7 +90,7 @@ class PostgresNPCDispatchFactoryTests(unittest.TestCase):
     def test_no_status_history_does_not_make_staffed_unit_available(self):
         cursor = Cursor([staff_rows(), unit_rows(status="unavailable")])
         console = PostgresNPCDispatchFactory(lambda: Connection(cursor)).build(
-            [DispatchIncident("INC-UNAVAILABLE", "Routine patrol", "patrol")],
+            [DispatchIncident("INC-UNAVAILABLE", "Routine patrol", "patrol", required_capability="patrol")],
             current_shift="Alpha",
         )
         self.assertEqual(console.process_dispatch_tick(), ())
@@ -99,7 +99,7 @@ class PostgresNPCDispatchFactoryTests(unittest.TestCase):
     def test_resource_unready_unit_is_not_selected_for_dispatch(self):
         cursor = Cursor([staff_rows(), unit_rows(dispatch_eligible=False)])
         console = PostgresNPCDispatchFactory(lambda: Connection(cursor), seed=3).build(
-            [DispatchIncident("INC-RESOURCE", "Burglary", "patrol")],
+            [DispatchIncident("INC-RESOURCE", "Burglary", "patrol", required_capability="patrol")],
             current_shift="Alpha",
         )
         self.assertEqual(console.process_dispatch_tick(), ())
@@ -110,7 +110,7 @@ class PostgresNPCDispatchFactoryTests(unittest.TestCase):
     def test_resource_ready_unit_remains_dispatchable(self):
         cursor = Cursor([staff_rows(), unit_rows(dispatch_eligible=True)])
         console = PostgresNPCDispatchFactory(lambda: Connection(cursor), seed=3).build(
-            [DispatchIncident("INC-READY", "Burglary", "patrol")],
+            [DispatchIncident("INC-READY", "Burglary", "patrol", required_capability="patrol")],
             current_shift="Alpha",
         )
         deployments = console.process_dispatch_tick()
@@ -120,7 +120,7 @@ class PostgresNPCDispatchFactoryTests(unittest.TestCase):
     def test_empty_personnel_does_not_invent_npc_staff_from_vacant_posts(self):
         cursor = Cursor([[], unit_rows()])
         console = PostgresNPCDispatchFactory(lambda: Connection(cursor)).build(
-            [DispatchIncident("INC-EMPTY", "Routine patrol", "patrol")],
+            [DispatchIncident("INC-EMPTY", "Routine patrol", "patrol", required_capability="patrol")],
             current_shift="Alpha",
         )
         self.assertEqual(console.process_dispatch_tick(), ())
