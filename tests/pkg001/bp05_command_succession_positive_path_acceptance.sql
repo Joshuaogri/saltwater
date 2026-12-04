@@ -1168,7 +1168,8 @@ BEGIN
   ) VALUES (
     v_event_type,clock_timestamp(),0,'person',v_candidate_person,
     'BP05-POSITIVE:SUCCESSOR-PERSONNEL',
-    jsonb_build_object('standing','established','personnel_category','sworn_officer'),
+    jsonb_build_object('standing','established','personnel_category','sworn_officer',
+      'authorised_by_principal_id',v_admin),
     'BP05-POSITIVE:SUCCESSOR-PERSONNEL'
   ) RETURNING event_id INTO v_event;
   INSERT INTO sw_police.personnel(
