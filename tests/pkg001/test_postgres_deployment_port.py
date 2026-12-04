@@ -76,7 +76,8 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
         self.assertEqual(result["deployment_id"], deployment_id)
         self.assertEqual(result["assigned_members"], 2)
         self.assertIn("create_authorised_unit_deployment", cursor.calls[0][0])
-        self.assertEqual(cursor.calls[0][1][2], [membership_id])
+        self.assertEqual(cursor.calls[0][1][1], "patrol")
+        self.assertEqual(cursor.calls[0][1][3], [membership_id])
 
     def test_create_reserves_available_vehicle_in_same_transaction(self):
         deployment_id = uuid4()
