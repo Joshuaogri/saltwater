@@ -480,3 +480,18 @@ This is a minimum eligibility threshold, not an entitlement, guarantee, selectio
 Calculate the period from the effective date of the officer's current substantive-rank assignment, not from an acting appointment, temporary duty, post change or real-world elapsed time. A lateral move that preserves substantive rank does not restart the clock. A substantive promotion resets it at the exact effective tick. Treatment of formally credited prior service, breaks, suspension and other excluded intervals remains governed by the applicable service-credit policy; this rule does not invent credits or exclusions.
 
 This default is a policy baseline for Saltwater, not a claim that every real police service uses the same threshold. It authorises specification and future acceptance design only; it does not authorise a production Neon write or complete CAREER-010 implementation.
+
+
+## 28. Promotion qualifications and competency standard — 2026-12-04
+
+**Recommended default:** promotion eligibility requires every mandatory qualification and competency explicitly mapped to the target substantive rank in a version-controlled BP-05/BP-32-approved rank qualification matrix. BP-32 remains the sole authority for training delivery, assessment outcomes and qualification validity; BP-07 consumes verified results and must not create duplicate certificates or training records.
+
+The matrix must distinguish (a) rank-entry requirements that apply to every promotion to the target rank from (b) post-, unit- or specialist-specific requirements that apply only when the promotion decision also appoints the officer to that post or assignment. A rank-only promotion must not be blocked by a qualification required solely for an optional post the officer is not receiving. Conversely, a bundled post appointment must satisfy every mandatory qualification and currency requirement for that post before its effective date.
+
+For each requirement, retain its stable requirement ID, target rank/post scope, issuing/assessing authority, required proficiency or outcome, validity/expiry and renewal rule, accepted evidence source, effective policy version and any authorised equivalency. Only verified, current outcomes count. Attendance, self-attestation, an unverified certificate, acting service or length of service alone cannot substitute for a required qualification or demonstrated competency. Where a requirement expires, eligibility must be reassessed; no silent grandfathering is permitted unless a published transition rule explicitly allows it.
+
+Leadership/supervisory competencies should be included where BP-05's rank role definition requires them, with assessment evidence owned by the designated competent authority and referenced by BP-07. Do not invent a universal examination, practical format, score, course name, qualification list or pass mark before the owning rank matrix and BP-32 standards define it. No protected characteristic, popularity measure or unverified allegation may be used as a qualification proxy.
+
+A missing, expired, revoked or unverified mandatory requirement makes the officer ineligible for the affected rank/post pathway until cured or an explicit, versioned equivalency/exception is approved by the competent policy owner. Any exception must identify the exact requirement, authority, reason, scope and expiry; it cannot be inferred by the writer. This standard is an eligibility gate, not an automatic selection or promotion. The Board of Promotions remains the final approving authority for ordinary substantive-rank promotions.
+
+This is a specification-level default only. It does not declare a complete rank qualification matrix, implement a promotion decision writer, or authorise a production Neon write.
