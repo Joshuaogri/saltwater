@@ -640,3 +640,65 @@ A decision may be corrected, withdrawn, stayed or set aside only by an authority
 Only authorised command roles may record, approve, notify or execute the relevant transition. Candidate self-service may expose only the candidate's permitted outcome and review information. Every read or change to restricted decision material is access-controlled and auditable under BP42/BP44. Idempotent replay of the same authorised operation must not create duplicate career events or rank intervals; conflicting replay must be rejected. No direct table edits, manual rank-field overrides or second promotion ledger are permitted.
 
 This section defines the BP07 lifecycle contract and reuses existing career history. It does not claim that the complete notification/effective-transition workflow is implemented or tested. Detailed interfaces and cross-blueprint integrations remain subject to their owning BPs. No production Neon write is authorised.
+
+
+## 35. Promotion performance evidence and assessment standard
+
+### Purpose and evidence ownership
+
+The Board of Promotions must assess relevant, verified performance evidence against the published requirements of the target substantive rank. Performance is one evidence domain; it is not a substitute for eligibility, mandatory qualifications, conduct due process, Academy assessment or the Board's reasoned judgement.
+
+BP-07 reuses authoritative source records and stores references, assessment context and decision provenance only. It must not create duplicate operational, training, disciplinary, personnel or HR ledgers.
+
+| Evidence domain | Authoritative source | BP-07 use |
+|---|---|---|
+| Duty, assignment and operational contribution | BP-08 and the owning operational divisions | Consume verified, role-contextual outcomes and contribution references; do not treat raw activity volume as merit by itself |
+| Final conduct findings and formal restrictions | BP-31 | Consume only final, currently valid outcomes and only to the extent the published promotion policy permits |
+| Training, examination and qualification outcomes | BP-32 / Saltwater Police Academy | Consume final verified outcomes and current qualification status; do not recreate certificates or assessment records |
+| Personnel, service and appointment history | BP-06 and BP-07 | Confirm identity, service context, substantive rank and effective-dated career history |
+| Formal supervision and HR performance-review records | BP-33, where its authoritative record exists | Consume approved review outcomes and references; do not create a parallel appraisal system |
+| Commendations and other formal recognition | The source authority that issued the verified record | Use only where the record is authentic, relevant, attributable and permitted by the published criteria |
+
+Where a required evidence category has no authoritative source or a source cannot be verified, the Board must record the evidence gap and defer or decide only under an expressly approved policy. It must not manufacture a substitute score or duplicate record.
+
+### Evidence quality and relevance
+
+Every item considered must be attributable to the candidate, traceable to its source, verified by the responsible authority, within the policy-defined relevance period, relevant to the target rank and lawfully available to the Board. The evidence pack records source reference, verification status, event/review period, role and assignment context, assessor/source authority, correction status, policy version and permitted decision use.
+
+Distinguish:
+- verified performance from raw activity or system-generated counts;
+- individual contribution from team or unit outcomes;
+- sustained conduct from an isolated event;
+- formal commendation from proof of competence;
+- final conduct findings from allegations, investigations or pending proceedings;
+- Academy assessment outcomes from operational performance;
+- supervisor observation from a verified formal review;
+- absence of a record from proof that an event did not occur.
+
+Pending allegations, untested intelligence, rumours, anonymous popularity reports, unsupported narrative, protected characteristics, personal relationships, political/religious views, and irrelevant private information are excluded. A pending allegation is not a negative performance finding. Any separate temporary restriction or promotion hold must have its own lawful, proportionate, reviewable authority and must not be disguised as a performance score.
+
+### Fair comparison and role context
+
+The Board must assess performance in the context of the officer's actual opportunities and duties during the relevant period, including substantive role, authorised acting duties, assignment duration, workload and complexity, team contribution, available resources, operational exposure and approved leave or other relevant absence. Officers must not be advantaged or penalised merely because one role generates more countable events, has greater public visibility, or offers more opportunities for commendations or specialist activity.
+
+Raw arrest, stop, detection, charge, case-closure, intelligence-submission, deployment or productivity counts must never be treated as self-explanatory measures of quality or merit. No target or quota may encourage unlawful, unnecessary or unsafe activity. Where a quantitative measure is expressly authorised by a published rank-specific framework, its definition, denominator, context, quality safeguards, limitations and relevance must be stated and applied consistently. No universal weighting, composite score, ranking formula or numerical threshold is created by this section.
+
+Team outcomes may be considered only where the candidate's actual contribution can be fairly established. The Board must not attribute a whole unit's success or failure automatically to one officer.
+
+### Assessment procedure and candidate safeguards
+
+1. Publish the performance criteria, evidence categories, relevance period and assessment method before the promotion exercise begins.
+2. Compile evidence from the authoritative sources above and verify provenance, attribution, currency and permitted use.
+3. Give the candidate a reasonable opportunity under the governing procedure to inspect the material parts of their own evidence pack and correct factual or attribution errors. Third-party, protected and legally restricted information remains appropriately redacted.
+4. Assess each criterion against the published standard and record evidence-based reasons, including material gaps, contradictory evidence and contextual factors.
+5. Apply the same rubric to all candidates in the same exercise; record any authorised accommodation or policy exception without lowering the substantive standard by assumption.
+6. Require assessors and Board members to declare conflicts and recuse where impartiality is compromised.
+7. Preserve the evidence references, policy/rubric version, assessment period, candidate representations, corrections, reasons and final Board decision reference for audit and independent review.
+
+The Board may reach a reasoned conclusion that evidence is insufficient; it must not convert missing evidence into an adverse inference unless a published, lawful rule expressly permits that treatment. A candidate's good-faith correction or review request must not result in retaliation.
+
+### Decision boundary
+
+Performance evidence informs the Board's judgement; it does not itself establish eligibility, confer a qualification, prove misconduct, select a candidate or change substantive rank. The Board of Promotions remains the final approving authority for ordinary substantive-rank promotions. Any approved rank change must use the existing controlled BP-07 transition and immutable career history. Any bundled post appointment remains separately subject to BP-05 and BP-08.
+
+This section is a specification-level standard. It does not define rank-by-rank performance indicators, review frequency, numerical weights, scoring, quotas or a universal performance-management instrument. Those details require an approved policy and the relevant source owners. It creates no duplicate performance ledger, changes no acceptance status and authorises no production Neon write.
