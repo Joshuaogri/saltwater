@@ -1,7 +1,7 @@
 # BP05 criterion-to-test traceability matrix
 
 **Original evidence snapshot:** 2026-11-30  
-**Addenda:** 2026-12-02 BP34 funded-post integration; 2026-12-04 BP31, BP33, BP06 and BP32/BP37 academy-age interface  
+**Addenda:** 2026-12-02 BP34 funded-post integration; 2026-12-04 BP31, BP33, BP06, BP32/BP37 academy-age and BP30 institutional-agreement interfaces  
 **Branch:** `main`  
 **Purpose:** criterion-level evidence map for the unchanged BP05 Police Architecture specification.  
 **Evidence rule:** a source file proves implementation intent or structure; only an executed assertion in a successful workflow proves the behaviour that assertion covers. A proposal, test file, or green workflow is not by itself proof that every criterion in its subject area passes.
@@ -10,15 +10,15 @@
 
 The criterion-level register contains **49 criteria**. Recounting the current status column (including the qualified Verified labels) gives:
 
-- **45 Verified**
+- **46 Verified**
 - **3 Partial** — AC-C02, AC-E06 and AC-F06
 - **0 Blocked**
-- **1 Not evidenced** — AC-E05
+- **0 Not evidenced**
 
 Accordingly:
 
-- **Strict full-spec evidence:** 45/49 = **91.8% fully verified**.
-- **Evidence-weighted full-spec coverage:** (45 + 0.5 × 3)/49 = **94.9%**.
+- **Strict full-spec evidence:** 46/49 = **93.9% fully verified**.
+- **Evidence-weighted full-spec coverage:** (46 + 0.5 × 3)/49 = **96.9%**.
 
 The weighted figure awards half credit to each Partial criterion and no credit to Blocked or Not evidenced criteria. It is a progress measure, not a substitute for the final all-required-criteria acceptance gate. A separate BP05-owned/shared denominator is not reported here because the register spans multiple blueprint owners and the previous 42-criterion ownership grouping was not consistently defined against the current register. AC-C02 is **Partial**: its four structural post states and corresponding funding outcomes have direct disposable consumer assertions, but the later addenda retain adjustment/correction and broader historical-provenance evidence gaps.
 
@@ -97,7 +97,7 @@ Status meanings:
 | AC-E02 | BP31 | Proposal `0110_bp31_minimum_professional_standards_interface.sql` implements BP31-owned NPC complaint/matter and allegation records, an independent conflict-screened investigator assignment using canonical BP03 identities and known BP06 active-supervision links, a reasoned allegation-specific final finding, and a read-only downstream finding reference. Acceptance `bp31_minimum_professional_standards_acceptance.sql` passed in BP05 disposable workflow [47365634278](https://github.com/Joshuaogri/saltwater/actions/runs/47365634278), step 14; the complete BP05 workflow passed. It also proves exact replay, known supervision conflict rejection, investigator/decision-maker separation, append-only records and no BP06/BP07 history mutation. This verifies the minimum BP05 owner interface, not the full BP31 disciplinary/appeal system. | Verified — minimum BP31 matter/finding owner interface |
 | AC-E03 | BP32 authoritative; BP06 reference interface consumed by BP07/BP05 | BP06 qualification contract explicitly assigns standards, training, assessment and verified outcomes to BP32; BP06 stores only BP32-sourced outcome references and enforces the position requirement at the appointment boundary. Proposal `0098_bp06_qualification_reference_and_role_gate.sql` requires `BP32:` authority/source provenance and rejects missing, unverified, suspended, revoked or expired outcomes. `bp06_qualification_eligibility_acceptance.sql` proves missing/unverified rejection, verified BP32 outcome acceptance and idempotent replay. BP06-AT-02 passed in PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346). Academy admission age remains separately owned by BP32 under AC-G04 and is not claimed by this criterion. | Verified — qualification requirements resolve to BP32; BP06 only consumes verified outcomes |
 | AC-E04 | BP33 employment/attendance | The approved BP05 criterion is explicit: employment and attendance resolve to BP33. Proposal `0111_bp33_minimum_hr_leave_attendance_interface.sql` adds append-only leave decisions/cancellation and actual attendance for existing BP33 NPC employment episodes, with effective-tick availability readers and a read-only attendance reference. Acceptance `bp33_minimum_hr_leave_attendance_acceptance.sql` passed in BP05 disposable workflow [47367817929](https://github.com/Joshuaogri/saltwater/actions/runs/47367817929), step 15. It proves approved leave changes availability only within its interval, declined leave does not, cancellation restores availability, actual attendance is separately recorded against an opaque BP08 shift reference, exact replay is idempotent, and BP33 employment/BP06 service/BP08 membership/BP10 field-activity source counts are not altered. AC-E04 does not require a BP34 payroll engine or pay-run; those remain BP34 scope. BP10 roll-call is not a substitute for BP33 employment attendance. | Verified — BP33 owns employment, leave and actual attendance |
-| AC-E05 | BP30/BP04 institutional organisations | BP30 authority grants are tested, but no bilateral/multilateral NPC-institution coordination relationship with purpose, parties, scope, authority and effective interval is implemented/tested. See AC-E05 audit below. | Not evidenced — BP30 owner contract missing |
+| AC-E05 | BP30/BP04 institutional organisations; BP42/source owners retain access control | Proposal `0115_bp30_institutional_agreement_interface.sql` records agreements with two or more canonical BP04 `sw_property.organisation` parties, per-party authority-grant references, purpose, permitted services, exclusions, responsibilities/contact, effective/review intervals and append-only termination. The controlled writer rejects missing, expired, suspended or revoked party signing authority; termination requires a separate active agreement-scoped authority. Acceptance `bp30_institutional_agreement_acceptance.sql` proves valid two-party creation, exact replay, invalid authority rejection, authorised termination, duplicate termination rejection and no broad direct read grants. Full disposable workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) passed. The interface creates no data-sharing permission; BP42/source-owner controls remain authoritative. | Verified — minimum BP30 institutional-agreement owner interface only; full BP30 governance runtime remains incomplete |
 | AC-E06 | BP01/BP02; liaison adapter if introduced | BP01 runtime and test enforce exactly one playable city and jurisdiction; canon permits only non-jurisdictional off-map references. No liaison adapter exists for a direct negative-path test. See AC-E06 audit below. | Partial — core invariant verified; adapter-specific rejection test absent |
 
 ### F. Security and quality
@@ -414,3 +414,8 @@ For AC-E05 only, the smallest closeout slice is:
 5. One disposable acceptance should prove a valid multi-party agreement, authority failure rejection, effective-time boundaries, suspension/termination, idempotent history and rejection of blanket data access.
 
 This is a narrow owner-interface gate, not a full interagency or foreign-agency simulator. No implementation, test, migration or production Neon change was made in this audit. AC-E05 remains **Not evidenced** until the design is approved and the minimal owner slice plus acceptance is implemented and executed.
+
+
+## AC-E05 BP30 institutional-agreement minimum interface — verified 2026-12-04
+
+The user approved the minimum AC-E05 closeout scope, not the full BP-30 design. Proposal `0115_bp30_institutional_agreement_interface.sql` and acceptance `bp30_institutional_agreement_acceptance.sql` passed in disposable PostgreSQL workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088). The test covers canonical BP04 party identities, each party's active signing authority, missing/expired/suspended/revoked authority rejection, exact idempotent replay, separately authorised termination and no blanket cross-institution data access. AC-E05 is now **Verified** at this minimum owner-interface boundary. BP30's broader governance specification remains DESIGNED_DRAFT; no full interagency simulator or second jurisdiction was created. No production Neon write occurred.
