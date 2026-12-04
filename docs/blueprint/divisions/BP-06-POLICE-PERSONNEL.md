@@ -526,11 +526,11 @@ These decisions do not prevent the core data model, identity linkage, lifecycle,
 - Specification: `APPROVED_BASELINE` — this supersedes the stale draft/pending labels in the original status text.
 - User approval: approved baseline, as recorded in the project status header and decision history.
 - Implementation: `PARTIAL`.
-- Tests: `PARTIAL` — several core personnel and cross-owner acceptance slices have passed; the complete 30-test PERS-001–PERS-030 catalogue has not been reconciled as a whole.
-- Verification: `PARTIAL` — verified slices are listed in the dated evidence addenda below; no full-division completion claim is made.
+- Tests: `PARTIAL` — the initial PERS-001–PERS-030 reconciliation records **8 Verified, 13 Partial and 9 Not evidenced**. See [BP06 PERS-001–PERS-030 evidence matrix](../../implementation/BP06-PERS-001-030-traceability-2026-12-04.md).
+- Verification: `PARTIAL` — the verified slices are listed in the evidence matrix and dated addenda below; no full-division completion claim is made.
 - Neon schema, migration, seed or data write: none authorised or performed by this document.
 
-BP-06 is not complete merely because its baseline and selected implementation slices exist. The remaining work is to map each of the 30 PERS tests to existing source/test evidence, identify genuinely missing owner interfaces, and execute only the required missing acceptance paths. Do not rebuild the personnel foundation or duplicate BP-03 identity, BP-07 career, BP-08 deployment, BP-31 conduct, BP-32 qualification, BP-33 HR, BP-37 time, BP-39 recovery or BP-42 access records.
+BP-06 is not complete merely because its baseline and selected implementation slices exist. The remaining work is to close the 13 partial and 9 not-evidenced PERS items, first by reusing existing owner interfaces and then adding only the minimum missing BP06-owned records/readers and disposable acceptance paths. Do not rebuild the personnel foundation or duplicate BP-03 identity, BP-07 career, BP-08 deployment, BP-31 conduct, BP-32 qualification, BP-33 HR, BP-37 time, BP-39 recovery or BP-42 access records.
 
 
 ## Implementation evidence — temporal supervision and reporting readers (2026-11-29)
