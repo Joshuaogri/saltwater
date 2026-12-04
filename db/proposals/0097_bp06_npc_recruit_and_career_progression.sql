@@ -91,7 +91,8 @@ CREATE FUNCTION sw_police.recruit_npc_officer(
   p_authority_ref text,
   p_reason text,
   p_source_ref text,
-  p_idempotency_key text
+  p_idempotency_key text,
+  p_authorised_by_principal_id uuid
 ) RETURNS TABLE(personnel_id uuid,career_id uuid,service_number text)
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -118,8 +119,9 @@ BEGIN
      OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 1 AND 200
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 500
      OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 1 AND 160
-     OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 1 AND 160 THEN
-    RAISE EXCEPTION 'NPC recruit intake requires a canonical person, supervisor and complete bounded provenance';
+     OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 1 AND 160
+     OR p_authorised_by_principal_id IS NULL THEN
+    RAISE EXCEPTION 'NPC recruit intake requires a canonical person, supervisor, authorising principal and complete bounded provenance';
   END IF;
 
   PERFORM pg_advisory_xact_lock(
@@ -143,7 +145,8 @@ BEGIN
        AND v_existing_event.source_ref=p_source_ref
        AND v_existing_event.attributes->>'actor_ref'=p_actor_ref
        AND v_existing_event.attributes->>'authority_ref'=p_authority_ref
-       AND v_existing_event.attributes->>'reason'=p_reason THEN
+       AND v_existing_event.attributes->>'reason'=p_reason
+       AND v_existing_event.attributes->>'authorised_by_principal_id'=p_authorised_by_principal_id::text THEN
       RETURN QUERY SELECT v_existing.personnel_id,v_existing_career.career_id,v_existing.service_number;
       RETURN;
     END IF;
@@ -179,6 +182,18 @@ BEGIN
     RAISE EXCEPTION 'NPC recruit supervisor must be an NPC officer';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_auth.principal p
+    JOIN sw_auth.principal_role r ON r.principal_id=p.principal_id
+    WHERE p.principal_id=p_authorised_by_principal_id
+      AND p.status='active'
+      AND p.principal_kind IN ('administrator','officer')
+      AND r.role_code='recruitment_approver'
+      AND r.revoked_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'NPC recruitment requires an active authorised recruitment principal';
+  END IF;
+
   SELECT event_type_id INTO STRICT v_event_type
   FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
   INSERT INTO sw_core.simulation_event(
@@ -193,7 +208,8 @@ BEGIN
       'service_standing','recruit',
       'supervisor_person_id',p_supervisor_person_id,
       'actor_ref',p_actor_ref,'authority_ref',p_authority_ref,
-      'reason',p_reason,'player_controlled',false
+      'reason',p_reason,'player_controlled',false,
+      'authorised_by_principal_id',p_authorised_by_principal_id
     ),
     p_idempotency_key||':PERSONNEL'
   ) RETURNING event_id INTO v_event_id;
@@ -385,10 +401,10 @@ END
 $bp06$;
 
 REVOKE ALL ON FUNCTION sw_police.recruit_npc_officer(
-  integer,integer,text,text,text,text,text
+  integer,integer,text,text,text,text,text,uuid
 ) FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.recruit_npc_officer(
-  integer,integer,text,text,text,text,text
+  integer,integer,text,text,text,text,text,uuid
 ) TO sw_game_command;
 
 REVOKE ALL ON FUNCTION sw_police.advance_npc_career_stage(
