@@ -14,6 +14,7 @@ on:
       - "db/proposals/0008_bp39_checkpoint_recovery.sql"
       - "db/proposals/0009_universal_name_registry.sql"
       - "db/proposals/0010_bp03_population_qualification_union.sql"
+      - "db/proposals/0039_bp03_person_attribute_claims.sql"
       - "db/migrations/0073_bp03_historical_population_state_reader.sql"
       - "db/migrations/0074_bp05_player_renewal_command_boundary.sql"
       - "db/proposals/0086_bp05_player_renewal_command_boundary.sql"
@@ -126,6 +127,9 @@ on:
       - "tests/pkg001/bp33_minimum_hr_leave_attendance_acceptance.sql"
       - "db/proposals/0112_bp06_effective_tick_workforce_reconciliation.sql"
       - "tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql"
+      - "db/proposals/0113_bp37_world_date_at_tick_reader.sql"
+      - "db/proposals/0114_bp32_academy_admission_age_guard.sql"
+      - "tests/pkg001/bp32_academy_admission_age_acceptance.sql"
       - "tests/pkg001/bp34_controlled_budget_approval_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
@@ -218,6 +222,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0039_bp03_person_attribute_claims.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0073_bp03_historical_population_state_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0002_operational_geography.sql
@@ -276,6 +281,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0089_bp07_controlled_npc_post_appointment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0090_bp07_immutable_npc_rank_transition.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0051_bp37_temporal_configuration_persistence.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0113_bp37_world_date_at_tick_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0114_bp32_academy_admission_age_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0052_bp05_chief_interview_assessment_persistence.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0053_bp07_exact_boundary_retirement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0091_bp07_controlled_npc_post_vacating.sql
@@ -333,6 +340,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp33_minimum_hr_leave_attendance_acceptance.sql
       - name: Verify BP06 effective-tick workforce reconciliation, overlaps and deduplication
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql
+      - name: Verify BP32 academy admission age 35/36 and canonical BP03 birth-date evidence
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp32_academy_admission_age_acceptance.sql
       - name: Verify BP34 police post funding source and BP05 funded-post assessment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp34_police_post_funding_acceptance.sql
       - name: Verify controlled BP34 budget, appropriation and allocation approval writers
