@@ -82,11 +82,14 @@ BEGIN
   LOOP
     IF jsonb_typeof(v_item)<>'object'
        OR length(btrim(coalesce(v_item->>'criterion_code',''))) NOT BETWEEN 1 AND 120
+       OR v_item->>'outcome' IS NULL
        OR (v_item->>'outcome') NOT IN ('met','not_met','not_assessed','not_applicable')
        OR jsonb_typeof(v_item->'evidence_refs') IS DISTINCT FROM 'array'
        OR length(btrim(coalesce(v_item->>'reason',''))) NOT BETWEEN 1 AND 500
-       OR EXISTS(SELECT 1 FROM jsonb_array_elements(v_item->'evidence_refs') e
-                 WHERE jsonb_typeof(e)<>'string' OR length(btrim(e#>>'{}'))=0) THEN
+       OR CASE WHEN jsonb_typeof(v_item->'evidence_refs')='array' THEN
+            EXISTS(SELECT 1 FROM jsonb_array_elements(v_item->'evidence_refs') e
+                   WHERE jsonb_typeof(e)<>'string' OR length(btrim(e#>>'{}'))=0)
+          ELSE true END THEN
       RAISE EXCEPTION 'each criterion requires a code, permitted outcome, evidence_refs array and reason';
     END IF;
   END LOOP;
