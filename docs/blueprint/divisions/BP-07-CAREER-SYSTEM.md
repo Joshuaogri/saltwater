@@ -4,7 +4,7 @@
 
 **Project:** Saltwater, fictional sovereign city-state; one city and one jurisdiction  
 **Blueprint division:** BP-07 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** NOT_STARTED | **Test:** NOT_STARTED | **Verification:** NOT_STARTED
+**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** PARTIAL | **Verification:** PARTIAL
 
 ## 1. Purpose and authority
 
@@ -370,3 +370,18 @@ These decisions do not erase the specified invariants. Resolve them before imple
 BP-07 may become DESIGNED only after semantic reconciliation of every mapped source requirement/test, resolution or explicit acceptance of canonical open decisions, contract reconciliation with BP-05/BP-06/BP-08/BP-31/BP-32/BP-33/BP-34/BP-35/BP-37/BP-38/BP-39/BP-42, and user review/approval.
 
 Implementation, testing and verification remain separate states. This document authorises no database schema change, migration, seed, import or Neon write.
+
+## 20. Current implementation and evidence snapshot — 2026-12-04
+
+BP-07 is not a greenfield division. Preserve and reuse the following existing source and disposable-test evidence:
+
+- Opening cohort: 500 established NPC career episodes were opened from existing BP06 personnel identities without creating ranks, posts or unit memberships. Disposable workflow [46496588055](https://github.com/Joshuaogri/saltwater/actions/runs/46496588055), steps 12–13, passed.
+- Career entry/progression integration: the existing NPC recruit-to-probationary-to-established pathway, exact replay, initial Constable rank, authorised-post appointment and career history passed in disposable workflow [47405336649](https://github.com/Joshuaogri/saltwater/actions/runs/47405336649), steps 16–19. The stage writer is currently implemented in the BP06 integration proposal; do not create a second personnel/service ledger in BP07.
+- Rank/post history: immutable career rank and post history is defined by proposal 0025; effective rank interval closure and rank/post eligibility guards are supplied by proposals 0088 and 0090. These primitives do not prove the complete promotion decision workflow.
+- NPC post lifecycle: controlled appointment, vacancy and inter-unit transfer use proposals 0089, 0091 and 0092. Transfer acceptance [46621229550](https://github.com/Joshuaogri/saltwater/actions/runs/46621229550) verifies exact replay, rank continuity, source vacancy, successor occupancy and BP08 membership handover.
+- Retirement/service: proposal 0053 coordinates BP06 service retirement with BP07 career closure at the exact 35-year anniversary; proposal 0054 records append-only service-credit decisions. The positive-path disposable acceptance [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012) covers ordinary officer and Police Chief retirement, Chief renewal handover, service-credit replay/conflict/reversal and exact-boundary behaviour.
+- Unit/deployment readiness is owned by BP08 and downstream operational divisions. Existing BP07 post-transfer/readiness evidence is an interface proof, not authority to duplicate unit membership or deployment ledgers.
+
+The criterion-to-evidence scenario reconciliation is maintained in `docs/implementation/BP07-CAREER-001-044-traceability-2026-12-04.md`. Its scenario counts are not a completion percentage: the 44 numbered acceptance scenarios are not asserted to be 44 independently enumerated acceptance criteria.
+
+**Next implementation focus:** complete the general acting-appointment lifecycle (CAREER-012–014) using the existing append-only career rank/post records, with explicit authority, effective interval, substantive-state preservation, expiry and replay protection. Do not add a second appointment ledger or invent a maximum acting-term policy. Promotion selection/scoring remains blocked on explicit policy decisions in section 18.
