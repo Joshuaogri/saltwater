@@ -91,6 +91,7 @@ on:
       - "db/proposals/0096_bp06_controlled_npc_substantive_rank_assignment.sql"
       - "db/proposals/0097_bp06_npc_recruit_and_career_progression.sql"
       - "db/proposals/0098_bp06_qualification_reference_and_role_gate.sql"
+      - "db/proposals/0116_bp06_controlled_service_number_replacement.sql"
       - "db/proposals/0090_bp07_immutable_npc_rank_transition.sql"
       - "db/proposals/0091_bp07_controlled_npc_post_vacating.sql"
       - "db/proposals/0092_bp07_controlled_npc_post_transfer.sql"
@@ -300,6 +301,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0096_bp06_controlled_npc_substantive_rank_assignment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0097_bp06_npc_recruit_and_career_progression.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0116_bp06_controlled_service_number_replacement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0056_bp05_chief_term_lifecycle_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0052_bp05_chief_interview_assessment_persistence.sql
