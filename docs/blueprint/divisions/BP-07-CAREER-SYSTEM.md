@@ -1009,3 +1009,88 @@ The simulation clock governs effective ticks and notice/service periods. While p
 BP06 owns personnel episode opening/closure and service source facts; BP07 owns career-event coordination and immutable rank/career history; BP31 owns conduct findings and disciplinary decisions; BP30/BP44 own delegation, policy and change controls; BP05 owns establishment and entry/rank rules; BP08 owns unit/deployment state; BP32 owns qualification records; BP42 owns access/clearance; BP09 owns assets. Existing retirement proposals and successful tests are reused.
 
 No duplicate retirement, resignation, dismissal, death, next-of-kin, asset-return, access-revocation or re-entry ledger is created by BP07. This section defines specification behaviour only; it does not claim that every termination route is implemented or tested, does not change acceptance status, and authorises no production Neon write.
+
+
+## 41. Career records, access, correction and audit
+
+### Authoritative career record
+
+BP07 maintains the authoritative career-event and substantive-rank history within its defined ownership, reusing the existing BP06 personnel identity and career episode and the established immutable career records. It does not become the master store for every fact about an officer. Each fact remains authoritative in its owning division; BP07 stores the necessary source reference, decision context and effective-dated career consequence.
+
+The career record must support a reliable chronology of recruitment/entry, service episodes, substantive rank, acting-rank references, authorised post/career transitions, eligibility snapshots, promotion decisions, lateral movement references, interruptions, retirement or other closure, and any authorised correction or review. It must distinguish current state from historical events and must never infer a current appointment merely because an old event exists.
+
+### Minimum provenance
+
+Every controlled career event or decision must retain, as applicable:
+- stable NPC/personnel identity and career-episode reference;
+- event type and stable event identifier;
+- source authority, decision-maker or authorised system actor;
+- legal/policy basis and exact policy version;
+- reason category and concise decision rationale where required;
+- effective simulation tick and recorded/processing tick;
+- source record, evidence, exercise, decision and review references;
+- prior event or superseded/corrected event reference;
+- idempotency/source key and outcome;
+- access classification and any restriction or retention rule.
+
+Fields not applicable to a particular event are explicitly absent rather than populated with invented values. Corrections and reversals append linked events; they do not erase the original record or falsify its original effective period.
+
+### Access and confidentiality
+
+Access is role- and purpose-based under BP42. A user or NPC role may read only the fields required for its authorised duty. Command access does not imply unrestricted access to confidential personnel, health, family, conduct, vetting, intelligence or third-party information.
+
+The system distinguishes:
+- the NPC officer's own permitted career summary;
+- line-supervisor and command views limited to legitimate management purposes;
+- HR/personnel and authorised career-administration views;
+- Board of Promotions evidence packs limited to the current exercise and lawful criteria;
+- independent review/audit access;
+- restricted source material retained only by its owning division.
+
+The player is the sole human player. NPC self-service views, acknowledgements or representations are simulated in-world capabilities, not additional human accounts. Player visibility is determined by the player's assigned in-game role and BP42 permissions; being the player does not automatically grant unrestricted access to all NPC records.
+
+Board members see only the candidate evidence needed for the exercise. They must not browse unrelated personal history or other candidates' confidential information. Audit and oversight roles receive the minimum information necessary to verify authority, process and record integrity.
+
+### NPC correction and representation
+
+Where an NPC is entitled under the applicable policy to inspect or challenge a factual career record, the system simulates notice and the NPC's response through the established in-world process. The response is recorded with its simulation tick, source and outcome. It is not a human-player form or multiplayer workflow.
+
+A correction request does not itself alter the authoritative record. It is routed to the division that owns the disputed fact:
+- personnel identity, service and episode facts to BP06;
+- rank and career-event facts to BP07;
+- post and establishment facts to BP05;
+- unit and deployment facts to BP08;
+- training and qualification outcomes to BP32;
+- conduct findings to BP31;
+- formal HR performance-review facts to BP33;
+- access and clearance facts to BP42.
+
+The owning authority verifies the source, records an authorised correction or reasoned refusal, and preserves the original value/event and correction history. BP07 then consumes the corrected source and, where necessary, records a new eligibility snapshot or linked career event. It must not silently edit another division's data or change a final Board decision without an authorised review/remedy.
+
+### Auditability and monitoring
+
+Career-record reads, exports, changes, correction requests, decision actions and privileged access must be auditable in accordance with BP42/BP44. Audit records should identify actor/role, action, target record, purpose or authority where required, simulation/recorded tick, outcome and correlation reference. Sensitive values should not be copied unnecessarily into general logs.
+
+Audit controls must detect or make reviewable:
+- unauthorised or unusual access to NPC career records;
+- attempted direct mutation or deletion of immutable history;
+- duplicate or conflicting event submissions;
+- career events without a valid authority or policy reference;
+- inconsistent effective dates or overlapping substantive-rank intervals;
+- stale source evidence used in a current decision;
+- access retained after a career episode or appointment ends;
+- unexplained differences between source-owner records and BP07 projections.
+
+Monitoring does not itself decide misconduct or alter a career record. Alerts are referred to the authorised governance/security process. Audit retention and review intervals are defined by BP30/BP42/BP44, not invented here.
+
+### Retention, export and disclosure
+
+Retention, archival, disclosure, redaction and lawful deletion rules are set by the competent records-governance authority under BP30/BP42/BP44 and applicable policy. Immutable career history is not a licence to retain every underlying sensitive source document indefinitely. BP07 retains only its required career facts and references; source divisions retain their own evidence under their retention schedules.
+
+Any authorised export must be scoped, purpose-bound, access-controlled and logged. It must preserve stable identifiers, provenance, policy versions and effective ticks while applying necessary redactions. A career summary or export is a view of authoritative records, not a new master record. No external publication of NPC personnel information is permitted merely because it exists in the simulation.
+
+### Integrity and ownership boundary
+
+BP07 reuses the existing immutable career-event and rank-assignment mechanisms, eligibility snapshots and promotion decision references. It must not create duplicate personnel, performance, discipline, qualification, unit, post, access or audit ledgers. BP06 remains owner of personnel identity and career episode status; BP42 owns permissions and access enforcement; BP44 governs change control; the source divisions remain authoritative for their own facts.
+
+Any schema, permission, retention or audit implementation change must follow the established BP44 process and relevant acceptance tests. This section defines the required behaviour only; it does not claim that every access view, correction workflow, export or monitoring control is implemented or tested. No acceptance status is changed and no production Neon write is authorised.
