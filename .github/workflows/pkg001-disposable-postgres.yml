@@ -223,8 +223,36 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install BP02 package builder and PostgreSQL dependencies
         run: python -m pip install "shapely==2.1.2" "psycopg[binary]>=3.2,<4"
+      - name: Restore verified BP02 operational geography package
+        id: bp02-package-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/bp02-operational-geography-v1.json.gz
+            build/bp02-operational-geography-v1.manifest.json
+          key: bp02-operational-geography-v1-${{ runner.os }}-${{ hashFiles('runtime/**/*.py', 'scripts/**/*.py', 'data/geography/**', 'data/property/saltwater-property-world-v1.json.gz', 'db/domain-migrations/bp02/**', 'pyproject.toml', 'requirements*.txt') }}
       - name: Build accepted BP02 operational geography package (no database writes)
+        if: steps.bp02-package-cache.outputs.cache-hit != 'true'
         run: python -m runtime.bp02_operational_geography_package
+      - name: Verify cached or freshly built BP02 package and source checksums
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          from runtime.bp02_operational_geography_importer import load_package, validate_package
+
+          payload, manifest, compressed = load_package()
+          sources = {
+              "geography_sha256": Path("data/geography/saltwater-geography-v1.json").read_bytes(),
+              "identity_map_sha256": Path("data/geography/saltwater-geography-v1-identity-map.json").read_bytes(),
+              "property_world_sha256": Path("data/property/saltwater-property-world-v1.json.gz").read_bytes(),
+          }
+          expected = {key: hashlib.sha256(value).hexdigest() for key, value in sources.items()}
+          if manifest.get("source_hashes") != expected or payload.get("source_hashes") != expected:
+              raise SystemExit("Cached BP02 package source checksums do not match this checkout")
+          validate_package(payload, manifest, compressed)
+          print("BP02 package checksum, source hashes, record counts and gameplay status verified")
+          PY
       - name: Apply foundation and PKG-001 to disposable PostgreSQL
         run: |
           psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
