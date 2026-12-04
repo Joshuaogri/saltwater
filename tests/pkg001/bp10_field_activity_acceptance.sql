@@ -62,6 +62,8 @@ DECLARE
   v_transition_replay_id bigint;
   v_unit_status text;
   v_released_count integer;
+  v_capability_code text;
+  v_qualification_ref text;
 BEGIN
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin_principal_id,'saltwater-test','bp10-fixture-recruitment-approver','administrator','active');
@@ -271,32 +273,42 @@ BEGIN
   ORDER BY m.membership_id LIMIT 1;
   v_actor_ref:='officer-person:'||v_actor_person_id::text;
 
-  -- Test-only BP05/BP32-approved qualification policy and verified outcomes.
-  -- These rows exist only inside this rolled-back acceptance transaction; no
-  -- permanent NPC qualification or unit policy is being seeded.
-  INSERT INTO sw_police.unit_capability_qualification_requirement(
-    unit_id,capability_code,qualification_ref,minimum_qualified_members,
-    effective_from_tick,approval_ref,source_ref
-  ) VALUES (
-    v_unit_id,'patrol','SWPS-QUAL-PATROL-CORE',2,v_tick,
-    'BP05:TEST-APPROVAL:BP10','BP32:TEST-STANDARD:BP10'
-  );
+  -- Test-only BP05/BP32-approved qualification policies and verified outcomes.
+  -- Patrol declares multiple capabilities; the dispatch gate requires every
+  -- declared capability to have a satisfied policy. Create disposable evidence
+  -- for each declared capability, entirely inside this rolled-back transaction.
+  FOR v_capability_code IN
+    SELECT unnest(capability_codes)
+    FROM sw_police.unit_profile
+    WHERE unit_id=v_unit_id
+  LOOP
+    v_qualification_ref:='SWPS-QUAL-BP10-TEST-'||
+      replace(upper(v_capability_code),'_','-');
 
-  FOR v_i IN 1..v_minimum_crew LOOP
-    PERFORM sw_police.record_personnel_qualification_reference(
-      v_personnel_ids[v_i],
-      'SWPS-QUAL-PATROL-CORE',
-      'acceptance-fixture-v1',
-      'BP32-acceptance-assessor',
-      'verified',
-      v_tick,
-      NULL,
-      'test:bp10:qualification-assessor',
-      'BP32:TEST-ASSESSMENT-AUTHORITY',
-      'Disposable BP10 test fixture only; not a production NPC outcome',
-      'BP32:TEST-QUALIFICATION-OUTCOME:BP10',
-      'BP10-ACCEPTANCE:QUALIFICATION:'||v_i
+    INSERT INTO sw_police.unit_capability_qualification_requirement(
+      unit_id,capability_code,qualification_ref,minimum_qualified_members,
+      effective_from_tick,approval_ref,source_ref
+    ) VALUES (
+      v_unit_id,v_capability_code,v_qualification_ref,2,v_tick,
+      'BP05:TEST-APPROVAL:BP10','BP32:TEST-STANDARD:BP10'
     );
+
+    FOR v_i IN 1..v_minimum_crew LOOP
+      PERFORM sw_police.record_personnel_qualification_reference(
+        v_personnel_ids[v_i],
+        v_qualification_ref,
+        'acceptance-fixture-v1',
+        'BP32-acceptance-assessor',
+        'verified',
+        v_tick,
+        NULL,
+        'test:bp10:qualification-assessor',
+        'BP32:TEST-ASSESSMENT-AUTHORITY',
+        'Disposable BP10 test fixture only; not a production NPC outcome',
+        'BP32:TEST-QUALIFICATION-OUTCOME:BP10',
+        'BP10-ACCEPTANCE:QUALIFICATION:'||v_capability_code||':'||v_i
+      );
+    END LOOP;
   END LOOP;
 
   -- Establish verified Patrol availability only after its Constable and
