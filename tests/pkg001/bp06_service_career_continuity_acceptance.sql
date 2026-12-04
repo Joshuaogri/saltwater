@@ -10,6 +10,12 @@ DECLARE
   v_event_id bigint;
   v_service_appointment uuid;
   v_rank_assignment_id uuid;
+  v_eligibility_snapshot_id uuid;
+  v_eligibility_snapshot_replay uuid;
+  v_eligibility_criteria jsonb:='[{"criterion_code":"BP07-POLICY-EVIDENCE-01","outcome":"not_assessed","evidence_refs":["fixture:evidence:01"],"reason":"Policy threshold intentionally not supplied by this fixture"}]'::jsonb;
+  v_rank_before text;
+  v_post_count_before integer;
+  v_vacant_post_count_before integer;
   v_old_post text;
   v_new_post text;
   v_old_appointment uuid;
@@ -118,6 +124,73 @@ BEGIN
     'Initial Constable rank for continuity acceptance','Set initial rank',
     'BP06-AT03:RANK','bp06-at03-rank-0001'
   );
+
+  -- CAREER-009: an eligibility evidence snapshot is not a promotion decision.
+  SELECT rank_code INTO STRICT v_rank_before
+  FROM sw_police.career_current_rank WHERE career_id=v_career_id;
+  SELECT count(*) INTO v_post_count_before
+  FROM sw_police.career_post_appointment WHERE career_id=v_career_id;
+  SELECT count(*) INTO v_vacant_post_count_before
+  FROM sw_police.authorised_post
+  WHERE post_status='vacant'
+    AND sw_police.authorised_post_occupancy_at_tick(post_id,v_tick,NULL)='vacant';
+
+  v_eligibility_snapshot_id:=sw_police.record_npc_eligibility_snapshot(
+    v_personnel_id,'SERGEANT',NULL,v_tick,'BP07-POLICY-REF:FIXTURE-V1',
+    v_eligibility_criteria,'simulation:eligibility-assessor',
+    'simulation:eligibility-authority',
+    'Evidence-only acceptance; no eligibility conclusion inferred',
+    'BP07:CAREER-009:SNAPSHOT','bp07-career-009-snapshot-0001'
+  );
+  v_eligibility_snapshot_replay:=sw_police.record_npc_eligibility_snapshot(
+    v_personnel_id,'SERGEANT',NULL,v_tick,'BP07-POLICY-REF:FIXTURE-V1',
+    v_eligibility_criteria,'simulation:eligibility-assessor',
+    'simulation:eligibility-authority',
+    'Evidence-only acceptance; no eligibility conclusion inferred',
+    'BP07:CAREER-009:SNAPSHOT','bp07-career-009-snapshot-0001'
+  );
+  IF v_eligibility_snapshot_id<>v_eligibility_snapshot_replay
+     OR (SELECT count(*) FROM sw_police.career_eligibility_snapshot
+         WHERE eligibility_snapshot_id=v_eligibility_snapshot_id)<>1
+     OR (SELECT rank_code FROM sw_police.career_current_rank
+         WHERE career_id=v_career_id)<>v_rank_before
+     OR (SELECT count(*) FROM sw_police.career_post_appointment
+         WHERE career_id=v_career_id)<>v_post_count_before
+     OR (SELECT count(*) FROM sw_police.authorised_post
+         WHERE post_status='vacant'
+           AND sw_police.authorised_post_occupancy_at_tick(post_id,v_tick,NULL)='vacant')
+        <>v_vacant_post_count_before
+     OR EXISTS(SELECT 1 FROM sw_core.simulation_event
+               WHERE idempotency_key='bp07-career-009-snapshot-0001'
+                 AND event_type_id=(SELECT event_type_id FROM sw_core.event_type
+                                    WHERE event_code='CAREER_PROMOTION_DECIDED')) THEN
+    RAISE EXCEPTION 'eligibility snapshot replay changed career/post/vacancy state or emitted a promotion decision';
+  END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.record_npc_eligibility_snapshot(
+      v_personnel_id,'SERGEANT',NULL,v_tick,'BP07-POLICY-REF:FIXTURE-V1',
+      '[{"criterion_code":"different","outcome":"met","evidence_refs":[],"reason":"Conflicting replay"}]'::jsonb,
+      'simulation:eligibility-assessor','simulation:eligibility-authority',
+      'Conflicting assessment','BP07:CAREER-009:CONFLICT',
+      'bp07-career-009-snapshot-0001'
+    );
+    RAISE EXCEPTION 'eligibility snapshot accepted a conflicting idempotency replay';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='eligibility snapshot accepted a conflicting idempotency replay' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'eligibility snapshot conflicting replay was not rejected'; END IF;
+
+  IF has_function_privilege('sw_game_readonly',
+       'sw_police.record_npc_eligibility_snapshot(uuid,text,text,bigint,text,jsonb,text,text,text,text,text)','EXECUTE')
+     OR NOT has_function_privilege('sw_game_command',
+       'sw_police.record_npc_eligibility_snapshot(uuid,text,text,bigint,text,jsonb,text,text,text,text,text)','EXECUTE')
+     OR has_table_privilege('sw_game_command','sw_police.career_eligibility_snapshot','SELECT') THEN
+    RAISE EXCEPTION 'eligibility snapshot writer or table privacy boundary is incorrectly scoped';
+  END IF;
+
 
   SELECT post_id INTO STRICT v_old_post
   FROM sw_police.authorised_post
