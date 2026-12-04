@@ -179,7 +179,8 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
     def test_exact_replay_reuses_original_unit_and_crew_at_current_tick(self):
         supervisor, officer = uuid4(), uuid4()
         existing = (
-            "SWPS-UNIT-PATROL", "Respond to traffic incident SWI-0000005",
+            "SWPS-UNIT-PATROL", "patrol",
+            "Respond to traffic incident SWI-0000005",
             1, "officer-authority:42", "BP12:SWI-0000005", 12,
         )
         cursor = Cursor(existing=existing, tick=80, crews={
@@ -189,6 +190,7 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         result = service.assign("trusted-session", 5)
         self.assertEqual(result["status"], "authorised")
         self.assertEqual(creation.calls[0][1]["unit_id"], "SWPS-UNIT-PATROL")
+        self.assertEqual(creation.calls[0][1]["capability_code"], "patrol")
         self.assertEqual(creation.calls[0][1]["membership_ids"], [supervisor, officer])
         self.assertEqual(creation.calls[0][1]["effective_tick"], 80)
         self.assertEqual(creation.calls[0][1]["idempotency_key"], "dispatch:SWI-0000005")
