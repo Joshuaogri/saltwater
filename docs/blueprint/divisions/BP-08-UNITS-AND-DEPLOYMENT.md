@@ -719,3 +719,87 @@ Acceptance evidence must cover valid and invalid appointment resolution, vacant 
 ### 23.8 Explicit exclusions and completion boundary
 
 This section does not decide the final unit hierarchy, command-post titles, deputy structure, succession order, individual supervisors, rank/qualification prerequisites, numerical span limits, exception thresholds or shared status/event vocabulary. These remain open under section 18 until approved by the relevant source owner. No command appointments or supervisory relationships are populated by this specification. No acceptance status changes, tests are not rerun solely for this specification, and no production Neon write, migration, seed or import is authorised.
+
+
+
+## 24. Unit membership, transfers, attachments and posting lifecycle
+
+This section operationalises section 7's membership and posting model. It defines lifecycle controls and source-owner hand-offs; it does not create personnel, career, post, HR, qualification or deployment records outside BP08's ownership. BP05 owns authorised posts and post ownership; BP06 owns personnel identity/service status; BP07 owns career and rank history; BP32 owns qualification outcomes; BP33 owns HR absence and employment actions; BP37 owns simulation time; BP42 owns permissions; BP44 governs controlled change.
+
+### 24.1 Membership is a time-bounded relationship
+
+- A membership links an existing NPC personnel identity to an existing unit for a defined purpose, type, scope and effective interval. It is not a personnel record, career appointment, rank, authorised post or deployment order.
+- Every membership references its source authority/transaction, membership type, unit and personnel IDs, effective start, planned end where applicable, actual end when closed, validation evidence, approving authority and audit metadata.
+- Membership status is derived from its effective interval and source lifecycle events. Future-dated, active, ended, cancelled, suspended and disputed records must not be collapsed into one current-membership count.
+- The system distinguishes primary posting, secondary membership, temporary attachment, task-group assignment and liaison membership. Only an approved policy may permit a person to hold multiple concurrent memberships or more than one primary posting.
+- A membership may reference an authorised post where the assignment occupies one. A task-group or attachment record must not manufacture a permanent post or change the person's substantive career record.
+- Membership history is append-only in effect: corrections use attributable superseding/correction events and preserve the original decision and recorded/effective times.
+
+### 24.2 Preconditions for creating or changing membership
+
+Before an NPC membership is created, transferred, extended or materially changed, the owning workflow validates at the proposed effective tick:
+
+1. The personnel identity exists and BP06 confirms eligible service status.
+2. The target unit exists, is in a state that can accept the membership, and its mandate permits the proposed function.
+3. Any referenced post exists, is authorised and is owned by the target unit under BP05 at that tick.
+4. BP07 confirms the relevant career/rank and appointment state; BP32 confirms required qualification outcomes and currency.
+5. BP33 status, availability, restrictions and any employment conditions are current and may be disclosed to the validating authority.
+6. Required clearance/access and function-specific eligibility are satisfied by their authoritative source.
+7. Existing memberships, post incumbency, workload and any policy-defined concurrency restrictions do not conflict.
+8. The competent approval exists and the proposed effective interval does not exceed its authority.
+9. Any required resource, funding or establishment condition has been confirmed by BP09/BP34.
+
+A missing, stale, contradictory or inaccessible source is not treated as a pass. Validation records the failed or unknown condition and routes it to its owner. A failed proposal leaves the current effective membership unchanged.
+
+### 24.3 Primary posting and permanent transfer
+
+- A permanent transfer is a controlled transition between primary postings, not a direct edit of unit_id.
+- The workflow validates the destination and obtains approval before committing the transition. It records the outgoing and incoming units, reason, authority, effective tick, referenced post where applicable, and handover obligations.
+- The outgoing primary membership is closed and the new primary membership opened at the approved effective tick within one atomic business transaction or a recoverable orchestration with explicit pending state. The system must never expose an unintended gap or overlap as a successful completed transfer.
+- If the approved transition cannot complete, the source membership remains authoritative until the owning transaction confirms the effective change. Partial downstream failures are visible and reconciled; they do not silently roll back an already effective source-owner decision.
+- Transfer does not itself change substantive rank, career seniority, service credit, qualification outcomes or employment status. Those remain with BP06/BP07/BP32/BP33.
+- Open deployments, cases, equipment, confidential access and supervisory responsibilities are handed over or reassigned through their owning systems. BP08 records references and completion state, not copied case or asset ledgers.
+- A transfer may be scheduled for a future simulation tick. It must not affect current membership before that tick; paused BP37 time does not advance the effective date.
+
+### 24.4 Temporary attachment and task-group membership
+
+- An attachment records a home unit and host unit, purpose, authorised scope, appointing authority, start tick, planned end/review tick, supervisor, workload/capacity impact, equipment/resource responsibility and return condition.
+- The home primary membership remains in force unless an explicit approved transaction changes it. Host attachment must not be represented as a second primary posting.
+- A task-group assignment is limited to its approved objective and duration. It does not confer general command, permanent unit membership, promotion eligibility or access beyond the task's authorised scope.
+- The attachment host may exercise only the operational supervision expressly delegated for the attachment. Career reporting, discipline, employment and substantive command remain with their owning authorities.
+- Extensions require a fresh review and competent approval before the existing authorised interval expires. Repeated extensions must not convert an attachment into a de facto permanent transfer.
+- Early return, host-unit suspension, home-unit reorganisation, personnel unavailability or task completion triggers a controlled closure/reconciliation. The system records the actual end tick and return/next assignment outcome.
+- External secondment remains an employment arrangement owned by BP07/BP33. BP08 may record only the authorised internal unit interface and cannot imply external police jurisdiction.
+
+### 24.5 End, suspension, cancellation and correction
+
+- A planned end date is not an actual end event. Membership remains effective until the authoritative closure or expiry rule takes effect at the relevant BP37 tick.
+- A future-dated membership may be cancelled before commencement by its competent authority. Cancellation preserves the proposal and decision history and does not create a false historical active interval.
+- Suspension of a membership is distinct from suspension of employment or professional status. BP08 may restrict a unit relationship only on an authorised source event and must preserve the reason's confidentiality.
+- Personnel separation, retirement, death, leave, suspension or return is consumed from BP06/BP33 and reconciled to membership through an attributable event. BP08 must not independently declare a person's service status.
+- Corrections to erroneous dates, unit references or source links require a correction/supersession event, reason, authority and audit trail. Historical rows are not silently overwritten.
+- Duplicate commands with the same idempotency key and payload return the original outcome. Reuse of a key with a different payload is rejected and audited.
+
+### 24.6 Handover, notification and continuity
+
+A posting change identifies required handover items, responsible NPCs, deadlines measured in BP37 simulation time, acknowledgement state and escalation route. Handover may include open deployments, active operational responsibilities, equipment custody, access changes, confidential information, outstanding training/qualification actions and supervisory relationships. Each item is acknowledged or recorded as a controlled exception; a notification sent is not proof that the receiving NPC accepted responsibility.
+
+Notifications are role- and confidentiality-filtered. The personnel member, home unit, host unit, command authority and relevant owning systems receive only the information needed for their role. A transfer does not grant the destination unit retrospective access to records created under a prior assignment.
+
+### 24.7 Reconciliation and derived views
+
+- Current membership, primary posting, attachments, vacancy and unit strength are derived from effective-dated membership and post ownership plus authoritative personnel/career/HR sources.
+- Projections identify their as-of tick and source freshness. A stale or failed projection is labelled accordingly and cannot be used to claim current staffing or deployment eligibility.
+- Reconciliation compares membership intervals with BP05 post ownership, BP06 service status, BP07 career appointments and BP33 employment events. It reports mismatches to the owning system without rewriting its authoritative data.
+- Rebuilds are deterministic and idempotent. They preserve event provenance and historical intervals and cannot create duplicate current memberships.
+- Access-filtered roster reads enforce BP42 and source confidentiality. A hidden or restricted record must not leak through counts, error details, exports or derived views to an unauthorised role.
+
+### 24.8 Acceptance and evidence boundary
+
+Acceptance must demonstrate primary-posting uniqueness, valid and invalid transfer, no-gap/no-overlap transition semantics, future-dated change, attachment with preserved home posting, extension approval, early return, expiry under paused simulation time, personnel lifecycle reconciliation, qualification/restriction failure, concurrent conflicting changes, idempotent replay, correction history, handover exceptions, projection rebuild and access filtering.
+
+Existing evidence for effective-tick BP05 post ownership, membership intervals, overlap guards and planned-end propagation is reused only for the exact assertions it proves. The existing 31-unit/480-post reconciliation does not prove that individual NPC memberships are populated or that all transfer/attachment lifecycle cases pass. No acceptance status is upgraded by this specification.
+
+### 24.9 Explicit exclusions and release boundary
+
+This section does not invent individual NPC postings, unit staffing allocations, shift patterns, attachment duration limits, permanent unit hierarchy, qualification matrix, external secondment rules or shared event/status vocabulary. Those remain governed by the open decisions and source blueprints. No live roster is populated, no migration or seed is created, no tests are rerun solely for this specification, and no production Neon write/import is authorised.
