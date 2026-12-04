@@ -936,3 +936,76 @@ Use the existing BP06 career episode/personnel records, BP07 immutable rank and 
 This section does not duplicate transfer, post, unit, leave, qualification or acting-rank systems. It does not alter the existing substantive-rank time-in-rank rule: a same-rank lateral move does not reset the clock; interruption credit remains policy-specific; acting-rank time does not count as substantive time-in-rank absent an explicit authorised rule.
 
 This is a specification-level NPC career-lifecycle rule. It makes no new implementation or acceptance claim and authorises no production Neon write.
+
+
+## 40. Career-ending events, closure and possible re-entry
+
+### Governing principle
+
+BP07 records the career consequences of an authorised career-ending event while the owning personnel, conduct, custody or other authority remains responsible for the underlying decision and source facts. A career-ending event closes the relevant NPC career episode only when the competent authority has made the effective decision and BP06's personnel lifecycle records that closure.
+
+Retirement, resignation, dismissal, death, expiry of a fixed-term appointment where applicable, and other legally recognised termination routes are distinct event types. They must not be collapsed into a generic departure reason. A proposed, pending, appealed or stayed termination is not treated as effective termination unless the governing authority and policy expressly provide otherwise.
+
+### Retirement
+
+Retirement reuses the existing BP06/BP07 service and retirement lifecycle, including proposals 0053/0054 and their established acceptance evidence. BP07 must not create a second retirement ledger or duplicate the authoritative service-year calculation.
+
+The retirement record must reference the NPC, career episode, applicable retirement basis and policy version, authority, decision and effective ticks, service calculation reference, notification and any authorised review. The existing Saltwater rule on retirement at the 35th service year remains governed by its approved BP05/BP06 policy and source calculation; BP07 consumes the authoritative result rather than recalculating it independently.
+
+Retirement closes the active career episode at its authorised effective tick. It does not erase rank history, prior service, qualifications, commendations, findings or other immutable career events. Any post-retirement appointment, reserve status, consultancy, honorary designation or re-engagement requires a separate authorised record and must not silently reactivate the former career episode.
+
+### Resignation
+
+Resignation is an NPC-initiated departure request or notice where the applicable policy recognises that route. The simulation records the NPC's request, receipt, notice requirements, competent acceptance or acknowledgement where required, effective date, outstanding handover and property/access return processes owned by the relevant BPs.
+
+A resignation request is not itself an effective career closure if notice, acceptance, investigation, statutory restriction or another required process remains outstanding. The competent authority's decision and effective tick govern closure. No NPC resignation is invented solely because a player has not interacted with that NPC.
+
+### Dismissal and compulsory separation
+
+Dismissal or other compulsory separation must be supported by a final decision from the competent authority under the applicable BP31/BP30 process, with any required appeal, review, stay or reinstatement status correctly represented. Pending allegations, intelligence, arrest, charge or investigation are not by themselves grounds for BP07 to close a career episode.
+
+BP07 records the final decision reference, authority, effective tick, reason category and linked review status without duplicating the disciplinary or legal case record. If a decision is stayed, overturned or replaced, BP07 records the authorised corrective career event and preserves the original event and its history. No career record is silently erased or rewritten.
+
+### Death in service
+
+Where an NPC death is authoritatively recorded by the simulation's designated source, BP07 closes the active career episode using the verified event and effective tick. BP07 must not infer death from absence, inactivity, missing communications or an unverified report.
+
+The death source and any required confirmation remain owned by the relevant world/personnel authority. BP07 records only the career consequence and source reference. Sensitive details are restricted according to BP42 and the applicable governance policy. Any memorial, recognition or family/next-of-kin process belongs to its owning institutional system and is not duplicated in the career ledger.
+
+### Other career-ending events
+
+Other routes may include fixed-term appointment expiry, lawful organisational separation, permanent incapacity determination or another approved termination category. Such a route is recognised only where the responsible BP and governing policy define it, with an authorised decision, reason, source record and effective tick. BP07 must not invent a termination ground or convert an administrative status change into dismissal.
+
+### Finalisation and closure controls
+
+Before closing a career episode, the controlled lifecycle must verify:
+- the NPC and active career episode are correctly identified;
+- the event type is supported by an authoritative source and current policy;
+- the competent decision-maker and delegated authority are valid;
+- decision, notice, review, stay and effective-tick conditions are satisfied;
+- any linked post, unit, acting appointment and access changes are referred to their owning BPs;
+- the closure is idempotent and cannot create duplicate termination events.
+
+At the effective tick, the authorised BP06/BP07 lifecycle closes the active episode and records the reason and provenance. Substantive rank and post history remain immutable historical intervals; no active rank or post is represented beyond the career episode's effective end. BP08 membership/deployment, BP42 access and clearances, BP09 issued assets, BP32 training obligations and other linked states are ended or reviewed only by their respective owners. Career closure must not directly edit those systems.
+
+Any correction, reinstatement or reversal is a new authorised linked event. It preserves the original decision, effective period and audit trail. A correction must not manufacture continuous service where the competent authority has determined a break.
+
+### Re-entry and re-employment
+
+A former NPC officer may be considered for re-entry only if an approved BP05/BP06 recruitment or re-engagement route permits it. Re-entry is a new authorised career episode linked to the former NPC identity and prior episode; it is not reopening or overwriting the closed episode.
+
+The competent authority must assess applicable age/entry limits, vetting, fitness, prior dismissal restrictions, service credit, qualifications, rank-entry rules and any waiting period under the policy in force at the time. BP07 does not presume that a former officer returns at their former substantive rank, retains former authority or automatically receives prior service credit. Any recognition of prior service, rank equivalence or qualification validity must be explicitly authorised and recorded by the owning BP.
+
+A barred or restricted former officer cannot be re-entered through a routine career writer. Any lawful exception must cite the explicit policy, authority and reason. A new career episode must use the existing identity and naming standards; it must not create a duplicate NPC/personnel identity to evade history or restrictions.
+
+### NPC simulation and player boundary
+
+All affected officers and decision-makers are NPCs. Resignation requests, retirement choices where NPC choice applies, death events, review activity, re-entry interest and institutional decisions are simulated in-world under established NPC agency and governance rules. The user is the sole player and does not become an employee, applicant, next-of-kin actor, Board member or administrator by default.
+
+The simulation clock governs effective ticks and notice/service periods. While paused, no career-ending event becomes effective merely through elapsed wall-clock time. An already-authorised event may be recorded with its valid simulation tick when the world advances; no retrospective date is fabricated.
+
+### Ownership and record integrity
+
+BP06 owns personnel episode opening/closure and service source facts; BP07 owns career-event coordination and immutable rank/career history; BP31 owns conduct findings and disciplinary decisions; BP30/BP44 own delegation, policy and change controls; BP05 owns establishment and entry/rank rules; BP08 owns unit/deployment state; BP32 owns qualification records; BP42 owns access/clearance; BP09 owns assets. Existing retirement proposals and successful tests are reused.
+
+No duplicate retirement, resignation, dismissal, death, next-of-kin, asset-return, access-revocation or re-entry ledger is created by BP07. This section defines specification behaviour only; it does not claim that every termination route is implemented or tested, does not change acceptance status, and authorises no production Neon write.
