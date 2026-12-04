@@ -67,6 +67,19 @@ class NPCDispatchSimulatorTests(unittest.TestCase):
         first = engine.assign_best_unit(incident)
         self.assertEqual(first, engine.assign_best_unit(incident))
 
+    def test_idempotent_replay_rejects_changed_task_capability(self):
+        engine = simulator()
+        original = DispatchIncident(
+            "INC-REPLAY", "burglary", required_capability="patrol"
+        )
+        engine.assign_best_unit(original)
+        conflicting = DispatchIncident(
+            "INC-REPLAY", "road collision", "traffic",
+            required_capability="traffic"
+        )
+        with self.assertRaisesRegex(NPCDispatchError, "replay conflicts"):
+            engine.assign_best_unit(conflicting)
+
     def test_missing_task_capability_fails_closed(self):
         engine = simulator()
         with self.assertRaisesRegex(NPCDispatchError, "no explicit task capability"):
