@@ -443,3 +443,10 @@ CAREER-009 is the next implementation slice. It may be implemented without inven
 **Policy boundary:** this contract does not decide minimum service/time-in-rank, qualification thresholds, performance weighting, selection method, examination, panel, scoring, vacancy requirement for rank-only promotion, appeal effects, or who has final promotion authority. Those remain owned by BP-05/BP-07/BP-31/BP-32/BP-33 and explicit user-approved policy. A snapshot cannot report a final eligibility conclusion unless the exact governing policy supplies the rule and authorised outcome.
 
 **Acceptance proof for CAREER-009:** create and replay a snapshot; verify its evidence/version is retained; verify a separate candidate's snapshot does not leak confidential details; prove that rank, post, vacancy, career state and dependent access/operational state are byte-for-byte/logically unchanged; prove no promotion decision or rank transition was emitted; reject conflicting replay. This is a disposable acceptance only. No production Neon write is authorised.
+
+
+## 25. CAREER-009 evidence snapshot implementation — 2026-12-04
+
+Proposal `0118_bp07_policy_neutral_eligibility_snapshot.sql` implements the policy-neutral NPC evidence snapshot specified in section 24. It reuses BP05 rank definitions and BP06 personnel/career records. Criterion outcomes and evidence references are stored as supplied against an explicit policy-version reference; no scoring, thresholds or overall eligibility result are invented. The immutable snapshot is recorded through a command-only writer with exact idempotent replay and conflicting replay rejection. It does not create a promotion decision, alter rank/post/vacancy, reserve a post or grant BP42 access/operational authority.
+
+The existing disposable continuity acceptance fixture now checks snapshot replay, conflicting replay rejection, unchanged rank/post/vacancy state and absence of a promotion-decision event. CAREER-009 is Partial until the workflow passes. The persistence path is NPC-only; player-controlled eligibility assessment remains out of scope pending an explicit player-agency design.
