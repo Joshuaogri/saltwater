@@ -1,0 +1,306 @@
+\set ON_ERROR_STOP on
+BEGIN;
+
+-- The acceptance runs in disposable PostgreSQL. Bring only its runtime singleton
+-- into a player-present state so the shared event guard remains authoritative.
+DO $bp31_runtime$
+DECLARE v_state smallint; v_present boolean; v_bootstrap boolean;
+BEGIN
+  SELECT state,player_present,bootstrap_open
+    INTO v_state,v_present,v_bootstrap
+    FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+  IF v_state=0 THEN
+    UPDATE sw_runtime.state SET state=1 WHERE singleton=1;
+    v_state:=1;
+  END IF;
+  IF v_bootstrap THEN
+    IF v_state<>1 OR (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<>0 THEN
+      RAISE EXCEPTION 'BP31 disposable setup cannot close bootstrap outside ready tick zero';
+    END IF;
+    UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1;
+  END IF;
+  IF v_state IN (1,3) THEN
+    UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+  ELSIF v_state=2 AND v_present THEN
+    NULL;
+  ELSE
+    RAISE EXCEPTION 'BP31 acceptance requires ready, paused or running disposable runtime';
+  END IF;
+END
+$bp31_runtime$;
+
+CREATE TEMP TABLE bp31_test_people(role_code text PRIMARY KEY,person_id integer NOT NULL);
+CREATE TEMP TABLE bp31_test_personnel(role_code text PRIMARY KEY,personnel_id uuid NOT NULL);
+
+DO $bp31$
+DECLARE
+  v_tick bigint;
+  v_event_type smallint;
+  v_event bigint;
+  v_person integer;
+  v_role text;
+  v_complainant integer;
+  v_subject integer;
+  v_investigator integer;
+  v_conflicted_investigator integer;
+  v_screener integer;
+  v_decision_maker integer;
+  v_supervisor_personnel uuid;
+  v_subject_personnel uuid;
+  v_personnel uuid;
+  v_before_service bigint;
+  v_after_service bigint;
+  v_before_career bigint;
+  v_after_career bigint;
+  v_before_rank bigint;
+  v_after_rank bigint;
+  v_before_post bigint;
+  v_after_post bigint;
+  v_rejected boolean;
+  v_result text;
+  v_finding text;
+BEGIN
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1
+    AND state=2 AND player_present;
+
+  SELECT event_type_id INTO STRICT v_event_type
+    FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
+
+  FOREACH v_role IN ARRAY ARRAY[
+    'complainant','subject','investigator','conflicted_investigator','screener','decision_maker'
+  ] LOOP
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
+    ) VALUES(
+      v_event_type,clock_timestamp(),v_tick,'person',
+      'BP31:TEST:PERSON:'||v_role,
+      jsonb_build_object('fixture',true,'role',v_role),
+      'BP31:TEST:PERSON:'||v_role
+    ) RETURNING event_id INTO v_event;
+
+    INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+    VALUES('NPC',initcap(replace(v_role,'_',' ')),v_tick,'BP31:TEST:PERSON:'||v_role,v_event)
+    RETURNING person_id INTO v_person;
+
+    INSERT INTO sw_people.population_state(
+      person_id,life_status,scope_status,effective_tick,last_event_id
+    ) VALUES(v_person,1,1,v_tick,v_event);
+
+    INSERT INTO bp31_test_people(role_code,person_id) VALUES(v_role,v_person);
+  END LOOP;
+
+  SELECT person_id INTO v_complainant FROM bp31_test_people WHERE role_code='complainant';
+  SELECT person_id INTO v_subject FROM bp31_test_people WHERE role_code='subject';
+  SELECT person_id INTO v_investigator FROM bp31_test_people WHERE role_code='investigator';
+  SELECT person_id INTO v_conflicted_investigator FROM bp31_test_people WHERE role_code='conflicted_investigator';
+  SELECT person_id INTO v_screener FROM bp31_test_people WHERE role_code='screener';
+  SELECT person_id INTO v_decision_maker FROM bp31_test_people WHERE role_code='decision_maker';
+
+  SELECT event_type_id INTO STRICT v_event_type
+    FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
+
+  FOREACH v_role IN ARRAY ARRAY[
+    'subject','investigator','conflicted_investigator','screener','decision_maker'
+  ] LOOP
+    SELECT person_id INTO v_person FROM bp31_test_people WHERE role_code=v_role;
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+    ) VALUES(
+      v_event_type,clock_timestamp(),v_tick,'person',v_person,
+      'BP31:TEST:APPOINTMENT:'||v_role,
+      jsonb_build_object('fixture',true,'role',v_role),
+      'BP31:TEST:APPOINTMENT:'||v_role
+    ) RETURNING event_id INTO v_event;
+
+    v_personnel:=gen_random_uuid();
+    INSERT INTO sw_police.personnel(
+      personnel_id,person_id,service_number,service_standing,service_status,
+      supervisor_person_id,appointment_tick,appointment_source,appointment_event_id
+    ) VALUES(
+      v_personnel,v_person,'BP31-TEST-'||upper(v_role),'established','active',
+      v_complainant,v_tick,'BP31:disposable-acceptance',v_event
+    );
+    INSERT INTO bp31_test_personnel(role_code,personnel_id) VALUES(v_role,v_personnel);
+  END LOOP;
+
+  SELECT personnel_id INTO v_supervisor_personnel FROM bp31_test_personnel
+    WHERE role_code='conflicted_investigator';
+  SELECT personnel_id INTO v_subject_personnel FROM bp31_test_personnel
+    WHERE role_code='subject';
+
+  INSERT INTO sw_police.personnel_supervision_link(
+    supervision_link_id,supervisor_personnel_id,supervisee_personnel_id,
+    relationship_type,effective_from_tick,authority_source,source_ref
+  ) VALUES(
+    'BP31-TEST-KNOWN-CONFLICT',v_supervisor_personnel,v_subject_personnel,
+    'line_supervisor',v_tick,'BP05:disposable-supervision',
+    'BP31:TEST:KNOWN-SUPERVISION-CONFLICT'
+  );
+
+  SELECT count(*) INTO v_before_service FROM sw_police.personnel_service_event;
+  SELECT count(*) INTO v_before_career FROM sw_police.career_event;
+  SELECT count(*) INTO v_before_rank FROM sw_police.career_rank_assignment;
+  SELECT count(*) INTO v_before_post FROM sw_police.career_post_appointment;
+
+  v_result:=sw_professional_standards.record_matter(
+    'PS-TEST-001','public_complaint','public_text',v_complainant,v_screener,
+    'NPC complainant reports an officer used dismissive language during a routine service interaction.',
+    'BP31:TEST:MATTER:001'
+  );
+  IF v_result<>'PS-TEST-001' THEN RAISE EXCEPTION 'BP31 matter writer returned an unexpected identifier'; END IF;
+
+  -- Exact retry is idempotent; conflicting reuse of the matter ID is rejected.
+  IF sw_professional_standards.record_matter(
+    'PS-TEST-001','public_complaint','public_text',v_complainant,v_screener,
+    'NPC complainant reports an officer used dismissive language during a routine service interaction.',
+    'BP31:TEST:MATTER:001'
+  )<>'PS-TEST-001' THEN
+    RAISE EXCEPTION 'BP31 exact matter replay did not return the original matter';
+  END IF;
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_professional_standards.record_matter(
+      'PS-TEST-001','public_complaint','written',v_complainant,v_screener,
+      'Conflicting replay must not overwrite the original intake record.',
+      'BP31:TEST:MATTER:001'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'BP31 conflicting matter replay was accepted'; END IF;
+
+  PERFORM sw_professional_standards.record_allegation(
+    'PS-TEST-ALLEG-001','PS-TEST-001',v_subject,'UNPROFESSIONAL_CONDUCT',
+    'The officer is alleged to have used dismissive language during the recorded interaction.',
+    v_screener,'BP31:TEST:ALLEGATION:001'
+  );
+
+  -- Known active BP06 supervision is a disqualifying conflict.
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_professional_standards.assign_investigator(
+      'PS-TEST-ASSIGN-CONFLICT','PS-TEST-001',v_conflicted_investigator,v_screener,
+      'BP32:COMPETENCE:PROFESSIONAL-STANDARDS-INVESTIGATION',
+      'BP05:AUTHORITY:PROFESSIONAL-STANDARDS-INVESTIGATION',
+      'The proposed investigator is the subject officer current line supervisor.',
+      'BP31:TEST:ASSIGNMENT:CONFLICT'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'BP31 assignment accepted an active supervisor conflict'; END IF;
+
+  PERFORM sw_professional_standards.assign_investigator(
+    'PS-TEST-ASSIGN-001','PS-TEST-001',v_investigator,v_screener,
+    'BP32:COMPETENCE:PROFESSIONAL-STANDARDS-INVESTIGATION',
+    'BP05:AUTHORITY:PROFESSIONAL-STANDARDS-INVESTIGATION',
+    'Independent screen checked matter participants and active BP06 supervision links; no known conflict was identified.',
+    'BP31:TEST:ASSIGNMENT:001'
+  );
+  IF sw_professional_standards.assign_investigator(
+    'PS-TEST-ASSIGN-001','PS-TEST-001',v_investigator,v_screener,
+    'BP32:COMPETENCE:PROFESSIONAL-STANDARDS-INVESTIGATION',
+    'BP05:AUTHORITY:PROFESSIONAL-STANDARDS-INVESTIGATION',
+    'Independent screen checked matter participants and active BP06 supervision links; no known conflict was identified.',
+    'BP31:TEST:ASSIGNMENT:001'
+  )<>'PS-TEST-ASSIGN-001' THEN
+    RAISE EXCEPTION 'BP31 exact investigator assignment replay failed';
+  END IF;
+
+  -- The investigator cannot decide their own investigation.
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_professional_standards.record_final_finding(
+      'PS-TEST-FINDING-BAD','PS-TEST-ALLEG-001',v_investigator,
+      'BP05:AUTHORITY:PROFESSIONAL-STANDARDS-FINDING','BP44:STANDARD:PS-001',
+      'Whether the recorded words met the configured professional standard.',
+      '[{"source_owner":"BP12","source_ref":"INCIDENT-TEST-01","version":"1"}]'::jsonb,
+      '[{"source_owner":"BP19","source_ref":"ACCOUNT-TEST-01","version":"1"}]'::jsonb,
+      'The two accounts are assessed for consistency, proximity and contemporaneous recording.',
+      '["The interaction occurred."]'::jsonb,'[]'::jsonb,'["Exact wording remains disputed."]'::jsonb,
+      'The available material supports that an interaction occurred, but the precise wording remains disputed and the contradictory account has been retained.',
+      'inconclusive','Independent review route: professional standards review officer.',
+      'BP31:TEST:FINDING:BAD'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'BP31 allowed investigator to issue their own final finding'; END IF;
+
+  v_finding:=sw_professional_standards.record_final_finding(
+    'PS-TEST-FINDING-001','PS-TEST-ALLEG-001',v_decision_maker,
+    'BP05:AUTHORITY:PROFESSIONAL-STANDARDS-FINDING','BP44:STANDARD:PS-001',
+    'Whether the recorded words met the configured professional standard.',
+    '[{"source_owner":"BP12","source_ref":"INCIDENT-TEST-01","version":"1","relevance":"supports occurrence"}]'::jsonb,
+    '[{"source_owner":"BP19","source_ref":"ACCOUNT-TEST-01","version":"1","relevance":"contradicts exact wording"}]'::jsonb,
+    'The two accounts are assessed for consistency, proximity and contemporaneous recording; neither account is treated as automatically conclusive.',
+    '["The interaction occurred."]'::jsonb,
+    '[]'::jsonb,
+    '["The exact wording remains disputed."]'::jsonb,
+    'The available material supports that an interaction occurred, but the precise wording remains disputed. The contradictory account is retained and the uncertainty is not resolved by assumption.',
+    'inconclusive',
+    'Independent review route: professional standards review officer.',
+    'BP31:TEST:FINDING:001'
+  );
+  IF v_finding<>'PS-TEST-FINDING-001' THEN RAISE EXCEPTION 'BP31 final finding writer returned an unexpected identifier'; END IF;
+
+  IF sw_professional_standards.record_final_finding(
+    'PS-TEST-FINDING-001','PS-TEST-ALLEG-001',v_decision_maker,
+    'BP05:AUTHORITY:PROFESSIONAL-STANDARDS-FINDING','BP44:STANDARD:PS-001',
+    'Whether the recorded words met the configured professional standard.',
+    '[{"source_owner":"BP12","source_ref":"INCIDENT-TEST-01","version":"1","relevance":"supports occurrence"}]'::jsonb,
+    '[{"source_owner":"BP19","source_ref":"ACCOUNT-TEST-01","version":"1","relevance":"contradicts exact wording"}]'::jsonb,
+    'The two accounts are assessed for consistency, proximity and contemporaneous recording; neither account is treated as automatically conclusive.',
+    '["The interaction occurred."]'::jsonb,
+    '[]'::jsonb,
+    '["The exact wording remains disputed."]'::jsonb,
+    'The available material supports that an interaction occurred, but the precise wording remains disputed. The contradictory account is retained and the uncertainty is not resolved by assumption.',
+    'inconclusive',
+    'Independent review route: professional standards review officer.',
+    'BP31:TEST:FINDING:001'
+  )<>'PS-TEST-FINDING-001' THEN
+    RAISE EXCEPTION 'BP31 exact final finding replay failed';
+  END IF;
+
+  IF (SELECT count(*) FROM sw_professional_standards.bp31_downstream_finding_reference
+      WHERE matter_id='PS-TEST-001' AND allegation_id='PS-TEST-ALLEG-001'
+        AND outcome='inconclusive')<>1 THEN
+    RAISE EXCEPTION 'BP31 downstream read-only finding reference is missing or incorrect';
+  END IF;
+
+  v_rejected:=false;
+  BEGIN
+    UPDATE sw_professional_standards.final_finding
+       SET rationale='tampered'
+     WHERE finding_id='PS-TEST-FINDING-001';
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'BP31 final finding history was mutable'; END IF;
+
+  v_rejected:=false;
+  BEGIN
+    DELETE FROM sw_professional_standards.matter WHERE matter_id='PS-TEST-001';
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'BP31 matter history was deletable'; END IF;
+
+  SELECT count(*) INTO v_after_service FROM sw_police.personnel_service_event;
+  SELECT count(*) INTO v_after_career FROM sw_police.career_event;
+  SELECT count(*) INTO v_after_rank FROM sw_police.career_rank_assignment;
+  SELECT count(*) INTO v_after_post FROM sw_police.career_post_appointment;
+  IF (v_before_service,v_before_career,v_before_rank,v_before_post)
+     IS DISTINCT FROM (v_after_service,v_after_career,v_after_rank,v_after_post) THEN
+    RAISE EXCEPTION 'BP31 changed BP06 or BP07 authoritative history';
+  END IF;
+
+  IF has_table_privilege('sw_game_command','sw_professional_standards.matter','INSERT')
+     OR has_table_privilege('sw_game_command','sw_professional_standards.final_finding','INSERT')
+     OR has_table_privilege('sw_game_readonly','sw_professional_standards.matter','SELECT')
+     OR NOT has_table_privilege('sw_game_readonly',
+       'sw_professional_standards.bp31_downstream_finding_reference','SELECT')
+     OR NOT has_function_privilege('sw_game_command',
+       'sw_professional_standards.record_matter(text,text,text,integer,integer,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'BP31 table or command privilege boundary is incorrect';
+  END IF;
+END
+$bp31$;
+
+ROLLBACK;
+SELECT 'BP31 minimum NPC matter, conflict-screened assignment, reasoned finding and owner-boundary acceptance passed' AS result;
