@@ -385,3 +385,12 @@ BP-07 is not a greenfield division. Preserve and reuse the following existing so
 The criterion-to-evidence scenario reconciliation is maintained in `docs/implementation/BP07-CAREER-001-044-traceability-2026-12-04.md`. Its scenario counts are not a completion percentage: the 44 numbered acceptance scenarios are not asserted to be 44 independently enumerated acceptance criteria.
 
 **Next implementation focus:** complete the general acting-appointment lifecycle (CAREER-012–014) using the existing append-only career rank/post records, with explicit authority, effective interval, substantive-state preservation, expiry and replay protection. Do not add a second appointment ledger or invent a maximum acting-term policy. Promotion selection/scoring remains blocked on explicit policy decisions in section 18.
+
+
+## 21. Acting-rank implementation evidence — 2026-12-04
+
+CAREER-012–014 now have a tested NPC acting-rank slice. Proposal `0117_bp07_controlled_npc_acting_rank_appointment.sql` reuses the immutable BP07 rank-assignment and career-event ledgers. Each acting interval has a finite end tick, decision/authority provenance, explicit scope and delegated-authority reference. The substantive rank remains independently queryable; acting status drops from the current projection at the end tick; an explicit `acting_ended` event is appended by the expiry writer. A consecutive extension reusing the prior authority or decision reference is rejected.
+
+Disposable PostgreSQL acceptance passed in workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107).
+
+This does not yet implement acting-post occupancy, player-controlled acting appointments, delegated-power enforcement in BP42, or automatic scheduler invocation of expiry. The reference recorded in the career event is not itself a grant of operational authority or clearance.
