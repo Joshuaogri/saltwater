@@ -25,7 +25,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-006 | Complete probation with required reviews | **Partial** | Recruit-to-probationary-to-established path and replay pass; required review evidence/authority gates are not yet demonstrated. |
 | CAREER-007 | Probation duration passes without assessment | Not evidenced | Prove elapsed time alone cannot confirm probation. |
 | CAREER-008 | Promotion without vacancy; bundled post appointment without vacancy | **Partial** | User-approved BP07 section 23 separates rank promotion from post appointment: rank-only promotion is not blocked by lack of a post vacancy; a bundled appointment still requires a vacant authorised post where BP05 establishment rules require it. Existing post-occupancy guards cover the post leg, but both promotion paths still need direct acceptance. |
-| CAREER-009 | Eligibility without selection | Not evidenced | BP07 section 24 now defines a policy-neutral immutable evidence snapshot and explicit no-side-effect contract. Implementation and disposable acceptance must prove rank/post/vacancy/career/access unchanged, no promotion decision emitted, exact replay and conflicting replay rejection. |
+| CAREER-009 | Eligibility without selection | **Partial** | Proposal 0118 adds an immutable policy-versioned NPC evidence snapshot writer with no promotion/selection/post side effects, exact replay and conflicting replay rejection. Disposable PostgreSQL acceptance has been added to the BP06 continuity fixture; status remains Partial until that workflow passes. |
 | CAREER-010 | Approved promotion has future effective date | **Partial** | Immutable rank closure and next-rank interval are tested; a fully approved promotion decision and future-effective transition are not. |
 | CAREER-011 | Lateral transfer | **Verified** | Controlled NPC post transfer acceptance [46621229550](https://github.com/Joshuaogri/saltwater/actions/runs/46621229550): same career/personnel, different authorised post, rank preserved, unit membership handover and exact replay. |
 | CAREER-012 | Acting appointment begins | **Verified** | Controlled finite NPC acting-rank writer records authority, decision, scope, delegated-authority reference and effective interval; substantive rank remains unchanged. Disposable acceptance passed in workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107). |
@@ -67,8 +67,8 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | Status | Scenarios |
 |---|---:|
 | Verified | 8 |
-| Partial | 10 |
-| Not evidenced | 26 |
+| Partial | 11 |
+| Not evidenced | 25 |
 | Total | 44 |
 
 **No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
@@ -117,4 +117,11 @@ The existing authoritative boundaries have been checked before extending promoti
 5. Mandatory course/qualification matrix by rank/post and competency threshold (BP-32 source policy).
 6. Permitted performance evidence and weighting.
 
-No promotion scoring, time threshold, quota, panel composition or vacancy rule was invented. The vacancy relationship is resolved by user-approved BP07 section 23. BP07 section 24 now specifies a policy-neutral eligibility snapshot contract for CAREER-009. The next implementation step is its immutable persistence and disposable no-side-effect acceptance, explicitly keeping rank-only promotion independent of post vacancy and validating any bundled post appointment separately. Other unresolved promotion policies remain open.
+No promotion scoring, time threshold, quota, panel composition or vacancy rule was invented. The vacancy relationship is resolved by user-approved BP07 section 23. BP07 section 24 now specifies a policy-neutral eligibility snapshot contract for CAREER-009. Proposal 0118 and the disposable acceptance fixture now implement the snapshot path; confirm the targeted workflow before marking CAREER-009 Verified. Rank-only promotion remains independent of post vacancy, while any bundled post appointment is validated separately. Other unresolved promotion policies remain open.
+
+
+## CAREER-009 implementation — 2026-12-04
+
+Proposal `0118_bp07_policy_neutral_eligibility_snapshot.sql` adds an immutable NPC eligibility evidence snapshot and controlled writer. It consumes the existing BP05 rank catalogue and BP06 personnel/career identity, records the exact supplied policy-version reference and criterion outcomes/evidence, and does not infer an overall eligible/ineligible result. It creates no promotion decision, rank transition, post appointment, vacancy reservation, access or authority grant. Snapshot table access is not granted to ordinary command/read-only roles; the controlled writer is command-only. Exact replay returns the original snapshot; conflicting replay is rejected.
+
+The existing disposable BP06 service/career continuity fixture now exercises snapshot creation, exact replay, conflicting replay rejection, unchanged substantive rank/post/vacancy state and absence of a promotion-decision event. Workflow integration applies proposal 0118 before the fixture. CAREER-009 remains Partial pending a passing run. No production Neon write.
