@@ -107,20 +107,30 @@ BEGIN
 
   v_offset:=(v_payload->'timezone'->>'initial_offset_ticks')::bigint;
   IF jsonb_typeof(v_payload->'timezone'->'transitions')='array' THEN
-    IF (
-      SELECT count(*)<>count(DISTINCT (item->>'at_utc_tick')::bigint)
-      FROM jsonb_array_elements(v_payload->'timezone'->'transitions') AS item
+    IF EXISTS(
+      SELECT 1 FROM jsonb_array_elements(v_payload->'timezone'->'transitions') AS t(item)
+      WHERE jsonb_typeof(t.item) IS DISTINCT FROM 'object'
+         OR t.item->>'at_utc_tick' IS NULL
+         OR t.item->>'offset_after_ticks' IS NULL
     ) THEN
-      RAISE EXCEPTION 'BP37 timezone transitions contain duplicate effective ticks';
+      RAISE EXCEPTION 'BP37 timezone transition is incomplete';
+    END IF;
+    IF EXISTS(
+      SELECT 1 FROM (
+        SELECT (t.item->>'at_utc_tick')::bigint AS at_tick,
+          lag((t.item->>'at_utc_tick')::bigint) OVER (ORDER BY t.ordinality) AS prior_tick
+        FROM jsonb_array_elements(v_payload->'timezone'->'transitions')
+          WITH ORDINALITY AS t(item,ordinality)
+      ) ordered_transitions
+      WHERE prior_tick IS NOT NULL AND at_tick<=prior_tick
+    ) THEN
+      RAISE EXCEPTION 'BP37 timezone transitions must be strictly increasing';
     END IF;
     FOR v_item IN
       SELECT item
       FROM jsonb_array_elements(v_payload->'timezone'->'transitions') WITH ORDINALITY AS t(item,ordinality)
-      ORDER BY (item->>'at_utc_tick')::bigint,ordinality
+      ORDER BY ordinality
     LOOP
-      IF v_item->>'at_utc_tick' IS NULL OR v_item->>'offset_after_ticks' IS NULL THEN
-        RAISE EXCEPTION 'BP37 timezone transition is incomplete';
-      END IF;
       IF (v_item->>'at_utc_tick')::bigint<=p_tick THEN
         v_offset:=(v_item->>'offset_after_ticks')::bigint;
       END IF;
