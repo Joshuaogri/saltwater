@@ -1,4 +1,10 @@
 # BP-01–BP-44 Completion Dashboard
+> **MANDATORY SPECIFICATION STANDARD — READ BEFORE EDITING ANY BLUEPRINT**
+>
+> **Use the original BP-01–BP-44 division specifications only. BP-44 is the required structural and documentation standard for all division work.** Follow its level of detail and control discipline: purpose, binding canon, scope and exclusions, ownership, entities/data, lifecycle and state transitions, rules/invariants, inputs/outputs and interfaces, dependencies, permissions, exceptions, cross-system effects, acceptance criteria/tests, evidence, and change control. Tailor sections to the domain; do not copy BP-44's domain content into other divisions.
+>
+> **DO NOT use the historical BP01–BP15 consolidated documents as active specifications, merge divisions, or recreate work already completed.** In particular, BP-06 means the original **Police Personnel** specification in `docs/blueprint/divisions/BP-06-POLICE-PERSONNEL.md`; BP-07 Career System and BP-15 Case Management remain separate active divisions. Preserve existing successful implementation and evidence, and map it to the original division requirements before claiming completion.
+
 > **Active status authority — restored 2026-12-01 under SW-CANON-003.** BP01–BP44 are the canonical active divisions. The BP01–BP15 consolidation is historical only; its 33-test suite does not replace the original division requirements or acceptance catalogues. This dashboard is the project-wide criterion/evidence roll-up; each division's detailed specification and reconciliation remain authoritative for its own scope.
 
 **Snapshot:** 2026-12-02  
