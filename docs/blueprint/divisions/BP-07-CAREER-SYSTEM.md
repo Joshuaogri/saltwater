@@ -1246,3 +1246,70 @@ Do not infer a global BP07 percentage from the 44 scenario rows, section count, 
 All development acceptance tests use disposable PostgreSQL environments. No production Neon schema/data write, migration application, import or upload is authorised by this section. Before any later production upload/import, state the exact estimated size in MB and obtain the user's explicit approval. Release readiness requires the required acceptance criteria, cross-blueprint dependencies, rollback/recovery plan and BP44 change approval to be satisfied.
 
 This section defines the test strategy and future acceptance requirements. It does not mark any new criterion verified, claim that all 44 scenarios pass, change BP07 completion status or authorise a production Neon write.
+
+## 44. Release governance, migration controls, rollback and handover
+
+BP07 release is a controlled, evidence-led transition from specification and disposable implementation to an authorised operational release. This section defines BP07's release obligations; BP44 remains the authority for repository-wide configuration, change approval, release records and rollback governance. BP38/BP39 remain authoritative for persistence, backup and recovery mechanisms, BP42 for access/security, BP37 for simulation time, and each source blueprint for its own data and interfaces.
+
+### Release gates
+
+A BP07 release candidate must have:
+1. A frozen release scope identifying the exact BP07 requirements, code paths, migration files, dependent blueprint interfaces and intentionally deferred functionality.
+2. A criterion-to-implementation-to-test evidence map using the authoritative BP07 acceptance catalogue. Specification sections, commit count, scenario rows and workflow completion alone are not acceptance evidence.
+3. A clean, reproducible disposable PostgreSQL validation against the exact candidate commit and migration order. Targeted tests must report their own outcome separately from unrelated workflow jobs.
+4. Reviewed dependency compatibility for BP05, BP06, BP08, BP30, BP31, BP32, BP33, BP37, BP38/BP39, BP42 and BP44 as applicable. An unavailable dependency is an explicit release blocker or documented non-production limitation, never an assumed success.
+5. A security and permissions review covering controlled writers, role grants, immutable records, idempotency, audit, confidential evidence and NPC/player boundaries.
+6. A release manifest, operator procedure, backup/recovery reference, rollback decision path, known limitations and named in-world NPC authority/responsibility assignments.
+7. BP44 change approval and any separately required user approval for a production Neon write/import.
+
+### Migration and deployment controls
+
+- Use only the canonical repository migration mechanism and immutable, ordered migration identifiers. Never edit an already-applied production migration to change its meaning; issue a forward corrective migration under BP44.
+- Validate migration dependencies, preconditions, postconditions, transaction boundaries, locks, expected row impact and repeat/recovery behaviour in disposable environments before release.
+- Do not mix unrelated blueprint migrations merely to make a release appear complete. Preserve ownership and isolate BP07 changes from unrelated BP04/BP06 work.
+- Record the exact source commit, migration list/checksums, schema version before and after, environment, execution identity, start/end simulation or operational timestamps as applicable, result and any exception.
+- Apply least-privilege deployment credentials. Runtime command roles must not inherit migration-owner privileges. No public access to restricted career or Board records.
+- Production deployment is a separate authorised operation. This specification and a successful disposable test do not authorise a production write.
+
+### Backup, rollback and recovery
+
+Before any production migration or import, the responsible persistence authority must confirm a usable, appropriately scoped backup/recovery point and a tested restoration route. Record the recovery point identifier, creation time, scope, retention and restoration owner.
+
+Prefer a forward-fix or reversible, additive migration where safe. Do not promise that destructive DDL or data transformations can be reversed by simply rolling back a transaction after commit. For each migration, classify rollback as transaction rollback, compensating migration, restore-and-reconcile, or not safely reversible; state the trigger, authority, data-loss window and dependent-system consequences.
+
+If a release fails:
+- stop further rollout and prevent duplicate/replayed commands from creating additional career events;
+- preserve logs, migration state, idempotency references and the exact failing step;
+- determine whether the database change committed and whether dependent systems observed its events;
+- invoke the BP44-approved recovery path with the persistence owner; do not manually delete or rewrite immutable career history;
+- reconcile dependent BP05/BP06/BP08/BP32/BP42 state through each owning interface;
+- verify restored schema/data and career invariants before resuming; and
+- record the incident, corrective action and any required re-acceptance.
+
+A rollback must not silently erase a valid career decision, rewrite historical policy, duplicate a service/rank event or leave a dependent blueprint falsely reporting success.
+
+### Controlled rollout and operational readiness
+
+Use a staged rollout appropriate to the release risk: isolated disposable validation, release-candidate review, authorised non-production deployment where available, then a separately approved production window. A canary or limited cohort may be used only where the data model and policy permit it; never expose a subset of NPCs to inconsistent promotion rules or policy versions.
+
+Before enabling a BP07 capability, confirm operator/NPC role permissions, source-owner availability, event monitoring, reconciliation procedures, support/escalation ownership, simulation pause behaviour and a safe disable/suspend control. Promotion exercises must retain their locked policy versions and consistent cohort treatment throughout rollout.
+
+The release handover must identify:
+- delivered and deferred capabilities;
+- exact commits and migrations;
+- verified acceptance criteria and their evidence;
+- partial/not-evidenced criteria and known limitations;
+- cross-blueprint dependencies and owners;
+- backup/recovery and rollback instructions;
+- monitoring, incident and reconciliation responsibilities; and
+- the authority and conditions for resuming a paused or failed release.
+
+All officers, Board members, candidates, assessors, operators and other institutional roles remain NPCs. The user is the sole player; player-facing controls are limited to the authority assigned to the user's in-game role. No additional human accounts or multiplayer approval workflow is implied.
+
+### Production data and approval boundary
+
+The planned BP01–BP05 data upload/import remains deferred until the agreed end-of-build release point. BP07 work must not trigger an early Neon import or create a second Neon project. Before each proposed production Neon upload/import, provide the estimated size in MB for that specific upload, identify its contents and target, and obtain explicit user approval. If the estimate is unavailable or materially changes, do not write; recalculate and seek approval again.
+
+### Section 44 completion boundary
+
+This section completes BP07's specification sequence through release governance and handover requirements. It does not claim that BP07 is fully implemented, fully tested, release-ready, or approved for production. No production Neon write, migration, import or upload is authorised by this section. Existing passing evidence remains scoped to the exact behaviour it tested; no already-verified criterion is reopened without a relevant change or defect.
