@@ -12,6 +12,8 @@ on:
       - "db/proposals/0006_bp37_tick_scheduling.sql"
       - "db/proposals/0007_bp35_event_dispatch.sql"
       - "db/proposals/0008_bp39_checkpoint_recovery.sql"
+      - "db/proposals/0009_universal_name_registry.sql"
+      - "db/proposals/0010_bp03_population_qualification_union.sql"
       - "db/proposals/0039_bp03_person_attribute_claims.sql"
       - "db/proposals/0051_bp37_temporal_configuration_persistence.sql"
       - "db/proposals/0113_bp37_world_date_at_tick_reader.sql"
@@ -76,6 +78,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0006_bp37_tick_scheduling.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0039_bp03_person_attribute_claims.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0051_bp37_temporal_configuration_persistence.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0113_bp37_world_date_at_tick_reader.sql
