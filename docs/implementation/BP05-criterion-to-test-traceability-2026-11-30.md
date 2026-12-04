@@ -1,7 +1,7 @@
 # BP05 criterion-to-test traceability matrix
 
 **Original evidence snapshot:** 2026-11-30  
-**Addendum:** 2026-12-02 BP34 funded-post integration  
+**Addenda:** 2026-12-02 BP34 funded-post integration; 2026-12-04 BP31 minimum owner interface  
 **Branch:** `main`  
 **Purpose:** criterion-level evidence map for the unchanged BP05 Police Architecture specification.  
 **Evidence rule:** a source file proves implementation intent or structure; only an executed assertion in a successful workflow proves the behaviour that assertion covers. A proposal, test file, or green workflow is not by itself proof that every criterion in its subject area passes.
@@ -10,15 +10,15 @@
 
 The criterion-level register contains **49 criteria**. Recounting the current status column (including the qualified Verified labels) gives:
 
-- **41 Verified**
+- **42 Verified**
 - **3 Partial** — AC-C02, AC-E06 and AC-F06
-- **4 Blocked — owner interface** — AC-C05, AC-E02, AC-E04 and AC-G04
+- **3 Blocked — owner interface** — AC-C05, AC-E04 and AC-G04
 - **1 Not evidenced** — AC-E05
 
 Accordingly:
 
-- **Strict full-spec evidence:** 41/49 = **83.7% fully verified**.
-- **Evidence-weighted full-spec coverage:** (41 + 0.5 × 3)/49 = **86.7%**.
+- **Strict full-spec evidence:** 42/49 = **85.7% fully verified**.
+- **Evidence-weighted full-spec coverage:** (42 + 0.5 × 3)/49 = **88.8%**.
 
 The weighted figure awards half credit to each Partial criterion and no credit to Blocked or Not evidenced criteria. It is a progress measure, not a substitute for the final all-required-criteria acceptance gate. A separate BP05-owned/shared denominator is not reported here because the register spans multiple blueprint owners and the previous 42-criterion ownership grouping was not consistently defined against the current register. AC-C02 is **Partial**: its four structural post states and corresponding funding outcomes have direct disposable consumer assertions, but the later addenda retain adjustment/correction and broader historical-provenance evidence gaps.
 
@@ -94,7 +94,7 @@ Status meanings:
 | Criterion | Owner | Implementation and test evidence | Status |
 |---|---|---|---|
 | AC-E01 | BP05/BP30 | BP30 governance authority records and BP05 decision resolver; `bp30_governance_authority_records_acceptance.sql` executed in BP05-DISPOSABLE. | Verified |
-| AC-E02 | BP31 | Approved BP31 design assigns NPC complaint/matter ownership, investigation, findings and disciplinary lifecycle to BP31; current `main` has no BP31 writer/migration or acceptance for final findings. See AC-E02 audit below. | Blocked — BP31 owner interface not implemented |
+| AC-E02 | BP31 | Proposal `0110_bp31_minimum_professional_standards_interface.sql` implements BP31-owned NPC complaint/matter and allegation records, an independent conflict-screened investigator assignment using canonical BP03 identities and known BP06 active-supervision links, a reasoned allegation-specific final finding, and a read-only downstream finding reference. Acceptance `bp31_minimum_professional_standards_acceptance.sql` passed in BP05 disposable workflow [47365634278](https://github.com/Joshuaogri/saltwater/actions/runs/47365634278), step 14; the complete BP05 workflow passed. It also proves exact replay, known supervision conflict rejection, investigator/decision-maker separation, append-only records and no BP06/BP07 history mutation. This verifies the minimum BP05 owner interface, not the full BP31 disciplinary/appeal system. | Verified — minimum BP31 matter/finding owner interface |
 | AC-E03 | BP32 authoritative; BP06 reference interface consumed by BP07/BP05 | BP06 qualification contract explicitly assigns standards, training, assessment and verified outcomes to BP32; BP06 stores only BP32-sourced outcome references and enforces the position requirement at the appointment boundary. Proposal `0098_bp06_qualification_reference_and_role_gate.sql` requires `BP32:` authority/source provenance and rejects missing, unverified, suspended, revoked or expired outcomes. `bp06_qualification_eligibility_acceptance.sql` proves missing/unverified rejection, verified BP32 outcome acceptance and idempotent replay. BP06-AT-02 passed in PKG-001 run [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346). Academy admission age remains separately owned by BP32 under AC-G04 and is not claimed by this criterion. | Verified — qualification requirements resolve to BP32; BP06 only consumes verified outcomes |
 | AC-E04 | BP33 | BP33 NPC employment records exist, but BP33-owned HR attendance/leave is not implemented; BP10 activity roll-call is a separate operational measure. See AC-E04 audit below. | Blocked — BP33 HR attendance/leave interface missing |
 | AC-E05 | BP30/BP04 institutional organisations | BP30 authority grants are tested, but no bilateral/multilateral NPC-institution coordination relationship with purpose, parties, scope, authority and effective interval is implemented/tested. See AC-E05 audit below. | Not evidenced — BP30 owner contract missing |
@@ -134,7 +134,7 @@ Status meanings:
 2. **AC-F06 now has a criterion-level traceability inventory**, but it remains Partial because multiple mapped criteria do not yet have executable acceptance evidence.
 3. **AC-C02 is now partially implemented through the restored BP34 owner.** Proposals `0101`–`0103` provide the bounded BP34 financial source, controlled budget-version/appropriation/allocation approval writers and commitment cancellation/reduction/settlement events, with BP05 effective-time funding assessment. Disposable acceptance covers capacity, effective-time release, BP30 authority, immutable history, idempotency, concurrency, expiry, suspension/exception, source outage/degradation/recovery, expenditure, controlled approval and commitment lifecycle. The controlled approval-writer step passed in [full BP05 workflow 46772709910](https://github.com/Joshuaogri/saltwater/actions/runs/46772709910), with the overlapping-period correction accepted in [workflow 46772790859](https://github.com/Joshuaogri/saltwater/actions/runs/46772790859). Commitment cancellation, partial reduction and settlement event acceptance passed in [full BP05 workflow 46773612443](https://github.com/Joshuaogri/saltwater/actions/runs/46773612443). The BP05 consumer assertion that partial reductions lower funded-post cover is now explicitly tested in `tests/pkg001/bp34_police_post_funding_acceptance.sql`: after a 40,000 reduction from a 100,000 commitment, the tick-2 funded-post assessment returns `unfunded` with `COMMITMENT_BALANCE_INSUFFICIENT`; partial settlement is also checked at tick 3. Both assertions passed in [full BP05 disposable workflow 46994663788](https://github.com/Joshuaogri/saltwater/actions/runs/46994663788). This closes that specific verification item. The same consumer test now also asserts the exact `vacant`/`funded` result for the funded fixture and `filled`/`funding_pending` for a structurally filled post without financial cover; both checks passed in [BP05 disposable acceptance workflow 47170026005](https://github.com/Joshuaogri/saltwater/actions/runs/47170026005), with the paired [Python regression workflow 47170026506](https://github.com/Joshuaogri/saltwater/actions/runs/47170026506) also passing. AC-C02 remains Partial only for remaining adjustment/correction semantics and broader historical-provenance requirements.
 4. BP07 rank-range eligibility, AC-F04 occupied-post continuity, AC-D03 BP05/BP12 command-scope separation and AC-G02 are verified at their stated boundaries. AC-G02's controlled NPC appointment, replay, negative-path, transfer/vacating, supervision/readiness and succession assertions passed. Do not reopen AC-G02 for broader career-progression or workforce features assigned to other criteria/blueprints.
-5. AC-C05, AC-E02–E06 and AC-G04 remain open cross-division implementation criteria. The relevant owner specifications and approval states must be respected; an unapproved design is not implementation authority. AC-C06 is Verified at the appointment-consumer boundary: rank eligibility and BP32-sourced specialist-qualification reference gates are enforced and accepted. BP32 remains the owner of qualification issuance, and academy admission age is separately tracked under AC-G04. They must not be silently counted as completed BP05 functionality.
+5. AC-C05, AC-E04–E06 and AC-G04 remain open cross-division implementation criteria. AC-E02 is verified only at the minimum BP31 matter/finding owner-interface boundary; the wider BP31 disciplinary and appeal lifecycle is not claimed complete. The relevant owner specifications and approval states must be respected; an unapproved design is not implementation authority. AC-C06 is Verified at the appointment-consumer boundary: rank eligibility and BP32-sourced specialist-qualification reference gates are enforced and accepted. BP32 remains the owner of qualification issuance, and academy admission age is separately tracked under AC-G04. They must not be silently counted as completed BP05 functionality.
 
 Production Neon remains unchanged.
 
@@ -189,6 +189,7 @@ This file-level index supplements the criterion register above. It maps every BP
 | `bp05_reorganisation_ownership_history_acceptance.sql` | AC-D05, AC-F05 | Stable component identity and effective-dated ownership history |
 | `bp05_function_coverage_supersession_acceptance.sql` | AC-A06, AC-D05, AC-F03, AC-F05 | Immutable, effective-dated functional coverage supersession |
 | `bp30_governance_authority_records_acceptance.sql` | AC-E01 | External governance authority record and BP05 decision resolver integration |
+| `bp31_minimum_professional_standards_acceptance.sql` | AC-E02 | NPC complaint/matter, allegation, independent conflict-screened investigator assignment, reasoned allegation-specific finding, read-only downstream reference and BP06/BP07 no-mutation boundary |
 | `bp34_police_post_funding_acceptance.sql` | AC-C02 | Funding-state assessment, source integrity, effective-time cover and release/reduction/settlement behaviour |
 | `bp34_controlled_budget_approval_acceptance.sql` | AC-C02 | Controlled budget-version, appropriation and allocation approvals |
 | `bp34_commitment_concurrency_setup.sql` | AC-C02 | Isolated fixture for the commitment concurrency acceptance |
@@ -247,7 +248,7 @@ The BP05 Python/runtime regression sources in the repository are also mapped her
 
 ### AC-F06 disposition
 
-The file-level index now covers the BP05-specific disposable acceptance sources and the BP05 Chief Python regression sources, with successful workflow anchors **47173535801** and **47173536057**. AC-F06 remains **Partial**, not Verified: the complete shared/external-owner test inventory and case-level evidence references across every contributing blueprint have not yet been reconciled. The index does not claim that a listed test file proves every criterion it touches; criterion status remains controlled by the criterion register above. No new tests were added for this documentation step. Outstanding AC-C02, AC-C05, AC-C06, AC-E02–E06 and AC-G02/G04 gaps remain visible and are not treated as passed merely because a test file is listed.
+The file-level index now covers the BP05-specific disposable acceptance sources and the BP05 Chief Python regression sources, with successful workflow anchors **47173535801** and **47173536057**. AC-F06 remains **Partial**, not Verified: the complete shared/external-owner test inventory and case-level evidence references across every contributing blueprint have not yet been reconciled. The index does not claim that a listed test file proves every criterion it touches; criterion status remains controlled by the criterion register above. No new tests were added for this documentation step. Outstanding AC-C02, AC-C05, AC-E04–E06 and AC-G04 gaps remain visible and are not treated as passed merely because a test file is listed.
 
 
 ## AC-E06 single-jurisdiction evidence reconciliation — 2026-12-03
@@ -273,11 +274,19 @@ Therefore AC-C05 must not be marked Verified by adding 500 authorised posts, 500
 
 ## AC-E02 BP31 professional-standards owner audit — 2026-12-03
 
-The restored BP31 specification `docs/blueprint/divisions/BP-31-PROFESSIONAL-STANDARDS.md` is an approved design baseline. It assigns BP31 ownership of the professional-standards matter and procedural lifecycle, while BP03 owns canonical NPC identity, BP05 owns police authority, BP06/BP07/BP08/BP32/BP33 implement authorised personnel consequences, and BP30 supplies governance/oversight authority. The specification distinguishes complaint receipt, allegation, investigation, finding, disciplinary outcome, appeal and personnel consequence; it also requires conflict-free assignment, source provenance, reasoned allegation-specific findings and player agency.
+The approved BP31 specification `docs/blueprint/divisions/BP-31-PROFESSIONAL-STANDARDS.md` assigns BP31 ownership of the professional-standards matter and procedural lifecycle. BP03 owns canonical NPC identity; BP05 owns police authority; BP06/BP07/BP08/BP32/BP33 implement their own authorised consequences; BP30 supplies governance/oversight authority. The design distinguishes complaint receipt, allegation, investigation, finding, disciplinary outcome, appeal and personnel consequence.
 
-A recursive inventory of the current `main` tree found the BP31 specification but no BP31 implementation/migration, professional-standards matter writer, finding/disciplinary owner interface, or BP31 acceptance test. Therefore AC-E02 remains **Blocked — owner interface**, not Verified. The next implementation step is deliberately narrow: provide a BP31-owned NPC matter/complaint lifecycle and an authorised final-finding reference interface, with one disposable acceptance proving matter ownership, conflict-free assignment, allegation-specific final finding, and that a finding does not itself mutate BP06/BP07 personnel history. Keep source evidence in its owning division and preserve the distinction between recommendation, finding and disciplinary decision. No real-world agency or human workforce integration is in scope; all complainants, subjects, investigators and decision-makers are NPCs, with the user as the sole human player.
+**Minimum owner interface now implemented and verified on 2026-12-04.** Proposal `0110_bp31_minimum_professional_standards_interface.sql` adds:
+- BP31-owned NPC complaint/matter and allegation records linked to canonical BP03 persons;
+- investigator assignment requiring an independent conflict screener, active BP06 personnel, and checks against same-matter participants and known active BP06 supervision links;
+- an allegation-specific final finding with authority, standard, issues, supporting and contradicting source references, reliability assessment, accepted/rejected/unresolved facts, rationale, outcome and review route;
+- a read-only downstream finding reference; no BP31 writer mutates BP06 personnel/service history or BP07 career/rank/post history.
 
-No implementation code, tests, migrations or Neon data were changed in this audit. Production Neon remains unchanged.
+Acceptance `tests/pkg001/bp31_minimum_professional_standards_acceptance.sql` passed at step 14 in the complete successful BP05 disposable workflow [47365634278](https://github.com/Joshuaogri/saltwater/actions/runs/47365634278). It proves exact replay, known active-supervision conflict rejection, investigator/decision-maker separation, append-only matter/finding history, downstream read access and unchanged BP06/BP07 history counts.
+
+**Boundary:** AC-E02 is Verified at this minimum BP05 owner-interface boundary only. This does not claim the full BP31 division is complete: wider screening/referral, investigation planning, notices/responses/disclosure, full conflict-source coverage, disciplinary outcomes, appeals, publication and remedies remain future BP31 work. All complainants, subjects, investigators, screeners and decision-makers are NPCs; the user remains the sole human player. No real-world agency or human workforce integration is in scope.
+
+No production Neon migration, seed, import or write occurred.
 
 
 ## AC-E04 BP33 employment and attendance owner audit — 2026-12-03
