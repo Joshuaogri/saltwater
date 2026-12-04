@@ -184,23 +184,34 @@ BEGIN
     RAISE EXCEPTION 'BP32 academy admission age evidence was not persisted correctly';
   END IF;
 
-  IF sw_training.require_admitted_academy_candidate('BP32-ACADEMY-AGE35')<>v_person_35 THEN
+  IF sw_training.require_admitted_academy_candidate('BP32-ACADEMY-AGE35',v_person_35,v_tick)<>v_person_35 THEN
     RAISE EXCEPTION 'BP32 admission gate did not permit the eligible age-35 candidate';
   END IF;
 
   v_rejected:=false;
   BEGIN
-    PERFORM sw_training.require_admitted_academy_candidate('BP32-ACADEMY-AGE36');
+    PERFORM sw_training.require_admitted_academy_candidate('BP32-ACADEMY-AGE36',v_person_36,v_tick);
   EXCEPTION WHEN OTHERS THEN v_rejected:=true;
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'BP32 admission gate allowed an age-36 candidate'; END IF;
 
   v_rejected:=false;
   BEGIN
-    PERFORM sw_training.require_admitted_academy_candidate('BP32-ACADEMY-UNKNOWN');
+    PERFORM sw_training.require_admitted_academy_candidate('BP32-ACADEMY-UNKNOWN',v_person_unknown,v_tick);
   EXCEPTION WHEN OTHERS THEN v_rejected:=true;
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'BP32 admission gate allowed a candidate with unverified age'; END IF;
+
+  -- An old age-35 assessment cannot be reused at a later admission tick.
+  UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_training.require_admitted_academy_candidate(
+      'BP32-ACADEMY-AGE35',v_person_35,v_tick
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'BP32 admission gate reused a stale age assessment at a later tick'; END IF;
 
   v_rejected:=false;
   BEGIN
@@ -221,7 +232,7 @@ BEGIN
   IF NOT has_function_privilege('sw_game_command',
        'sw_training.record_academy_admission_decision(text,integer,bigint,text,text,text,text)','EXECUTE')
      OR NOT has_function_privilege('sw_game_command',
-       'sw_training.require_admitted_academy_candidate(text)','EXECUTE')
+       'sw_training.require_admitted_academy_candidate(text,integer,bigint)','EXECUTE')
      OR has_table_privilege('sw_game_command','sw_training.academy_admission_assessment','INSERT')
      OR NOT has_table_privilege('sw_game_readonly','sw_training.academy_admission_assessment_read','SELECT') THEN
     RAISE EXCEPTION 'BP32 academy admission age-gate privilege boundary is incorrect';
