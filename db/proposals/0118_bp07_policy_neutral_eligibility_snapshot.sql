@@ -69,7 +69,7 @@ BEGIN
      OR p_assessed_tick IS NULL OR p_assessed_tick<0
      OR length(btrim(coalesce(p_policy_version_ref,''))) NOT BETWEEN 1 AND 240
      OR jsonb_typeof(p_criterion_results) IS DISTINCT FROM 'array'
-     OR jsonb_array_length(coalesce(p_criterion_results,'[]'::jsonb))=0
+     OR CASE WHEN jsonb_typeof(p_criterion_results)='array' THEN jsonb_array_length(p_criterion_results)=0 ELSE true END
      OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 120
      OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 1 AND 200
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 500
@@ -182,7 +182,6 @@ REVOKE ALL ON FUNCTION sw_police.record_npc_eligibility_snapshot(uuid,text,text,
 GRANT EXECUTE ON FUNCTION sw_police.record_npc_eligibility_snapshot(uuid,text,text,bigint,text,jsonb,text,text,text,text,text)
   TO sw_game_command;
 REVOKE ALL ON TABLE sw_police.career_eligibility_snapshot FROM PUBLIC,sw_game_readonly,sw_game_command;
-GRANT SELECT ON TABLE sw_police.career_eligibility_snapshot TO sw_game_command;
 
 COMMENT ON TABLE sw_police.career_eligibility_snapshot IS
   'Immutable, policy-versioned NPC promotion eligibility evidence. It is not a selection, promotion decision, post appointment, vacancy reservation or authority grant.';
