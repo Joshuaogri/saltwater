@@ -1,5 +1,11 @@
 # Saltwater Master Blueprint
 
+> **MANDATORY SPECIFICATION STANDARD — READ BEFORE EDITING ANY BLUEPRINT**
+>
+> **Use the original BP-01–BP-44 division specifications only. BP-44 is the required structural and documentation standard for all division work.** Follow its level of detail and control discipline: purpose, binding canon, scope and exclusions, ownership, entities/data, lifecycle and state transitions, rules/invariants, inputs/outputs and interfaces, dependencies, permissions, exceptions, cross-system effects, acceptance criteria/tests, evidence, and change control. Tailor sections to the domain; do not copy BP-44's domain content into other divisions.
+>
+> **DO NOT use the historical BP01–BP15 consolidated documents as active specifications, merge divisions, or recreate work already completed.** In particular, BP-06 means the original **Police Personnel** specification in `docs/blueprint/divisions/BP-06-POLICE-PERSONNEL.md`; BP-07 Career System and BP-15 Case Management remain separate active divisions. Preserve existing successful implementation and evidence, and map it to the original division requirements before claiming completion.
+
 **Baseline:** Kingswell Master Blueprint BP-01–BP-44, approved 2026-11-20; adopted and adapted for Saltwater by user instruction 2026-11-22.  
 **Status:** ACTIVE CANONICAL 44-DIVISION BLUEPRINT — BP01–BP44 restored by explicit user direction on 2026-12-01 under SW-CANON-003. The 2026-11-30 BP01–BP15 consolidation is retained as historical evidence only.  
 **Source:** [Kingswell Master Blueprint](https://github.com/Joshuaogri/Kingswell-Police-Simulation/blob/main/docs/blueprint/MASTER-BLUEPRINT.md) and [Division Register](https://github.com/Joshuaogri/Kingswell-Police-Simulation/blob/main/docs/blueprint/DIVISION-REGISTER.md).
