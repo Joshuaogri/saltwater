@@ -72,6 +72,19 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                 population_event_type = cur.fetchone()[0]
                 cur.execute("SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'")
                 personnel_event_type = cur.fetchone()[0]
+                admin_principal_id = uuid4()
+                cur.execute(
+                    """
+                    INSERT INTO sw_auth.principal
+                      (principal_id,issuer,subject,principal_kind,status)
+                    VALUES (%s,%s,%s,'administrator','active')
+                    """,
+                    (admin_principal_id, "saltwater-disposable-test", str(admin_principal_id)),
+                )
+                cur.execute(
+                    "INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by) VALUES (%s,'recruitment_approver',%s)",
+                    (admin_principal_id, admin_principal_id),
+                )
                 test_people = []
                 for index in range(2):
                     suffix = uuid4().hex
@@ -125,7 +138,8 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                         RETURNING event_id
                         """,
                         (personnel_event_type, person_id, source + ":appointment",
-                         Jsonb({"personnel_category": "sworn_officer", "service_standing": "established"}),
+                         Jsonb({"personnel_category": "sworn_officer", "service_standing": "established",
+                                 "authorised_by_principal_id": str(admin_principal_id)}),
                          source + ":appointment"),
                     )
                     appointment_event = cur.fetchone()[0]
