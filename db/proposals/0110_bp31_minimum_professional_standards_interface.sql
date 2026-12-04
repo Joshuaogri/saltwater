@@ -273,7 +273,7 @@ SET search_path=pg_catalog,sw_professional_standards,sw_people,sw_police,sw_runt
 AS $bp31_assignment$
 DECLARE
   v_tick bigint; v_event bigint; v_matter sw_professional_standards.matter%ROWTYPE;
-  v_subject integer; v_old sw_professional_standards.investigator_assignment%ROWTYPE;
+  v_old sw_professional_standards.investigator_assignment%ROWTYPE;
 BEGIN
   IF p_assignment_id IS NULL OR length(btrim(p_assignment_id)) NOT BETWEEN 3 AND 80
      OR p_matter_id IS NULL OR p_investigator_person_id IS NULL OR p_screened_by_person_id IS NULL
@@ -300,11 +300,16 @@ BEGIN
   END IF;
   SELECT * INTO STRICT v_matter FROM sw_professional_standards.matter
     WHERE matter_id=p_matter_id FOR UPDATE;
-  SELECT subject_person_id INTO STRICT v_subject
-    FROM sw_professional_standards.allegation
-    WHERE matter_id=p_matter_id ORDER BY allegation_id LIMIT 1;
-  IF p_investigator_person_id IN (v_matter.complainant_person_id,v_subject)
-     OR p_screened_by_person_id IN (v_matter.complainant_person_id,v_subject) THEN
+  IF NOT EXISTS(SELECT 1 FROM sw_professional_standards.allegation WHERE matter_id=p_matter_id) THEN
+    RAISE EXCEPTION 'BP31 investigator assignment requires at least one recorded allegation';
+  END IF;
+  IF EXISTS(
+    SELECT 1 FROM sw_professional_standards.allegation a
+    WHERE a.matter_id=p_matter_id
+      AND (p_investigator_person_id=a.subject_person_id
+        OR p_screened_by_person_id=a.subject_person_id)
+  ) OR p_investigator_person_id=v_matter.complainant_person_id
+     OR p_screened_by_person_id=v_matter.complainant_person_id THEN
     RAISE EXCEPTION 'BP31 investigator or conflict screener is a matter participant';
   END IF;
   IF NOT EXISTS(SELECT 1 FROM sw_police.personnel p
@@ -325,12 +330,14 @@ BEGIN
   END IF;
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state
     WHERE singleton=1 AND state=2 AND player_present FOR UPDATE;
-  IF sw_professional_standards.has_supervision_conflict(p_investigator_person_id,v_subject,v_tick)
-     OR (v_matter.complainant_person_id IS NOT NULL AND
-       sw_professional_standards.has_supervision_conflict(p_investigator_person_id,v_matter.complainant_person_id,v_tick))
-     OR sw_professional_standards.has_supervision_conflict(p_screened_by_person_id,v_subject,v_tick)
-     OR (v_matter.complainant_person_id IS NOT NULL AND
-       sw_professional_standards.has_supervision_conflict(p_screened_by_person_id,v_matter.complainant_person_id,v_tick)) THEN
+  IF EXISTS(
+    SELECT 1 FROM sw_professional_standards.allegation a
+    WHERE a.matter_id=p_matter_id
+      AND (sw_professional_standards.has_supervision_conflict(p_investigator_person_id,a.subject_person_id,v_tick)
+        OR sw_professional_standards.has_supervision_conflict(p_screened_by_person_id,a.subject_person_id,v_tick))
+  ) OR (v_matter.complainant_person_id IS NOT NULL AND (
+       sw_professional_standards.has_supervision_conflict(p_investigator_person_id,v_matter.complainant_person_id,v_tick)
+       OR sw_professional_standards.has_supervision_conflict(p_screened_by_person_id,v_matter.complainant_person_id,v_tick))) THEN
     RAISE EXCEPTION 'BP31 known active BP06 supervision conflict prevents assignment';
   END IF;
   INSERT INTO sw_core.simulation_event(
