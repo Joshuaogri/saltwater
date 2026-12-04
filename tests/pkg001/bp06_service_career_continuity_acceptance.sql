@@ -212,19 +212,19 @@ BEGIN
   v_rejected:=false;
   BEGIN
     PERFORM sw_police.appoint_npc_acting_rank(
-      v_personnel_id,'SERGEANT',v_tick+1,v_tick+3,
+      v_personnel_id,'SERGEANT',v_tick+2,v_tick+3,
       'simulation:npc-career','simulation:acting-rank-authority',
       'BP07:ACTING:AT03','Temporary acting supervisory duties only',
       'BP05 delegated acting authority reference',
       'Attempted unapproved acting extension',
-      'BP06-AT03:ACTING-RANK','bp06-at03-acting-rank-0001'
+      'BP06-AT03:ACTING-EXTENSION','bp06-at03-acting-extension-0001'
     );
-    RAISE EXCEPTION 'acting appointment accepted a conflicting unapproved extension replay';
+    RAISE EXCEPTION 'acting appointment accepted an extension without fresh authority';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='acting appointment accepted a conflicting unapproved extension replay' THEN RAISE; END IF;
     v_rejected:=true;
   END;
-  IF NOT v_rejected THEN RAISE EXCEPTION 'conflicting acting extension was not rejected'; END IF;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'acting extension without fresh authority was not rejected'; END IF;
 
   UPDATE sw_runtime.state SET world_tick=v_tick+2
   WHERE singleton=1 AND world_tick=v_tick+1;
