@@ -45,18 +45,7 @@ class BusinessNamingPostgresTests(unittest.TestCase):
             raise AssertionError("business registry must use PostgreSQL-compatible similarity screening")
         if naming.get("public_name_count") != 20000:
             raise AssertionError("all 20,000 business public names must be screened")
-        manifest = {
-            "dataset_id": "SW-BUSINESS-REGISTRY-V1",
-            "generator_version": naming["generator_version"],
-            "normalizer_version": 1,
-            "config_version": naming["vocabulary_config_version"],
-            "seed": naming["seed"],
-            "trading_names": [row["trading_name"] for row in cls.rows],
-            "registered_names": [row["registered_name"] for row in cls.rows],
-        }
-        cls.manifest_digest = hashlib.sha256(
-            json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        ).digest()
+        cls.naming = naming
         with connect() as conn:
             with conn.cursor() as cur:
                 cur.executemany(
@@ -72,83 +61,7 @@ class BusinessNamingPostgresTests(unittest.TestCase):
                         for row in cls.rows
                     ],
                 )
-                cur.execute(
-                    """SELECT sw_names.record_generation_batch(
-                         'BUSINESS'::text,1::smallint,1::smallint,%s::text,
-                         20261126::bigint,%s::bytea,10000::integer,
-                         'SW-BUSINESS-REGISTRY-V1'::text,'ci-business-naming'::text,
-                         'BP04 bulk naming acceptance'::text)""",
-                    (naming["vocabulary_config_version"], cls.manifest_digest),
-                )
-                cls.batch_id = cur.fetchone()[0]
-                # Diagnose the exact source of any database near-duplicate
-                # rejection before attempting the expensive reservation batch.
-                cur.execute(
-                    """CREATE TEMP TABLE bp04_name_preflight (
-                         ordinal integer NOT NULL,
-                         business_id text NOT NULL,
-                         name_form text NOT NULL,
-                         display_name text NOT NULL,
-                         normalized_key text NOT NULL
-                       ) ON COMMIT DROP"""
-                )
-                preflight_rows = []
-                for row in cls.rows:
-                    preflight_rows.extend((
-                        (len(preflight_rows) + 1, row["business_id"], "trading",
-                         row["trading_name"], row["trading_name"]),
-                        (len(preflight_rows) + 2, row["business_id"], "legal",
-                         row["registered_name"], row["registered_name"]),
-                    ))
-                cur.executemany(
-                    """INSERT INTO bp04_name_preflight
-                       (ordinal,business_id,name_form,display_name,normalized_key)
-                       VALUES (%s,%s,%s,%s,sw_names.normalize_name(%s))""",
-                    preflight_rows,
-                )
-                cur.execute(
-                    "CREATE INDEX bp04_name_preflight_trgm_idx "
-                    "ON bp04_name_preflight USING gin(normalized_key sw_names.gin_trgm_ops)"
-                )
-                cur.execute("ANALYZE bp04_name_preflight")
-                cur.execute(
-                    """SELECT c.business_id,c.name_form,c.display_name,
-                              r.entity_type,r.entity_ref,r.entity_id,r.display_name,
-                              sw_names.similarity(c.normalized_key,r.normalized_key)
-                       FROM bp04_name_preflight c
-                       JOIN LATERAL (
-                         SELECT r.entity_type,r.entity_ref,r.entity_id,r.display_name,
-                                r.normalized_key
-                         FROM sw_names.name_reservation r
-                         WHERE r.normalized_key OPERATOR(sw_names.%) c.normalized_key
-                           AND r.normalized_key <> c.normalized_key
-                         ORDER BY sw_names.similarity(c.normalized_key,r.normalized_key) DESC
-                         LIMIT 1
-                       ) r ON sw_names.similarity(c.normalized_key,r.normalized_key)>0.90
-                       ORDER BY 8 DESC LIMIT 20"""
-                )
-                existing_conflicts = cur.fetchall()
-                cur.execute(
-                    """SELECT a.business_id,a.name_form,a.display_name,
-                              b.business_id,b.name_form,b.display_name,
-                              sw_names.similarity(a.normalized_key,b.normalized_key)
-                       FROM bp04_name_preflight a
-                       JOIN bp04_name_preflight b
-                         ON a.ordinal < b.ordinal
-                        AND b.normalized_key OPERATOR(sw_names.%) a.normalized_key
-                       WHERE sw_names.similarity(a.normalized_key,b.normalized_key)>0.90
-                       ORDER BY 7 DESC LIMIT 20"""
-                )
-                batch_conflicts = cur.fetchall()
-                if existing_conflicts or batch_conflicts:
-                    raise AssertionError(
-                        "PostgreSQL near-duplicate preflight failed; "
-                        f"existing_namespace_conflicts={existing_conflicts!r}; "
-                        f"within_business_batch_conflicts={batch_conflicts!r}"
-                    )
-                # Refresh pg_trgm GIN selectivity statistics before the 20,000
-                # reservation acceptance; stale stats can force repeated scans.
-                cur.execute("ANALYZE sw_names.name_reservation")
+
 
     def reserve(self, business_id, name, name_form="trading", batch_id=None):
         with connect() as conn:
@@ -292,25 +205,65 @@ class BusinessNamingPostgresTests(unittest.TestCase):
         reservations = []
         for row in self.rows:
             reservations.extend((
-                (row["business_id"], "trading", row["trading_name"], self.batch_id),
-                (row["business_id"], "legal", row["registered_name"], self.batch_id),
+                (row["business_id"], "trading", row["trading_name"], None),
+                (row["business_id"], "legal", row["registered_name"], None),
             ))
         with connect() as conn:
             registry = PostgresNameRegistry(conn)
             reservation_count = 0
-            # PostgreSQL advisory/name locks are transaction-scoped. Keep each
-            # write transaction bounded, as a resumable production importer must.
+            # Each bounded transaction gets its own immutable manifest. The
+            # database preflight and reservations share that transaction, so
+            # the authoritative trigger can safely skip redundant per-row
+            # trigram scans only for names proven by this exact preflight.
             chunk_size = 500
             write_started = time.perf_counter()
             for offset in range(0, len(reservations), chunk_size):
                 chunk = reservations[offset:offset + chunk_size]
+                chunk_records = [
+                    (business_id, form, display_name)
+                    for business_id, form, display_name, _ in chunk
+                ]
+                manifest = {
+                    "dataset_id": "SW-BUSINESS-REGISTRY-V1",
+                    "generator_version": self.naming["generator_version"],
+                    "normalizer_version": 1,
+                    "config_version": self.naming["vocabulary_config_version"],
+                    "seed": self.naming["seed"],
+                    "records": chunk_records,
+                }
+                digest = hashlib.sha256(
+                    json.dumps(
+                        manifest, ensure_ascii=False, sort_keys=True,
+                        separators=(",", ":"),
+                    ).encode("utf-8")
+                ).digest()
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT sw_names.record_generation_batch(
+                             'BUSINESS'::text,%s::smallint,1::smallint,%s::text,
+                             %s::bigint,%s::bytea,%s::integer,
+                             'SW-BUSINESS-REGISTRY-V1'::text,'ci-business-naming'::text,
+                             'BP04 bounded business-name reservation acceptance'::text)""",
+                        (
+                            self.naming["generator_version"],
+                            self.naming["vocabulary_config_version"],
+                            self.naming["seed"], digest, len(chunk),
+                        ),
+                    )
+                    batch_id = cur.fetchone()[0]
+                    cur.execute(
+                        "SELECT sw_names.preflight_generation_batch(%s,%s::text[])",
+                        (batch_id, [record[2] for record in chunk_records]),
+                    )
+                    self.assertEqual(cur.fetchone()[0], len(chunk_records))
+
                 reservation_count += registry.reserve_business_batch(
-                    ((business_id, form, display_name) for business_id, form, display_name, _ in chunk),
+                    chunk_records,
                     source_ref="SW-BUSINESS-REGISTRY-V1",
                     actor_ref="ci-business-naming",
-                    reason="BP04 bulk name reservation acceptance",
+                    reason="BP04 bounded business-name reservation acceptance",
                     effective_tick=0,
-                    generation_batch_id=self.batch_id,
+                    generation_batch_id=batch_id,
                 )
                 if offset == 0:
                     with conn.cursor() as cur:
@@ -341,7 +294,7 @@ class BusinessNamingPostgresTests(unittest.TestCase):
                               count(DISTINCT entity_ref),
                               count(*) FILTER (WHERE entity_id IS NOT NULL)
                        FROM sw_names.name_reservation
-                       WHERE entity_type='BUSINESS'""",
+                       WHERE entity_type='BUSINESS'"""
                 )
                 trading, legal, owners, numeric_ids = cur.fetchone()
                 self.assertEqual(trading, 10000)
@@ -349,7 +302,7 @@ class BusinessNamingPostgresTests(unittest.TestCase):
                 self.assertEqual(owners, 10000)
                 self.assertEqual(numeric_ids, 0)
                 cur.execute(
-                    """SELECT count(*) FROM sw_names.search_business_name(%s)""",
+                    "SELECT count(*) FROM sw_names.search_business_name(%s)",
                     (self.rows[0]["trading_name"],),
                 )
                 self.assertEqual(cur.fetchone()[0], 1)
