@@ -857,3 +857,82 @@ Retain the trigger, processing tick, policy version, source references, resultin
 BP05 owns rank requirements and post prerequisites; BP06 owns personnel and service source facts; BP32 owns qualifications and Academy outcomes; BP31 owns final conduct findings; BP33 owns authoritative HR review records; BP08 owns operational source records; BP37 governs simulation time; BP42 controls access; BP44 governs policy/version changes. BP07 coordinates readiness signals and consumes these sources without taking ownership of their underlying records.
 
 This is a specification-level NPC career-management rule. It does not automatically apply for, shortlist, recommend, select or promote an NPC; it creates no new ledger, implementation claim or acceptance-status change and authorises no production Neon write.
+
+
+## 39. Lateral movement, specialist pathways and career interruptions
+
+### Career movement without promotion
+
+BP07 distinguishes substantive-rank progression from other changes in an NPC officer's career. A lateral transfer, specialist pathway, temporary assignment, secondment, acting appointment, career break or return to duty must not be recorded as a substantive promotion unless an authorised substantive-rank decision has occurred.
+
+The existing controlled transfer and appointment mechanisms remain authoritative. This section defines how BP07 interprets and coordinates those events; it does not create replacement transfer, posting, unit, leave or personnel ledgers.
+
+### Lateral transfers
+
+A lateral transfer moves an NPC officer between authorised posts, units, stations, functions or eligible assignments while preserving substantive rank unless a separate authorised rank decision is recorded.
+
+- The source and destination, effective tick, authority, reason, applicable post requirements and handover status must be recorded through the existing BP05/BP08/BP06 mechanisms.
+- A lateral move at the same substantive rank does not reset the time-in-rank clock.
+- A transfer does not itself confer acting rank, specialist status, command authority, access or clearance.
+- Destination post prerequisites must be verified by the owning BP before the transfer takes effect.
+- If the destination cannot lawfully or operationally accept the officer, the transfer is deferred or rejected with a recorded reason; the source assignment is not silently closed.
+- A transfer that includes a rank change must contain a separate authorised BP07 substantive-rank decision and transition. One event must not disguise the other.
+
+Existing transfer proposal and acceptance evidence are reused. No parallel transfer writer or transfer history is introduced by this section.
+
+### Specialist career pathways
+
+Specialist pathways provide structured experience and development within the officer's substantive career. Examples may include investigations, intelligence, forensics, digital/cyber, roads policing, public order, safeguarding, training and leadership. The list is illustrative and does not establish new units or posts.
+
+BP08 owns unit membership and deployment; BP05 owns authorised posts and their prerequisites; BP32 owns specialist learning, assessments and qualification validity. BP07 consumes verified career and qualification references to present the NPC's progression history.
+
+A specialist assignment or qualification:
+- does not automatically change substantive rank;
+- does not guarantee promotion or a future vacancy;
+- does not grant powers beyond the officer's separately authorised role;
+- must have an effective period and the appropriate source authority;
+- may be relevant to a target-rank criterion only where the published rank framework expressly says so.
+
+Specialist designation must be removed or allowed to expire through its owning system when the underlying assignment or qualification ends. BP07 must not retain a stale designation as if it were a current appointment.
+
+### Temporary assignments and secondments
+
+Temporary assignment, secondment, attachment, temporary duty and acting appointment are distinct concepts and must retain their own authorised source records. A temporary assignment may change the officer's work location or duties without changing substantive rank or permanent post.
+
+Every temporary arrangement must identify the NPC, source and host organisation/unit where applicable, scope, effective start and end ticks, authorising authority, reporting/supervision arrangements, return destination and any applicable restrictions. Extension requires a fresh or explicitly renewed authority under the relevant policy; expiry must not be silently extended.
+
+Acting rank remains governed by the existing controlled acting-rank lifecycle. It does not become substantive rank through duration, repeated extensions, specialist work or the temporary assignment itself. An acting-post appointment is separately governed by BP05/BP08 and must not be inferred from an acting-rank record.
+
+### Career breaks and interruptions
+
+A career interruption may include approved leave, parental or caring leave, sickness absence, suspension, unpaid leave, secondment outside the service, or another formally recognised break. The authoritative personnel/absence system determines the NPC's actual service status and dates. BP07 references those records and does not create a competing leave or absence ledger.
+
+The system must distinguish:
+- an authorised interruption during continuing employment/service;
+- a temporary restriction or suspension with a separately governed status;
+- a transfer or secondment that preserves the underlying service relationship;
+- resignation, dismissal, retirement or other termination, which ends the relevant career episode under BP06.
+
+A career break must not be treated as termination unless the authorised BP06 process says so. Time-in-rank and service-credit treatment during each interruption is determined only by the applicable approved policy. BP07 must not assume that all leave counts, or that all interruptions pause or reset service. The applicable rule and policy version must be visible in any eligibility assessment.
+
+A break does not erase prior substantive rank, completed qualifications, prior service or immutable career events. Expiry of a time-limited qualification during a break remains governed by BP32's validity rules; a break does not silently extend it.
+
+### Return to duty and reintegration
+
+On return, the owning personnel authority confirms the NPC's service status, fitness/administrative clearance where applicable, current post or destination, restrictions, qualification validity and any required refresher or reintegration steps. BP32 determines training and assessment outcomes; BP05/BP08 determine post and deployment suitability; BP06 records personnel status.
+
+The return event must link to the prior interruption and preserve the full history. A return does not automatically restore a former post, specialist assignment, acting rank or operational authority. Those require current authorisation and verification. Where the NPC's prior post no longer exists or is unavailable, the competent authority records an appropriate placement decision without fabricating a promotion or demotion.
+
+### NPC simulation and player boundary
+
+All officers taking these career paths are NPCs. Transfers, specialist interest, temporary assignment requests where applicable, leave events, career interruptions and return-to-duty behaviour are generated through the established in-world institutional and NPC simulation rules. The user remains the sole player; no human applicant, employee or multiplayer role is created.
+
+NPC actions, review dates and effective changes follow BP37 simulation time. No service accrues and no temporary appointment expires while the simulation clock is paused. Player intervention is possible only through an explicitly assigned in-game authority and must be recorded as an authorised event.
+
+### Record integrity and ownership
+
+Use the existing BP06 career episode/personnel records, BP07 immutable rank and career events, BP05 post/establishment records, BP08 unit/deployment records and BP32 qualification outcomes. Preserve source identifiers, effective ticks, authority, reason, policy version and links between related events. Corrections append authorised linked events; they do not overwrite history.
+
+This section does not duplicate transfer, post, unit, leave, qualification or acting-rank systems. It does not alter the existing substantive-rank time-in-rank rule: a same-rank lateral move does not reset the clock; interruption credit remains policy-specific; acting-rank time does not count as substantive time-in-rank absent an explicit authorised rule.
+
+This is a specification-level NPC career-lifecycle rule. It makes no new implementation or acceptance claim and authorises no production Neon write.
