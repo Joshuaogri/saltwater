@@ -743,3 +743,55 @@ A change must never retrospectively invalidate a final promotion decision merely
 BP-30/BP-44 own policy approval, publication, versioning, transition authority and change-control records. BP-32 owns qualification validity and Academy outcome transitions. BP-05 owns rank/post definitions and establishment rules. BP-06 owns personnel source corrections. BP-07 locks and consumes those versions for the promotion exercise and preserves the resulting career decision provenance.
 
 This is a specification-level NPC simulation rule. It creates no second policy or candidate ledger, no additional player roles, no implementation or acceptance claim, and no production Neon write.
+
+
+## 37. NPC promotion competition and comparative selection
+
+### Competition model
+
+The Board of Promotions assesses NPC candidates against the published requirements for the target substantive rank. Eligibility is a threshold for consideration, not an entitlement to promotion. Where the number of suitable candidates exceeds the number of promotions authorised for the exercise, the Board conducts a comparative assessment using the same published criteria and evidence rules for every candidate.
+
+An exercise may be:
+- **Non-competitive:** each candidate who independently satisfies all mandatory criteria may be approved, subject to the Board's decision and any separately authorised promotion capacity.
+- **Competitive:** candidates who satisfy the mandatory threshold are compared against published rank-relevant criteria where a defined number of promotions or opportunities is available.
+- **Deferred/insufficient evidence:** no comparative decision is made where material evidence, policy, authority or a fair candidate pool is missing.
+
+The exercise record must state which model applies, the target rank, cohort, authorised capacity (if any), policy versions, eligibility threshold and decision authority before candidate assessment begins. Capacity or quota must come from an authorised establishment/budget/governance decision; BP07 must not invent a quota or infer one from vacancies. Rank-only promotion remains distinct from post vacancy under the approved BP07 rule.
+
+### Comparative criteria
+
+The Board compares only criteria published for the target rank and applicable to the whole cohort. They may include:
+- demonstrated performance and sustained contribution, assessed under section 35 and in actual role context;
+- verified rank-entry qualifications and Academy/BP32 assessment outcomes;
+- leadership, judgement, integrity and professional competence relevant to the target rank;
+- final, lawfully usable BP31 conduct outcomes, applying the published policy and due process;
+- service and substantive time-in-rank thresholds as mandatory eligibility gates, not automatic merit points;
+- relevant career experience and demonstrated capability, where the rank framework expressly defines their relevance.
+
+The Board must distinguish mandatory pass/fail requirements from comparative merit factors. A mandatory requirement cannot be compensated for by a high score elsewhere unless the owning policy expressly provides an authorised equivalency or exception. Conversely, a factor not published before the exercise cannot be introduced during deliberation.
+
+No universal points system, weighted score, numerical ranking, quota, bell curve, forced distribution or automatic seniority preference is established by this section. The target-rank policy may define a transparent scoring/rubric method later, but it must be validated, versioned and applied consistently before an exercise opens.
+
+### Comparative decision and equal outcomes
+
+The Board records a reasoned finding for each candidate against each applicable published criterion, with references to verified evidence and any candidate correction or representation. Where comparative judgement is required, the Board explains why the selected candidate(s) better meet the published rank requirements, and why other eligible candidates were not selected in that exercise. Reasons must be candidate-specific without disclosing another NPC's confidential personal information.
+
+If candidates are materially indistinguishable under the published criteria, the Board must not invent an ad hoc tie-break, use hidden preference, or rely automatically on age, popularity, personal relationships or unannounced seniority. It must record the tie and use only a tie-resolution rule that was expressly approved and published before the exercise. If no such rule exists, the affected decision is deferred for a policy-compliant resolution; no candidate is promoted by default.
+
+The Board may approve fewer candidates than the authorised capacity where the evidence does not support more approvals. It must not lower mandatory standards merely to fill places. It may recommend that a future exercise be opened, but it cannot promise future promotion or carry forward an automatic entitlement.
+
+### NPC simulation and player boundary
+
+All candidates and Board members are NPCs. Candidate interest, applications where required, representations, assessment participation and responses are simulated in-world according to their career state, eligibility, personality and established NPC agency rules. The simulation must not create extra human player accounts or assume that the user is one of the candidates.
+
+The user is the sole player. The player may observe the exercise and use only the command authority assigned to the player's in-game role; the player does not automatically sit on the Board, assess NPC candidates or override a Board decision. Any player intervention must be an explicit, authorised in-world action with provenance, not an invisible change to NPC merit or outcome.
+
+NPC candidates receive equivalent procedural treatment under the same exercise rules. No candidate is silently excluded because an NPC action was not generated while the simulation clock was paused. Deadlines, assessments, deliberation and candidate responses advance only through the simulation's time and event systems.
+
+### Audit and ownership
+
+Retain the exercise model, cohort, policy versions, capacity authority, criteria, evidence references, eligibility findings, comparative reasons, tie status, recusals, Board decision, candidate notifications and any review references. Reuse BP06/BP07 career records, BP08 operational evidence, BP31 conduct findings, BP32 Academy outcomes and BP33 authoritative HR records. Do not create duplicate candidate, appraisal, qualification or operational ledgers.
+
+BP05/BP30/BP32/BP33 and BP44 remain owners of rank requirements, governance/delegation, qualifications, HR evidence and policy control respectively. This section does not set a universal scoring method or tie-break. Those remain explicit policy decisions before competitive selection is operationalised.
+
+This is a specification-level NPC competition standard. It creates no promotion decision, implementation claim or acceptance-status change and authorises no production Neon write.
