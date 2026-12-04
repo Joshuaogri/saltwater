@@ -95,6 +95,8 @@ on:
       - "db/proposals/0107_bp34_commitment_idempotency.sql"
       - "db/proposals/0108_bp05_funded_post_consumer_projection.sql"
       - "db/proposals/0109_bp34_police_post_funding_idempotency.sql"
+      - "db/proposals/0110_bp31_minimum_professional_standards_interface.sql"
+      - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
       - "tests/pkg001/bp34_controlled_budget_approval_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
@@ -252,6 +254,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0071_bp06_temporal_personnel_reporting_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0110_bp31_minimum_professional_standards_interface.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
@@ -268,6 +271,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_function_coverage_supersession_acceptance.sql
       - name: Verify BP30 governance authority records and BP05 decision resolver
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
+      - name: Verify BP31 minimum NPC professional-standards matter, conflict screen and final finding
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp31_minimum_professional_standards_acceptance.sql
       - name: Verify BP34 police post funding source and BP05 funded-post assessment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp34_police_post_funding_acceptance.sql
       - name: Verify controlled BP34 budget, appropriation and allocation approval writers
