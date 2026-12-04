@@ -5,7 +5,7 @@
 **Specification version:** 1.0  
 **Status:** APPROVED_DESIGN_BASELINE  
 **User approval:** APPROVED — 2026-12-02  
-**Implementation / test execution / verification:** NOT_STARTED  
+**Implementation / test execution / verification:** PARTIAL — academy admission age boundary implemented and verified; wider BP-32 lifecycle remains unimplemented  
 **Authority:** Adopted Saltwater BP-01–BP-44 master blueprint, original 52-division source and current 52→44 crosswalk. Fictional simulation specification; it neither imports a real-world jurisdiction nor authorises database writes.
 
 ## 1. Purpose
@@ -621,9 +621,9 @@ These decisions may be resolved during later design/configuration review. They d
 - [x] Acceptance tests drafted with unique sequential identifiers.
 - [x] Source requirement/test traceability included.
 - [ ] User review and approval.
-- [ ] Implementation.
-- [ ] Acceptance test execution and evidence.
-- [ ] Cross-system verification.
+- [x] Minimum academy admission age gate implemented using BP03 birth-date claims and BP37 historical date-at-tick reader.
+- [x] Disposable PostgreSQL acceptance: age 35 admitted; age 36 rejected; unverified/malformed dates deferred; leap-day/century, stale-tick, replay, immutability and permission boundaries passed.
+- [x] Cross-system verification for the minimum BP03/BP37/BP32 admission boundary; wider BP-32 implementation remains outstanding.
 
 ## 31. Status and next work
 
