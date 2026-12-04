@@ -153,12 +153,9 @@ BEGIN
   JOIN sw_police.rank_definition rd
     ON rd.rank_order BETWEEN pd.minimum_rank_order AND pd.maximum_rank_order
   WHERE ap.component_id='SWPS-UNIT-PATROL'
+    AND ap.position_id='SWPS-POS-PATROL'
     AND ap.post_status='vacant'
     AND pd.position_type='sworn'
-    AND NOT EXISTS(
-      SELECT 1 FROM sw_police.position_qualification_requirement qr
-      WHERE qr.position_id=pd.position_id AND qr.effective_from_tick<=v_tick
-    )
   ORDER BY ap.post_id,rd.rank_order
   LIMIT 1;
 
