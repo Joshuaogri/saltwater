@@ -258,7 +258,7 @@ BEGIN
        'sw_police.appoint_npc_acting_rank(uuid,text,bigint,bigint,text,text,text,text,text,text,text,text)','EXECUTE')
      OR NOT has_function_privilege('sw_game_command',
        'sw_police.appoint_npc_acting_rank(uuid,text,bigint,bigint,text,text,text,text,text,text,text,text)','EXECUTE')
-     OR has_function_privilege('sw_game_command','sw_police.career_rank_assignment','INSERT') THEN
+     OR has_table_privilege('sw_game_command','sw_police.career_rank_assignment','INSERT') THEN
     RAISE EXCEPTION 'acting-rank writer or immutable ledger privileges are incorrectly scoped';
   END IF;
 
