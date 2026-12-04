@@ -86,3 +86,7 @@ BP08 section 21 specifies NPC organisational agency, command accountability and 
 
 ## BP08 establishment governance and workforce planning — 2026-12-04
 BP08 section 22 defines the use of approved BP05 establishment as the controlling capacity; workforce-planning inputs and source ownership; NPC allocation proposal/validation/approval/execution/reconciliation; person-to-post and unit-membership safeguards; bounded temporary capacity exceptions; provenance-rich planning outputs; and NPC/player authority boundaries. It explicitly preserves the existing BP08 temporal ownership test's narrow evidence scope (31 units and 480 authorised posts) and does not claim individual NPC allocation, opening roster population or full UNIT-001–UNIT-040 acceptance. No acceptance status changed, no tests rerun, no new staffing numbers or unit hierarchy invented, and no production Neon write.
+
+
+## BP08 command and supervisory governance — 2026-12-04
+BP08 section 23 operationalises effective-dated command resolution, typed/scoped supervisory relationships, policy-sourced span-of-control validation, vacancy/absence/conflict/acting continuity, NPC decision boundaries and auditable reconciliation. It explicitly leaves command hierarchy, post titles, deputies, succession order, individual supervisory assignments, numerical span limits and shared event/status vocabularies unresolved pending source-owner approval. This is specification-only: no appointments or supervisory relationships populated, no acceptance status changed, no tests rerun, and no production Neon write.
