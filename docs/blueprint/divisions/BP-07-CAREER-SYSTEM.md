@@ -1186,3 +1186,63 @@ NPC behaviour, effective dates, retries that depend on world events and institut
 Each BP07 interface must be traceable to the relevant owner contract, schema/version, controlled command, permission grant and targeted acceptance test. Test evidence must identify the exact disposable workflow/run and tested scope; a targeted pass must not be represented as a full end-to-end workflow pass. Production Neon changes remain subject to the user's explicit approval after the upload/import size is stated in MB.
 
 This section is an ownership and interface specification, not evidence that all interfaces are implemented. It creates no duplicate ledgers, makes no blanket completion claim for the other blueprints, changes no acceptance status and authorises no production Neon write.
+
+
+## 43. Operational scenarios, acceptance criteria and test strategy
+
+### Test and evidence principles
+
+BP07 acceptance is assessed against the existing BP07 acceptance-criteria register and its 44-scenario traceability matrix. The scenario count is not an acceptance-criteria denominator and must not be used to calculate a completion percentage. Existing passing implementation evidence is reused at its proven scope; tests are not rerun merely to produce newer timestamps or duplicate evidence.
+
+Every test record must identify the criterion, scenario, source/target component, exact migration/proposal or code version, disposable database/workflow run, step and result. A targeted test pass proves only the behaviour it exercised. A workflow that later fails or is cancelled for an unrelated division does not become a full-workflow pass. No test is marked passed from specification text, a code review alone or an unexecuted test file.
+
+### Required operational scenario families
+
+The acceptance suite must cover the following end-to-end families when the relevant components are implemented. Existing passing evidence is reused where explicitly identified; remaining scenarios are future test requirements, not claims of current implementation.
+
+1. **Career entry and continuity:** NPC identity linkage, recruitment/service episode, probationary progression, establishment and initial substantive rank; reject duplicate identity or overlapping active episode.
+2. **Substantive rank integrity:** effective-dated rank transitions, immutable history, one valid substantive rank at a time, authorised promotion writer, exact replay idempotency and conflicting replay rejection.
+3. **Acting rank:** controlled finite appointment, eligibility and authority validation, no overlap, extension requiring fresh authority, automatic end-of-window projection behaviour, explicit expiry event and no conversion to substantive rank.
+4. **Eligibility snapshots:** policy/version-bound criteria and evidence, immutable snapshot, exact replay, conflicting replay rejection, no side effects on rank/post/vacancy/promotion state.
+5. **Promotion exercise governance:** cohort and policy lock, NPC candidate evidence, Board composition/quorum/conflict/recusal, final approval authority, recorded reasons and no unauthorised decision.
+6. **Comparative selection:** mandatory gates separated from merit, only pre-published criteria, no invented scoring or quota, reasoned candidate outcomes and controlled handling of unresolved ties.
+7. **Review and appeal:** eligible NPC review request, independent reviewer, permitted grounds/remedies, stays and corrected outcomes linked to but not overwriting the original decision.
+8. **Notification and effective transition:** confidential individual notification, revalidation before effective tick, paused-clock behaviour, atomic BP07-owned rank transition, separate post appointment and safe replay.
+9. **Performance and qualification evidence:** source ownership, final/verified evidence only, contextual fairness, qualification expiry/revocation and no duplicate BP32/BP33/BP31 ledgers.
+10. **Readiness and career movement:** readiness signals do not promote or reserve vacancies; lateral movement preserves substantive rank/time-in-rank; specialist/temporary assignments remain separate; interruption credit follows approved policy.
+11. **Career closure and re-entry:** retirement/resignation/dismissal/death source validation, stay/review handling, immutable closure, dependent BP08/BP09/BP32/BP42 referrals and new linked episode for authorised re-entry.
+12. **Security, audit and interfaces:** role-based access, restricted evidence packs, append-only corrections, audit of reads/exports/privileged actions, source-owner boundaries, idempotent event delivery, partial-failure reconciliation and version compatibility.
+13. **NPC-only simulation:** all officers, candidates, Board members, assessors and administrators are NPCs; no extra human-player accounts; player actions are limited to the assigned in-game role; NPC progression and deadlines stop when simulation time is paused.
+
+### Existing implementation evidence to reuse
+
+The following evidence remains valid only for its demonstrated scope:
+
+- **Acting-rank controlled appointment:** proposal `0117_bp07_controlled_npc_acting_rank_appointment.sql`; targeted acceptance passed at workflow `47416358107`, step 19. Reuse the existing test and workflow path. The workflow's later BP04 activity is not a separate BP07 failure or proof of all BP07 scenarios.
+- **Acting-rank extension guard:** commit `076b40519cad4f6f1387aebb482a5c0f9750daa2`; reuse its existing guard and acceptance coverage.
+- **Acting-rank test correction:** commit `a171acc1ed96ca5469b86e1b2e34086038db37e5`; do not recreate the same test correction.
+- **Eligibility snapshot:** proposal `0118_bp07_policy_neutral_eligibility_snapshot.sql`; targeted acceptance passed at workflow `47418718029`, step 19. Reuse the existing acceptance file and workflow. The overall workflow was later cancelled at an unrelated BP04 20,000-name step; do not report it as a complete workflow pass.
+- **Career continuity:** reuse `tests/pkg001/bp06_service_career_continuity_acceptance.sql` and the existing disposable PostgreSQL workflow rather than creating a duplicate continuity suite.
+- **Retirement:** reuse existing proposals `0053`/`0054` and positive-path workflow `46269484012` for their proven scope; do not create another retirement lifecycle or duplicate its tests.
+
+The existing workflow `.github/workflows/pkg001-disposable-postgres.yml` remains the disposable validation route for the relevant BP07 proposals. Extend it only for a genuinely new criterion or changed behaviour, and keep tests focused so unrelated BP04/BP06 work does not obscure BP07 results.
+
+### Acceptance rules
+
+A criterion is **Verified** only when:
+- the implementation exists in the authoritative repository path and is on the approved `main` branch;
+- the relevant controlled writer/interface and permission boundary are present;
+- positive, negative, replay/idempotency and immutability cases are tested where applicable;
+- the exact targeted disposable test passes against the current code/migration version;
+- cross-blueprint dependencies are tested or explicitly recorded as outstanding;
+- evidence is linked to the criterion and exact run/step.
+
+A criterion is **Partial** when only part of the behaviour is implemented or only a narrower targeted path has passed. It is **Not evidenced** when there is no adequate implementation/test evidence. Specification completeness alone does not change these states.
+
+Do not infer a global BP07 percentage from the 44 scenario rows, section count, number of commits or number of tests. Report verified/partial/not-evidenced counts only from the authoritative acceptance-criteria denominator, with the denominator and evidence date stated. Do not reopen already verified criteria unless a code change, failed regression, changed policy or identified defect affects them.
+
+### Release and production boundary
+
+All development acceptance tests use disposable PostgreSQL environments. No production Neon schema/data write, migration application, import or upload is authorised by this section. Before any later production upload/import, state the exact estimated size in MB and obtain the user's explicit approval. Release readiness requires the required acceptance criteria, cross-blueprint dependencies, rollback/recovery plan and BP44 change approval to be satisfied.
+
+This section defines the test strategy and future acceptance requirements. It does not mark any new criterion verified, claim that all 44 scenarios pass, change BP07 completion status or authorise a production Neon write.
