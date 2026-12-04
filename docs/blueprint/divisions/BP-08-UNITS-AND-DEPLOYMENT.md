@@ -651,3 +651,71 @@ Acceptance must prove, in disposable environments and against exact source versi
 Existing temporal ownership reconciliation of 31 units and 480 authorised posts remains evidence only for that tested ownership/counting scope. It does not prove individual NPC allocation, a populated opening roster, full UNIT-001–UNIT-040 acceptance or operational workforce planning. No existing passing evidence is invalidated, no acceptance status is upgraded by this specification, and no tests are rerun merely because this section was added.
 
 No final unit-by-unit headcount, individual NPC posting, shift allocation, establishment expansion, readiness threshold or permanent organisational hierarchy is created here. Those require the relevant approved canon and source-owner decisions. This section authorises no production Neon write, migration, seed or import.
+
+
+
+## 23. Command structure, supervisory responsibilities and span of control
+
+This section operationalises the command and supervisory framework in sections 6 and 21. It defines how BP08 resolves and validates accountable command and supervision at a simulation tick. It does not create new command posts, rank authority or numerical span limits. BP05 remains authoritative for command-post establishment, appointment authority, delegation, succession and rank; BP06/BP07 own personnel and career status; BP32 owns qualifications; BP37 owns simulation time; BP42 owns permissions; BP44 governs controlled changes.
+
+### 23.1 Command structure as an effective-dated relationship
+
+- The command structure is a time-specific view of approved BP05 command posts and valid appointments, not a free-standing hierarchy editable by BP08.
+- Each command relationship resolves to an established post or expressly authorised acting/delegated role, its incumbent NPC, unit scope, authority source, effective interval and any limitations.
+- A command post may be vacant. A vacant post remains visible as a governance gap; the system must not promote the most senior available NPC, infer authority from presence, or assign command to a unit member by default.
+- A person may hold substantive rank without holding a command post. Holding a command post does not itself change substantive rank, career history or qualification record.
+- Where the approved model supports deputy, alternate or cross-unit command, each relationship must state its type, scope, precedence and effective interval. BP08 must not infer a universal deputy structure or matrix hierarchy.
+
+### 23.2 Command resolution and validation
+
+At any requested simulation tick, BP08 resolves command through the following controlled sequence:
+
+1. Identify the unit's approved command post(s) and the BP05 establishment version effective at that tick.
+2. Resolve the effective appointment and confirm the incumbent's BP06 service status and BP07 career/rank state.
+3. Confirm that the appointment, acting authority or delegation was made by the competent authority and remains within its scope and interval.
+4. Apply any BP05 succession, absence, conflict, suspension, separation or restriction rules.
+5. Resolve the accountable commander and any valid alternate route without silently skipping a vacant or conflicted level.
+6. Return the result with source references, effective tick, authority type and any unresolved condition.
+
+The result is one of: valid accountable command, valid limited acting/delegated command, vacant, unresolved, conflicted, expired or invalid. These are semantic outcomes for this resolution process, not a mandate to impose new global status codes on BP10/BP11/BP12/BP37. Shared event/status vocabularies remain an open cross-blueprint decision.
+
+### 23.3 Supervisory responsibility model
+
+- A supervisory relationship is typed and scoped. Its type must distinguish at minimum line/career supervision, operational supervision, specialist/technical supervision and temporary task supervision where those relationships are authorised by the owning policy.
+- Every relationship identifies supervisor NPC, supervised person or group, scope, source authority, effective interval, limitations and escalation route.
+- Supervisory responsibility does not automatically confer appointment authority, disciplinary authority, promotion authority, command of the unit, incident command or access to confidential records.
+- A person may have more than one supervisor only where the relationship types and scopes are non-conflicting and the approved policy permits the arrangement.
+- Where two supervisors issue incompatible directions, the system applies the approved precedence and escalation policy. If no applicable rule exists, the conflict is surfaced as unresolved; BP08 does not invent a hierarchy to settle it.
+- Supervisors may recommend staffing, training, welfare or performance action. The owning BP06/BP07/BP32/BP33 process retains decision and record ownership.
+
+### 23.4 Span-of-control validation
+
+- BP08 evaluates span only against an approved, versioned BP05 policy applicable to the unit, role and effective interval.
+- The calculation uses the policy's defined population and relationship types. It must not count temporary task supervision as line management, or count inactive, ended or future relationships as current.
+- Any limit, exception, risk band or review cadence must come from the approved source policy. No default numerical threshold, universal ratio or automatic staffing recommendation is created by this section.
+- A result records the policy version, effective tick, included relationship set, excluded relationship set, computed value where defined, threshold where defined and exception/approval reference.
+- Missing policy, ambiguous relationship types, stale assignments or incomplete source data produce an unknown/unvalidated result, not an assumed pass.
+- An exception is attributable, scoped, time-bounded and reviewable. It does not amend the permanent command structure or establish precedent for other units.
+
+### 23.5 Absence, vacancy, conflict and continuity
+
+- A commander or supervisor becoming unavailable does not automatically transfer their authority. BP05's approved succession or delegation route must produce the replacement relationship.
+- An absence event is consumed from its owning personnel/HR source. BP08 identifies affected command/supervisory relationships and opens the required coverage or escalation workflow without changing the underlying HR fact.
+- If the appointed incumbent becomes ineligible, separated, suspended, conflicted or reaches appointment expiry, the relationship is no longer treated as valid beyond the source-defined effective tick.
+- An acting appointment must have an appointing authority, reason, scope, start/end tick, limitations, handover requirements and expiry/reversion route. It is not inferred from seniority or temporary tasking.
+- Handover records outgoing and incoming accountable NPCs, effective tick, delegated matters, active deployments, unresolved decisions, resource constraints, material risks and acknowledgement or controlled non-acknowledgement.
+- If no eligible successor exists, command is recorded as vacant/unresolved and routed to the authorised higher-level escalation. The unit may remain established while command coverage is deficient; readiness and deployment eligibility must consume that deficiency through their owning rules.
+
+### 23.6 NPC decisions and player intervention
+
+All command incumbents, deputies, supervisors, appointing authorities and escalation recipients are NPCs unless the user is explicitly appointed to an in-game role with the relevant BP42 permission. NPCs resolve routine supervisory and command matters within their delegated authority. The player is not made the default unit commander, supervisor, HR approver or handover recipient. A player intervention is available only where the player's active role and scope authorise it; it must be recorded distinctly from NPC decisions. No additional human players or out-of-game approval actors are introduced.
+
+### 23.7 Evidence, audit and reconciliation
+
+Each command/supervisory change and each resolution result records the source post/relationship, incumbent and scope, appointing or delegating authority, effective and recorded ticks, source policy version, validation outcome, reason, handover/acknowledgement state and idempotency reference. Derived command views are reproducible from authoritative source records. Rebuilds must not rewrite historical assignments or produce duplicate active relationships.
+
+Acceptance evidence must cover valid and invalid appointment resolution, vacant posts, expired acting appointments, succession, conflicts/recusals, multiple typed supervisors, incompatible directions, span-policy boundaries, stale/missing inputs, paused simulation time, handover and access filtering. Existing evidence is reused where its exact assertions apply; the full BP08 acceptance catalogue is not inferred from a narrow cross-domain test.
+
+### 23.8 Explicit exclusions and completion boundary
+
+This section does not decide the final unit hierarchy, command-post titles, deputy structure, succession order, individual supervisors, rank/qualification prerequisites, numerical span limits, exception thresholds or shared status/event vocabulary. These remain open under section 18 until approved by the relevant source owner. No command appointments or supervisory relationships are populated by this specification. No acceptance status changes, tests are not rerun solely for this specification, and no production Neon write, migration, seed or import is authorised.
