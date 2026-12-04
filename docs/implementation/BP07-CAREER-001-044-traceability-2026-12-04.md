@@ -138,3 +138,10 @@ The user has confirmed that the **Board of Promotions is the final approving aut
 ## User-approved Board chair — 2026-12-04
 
 The user has specified that the Board of Promotions is chaired by the **next-ranked eligible officer**. Apply the authoritative BP-05 substantive-rank hierarchy to identify the rank immediately below the Police Chief, then select an eligible officer at that rank as chair. This chairing rule does not displace the Board's final approval authority. Selection among multiple eligible officers at that rank, and any temporary chair arrangement if none is eligible, remain unspecified; no fallback has been invented. No implementation or production Neon write is authorised by this governance decision alone.
+
+
+## User-approved minimum time-in-rank standard — 2026-12-04
+
+The user requested the recommended standard and accepted the proposed BP07 default: **24 full months in the current substantive rank** before promotion eligibility. The measure uses BP37 simulation time and the effective-dated substantive-rank assignment. Acting-rank time does not count as time in the acting rank; a lateral move preserving substantive rank does not reset the period; a substantive promotion resets it at its effective tick; and paused simulation time does not accrue.
+
+This is an eligibility floor, not an entitlement or guarantee. Other published criteria and the Board of Promotions' final approval remain mandatory. A rank-specific policy may set a longer period; reducing the default or granting an exception requires an explicit, versioned, authorised and auditable policy. Service-credit treatment for breaks, suspension and prior service remains with the applicable policy and is not inferred here. No production Neon write or CAREER-010 implementation is authorised by this decision alone.
