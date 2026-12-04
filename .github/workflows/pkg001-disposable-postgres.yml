@@ -255,11 +255,11 @@ jobs:
           except Exception as exc:
               print(f"BP02 cached package cannot be reused: {exc}")
               with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("valid=false\\n")
+                  output.write("valid=false\n")
           else:
               print("Existing BP02 package is valid for these source datasets; reuse it without rebuilding.")
               with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                  output.write("valid=true\\n")
+                  output.write("valid=true\n")
           PY
       - name: Build accepted BP02 operational geography package (no database writes)
         if: steps.bp02-package-check.outputs.valid != 'true'
