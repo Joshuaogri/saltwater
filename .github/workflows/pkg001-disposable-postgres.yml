@@ -394,6 +394,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0118_bp07_policy_neutral_eligibility_snapshot.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/opening_personnel_cohort_acceptance.sql
           after_naming=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           echo "sw_nam_001_database_bytes_before=$before_naming"
@@ -446,6 +447,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/unit_deployment_acceptance.sql
       - name: Verify BP08 unit capability qualification readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_capability_qualification_readiness_acceptance.sql
+      - name: Verify BP08 capability qualification dispatch readiness
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_capability_dispatch_readiness_acceptance.sql
       - name: Verify BP11 dispatch lifecycle writer
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_dispatch_lifecycle_acceptance.sql
       - name: Verify BP11 authorised deployment creation
