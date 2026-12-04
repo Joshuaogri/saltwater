@@ -55,7 +55,7 @@ BEGIN
       SELECT 1 FROM sw_police.unit_readiness
       WHERE readiness_tick<>v_world_tick
          OR supervisory_members<>0
-         OR supervision_eligible
+         OR (dispatchable AND supervision_eligible)
          OR staffing_eligible
          OR dispatch_eligible
     ) THEN
