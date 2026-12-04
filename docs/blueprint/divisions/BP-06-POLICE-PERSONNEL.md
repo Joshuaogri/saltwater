@@ -523,14 +523,14 @@ These decisions do not prevent the core data model, identity linkage, lifecycle,
 
 ## 23. Design completion and status
 
-- Specification: `DESIGNED_DRAFT`.
-- User approval: pending.
-- Implementation: `NOT_STARTED`.
-- Tests: `NOT_STARTED`.
-- Verification: `NOT_STARTED`.
+- Specification: `APPROVED_BASELINE` — this supersedes the stale draft/pending labels in the original status text.
+- User approval: approved baseline, as recorded in the project status header and decision history.
+- Implementation: `PARTIAL`.
+- Tests: `PARTIAL` — several core personnel and cross-owner acceptance slices have passed; the complete 30-test PERS-001–PERS-030 catalogue has not been reconciled as a whole.
+- Verification: `PARTIAL` — verified slices are listed in the dated evidence addenda below; no full-division completion claim is made.
 - Neon schema, migration, seed or data write: none authorised or performed by this document.
 
-BP-06 is not complete merely because this file exists. It becomes `DESIGNED` only after the user approves the specification and its open decisions are resolved or explicitly accepted as deferred. Implementation, testing and verification require separate artefacts and evidence.
+BP-06 is not complete merely because its baseline and selected implementation slices exist. The remaining work is to map each of the 30 PERS tests to existing source/test evidence, identify genuinely missing owner interfaces, and execute only the required missing acceptance paths. Do not rebuild the personnel foundation or duplicate BP-03 identity, BP-07 career, BP-08 deployment, BP-31 conduct, BP-32 qualification, BP-33 HR, BP-37 time, BP-39 recovery or BP-42 access records.
 
 
 ## Implementation evidence — temporal supervision and reporting readers (2026-11-29)
@@ -546,3 +546,20 @@ The two sources remain distinct: structural post reporting does not create or re
 **Verification:** BP05 disposable architecture workflow [46294096845](https://github.com/Joshuaogri/saltwater/actions/runs/46294096845) passed all 25 steps, including BP06 acceptance. Python regression [46294091789](https://github.com/Joshuaogri/saltwater/actions/runs/46294091789) passed all 50 steps. Database migration-runner validation was still in progress when recorded; no production Neon migration or data write was performed.
 
 This is implementation/test evidence for the temporal reader slice, not a claim that the entire BP06 blueprint is complete. Broader BP06 lifecycle and BP42 access-filtered interfaces remain subject to their own implementation and acceptance evidence.
+
+
+## BP06 implementation evidence reconciliation — 2026-12-04
+
+The original status section above is reconciled to the current repository evidence:
+
+- Core personnel service dossier and supervisor links: `tests/pkg001/personnel_service_acceptance.sql` passed in PKG-001 disposable workflow [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346).
+- NPC recruit-to-established career and authorised post progression: `bp06_npc_recruit_progression_acceptance.sql` passed in the same workflow.
+- BP32-sourced qualification reference and post-eligibility boundary: `bp06_qualification_eligibility_acceptance.sql` passed in the same workflow.
+- Service, rank, post and career continuity/history: `bp06_service_career_continuity_acceptance.sql` passed in the same workflow.
+- Temporal personnel supervision/reporting readers: `bp06_temporal_personnel_reporting_acceptance.sql` passed in BP05 disposable workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088).
+- Effective-tick BP06/BP08/BP33 distinct-person workforce reconciliation: `bp06_effective_tick_workforce_reconciliation_acceptance.sql` passed in the same workflow.
+- BP06 personnel-reference verifier Python tests are included in Python regression workflow [47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080).
+
+The PKG-001 run was later cancelled during unrelated downstream workflow work, but the listed BP06 acceptance steps themselves completed successfully. The BP05 workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) completed successfully. These runs verify only the named slices; they do not establish that all 30 PERS tests pass.
+
+**Current next task:** create a compact PERS-001–PERS-030 evidence matrix using existing implementation and test sources, then close only the missing gaps. No new personnel ledger, no duplicated owner subsystem and no production Neon write is authorised.
