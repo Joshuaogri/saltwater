@@ -191,6 +191,21 @@ BEGIN
     RAISE EXCEPTION 'acting rank intervals for one officer cannot overlap; record a separately authorised later appointment';
   END IF;
 
+  IF EXISTS(
+    SELECT 1
+    FROM sw_police.career_rank_assignment prior
+    JOIN sw_core.simulation_event prior_event
+      ON prior_event.event_id=prior.source_event_id
+    WHERE prior.personnel_id=p_personnel_id
+      AND prior.rank_code=p_rank_code
+      AND prior.assignment_type='acting'
+      AND prior.effective_to_tick=p_effective_from_tick
+      AND (prior.decision_ref=p_decision_ref
+           OR prior_event.attributes->>'authority_ref'=p_authority_ref)
+  ) THEN
+    RAISE EXCEPTION 'acting extension requires a fresh authority reference and a new decision reference';
+  END IF;
+
   IF NOT EXISTS(
     SELECT 1 FROM sw_police.personnel_service_engagement e
     WHERE e.personnel_id=p_personnel_id AND e.is_primary
