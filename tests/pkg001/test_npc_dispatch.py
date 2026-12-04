@@ -91,7 +91,7 @@ class NPCDispatchSimulatorTests(unittest.TestCase):
     def test_no_eligible_crew_returns_playable_dispatch_message(self):
         engine = NPCDispatchSimulator(
             roster(), [{"unit_id": "UNIT-PATROL", "functional_domain": "general_patrol",
-                        "minimum_crew_size": 99}], current_shift="Alpha"
+                        "capability_codes": ["patrol"], "minimum_crew_size": 99}], current_shift="Alpha"
         )
         with self.assertRaisesRegex(NPCDispatchError, "No available NPC unit"):
             engine.assign_best_unit(DispatchIncident("INC-5", "incident", required_capability="patrol"))
