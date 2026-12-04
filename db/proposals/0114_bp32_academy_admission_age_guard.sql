@@ -33,7 +33,7 @@ CREATE TABLE sw_training.academy_admission_assessment (
   admission_date jsonb NOT NULL CHECK(jsonb_typeof(admission_date)='object'),
   birth_claim_id bigint REFERENCES sw_people.person_attribute_claim(claim_id),
   birth_date jsonb CHECK(birth_date IS NULL OR jsonb_typeof(birth_date)='object'),
-  age_years smallint CHECK(age_years IS NULL OR age_years BETWEEN 0 AND 200),
+  age_years integer CHECK(age_years IS NULL OR age_years>=0),
   age_limit_years smallint NOT NULL DEFAULT 35 CHECK(age_limit_years=35),
   decision_status text NOT NULL CHECK(decision_status IN
     ('admitted','rejected_age_limit','deferred_birth_date_unverified','deferred_birth_date_invalid')),
@@ -166,8 +166,110 @@ BEGIN
     v_birth_date:=v_claim.attribute_value;
     IF jsonb_typeof(v_birth_date) IS DISTINCT FROM 'object'
        OR v_birth_date->>'calendar_id' IS DISTINCT FROM v_calendar_id
+       OR jsonb_typeof(v_birth_date->'calendar_version') IS DISTINCT FROM 'number'
        OR (v_birth_date->>'calendar_version') IS DISTINCT FROM v_calendar_version::text
-       OR coalesce(v_birth_date->>'year','') !~ '^-?[0-9]+$'
+       OR jsonb_typeof(v_birth_date->'year') IS DISTINCT FROM 'number'
+       OR jsonb_typeof(v_birth_date->'month') IS DISTINCT FROM 'number'
+       OR jsonb_typeof(v_birth_date->'day') IS DISTINCT FROM 'number'
+       OR coalesce(v_birth_date->>'year','') !~ '^-?[0-9]+
+       OR coalesce(v_birth_date->>'month','') !~ '^[0-9]+$'
+       OR coalesce(v_birth_date->>'day','') !~ '^[0-9]+$' THEN
+      v_status:='deferred_birth_date_invalid';
+      v_decision_reason:='The confirmed birth-date claim is malformed or does not use the calendar version active at admission; admission is deferred rather than inferred.';
+    ELSE
+      v_birth_year:=(v_birth_date->>'year')::integer;
+      v_birth_month:=(v_birth_date->>'month')::integer;
+      v_birth_day:=(v_birth_date->>'day')::integer;
+      v_shape:=v_month_cycle->(((v_birth_year-v_epoch_year)%v_cycle_years+v_cycle_years)%v_cycle_years);
+      IF v_birth_month<1 OR v_birth_month>jsonb_array_length(v_shape) THEN
+        v_status:='deferred_birth_date_invalid';
+        v_decision_reason:='The confirmed birth-date month is outside the active BP37 calendar; admission is deferred.';
+      ELSE
+        v_month_length:=((v_shape->(v_birth_month-1))#>>'{}')::integer;
+        IF v_birth_day<1 OR v_birth_day>v_month_length
+           OR (v_birth_year,v_birth_month,v_birth_day)>(v_admission_year,v_admission_month,v_admission_day) THEN
+          v_status:='deferred_birth_date_invalid';
+          v_decision_reason:='The confirmed birth date is invalid or later than the admission date; admission is deferred.';
+        ELSE
+          v_age:=v_admission_year-v_birth_year-
+            CASE WHEN (v_admission_month,v_admission_day)<(v_birth_month,v_birth_day) THEN 1 ELSE 0 END;
+          IF v_age>35 THEN
+            v_status:='rejected_age_limit';
+            v_decision_reason:='Confirmed BP03 birth-date evidence gives age '||v_age||
+              ' at academy admission; the maximum permitted entry age is 35.';
+          ELSE
+            v_status:='admitted';
+            v_decision_reason:='Confirmed BP03 birth-date evidence gives age '||v_age||
+              ' at academy admission, within the maximum permitted entry age of 35.';
+          END IF;
+        END IF;
+      END IF;
+    END IF;
+  END IF;
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) SELECT event_type_id,clock_timestamp(),v_tick,'person',p_person_id,p_source_ref,
+    jsonb_build_object('assessment_ref',p_assessment_ref,'admission_tick',p_admission_tick,
+      'admission_date',v_admission_date,'birth_claim_id',v_claim.claim_id,
+      'birth_date',v_birth_date,'age_years',v_age,'age_limit_years',35,
+      'decision_status',v_status,'actor_ref',p_actor_ref,'reason',p_reason),
+    'BP32:ACADEMY-ADMISSION:'||p_idempotency_key
+  FROM sw_core.event_type WHERE event_code='ACADEMY_ADMISSION_AGE_ASSESSED'
+  RETURNING event_id INTO v_event;
+  IF v_event IS NULL THEN RAISE EXCEPTION 'BP32 academy admission event type is missing'; END IF;
+
+  INSERT INTO sw_training.academy_admission_assessment(
+    assessment_ref,person_id,admission_tick,admission_date,birth_claim_id,birth_date,
+    age_years,age_limit_years,decision_status,decision_reason,source_ref,actor_ref,idempotency_key,event_id
+  ) VALUES(
+    p_assessment_ref,p_person_id,p_admission_tick,v_admission_date,v_claim.claim_id,v_birth_date,
+    v_age,35,v_status,v_decision_reason,p_source_ref,p_actor_ref,p_idempotency_key,v_event
+  );
+  RETURN v_status;
+END
+$bp32_admission$;
+
+CREATE FUNCTION sw_training.require_admitted_academy_candidate(p_assessment_ref text)
+RETURNS integer
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_training
+AS $bp32_require$
+DECLARE v_person integer;
+BEGIN
+  SELECT person_id INTO v_person
+  FROM sw_training.academy_admission_assessment
+  WHERE assessment_ref=p_assessment_ref AND decision_status='admitted';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'BP32 academy admission gate denied: candidate is not admitted';
+  END IF;
+  RETURN v_person;
+END
+$bp32_require$;
+
+CREATE VIEW sw_training.academy_admission_assessment_read
+WITH (security_barrier=true)
+AS
+SELECT assessment_ref,person_id,admission_tick,admission_date,birth_claim_id,
+  birth_date,age_years,age_limit_years,decision_status,decision_reason,source_ref,actor_ref
+FROM sw_training.academy_admission_assessment;
+
+REVOKE ALL ON TABLE sw_training.academy_admission_assessment
+  FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_training.reject_academy_admission_mutation()
+  FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_training.record_academy_admission_decision(text,integer,bigint,text,text,text,text)
+  FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_training.require_admitted_academy_candidate(text)
+  FROM PUBLIC,sw_game_command,sw_game_readonly;
+GRANT EXECUTE ON FUNCTION sw_training.record_academy_admission_decision(text,integer,bigint,text,text,text,text)
+  TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_training.require_admitted_academy_candidate(text)
+  TO sw_game_command;
+GRANT SELECT ON sw_training.academy_admission_assessment_read TO sw_game_readonly;
+
+COMMIT;
+
        OR coalesce(v_birth_date->>'month','') !~ '^[0-9]+$'
        OR coalesce(v_birth_date->>'day','') !~ '^[0-9]+$' THEN
       v_status:='deferred_birth_date_invalid';
