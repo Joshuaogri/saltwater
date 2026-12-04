@@ -51,7 +51,8 @@ BEGIN
   SELECT personnel_id,career_id,service_number INTO STRICT pid,cid,svc
   FROM sw_police.recruit_npc_officer(
     recruit_person,sup_person,'simulation:npc-recruitment','simulation:npc-personnel-authority',
-    'Recruit eligible NPC into police service','BP06-AT01:NPC-RECRUIT','bp06-at01-npc-recruit-0001'
+    'Recruit eligible NPC into police service','BP06-AT01:NPC-RECRUIT','bp06-at01-npc-recruit-0001',
+    v_admin
   );
   IF NOT EXISTS(SELECT 1 FROM sw_police.personnel_service_current WHERE personnel_id=pid AND service_standing='recruit' AND service_state='active')
      OR NOT EXISTS(SELECT 1 FROM sw_police.npc_career_episode WHERE career_id=cid AND career_stage='recruit')
