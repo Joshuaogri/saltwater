@@ -12,7 +12,11 @@ on:
       - "db/proposals/0006_bp37_tick_scheduling.sql"
       - "db/proposals/0007_bp35_event_dispatch.sql"
       - "db/proposals/0008_bp39_checkpoint_recovery.sql"
+      - "db/proposals/0039_bp03_person_attribute_claims.sql"
       - "db/proposals/0051_bp37_temporal_configuration_persistence.sql"
+      - "db/proposals/0113_bp37_world_date_at_tick_reader.sql"
+      - "db/proposals/0114_bp32_academy_admission_age_guard.sql"
+      - "tests/pkg001/bp32_academy_admission_age_acceptance.sql"
       - "runtime/recovery.py"
       - "runtime/temporal.py"
       - "runtime/application.py"
@@ -72,7 +76,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0006_bp37_tick_scheduling.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0039_bp03_person_attribute_claims.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0051_bp37_temporal_configuration_persistence.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0113_bp37_world_date_at_tick_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0114_bp32_academy_admission_age_guard.sql
       - name: Verify temporal registry, activation, checkpoint pinning and mismatch rejection
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_configuration_acceptance.sql
       - name: Verify checkpoint-bound event-claim recovery
@@ -83,5 +90,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
       - name: Verify runtime calendar reader against PostgreSQL
         run: python -m unittest tests.pkg001.test_temporal_postgres -v
+      - name: Verify BP32 academy age-35/36 admission boundary
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp32_academy_admission_age_acceptance.sql
       - name: Verify Python temporal and recovery contracts
         run: python -m unittest tests.pkg001.test_recovery tests.pkg001.test_temporal tests.pkg001.test_player_application -v
