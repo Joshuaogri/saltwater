@@ -341,7 +341,7 @@ BP01 runtime `FoundationalCanon` fixes `playable_city_count=1` and `sovereign_ju
 
 ## AC-F06 expanded cross-blueprint test-source reconciliation — 2026-12-03
 
-A fresh recursive inventory of `tests/pkg001/` on `main` identified **64 candidate test files** touching BP05 or its declared BP03/BP06/BP07/BP08/BP10/BP30/BP34/BP42 dependencies. The existing index named 50 of these files; the 14 previously unlisted files were dispositioned below. The BP32/BP37 academy-age acceptance added on 2026-12-04 is now separately indexed, bringing the inventory to **65 candidate files** and **15 additional dispositions**. This is a source inventory, not a claim that every file ran in the latest BP05 workflow.
+A fresh recursive inventory of `tests/pkg001/` on `main` identified **64 candidate test files before the BP32 addition** touching BP05 or its declared BP03/BP06/BP07/BP08/BP10/BP30/BP34/BP42 dependencies. The existing index named 50 of these files; the 14 previously unlisted files were dispositioned below. The BP32/BP37 academy-age acceptance added on 2026-12-04 is now separately indexed, bringing the inventory to **65 candidate files** and **15 additional dispositions**. This is a source inventory, not a claim that every file ran in the latest BP05 workflow.
 
 | Additional source | Requirement link / evidence scope | Execution disposition |
 |---|---|---|
