@@ -513,3 +513,27 @@ This section defines ownership and assessment model only. It does not implement 
 ## 30. Academy dependency — skeletal institution only
 
 Promotion-related knowledge examinations and practical competency assessments are delivered through the Saltwater Police Academy under BP-32. The Academy is being established only at institutional-skeleton level at this stage; its full remit includes all police learning ranges, including intelligence and specialist training, but detailed faculties, courses, curricula, instructors, assessment systems, facilities and procedures are deferred. BP-07 must consume verified outcomes from BP-32's authoritative records and must not create a parallel assessment or qualification ledger. This dependency does not require detailed Academy design to complete BP-07 policy work. The Board of Promotions remains the final approving authority for ordinary substantive-rank promotions.
+
+
+## 31. Board of Promotions — decision procedure
+
+The Board of Promotions is the final approving authority for ordinary substantive-rank promotions. It must decide from a controlled, reviewable evidence pack and apply the published, effective-dated criteria for the target rank consistently to every candidate in the same competition or assessment cohort.
+
+### Required decision sequence
+1. **Define the exercise:** record the target substantive rank, applicable rank/post distinction, assessment cohort or competition scope, governing policy and criteria versions, effective dates and any post appointment being considered alongside promotion.
+2. **Establish the candidate pool:** identify candidates through BP-06 personnel and BP-07 career records. Apply the recorded service, time-in-substantive-rank and verified BP-32 qualification requirements. Acting rank is not treated as substantive rank.
+3. **Compile evidence:** provide each candidate's verified eligibility snapshot, substantive career/rank history, relevant performance and conduct findings that are final and lawfully usable, verified Academy/BP-32 assessment outcomes, and any permitted representations. Unverified allegations, popularity, protected characteristics and irrelevant personal information are excluded.
+4. **Check procedural fairness:** give candidates notice of the applicable criteria and a reasonable opportunity to correct material factual errors or submit representations under the governing procedure. Apply consistent criteria and reasonable accessibility arrangements.
+5. **Deliberate and decide:** the Board evaluates evidence against the published criteria, records its reasons and reaches an explicit outcome for each candidate: approved, not approved, deferred pending a defined matter, or withdrawn/ineligible where supported by the record. A recommendation from an assessment panel is not the Board's decision.
+6. **Validate appointment consequences:** where the decision also appoints the candidate to a post, separately verify the BP-05 establishment/vacancy and post prerequisites. A substantive-rank promotion alone does not require a vacant post under the approved BP-07 vacancy rule.
+7. **Record and notify:** preserve the Board's membership, chair, quorum/authority reference, conflicts and recusals, evidence references, policy versions, deliberation outcome, reasons, decision tick, effective tick and candidate notification. On approval, the authorised BP-07 career transition process records the substantive-rank change; the Board decision itself must not rewrite history or bypass that controlled transition.
+
+### Decision principles
+- Assess candidates against the published target-rank standard, not against undisclosed or retrospectively changed criteria.
+- Distinguish minimum eligibility from comparative merit: meeting the eligibility floor permits consideration but does not create an entitlement to promotion.
+- Where the exercise is competitive, record the comparative reasons for the outcome. Do not invent a numeric weighting, universal pass mark, quota, tie-break rule or guaranteed promotion timetable in the absence of an approved policy.
+- Board members must declare conflicts and recuse where impartiality is compromised. The chair must not determine a case in which they are a candidate or otherwise conflicted.
+- The chairing rule already approved remains: the Board is chaired by an eligible serving officer at the substantive rank immediately below Police Chief; acting rank does not qualify. The Police Chief is not the chair under this rule.
+- Preserve a review/appeal route under the competent governance policy. The Board must not hear an appeal against its own decision as the sole reviewer. The reviewing authority, grounds and time limits must be established by the appropriate policy owner before operational use.
+
+This is a governance and process standard. Board size, membership beyond the approved chair rule, quorum, voting method, tie-breaks, review authority and time limits remain to be specified by the competent policy owner. No promotion decision is created by this specification and no production Neon write is authorised.
