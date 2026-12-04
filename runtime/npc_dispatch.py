@@ -48,6 +48,7 @@ class NPCDeployment:
     status: str
     priority: int
     location_ref: str
+    required_capability: str
 
 
 class NPCDispatchSimulator:
@@ -123,12 +124,17 @@ class NPCDispatchSimulator:
     def assign_best_unit(self, incident: DispatchIncident) -> NPCDeployment:
         if not isinstance(incident, DispatchIncident):
             raise TypeError("incident must be a DispatchIncident")
-        if incident.incident_id in self._incident_assignments:
-            return self._deployments[self._incident_assignments[incident.incident_id]]
         if incident.required_capability is None:
             raise NPCDispatchError(
                 "Incident has no explicit task capability; NPC dispatch is blocked."
             )
+        if incident.incident_id in self._incident_assignments:
+            existing = self._deployments[self._incident_assignments[incident.incident_id]]
+            if existing.required_capability != incident.required_capability:
+                raise NPCDispatchError(
+                    "Incident replay conflicts with the originally authorised task capability."
+                )
+            return existing
         candidates = []
         for unit_id, profile in self._units.items():
             if not profile["dispatchable"] or self._unit_state[unit_id] != "available":
@@ -170,6 +176,7 @@ class NPCDispatchSimulator:
             status="responding",
             priority=incident.priority,
             location_ref=incident.location_ref,
+            required_capability=incident.required_capability,
         )
         self._deployments[deployment_id] = deployment
         self._incident_assignments[incident.incident_id] = deployment_id
@@ -201,6 +208,7 @@ class NPCDispatchSimulator:
             status=next_state,
             priority=current.priority,
             location_ref=current.location_ref,
+            required_capability=current.required_capability,
         )
         self._deployments[deployment_id] = updated
         self._unit_state[current.unit_id] = next_state
