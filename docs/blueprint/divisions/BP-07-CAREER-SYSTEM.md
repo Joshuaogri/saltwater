@@ -384,7 +384,7 @@ BP-07 is not a greenfield division. Preserve and reuse the following existing so
 
 The criterion-to-evidence scenario reconciliation is maintained in `docs/implementation/BP07-CAREER-001-044-traceability-2026-12-04.md`. Its scenario counts are not a completion percentage: the 44 numbered acceptance scenarios are not asserted to be 44 independently enumerated acceptance criteria.
 
-**Next implementation focus:** complete the general acting-appointment lifecycle (CAREER-012–014) using the existing append-only career rank/post records, with explicit authority, effective interval, substantive-state preservation, expiry and replay protection. Do not add a second appointment ledger or invent a maximum acting-term policy. Promotion selection/scoring remains blocked on explicit policy decisions in section 18.
+**Next implementation focus:** CAREER-008–010 and CAREER-034, the promotion case and decision lifecycle, after the open policy choices in section 18 are resolved. Do not invent promotion scoring, panel composition, minimum service or quotas. Acting-rank scenarios CAREER-012–014 now have a tested NPC implementation; acting-post and player-controlled acting appointments remain open.
 
 
 ## 21. Acting-rank implementation evidence — 2026-12-04
