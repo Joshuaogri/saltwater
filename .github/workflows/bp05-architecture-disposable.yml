@@ -97,6 +97,9 @@ on:
       - "db/proposals/0109_bp34_police_post_funding_idempotency.sql"
       - "db/proposals/0110_bp31_minimum_professional_standards_interface.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
+      - "db/migrations/0030_bp33_npc_employment_population_integration.sql"
+      - "db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql"
+      - "tests/pkg001/bp33_minimum_hr_leave_attendance_acceptance.sql"
       - "tests/pkg001/bp34_controlled_budget_approval_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
@@ -197,6 +200,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0035_bp03_household_membership.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0030_bp04_business_text_id_naming.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0040_bp04_global_text_id_name_reservations.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0030_bp33_npc_employment_population_integration.sql
       - name: Apply BP05 structural architecture
         run: |
           psql -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
@@ -255,6 +259,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0071_bp06_temporal_personnel_reporting_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0110_bp31_minimum_professional_standards_interface.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
@@ -273,6 +278,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
       - name: Verify BP31 minimum NPC professional-standards matter, conflict screen and final finding
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp31_minimum_professional_standards_acceptance.sql
+      - name: Verify BP33 NPC leave availability, actual attendance and owner boundaries
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp33_minimum_hr_leave_attendance_acceptance.sql
       - name: Verify BP34 police post funding source and BP05 funded-post assessment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp34_police_post_funding_acceptance.sql
       - name: Verify controlled BP34 budget, appropriation and allocation approval writers
