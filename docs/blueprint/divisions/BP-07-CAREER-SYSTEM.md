@@ -537,3 +537,35 @@ The Board of Promotions is the final approving authority for ordinary substantiv
 - Preserve a review/appeal route under the competent governance policy. The Board must not hear an appeal against its own decision as the sole reviewer. The reviewing authority, grounds and time limits must be established by the appropriate policy owner before operational use.
 
 This is a governance and process standard. Board size, membership beyond the approved chair rule, quorum, voting method, tie-breaks, review authority and time limits remain to be specified by the competent policy owner. No promotion decision is created by this specification and no production Neon write is authorised.
+
+
+## 32. Board of Promotions — membership and governance standard
+
+The following default composition is adopted as the BP-07 design standard to provide collective judgement, an odd-numbered voting body, senior operational credibility and procedural independence.
+
+### Composition
+- **Five voting members** in total, including the chair.
+- **Chair:** an eligible serving officer holding the substantive rank immediately below Police Chief, as already approved. Acting rank does not qualify. The Police Chief is not the chair.
+- **Four additional voting members:** serving officers appointed for demonstrated integrity, sound professional judgement and relevant leadership/operational experience. The appointing authority must seek a balanced spread of command, operational and professional expertise. Members should ordinarily hold a substantive rank at or above the rank under consideration; where that is impracticable, the appointment and rationale must be recorded and the panel must retain sufficient seniority and competence to assess the target rank.
+- **Non-voting secretary:** provides administration, records, policy-version control, conflict declarations and decision documentation. The secretary has no vote and does not influence merits.
+- **Non-voting specialist advisers:** may provide HR, legal, equality/accessibility, professional standards or Academy/BP-32 clarification when needed. They advise on process or evidence and do not vote or substitute their judgement for the Board's.
+
+### Appointment, tenure and independence
+Voting members are formally appointed under the competent BP-30 governance/delegation instrument. Appointments must be recorded with identity, substantive rank, appointment authority, start/end ticks, role and declared expertise. Use staggered, fixed three-year terms, renewable once consecutively; the chair's eligibility is continuously checked against the substantive-rank rule. A member whose substantive rank ceases to meet the chair condition immediately ceases to chair and the Board must use an eligible chair under the same rule. No acting appointment can satisfy the chair requirement.
+
+The Board must be independent of candidate advocacy and must not be dominated by a single unit, command or specialist function. A candidate's direct supervisor, sponsor, mentor, investigating officer or person with a material personal interest must not vote on that candidate's case. Such a person may provide properly documented evidence through the same process available to other evidence providers, but must not participate in deliberation. A member must declare actual, potential or perceived conflicts before receiving restricted candidate material; recusal and replacement are recorded. A recused member is not counted toward quorum for that case.
+
+### Quorum and decisions
+- Quorum is **three unconflicted voting members**, including the chair or a formally designated eligible acting chair who independently satisfies the same substantive-rank criterion.
+- Decisions are by simple majority of unconflicted members present and voting. Abstentions and recusals are recorded and are not votes.
+- The chair has one ordinary vote and **no casting vote**. A tied decision is not an approval; it is recorded as deferred for a fresh, properly constituted reconsideration or referred to the independent review route. No candidate is promoted by default because of a tie.
+- No proxy voting, retrospective vote substitution or decision outside a properly convened meeting. Remote participation is permitted only where identity, confidentiality, deliberation and contemporaneous recording are secured under BP-30 rules.
+- The secretary records attendance, quorum, conflicts, recusals, evidence considered, policy versions, vote outcome and reasoned decision. Dissenting views may be recorded without suppressing the Board's collective reasons.
+
+### Chair conflict and continuity
+The chair must not chair or vote on their own promotion case, a case involving a close personal or material professional conflict, or a case where impartiality could reasonably be questioned. The chair's conflict does not transfer chair eligibility to the Police Chief. The Board must be reconstituted for that case with another eligible officer at the required substantive rank immediately below Police Chief; if no such unconflicted eligible chair is available, the case is deferred until one is appointed under BP-30. The same rule applies if no eligible chair is available for ordinary business.
+
+### Review and accountability
+An independent review of process and material error must be available outside the original decision-making panel. The review body must not simply rehear merits as a second promotion board unless the governing policy expressly provides that authority. Review grounds, filing period and remedy are administered under BP-30; until that instrument defines them, no invented deadline applies. Board composition, appointment, recusals, quorum and voting are auditable and subject to periodic governance review.
+
+This standard sets the BP-07 default composition and procedure. BP-30 remains the authority for the formal appointment/delegation instrument and independent review mechanism. No promotion decision is created and no production Neon write is authorised.
