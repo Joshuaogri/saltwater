@@ -34,6 +34,8 @@ BEGIN
   RETURNING event_id INTO ev;
   INSERT INTO sw_police.personnel(personnel_id,person_id,service_number,service_standing,service_status,personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id)
   VALUES (sup_personnel,sup_person,'SWP-BP06-AT01-S','established','active','sworn_officer',NULL,t,'BP06 test supervisor',ev);
+  INSERT INTO sw_police.recruit_supervisor_authorisation(person_id,authorised_by_principal_id,authority_source,effective_tick)
+  VALUES (sup_person,v_admin,'BP06 disposable test supervisor authority',t);
 
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key)
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'),clock_timestamp(),t,'person','BP06-AT01:RECRUIT:PERSON','{"fixture":true}'::jsonb,'BP06-AT01:RECRUIT:PERSON')
