@@ -59,7 +59,7 @@ BEGIN
   v_config:=jsonb_build_object(
     'format','saltwater.temporal-configuration',
     'format_version',1,
-    'configuration_id','saltwater-gregorian',
+    'configuration_id','bp32-gregorian-age-fixture',
     'configuration_version',1,
     'epoch_tick',0,
     'ticks_per_day',1440,
@@ -74,13 +74,17 @@ BEGIN
     )
   );
   PERFORM sw_runtime.register_temporal_configuration(
-    'saltwater-gregorian',1,v_config,'npc:calendar-configuration',
-    'game:calendar-approval-2026-12-04','fixture:approved-gregorian-calendar'
+    'bp32-gregorian-age-fixture',1,v_config,'npc:bp32-fixture',
+    'game:calendar-approval-2026-12-04','fixture:bp32-gregorian-age-calendar'
   );
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state
+    WHERE singleton=1 AND state=2 AND player_present;
   PERFORM sw_runtime.activate_temporal_configuration(
-    'saltwater-gregorian',1,v_tick,'saltwater-gregorian-fixture-activation',
-    'npc:calendar-configuration','game:calendar-approval-2026-12-04'
+    'bp32-gregorian-age-fixture',1,v_tick,'bp32-gregorian-age-fixture-activation',
+    'npc:bp32-fixture','game:calendar-approval-2026-12-04'
   );
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state
+    WHERE singleton=1 AND state=2 AND player_present;
 
   v_date:=sw_runtime.world_date_at_tick(v_tick);
   IF (v_date->>'calendar_id')<>'saltwater-gregorian'
