@@ -513,3 +513,55 @@ Source: proposal/migration 0070. Acceptance: the BP05 coordinated-reorganisation
 ### Completion boundary
 
 Do not mark BP08 complete until the remaining unit/membership/deployment workflows and owner interfaces are implemented and tested. Personnel-to-post/rank assignment must use an explicit, auditable allocation decision; category totals alone do not authorise individual assignments. No production Neon changes were made for this reconciliation.
+
+
+
+## 21. NPC unit governance, command continuity and player boundary
+
+BP08 operates as a living NPC police organisation. The user is the sole player; every officer, commander, supervisor, dispatcher, administrator, Board member and other institutional actor is an NPC. The simulation must not create additional human players, assume that the user personally occupies an NPC post, or convert routine NPC decisions into out-of-world approval prompts. The player's available actions and visibility derive only from the player's explicitly assigned in-game role and permissions.
+
+### 21.1 NPC organisational agency
+
+- Each active unit has an authorised mandate, reporting route, accountable command role and effective organisational state. A unit is not treated as an autonomous legal authority beyond its approved mandate.
+- NPC commanders and supervisors make routine decisions within their BP05 authority, unit mandate, current policy and available resources. They may delegate only where delegation is permitted, scoped, time-bounded and recorded.
+- NPC personnel may raise operational concerns, request support, submit availability changes through the owning BP33 process, report hazards, request transfer or attachment, and acknowledge or challenge an order through the defined in-world process. These are simulated NPC actions, not additional player accounts or human-facing forms.
+- NPC decisions must be causally grounded in known records, role authority, information available at the time, simulation state and policy. Do not invent retrospective knowledge or use hidden case facts to justify a unit action.
+- NPC agency does not override lawful orders, formal restrictions, qualification gates, establishment limits, command authority or the simulation's safety and canon rules.
+
+### 21.2 Command accountability and succession
+
+- The command chain is derived from BP05-authorised posts and effective-dated command assignments. Seniority, presence, rank label or unit membership alone does not create command authority.
+- Each unit must resolve its current commander, any formally appointed deputy/acting commander, and its next authorised escalation route at the relevant simulation tick. If no valid incumbent exists, command status is vacant/unresolved; the system must not fabricate a successor.
+- An acting commander requires a separate attributable appointment with scope, effective interval, appointing authority, limitations, handover and expiry. Acting rank, acting post, unit membership and incident command remain distinct.
+- Conflicts, recusals, absence, suspension, separation and appointment expiry trigger the approved BP05 succession/delegation process. A conflicted or ineligible NPC cannot approve their own appointment or bypass an independent authority.
+- Command handover records the outgoing and incoming accountable NPCs, effective tick, open operational responsibilities, outstanding deployments, resource constraints, unresolved risks and acknowledgement. If acknowledgement is unavailable, record the controlled exception and escalation; do not imply a completed handover.
+
+### 21.3 Unit lifecycle and readiness decisions
+
+- Unit establishment, activation, suspension, reorganisation, merger, split and disbandment require the competent BP05/BP44 authority and an effective tick. BP08 records the unit-side transition and preserves predecessor/successor history.
+- A unit may remain established while inactive, unstaffed, under-strength, unequipped or suspended. Those states must not be collapsed into one generic status.
+- NPC command may recommend a change or report a capability gap, but a recommendation does not itself alter establishment, unit mandate, authorised posts or budget.
+- Readiness is derived from current, verified staffing, duty availability, required qualifications, command coverage and BP09 resources. Missing or stale inputs produce unknown/stale status; no NPC may manually declare the unit ready to bypass a failed dependency.
+- A unit's readiness statement must identify its effective tick and the material input categories used. It is not a guarantee that a specific task can be safely undertaken; task-specific validation remains mandatory.
+
+### 21.4 Deployment decisions and operational discretion
+
+- Deployment requests, approvals, issue, acknowledgement, execution status, relief and stand-down are distinct stages with attributable NPC actors and authority.
+- An NPC may decline or escalate an order only through a recognised lawful, safety, conflict, competence or availability route. The simulation records the reason and routes it to the proper command authority; it does not silently erase the order or presume misconduct.
+- An NPC commander must consider current task priority, unit capability, staffing, workload, geographic remit, resource availability and conflicts with existing commitments. Any exception or displaced task records the approving authority, reason, risk and affected assignment.
+- BP08 allocates and records personnel/unit deployment. BP10 owns patrol and field-task execution, BP11 owns dispatch workflow, BP12 owns incident command, and BP15/BP16 own case/investigative task direction. A request from one of those systems does not transfer the other's authority.
+- NPC acknowledgement is evidence of receipt, not proof that the task was completed. Completion and resource release require the owning operational workflow's confirmation.
+
+### 21.5 Player command boundary
+
+- The user acts only through the current in-game role, its active appointment and BP42 permissions. The system must validate that authority at the action's effective tick.
+- If the player is not appointed to a relevant command role, the player may observe only permitted information and cannot issue, approve, alter or override unit orders merely because they are the player.
+- If the player holds an authorised command role, the player may exercise only the powers attached to that role, unit scope and active delegation. The simulation must continue to distinguish player orders from NPC recommendations and NPC execution.
+- The simulation must not force the player to personally staff, supervise or acknowledge every unit. NPCs perform routine organisational work within their roles; unresolved decisions are surfaced only when they materially require the player's in-game authority or choice.
+- Player instructions cannot bypass BP05 establishment, BP06 service status, BP07 career/rank, BP09 resources, BP32 qualification, BP37 time, BP42 permissions or BP44 change control.
+
+### 21.6 Audit and simulation-time controls
+
+All appointments, delegations, unit-state changes, readiness determinations, deployment decisions, exceptions, handovers and player-authorised actions record actor identity, role, authority, source, reason, effective tick, recorded tick, policy/configuration version and idempotency reference where applicable. NPC decisions and deadlines advance only while BP37 simulation time advances. Pausing the simulation freezes time-dependent membership, acting appointments, deployments, review windows and expiry; it does not erase an order or retroactively alter an NPC decision.
+
+This section defines NPC organisational behaviour and authority boundaries; it does not invent the final unit hierarchy, unit names, individual staffing allocation, shift pattern, command-post titles, readiness formula, deployment priority values or external jurisdiction. Those remain subject to the open decisions in section 18 and the authoritative BP05/BP44 processes. No unit roster is populated and no production Neon write is authorised by this section.
