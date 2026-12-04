@@ -5,7 +5,7 @@
 **Specification version:** 1.0  
 **Status:** APPROVED_DESIGN_BASELINE  
 **User approval:** APPROVED — 2026-12-02  
-**Implementation / test execution / verification:** NOT_STARTED  
+**Implementation / test execution / verification:** PARTIAL — minimum leave/actual-attendance owner interface implemented and disposable acceptance passed; full BP33 lifecycle remains incomplete  
 **Authority:** Adopted Saltwater BP-01–BP-44 master blueprint, original 52-division source and current 52→44 crosswalk. Fictional simulation specification; no real-world employment law is presumed and no database write is authorised.
 
 ## 1. Purpose
@@ -638,9 +638,9 @@ Crosswalk-wide rules also apply:
 
 **Specification:** APPROVED_DESIGN_BASELINE  
 **User approval:** APPROVED — 2026-12-02  
-**Implementation:** NOT_STARTED  
-**Test execution:** NOT_STARTED  
-**Verification:** NOT_STARTED
+**Implementation:** PARTIAL — proposal `0111_bp33_minimum_hr_leave_attendance_interface.sql` adds effective-dated NPC leave decisions/cancellation and actual attendance against existing BP33 employment episodes.  
+**Test execution:** PARTIAL — `tests/pkg001/bp33_minimum_hr_leave_attendance_acceptance.sql` passed in complete BP05 disposable workflow [47367817929](https://github.com/Joshuaogri/saltwater/actions/runs/47367817929).  
+**Verification:** PARTIAL — minimum leave/availability and actual-attendance owner boundary verified; recruitment, contracts, timesheets, leave balances, absence/return-to-work, corrections, workforce reporting and full BP34 payroll input integration remain unimplemented/unverified.
 
 Next division: **BP-34 — Finance and Procurement**, preserving the fixed BP-01–BP-44 structure and the same full specification and traceability contract.
 
