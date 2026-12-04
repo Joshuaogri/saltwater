@@ -133,3 +133,8 @@ The existing disposable BP06 service/career continuity fixture now exercises sna
 ## User-approved promotion authority — 2026-12-04
 
 The user has confirmed that the **Board of Promotions is the final approving authority for ordinary officers' substantive-rank promotions**. CAREER-010's approval path must therefore require an attributable Board decision/reference and the applicable governing authority/policy version. Eligibility snapshots, panel assessments and recommendations are not final approval. This decision does not define Board membership, quorum, voting, conflict handling, appeals/reviews or delegated exceptions; those remain open and must not be assumed. The other unresolved promotion policy inputs (minimum service/time-in-rank, qualification thresholds, examinations/practicals, panel composition, scoring/tie-break, quotas, appeal/review effects and permitted performance evidence) remain blockers. No implementation or production Neon write is authorised by recording this policy decision alone.
+
+
+## User-approved Board chair — 2026-12-04
+
+The user has specified that the Board of Promotions is chaired by the **next-ranked eligible officer**. Apply the authoritative BP-05 substantive-rank hierarchy to identify the rank immediately below the Police Chief, then select an eligible officer at that rank as chair. This chairing rule does not displace the Board's final approval authority. Selection among multiple eligible officers at that rank, and any temporary chair arrangement if none is eligible, remain unspecified; no fallback has been invented. No implementation or production Neon write is authorised by this governance decision alone.
