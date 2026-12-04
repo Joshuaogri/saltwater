@@ -230,37 +230,7 @@ jobs:
           path: |
             build/bp02-operational-geography-v1.json.gz
             build/bp02-operational-geography-v1.manifest.json
-          key: bp02-operational-geography-v1-${{ runner.os }}-${{ hashFiles(
-            'runtime/bp02_operational_geography_package.py',
-            'runtime/bp02_full_acceptance_audit.py',
-            'runtime/bp02_operational_geography_importer.py',
-            'runtime/bp02_fictional_geography_release.py',
-            'runtime/bp02_address_frontage_exception_resolution.py',
-            'runtime/bp02_no_building_site_reconciliation.py',
-            'runtime/bp02_parcel_address_identity.py',
-            'runtime/bp02_address_access_reconciliation.py',
-            'runtime/bp02_address_review_register.py',
-            'runtime/geography_geometry_audit.py',
-            'runtime/parcel_candidate_generator.py',
-            'runtime/parcel_dossier_generator.py',
-            'runtime/parcel_dossier_geometry_audit.py',
-            'runtime/physical_asset_inventory_generator.py',
-            'runtime/building_access_candidate_audit.py',
-            'runtime/building_access_connector_topology_audit.py',
-            'runtime/building_access_connector_audit.py',
-            'runtime/building_access_route_corridor_audit.py',
-            'runtime/bp04_geography_reconciliation.py',
-            'runtime/road_corridor_audit.py',
-            'runtime/road_reserve_topology.py',
-            'runtime/geography_identity_reconciliation.py',
-            'scripts/migrate_bp02.py',
-            'data/geography/**',
-            'data/property/saltwater-property-world-v1.json.gz',
-            'db/domain-migrations/bp02/**',
-            'pyproject.toml',
-            'requirements*.txt'
-          ) }}
-          # One-time bridge to the last successful package cached under the former broad key.
+          key: bp02-operational-geography-v1-${{ runner.os }}-${{ hashFiles('runtime/bp02_*.py', 'runtime/*geometry*.py', 'runtime/*parcel*.py', 'runtime/*building_access*.py', 'runtime/*physical_asset*.py', 'runtime/road_corridor_audit.py', 'runtime/road_reserve_topology.py', 'runtime/geography_identity_reconciliation.py', 'runtime/bp04_geography_reconciliation.py', 'scripts/migrate_bp02.py', 'data/geography/**', 'data/property/saltwater-property-world-v1.json.gz', 'db/domain-migrations/bp02/**', 'pyproject.toml', 'requirements*.txt') }}
           restore-keys: |
             bp02-operational-geography-v1-${{ runner.os }}-${{ hashFiles('runtime/**/*.py', 'scripts/**/*.py', 'data/geography/**', 'data/property/saltwater-property-world-v1.json.gz', 'db/domain-migrations/bp02/**', 'pyproject.toml', 'requirements*.txt') }}
       - name: Check restored BP02 package before deciding to rebuild
