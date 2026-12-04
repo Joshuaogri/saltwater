@@ -1,0 +1,64 @@
+# BP06 PERS-001–PERS-030 evidence matrix
+
+**Project:** Saltwater  
+**Branch:** `main`  
+**Purpose:** Reconcile the 30 mandatory BP06 personnel acceptance tests against existing code and executed evidence. This is an audit of the current implementation, not approval to rebuild BP06 or create duplicate owner systems.
+
+## Status summary
+
+| Disposition | Count |
+|---|---:|
+| Verified at the stated test boundary | 8 |
+| Partial implementation/evidence | 13 |
+| Not evidenced | 9 |
+| Total | 30 |
+
+These are test-ID dispositions, not a percentage of the entire division. A partial item is not a pass. A source enum/table alone is not accepted as proof of a lifecycle transition.
+
+## Evidence anchors
+
+- PKG-001 disposable PostgreSQL workflow [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346): the recruit-entry, personnel-service dossier, BP06 NPC recruit progression, BP06 qualification eligibility and BP06 service/career continuity steps all completed successfully. The overall workflow was later cancelled during unrelated downstream work; the named BP06 steps themselves were successful.
+- BP05 disposable PostgreSQL workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088): BP06 temporal personnel reporting and effective-tick workforce reconciliation steps completed successfully; the overall workflow passed.
+- Python regression workflow [47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080): BP06 personnel-reference verifier tests completed successfully.
+
+## Test-by-test disposition
+
+| Test ID | Scenario | Disposition | Existing evidence / exact remaining gap |
+|---|---|---|---|
+| PERS-001 | Create serving officer dossier | **Verified** | `personnel_service_acceptance.sql` verifies one BP06 dossier/service engagement linked to the canonical BP03 person; PKG-001 step passed. |
+| PERS-002 | Applicant without appointment | **Verified** | PKG-003 recruit-entry acceptance passed and preserves candidate/serving-person separation; no duplicate BP06 applicant ledger is needed. |
+| PERS-003 | Commence accepted appointment | **Verified** | Personnel-service and NPC recruit progression acceptances verify effective appointment/service event creation and resulting current state. |
+| PERS-004 | Duplicate source event replay | **Verified** | NPC recruit progression acceptance verifies replay returns the existing personnel/career references without duplicating lifecycle history. |
+| PERS-005 | Change person's name | **Not evidenced** | BP03 owns canonical identity/name changes. No BP06 acceptance proves historical personnel display follows the same person identity without creating a duplicate dossier. |
+| PERS-006 | Replace service number | **Partial** | BP06 has service-number history and issuance evidence. A controlled replacement writer, old-number reservation and replacement/replay acceptance are not evidenced. |
+| PERS-007 | Record rank and position separately | **Verified** | BP06/BP07 continuity acceptance verifies substantive rank and position/post appointment are separate historical records. |
+| PERS-008 | Expire specialist qualification | **Partial** | BP06 qualification references and the BP32-sourced appointment gate exist; acceptance proves missing/unverified rejection and verified acceptance. Expiry-at-effective-tick and historical validity boundary still need direct acceptance. |
+| PERS-009 | Place employee on leave | **Verified** | BP06 service leave boundary rejects a new operational appointment while on leave; BP33 owns the general employment leave/availability record. |
+| PERS-010 | Suspend officer | **Partial** | A suspended service state is represented and the source model distinguishes suspension from separation; a dedicated suspension/return and access/eligibility acceptance is not located. |
+| PERS-011 | Record secondment out | **Partial** | The service-state vocabulary includes `secondment_out`; no controlled writer and acceptance proving one-person population counting and service continuity are located. |
+| PERS-012 | Record secondment in | **Partial** | The service-state vocabulary includes `secondment_in`; no canonical-person-only admission writer and acceptance are located. |
+| PERS-013 | Change supervisor | **Partial** | Effective-dated supervision links and temporal readers exist. A complete supervisor-change writer test proving old link closure and new link history is not located. |
+| PERS-014 | Record temporary acting supervisor | **Partial** | The supervision model and temporal reader support effective intervals; a dedicated acting-supervisor start/expiry/replay acceptance is not located. |
+| PERS-015 | Record pending complaint | **Not evidenced** | BP31 owns complaint/allegation records. No BP06 personnel-summary acceptance proves a pending allegation is excluded from findings. |
+| PERS-016 | Record final authorised conduct outcome | **Not evidenced** | BP31 owns findings and BP42 access. A BP06 authorised minimal-outcome reference/read interface is not evidenced. |
+| PERS-017 | Overturn prior conduct outcome | **Not evidenced** | No BP06 correction/overturn projection test proves current display changes while the immutable conduct history remains available. |
+| PERS-018 | Record death | **Partial** | BP03 owns life status and BP06 has a deceased service-state value; a coordinated BP03/BP06 death transition and population/service reconciliation test is not located. |
+| PERS-019 | Rehire former employee | **Partial** | The appointment type vocabulary includes rehire, but a controlled same-person/same-dossier new-appointment lifecycle and acceptance are not located. |
+| PERS-020 | Backdate a correction | **Partial** | Effective-tick history exists; a correction writer/acceptance preserving both effective time and recorded time with projection reconciliation is not located. |
+| PERS-021 | Count personnel | **Verified** | BP06 current/headcount views and the effective-tick BP06/BP08/BP33 distinct-person reconciliation are tested; overlapping memberships are not added as extra people. |
+| PERS-022 | Reach 10,000 population ceiling | **Partial** | BP03 owns the global cap and BP06 consumes canonical person IDs. A BP06 admission/provisioning boundary test proving no bypass at the ceiling is not located in the current BP06 acceptance set. |
+| PERS-023 | Request restricted personnel file | **Not evidenced** | BP42 owns permission enforcement. A BP06 personnel-file reader with denied-access audit acceptance is not evidenced. |
+| PERS-024 | Export directory | **Not evidenced** | A purpose-filtered, field-redacted BP06 directory export and audit acceptance are not evidenced. |
+| PERS-025 | Restore personnel history | **Not evidenced** | BP39 owns recovery. A BP06-specific restore/replay acceptance proving no duplicate or lost personnel history is not located. |
+| PERS-026 | Query historical service state | **Verified** | BP06 effective-tick workforce reader reconstructs service state from append-only events; acceptance proves historical transitions and rejects null/negative ticks. |
+| PERS-027 | Conflicting upstream status | **Not evidenced** | No cross-owner conflict/reconciliation queue acceptance proves conflicting BP03/BP33/BP06 state is surfaced without silent overwrite. |
+| PERS-028 | Vacancy count | **Partial** | BP06 headcount views count person-linked service engagements, not post slots; an explicit PERS-028 vacancy-versus-living-person assertion is not separately located. |
+| PERS-029 | Appointment rescinded | **Partial** | A rescinded service-state value exists; a controlled rescission writer and downstream eligibility/access invalidation acceptance are not located. |
+| PERS-030 | Verify personnel completeness | **Not evidenced** | No BP06 completeness report/acceptance currently enumerates missing provenance, dates and required source references. |
+
+## Closeout rule
+
+1. Reuse existing BP03/BP06/BP07/BP08/BP31/BP32/BP33/BP37/BP39/BP42 sources; do not create duplicate identity, career, roster, HR, qualification, conduct, clock, recovery or permission ledgers.
+2. Close partial items with the smallest owner-correct writer/reader and one compact disposable acceptance per coherent lifecycle group.
+3. Do not claim BP06 complete until all 30 PERS IDs are Verified or explicitly removed/deferred by an approved specification change.
+4. No production Neon migration, seed, import or write is authorised by this matrix.
