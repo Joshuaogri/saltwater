@@ -129,6 +129,8 @@ on:
       - "tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql"
       - "db/proposals/0113_bp37_world_date_at_tick_reader.sql"
       - "db/proposals/0114_bp32_academy_admission_age_guard.sql"
+      - "db/proposals/0115_bp30_institutional_agreement_interface.sql"
+      - "tests/pkg001/bp30_institutional_agreement_acceptance.sql"
       - "tests/pkg001/bp32_academy_admission_age_acceptance.sql"
       - "tests/pkg001/bp34_controlled_budget_approval_acceptance.sql"
       - "tests/pkg001/bp34_police_post_funding_acceptance.sql"
@@ -300,6 +302,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0059_bp05_reorganisation_ownership_history.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0060_bp05_function_coverage_supersession.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0061_bp30_governance_authority_records.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0115_bp30_institutional_agreement_interface.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0101_bp34_police_post_funding_source.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0102_bp34_controlled_budget_approval_writers.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0103_bp34_commitment_cancellation_reduction_settlement.sql
@@ -334,6 +337,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_function_coverage_supersession_acceptance.sql
       - name: Verify BP30 governance authority records and BP05 decision resolver
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
+      - name: Verify BP30 NPC institutional agreements, party authority and access boundaries
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_institutional_agreement_acceptance.sql
       - name: Verify BP31 minimum NPC professional-standards matter, conflict screen and final finding
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp31_minimum_professional_standards_acceptance.sql
       - name: Verify BP33 NPC leave availability, actual attendance and owner boundaries
