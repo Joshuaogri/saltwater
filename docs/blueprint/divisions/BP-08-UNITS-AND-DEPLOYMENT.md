@@ -565,3 +565,89 @@ BP08 operates as a living NPC police organisation. The user is the sole player; 
 All appointments, delegations, unit-state changes, readiness determinations, deployment decisions, exceptions, handovers and player-authorised actions record actor identity, role, authority, source, reason, effective tick, recorded tick, policy/configuration version and idempotency reference where applicable. NPC decisions and deadlines advance only while BP37 simulation time advances. Pausing the simulation freezes time-dependent membership, acting appointments, deployments, review windows and expiry; it does not erase an order or retroactively alter an NPC decision.
 
 This section defines NPC organisational behaviour and authority boundaries; it does not invent the final unit hierarchy, unit names, individual staffing allocation, shift pattern, command-post titles, readiness formula, deployment priority values or external jurisdiction. Those remain subject to the open decisions in section 18 and the authoritative BP05/BP44 processes. No unit roster is populated and no production Neon write is authorised by this section.
+
+
+
+## 22. Establishment governance, workforce allocation and capacity planning
+
+This section defines how BP08 consumes and administers an approved police establishment and plans NPC workforce allocation without inventing permanent unit structure, staffing numbers or individual assignments. BP05 remains authoritative for posts, rank requirements and establishment approval; BP06 for personnel/service status; BP07 for substantive rank and career history; BP32 for verified qualifications; BP33 for HR matters; BP34 for budget authority; BP37 for simulation time; BP42 for permissions; and BP44 for controlled changes.
+
+### 22.1 Establishment as the controlling capacity
+
+- An establishment is a versioned, authorised set of posts and capacity limits with a competent approving authority, scope, effective interval and source decision.
+- BP08 may read and operationalise the approved establishment but cannot create, abolish, re-grade, re-rank, fund or transfer an authorised post by changing a unit roster.
+- Each post has one authoritative identity and effective owner at a given tick. Where BP05 supports effective-dated ownership transfers, unit establishment counts and workforce planning resolve the owner at the relevant effective tick rather than relying on a stale copied unit field.
+- Distinguish authorised, funded, active, temporarily augmented, vacant, occupied, frozen and suspended capacity where the owning policy/data model supports those states. Do not collapse them into a single headcount.
+- An establishment change is prospective and effective-dated. Existing occupants and historic ownership remain auditable; a reorganisation must not silently rewrite prior unit membership or command history.
+- An unapproved proposed post or staffing figure is a planning scenario only and cannot be used to validate an appointment or deployment.
+
+### 22.2 Workforce planning inputs
+
+BP08 workforce planning consumes, by reference and effective tick:
+- approved unit mandates and establishment/post ownership from BP05;
+- active personnel identity, service, availability and restrictions from BP06 and its source authorities;
+- substantive rank and career/post appointment state from BP07/BP05;
+- verified mandatory qualification and currency outcomes from BP32;
+- relevant HR constraints and approved workforce actions from BP33;
+- resource/facility constraints from BP09;
+- budget or funded-capacity decisions from BP34;
+- geographic remit and operational demand context from the approved geography and operational owners; and
+- current simulation time and pause state from BP37.
+
+A missing, stale, contradictory or inaccessible input is marked unknown and escalated to its owner. It is not replaced with a guessed value, copied shadow record or favourable default.
+
+### 22.3 NPC workforce allocation workflow
+
+1. **Plan:** an authorised NPC workforce planner or command authority prepares a proposed allocation against the current approved establishment, unit mandate and forecast demand.
+2. **Validate:** the proposal checks post identity/ownership, available capacity, personnel service status, substantive rank, required qualification, restrictions, availability, conflicts and any budget/HR conditions.
+3. **Resolve:** the competent NPC authority resolves competing unit needs, fairness and continuity constraints under the approved policy. BP08 does not invent a universal priority score or permit a unit commander to bypass another unit's lawful establishment.
+4. **Approve:** the correct BP05/BP06/BP33/BP34 authority approves each action within its delegation. A planning recommendation is not an appointment, transfer or deployment order.
+5. **Execute:** the owning controlled interface records the effective-dated appointment/membership or HR action. BP08 consumes the confirmed result and updates derived staffing/readiness projections.
+6. **Reconcile:** failed, delayed, duplicate or out-of-order dependent actions remain visible as pending/failed reconciliation. A partial workflow is not reported as a completed allocation.
+7. **Review:** NPC command reviews under-strength, over-strength exceptions, vacancies and unmet capability requirements at the policy-defined cadence. No cadence is invented here.
+
+### 22.4 Person-to-post and unit membership safeguards
+
+- A person is not assigned to a post solely because the unit has a vacancy or a category-level headcount target.
+- The assignment must reference a real NPC personnel identity, active service/career episode, approved post, valid authority and effective interval.
+- Substantive rank, acting rank, substantive post, acting post, home/primary unit, temporary attachment, incident command and tasking unit remain distinct dimensions.
+- A single primary membership is enforced unless an explicitly approved shared/rotational arrangement permits otherwise. Temporary attachment does not silently replace the home membership.
+- Successive incumbents may occupy a post at non-overlapping effective intervals. Overlap is rejected unless the post's approved model expressly permits shared/rotational occupancy.
+- A transfer closes the prior interval and opens the successor interval through the owner-controlled workflow. It must not erase the prior membership or change the NPC's substantive rank.
+- A vacant post remains vacant until the authorised appointment is effective. A pending selection, offer, recommendation or NPC acknowledgement does not count as occupied.
+- Service separation, suspension, leave, return, retirement or death is consumed from the source owner and reconciled to membership/deployment state through the approved interface; BP08 does not independently determine personnel status.
+
+### 22.5 Capacity exceptions and temporary surge
+
+- Any over-strength, temporary surge, shared post or exceptional staffing arrangement requires an explicit competent authority, reason, scope, affected posts/personnel, start/end ticks, review/expiry rule and any budget/HR conditions.
+- A temporary exception does not amend the permanent establishment. Repeated extensions require fresh review and approval; expiry cannot be bypassed by leaving a stale membership open.
+- A surge allocation must identify its source capacity and any unit whose staffing or capability is displaced. The risk and approval must be recorded.
+- If the exception expires while the simulation is paused, it remains in force only according to its effective-tick rule; no time-based expiry occurs until BP37 advances.
+- An emergency does not confer authority to create permanent posts, ignore eligibility or conceal a capacity breach.
+
+### 22.6 Planning outputs and decision records
+
+Planning outputs may include authorised-versus-occupied post counts, vacancies, under-strength indicators, verified capability gaps, proposed allocations, pending approvals, expiring exceptions and forecast scenarios. Every output must identify its as-of tick, source versions and whether it is authoritative, derived, proposed or unknown.
+
+The allocation decision record references the approved establishment version, affected post and unit IDs, NPC personnel IDs, owning decisions, effective interval, validating criteria, exceptions, source evidence, actor/authority, reason, idempotency reference and resulting membership/deployment events. BP08 stores only its own membership/deployment facts and references; it does not duplicate personnel, rank, qualification, HR, budget or post ledgers.
+
+### 22.7 NPC and player authority boundary
+
+All planners, workforce officers, commanders, HR staff, assessors and personnel are NPCs. NPCs may propose, review and approve actions only within their formally delegated authority. The user is the sole player and may intervene only through the active in-game role and BP42 permissions. No human roster-management account, multiplayer approval route or automatic player appointment is created. Routine planning and staffing administration are performed by NPCs; the player is prompted only when a material decision is reserved to the player's in-game authority.
+
+### 22.8 Acceptance and release boundary
+
+Acceptance must prove, in disposable environments and against exact source versions, that:
+- unit capacity is derived from approved BP05 establishment at the correct effective tick;
+- proposed/unapproved posts cannot be occupied;
+- no person can be assigned without valid service, career, rank/post and qualification conditions;
+- overlapping primary memberships and post incumbencies are rejected unless expressly permitted;
+- transfers, attachments, expiry and personnel lifecycle changes preserve interval history;
+- capacity exceptions are authorised, bounded, reviewed and auditable;
+- duplicate/replayed commands are idempotent and conflicting replays are rejected;
+- stale/missing source data cannot produce false staffing or readiness claims; and
+- cross-blueprint partial failures are visible and reconciled by the owning authority.
+
+Existing temporal ownership reconciliation of 31 units and 480 authorised posts remains evidence only for that tested ownership/counting scope. It does not prove individual NPC allocation, a populated opening roster, full UNIT-001–UNIT-040 acceptance or operational workforce planning. No existing passing evidence is invalidated, no acceptance status is upgraded by this specification, and no tests are rerun merely because this section was added.
+
+No final unit-by-unit headcount, individual NPC posting, shift allocation, establishment expansion, readiness threshold or permanent organisational hierarchy is created here. Those require the relevant approved canon and source-owner decisions. This section authorises no production Neon write, migration, seed or import.
