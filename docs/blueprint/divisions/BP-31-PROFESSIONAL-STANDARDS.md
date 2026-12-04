@@ -3,9 +3,9 @@
 **Division:** BP-31  
 **Title:** Professional Standards  
 **Specification version:** 1.0  
-**Status:** APPROVED_DESIGN_BASELINE  
+**Status:** APPROVED_DESIGN_BASELINE — PARTIALLY_IMPLEMENTED  
 **User approval:** APPROVED — 2026-12-02  
-**Implementation / test execution / verification:** NOT_STARTED  
+**Implementation / test execution / verification:** PARTIAL — minimum matter/finding owner interface implemented and its disposable acceptance passed; full BP31 lifecycle remains unimplemented/unverified  
 **Authority:** Adopted Saltwater BP-01–BP-44 master blueprint and binding Saltwater canon. This specification defines fictional professional-standards architecture; it does not enact real-world law or authorise database writes.
 
 ## 1. Purpose
@@ -728,9 +728,9 @@ This document is the approved fictional design baseline (user approval: 2026-12-
 
 - Specification: **APPROVED_DESIGN_BASELINE**
 - User approval: **APPROVED — 2026-12-02**
-- Implementation: **NOT_STARTED**
-- Test execution: **NOT_STARTED**
-- Verification: **NOT_STARTED**
+- Implementation: **PARTIAL** — minimum NPC matter/intake, allegation, known-source conflict-screened investigator assignment, reasoned allegation-specific final finding and read-only downstream reference in proposal `0110_bp31_minimum_professional_standards_interface.sql`.
+- Test execution: **PARTIAL** — `tests/pkg001/bp31_minimum_professional_standards_acceptance.sql` passed in the complete BP05 disposable workflow [47365634278](https://github.com/Joshuaogri/saltwater/actions/runs/47365634278).
+- Verification: **PARTIAL** — minimum BP05 owner-interface boundary verified; broader BP31 screening/referral, investigation, procedural fairness, full conflict-source coverage, disciplinary outcomes, appeals, publication and remedies remain unimplemented/unverified.
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-32 — Training and Development**. BP-31 owns professional-standards complaints, investigations, findings and disciplinary process; BP-32 owns training programmes, attendance, assessment, qualifications and development records.
