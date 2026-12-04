@@ -364,3 +364,20 @@ For AC-E04 only, the smallest acceptable BP33 owner slice is:
 4. One disposable acceptance proving: (a) approved leave changes availability only within its effective interval and leaves service/roster unchanged, (b) planned shift and BP10 operational attendance do not imply BP33 actual HR attendance, (c) attendance source/verification and correction history are preserved, and (d) BP33 time inputs cannot directly create BP34 payroll or deployment changes.
 
 This is one compact BP33-owned leave/actual-attendance interface, not a new employment master, operational attendance system, roster writer or payroll engine. The acceptance should use existing NPC employment/person IDs and disposable fixtures only. AC-E04 remains **Blocked — owner interface** until the owner slice and acceptance exist. All employees and approvers are NPCs; the user is the only human player. No production Neon write is authorised or implied.
+
+
+## AC-E05 BP30 minimum closeout boundary — 2026-12-04
+
+The current BP30 specification is marked `DESIGNED_DRAFT`, with user approval `PENDING` and implementation/test verification `NOT_STARTED`. Its sections 16 and 19.9 define the intended interagency agreement contract, and GOV-AT-113–117 define the authority, access, jurisdiction and population boundaries. This is not an approved implementation baseline; do not treat the draft as user-approved or silently promote it.
+
+The existing proposal `0061_bp30_governance_authority_records.sql` implements authority grants, append-only grant lifecycle events and governance decisions. Its acceptance `bp30_governance_authority_records_acceptance.sql` verifies authority validation, suspension, reactivation, revocation and the command/read-only role boundary. Neither file implements or tests an agreement joining multiple canonical institutions. The authority-grant records are reusable references, not substitutes for an agreement.
+
+For AC-E05 only, the smallest closeout slice is:
+
+1. After the BP30 agreement design is approved, add one BP30-owned agreement record linking at least two canonical BP04 institution IDs, with each party's existing authority-grant reference, purpose, permitted coordination/services, exclusions, responsibilities/contact route, effective interval, review and termination state.
+2. Require each party's authority to be valid for its stated role and agreement scope at the effective tick. Reject missing, expired, suspended or revoked authority; do not let an agreement create powers absent from a party's grant.
+3. Keep data access subject to BP42 and source-owner permissions. The agreement is not a blanket cross-institution read grant. BP11/BP12 or the relevant service owner retains operational coordination.
+4. Keep external entities as off-map references only. No external playable city, territory, population or jurisdiction is created. Institutions and officeholders are NPC simulation entities; the user is the only human player.
+5. One disposable acceptance should prove a valid multi-party agreement, authority failure rejection, effective-time boundaries, suspension/termination, idempotent history and rejection of blanket data access.
+
+This is a narrow owner-interface gate, not a full interagency or foreign-agency simulator. No implementation, test, migration or production Neon change was made in this audit. AC-E05 remains **Not evidenced** until the design is approved and the minimal owner slice plus acceptance is implemented and executed.
