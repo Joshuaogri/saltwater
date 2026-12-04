@@ -671,7 +671,7 @@ BEGIN
   -- below the required minimum must both be rejected before any deployment write.
   BEGIN
     PERFORM * FROM sw_police.create_authorised_unit_deployment(
-      'SWPS-UNIT-TRAFFIC',v_incident_id,v_membership_ids,
+      'SWPS-UNIT-TRAFFIC','traffic',v_incident_id,v_membership_ids,
       'Invalid unavailable Traffic dispatch',3::smallint,
       v_actor_ref,'bp11-test-authority','test:bp11:traffic-negative',
       'BP10-BP11-TRAFFIC-NEGATIVE-001',v_tick
@@ -683,7 +683,7 @@ BEGIN
   END;
   BEGIN
     PERFORM * FROM sw_police.create_authorised_unit_deployment(
-      v_unit_id,v_incident_id,ARRAY[v_membership_ids[1]],
+      v_unit_id,'patrol',v_incident_id,ARRAY[v_membership_ids[1]],
       'Invalid understrength Patrol dispatch',3::smallint,
       v_actor_ref,'bp11-test-authority','test:bp11:understrength-negative',
       'BP10-BP11-UNDERSTRENGTH-NEGATIVE-001',v_tick
@@ -697,7 +697,7 @@ BEGIN
   SELECT d.deployment_id,d.status,d.event_id,d.assigned_members
   INTO STRICT v_second_deployment_id,v_created_status,v_creation_event_id,v_created_members
   FROM sw_police.create_authorised_unit_deployment(
-    v_unit_id,v_incident_id,v_membership_ids,
+    v_unit_id,'patrol',v_incident_id,v_membership_ids,
     'BP11 full lifecycle acceptance deployment',3::smallint,
     v_actor_ref,'bp11-test-authority','test:bp11:second-deployment',
     'BP10-BP11-SECOND-DEPLOYMENT-001',v_tick
@@ -705,7 +705,7 @@ BEGIN
   SELECT d.deployment_id,d.event_id,d.assigned_members
   INTO STRICT v_creation_replay_deployment_id,v_creation_replay_event_id,v_replay_members
   FROM sw_police.create_authorised_unit_deployment(
-    v_unit_id,v_incident_id,v_membership_ids,
+    v_unit_id,'patrol',v_incident_id,v_membership_ids,
     'BP11 full lifecycle acceptance deployment',3::smallint,
     v_actor_ref,'bp11-test-authority','test:bp11:second-deployment',
     'BP10-BP11-SECOND-DEPLOYMENT-001',v_tick
@@ -726,7 +726,7 @@ BEGIN
   -- A second active deployment cannot reserve the same crew again.
   BEGIN
     PERFORM * FROM sw_police.create_authorised_unit_deployment(
-      v_unit_id,v_incident_id,v_membership_ids,
+      v_unit_id,'patrol',v_incident_id,v_membership_ids,
       'Conflicting duplicate Patrol crew deployment',3::smallint,
       v_actor_ref,'bp11-test-authority','test:bp11:double-booking',
       'BP10-BP11-DOUBLE-BOOKING-001',v_tick

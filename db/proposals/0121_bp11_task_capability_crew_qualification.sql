@@ -86,14 +86,6 @@ BEGIN
   IF NOT (p_capability_code=ANY(v_profile.capability_codes)) THEN
     RAISE EXCEPTION 'requested task capability is not declared by the selected unit';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM sw_police.unit_capability_qualification_requirement r
-    WHERE r.unit_id=p_unit_id AND r.capability_code=p_capability_code
-      AND r.effective_from_tick<=p_effective_tick
-      AND (r.effective_to_tick IS NULL OR r.effective_to_tick>=p_effective_tick)
-  ) THEN
-    RAISE EXCEPTION 'task capability qualification policy is unknown at deployment tick';
-  END IF;
 
   SELECT ur.* INTO v_readiness FROM sw_police.unit_readiness AS ur
   WHERE ur.unit_id=p_unit_id;
@@ -101,6 +93,15 @@ BEGIN
      OR v_readiness.operational_status<>'available'
      OR v_readiness.resources_ready IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'unit is not dispatch eligible: %',coalesce(v_readiness.readiness_reason,'readiness_unknown');
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.unit_capability_qualification_requirement r
+    WHERE r.unit_id=p_unit_id AND r.capability_code=p_capability_code
+      AND r.effective_from_tick<=p_effective_tick
+      AND (r.effective_to_tick IS NULL OR r.effective_to_tick>=p_effective_tick)
+  ) THEN
+    RAISE EXCEPTION 'task capability qualification policy is unknown at deployment tick';
   END IF;
 
   -- Crew must hold a live membership in this unit at the deployment's
