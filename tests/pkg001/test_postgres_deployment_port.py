@@ -67,7 +67,7 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
         cursor = Cursor((deployment_id, "authorised", "SWPS-UNIT-PATROL", 2, 902))
         port = PostgresDeploymentPort(lambda: Connection(cursor))
         result = port.create_deployment(
-            unit_id="SWPS-UNIT-PATROL", incident_id=12,
+            unit_id="SWPS-UNIT-PATROL", capability_code="patrol", incident_id=12,
             membership_ids=[membership_id], objective="Respond to incident",
             priority=2, actor_ref="officer-person:19", authority_ref="AUTH:19",
             source_ref="CAD:CALL-12", idempotency_key="dispatch:create:12",
@@ -89,7 +89,7 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
         ])
         port = PostgresDeploymentPort(lambda: Connection(cursor))
         result = port.create_deployment(
-            unit_id="SWPS-UNIT-PATROL", incident_id=12,
+            unit_id="SWPS-UNIT-PATROL", capability_code="patrol", incident_id=12,
             membership_ids=[uuid4(), uuid4()], objective="Respond to incident",
             priority=2, actor_ref="officer-person:19", authority_ref="AUTH:19",
             source_ref="CAD:CALL-12", idempotency_key="dispatch:create:12",
@@ -120,7 +120,7 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
         ])
         port = PostgresDeploymentPort(lambda: Connection(cursor))
         result = port.create_deployment(
-            unit_id="SWPS-UNIT-FOOT", incident_id=13,
+            unit_id="SWPS-UNIT-FOOT", capability_code="patrol", incident_id=13,
             membership_ids=[uuid4(), uuid4()], objective="Foot response",
             priority=3, actor_ref="officer-person:19", authority_ref="AUTH:19",
             source_ref="CAD:CALL-13", idempotency_key="dispatch:create:13",
@@ -141,7 +141,7 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
         port = PostgresDeploymentPort(lambda: Connection(Cursor(None)))
         with self.assertRaises(ValueError):
             port.create_deployment(
-                unit_id="SWPS-UNIT-PATROL", incident_id=12,
+                unit_id="SWPS-UNIT-PATROL", capability_code="patrol", incident_id=12,
                 membership_ids=["not-a-uuid"], objective="Respond",
                 priority=2, actor_ref="officer-person:19", authority_ref="AUTH:19",
                 source_ref="CAD:CALL-12", idempotency_key="dispatch:create:12",
