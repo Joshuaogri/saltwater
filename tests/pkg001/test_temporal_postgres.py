@@ -33,7 +33,7 @@ class PersistedTemporalRuntimeIntegrationTests(unittest.TestCase):
         before = kernel.status().world_tick
         snapshot = PostgresRuntimeTemporalClock(kernel, store).snapshot()
         after = kernel.status().world_tick
-        self.assertEqual(snapshot.configuration_id, "ci-runtime-calendar")
+        self.assertEqual(snapshot.configuration_id, "saltwater-gregorian")
         self.assertEqual(snapshot.configuration_sha256, active.content_sha256)
         self.assertEqual(snapshot.world_tick, before)
         self.assertEqual(after, before)
