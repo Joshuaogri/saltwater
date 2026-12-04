@@ -72,29 +72,29 @@ BEGIN
      OR v_calendar_id IS NULL OR length(btrim(v_calendar_id))=0
      OR v_calendar_version IS NULL OR v_calendar_version<1
      OR v_epoch_year IS NULL
-     OR jsonb_typeof(v_month_cycle)<>'array'
+     OR jsonb_typeof(v_month_cycle) IS DISTINCT FROM 'array'
      OR jsonb_array_length(v_month_cycle)<1
-     OR jsonb_typeof(v_payload->'timezone')<>'object'
+     OR jsonb_typeof(v_payload->'timezone') IS DISTINCT FROM 'object'
      OR v_payload->'timezone'->>'initial_offset_ticks' IS NULL THEN
     RAISE EXCEPTION 'BP37 active calendar or timezone configuration is invalid';
   END IF;
 
   v_cycle_years:=jsonb_array_length(v_month_cycle);
-  SELECT sum((month_value#>>'{}')::bigint)
+  SELECT sum((m.value#>>'{}')::bigint)
     INTO v_cycle_days
-  FROM jsonb_array_elements(v_month_cycle) AS year_value
-  CROSS JOIN LATERAL jsonb_array_elements(year_value) AS month_value;
+  FROM jsonb_array_elements(v_month_cycle) AS y(value)
+  CROSS JOIN LATERAL jsonb_array_elements(y.value) AS m(value);
   IF v_cycle_days IS NULL OR v_cycle_days<1 THEN
     RAISE EXCEPTION 'BP37 calendar cycle has no valid month lengths';
   END IF;
   IF EXISTS(
-    SELECT 1 FROM jsonb_array_elements(v_month_cycle) AS year_value
-    WHERE jsonb_typeof(year_value)<>'array' OR jsonb_array_length(year_value)<1
+    SELECT 1 FROM jsonb_array_elements(v_month_cycle) AS y(value)
+    WHERE jsonb_typeof(y.value) IS DISTINCT FROM 'array' OR jsonb_array_length(y.value)<1
   ) OR EXISTS(
-    SELECT 1 FROM jsonb_array_elements(v_month_cycle) AS year_value
-    CROSS JOIN LATERAL jsonb_array_elements(year_value) AS month_value
-    WHERE jsonb_typeof(month_value)<>'number'
-       OR (month_value#>>'{}')::bigint<1
+    SELECT 1 FROM jsonb_array_elements(v_month_cycle) AS y(value)
+    CROSS JOIN LATERAL jsonb_array_elements(y.value) AS m(value)
+    WHERE jsonb_typeof(m.value) IS DISTINCT FROM 'number'
+       OR (m.value#>>'{}')::bigint<1
   ) THEN
     RAISE EXCEPTION 'BP37 calendar month cycle contains invalid month lengths';
   END IF;
@@ -134,16 +134,16 @@ BEGIN
   LOOP
     v_year_index:=((v_year-v_epoch_year)%v_cycle_years+v_cycle_years)%v_cycle_years;
     v_shape:=v_month_cycle->v_year_index;
-    SELECT sum((month_value#>>'{}')::bigint)
+    SELECT sum((m.value#>>'{}')::bigint)
       INTO v_year_length
-    FROM jsonb_array_elements(v_shape) AS month_value;
+    FROM jsonb_array_elements(v_shape) AS m(value);
     EXIT WHEN v_remainder<v_year_length;
     v_remainder:=v_remainder-v_year_length;
     v_year:=v_year+1;
   END LOOP;
 
   v_month:=1;
-  FOR v_item IN SELECT value FROM jsonb_array_elements(v_shape)
+  FOR v_item IN SELECT m.value FROM jsonb_array_elements(v_shape) AS m(value)
   LOOP
     v_month_length:=(v_item#>>'{}')::bigint;
     IF v_remainder<v_month_length THEN
