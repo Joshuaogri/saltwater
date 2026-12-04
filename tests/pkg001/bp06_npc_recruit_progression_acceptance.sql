@@ -60,6 +60,15 @@ BEGIN
     RAISE EXCEPTION 'NPC recruit dossier, career or supervisor linkage failed';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.personnel p
+    JOIN sw_core.simulation_event e ON e.event_id=p.appointment_event_id
+    WHERE p.personnel_id=pid
+      AND e.attributes->>'authorised_by_principal_id'=v_admin::text
+  ) THEN
+    RAISE EXCEPTION 'NPC recruit appointment event did not preserve the authorising principal';
+  END IF;
+
   stage_event:=sw_police.advance_npc_career_stage(cid,'recruit','probationary','simulation:npc-career','simulation:npc-career-authority','Entered probation','BP06-AT01:PROBATION','bp06-at01-probation-0001');
   stage_replay:=sw_police.advance_npc_career_stage(cid,'recruit','probationary','simulation:npc-career','simulation:npc-career-authority','Entered probation','BP06-AT01:PROBATION','bp06-at01-probation-0001');
   IF stage_event<>stage_replay
