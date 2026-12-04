@@ -54,7 +54,7 @@ class PostgresAutomaticDispatchAssignmentService:
         return "general_patrol"
 
     @staticmethod
-    def _required_capability(category_code: str) -> str:
+    def _required_capability(category_code: str) -> str | None:
         code = (category_code or "").casefold().replace("-", "_").replace(" ", "_")
         capability_by_category = {
             "traffic": "traffic", "road_traffic": "traffic",
@@ -65,8 +65,11 @@ class PostgresAutomaticDispatchAssignmentService:
             "homicide": "major_crime", "serious_crime": "major_crime",
             "maritime": "maritime_crime", "cargo_theft": "cargo_theft",
             "shipping_fraud": "shipping_fraud",
+            # Explicitly classified first-response categories. Unknown values
+            # must not silently inherit general-patrol authority.
+            "burglary": "patrol",
         }
-        return capability_by_category.get(code, "patrol")
+        return capability_by_category.get(code)
 
     @staticmethod
     def _as_uuid(value: Any) -> UUID:
@@ -164,6 +167,10 @@ class PostgresAutomaticDispatchAssignmentService:
                             )
                         required_domain = self._required_domain(category_code or "")
                         required_capability = self._required_capability(category_code or "")
+                        if required_capability is None:
+                            raise DispatchAssignmentError(
+                                "Incident category has no configured task capability; dispatch is blocked."
+                            )
                         cur.execute(
                             """
                             SELECT u.unit_id, u.functional_domain, u.capability_codes,
