@@ -171,7 +171,8 @@ BEGIN
        OR jsonb_typeof(v_birth_date->'year') IS DISTINCT FROM 'number'
        OR jsonb_typeof(v_birth_date->'month') IS DISTINCT FROM 'number'
        OR jsonb_typeof(v_birth_date->'day') IS DISTINCT FROM 'number'
-       OR coalesce(v_birth_date->>'year','') !~ '^-?[0-9]+
+       OR coalesce(v_birth_date->>'year','') !~ '^-?[0-9]+$'
+       OR coalesce(v_birth_date->>'month','') !~ '^[0-9]+$'
        OR coalesce(v_birth_date->>'day','') !~ '^[0-9]+$' THEN
       v_status:='deferred_birth_date_invalid';
       v_decision_reason:='The confirmed birth-date claim is malformed or does not use the calendar version active at admission; admission is deferred rather than inferred.';
