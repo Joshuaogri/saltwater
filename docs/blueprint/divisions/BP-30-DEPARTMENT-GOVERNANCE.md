@@ -5,7 +5,7 @@
 **Specification version:** 1.0  
 **Status:** DESIGNED_DRAFT  
 **User approval:** PENDING  
-**Implementation / test execution / verification:** NOT_STARTED  
+**Implementation / test execution / verification:** PARTIAL — minimum AC-E05 institutional-agreement interface implemented and verified; wider BP-30 remains outstanding  
 **Authority:** Adopted Saltwater BP-01–BP-44 master blueprint and binding Saltwater canon. This document defines governance architecture; it does not enact fictional law or authorise database writes.
 
 ## 1. Purpose
@@ -712,13 +712,13 @@ All 30 mapped source requirement/test/canon IDs are explicitly traced. The origi
 
 ## 32. Status and next dependencies
 
-This is a design draft, not approved fictional law, implemented functionality or executed test evidence.
+This is a design draft, not approved fictional law or a complete implemented governance runtime. The user has approved only the bounded AC-E05 institutional-agreement interface described in the dated addendum below; this does not approve the entire BP-30 design.
 
 - Specification: **DESIGNED_DRAFT**
-- User approval: **PENDING**
-- Implementation: **NOT_STARTED**
-- Test execution: **NOT_STARTED**
-- Verification: **NOT_STARTED**
+- User approval: **LIMITED — AC-E05 minimum interface only**
+- Implementation: **PARTIAL**
+- Test execution: **AC-E05 minimum interface VERIFIED; remaining BP-30 tests await BP-43 execution**
+- Verification: **PARTIAL — AC-E05 boundary only**
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-31 — Professional Standards**. BP-30 owns institutional governance and oversight architecture; BP-31 owns professional standards, complaint/misconduct case lifecycle, investigation, findings and disciplinary process.
@@ -731,3 +731,10 @@ Added proposal `0061` and migration `0067` as a narrow BP30 governance-record fo
 This is an authority-record/resolver foundation, not a complete BP30 governance runtime or a completed BP05 reorganisation writer. BP30 controlled record-creation workflows, initial canonically sourced grant setup, BP05 writer integration, manifest validation, position/post/function transfer execution, downstream reader migration and cross-blueprint acceptance remain. BP05 remains **PARTIAL**. Production Neon remains unchanged; migration 0067 is source-only.
 
 **Verification:** focused BP05 disposable workflow [run 46288854072](https://github.com/Joshuaogri/saltwater/actions/runs/46288854072) passed. Source commits: proposal `269d0fdd39cd4a3a3fee9a2a4671eac41b3986dc`, migration `b07a2ef5a43867072e0abe263854cc422ba5fbb5`, acceptance `e56e436bfaec6c4147d4b0c6369a6c67e2fa2d97`.
+
+
+## AC-E05 minimum institutional-agreement interface — approved and verified 2026-12-04
+
+The user approved this bounded closeout slice only; the full BP-30 design remains DESIGNED_DRAFT and unapproved. Proposal `0115_bp30_institutional_agreement_interface.sql` adds an append-only institutional agreement record and party links to canonical BP-04 `sw_property.organisation` identities. Every party must provide its own effective, unsuspended and unrevoked BP-30 signing authority scoped to that organisation. The record preserves purpose, permitted coordination services, explicit exclusions, responsibilities, contact route, effective interval, review tick and source/idempotency references. A controlled termination writer requires a separate active agreement-scoped termination grant and records an immutable termination event.
+
+Acceptance `tests/pkg001/bp30_institutional_agreement_acceptance.sql` passed in full disposable PostgreSQL workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088). It proves canonical two-party agreement creation, exact replay idempotency, rejection of missing/expired/suspended/revoked signing authority, rejection of unauthorised termination, valid termination, duplicate-termination rejection and no direct broad read grants. The agreement does not confer data access or powers; BP-42 and source-owner permissions remain authoritative. No off-map playable jurisdiction is created. This closes AC-E05 only; the wider BP-30 division and its 150 division-level acceptance criteria are not claimed complete. No production Neon write occurred.
