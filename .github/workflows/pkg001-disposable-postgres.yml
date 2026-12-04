@@ -230,9 +230,69 @@ jobs:
           path: |
             build/bp02-operational-geography-v1.json.gz
             build/bp02-operational-geography-v1.manifest.json
-          key: bp02-operational-geography-v1-${{ runner.os }}-${{ hashFiles('runtime/**/*.py', 'scripts/**/*.py', 'data/geography/**', 'data/property/saltwater-property-world-v1.json.gz', 'db/domain-migrations/bp02/**', 'pyproject.toml', 'requirements*.txt') }}
+          key: bp02-operational-geography-v1-${{ runner.os }}-${{ hashFiles(
+            'runtime/bp02_operational_geography_package.py',
+            'runtime/bp02_full_acceptance_audit.py',
+            'runtime/bp02_operational_geography_importer.py',
+            'runtime/bp02_fictional_geography_release.py',
+            'runtime/bp02_address_frontage_exception_resolution.py',
+            'runtime/bp02_no_building_site_reconciliation.py',
+            'runtime/bp02_parcel_address_identity.py',
+            'runtime/bp02_address_access_reconciliation.py',
+            'runtime/bp02_address_review_register.py',
+            'runtime/geography_geometry_audit.py',
+            'runtime/parcel_candidate_generator.py',
+            'runtime/parcel_dossier_generator.py',
+            'runtime/parcel_dossier_geometry_audit.py',
+            'runtime/physical_asset_inventory_generator.py',
+            'runtime/building_access_candidate_audit.py',
+            'runtime/building_access_connector_topology_audit.py',
+            'runtime/building_access_connector_audit.py',
+            'runtime/building_access_route_corridor_audit.py',
+            'runtime/bp04_geography_reconciliation.py',
+            'runtime/road_corridor_audit.py',
+            'runtime/road_reserve_topology.py',
+            'runtime/geography_identity_reconciliation.py',
+            'scripts/migrate_bp02.py',
+            'data/geography/**',
+            'data/property/saltwater-property-world-v1.json.gz',
+            'db/domain-migrations/bp02/**',
+            'pyproject.toml',
+            'requirements*.txt'
+          ) }}
+          # One-time bridge to the last successful package cached under the former broad key.
+          restore-keys: |
+            bp02-operational-geography-v1-${{ runner.os }}-${{ hashFiles('runtime/**/*.py', 'scripts/**/*.py', 'data/geography/**', 'data/property/saltwater-property-world-v1.json.gz', 'db/domain-migrations/bp02/**', 'pyproject.toml', 'requirements*.txt') }}
+      - name: Check restored BP02 package before deciding to rebuild
+        id: bp02-package-check
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          from runtime.bp02_operational_geography_importer import load_package, validate_package
+
+          try:
+              payload, manifest, compressed = load_package()
+              sources = {
+                  "geography_sha256": Path("data/geography/saltwater-geography-v1.json").read_bytes(),
+                  "identity_map_sha256": Path("data/geography/saltwater-geography-v1-identity-map.json").read_bytes(),
+                  "property_world_sha256": Path("data/property/saltwater-property-world-v1.json.gz").read_bytes(),
+              }
+              expected = {key: hashlib.sha256(value).hexdigest() for key, value in sources.items()}
+              if manifest.get("source_hashes") != expected or payload.get("source_hashes") != expected:
+                  raise ValueError("BP02 package source checksums do not match this checkout")
+              validate_package(payload, manifest, compressed)
+          except Exception as exc:
+              print(f"BP02 cached package cannot be reused: {exc}")
+              with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("valid=false\\n")
+          else:
+              print("Existing BP02 package is valid for these source datasets; reuse it without rebuilding.")
+              with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("valid=true\\n")
+          PY
       - name: Build accepted BP02 operational geography package (no database writes)
-        if: steps.bp02-package-cache.outputs.cache-hit != 'true'
+        if: steps.bp02-package-check.outputs.valid != 'true'
         run: python -m runtime.bp02_operational_geography_package
       - name: Verify cached or freshly built BP02 package and source checksums
         run: |
