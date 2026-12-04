@@ -30,7 +30,7 @@ BEGIN
   INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,usual_resident,physically_present,active_police_service)
   VALUES (sup_person,1,1,t,ev,true,false,false);
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
-  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'),clock_timestamp(),t,'person',sup_person,'BP06-AT01:SUP:APPOINT','{"personnel_category":"sworn_officer","service_standing":"established","authorised_by_principal_id":"'||v_admin::text||'"}'::jsonb,'BP06-AT01:SUP:APPOINT')
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'),clock_timestamp(),t,'person',sup_person,'BP06-AT01:SUP:APPOINT',jsonb_build_object('personnel_category','sworn_officer','service_standing','established','authorised_by_principal_id',v_admin),'BP06-AT01:SUP:APPOINT')
   RETURNING event_id INTO ev;
   INSERT INTO sw_police.personnel(personnel_id,person_id,service_number,service_standing,service_status,personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id)
   VALUES (sup_personnel,sup_person,'SWP-BP06-AT01-S','established','active','sworn_officer',NULL,t,'BP06 test supervisor',ev);
