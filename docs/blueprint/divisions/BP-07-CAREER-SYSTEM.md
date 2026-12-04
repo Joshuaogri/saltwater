@@ -422,3 +422,24 @@ Accordingly, CAREER-008 is partial (post vacancy primitives exist, promotion vac
 **Acceptance interpretation:** CAREER-008 must prove that lack of a vacant post does not block a rank-only promotion, while a bundled post appointment is blocked when its required authorised vacancy is absent. This policy decision does not itself verify the workflow; CAREER-008 remains partial until both paths are tested.
 
 **No other promotion policy is decided here.** Minimum service/time-in-rank, examinations/practicals, panel composition, scoring/tie-break, appeal/review effects, qualification thresholds and performance evidence remain governed by their owning policies and must not be invented.
+
+
+## 24. Policy-neutral eligibility snapshot contract — 2026-12-04
+
+CAREER-009 is the next implementation slice. It may be implemented without inventing unresolved promotion policy, provided it is strictly a read/evidence snapshot and has no career-transition side effects.
+
+**Snapshot content:**
+
+- Candidate personnel and career episode references; target BP-05 rank; optional target BP-05 post where the proposed opportunity includes a post appointment.
+- Assessment simulation tick, recorded tick, assessor/authority references, source and idempotency references.
+- Exact criteria-policy/version reference supplied by the owning policy authority. BP-07 must not fabricate a version or substitute an implicit default.
+- Criterion identifiers and criterion-level outcomes (met, not_met, not_assessed, or not_applicable), each with evidence references and a concise reason. The snapshot records what the authorised assessment supplied; it does not define thresholds, weighting, scoring, or pass rules.
+- An overall assessment disposition only when the referenced policy explicitly defines its meaning. Otherwise the snapshot remains an evidence record without an inferred eligible/ineligible result.
+
+**No-side-effect invariant:** recording or replaying an eligibility snapshot must not alter substantive rank, acting rank, post appointment, vacancy/occupancy, career/service standing, pay, access, clearance, operational authority, or BP-08 membership. It must not reserve a vacancy, open or decide a promotion case, nominate/select a candidate, or create a promotion decision. A later promotion decision must be a separate authorised action that references the exact snapshot and its policy version.
+
+**Temporal and integrity rules:** the snapshot is immutable; exact idempotent replay returns the same snapshot; conflicting reuse of an idempotency key is rejected; a superseding assessment creates a new snapshot and preserves the earlier one. The candidate, rank catalogue reference and any optional post reference must exist and be valid at the assessment tick. Any source facts that change later require a new assessment; historical snapshots are not silently refreshed.
+
+**Policy boundary:** this contract does not decide minimum service/time-in-rank, qualification thresholds, performance weighting, selection method, examination, panel, scoring, vacancy requirement for rank-only promotion, appeal effects, or who has final promotion authority. Those remain owned by BP-05/BP-07/BP-31/BP-32/BP-33 and explicit user-approved policy. A snapshot cannot report a final eligibility conclusion unless the exact governing policy supplies the rule and authorised outcome.
+
+**Acceptance proof for CAREER-009:** create and replay a snapshot; verify its evidence/version is retained; verify a separate candidate's snapshot does not leak confidential details; prove that rank, post, vacancy, career state and dependent access/operational state are byte-for-byte/logically unchanged; prove no promotion decision or rank transition was emitted; reject conflicting replay. This is a disposable acceptance only. No production Neon write is authorised.
