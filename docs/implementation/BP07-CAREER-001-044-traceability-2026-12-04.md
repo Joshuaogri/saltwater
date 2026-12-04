@@ -24,7 +24,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-005 | Probation while simulation paused | Not evidenced | Prove probation duration does not advance while BP37 clock is paused. |
 | CAREER-006 | Complete probation with required reviews | **Partial** | Recruit-to-probationary-to-established path and replay pass; required review evidence/authority gates are not yet demonstrated. |
 | CAREER-007 | Probation duration passes without assessment | Not evidenced | Prove elapsed time alone cannot confirm probation. |
-| CAREER-008 | Promotion requires vacancy but none exists | **Partial** | BP07's effective-tick post occupancy in proposal 0047 and controlled appointment/vacating tests reject occupied posts and preserve successor vacancy history. A promotion-specific vacancy rule is still an open policy choice (BP07 section 18, item 5), so this is not a complete promotion-case proof. |
+| CAREER-008 | Promotion without vacancy; bundled post appointment without vacancy | **Partial** | User-approved BP07 section 23 separates rank promotion from post appointment: rank-only promotion is not blocked by lack of a post vacancy; a bundled appointment still requires a vacant authorised post where BP05 establishment rules require it. Existing post-occupancy guards cover the post leg, but both promotion paths still need direct acceptance. |
 | CAREER-009 | Eligibility without selection | Not evidenced | Prove eligibility snapshot cannot itself change rank or post. |
 | CAREER-010 | Approved promotion has future effective date | **Partial** | Immutable rank closure and next-rank interval are tested; a fully approved promotion decision and future-effective transition are not. |
 | CAREER-011 | Lateral transfer | **Verified** | Controlled NPC post transfer acceptance [46621229550](https://github.com/Joshuaogri/saltwater/actions/runs/46621229550): same career/personnel, different authorised post, rank preserved, unit membership handover and exact replay. |
@@ -111,10 +111,10 @@ The existing authoritative boundaries have been checked before extending promoti
 ### Policy blockers retained (no assumptions added)
 
 1. Minimum service/time-in-rank by rank.
-2. Whether every promotion requires a vacant authorised post.
+2. ~~Whether every promotion requires a vacant authorised post.~~ **Resolved by user-approved BP07 section 23:** promotion alone does not require a vacancy; a bundled post appointment does where BP05 rules require one.
 3. Examination/practical assessment formats, panel composition, scoring and tie-break.
 4. Appeal/review windows, effects and whether a transition is paused.
 5. Mandatory course/qualification matrix by rank/post and competency threshold (BP-32 source policy).
 6. Permitted performance evidence and weighting.
 
-No promotion scoring, time threshold, quota, panel composition or vacancy rule was invented. The next implementation step is to complete a policy-neutral eligibility snapshot and no-side-effect acceptance only if it can be built without encoding the unresolved policy choices; otherwise preserve the existing tested rank/post primitives and wait for policy resolution.
+No promotion scoring, time threshold, quota, panel composition or vacancy rule was invented. The vacancy relationship is now resolved by user-approved BP07 section 23. The next implementation step is a policy-neutral eligibility snapshot and no-side-effect acceptance, explicitly keeping rank-only promotion independent of post vacancy and validating any bundled post appointment separately. Other unresolved promotion policies remain open.
