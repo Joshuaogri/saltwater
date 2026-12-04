@@ -97,6 +97,7 @@ on:
       - "db/proposals/0109_bp34_police_post_funding_idempotency.sql"
       - "db/proposals/0110_bp31_minimum_professional_standards_interface.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
+      - "db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql"
       - "db/migrations/0030_bp33_npc_employment_population_integration.sql"
       - "db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql"
       - "tests/pkg001/bp33_minimum_hr_leave_attendance_acceptance.sql"
@@ -200,6 +201,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0035_bp03_household_membership.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0030_bp04_business_text_id_naming.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0040_bp04_global_text_id_name_reservations.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0030_bp33_npc_employment_population_integration.sql
       - name: Apply BP05 structural architecture
         run: |
