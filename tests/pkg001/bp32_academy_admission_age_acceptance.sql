@@ -45,45 +45,27 @@ BEGIN
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state
     WHERE singleton=1 AND state=2 AND player_present;
 
-  v_config:=jsonb_build_object(
-    'format','saltwater.temporal-configuration',
-    'format_version',1,
-    'configuration_id','bp32-academy-age-fixture',
-    'configuration_version',1,
-    'epoch_tick',v_tick,
-    'ticks_per_day',100,
-    'calendar',jsonb_build_object(
-      'calendar_id','saltwater-academy-age-calendar','version',1,'epoch_year',100,
-      'month_cycle',jsonb_build_array(jsonb_build_array(30,30,30))
-    ),
-    'timezone',jsonb_build_object(
-      'timezone_id','saltwater-academy-age-zone','version',1,'initial_offset_ticks',0,
-      'transitions',jsonb_build_array(
-        jsonb_build_object('at_utc_tick',v_tick+50,'offset_after_ticks',100)
-      )
-    )
-  );
-  PERFORM sw_runtime.register_temporal_configuration(
-    'bp32-academy-age-fixture',1,v_config,'npc:bp32-fixture',
-    'game:bp37-calendar-test','fixture:bp32-age-calendar'
-  );
-  PERFORM sw_runtime.activate_temporal_configuration(
-    'bp32-academy-age-fixture',1,v_tick,'BP32:AGE:CALENDAR:ACTIVATION',
-    'npc:bp32-fixture','game:bp37-calendar-test'
-  );
-
   v_date:=sw_runtime.world_date_at_tick(v_tick);
-  IF (v_date->>'calendar_id')<>'saltwater-academy-age-calendar'
+  IF (v_date->>'calendar_id')<>'saltwater-gregorian'
      OR (v_date->>'calendar_version')<>'1'
-     OR (v_date->>'year')<>'100'
+     OR (v_date->>'year')<>'2026'
      OR (v_date->>'month')<>'1'
      OR (v_date->>'day')<>'1' THEN
-    RAISE EXCEPTION 'BP37 tick-to-date reader returned incorrect epoch date: %',v_date;
+    RAISE EXCEPTION 'BP37 tick-to-date reader returned incorrect Gregorian epoch date: %',v_date;
   END IF;
-  v_before_transition:=sw_runtime.world_date_at_tick(v_tick+49);
-  v_after_transition:=sw_runtime.world_date_at_tick(v_tick+50);
-  IF (v_before_transition->>'day')<>'1' OR (v_after_transition->>'day')<>'2' THEN
-    RAISE EXCEPTION 'BP37 timezone offset transition did not change local calendar date at the expected tick';
+
+  -- Gregorian leap-day and century rules: 2028 is leap; 2100 is not.
+  v_before_transition:=sw_runtime.world_date_at_tick(v_tick+789*1440);
+  IF (v_before_transition->>'year')<>'2028'
+     OR (v_before_transition->>'month')<>'2'
+     OR (v_before_transition->>'day')<>'29' THEN
+    RAISE EXCEPTION 'BP37 Gregorian 2028 leap day was not resolved correctly: %',v_before_transition;
+  END IF;
+  v_after_transition:=sw_runtime.world_date_at_tick(v_tick+27087*1440);
+  IF (v_after_transition->>'year')<>'2100'
+     OR (v_after_transition->>'month')<>'3'
+     OR (v_after_transition->>'day')<>'1' THEN
+    RAISE EXCEPTION 'BP37 Gregorian century rule incorrectly treated 2100 as a leap year: %',v_after_transition;
   END IF;
 
   v_birth35:=jsonb_build_object(
