@@ -166,7 +166,18 @@ BEGIN
       RAISE EXCEPTION 'idempotency key reused with different agreement payload';
     END IF;
     IF (SELECT count(*) FROM sw_governance.institutional_agreement_party
-        WHERE agreement_id=v_existing.agreement_id)<>jsonb_array_length(p_parties) THEN
+        WHERE agreement_id=v_existing.agreement_id)<>jsonb_array_length(p_parties)
+       OR EXISTS (
+         SELECT 1 FROM jsonb_array_elements(p_parties) x
+         WHERE NOT EXISTS (
+           SELECT 1 FROM sw_governance.institutional_agreement_party p
+           WHERE p.agreement_id=v_existing.agreement_id
+             AND p.organisation_id=x.value->>'organisation_id'
+             AND p.signatory_ref=x.value->>'signatory_ref'
+             AND p.authority_grant_id=x.value->>'authority_grant_id'
+             AND p.responsibility=x.value->>'responsibility'
+         )
+       ) THEN
       RAISE EXCEPTION 'idempotent agreement replay has different parties';
     END IF;
     RETURN v_existing.agreement_id;
