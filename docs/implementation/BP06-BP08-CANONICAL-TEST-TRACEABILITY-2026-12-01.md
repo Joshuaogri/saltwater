@@ -90,3 +90,7 @@ BP08 section 22 defines the use of approved BP05 establishment as the controllin
 
 ## BP08 command and supervisory governance — 2026-12-04
 BP08 section 23 operationalises effective-dated command resolution, typed/scoped supervisory relationships, policy-sourced span-of-control validation, vacancy/absence/conflict/acting continuity, NPC decision boundaries and auditable reconciliation. It explicitly leaves command hierarchy, post titles, deputies, succession order, individual supervisory assignments, numerical span limits and shared event/status vocabularies unresolved pending source-owner approval. This is specification-only: no appointments or supervisory relationships populated, no acceptance status changed, no tests rerun, and no production Neon write.
+
+
+## BP08 membership and posting lifecycle — 2026-12-04
+BP08 section 24 specifies time-bounded unit membership, eligibility preconditions, primary posting and transfer transitions, temporary attachment/task-group controls, end/suspension/cancellation/correction, handover, notification, reconciliation, derived roster views and access filtering. It preserves source ownership across BP05/BP06/BP07/BP32/BP33/BP37/BP42 and does not invent individual postings, unit staffing, shift patterns or attachment duration limits. Existing effective-tick ownership, membership interval, overlap-guard and planned-end evidence is reused only for the exact assertions it proves. This is specification-only: no acceptance status changed, no tests rerun, no live roster populated and no production Neon write.
