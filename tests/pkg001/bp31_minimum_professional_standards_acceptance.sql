@@ -83,8 +83,9 @@ BEGIN
     RETURNING person_id INTO v_person;
 
     INSERT INTO sw_people.population_state(
-      person_id,life_status,scope_status,effective_tick,last_event_id
-    ) VALUES(v_person,1,1,v_tick,v_event);
+      person_id,life_status,scope_status,effective_tick,last_event_id,
+      usual_resident,physically_present,active_police_service
+    ) VALUES(v_person,1,1,v_tick,v_event,true,false,false);
 
     INSERT INTO bp31_test_people(role_code,person_id) VALUES(v_role,v_person);
   END LOOP;
