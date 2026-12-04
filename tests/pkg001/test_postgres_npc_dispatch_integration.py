@@ -41,7 +41,7 @@ class PostgresNPCDispatchIntegrationTests(unittest.TestCase):
 
         factory = PostgresNPCDispatchFactory(lambda: psycopg.connect())
         console = factory.build([
-            DispatchIncident("CI-NPC-INC-001", "routine patrol call", "patrol", 3, "CI-LOCATION-1")
+            DispatchIncident("CI-NPC-INC-001", "routine patrol call", "patrol", 3, "CI-LOCATION-1", "patrol")
         ], current_shift="Alpha")
         deployments = console.process_dispatch_tick()
         snapshot = console._simulator.snapshot()
