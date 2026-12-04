@@ -1094,3 +1094,95 @@ Any authorised export must be scoped, purpose-bound, access-controlled and logge
 BP07 reuses the existing immutable career-event and rank-assignment mechanisms, eligibility snapshots and promotion decision references. It must not create duplicate personnel, performance, discipline, qualification, unit, post, access or audit ledgers. BP06 remains owner of personnel identity and career episode status; BP42 owns permissions and access enforcement; BP44 governs change control; the source divisions remain authoritative for their own facts.
 
 Any schema, permission, retention or audit implementation change must follow the established BP44 process and relevant acceptance tests. This section defines the required behaviour only; it does not claim that every access view, correction workflow, export or monitoring control is implemented or tested. No acceptance status is changed and no production Neon write is authorised.
+
+
+## 42. Cross-blueprint interfaces and ownership boundaries
+
+### Interface contract
+
+BP07 is the career-lifecycle coordination authority for the career facts and decisions explicitly assigned to it. It is not a general personnel database, command authority, training system, operational deployment system or policy owner. Each connected blueprint remains authoritative for its own records and exposes only the approved facts or commands BP07 needs.
+
+Every interface must define:
+- owning blueprint and authoritative record;
+- stable identifier and relationship key;
+- permitted read/write direction and authorised caller;
+- event or query purpose;
+- effective simulation tick and recorded tick where relevant;
+- source policy/version and authority reference;
+- validation, idempotency and error behaviour;
+- access classification under BP42;
+- correction, reversal and audit responsibility;
+- acceptance evidence and dependency status.
+
+A reference to another blueprint is not permission for BP07 to write into it. BP07 may request an authorised operation through that blueprint's controlled interface, consume its verified result, or record a link to its source event. It must not bypass the owner's rules with direct table mutation.
+
+### Core ownership map
+
+| Blueprint / owner | Authoritative responsibility | BP07 interaction |
+|---|---|---|
+| BP01 — foundational governance/identity context | Foundational simulation and institutional identity rules | Consume stable institutional/NPC identifiers and governing context; do not create duplicate identities |
+| BP02 — operational geography | Geographic and address/property source data | Consume location references only where a career assignment requires them |
+| BP03 — population/person records | NPC/person identity and population source | Link career episodes to the existing NPC identity; never create a duplicate person |
+| BP04 — naming and property-world records | Naming registry and property/address records | Consume validated names and location references; do not own address/property data |
+| BP05 — ranks, posts and establishment | Rank catalogue, rank definitions, authorised posts, establishment and appointment prerequisites | Consume rank/post rules; request authorised post appointment or establishment checks; do not define establishment |
+| BP06 — personnel and service lifecycle | Personnel identity linkage, recruitment/service episodes, personnel status and service facts | Coordinate career episode and service transitions using existing authoritative records; do not duplicate personnel history |
+| BP07 — career system | Career events, substantive-rank history, acting-rank references, promotion exercises/decisions, eligibility snapshots and career projections within its approved scope | Own only these career responsibilities |
+| BP08 — units and deployment | Unit membership, operational assignment and deployment | Consume verified operational history; request unit/deployment changes through BP08 |
+| BP09 — assets and facilities | Issued assets, facilities and asset accountability | Notify/request end-of-career asset reconciliation; never close asset records directly |
+| BP30 — policy/governance instruments | Policy authority, delegation, review and governance instruments as assigned | Consume valid policy/delegation; submit policy questions and review references; no self-authorised policy changes |
+| BP31 — professional standards/conduct | Conduct cases, findings and disciplinary outcomes | Consume final authorised findings and decisions only; never store duplicate conduct cases |
+| BP32 — training and Academy | Training delivery, assessment and qualification records/validity | Consume verified outcomes and qualification status; never issue or amend certificates |
+| BP33 — HR/performance records | Authoritative HR review/performance records within its remit | Consume permitted final verified evidence; do not create duplicate appraisal records |
+| BP37 — simulation time | Simulation clock, ticks, pause/resume and time progression | Use authoritative simulation ticks; never advance time or expire career events independently |
+| BP42 — access and security | Roles, permissions, clearance and access enforcement | Request controlled access changes; never grant or revoke access directly |
+| BP44 — configuration/change control | Versioned configuration, change approval, release and audit governance | Follow approved change/version controls; do not silently change live career rules |
+
+For blueprint identifiers not described above, BP07 must use the current BP01–BP44 registry and the owning blueprint's approved interface contract. This section does not infer ownership from a division's number or invent responsibilities for unverified blueprints.
+
+### Event-driven coordination
+
+Where supported by the owning blueprint, BP07 consumes versioned, idempotent domain events rather than polling or copying entire source ledgers. Relevant event families include:
+- personnel entry, service-state change and career-episode closure from BP06;
+- rank/post catalogue or establishment change from BP05;
+- approved post appointment, transfer or unit-membership result from BP05/BP08;
+- final conduct finding or review outcome from BP31;
+- qualification achieved, expired, suspended or revoked from BP32;
+- verified HR performance-review outcome from BP33;
+- policy publication, delegation change or review result from BP30/BP44;
+- simulation pause/resume and tick progression from BP37;
+- permission/access decision from BP42.
+
+These are interface examples, not a claim that every event publisher or subscriber is already implemented. The owning blueprint defines its event schema and publication guarantees. BP07 records the source event identifier and handles replay idempotently. Duplicate delivery must not create duplicate career transitions; out-of-order or stale events must be rejected, quarantined or reconciled under the owner's documented rules.
+
+### Command and write boundaries
+
+BP07 may write only to its approved career-owned records through controlled, authorised writers. It may issue a request to another blueprint only where that blueprint exposes a documented command and the caller has the necessary authority. Cross-blueprint operations that must succeed together require an explicitly designed transaction/orchestration contract; BP07 must not pretend that independent writes are atomic.
+
+Examples:
+- promotion approval is recorded by BP07; substantive rank transition uses the controlled BP07 career writer; bundled post appointment is separately authorised through BP05 and operationally reflected by BP08;
+- transfer/career move is coordinated with BP05/BP06/BP08; BP07 does not directly rewrite a unit roster or post assignment;
+- qualification verification is read from BP32; BP07 cannot create, renew or revoke it;
+- dismissal is sourced from the competent BP31/BP30 process; BP07 records its career consequence only after final authority and effective conditions are verified;
+- career closure triggers referrals to BP08/BP09/BP32/BP42 owners; it does not directly terminate deployments, reclaim assets, invalidate qualifications or revoke access.
+
+If one dependent operation fails, the system records the partial outcome and a recoverable reconciliation task under the relevant owner. It must not silently report the entire cross-blueprint transition as complete.
+
+### Failure, reconciliation and version compatibility
+
+Each interface defines timeout/retry, duplicate-event, stale-version, missing-reference and partial-failure behaviour. Retries are safe only where the command is idempotent. Failed source-owner operations remain pending with a correlation reference and responsible owner; BP07 must not manufacture success or bypass the dependency.
+
+When a source policy or schema version changes, BP07 follows the owner's compatibility and migration notice. Existing historical career events retain the version under which they were made. A new policy does not rewrite historical outcomes. Material incompatibility blocks affected new decisions until an approved migration or transition rule is available.
+
+Reconciliation compares BP07's projections with authoritative source records and repairs only BP07-owned derived views through controlled rebuild/replay. Source facts are corrected by their owners. Reconciliation must not reopen completed audits or repeat already-passing acceptance tests without a specific defect or changed requirement.
+
+### NPC and sole-player boundary
+
+All personnel, officers, candidates, Board members, supervisors, assessors and administrators represented by these interfaces are NPCs. Interface events describe in-world simulation actors and institutional processes, not separate human users or multiplayer participants. The user is the sole player. Player access and command actions remain limited to the authority assigned to the player's current in-game role and enforced by BP42.
+
+NPC behaviour, effective dates, retries that depend on world events and institutional progression follow BP37 simulation time. A paused simulation does not advance NPC career progression or expire appointments merely because wall-clock time passes.
+
+### Verification and governance
+
+Each BP07 interface must be traceable to the relevant owner contract, schema/version, controlled command, permission grant and targeted acceptance test. Test evidence must identify the exact disposable workflow/run and tested scope; a targeted pass must not be represented as a full end-to-end workflow pass. Production Neon changes remain subject to the user's explicit approval after the upload/import size is stated in MB.
+
+This section is an ownership and interface specification, not evidence that all interfaces are implemented. It creates no duplicate ledgers, makes no blanket completion claim for the other blueprints, changes no acceptance status and authorises no production Neon write.
