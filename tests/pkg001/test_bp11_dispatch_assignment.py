@@ -134,7 +134,7 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertEqual(auth.calls[0][1]["action"], "bp11.dispatch.create")
         self.assertTrue(any("unit_readiness" in query for query, _ in cursor.calls))
 
-    def test_general_patrol_is_fallback_for_unmapped_incident(self):
+    def test_explicit_burglary_category_uses_patrol_capability(self):
         cursor = Cursor(incident=("SWI-0000006", "ASSESSED", "burglary", 2))
         cursor.units = [
             ("SWPS-UNIT-TRAFFIC", "traffic", ["traffic"], 2, 3),
@@ -153,6 +153,15 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         result = service.assign("trusted-session", 6)
         self.assertEqual(result["unit_id"], "SWPS-UNIT-PATROL")
         self.assertEqual(creation.calls[0][1]["priority"], 2)
+
+    def test_unknown_incident_category_fails_closed(self):
+        cursor = Cursor(incident=("SWI-0000008", "ASSESSED", "unmapped_category", 2))
+        service, _, creation = make_service(cursor)
+        with self.assertRaisesRegex(
+            DispatchAssignmentError, "no configured task capability"
+        ):
+            service.assign("trusted-session", 8)
+        self.assertEqual(creation.calls, [])
 
     def test_unstaffed_or_unsupervised_units_are_not_assigned(self):
         cursor = Cursor(crews={
