@@ -23,9 +23,9 @@ def simulator():
     return NPCDispatchSimulator(
         roster(),
         [
-            {"unit_id": "UNIT-PATROL", "functional_domain": "general_patrol",
+            {"unit_id": "UNIT-PATROL", "functional_domain": "general_patrol", "capability_codes": ["patrol"],
              "minimum_crew_size": 2, "target_crew_size": 3},
-            {"unit_id": "UNIT-TRAFFIC", "functional_domain": "traffic",
+            {"unit_id": "UNIT-TRAFFIC", "functional_domain": "traffic", "capability_codes": ["traffic"],
              "minimum_crew_size": 2, "target_crew_size": 2},
         ],
         current_shift="Alpha",
@@ -36,7 +36,7 @@ class NPCDispatchSimulatorTests(unittest.TestCase):
     def test_dispatcher_selects_unit_and_creates_crew_without_personnel_ids(self):
         engine = simulator()
         deployment = engine.assign_best_unit(
-            DispatchIncident("INC-1", "burglary", "general_patrol", 2, "ADDR-1")
+            DispatchIncident("INC-1", "burglary", "general_patrol", 2, "ADDR-1", "patrol")
         )
         self.assertEqual(deployment.unit_id, "UNIT-PATROL")
         self.assertGreaterEqual(len(deployment.crew_ids), 2)
@@ -46,13 +46,13 @@ class NPCDispatchSimulatorTests(unittest.TestCase):
     def test_specialist_unit_preferred_over_general_patrol(self):
         engine = simulator()
         deployment = engine.assign_best_unit(
-            DispatchIncident("INC-2", "road collision", "traffic", 2)
+            DispatchIncident("INC-2", "road collision", "traffic", 2, required_capability="traffic")
         )
         self.assertEqual(deployment.unit_id, "UNIT-TRAFFIC")
 
     def test_unit_and_crew_become_unavailable_until_returned(self):
         engine = simulator()
-        deployment = engine.assign_best_unit(DispatchIncident("INC-3", "theft", "general_patrol"))
+        deployment = engine.assign_best_unit(DispatchIncident("INC-3", "theft", "general_patrol", required_capability="patrol"))
         self.assertEqual(engine.snapshot()["assigned_npc_count"], len(deployment.crew_ids))
         self.assertEqual(engine.transition(deployment.deployment_id, "arrive").status, "on_scene")
         self.assertEqual(engine.transition(deployment.deployment_id, "begin_work").status, "busy")
@@ -63,7 +63,7 @@ class NPCDispatchSimulatorTests(unittest.TestCase):
 
     def test_same_incident_replays_same_deployment(self):
         engine = simulator()
-        incident = DispatchIncident("INC-4", "assault")
+        incident = DispatchIncident("INC-4", "assault", required_capability="patrol")
         first = engine.assign_best_unit(incident)
         self.assertEqual(first, engine.assign_best_unit(incident))
 
@@ -73,7 +73,7 @@ class NPCDispatchSimulatorTests(unittest.TestCase):
                         "minimum_crew_size": 99}], current_shift="Alpha"
         )
         with self.assertRaisesRegex(NPCDispatchError, "No available NPC unit"):
-            engine.assign_best_unit(DispatchIncident("INC-5", "incident"))
+            engine.assign_best_unit(DispatchIncident("INC-5", "incident", required_capability="patrol"))
 
     def test_shift_rotation_cycles_four_groups_and_tracks_off_duty_staff(self):
         engine = simulator()
@@ -91,7 +91,7 @@ class NPCDispatchSimulatorTests(unittest.TestCase):
 
     def test_dispatch_lifecycle_rejects_invalid_transition(self):
         engine = simulator()
-        deployment = engine.assign_best_unit(DispatchIncident("INC-6", "incident"))
+        deployment = engine.assign_best_unit(DispatchIncident("INC-6", "incident", required_capability="patrol"))
         with self.assertRaises(NPCDispatchError):
             engine.transition(deployment.deployment_id, "finish_work")
 
