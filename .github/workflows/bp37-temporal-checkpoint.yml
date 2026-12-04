@@ -86,7 +86,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp39_recovery_acceptance.sql
       - name: Install PostgreSQL Python driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Seed synthetic active calendar for runtime-reader integration
+      - name: Seed approved Gregorian calendar for runtime-reader and academy integration
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
       - name: Verify runtime calendar reader against PostgreSQL
         run: python -m unittest tests.pkg001.test_temporal_postgres -v
