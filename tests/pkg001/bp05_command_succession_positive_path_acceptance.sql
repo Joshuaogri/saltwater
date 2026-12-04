@@ -1120,6 +1120,7 @@ RESET ROLE;
 -- candidate6, reject its renewal at tick 0, then open succession at tick 1.
 DO $bp05_selection$
 DECLARE
+  v_admin uuid:=gen_random_uuid();
   v_incumbent uuid;
   v_candidate uuid:=gen_random_uuid();
   v_career uuid;
@@ -1154,6 +1155,11 @@ DECLARE
   v_assessment_result uuid;
   v_rejected boolean;
 BEGIN
+  INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+  VALUES (v_admin,'saltwater-test','bp05-selection-fixture-approver','administrator','active');
+  INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
+  VALUES (v_admin,'recruitment_approver',v_admin);
+
   SELECT personnel_id,career_id INTO STRICT v_incumbent,v_career
   FROM bp05_fixture_officer WHERE role_code='candidate6';
   SELECT person_id INTO STRICT v_candidate_person
