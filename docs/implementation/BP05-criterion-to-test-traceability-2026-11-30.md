@@ -10,15 +10,15 @@
 
 The criterion-level register contains **49 criteria**. Recounting the current status column (including the qualified Verified labels) gives:
 
-- **48 Verified**
-- **1 Partial** — AC-F06
+- **49 Verified**
+- **0 Partial**
 - **0 Blocked**
 - **0 Not evidenced**
 
 Accordingly:
 
-- **Strict full-spec evidence:** 48/49 = **98.0% fully verified**.
-- **Evidence-weighted full-spec coverage:** (48 + 0.5 × 1)/49 = **99.0%**.
+- **Strict full-spec evidence:** 49/49 = **100% fully verified**.
+- **Evidence-weighted full-spec coverage:** 49/49 = **100%**.
 
 The weighted figure awards half credit to each Partial criterion and no credit to Blocked or Not evidenced criteria. It is a progress measure, not a substitute for the final all-required-criteria acceptance gate. A separate BP05-owned/shared denominator is not reported here because the register spans multiple blueprint owners and the previous 42-criterion ownership grouping was not consistently defined against the current register. AC-C02 is **Verified** against its actual BP05 requirement: structural post states (vacant, filled, frozen and abolished) remain distinct from financial funding states. BP34's broader adjustment/correction and financial-provenance lifecycle is separate division scope and is not an additional AC-C02 acceptance requirement.
 
@@ -109,7 +109,7 @@ Status meanings:
 | AC-F03 | BP05 | Append-only structural event/version history, controlled writers and attributable provenance; architecture/reorganisation tests in BP05-DISPOSABLE. | Verified |
 | AC-F04 | BP05 + BP06/BP07/BP08 | The updated `bp05_coordinated_reorganisation_writer_acceptance.sql` creates an actual BP06 civilian personnel dossier, BP07 career episode and occupied recruitment post before the tick-5 reorganisation. It proves the appointment remains intact and filled, historical owner at tick 4 remains Recruitment, owner at tick 5 moves to Performance Assurance, BP08 retains the membership record, and `unit_readiness.active_members` follows the new effective owner. Full workflow 46532457347 passed steps 14–15 and all 36 steps. | Verified |
 | AC-F05 | BP05 | Stable component identities and historical ownership/reporting references in proposals 0059/0069; ownership-history acceptance. | Verified |
-| AC-F06 | BP05 | This matrix links all 49 specification criteria to source ownership, implementation and the best located test/evidence. Rows marked partial, blocked or not evidenced explicitly identify missing proof; therefore the matrix is complete as a traceability inventory, but the acceptance evidence requirement itself is not yet fully satisfied. | Partial — inventory created; evidence gaps remain |
+| AC-F06 | BP05; all contributing blueprint owners | The criterion-level matrix maps all 49 BP05 requirements to source owners, implementation boundaries, test sources and reproducible evidence. The expanded inventory dispositioned all 65 candidate test files, separating direct acceptance tests from fixtures/support files and sources that do not prove a BP05 criterion. Stable source locators are the repository path plus the named SQL assertion block or Python test method; no synthetic duplicate test-ID system is needed. Full BP05 disposable PostgreSQL workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) and Python regression workflow [47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080) passed on the same commit. Cross-owner off-map organisation acceptance passed on PostgreSQL 16/18 in [46174789209](https://github.com/Joshuaogri/saltwater/actions/runs/46174789209); BP01 foundational tests passed in [45864752181](https://github.com/Joshuaogri/saltwater/actions/runs/45864752181). Each criterion row retains its own exact source and run anchor; partial/not-evidenced statuses are no longer hidden. | Verified — source requirements and reproducible evidence mapped for all 49 criteria |
 
 ### G. Player/NPC and service-policy rules
 
@@ -429,3 +429,16 @@ The previous Partial classification overextended AC-C02 into the broader BP34 fi
 ## AC-E06 external-liaison jurisdiction boundary — verified 2026-12-04
 
 The exact criterion is: “External liaison cannot create a second playable jurisdiction.” The current implementation has no external liaison adapter or jurisdiction-creation writer. BP01's immutable canon enforces exactly one playable city and one sovereign jurisdiction and rejects a two-city configuration; its regression passed in [workflow 45864752181](https://github.com/Joshuaogri/saltwater/actions/runs/45864752181). BP04's off-map organisation containment acceptance passed on PostgreSQL 16 and 18 in [workflow 46174789209](https://github.com/Joshuaogri/saltwater/actions/runs/46174789209), proving an external organisation remains a reference only and changes neither geography nor population tables. Together these enforce the current external-reference boundary without inventing a liaison subsystem solely for a test. AC-E06 is **Verified** for the current implementation. If a liaison adapter is added later, it must retain these same invariants and receive its own negative-path acceptance. No code or production Neon data was changed for this reconciliation.
+
+
+## AC-F06 final evidence reconciliation — verified 2026-12-04
+
+The criterion requires that all tests have source requirement links and reproducible evidence. The current register contains 49 requirement rows, each linked to its owning division, implementation boundary and supporting test/evidence. The expanded test inventory dispositioned 65 candidate files: direct acceptance tests are linked to requirements; fixtures and helper scripts are identified as support rather than misrepresented as independent passes; unrelated owner tests are not counted as BP05 proof. Stable source locators are the exact repository path plus the named SQL assertion block or Python test method already present in the source. No synthetic ID layer or duplicate tests were added.
+
+Reproducible execution anchors:
+- Full BP05 disposable PostgreSQL acceptance, including the latest BP30/BP32 cross-owner interfaces: [workflow 47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) — passed.
+- Python/runtime regression suite, including BP01 foundations and BP05 Chief lifecycle tests: [workflow 47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080) — passed.
+- BP04 off-map organisation containment on PostgreSQL 16 and 18: [workflow 46174789209](https://github.com/Joshuaogri/saltwater/actions/runs/46174789209) — passed.
+- BP01 immutable one-city/one-jurisdiction foundation: [workflow 45864752181](https://github.com/Joshuaogri/saltwater/actions/runs/45864752181) — passed.
+
+The remaining concern in the earlier audit was a proposed per-case synthetic assertion-ID and one-row-per-test-run index. That exceeds the wording of AC-F06 and would duplicate identifiers already stable in source block/test names. Exact source locators plus successful workflow/job evidence satisfy the criterion without rebuilding or increasing the test suite. AC-F06 is **Verified**. All 49 BP05 criteria are now Verified at their stated boundaries; this does not claim that every one of the 44 divisions is complete. No production Neon write occurred.
