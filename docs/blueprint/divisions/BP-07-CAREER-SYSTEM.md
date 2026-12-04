@@ -351,7 +351,7 @@ Primary source divisions: S24 police personnel and career simulation; S23 police
 2. Minimum service and time-in-rank per promotion.
 3. Recruit training duration, probation duration, review intervals and assessment standards (BP-32/BP-33).
 4. Promotion examinations, panel composition, scoring, tie-break and appeal windows.
-5. Whether every promotion requires a vacant post.
+5. **Resolved — promotion and post appointment are separate.** Promotion to a higher substantive rank does not, by itself, require a vacant post. A vacant authorised post is required only when the promotion decision also includes appointment to a post whose establishment rules require a vacancy. Rank eligibility/approval and post occupancy must be validated and recorded as separate decisions; one does not imply the other.
 6. Exact entry routes and experienced-officer/re-entry rules.
 7. Service-credit treatment for prior service, breaks, suspension, unpaid leave, part-time service and secondment.
 8. Retirement notice lead times and benefits administration (BP-34).
@@ -402,6 +402,23 @@ The promotion workflow is not ready for a full decision writer. The institutiona
 
 Existing BP-07 proposals 0047 and 0090 provide effective-tick post occupancy, sequential vacancy, immutable substantive-rank closure and current-rank projection. The rank-transition acceptance proves a future-effective rank boundary using a disposable fixture, not an approved promotion workflow. The BP06 qualification acceptance proves verified qualification evidence gates a controlled operational post appointment, not a career promotion assessment.
 
-The following promotion policy decisions remain open and must not be guessed: minimum service/time-in-rank; whether every promotion requires a vacant authorised post; examination/practical formats, panel composition, scoring and tie-break; appeal/review windows and effects; the mandatory qualification matrix and competency thresholds (BP-32); and permitted performance evidence/weighting.
+The following promotion policy decisions remain open and must not be guessed: minimum service/time-in-rank; examination/practical formats, panel composition, scoring and tie-break; appeal/review windows and effects; the mandatory qualification matrix and competency thresholds (BP-32); and permitted performance evidence/weighting. The vacancy relationship is resolved in section 23: promotion alone does not require a vacant post; a separately governed post appointment may.
 
 Accordingly, CAREER-008 is partial (post vacancy primitives exist, promotion vacancy policy is unresolved); CAREER-009 is not evidenced (no versioned eligibility snapshot/no-side-effect workflow); CAREER-010 is partial (effective rank boundary exists, no approved promotion writer); CAREER-034 is not evidenced (no versioned policy-change workflow). Do not create promotion scoring, quotas, eligibility thresholds or panel rules until their owning policy is resolved.
+
+
+## 23. Promotion versus post vacancy — user-approved policy — 2026-12-04
+
+**Decision:** Promotion to a higher substantive rank is a career-rank decision and does not, by itself, require a vacant authorised post. A vacancy is required only where the same transaction also appoints the officer to a post for which BP-05's establishment rules require an available authorised post.
+
+**Required separation:**
+
+1. BP-07 assesses and records promotion eligibility, selection and competent-authority approval against the applicable career policy and rank catalogue.
+2. BP-05 remains authoritative for authorised posts, establishment and vacancy rules. BP-07 must not infer a post appointment from a rank promotion.
+3. If a promotion includes a post appointment, the post leg must independently pass BP-05 vacancy/establishment validation and BP-08 posting/membership interfaces. Failure of the post leg must not silently invalidate or fabricate the rank decision; the authorised decision must state whether the two legs are conditional or independently effective.
+4. A promotion without a post change preserves the officer's existing post only if that post remains valid for the new rank under BP-05 rank/position compatibility rules. If it does not, a separate valid reassignment is required; no incompatible appointment may be retained by assumption.
+5. Existing rank/post history, vacancy, rank-position guards and immutable effective-tick rank transition primitives are reused. No duplicate rank, position, post or vacancy ledger is created.
+
+**Acceptance interpretation:** CAREER-008 must prove that lack of a vacant post does not block a rank-only promotion, while a bundled post appointment is blocked when its required authorised vacancy is absent. This policy decision does not itself verify the workflow; CAREER-008 remains partial until both paths are tested.
+
+**No other promotion policy is decided here.** Minimum service/time-in-rank, examinations/practicals, panel composition, scoring/tie-break, appeal/review effects, qualification thresholds and performance evidence remain governed by their owning policies and must not be invented.
