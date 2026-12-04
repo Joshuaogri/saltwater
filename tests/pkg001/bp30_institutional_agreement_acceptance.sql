@@ -25,7 +25,9 @@ BEGIN
     ('TEST-BP30-AG-GRANT-SUSPENDED','TEST-GOVERNOR','TEST-SIGNATORY-C','INSTITUTIONAL_AGREEMENT',
      'interagency_agreement_sign','organisation','TEST-BP30-INST-C',0,NULL,'TEST-ROOT','BP30:acceptance'),
     ('TEST-BP30-AG-GRANT-REVOKED','TEST-GOVERNOR','TEST-SIGNATORY-C','INSTITUTIONAL_AGREEMENT',
-     'interagency_agreement_sign','organisation','TEST-BP30-INST-C',0,NULL,'TEST-ROOT','BP30:acceptance');
+     'interagency_agreement_sign','organisation','TEST-BP30-INST-C',0,NULL,'TEST-ROOT','BP30:acceptance'),
+    ('TEST-BP30-AG-TERMINATE','TEST-GOVERNOR','TEST-GOVERNOR','INSTITUTIONAL_AGREEMENT',
+     'interagency_agreement_terminate','agreement','TEST-BP30-AGREEMENT-001',0,NULL,'TEST-ROOT','BP30:acceptance');
 
   INSERT INTO sw_governance.authority_grant_event(
     authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
@@ -124,8 +126,17 @@ BEGIN
     IF SQLERRM='agreement with revoked authority was accepted' THEN RAISE; END IF;
   END;
 
+  BEGIN
+    PERFORM sw_governance.terminate_institutional_agreement(
+      v_id,21,'TEST-GOVERNOR','MISSING-TERMINATION-GRANT','unauthorised termination','BP30:acceptance'
+    );
+    RAISE EXCEPTION 'agreement termination without authority was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='agreement termination without authority was accepted' THEN RAISE; END IF;
+  END;
+
   PERFORM sw_governance.terminate_institutional_agreement(
-    v_id,21,'TEST-GOVERNOR','TEST-ROOT','NPC service arrangement ended','BP30:acceptance'
+    v_id,21,'TEST-GOVERNOR','TEST-BP30-AG-TERMINATE','NPC service arrangement ended','BP30:acceptance'
   );
   IF NOT EXISTS(SELECT 1 FROM sw_governance.institutional_agreement_event
     WHERE agreement_id=v_id AND event_kind='terminated' AND effective_tick=21) THEN
