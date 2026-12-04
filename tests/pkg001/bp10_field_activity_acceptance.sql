@@ -271,6 +271,34 @@ BEGIN
   ORDER BY m.membership_id LIMIT 1;
   v_actor_ref:='officer-person:'||v_actor_person_id::text;
 
+  -- Test-only BP05/BP32-approved qualification policy and verified outcomes.
+  -- These rows exist only inside this rolled-back acceptance transaction; no
+  -- permanent NPC qualification or unit policy is being seeded.
+  INSERT INTO sw_police.unit_capability_qualification_requirement(
+    unit_id,capability_code,qualification_ref,minimum_qualified_members,
+    effective_from_tick,approval_ref,source_ref
+  ) VALUES (
+    v_unit_id,'patrol','SWPS-QUAL-PATROL-CORE',2,v_tick,
+    'BP05:TEST-APPROVAL:BP10','BP32:TEST-STANDARD:BP10'
+  );
+
+  FOR v_i IN 1..v_minimum_crew LOOP
+    PERFORM sw_police.record_personnel_qualification_reference(
+      v_personnel_ids[v_i],
+      'SWPS-QUAL-PATROL-CORE',
+      'acceptance-fixture-v1',
+      'BP32-acceptance-assessor',
+      'verified',
+      v_tick,
+      NULL,
+      'test:bp10:qualification-assessor',
+      'BP32:TEST-ASSESSMENT-AUTHORITY',
+      'Disposable BP10 test fixture only; not a production NPC outcome',
+      'BP32:TEST-QUALIFICATION-OUTCOME:BP10',
+      'BP10-ACCEPTANCE:QUALIFICATION:'||v_i
+    );
+  END LOOP;
+
   -- Establish verified Patrol availability only after its Constable and
   -- Sergeant Unit Supervisor memberships are effective at this world tick.
   INSERT INTO sw_core.simulation_event(
