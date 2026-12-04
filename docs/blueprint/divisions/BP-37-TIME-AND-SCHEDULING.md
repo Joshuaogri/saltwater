@@ -3,10 +3,10 @@
 **Project:** Saltwater  
 **Division:** BP-37 of the fixed 44-division master structure  
 **Version:** 1.0  
-**Specification status:** DESIGNED_DRAFT — review/approval pending  
-**Implementation:** PARTIAL — BP37-01 tick scheduling and BP37-02 configurable calendar/timezone foundation plus read-only runtime clock projection implemented.
-**Test execution:** BP37-01 TESTED — Python and disposable PostgreSQL suites passed; BP37-02 isolated Python suite passed (15 tests).
-**Verification:** BP37-01 VERIFIED — regression workflow and migration validation passed; BP37-02 runtime clock projection verified in isolated CI. Remaining BP-37 scope is not implemented.  
+**Specification status:** DESIGNED_DRAFT — user-approved calendar basis; remaining temporal policies pending  
+**Implementation:** PARTIAL — BP37-01/02/03 foundations, persisted configuration, checkpoint binding and historical date-at-tick reader implemented; wider scheduling and policy scope remains.
+**Test execution:** BP37-01/02/03 foundations tested; disposable PostgreSQL workflow 47375247745 passed temporal configuration, checkpoint/recovery, Gregorian date reader and BP32 academy age integration.
+**Verification:** Historical date-at-tick reader and approved Gregorian/UTC calendar fixture verified in disposable PostgreSQL; complete BP-37 division remains partial and unverified.  
 **Authority:** Saltwater master blueprint, original 52-division source and authoritative 52→44 crosswalk.  
 **Database status:** This specification authorises no Neon schema, migration, seed, import or other database write.
 
@@ -387,8 +387,9 @@ The authoritative crosswalk maps the following requirements and tests to BP-37. 
 
 ## 27. Open configuration decisions
 
-1. Fictional calendar epoch, month lengths, leap-year rule and weekday naming.
-2. Canonical timezone identity and offset; whether civil-time seasonal transitions exist.
+1. **Approved 2026-12-04:** Gregorian calendar with standard Gregorian leap-year rules, 12 conventional months and a 24-hour civil day.
+2. **Approved 2026-12-04:** fixed UTC+00:00; no daylight-saving or seasonal offset transitions.
+   The exact in-world epoch date, tick precision/ticks-per-day mapping and weekday display catalogue remain unselected; these are not inferred from the approval above.
 3. Timestamp precision and canonical ordering sequence.
 4. Maximum active-time advancement per player command and simulation-step granularity.
 5. Whether active simulation time advances continuously while the player is actively playing or only through explicit commands.
@@ -407,12 +408,12 @@ These are fictional/technical configuration decisions, not permission to introdu
 
 ## 28. Completion status
 
-- Specification: DESIGNED_DRAFT; the 15 configuration decisions in Section 27 remain open.
-- Implementation: PARTIAL — BP37-01 tick-based scheduling and BP37-02 configurable calendar/timezone primitives are implemented. A read-only runtime temporal projection now derives civil date/time and weekday from the authoritative committed `world_tick`; durable configuration persistence, temporal event provenance, recurrence/version semantics and remaining BP-37 contracts are outstanding.
-- Test execution: BP37-01 Python and disposable PostgreSQL acceptance passed. BP37-02 passed 14 isolated Python tests, including runtime clock projection, configuration version reporting, and pause freeze. The 130 division-level acceptance criteria have not been executed as a complete suite.
-- Verification: BP37-01 verified by GitHub Actions runs 45310150181 (Python and disposable PostgreSQL) and 45310150194 (migration validation). BP37-02 temporal foundation and runtime projection passed in [workflow 46206793924](https://github.com/Joshuaogri/saltwater/actions/runs/46206793924); canonical configuration fingerprinting passed in [workflow 46207078552](https://github.com/Joshuaogri/saltwater/actions/runs/46207078552). The full BP-37 division remains unverified.
+- Specification: DESIGNED_DRAFT. The Gregorian calendar and fixed UTC+00:00 basis are approved; epoch date, tick precision, weekday catalogue and the remaining schedule/policy decisions remain open.
+- Implementation: PARTIAL — BP37-01/02/03 foundations, immutable configuration registry, controlled activation, BP39 checkpoint/recovery binding, runtime reader and historical `world_date_at_tick` proposal are implemented. The full scheduling, recurrence, exception, occurrence-history and remaining BP-37 contracts are not complete.
+- Test execution: disposable PostgreSQL workflow [47375247745](https://github.com/Joshuaogri/saltwater/actions/runs/47375247745) passed configuration activation, checkpoint/recovery, synthetic Gregorian/UTC date reader and BP32 academy age integration. Earlier isolated BP37 Python suites also passed. The 130 division-level acceptance criteria have not been executed as a complete suite.
+- Verification: historical date-at-tick reader resolves the calendar version effective at the requested tick; synthetic Gregorian tests cover 2028 leap day and the non-leap century year 2100. The workflow used a disposable fixture and did not configure production Neon.
 - Neon: No production database write performed or authorised.
-- Current increment: BP37-03 — define and test durable clock configuration/version references, exact committed watermarks, and recovery integration through BP-39 without changing production Neon. BP-38 must not begin until BP-37 is complete.
+- Current increment: complete the remaining BP37 calendar epoch/tick-scale decision and wider schedule contracts before claiming BP37 complete. BP-38 must not begin until BP-37 is complete.
 
 
 ## 22. BP37-01 implementation and verification record
