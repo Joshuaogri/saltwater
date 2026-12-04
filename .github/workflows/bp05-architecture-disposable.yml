@@ -97,6 +97,29 @@ on:
       - "db/proposals/0109_bp34_police_post_funding_idempotency.sql"
       - "db/proposals/0110_bp31_minimum_professional_standards_interface.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
+      - "db/migrations/0004_bp04_building_services_utilities.sql"
+      - "db/migrations/0005_bp04_property_maintenance_repairs.sql"
+      - "db/migrations/0006_bp04_property_security_access.sql"
+      - "db/migrations/0007_bp04_property_valuation_tax.sql"
+      - "db/migrations/0008_bp04_source_collection_mapping.sql"
+      - "db/migrations/0009_bp04_business_operating_schedules.sql"
+      - "db/migrations/0010_bp04_lawful_use_building_control.sql"
+      - "db/migrations/0011_bp04_property_title_lifecycle.sql"
+      - "db/migrations/0012_bp04_property_rights_boundaries.sql"
+      - "db/migrations/0013_bp04_agreement_event_history.sql"
+      - "db/migrations/0014_bp04_agreement_lifecycle_transitions.sql"
+      - "db/migrations/0015_bp04_subletting_occupancy_relationships.sql"
+      - "db/migrations/0016_bp04_agreement_assignment.sql"
+      - "db/migrations/0017_bp04_property_ownership_transfer_writer.sql"
+      - "db/migrations/0018_bp04_occupancy_handover.sql"
+      - "db/migrations/0019_bp04_subletting_idempotency_race_fix.sql"
+      - "db/migrations/0020_bp04_subletting_handover_serialization.sql"
+      - "db/migrations/0021_bp04_effective_dated_joint_ownership_interests.sql"
+      - "db/migrations/0022_bp04_occupancy_dispute_register.sql"
+      - "db/migrations/0023_bp04_joint_title_transfer_writer.sql"
+      - "db/migrations/0024_bp04_contractual_right_consent_lifecycle.sql"
+      - "db/migrations/0025_bp04_subletting_end_start_serialization.sql"
+      - "db/migrations/0026_bp04_subletting_replay_end_serialization.sql"
       - "db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql"
       - "db/migrations/0030_bp33_npc_employment_population_integration.sql"
       - "db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql"
@@ -201,6 +224,29 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0035_bp03_household_membership.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0030_bp04_business_text_id_naming.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0040_bp04_global_text_id_name_reservations.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0004_bp04_building_services_utilities.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0005_bp04_property_maintenance_repairs.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0006_bp04_property_security_access.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0007_bp04_property_valuation_tax.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0008_bp04_source_collection_mapping.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0009_bp04_business_operating_schedules.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0010_bp04_lawful_use_building_control.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0011_bp04_property_title_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0012_bp04_property_rights_boundaries.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0013_bp04_agreement_event_history.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0014_bp04_agreement_lifecycle_transitions.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0015_bp04_subletting_occupancy_relationships.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0016_bp04_agreement_assignment.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0017_bp04_property_ownership_transfer_writer.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0018_bp04_occupancy_handover.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0019_bp04_subletting_idempotency_race_fix.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0020_bp04_subletting_handover_serialization.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0021_bp04_effective_dated_joint_ownership_interests.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0022_bp04_occupancy_dispute_register.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0023_bp04_joint_title_transfer_writer.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0024_bp04_contractual_right_consent_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0025_bp04_subletting_end_start_serialization.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0026_bp04_subletting_replay_end_serialization.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0030_bp33_npc_employment_population_integration.sql
       - name: Apply BP05 structural architecture
