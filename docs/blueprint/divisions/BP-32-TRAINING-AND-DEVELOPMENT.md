@@ -113,6 +113,7 @@ A boundary conflict must be resolved by the named owner. BP-32 may publish an el
 21. The same configured training rules apply to player and NPC officers; differences must arise from recorded choices, eligibility, availability and outcomes.
 22. A training requirement cannot be silently waived because a player or NPC needs a role.
 23. No course or credential is assumed to exist merely because a role or scenario would benefit from it; configuration must define it.
+24. Initial police-academy admission is permitted only when the candidate is 35 years old or younger on the effective admission date. BP32 must use the latest effective, confirmed, exact BP03 `birth_date` claim and BP37's historical date-at-tick reader. Missing, estimated, disputed, malformed or future birth dates defer admission; no age-range estimate, raw-tick calculation or caller-supplied date may substitute.
 24. No real-world law, licence, certification body, curriculum or jurisdiction is presumed. All standards are fictional, configurable and versioned.
 
 ## 6. Domain model and principal records
