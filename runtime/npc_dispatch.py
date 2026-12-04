@@ -7,6 +7,7 @@ individual personnel or membership identifiers.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import re
 from typing import Iterable
 
 from runtime.npc_workforce import NPCOfficer
@@ -23,12 +24,17 @@ class DispatchIncident:
     required_domain: str = "general_patrol"
     priority: int = 3
     location_ref: str = "unknown"
+    required_capability: str | None = None
 
     def __post_init__(self) -> None:
         if not self.incident_id.strip() or not self.incident_type.strip():
             raise ValueError("incident identity and type are required")
         if not 1 <= self.priority <= 5:
             raise ValueError("priority must be between 1 and 5")
+        if self.required_capability is not None and not re.fullmatch(
+            r"[a-z][a-z0-9_]{1,63}", self.required_capability
+        ):
+            raise ValueError("required_capability must be an explicit canonical capability code")
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,20 +125,26 @@ class NPCDispatchSimulator:
             raise TypeError("incident must be a DispatchIncident")
         if incident.incident_id in self._incident_assignments:
             return self._deployments[self._incident_assignments[incident.incident_id]]
+        if incident.required_capability is None:
+            raise NPCDispatchError(
+                "Incident has no explicit task capability; NPC dispatch is blocked."
+            )
         candidates = []
         for unit_id, profile in self._units.items():
             if not profile["dispatchable"] or self._unit_state[unit_id] != "available":
                 continue
             domain = profile["domain"]
             capabilities = profile["capabilities"]
-            if domain not in {incident.required_domain, "general_patrol"} and incident.required_domain not in capabilities:
+            # A functional-domain match is not task authority. The unit must
+            # explicitly declare the exact capability required by this incident.
+            if incident.required_capability not in capabilities:
                 continue
             crew = self._available_crew(unit_id, self.current_shift)
             if len(crew) < profile["minimum_crew_size"]:
                 continue
             match_score = (
-                0 if incident.required_domain in capabilities
-                else 1 if domain == incident.required_domain
+                0 if domain == incident.required_domain
+                else 1 if domain == "general_patrol"
                 else 2
             )
             candidates.append((match_score, -len(crew), unit_id, crew))
