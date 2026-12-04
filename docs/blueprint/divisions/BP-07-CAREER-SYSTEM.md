@@ -508,3 +508,8 @@ The Academy records candidate, target rank, policy/matrix version, component, as
 Assessment outcomes are evidence, not selection or promotion decisions. BP-07 consumes verified evidence for eligibility; the Board of Promotions remains final approving authority for ordinary substantive-rank promotions. Assessments must be rank-relevant, consistently moderated and based on published criteria. Assessors must declare conflicts and recuse where impartiality is compromised. Detailed assessor appointment, moderation, appeal and conflict procedures remain with Academy/BP-32 policy owners.
 
 This section defines ownership and assessment model only. It does not implement Academy workflows, define detailed rank syllabi or authorise a production Neon write.
+
+
+## 30. Academy dependency — skeletal institution only
+
+Promotion-related knowledge examinations and practical competency assessments are delivered through the Saltwater Police Academy under BP-32. The Academy is being established only at institutional-skeleton level at this stage; its full remit includes all police learning ranges, including intelligence and specialist training, but detailed faculties, courses, curricula, instructors, assessment systems, facilities and procedures are deferred. BP-07 must consume verified outcomes from BP-32's authoritative records and must not create a parallel assessment or qualification ledger. This dependency does not require detailed Academy design to complete BP-07 policy work. The Board of Promotions remains the final approving authority for ordinary substantive-rank promotions.
