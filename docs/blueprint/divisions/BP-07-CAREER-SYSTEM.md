@@ -702,3 +702,44 @@ The Board may reach a reasoned conclusion that evidence is insufficient; it must
 Performance evidence informs the Board's judgement; it does not itself establish eligibility, confer a qualification, prove misconduct, select a candidate or change substantive rank. The Board of Promotions remains the final approving authority for ordinary substantive-rank promotions. Any approved rank change must use the existing controlled BP-07 transition and immutable career history. Any bundled post appointment remains separately subject to BP-05 and BP-08.
 
 This section is a specification-level standard. It does not define rank-by-rank performance indicators, review frequency, numerical weights, scoring, quotas or a universal performance-management instrument. Those details require an approved policy and the relevant source owners. It creates no duplicate performance ledger, changes no acceptance status and authorises no production Neon write.
+
+
+## 36. Policy changes during an active promotion exercise
+
+### Policy version lock
+
+When an NPC promotion exercise opens, the system records and locks the exact effective versions of the rank criteria, time-in-rank rules, qualification matrix, performance-evidence standard, assessment rubric, Board procedure and any applicable post requirements. The exercise record identifies its opening tick, cohort, target rank, policy references and planned decision window.
+
+The Board and simulation must assess every NPC candidate in that exercise against the same locked versions. A later policy publication does not silently alter an exercise already in progress. The policy owner must define an explicit effective tick and transition rule under BP-30/BP-44.
+
+### Changes while an exercise is open
+
+A proposed policy change is classified and handled as follows:
+
+1. **Prospective clarification or administrative change:** retain the locked policy for the open exercise; apply the new version to exercises opened on or after its effective tick.
+2. **Material change to eligibility, qualifications, assessment, evidence use or comparative criteria:** do not apply it selectively to individual NPC candidates. Complete the current exercise under its locked version, or formally pause and close/restart the entire affected exercise under the new version.
+3. **Invalid, unlawful, unsafe or withdrawn policy:** suspend the affected exercise and prevent new decisions under that version. The competent authority determines whether to resume under a corrected version or cancel and restart the entire affected cohort.
+4. **Change that benefits or disadvantages only some candidates:** never cherry-pick candidates or apply different versions within one competition. Any transition must be cohort-wide, reasoned and recorded.
+5. **Correction of a candidate's source record:** correct the authoritative source through its owning BP, preserve the correction history, and create a new eligibility/evidence snapshot where required. Do not rewrite the locked policy or silently mutate an earlier snapshot.
+
+A restart creates a new exercise/version reference and preserves the original exercise, evidence pack, snapshots, decisions and cancellation reason. No prior record is deleted. The transition must state whether existing verified Academy outcomes remain valid under the new BP32 policy; BP07 cannot decide that validity itself.
+
+### NPC candidate fairness and simulation behaviour
+
+All candidates, Board members, supervisors, assessors and administrators are NPCs. There are no additional human players, player accounts or multiplayer candidate submissions. The system simulates candidate notices, acknowledgements, representations, factual corrections and review requests as in-world NPC career events where the governing rules permit them.
+
+NPCs receive consistent simulated notice and opportunity to respond through the defined in-world process. A candidate's simulated response or non-response is recorded as an NPC event; silence is not automatically treated as consent, misconduct or withdrawal. Any NPC-generated action follows the simulation's established agency, probability, personality and time-advance rules. No promotion progression, deadline expiry or NPC response is fabricated while the simulation clock is paused.
+
+The user remains the sole player. The player may observe and exercise only the command/decision powers expressly assigned to the player's role by the simulation; this does not make the player a promotion candidate, Board member, assessor or additional human administrator. The Board of Promotions remains an NPC institution and the final approving authority for ordinary NPC officer promotions.
+
+### Audit and decision integrity
+
+For every change during an open exercise, retain the old and new policy versions, policy owner and authority, publication/effective ticks, impact assessment, affected exercises and NPC candidates, pause/resume/cancel/restart decision, reasons, notices, representations, reviewer and final disposition. Each Board decision must cite the policy version actually applied.
+
+A change must never retrospectively invalidate a final promotion decision merely because a newer standard exists. A final decision may be reopened only through an authorised review, correction or legal/policy remedy under BP-30/BP-44, with the original decision preserved and any corrective career action recorded through the existing BP07 event path.
+
+### Ownership and boundary
+
+BP-30/BP-44 own policy approval, publication, versioning, transition authority and change-control records. BP-32 owns qualification validity and Academy outcome transitions. BP-05 owns rank/post definitions and establishment rules. BP-06 owns personnel source corrections. BP-07 locks and consumes those versions for the promotion exercise and preserves the resulting career decision provenance.
+
+This is a specification-level NPC simulation rule. It creates no second policy or candidate ledger, no additional player roles, no implementation or acceptance claim, and no production Neon write.
