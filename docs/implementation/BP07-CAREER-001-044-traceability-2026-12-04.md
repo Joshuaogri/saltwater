@@ -24,7 +24,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-005 | Probation while simulation paused | Not evidenced | Prove probation duration does not advance while BP37 clock is paused. |
 | CAREER-006 | Complete probation with required reviews | **Partial** | Recruit-to-probationary-to-established path and replay pass; required review evidence/authority gates are not yet demonstrated. |
 | CAREER-007 | Probation duration passes without assessment | Not evidenced | Prove elapsed time alone cannot confirm probation. |
-| CAREER-008 | Promotion requires vacancy but none exists | Not evidenced | Promotion-case/vacancy decision path remains open. |
+| CAREER-008 | Promotion requires vacancy but none exists | **Partial** | BP07's effective-tick post occupancy in proposal 0047 and controlled appointment/vacating tests reject occupied posts and preserve successor vacancy history. A promotion-specific vacancy rule is still an open policy choice (BP07 section 18, item 5), so this is not a complete promotion-case proof. |
 | CAREER-009 | Eligibility without selection | Not evidenced | Prove eligibility snapshot cannot itself change rank or post. |
 | CAREER-010 | Approved promotion has future effective date | **Partial** | Immutable rank closure and next-rank interval are tested; a fully approved promotion decision and future-effective transition are not. |
 | CAREER-011 | Lateral transfer | **Verified** | Controlled NPC post transfer acceptance [46621229550](https://github.com/Joshuaogri/saltwater/actions/runs/46621229550): same career/personnel, different authorised post, rank preserved, unit membership handover and exact replay. |
@@ -76,7 +76,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 ## Next work, in dependency order
 
 1. CAREER-008–010 and CAREER-034: promotion case/decision lifecycle after the open policy choices in BP-07 section 18 are resolved. Do not invent scoring, panel composition, minimum service or promotion quotas.
-3. CAREER-027–028 and CAREER-043: complete service-credit calculation policy before applying unresolved intervals to service totals. The existing ledger is persistence, not a policy engine.
+2. CAREER-027–028 and CAREER-043: complete service-credit calculation policy before applying unresolved intervals to service totals. The existing ledger is persistence, not a policy engine.
 4. CAREER-029–031: separation, death-in-service and re-entry with BP06/BP33 ownership preserved.
 5. CAREER-038–044: projection rebuild, ordering, permission and player read acceptance.
 
@@ -90,3 +90,31 @@ Proposal `0117_bp07_controlled_npc_acting_rank_appointment.sql` adds controlled 
 The extended disposable acceptance in `tests/pkg001/bp06_service_career_continuity_acceptance.sql` passed in workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107). It verifies appointment, exact replay, substantive-rank preservation, rejection of an extension reusing prior authority/decision, expiry, restoration and permission boundaries.
 
 **Scope limitation:** this verified slice implements acting *rank* for NPC personnel. Acting-post appointment, player-controlled acting appointments, operational delegated-power enforcement and automated expiry scheduling remain separate integration work; recording a delegated-authority reference does not grant BP42 access or operational powers.
+
+
+## Promotion dependency reconciliation — 2026-12-04
+
+The existing authoritative boundaries have been checked before extending promotion logic:
+
+- **BP-05:** owns the nine-rank institutional catalogue, rank order, position definitions, authorised posts and authority framework. BP-07 must consume those definitions; it must not add a second rank ladder. The existing BP07 rank/position guard validates substantive rank against the target position at the appointment's effective tick.
+- **BP-06:** owns personnel identity and service engagement. The tested service-availability and personnel qualification-reference bridge is not a promotion decision engine.
+- **BP-32:** owns training outcomes and verified qualification validity. Its specification explicitly says BP-32 supplies evidence to BP-07 but does not promote or decide career outcomes. The BP06 qualification acceptance proves verified versus unverified evidence affects a controlled operational post appointment; it does not prove a BP07 promotion assessment.
+- **BP-07 existing primitives:** proposal 0047 supplies effective-tick post occupancy and sequential vacancy; proposal 0090 supplies immutable substantive-rank closure and effective rank projections. The rank-transition acceptance demonstrates a future-effective rank boundary, but the fixture appends the next rank directly as a test fixture. It is not an approved promotion workflow.
+
+### Promotion scenarios — correct evidence boundary
+
+- **CAREER-008:** partial, not complete. Existing post occupancy guards prove a post cannot be double-filled and that a successor can take a vacated post. BP07 section 18 still leaves open whether every promotion requires a vacant post; no promotion-specific vacancy policy is inferred.
+- **CAREER-009:** not evidenced. There is no complete versioned eligibility assessment/case writer proving that eligibility is only a snapshot and cannot itself promote or appoint.
+- **CAREER-010:** partial. Effective-dated rank closure and current-rank projection are tested, but there is no controlled promotion approval writer connecting decision authority, criteria version, approved effective date and future rank transition.
+- **CAREER-034:** not evidenced. No versioned promotion case policy-transition workflow was found.
+
+### Policy blockers retained (no assumptions added)
+
+1. Minimum service/time-in-rank by rank.
+2. Whether every promotion requires a vacant authorised post.
+3. Examination/practical assessment formats, panel composition, scoring and tie-break.
+4. Appeal/review windows, effects and whether a transition is paused.
+5. Mandatory course/qualification matrix by rank/post and competency threshold (BP-32 source policy).
+6. Permitted performance evidence and weighting.
+
+No promotion scoring, time threshold, quota, panel composition or vacancy rule was invented. The next implementation step is to complete a policy-neutral eligibility snapshot and no-side-effect acceptance only if it can be built without encoding the unresolved policy choices; otherwise preserve the existing tested rank/post primitives and wait for policy resolution.
