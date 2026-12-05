@@ -30,11 +30,12 @@ DECLARE
   v_posts text[];
   v_i integer;
 BEGIN
-  UPDATE sw_runtime.state
-  SET state=2,player_present=true,bootstrap_open=false
-  WHERE singleton=1
-  RETURNING world_tick INTO v_tick;
-  IF v_tick IS NULL THEN RAISE EXCEPTION 'runtime singleton is missing'; END IF;
+  SELECT world_tick INTO v_tick
+  FROM sw_runtime.state
+  WHERE singleton=1 AND state=2 AND player_present=true;
+  IF v_tick IS NULL THEN
+    RAISE EXCEPTION 'NPC post concurrency fixture requires the already-running, player-present disposable simulation';
+  END IF;
 
   SELECT event_type_id INTO STRICT v_person_created
   FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
