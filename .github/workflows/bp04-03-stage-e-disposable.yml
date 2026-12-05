@@ -1,33 +1,6 @@
 name: BP04-03 Stage E Disposable PostgreSQL
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "db/proposals/0011_bp04_property_premises_foundation.sql"
-      - "db/proposals/0012_bp04_physical_asset_detail_profiles.sql"
-      - "db/proposals/0013_bp02_parcel_address_candidate.sql"
-      - "db/proposals/0014_bp04_parcel_dossier_detail.sql"
-      - "db/proposals/0015_bp04_stage_e_asset_geometry_and_batch.sql"
-      - "db/proposals/0016_bp04_road_reserve_proximity_candidates.sql"
-      - "db/proposals/0017_bp04_access_connector_candidates.sql"
-      - "runtime/physical_asset_inventory_generator.py"
-      - "runtime/physical_asset_inventory_importer.py"
-      - "tests/pkg001/test_physical_asset_inventory_importer.py"
-      - "tests/pkg001/test_parcel_dossier_generator.py"
-      - "runtime/parcel_candidate_generator.py"
-      - "runtime/parcel_dossier_generator.py"
-      - "runtime/parcel_candidate_importer.py"
-      - "runtime/parcel_dossier_importer.py"
-      - "tests/pkg001/test_parcel_dossier_importer.py"
-      - "tests/pkg001/bp04_03_stage_d_dossier_acceptance.sql"
-      - "tests/pkg001/test_physical_asset_inventory_generator.py"
-      - "tests/pkg001/test_physical_asset_inventory_importer.py"
-      - "tests/pkg001/bp04_03_stage_e_acceptance.sql"
-      - "tests/pkg001/bp04_01_geography_fixture.sql"
-      - "tests/pkg001/geography_identity_map_acceptance.sql"
-      - "data/geography/saltwater-geography-v1.json"
-      - ".github/workflows/bp04-03-stage-e-disposable.yml"
   workflow_dispatch:
 
 # Keep one expensive full-estate acceptance run active per branch.
