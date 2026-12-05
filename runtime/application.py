@@ -254,7 +254,7 @@ def create_postgres_player_application(
         mandatory_retirement, service_years, retirement_registrar,
         connect=connect, chief_selection_cycle_service=chief_selection_cycle,
     )
-    scheduler.handlers["police"] = retirement_handler
+    scheduler.register_owner_handler("police", retirement_handler)
     composed_npc_dispatch_lifecycle = npc_deployment_lifecycle
     composed_npc_assignment_service = npc_dispatch_assignment_service
     assignment_credential = npc_dispatch_credential
@@ -292,12 +292,12 @@ def create_postgres_player_application(
     chief_term_offer_handler = ChiefTermRenewalOfferScheduleHandler(
         connect, chief_selection_cycle
     )
-    scheduler.handlers["police_chief"] = chief_term_offer_handler
+    scheduler.register_owner_handler("police_chief", chief_term_offer_handler)
     chief_renewal_appointment_registrar = PostgresChiefRenewalAppointmentRegistrar(connect, scheduler)
     chief_renewal_appointment_handler = ChiefRenewalAppointmentScheduleHandler(chief_appointment)
-    scheduler.handlers["police_chief_renewal"] = chief_renewal_appointment_handler
+    scheduler.register_owner_handler("police_chief_renewal", chief_renewal_appointment_handler)
     chief_succession_cycle_registrar = PostgresChiefSuccessionCycleRegistrar(connect, scheduler)
-    scheduler.handlers["police_chief_succession"] = ChiefSuccessionCycleScheduleHandler(chief_selection_cycle)
+    scheduler.register_owner_handler("police_chief_succession", ChiefSuccessionCycleScheduleHandler(chief_selection_cycle))
     event_engine = (
         EventEngine(kernel, PostgresEventWorkStore(connect), event_authorizer)
         if event_authorizer is not None else None
