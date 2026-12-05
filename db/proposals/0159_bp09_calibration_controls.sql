@@ -124,6 +124,15 @@ BEGIN
  IF p_next_due_tick>v_tick+v_req.interval_ticks THEN
   RAISE EXCEPTION 'calibration due date exceeds the configured model interval';
  END IF;
+ IF v_req.maximum_drift IS NOT NULL AND p_tolerance_limit>v_req.maximum_drift THEN
+  RAISE EXCEPTION 'recorded tolerance exceeds the model maximum drift allowance';
+ END IF;
+ IF p_outcome='passed' AND abs(p_as_left_value-p_as_found_value)>p_tolerance_limit THEN
+  RAISE EXCEPTION 'passed calibration result exceeds the recorded tolerance';
+ END IF;
+ IF p_outcome='out_of_tolerance' AND abs(p_as_left_value-p_as_found_value)<=p_tolerance_limit THEN
+  RAISE EXCEPTION 'out-of-tolerance result is within the recorded tolerance';
+ END IF;
  IF p_work_order_id IS NOT NULL THEN
   SELECT * INTO STRICT v_wo FROM sw_police.resource_work_order
   WHERE work_order_id=p_work_order_id FOR UPDATE;
