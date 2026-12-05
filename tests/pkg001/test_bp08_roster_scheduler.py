@@ -1,0 +1,128 @@
+"""BP08 NPC roster planning scheduler tests."""
+import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
+from uuid import uuid4
+
+from runtime.bp08_roster_scheduler import (
+    BP08RosterPlanScheduleHandler,
+    register_bp08_roster_plan_schedule,
+)
+from runtime.scheduling import InMemoryScheduleStore, Lifecycle, TickScheduler
+
+
+class _Cursor:
+    def __init__(self, plans, responses):
+        self.plans = plans
+        self.responses = list(responses)
+        self.executed = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, query, params=None):
+        self.executed.append((query, params))
+
+    def fetchall(self):
+        return self.plans
+
+    def fetchone(self):
+        return self.responses.pop(0)
+
+
+class _Connection:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def cursor(self):
+        return self._cursor
+
+
+class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
+    def test_progresses_roster_using_effective_npc_command_and_database_workflow(self):
+        plan_id = uuid4()
+        actor_id = uuid4()
+        cursor = _Cursor(
+            [(plan_id, "unit-1")],
+            [(actor_id, "appointment-1"), (plan_id,)],
+        )
+        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
+
+        result = handler(schedule, world_tick=12)
+
+        self.assertTrue(result.success)
+        self.assertEqual(handler.last_published, (str(plan_id),))
+        self.assertEqual(handler.last_waiting, ())
+        self.assertEqual(len(cursor.executed), 3)
+        self.assertIn("unit_command_roles_at_tick", cursor.executed[1][0])
+        self.assertIn("publish_duty_roster_plan_automatically", cursor.executed[2][0])
+        self.assertEqual(cursor.executed[2][1], (
+            plan_id, actor_id, "appointment-1",
+            f"saltwater:bp08:roster:{plan_id}",
+            f"saltwater:bp08:roster:{plan_id}",
+        ))
+
+    def test_waits_without_effective_npc_command_holder(self):
+        plan_id = uuid4()
+        cursor = _Cursor([(plan_id, "unit-1")], [None])
+        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
+
+        result = handler(schedule, world_tick=12)
+
+        self.assertTrue(result.success)
+        self.assertEqual(handler.last_published, ())
+        self.assertEqual(handler.last_waiting, (str(plan_id),))
+        self.assertEqual(len(cursor.executed), 2)
+
+    def test_keeps_partially_staffed_plan_for_next_tick_retry(self):
+        plan_id = uuid4()
+        actor_id = uuid4()
+        cursor = _Cursor([(plan_id, "unit-1")], [(actor_id, "acting-authority"), (None,)])
+        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
+
+        result = handler(schedule, world_tick=12)
+
+        self.assertTrue(result.success)
+        self.assertEqual(handler.last_published, ())
+        self.assertEqual(handler.last_waiting, (str(plan_id),))
+
+    def test_rejects_wrong_schedule_subject(self):
+        handler = BP08RosterPlanScheduleHandler(lambda: None)
+        schedule = SimpleNamespace(owner_domain="police", subject_ref="wrong")
+        result = handler(schedule, world_tick=12)
+        self.assertFalse(result.success)
+        self.assertEqual(result.error_code, "bp08_roster_schedule_mismatch")
+
+    def test_registers_one_recurring_schedule_on_shared_bp37_scheduler(self):
+        kernel = SimpleNamespace(status=lambda: SimpleNamespace(
+            lifecycle=Lifecycle.RUNNING, player_present=True, world_tick=5
+        ))
+        scheduler = TickScheduler(kernel, InMemoryScheduleStore(), {})
+        schedule_id, handler = register_bp08_roster_plan_schedule(
+            scheduler, lambda: None
+        )
+
+        self.assertEqual(schedule_id, 1)
+        self.assertIsInstance(handler, BP08RosterPlanScheduleHandler)
+        self.assertIs(
+            scheduler.subject_handlers[("police", "bp08-roster-planner")],
+            handler,
+        )
+        self.assertEqual(scheduler.store.inspect(schedule_id)["definition"].interval_ticks, 1)
+        self.assertEqual(scheduler.store.inspect(schedule_id)["definition"].due_tick, 6)
+
+
+if __name__ == "__main__":
+    unittest.main()
