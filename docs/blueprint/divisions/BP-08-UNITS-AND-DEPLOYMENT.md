@@ -1056,3 +1056,11 @@ The writer does not yet provide release, cancellation, reassignment, roster amen
 - Publication requires every shift to have coverage slots, every slot to be staffed to its required count, and every assigned NPC to pass the consolidated BP08/BP33 eligibility projection at publication time.
 - Every transition records an NPC actor, unit command authority, reason, source/idempotency references and simulation event. Direct table mutation remains revoked.
 - Acceptance is wired into disposable PostgreSQL; no passing result is claimed until CI completes successfully.
+
+### BP33 attendance reconciliation for assigned NPCs
+
+- Proposal 0142 / migration 0095 adds the read-only `sw_police.roster_assignment_attendance_at_tick(p_tick)` projection.
+- It links each formal BP08 assignment to BP33 attendance by the canonical person identity and BP08 shift reference / BP33 planned-shift reference, then checks the employment episode effective at shift start.
+- It distinguishes no attendance recorded, unverified evidence, disputed evidence, verified presence, verified absence, verified excused status and employment-reference mismatch. It only exposes records known by the requested simulation tick.
+- BP33 remains the sole authority for attendance creation and verification. BP08 does not infer absence, write attendance, or convert attendance into deployment.
+- Acceptance is included in disposable PostgreSQL; not yet verified as passing.
