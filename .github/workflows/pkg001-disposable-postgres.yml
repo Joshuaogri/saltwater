@@ -466,6 +466,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_field_activity_read_acceptance.sql
       - name: Verify BP09 resource inventory and dispatch readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/resource_readiness_acceptance.sql
+      - name: Exercise NPC dispatch against canonical BP05 and BP08 records
+        run: python -m unittest discover -s tests/pkg001 -p "test_postgres_npc_dispatch_integration.py" -v
       # These BP07/BP08 lifecycle checks share one disposable NPC fixture and must remain sequential.
       - name: Set up disposable NPC post concurrency and BP08 membership fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_concurrency_setup.sql
@@ -525,8 +527,6 @@ jobs:
       - name: Run BP04 persistent business-name reservation acceptance (20,000 names)
         if: github.event_name == 'workflow_dispatch'
         run: python -m unittest tests.pkg001.test_business_naming_postgres -v
-      - name: Exercise NPC dispatch against canonical BP05 and BP08 records
-        run: python -m unittest discover -s tests/pkg001 -p "test_postgres_npc_dispatch_integration.py" -v
       - name: Fast integrated database smoke check
         run: |
           psql -v ON_ERROR_STOP=1 -c "SELECT count(*) AS people FROM sw_people.person;"
