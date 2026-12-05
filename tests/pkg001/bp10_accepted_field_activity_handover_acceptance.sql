@@ -1,0 +1,40 @@
+\set ON_ERROR_STOP on
+BEGIN;
+DO $bp10_test$
+DECLARE
+  v_def text;
+BEGIN
+  IF to_regclass('sw_police.field_activity_handover') IS NULL THEN
+    RAISE EXCEPTION 'BP10 handover ledger was not created';
+  END IF;
+  IF to_regprocedure('sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)') IS NULL THEN
+    RAISE EXCEPTION 'BP10 handover acceptance writer was not created';
+  END IF;
+  SELECT pg_get_functiondef(
+    'sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)'::regprocedure
+  ) INTO v_def;
+  IF position('v_activity.status<>''on_scene''' IN v_def)=0
+     OR position('v_from.status<>''active''' IN v_def)=0
+     OR position('v_to.status<>''active''' IN v_def)=0
+     OR position('v_from.task_ref IS DISTINCT FROM v_to.task_ref' IN v_def)=0
+     OR position('v_releasing_member' IN v_def)=0
+     OR position('v_accepting_member' IN v_def)=0
+     OR position('status=''handed_over''' IN v_def)=0
+     OR position('FIELD_ACTIVITY_HANDED_OVER' IN v_def)=0 THEN
+    RAISE EXCEPTION 'BP10 handover writer is missing a required transfer/authority gate';
+  END IF;
+  IF has_function_privilege('PUBLIC',
+      'sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)','EXECUTE')
+     OR has_function_privilege('sw_game_readonly',
+      'sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)','EXECUTE')
+     OR NOT has_function_privilege('sw_game_command',
+      'sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)','EXECUTE') THEN
+    RAISE EXCEPTION 'BP10 handover writer grants are incorrect';
+  END IF;
+  IF NOT has_table_privilege('sw_game_readonly','sw_police.field_activity_handover','SELECT')
+     OR has_table_privilege('sw_game_command','sw_police.field_activity_handover','INSERT') THEN
+    RAISE EXCEPTION 'BP10 handover ledger access is incorrect';
+  END IF;
+END
+$bp10_test$;
+ROLLBACK;
