@@ -117,11 +117,12 @@ BEGIN
   WHERE asset_id=p_asset_id FOR UPDATE;
   SELECT * INTO STRICT v_allocation FROM sw_police.resource_allocation
   WHERE asset_id=p_asset_id AND status='active'
-    AND effective_to_tick IS NULL AND allocation_type='unit_pool'
+    AND effective_from_tick<=v_tick AND effective_to_tick IS NULL AND allocation_type='unit_pool'
   FOR UPDATE;
 
   IF v_asset.lifecycle_state<>'allocated'
-     OR v_asset.serviceability_state<>'serviceable' THEN
+     OR v_asset.serviceability_state<>'serviceable'
+     OR v_asset.location_ref<>'SWPS-UNIT-POOL:'||v_allocation.unit_id THEN
     RAISE EXCEPTION 'only allocated, serviceable assets can be issued';
   END IF;
 
@@ -132,7 +133,7 @@ BEGIN
       ON ps.personnel_id=um.personnel_id
     WHERE um.personnel_id=p_custodian_personnel_id
       AND um.unit_id=v_allocation.unit_id
-      AND um.membership_type='primary'
+      AND um.membership_type IN ('primary','attachment')
       AND um.effective_from_tick<=v_tick
       AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=v_tick)
       AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=v_tick)
