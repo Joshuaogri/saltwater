@@ -4,11 +4,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "runtime/**/*.py"
-      - "tests/pkg001/**/*.py"
-      - "scripts/**/*.py"
-      - ".github/workflows/saltwater-fast-feedback.yml"
   workflow_dispatch:
 
 permissions:
