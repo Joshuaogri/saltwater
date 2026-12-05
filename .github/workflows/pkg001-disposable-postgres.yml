@@ -270,6 +270,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_acceptance.sql
       - name: Verify BP08 unit catalogue, establishment and readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/unit_deployment_acceptance.sql
+      - name: Verify BP08 effective-dated post ownership reconciliation
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_temporal_post_ownership_acceptance.sql
       - name: Verify BP08 unit capability qualification readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_capability_qualification_readiness_acceptance.sql
       - name: Verify BP08 capability qualification dispatch readiness
