@@ -300,7 +300,9 @@ class TickScheduler:
         state = self.kernel.status()
         if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
             return False
-        handler = self.handlers.get(schedule.owner_domain)
+        handler = self.subject_handlers.get(
+            (schedule.owner_domain, schedule.subject_ref)
+        ) or self.handlers.get(schedule.owner_domain)
         if handler is None:
             result = ScheduleExecutionResult(
                 False, error_code="owner_handler_missing",
