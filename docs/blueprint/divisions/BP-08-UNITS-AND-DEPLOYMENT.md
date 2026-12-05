@@ -924,3 +924,12 @@ Proposal `0127` and migration `0080` establish three distinct BP08 records:
 The schema validates plan/shift interval containment and prevents coverage slots being added to cancelled or completed shifts. It creates no roster assignments, NPC staffing, shift patterns, attendance or policy thresholds. Coverage requirements are not evidence of staffed or deployable capacity. Direct table writes are not granted to game roles; controlled NPC authorisation/publication and person-to-slot assignment remain subsequent work once BP33/BP37 policy interfaces are ready.
 
 The acceptance test is wired into the disposable PostgreSQL workflow but has not run. No production Neon write or migration was performed.
+
+
+## Implementation update — roster-slot NPC candidate readiness
+
+**Status:** Read-only candidate projection, migration, acceptance test and disposable workflow wiring added; SQL acceptance pending.
+
+Proposal `0128` / migration `0081` add `sw_police.roster_slot_npc_candidates_at_tick(p_tick)`. For authorised or published roster plans and active planned shifts, it connects coverage slots to unit-owned authorised posts, then reuses BP08's existing rank-fit and verified-qualification projection and checks effective unit membership.
+
+The result deliberately says `rank_qualification_membership_fit_only`; it is not a full eligibility decision and does not assign an NPC. It does not yet establish BP33 leave/availability or actual attendance, nor does it establish duty-hour limits, rest periods, supervisor approval or deployment authority. Those remain prerequisites for a controlled assignment writer. No NPCs or player records are created or assigned.
