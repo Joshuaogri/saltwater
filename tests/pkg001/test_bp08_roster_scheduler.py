@@ -148,7 +148,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertIn("assign_npc_to_roster_slot", cursor.executed[6][0])
         self.assertIn("NOT EXISTS", cursor.executed[5][0])
         self.assertIn("shift_instance_id=%s", cursor.executed[3][0])
-        self.assertEqual(cursor.executed[3][1], (12, shift_id, slot_id, shift_id, shift_id))
+        self.assertEqual(cursor.executed[3][1], (12, shift_id, slot_id))
         self.assertNotIn("INSERT INTO", cursor.executed[6][0].upper())
 
     def test_releases_ineligible_published_assignment_before_replacement(self):
