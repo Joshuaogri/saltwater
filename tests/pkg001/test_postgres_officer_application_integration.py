@@ -58,16 +58,14 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                         "INSERT INTO sw_auth.policy_version(policy_version,description,active) VALUES (%s,%s,true)",
                         (f"officer-integration-{principal_id}", "Disposable officer tool integration policy"),
                     )
-                # The schema acceptance fixtures intentionally roll back their
-                # 500-person cohort. Seed two disposable, canonical BP03/BP06
-                # officer identities here so this integration is self-contained.
+                # Bootstrap is permanently closed by earlier acceptance tests.
+                # Create disposable canonical identities only while the runtime
+                # is active, using the committed tick; never reopen bootstrap.
                 cur.execute(
-                    """
-                    UPDATE sw_runtime.state
-                    SET state=1,player_present=false,bootstrap_open=true
-                    WHERE singleton=1
-                    """
+                    "UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1"
                 )
+                cur.execute("SELECT world_tick FROM sw_runtime.state WHERE singleton=1")
+                runtime_tick = cur.fetchone()[0]
                 cur.execute("SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'")
                 person_event_type = cur.fetchone()[0]
                 cur.execute("SELECT event_type_id FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'")
