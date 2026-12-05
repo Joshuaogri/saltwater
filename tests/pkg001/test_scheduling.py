@@ -43,6 +43,27 @@ class TickSchedulerTests(unittest.TestCase):
             self.scheduler.register_owner_handler("police_chief", self.world_handler)
         self.assertIs(self.scheduler.handlers["police_chief"], self.owner_handler)
 
+    def test_subject_handler_registration_rejects_duplicates_and_preserves_fallback(self):
+        subject_calls = []
+
+        def subject_handler(schedule, *, world_tick):
+            subject_calls.append((schedule.subject_ref, world_tick))
+            return ScheduleExecutionResult(True)
+
+        self.scheduler.register_subject_handler("police", "npc-dispatch", subject_handler)
+        with self.assertRaisesRegex(SchedulingError, "already registered"):
+            self.scheduler.register_subject_handler("police", "npc-dispatch", self.world_handler)
+        self.assertIs(self.scheduler.handlers["police"], self.owner_handler)
+
+        self.start()
+        sid = self.scheduler.register(ScheduleDefinition(
+            "police", "npc-dispatch", 0, "npc-dispatch-subject-handler"
+        ))
+        self.assertTrue(self.scheduler.dispatch_one())
+        self.assertEqual(subject_calls, [("npc-dispatch", 0)])
+        self.assertEqual(self.store.inspect(sid)["status"], "completed")
+        self.assertEqual(self.calls, [])
+
     def test_clock_is_authoritative_and_schedule_waits_for_due_tick(self):
         self.start()
         sid = self.scheduler.register(ScheduleDefinition(
