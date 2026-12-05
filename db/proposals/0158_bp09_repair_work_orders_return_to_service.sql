@@ -490,8 +490,7 @@ BEGIN
  END IF;
  IF EXISTS(SELECT 1 FROM sw_police.resource_allocation ra
    WHERE ra.asset_id=v_asset.asset_id AND ra.status='active'
-    AND ra.effective_from_tick<=v_tick AND ra.effective_to_tick IS NULL
-    AND ra.allocation_type='unit_pool') THEN
+    AND ra.effective_from_tick<=v_tick AND ra.effective_to_tick IS NULL) THEN
   v_next_lifecycle:='allocated';
  ELSE
   v_next_lifecycle:='available';
