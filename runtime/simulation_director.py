@@ -25,6 +25,7 @@ class DirectorCycleResult:
     world_tick: int
     event_results: tuple[object, ...]
     schedules_dispatched: int
+    schedule_results: tuple[bool, ...]
     runtime_running: bool
 
     @property
@@ -77,11 +78,13 @@ class SimulationDirector:
                 world_tick=state.world_tick,
                 event_results=(),
                 schedules_dispatched=0,
+                schedule_results=(),
                 runtime_running=False,
             )
 
         event_results = []
         schedules_dispatched = 0
+        schedule_results = []
 
         # Both work types receive an independent bounded budget each cycle.
         # This prevents a busy event queue from starving recurring NPC duties,
@@ -103,12 +106,14 @@ class SimulationDirector:
             if not self.scheduler.dispatch_one():
                 break
             schedules_dispatched += 1
+            schedule_results.append(self.scheduler.last_dispatch_succeeded is True)
 
         final_state = self.kernel.status()
         return DirectorCycleResult(
             world_tick=final_state.world_tick,
             event_results=tuple(event_results),
             schedules_dispatched=schedules_dispatched,
+            schedule_results=tuple(schedule_results),
             runtime_running=(
                 final_state.lifecycle == Lifecycle.RUNNING and final_state.player_present
             ),
