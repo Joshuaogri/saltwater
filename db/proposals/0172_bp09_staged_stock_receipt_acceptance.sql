@@ -124,8 +124,20 @@ BEGIN
      WHERE stock_lot_id=NEW.stock_lot_id)
    OR v_receipt.expiry_tick IS DISTINCT FROM (SELECT expiry_tick FROM sw_police.stock_lot
      WHERE stock_lot_id=NEW.stock_lot_id)
-   OR v_receipt.stock_movement_event_id IS NULL THEN
-   RAISE EXCEPTION 'positive stock receipt movement requires matching accepted staged receipt';
+   OR v_receipt.stock_movement_event_id IS NULL
+   OR NOT EXISTS(
+    SELECT 1 FROM sw_core.simulation_event e
+    WHERE e.event_id=NEW.source_event_id
+     AND e.source_ref=v_receipt.source_ref
+     AND e.subject_kind='stock_item' AND e.subject_id=v_receipt.stock_item_id
+     AND e.attributes @> jsonb_build_object(
+      'operation','bp09_stock_movement','movement','receive',
+      'stock_item_id',v_receipt.stock_item_id,
+      'quantity',v_receipt.quantity_received,
+      'location_ref',v_receipt.location_ref
+     )
+   ) THEN
+   RAISE EXCEPTION 'positive stock receipt movement requires matching accepted staged receipt and canonical movement event';
   END IF;
  END IF;
  RETURN NEW;
