@@ -16,12 +16,17 @@ BEGIN
   IF position('v_activity.status<>''on_scene''' IN v_def)=0
      OR position('v_from.status<>''active''' IN v_def)=0
      OR position('v_to.status<>''active''' IN v_def)=0
+     OR position('v_from.deployment_id=v_to.deployment_id' IN v_def)=0
+     OR position('v_from.unit_id=v_to.unit_id' IN v_def)=0
      OR position('v_from.task_ref IS DISTINCT FROM v_to.task_ref' IN v_def)=0
+     OR position('v_from.deployment_type<>v_to.deployment_type' IN v_def)=0
      OR position('v_releasing_member' IN v_def)=0
      OR position('v_accepting_member' IN v_def)=0
+     OR position('v_existing' IN v_def)=0
+     OR position('idempotency_key=p_idempotency_key' IN v_def)=0
      OR position('status=''handed_over''' IN v_def)=0
      OR position('FIELD_ACTIVITY_HANDED_OVER' IN v_def)=0 THEN
-    RAISE EXCEPTION 'BP10 handover writer is missing a required transfer/authority gate';
+    RAISE EXCEPTION 'BP10 handover writer is missing a required transfer, idempotency or authority gate';
   END IF;
   IF has_function_privilege('PUBLIC',
       'sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)','EXECUTE')
