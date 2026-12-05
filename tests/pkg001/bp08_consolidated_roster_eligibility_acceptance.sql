@@ -17,7 +17,8 @@ BEGIN
   END IF;
   SELECT pg_get_functiondef('sw_police.roster_slot_leave_coverage_at_tick(bigint)'::regprocedure)
     INTO v_leave_def;
-  IF position('x.effective_tick<=p_tick' in v_leave_def)=0 THEN
+  IF position('recorded.world_tick<=p_tick' in v_leave_def)=0
+     OR position('d.decision_tick<=p_tick' in v_leave_def)=0 THEN
     RAISE EXCEPTION 'BP08 leave coverage does not respect historical cancellation effective tick';
   END IF;
   IF NOT has_function_privilege('sw_game_readonly',
