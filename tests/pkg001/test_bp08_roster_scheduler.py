@@ -98,6 +98,20 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertEqual(handler.last_published, ())
         self.assertEqual(handler.last_waiting, (str(plan_id),))
 
+    def test_does_not_invent_plans_shifts_or_coverage_when_no_authoritative_plan_exists(self):
+        cursor = _Cursor([], [])
+        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
+
+        result = handler(schedule, world_tick=12)
+
+        self.assertTrue(result.success)
+        self.assertEqual(handler.last_published, ())
+        self.assertEqual(handler.last_waiting, ())
+        self.assertEqual(len(cursor.executed), 1)
+        self.assertIn("FROM sw_police.duty_roster_plan", cursor.executed[0][0])
+        self.assertNotIn("INSERT INTO", cursor.executed[0][0].upper())
+
     def test_rejects_wrong_schedule_subject(self):
         handler = BP08RosterPlanScheduleHandler(lambda: None)
         schedule = SimpleNamespace(owner_domain="police", subject_ref="wrong")
