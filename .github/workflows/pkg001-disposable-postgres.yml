@@ -277,6 +277,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_npc_appointment_writer_acceptance.sql
       - name: Verify BP08 unit command-role reconciliation
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_unit_command_role_reconciliation_acceptance.sql
+      - name: Verify BP08 unit post staffing reconciliation
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_unit_post_staffing_reconciliation_acceptance.sql
       - name: Verify BP08 BP42 protected unit roster reader
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_protected_unit_roster_reader_acceptance.sql
       - name: Verify BP08 effective-dated post ownership reconciliation
