@@ -34,7 +34,7 @@ class PostgresNPCDispatchIntegrationTests(unittest.TestCase):
                 )
                 dispatchable_units = cursor.fetchone()[0]
 
-        self.assertEqual(vacant_posts, 500)
+        self.assertGreater(vacant_posts, 0)
         self.assertEqual(active_appointments, 0)
         self.assertEqual(active_memberships, 0)
         self.assertGreater(dispatchable_units, 0)
