@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 DO $bp08_assignment_lifecycle$
 DECLARE v_def text;
 BEGIN
