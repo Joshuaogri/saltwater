@@ -15,6 +15,8 @@ CREATE TABLE sw_police.field_activity_handover (
   resolved_tick bigint,
   offer_reason text NOT NULL CHECK(length(btrim(offer_reason)) BETWEEN 3 AND 1000),
   resolution_reason text,
+  resolution_actor_ref text,
+  resolution_source_ref text,
   source_ref text NOT NULL CHECK(length(btrim(source_ref)) BETWEEN 1 AND 200),
   offer_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
   resolution_event_id bigint UNIQUE REFERENCES sw_core.simulation_event(event_id),
@@ -73,6 +75,7 @@ DECLARE
  v_source_deployment sw_police.unit_deployment%ROWTYPE;
  v_target_deployment sw_police.unit_deployment%ROWTYPE;
  v_runtime sw_runtime.state%ROWTYPE;
+ v_existing sw_police.field_activity_handover%ROWTYPE;
  v_event_id bigint;
  v_actor_assigned boolean;
  v_recipient_assigned boolean;
@@ -86,6 +89,20 @@ BEGIN
  OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
  OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
   RAISE EXCEPTION 'invalid field activity handover offer';
+ END IF;
+ SELECT * INTO v_existing FROM sw_police.field_activity_handover
+ WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+ IF FOUND THEN
+  IF v_existing.handover_id<>p_handover_id
+  OR v_existing.field_activity_id<>p_field_activity_id
+  OR v_existing.receiving_deployment_id<>p_receiving_deployment_id
+  OR v_existing.offered_by_actor_ref<>p_offered_by_actor_ref
+  OR v_existing.receiving_actor_ref<>p_receiving_actor_ref
+  OR v_existing.offer_reason<>p_reason OR v_existing.source_ref<>p_source_ref THEN
+   RAISE EXCEPTION 'handover offer idempotency key conflicts with prior request';
+  END IF;
+  RETURN QUERY SELECT v_existing.handover_id,v_existing.handover_state,v_existing.offer_event_id;
+  RETURN;
  END IF;
  SELECT * INTO v_activity FROM sw_police.field_activity
  WHERE field_activity_id=p_field_activity_id FOR UPDATE;
@@ -194,7 +211,10 @@ BEGIN
  IF NOT FOUND THEN RAISE EXCEPTION 'handover not found'; END IF;
  IF v_handover.handover_state<>'offered' THEN
   IF v_handover.handover_state=p_decision
-  AND v_handover.resolution_idempotency_key=p_idempotency_key THEN
+  AND v_handover.resolution_idempotency_key=p_idempotency_key
+  AND v_handover.resolution_actor_ref=p_actor_ref
+  AND v_handover.resolution_reason=p_reason
+  AND v_handover.resolution_source_ref=p_source_ref THEN
    RETURN QUERY SELECT v_handover.handover_id,v_handover.handover_state,
      v_handover.resolution_event_id,(SELECT status FROM sw_police.field_activity WHERE field_activity_id=v_handover.field_activity_id);
    RETURN;
@@ -255,7 +275,8 @@ BEGIN
  );
  UPDATE sw_police.field_activity_handover
  SET handover_state=p_decision,resolved_tick=p_effective_tick,
-     resolution_reason=p_reason,resolution_event_id=v_event_id,
+     resolution_reason=p_reason,resolution_actor_ref=p_actor_ref,
+     resolution_source_ref=p_source_ref,resolution_event_id=v_event_id,
      resolution_idempotency_key=p_idempotency_key
  WHERE handover_id=p_handover_id;
  INSERT INTO sw_police.field_activity_handover_event(
