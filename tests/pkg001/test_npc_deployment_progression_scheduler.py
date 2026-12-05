@@ -114,7 +114,7 @@ class NPCDeploymentProgressionTests(unittest.TestCase):
         kernel = RuntimeKernel(InMemoryRuntimeStore())
         kernel.transition(RuntimeLifecycle.READY)
         kernel.close_bootstrap()
-        kernel.transition(Lifecycle.RUNNING, player_present=True)
+        kernel.transition(RuntimeLifecycle.RUNNING, player_present=True)
         class DomainLifecycle:
             def __init__(self):
                 self.calls = []
