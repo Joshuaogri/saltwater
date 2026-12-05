@@ -1040,3 +1040,11 @@ The new `sw_police.duty_roster_assignment` ledger records one NPC against one co
 The writer serialises competing requests for the same NPC and slot, records a simulation event and assignment row in one transaction, and exposes no direct table mutation to game roles. It creates no personnel, ranks, qualifications, post appointments, leave, attendance or policy records. Assignment is not attendance or deployment.
 
 The writer does not yet provide release, cancellation, reassignment, roster amendment/publication, attendance confirmation or deployment lifecycle actions. Those remain separate controlled workflows. Existing missing verified work/rest history and missing policy binding continue to block assignment; the writer does not bypass them.
+
+### Controlled NPC roster assignment lifecycle
+
+- Proposal 0140 / migration 0093 add an audited release/cancellation writer for individual NPC roster assignments.
+- Future assignments may be cancelled before shift commencement; active or upcoming assignments may be released. Each terminal action records actor, command authority, reason, source/idempotency references, simulation event and closure tick.
+- Assignment history is retained. A partial unique index permits a released/cancelled NPC to be assigned again to the same shift coverage slot while preventing duplicate active assignments.
+- Direct table mutation remains revoked. The writer is command-role-only and requires effective NPC unit command authority.
+- SQL acceptance is wired into the disposable PostgreSQL workflow; it is not considered passed until a successful run is observed.
