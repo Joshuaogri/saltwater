@@ -1011,3 +1011,14 @@ The single read-only projection `sw_police.roster_slot_eligibility_at_tick(p_tic
 A result of `eligible_for_controlled_assignment_only` means the NPC has passed these current evidence gates for a subsequent controlled assignment decision. It does not assign the NPC, authorise or publish a roster, prove future attendance, or grant deployment authority. The leave reader also now respects cancellation effective ticks when evaluating historical simulation time.
 
 The consolidated SQL acceptance has been added to the disposable PostgreSQL workflow but has not yet run. No production Neon write or migration was performed.
+
+
+## Active and upcoming shift candidate coverage
+
+**Status:** Proposal 0138 / migration 0091 and disposable acceptance test added and wired; SQL execution pending.
+
+The candidate reader now includes every authorised/published planned shift whose end tick is after the evaluation tick: active shifts and future shifts are both included. It no longer requires the evaluation tick to fall inside the shift.
+
+The evaluation tick is the knowledge boundary for recorded attendance. Rank/qualification, post ownership, unit membership and BP33 employment availability are evaluated against the shift's start; unit membership and plan effectiveness must cover the complete shift interval. The existing full-shift leave and work/rest projections therefore receive upcoming shifts as well.
+
+Completed shifts are excluded. Cancelled shifts are excluded. No NPC assignments or production records are created.
