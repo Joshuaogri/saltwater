@@ -2,6 +2,10 @@
 -- Proposal only: not applied to Neon and not acceptance-tested.
 BEGIN;
 
+INSERT INTO sw_core.event_type(event_code,description) VALUES
+ ('RESOURCE_ASSET_EXCEPTION_RECORDED','Controlled BP09 asset loss, damage, recovery, write-off or disposal recorded')
+ON CONFLICT(event_code) DO NOTHING;
+
 CREATE TABLE sw_police.resource_exception_case (
   exception_case_id text PRIMARY KEY,
   asset_id text NOT NULL REFERENCES sw_police.resource_asset(asset_id),
