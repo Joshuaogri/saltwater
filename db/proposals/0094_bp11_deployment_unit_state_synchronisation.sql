@@ -96,6 +96,12 @@ BEGIN
     WHEN 'cancelled' THEN 'UNIT_DEPLOYMENT_CANCELLED'
   END;
 
+  -- Unit-level lock serialises concurrent deployment transitions for one unit.
+  PERFORM 1
+  FROM sw_police.unit_profile
+  WHERE unit_id=deployment_row.unit_id
+  FOR UPDATE;
+
   new_event_id := sw_runtime.submit_event_work(
     event_code, 'police', 'bp08:deployment:transition', 1, 1,
     p_effective_tick, 0, p_idempotency_key, p_actor_ref, 'bp08',
@@ -117,35 +123,42 @@ BEGIN
     p_effective_tick,p_actor_ref,deployment_row.authority_ref,p_reason,p_source_ref
   );
 
-  -- A dispatch order commits the unit; mobilisation marks it deployed.
-  -- Completion or cancellation restores availability only when the unit is
-  -- still in a deployment-controlled state, never over an independent
-  -- out-of-service, training or administrative status.
-  resulting_unit_status := CASE
-    WHEN p_event_kind='issued' THEN 'committed'
-    WHEN p_event_kind='mobilising' THEN 'deployed'
-    WHEN p_resulting_status IN ('completed','cancelled','stood_down','rejected','reassigned')
-      THEN 'available'
+  SELECT operational_status INTO prior_unit_status
+  FROM sw_police.unit_current_status
+  WHERE unit_id=deployment_row.unit_id;
+
+  -- Recompute commitment from the canonical deployment rows after this
+  -- deployment has transitioned. Mobilising/active/paused takes precedence
+  -- over authorised/issued/acknowledged. Proposed and awaiting-approval
+  -- work does not commit the unit.
+  SELECT CASE
+    WHEN bool_or(d.status IN ('mobilising','active','paused')) THEN 'deployed'
+    WHEN count(*)>0 THEN 'committed'
     ELSE NULL
-  END;
+  END
+  INTO resulting_unit_status
+  FROM sw_police.unit_deployment d
+  WHERE d.unit_id=deployment_row.unit_id
+    AND d.status IN
+      ('authorised','issued','acknowledged','mobilising','active','paused');
 
-  IF resulting_unit_status IS NOT NULL THEN
-    SELECT operational_status INTO prior_unit_status
-    FROM sw_police.unit_current_status
-    WHERE unit_id=deployment_row.unit_id;
+  IF resulting_unit_status IS NULL
+     AND prior_unit_status IN ('committed','deployed') THEN
+    resulting_unit_status := 'available';
+  END IF;
 
-    IF (p_event_kind IN ('issued','mobilising')
-        AND prior_unit_status IS DISTINCT FROM resulting_unit_status)
-       OR (p_resulting_status IN ('completed','cancelled','stood_down','rejected','reassigned')
-           AND prior_unit_status IN ('committed','deployed')) THEN
-      INSERT INTO sw_police.unit_status_event(
-        unit_id,status,effective_tick,source_event_id,actor_ref,reason,
-        location_ref,source_ref
-      ) VALUES (
-        deployment_row.unit_id,resulting_unit_status,p_effective_tick,new_event_id,
-        p_actor_ref,p_reason,deployment_row.location_ref,p_source_ref
-      );
-    END IF;
+  -- Preserve independently imposed unavailable/out-of-service/training/
+  -- administrative states. Only deployment-controlled states are replaced.
+  IF resulting_unit_status IS NOT NULL
+     AND prior_unit_status IN ('available','committed','deployed')
+     AND prior_unit_status IS DISTINCT FROM resulting_unit_status THEN
+    INSERT INTO sw_police.unit_status_event(
+      unit_id,status,effective_tick,source_event_id,actor_ref,reason,
+      location_ref,source_ref
+    ) VALUES (
+      deployment_row.unit_id,resulting_unit_status,p_effective_tick,new_event_id,
+      p_actor_ref,p_reason,deployment_row.location_ref,p_source_ref
+    );
   END IF;
 
   IF p_resulting_status IN ('completed','cancelled','stood_down','rejected','reassigned') THEN
