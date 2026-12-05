@@ -804,3 +804,8 @@ BP-11 may move from DESIGNED_DRAFT only after:
 - the user approves the specification.
 
 Implementation, testing and verification remain independent register states. This document authorises no Neon schema change, migration, seed, import, bulk record creation or database write.
+
+
+## 27. BP09 vehicle readiness at operational dispatch
+
+Proposal `db/proposals/0187_bp11_dispatch_time_vehicle_readiness.sql` adds a guard to the existing BP08 deployment-event ledger at BP11's `mobilising` and `started` transitions. If a deployment has one or more reserved vehicles, at least one vehicle still assigned at the transition tick must be `resource_eligible` in BP09's canonical `vehicle_dispatch_readiness` projection. If all reserved vehicles have become unavailable after reservation, mobilisation is blocked rather than relying on stale assignment-time readiness. Deployments with no reserved vehicle remain eligible for foot or other non-vehicle response; BP10's 0186 task-boundary rule separately requires a ready reserved vehicle for `mobile_patrol`. The guard takes no extra row locks and does not duplicate BP09 policy or grant dispatch authority. Proposal-only; unapplied to Neon and untested. Deferred checks must verify the deployed event trigger order, view cardinality, resource-release chronology, privilege ownership, concurrent BP09 status changes, and the mobilising/started transition path.
