@@ -23,6 +23,7 @@ from runtime.bp05_chief_term_scheduler import PostgresChiefTermScheduleRegistrar
 from runtime.bp05_chief_renewal_decision import PostgresPlayerChiefRenewalService
 from runtime.bp07_retirement_scheduler import RetirementTickCoordinator
 from runtime.simulation_director import SimulationDirector
+from runtime.event_engine import HandlerSpec, HandlerReceipt
 
 
 class PostgresPlayerApplicationTests(unittest.TestCase):
@@ -110,6 +111,48 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.event_engine, engine_type.return_value)
         self.assertIsInstance(result.simulation_director, SimulationDirector)
         self.assertIs(result.simulation_director.event_engine, result.event_engine)
+
+    def test_factory_registers_blueprint_owned_event_handlers(self):
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        authorizer = lambda work, spec: True
+        handler = HandlerSpec(
+            owner_domain="police",
+            handler_key="bp08:npc-roster-event",
+            handler_version=1,
+            event_codes=frozenset({"NPC_ROSTER_DUE"}),
+            schema_versions=frozenset({1}),
+            permission_action="execute_npc_roster",
+            handle=lambda work, tick: HandlerReceipt(True, outcome_ref="roster:1"),
+        )
+        with patch("runtime.application.PostgresRuntimeStore"), patch(
+            "runtime.application.PostgresRecruitmentService"
+        ), patch("runtime.application.RuntimeKernel") as kernel_type, patch(
+            "runtime.application.PlayerCommandInterface"
+        ), patch("runtime.application.PostgresSessionLifecycle"), patch(
+            "runtime.application.PostgresPlayerActivationService"
+        ), patch("runtime.application.PostgresEventWorkStore") as event_store_type, patch(
+            "runtime.application.EventEngine"
+        ) as engine_type:
+            engine_type.return_value.kernel = kernel_type.return_value
+            result = create_postgres_player_application(
+                lambda: None, profile, event_authorizer=authorizer,
+                event_handlers=(handler,),
+            )
+        engine_type.return_value.register.assert_called_once_with(handler)
+        self.assertEqual(result.event_handler_count, 1)
+
+    def test_factory_requires_authorizer_for_event_handlers(self):
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        handler = HandlerSpec(
+            owner_domain="police", handler_key="bp08:npc-roster-event",
+            handler_version=1, event_codes=frozenset({"NPC_ROSTER_DUE"}),
+            schema_versions=frozenset({1}), permission_action="execute_npc_roster",
+            handle=lambda work, tick: HandlerReceipt(True, outcome_ref="roster:1"),
+        )
+        with self.assertRaises(ValueError):
+            create_postgres_player_application(
+                lambda: None, profile, event_handlers=(handler,),
+            )
 
     def test_factory_rejects_non_callable_event_authorizer(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
