@@ -64,6 +64,32 @@ class PostgresDispatcherConsole:
             )
             if not isinstance(result, dict):
                 raise DispatcherConsoleError("Dispatch board returned an invalid snapshot.")
+            # BP10 exposes the effective tick of the current status (departure
+            # while en route, arrival while on scene). Compare it with the
+            # authoritative BP37 tick; do not invent a wall-clock freshness SLA.
+            if self._tick_reader is not None:
+                current_tick = self._tick_reader()
+                if type(current_tick) is not int or current_tick < 0:
+                    raise DispatcherConsoleError("Authoritative simulation tick is invalid.")
+                activities = result.get("field_activities", [])
+                if not isinstance(activities, list):
+                    raise DispatcherConsoleError("Field activity projection is invalid.")
+                for activity in activities:
+                    if not isinstance(activity, dict):
+                        raise DispatcherConsoleError("Field activity projection contains an invalid row.")
+                    started_tick = activity.get("started_tick")
+                    arrived_tick = activity.get("arrived_tick")
+                    status = activity.get("status")
+                    if type(started_tick) is not int or started_tick < 0:
+                        raise DispatcherConsoleError("Field activity departure tick is invalid.")
+                    if arrived_tick is not None and (type(arrived_tick) is not int or arrived_tick < started_tick):
+                        raise DispatcherConsoleError("Field activity arrival tick is invalid.")
+                    status_tick = arrived_tick if status == "on_scene" else started_tick
+                    if status not in {"en_route", "on_scene"} or status_tick is None or status_tick > current_tick:
+                        raise DispatcherConsoleError("Field activity status chronology is invalid.")
+                    activity["status_effective_tick"] = status_tick
+                    activity["status_age_ticks"] = current_tick - status_tick
+                result["simulation_tick"] = current_tick
             return result
         except Exception as exc:
             if isinstance(exc, DispatcherConsoleError):
@@ -350,7 +376,9 @@ class PostgresDispatcherConsole:
                 f"{activity_id or 'Activity ID withheld'} | "
                 f"{activity.get('unit_id') or 'Unit withheld'} | "
                 f"{activity.get('status') or 'Status withheld'} | "
-                f"{activity.get('activity_type') or 'Activity withheld'}"
+                f"{activity.get('activity_type') or 'Activity withheld'} | "
+                f"last update tick {activity.get('status_effective_tick', 'unavailable')} | "
+                f"age {activity.get('status_age_ticks', 'unavailable')} simulation ticks"
             )
         lines.extend(("", "Board is read-only; deployments change only through authorised BP11 commands."))
         return "\n".join(lines)
