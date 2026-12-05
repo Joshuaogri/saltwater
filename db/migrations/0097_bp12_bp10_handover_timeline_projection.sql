@@ -13,15 +13,16 @@ RETURNS TABLE (
   attributes jsonb
 )
 LANGUAGE sql STABLE AS $bp12$
-  SELECT se.event_id,se.subject_id,se.event_code,se.occurred_at,se.world_tick,
+  SELECT se.event_id,se.subject_id,et.event_code,se.occurred_at,se.world_tick,
          se.source_ref,se.attributes
   FROM sw_core.simulation_event se
+  JOIN sw_core.event_type et USING(event_type_id)
   WHERE se.subject_kind='incident' AND se.subject_id=p_incident_id
-    AND se.event_code IN ('DISPATCH_ACKNOWLEDGED','UNIT_ARRIVED')
+    AND et.event_code IN ('DISPATCH_ACKNOWLEDGED','UNIT_ARRIVED')
 
   UNION ALL
 
-  SELECT se.event_id,i.incident_id,se.event_code,se.occurred_at,se.world_tick,
+  SELECT se.event_id,i.incident_id,et.event_code,se.occurred_at,se.world_tick,
          se.source_ref,
          se.attributes || jsonb_build_object(
            'handover_id',h.handover_id,
@@ -35,12 +36,13 @@ LANGUAGE sql STABLE AS $bp12$
          )
   FROM sw_police.field_activity_handover h
   JOIN sw_core.simulation_event se ON se.event_id=h.source_event_id
+  JOIN sw_core.event_type et USING(event_type_id)
   JOIN sw_police.unit_deployment d
     ON d.deployment_id=h.receiving_deployment_id
    AND d.deployment_type='incident'
   JOIN sw_incident.incident i ON i.incident_ref=d.task_ref
   WHERE i.incident_id=p_incident_id
-    AND se.event_code='FIELD_ACTIVITY_HANDED_OVER'
+    AND et.event_code='FIELD_ACTIVITY_HANDED_OVER'
   ORDER BY world_tick,event_id
 $bp12$;
 
