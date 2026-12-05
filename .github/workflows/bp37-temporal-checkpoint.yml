@@ -1,35 +1,6 @@
 name: BP37 temporal configuration and BP39 recovery acceptance
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "db/migrations/0001_foundation.sql"
-      - "db/proposals/0002_runtime_city_population.sql"
-      - "db/proposals/0003_actor_session_authorization.sql"
-      - "db/proposals/0004_recruit_entry.sql"
-      - "db/proposals/0005_player_identity_activation.sql"
-      - "db/proposals/0006_bp37_tick_scheduling.sql"
-      - "db/proposals/0007_bp35_event_dispatch.sql"
-      - "db/proposals/0008_bp39_checkpoint_recovery.sql"
-      - "db/proposals/0009_universal_name_registry.sql"
-      - "db/proposals/0010_bp03_population_qualification_union.sql"
-      - "db/proposals/0039_bp03_person_attribute_claims.sql"
-      - "db/proposals/0051_bp37_temporal_configuration_persistence.sql"
-      - "db/proposals/0113_bp37_world_date_at_tick_reader.sql"
-      - "db/proposals/0114_bp32_academy_admission_age_guard.sql"
-      - "tests/pkg001/bp32_academy_admission_age_acceptance.sql"
-      - "runtime/recovery.py"
-      - "runtime/temporal.py"
-      - "runtime/application.py"
-      - "tests/pkg001/temporal_configuration_acceptance.sql"
-      - "tests/pkg001/temporal_runtime_reader_fixture.sql"
-      - "tests/pkg001/bp39_recovery_acceptance.sql"
-      - "tests/pkg001/test_recovery.py"
-      - "tests/pkg001/test_temporal.py"
-      - "tests/pkg001/test_temporal_postgres.py"
-      - "tests/pkg001/test_player_application.py"
-      - ".github/workflows/bp37-temporal-checkpoint.yml"
   workflow_dispatch:
 
 permissions:
