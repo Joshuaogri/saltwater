@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 DO $bp08_coverage_shortfalls$
 DECLARE v_def text;
 BEGIN
