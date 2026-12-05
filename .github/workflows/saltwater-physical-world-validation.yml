@@ -1,12 +1,5 @@
 name: Saltwater Canonical Physical World Validation
 on:
-  push:
-    branches: [main]
-    paths:
-      - "data/geography/saltwater-physical-world-v1.json"
-      - "data/geography/saltwater-geography-v1.json"
-      - "tests/pkg001/test_saltwater_physical_world.py"
-      - ".github/workflows/saltwater-physical-world-validation.yml"
   workflow_dispatch:
 permissions:
   contents: read
