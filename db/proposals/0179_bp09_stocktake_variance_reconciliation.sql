@@ -157,6 +157,17 @@ BEGIN
  WHERE singleton=1 AND state=2 AND player_present FOR UPDATE;
  SELECT * INTO STRICT v_count FROM sw_police.stocktake_count
  WHERE stocktake_id=p_stocktake_id FOR UPDATE;
+ v_attrs:=jsonb_build_object('operation','bp09_stocktake_reconcile',
+  'stocktake_id',p_stocktake_id,'variance_quantity',v_count.variance_quantity,
+  'actor_ref',p_actor_ref,'decision_id',p_decision_id,'reason',p_reason);
+ SELECT * INTO v_prior FROM sw_core.simulation_event
+ WHERE idempotency_key='BP09:STOCKTAKE:RECONCILE:'||p_idempotency_key;
+ IF FOUND THEN
+  IF v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attrs THEN
+   RAISE EXCEPTION 'stocktake reconciliation idempotency conflict';
+  END IF;
+  RETURN v_prior.event_id;
+ END IF;
  IF v_count.reconciliation_state<>'pending' THEN
   RAISE EXCEPTION 'stocktake count is already reconciled or superseded';
  END IF;
@@ -169,17 +180,6 @@ BEGIN
  IF NOT sw_governance.decision_authorises(p_decision_id,p_actor_ref,
   'resource.stock.adjust','stock_item',v_count.stock_item_id,v_tick) THEN
   RAISE EXCEPTION 'BP30 authority does not permit stocktake variance adjustment';
- END IF;
- v_attrs:=jsonb_build_object('operation','bp09_stocktake_reconcile',
-  'stocktake_id',p_stocktake_id,'variance_quantity',v_count.variance_quantity,
-  'actor_ref',p_actor_ref,'decision_id',p_decision_id,'reason',p_reason);
- SELECT * INTO v_prior FROM sw_core.simulation_event
- WHERE idempotency_key='BP09:STOCKTAKE:RECONCILE:'||p_idempotency_key;
- IF FOUND THEN
-  IF v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attrs THEN
-   RAISE EXCEPTION 'stocktake reconciliation idempotency conflict';
-  END IF;
-  RETURN v_prior.event_id;
  END IF;
  IF v_count.variance_quantity=0 THEN
   SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
