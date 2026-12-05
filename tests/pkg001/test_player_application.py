@@ -4,6 +4,8 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from uuid import uuid4
 
+from runtime.npc_dispatch_console import NPCDispatchConsole
+
 from runtime.application import (
     PostgresPlayerApplication,
     bind_authorized_player_commands,
@@ -27,6 +29,14 @@ from runtime.event_engine import HandlerSpec, HandlerReceipt
 
 
 class PostgresPlayerApplicationTests(unittest.TestCase):
+    def test_factory_rejects_legacy_in_memory_dispatch_console(self):
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        legacy_console = object.__new__(NPCDispatchConsole)
+        with self.assertRaisesRegex(ValueError, "in-memory NPC dispatch simulator is test-only"):
+            create_postgres_player_application(
+                lambda: None, profile, dispatch_console=legacy_console
+            )
+
     def test_factory_wires_shared_connection_factory_and_domain_services(self):
         connect = lambda: None
         profile = PlayerProfile(
