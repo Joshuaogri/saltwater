@@ -22,6 +22,7 @@ from runtime.bp07_retirement import PostgresMandatoryRetirementService
 from runtime.bp05_chief_term_scheduler import PostgresChiefTermScheduleRegistrar
 from runtime.bp05_chief_renewal_decision import PostgresPlayerChiefRenewalService
 from runtime.bp07_retirement_scheduler import RetirementTickCoordinator
+from runtime.simulation_director import SimulationDirector
 
 
 class PostgresPlayerApplicationTests(unittest.TestCase):
@@ -78,6 +79,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIsInstance(result.mandatory_retirement, PostgresMandatoryRetirementService)
         self.assertIs(result.mandatory_retirement._service_year_reader, result.service_years)
         self.assertIsInstance(result.retirement_tick_coordinator, RetirementTickCoordinator)
+        self.assertIs(result.simulation_director, director_type.return_value)
+        self.assertIs(result.retirement_tick_coordinator.director, director_type.return_value)
         self.assertIsInstance(result.chief_term_schedule_registrar, PostgresChiefTermScheduleRegistrar)
         self.assertIn("police", result.retirement_tick_coordinator.scheduler.handlers)
         self.assertIn("police_chief", result.retirement_tick_coordinator.scheduler.handlers)
