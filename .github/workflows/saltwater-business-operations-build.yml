@@ -1,15 +1,5 @@
 name: Saltwater Business Operations Schedule Build
 on:
-  push:
-    branches: [main]
-    paths:
-      - "runtime/business_operations_generator.py"
-      - "runtime/business_registry_generator.py"
-      - "runtime/property_world_generator.py"
-      - "data/geography/saltwater-geography-v1.json"
-      - "data/geography/saltwater-geography-v1.json.gz"
-      - "tests/pkg001/test_business_operations_generator.py"
-      - ".github/workflows/saltwater-business-operations-build.yml"
   workflow_dispatch:
 permissions:
   contents: write
