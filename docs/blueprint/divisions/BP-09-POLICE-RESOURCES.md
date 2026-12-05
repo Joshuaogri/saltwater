@@ -612,6 +612,10 @@ Primary source divisions: S16 utilities/energy/communications infrastructure; S1
 
 Do not invent permanent quantities, supplier contracts, fleet numbers, unit budgets or facility addresses while these decisions remain open. The architecture and invariants above remain the binding draft.
 
+## 23A. Staged stock receipt implementation note
+
+Proposal 0172 adds pending stock-delivery records, immutable inspection and discrepancy evidence, rejection, and controlled acceptance that posts exactly one receipt through the existing stock movement ledger. A stock-event guard rejects positive receipt movements without a matching accepted staged receipt. Inspection events use `POLICE_STOCK_RECEIPT_INSPECTED`; discrepancy resolutions use `POLICE_STOCK_RECEIPT_DISCREPANCY_RESOLVED` (corrected in the proposal before application). This remains proposal-only and untested; no stock catalogue, supplier, quantity, expiry or procurement values are seeded.
+
 ## 24. Completion criteria
 
 BP-09 may move to DESIGNED only after semantic reconciliation of every mapped source requirement and test; explicit resolution or acceptance of open policy decisions; contract reconciliation with BP-02/BP-04/BP-05/BP-06/BP-07/BP-08/BP-10/BP-11/BP-12/BP-22/BP-23/BP-24/BP-26/BP-30/BP-32/BP-34/BP-37/BP-38/BP-39/BP-42; and user review/approval.
