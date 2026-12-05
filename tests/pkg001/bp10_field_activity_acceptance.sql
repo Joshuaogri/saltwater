@@ -289,7 +289,7 @@ BEGIN
   LOOP
     v_qualification_ref:='SWPS-QUAL-BP10-TEST-'||
       replace(upper(v_capability_code),'_','-');
-    v_definition_decision_ref:='BP30:TEST:BP10:DEF:'||upper(v_capability_code);
+    v_definition_decision_ref:='BP32:BP30:TEST:BP10:DEF:'||upper(v_capability_code);
     v_definition_grant_id:='BP30-GRANT-BP10-DEF-'||upper(v_capability_code);
 
     INSERT INTO sw_governance.authority_grant(
@@ -342,7 +342,7 @@ BEGIN
         'BP10-TEST-ASSESSMENT:'||upper(v_capability_code)||':'||v_i
       );
 
-      v_award_decision_ref:='BP30:TEST:BP10:AWARD:'||upper(v_capability_code)||':'||v_i;
+      v_award_decision_ref:='BP32:BP30:TEST:BP10:AWARD:'||upper(v_capability_code)||':'||v_i;
       v_award_grant_id:='BP30-GRANT-BP10-AWARD-'||upper(v_capability_code)||'-'||v_i;
       INSERT INTO sw_governance.authority_grant(
         authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
