@@ -130,3 +130,33 @@ Every command validates current simulation tick, authority, source records, effe
 - No new unit, personnel, career, general membership, roster or deployment subsystem is created.
 - No production Neon migration, seed or write is authorised.
 - No claim of UNIT-011/012 completion is made until the implementation and disposable PostgreSQL acceptance pass.
+
+## 9. Confirmed owning-system interfaces — 2026-12-05
+
+### BP05/BP30 authority
+
+The existing BP30 authority proposal `db/proposals/0061_bp30_governance_authority_records.sql` supplies the authority-validation interface. The attachment writer must call:
+
+`sw_governance.decision_authorises(decision_id, actor_ref, action, scope_kind, scope_ref, tick)`
+
+The function checks the approved/approved-with-conditions decision, the approving actor, exact decision class and scope, effective/expiry ticks, matching authority grant recipient/action/scope/interval, and suspension/revocation history. It returns false when the decision or grant does not authorise the requested action at that tick.
+
+Implementation consequences:
+- `authority_ref` must resolve to an existing `sw_governance.governance_decision.decision_id`; it is not a free-text assertion.
+- The writer must validate the exact actor, action, scope kind, scope reference and current committed tick through the BP30 function.
+- Do not create an attachment-specific parallel authority-grant or approval ledger.
+- Do not invent the action code, scope-kind vocabulary, approving office, delegated authority or emergency exception. Those values must be supplied by an approved BP30 policy/decision.
+- The authority function is a command-role executable interface; game roles do not receive direct governance-table privileges.
+
+### BP09 equipment responsibility
+
+BP09 owns equipment issue, return, transfer and custody accountability. The attachment record may reference the applicable BP09 issue/custody or approved responsibility record, but must not copy inventory, create an equipment allocation, or treat an attachment authorisation as permission to issue restricted equipment. Actual issue/return remains a separate BP09 transaction with its own actor, authority, custody acknowledgement and idempotency.
+
+### BP37 temporal contract
+
+The current runtime schedule contract uses the committed `sw_runtime.state.world_tick`. Scheduling and dispatch require the running, player-present runtime state; paused or absent-player state does not advance or process due work. Attachment expiry therefore uses tick comparisons and owner-domain reconciliation only. It must not use wall-clock timers, elapsed real time, or a guessed tick-to-hour/day conversion.
+
+### Remaining implementation gate
+
+The BP30 proposal confirms an authority-validation function, but it does not by itself establish an approved temporary-attachment policy, duration maximum, renewal count/review cadence, eligible approver class, action code or scope vocabulary. The BP30 specification describes policy lifecycle, while the inspected authority proposal does not provide a policy-version registry suitable for this attachment rule. These inputs remain an explicit policy gate; the implementation must fail closed until the owning approved policy record and exact decision values exist.
+
