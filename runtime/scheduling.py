@@ -261,8 +261,24 @@ class TickScheduler:
         self.kernel = kernel
         self.store = store
         self.handlers = dict(handlers)
+        self.subject_handlers: dict[tuple[str, str], OwnerScheduleHandler] = {}
         self.last_dispatch_succeeded: bool | None = None
         self.last_dispatch_schedule: DueSchedule | None = None
+
+    def register_subject_handler(
+        self, owner_domain: str, subject_ref: str, handler: OwnerScheduleHandler
+    ) -> None:
+        """Register a precise owner/subject handler without replacing its domain fallback."""
+        if not isinstance(owner_domain, str) or not _OWNER.fullmatch(owner_domain):
+            raise SchedulingError("invalid owner domain")
+        if not isinstance(subject_ref, str) or not 1 <= len(subject_ref) <= 128:
+            raise SchedulingError("invalid schedule subject reference")
+        if not callable(handler):
+            raise SchedulingError("subject handler must be callable")
+        key = (owner_domain, subject_ref)
+        if key in self.subject_handlers:
+            raise SchedulingError("owner/subject handler is already registered")
+        self.subject_handlers[key] = handler
 
     def register(self, definition: ScheduleDefinition) -> int:
         state = self.kernel.status()
