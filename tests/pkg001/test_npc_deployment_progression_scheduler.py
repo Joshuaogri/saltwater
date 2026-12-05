@@ -1,4 +1,9 @@
 import unittest
+
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.scheduling import InMemoryScheduleStore, TickScheduler
+from runtime.simulation_director import SimulationDirector
+from runtime.npc_deployment_progression_scheduler import register_npc_deployment_progression_schedule
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -76,6 +81,54 @@ class NPCDeploymentProgressionTests(unittest.TestCase):
         self.assertTrue(all("npc-deployment:" in c[2]["idempotency_key"] for c in lifecycle.calls))
         self.assertIn("unit_deployment_event", cursor.query)
         self.assertEqual(cursor.params, (14, 20))
+
+    def test_shared_director_dispatches_deployment_progression_on_authoritative_tick(self):
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        kernel.transition(Lifecycle.RUNNING, player_present=True)
+        deployment_id = uuid4()
+        cursor = Cursor([(deployment_id, "authorised", 4, 5, "dispatch:INC-9", "INC-9")])
+        class DomainLifecycle:
+            def __init__(self):
+                self.calls = []
+            def transition(self, credential, target, **kwargs):
+                self.calls.append((credential, target, kwargs))
+                return {"deployment_id": target, "status": "issued"}
+        domain_lifecycle = DomainLifecycle()
+        scheduler = TickScheduler(kernel, InMemoryScheduleStore(), {})
+        schedule_id, handler = register_npc_deployment_progression_schedule(
+            scheduler, lambda: Connection(cursor), domain_lifecycle,
+            "trusted-npc-lifecycle",
+        )
+        director = SimulationDirector(kernel, scheduler, max_schedules_per_cycle=1)
+        kernel.advance_tick()
+        result = director.run_cycle()
+        self.assertEqual(result.schedules_dispatched, 1)
+        self.assertEqual(result.schedule_results, (True,))
+        self.assertEqual(handler.last_transitions[0]["status"], "issued")
+        self.assertEqual(domain_lifecycle.calls[0][2]["command"], "issue")
+        self.assertGreater(schedule_id, 0)
+
+    def test_shared_director_freezes_deployment_progression_when_paused(self):
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        kernel.transition(Lifecycle.RUNNING, player_present=True)
+        domain_lifecycle = type("DomainLifecycle", (), {
+            "__init__": lambda self: setattr(self, "calls", []),
+        })()
+        cursor = Cursor([])
+        scheduler = TickScheduler(kernel, InMemoryScheduleStore(), {})
+        register_npc_deployment_progression_schedule(
+            scheduler, lambda: Connection(cursor), domain_lifecycle,
+            "trusted-npc-lifecycle",
+        )
+        director = SimulationDirector(kernel, scheduler, max_schedules_per_cycle=1)
+        kernel.transition(Lifecycle.PAUSED)
+        result = director.run_cycle()
+        self.assertEqual(result.schedules_dispatched, 0)
+        self.assertIsNone(cursor.query)
 
     def test_does_not_mark_arrival_or_completion(self):
         self.assertEqual(
