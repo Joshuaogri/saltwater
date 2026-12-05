@@ -34,7 +34,7 @@ jobs:
           - name: naming
             tests: "tests.pkg001.test_naming tests.pkg001.test_naming_inventory"
           - name: personnel-and-security
-            tests: "tests.pkg001.test_police_chief_selection tests.pkg001.test_redaction"
+            tests: "tests.pkg001.test_police_chief_selection tests.pkg001.test_redaction tests.pkg001.test_postgres_deployment_port tests.pkg001.test_npc_workforce"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
