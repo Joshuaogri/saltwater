@@ -109,7 +109,8 @@ BEGIN
  SELECT * INTO v_prior FROM sw_core.simulation_event
  WHERE idempotency_key='BP09:STOCKTAKE:COUNT:'||p_idempotency_key;
  IF FOUND THEN
-  IF v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attrs THEN
+  IF v_prior.source_ref<>p_source_ref
+   OR (v_prior.attributes-'expected_quantity')<>(v_attrs-'expected_quantity') THEN
    RAISE EXCEPTION 'stocktake count idempotency conflict';
   END IF;
   RETURN v_prior.event_id;
