@@ -11,7 +11,7 @@ BEGIN
     INTO v_def;
   IF position('unit_vacancy_qualification_candidates_at_tick' IN v_def)=0
      OR position('unit_membership' IN v_def)=0
-     OR position('rank_qualification_membership_fit_only' IN v_def)=0
+     OR position('rank_qualification_membership_availability_fit_only' IN v_def)=0
      OR position('qualification_not_verified' IN v_def)=0
      OR position('no_effective_unit_membership' IN v_def)=0
      OR position('employment_id' IN v_def)=0
