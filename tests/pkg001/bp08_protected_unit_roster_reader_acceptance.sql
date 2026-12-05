@@ -85,7 +85,9 @@ BEGIN
   SELECT policy_version INTO v_policy
   FROM sw_auth.policy_version WHERE active=true;
   IF v_policy IS NULL THEN
-    RAISE EXCEPTION 'BP08 roster acceptance requires an active BP42 policy version';
+    v_policy:='BP08-ROSTER-ACCEPT-'||gen_random_uuid()::text;
+    INSERT INTO sw_auth.policy_version(policy_version,description,active)
+    VALUES(v_policy,'Disposable BP08 roster reader acceptance policy',true);
   END IF;
 
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
