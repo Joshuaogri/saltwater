@@ -197,6 +197,8 @@ on:
       - "docs/implementation/approval-packages/PKG-003-recruit-entry-vertical-slice.md"
       - "db/migrations/0001_foundation.sql"
       - ".github/workflows/pkg001-disposable-postgres.yml"
+  schedule:
+    - cron: "0 3 * * 0"
   workflow_dispatch:
 
 concurrency:
@@ -233,8 +235,8 @@ jobs:
       DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
     steps:
       - uses: actions/checkout@v4
-      - name: Install BP02 package builder and PostgreSQL dependencies
-        run: python -m pip install "shapely==2.1.2" "psycopg[binary]>=3.2,<4"
+      - name: Install PostgreSQL integration dependency
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Restore verified BP02 operational geography package
         id: bp02-package-cache
         uses: actions/cache@v4
@@ -275,7 +277,9 @@ jobs:
           PY
       - name: Build accepted BP02 operational geography package (no database writes)
         if: steps.bp02-package-check.outputs.valid != 'true'
-        run: python -m runtime.bp02_operational_geography_package
+        run: |
+          python -m pip install "shapely==2.1.2"
+          python -m runtime.bp02_operational_geography_package
       - name: Verify cached or freshly built BP02 package and source checksums
         run: |
           python - <<'PY'
@@ -525,7 +529,7 @@ jobs:
       # not a prerequisite for routine police-system integration. Run this full workflow manually when
       # BP04 naming code, SQL, or business seed data changes and the stress acceptance is required.
       - name: Run BP04 persistent business-name reservation acceptance (20,000 names)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
         run: python -m unittest tests.pkg001.test_business_naming_postgres -v
       - name: Fast integrated database smoke check
         run: |
