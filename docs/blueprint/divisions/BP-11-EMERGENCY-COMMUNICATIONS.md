@@ -817,3 +817,7 @@ The current BP10 activity feed was already integrated through the authorised rea
 
 ### Unit commitment visibility on dispatch board
 BP11 now exposes a `commitment_state` derived only from the already-authorised BP08 `operational_status` field: `available`, `committed`, `deployed`, `restricted_or_unavailable`, or `unknown`. The console displays this beside dispatch eligibility and the BP08 readiness reason. It does not infer availability from staffing, resource readiness, or active field activity; BP08's synchronised status remains authoritative. No new SQL projection or database write. Focused tests cover committed/deployed/unavailable classification and display; not run under the implementation-first strategy.
+
+
+### BP08 unit commitment reconciliation
+BP11 now derives unit commitment from canonical `sw_police.unit_deployment` rows in `authorised`, `issued`, `acknowledged`, `mobilising`, `active` or `paused` states. A mobilising/active/paused deployment yields `deployed`; otherwise an outstanding authorised/issued/acknowledged deployment yields `committed`. Any outstanding commitment forces the dispatch-board eligibility display to false, even if the BP08 unit-status event is stale. Proposed and awaiting-approval deployments do not commit a unit. Proposal 0094 also serialises transitions per unit and recomputes its status after every lifecycle change, preserving independent unavailable/out-of-service/training/administrative states. Proposal-only, unapplied to Neon and untested; regression and SQL acceptance checks are deferred.
