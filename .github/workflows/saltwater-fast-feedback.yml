@@ -1,0 +1,39 @@
+name: Saltwater fast feedback
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/**/*.py"
+      - "tests/pkg001/**/*.py"
+      - "scripts/**/*.py"
+      - ".github/workflows/saltwater-fast-feedback.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-fast-feedback-main
+  cancel-in-progress: true
+
+jobs:
+  fast-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile runtime, tests and scripts
+        run: python -m compileall -q runtime tests/pkg001 scripts
+      - name: Run fast database-free regression tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_crime_scenario_catalogue \
+            tests.pkg001.test_crime_occurrence \
+            tests.pkg001.test_hidden_truth_firewall \
+            tests.pkg001.test_police_chief_selection \
+            tests.pkg001.test_naming \
+            tests.pkg001.test_naming_inventory \
+            tests.pkg001.test_redaction \
+            -v
