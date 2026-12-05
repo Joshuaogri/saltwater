@@ -4,7 +4,9 @@
 
 **Project:** Saltwater, fictional sovereign city-state; one city and one jurisdiction  
 **Blueprint division:** BP-09 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** NOT_STARTED | **Test:** NOT_STARTED | **Verification:** NOT_STARTED
+**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** DEFERRED (implementation-first strategy) | **Verification:** NOT_STARTED
+
+> **Implementation status note (2026-12-05):** Existing implementation includes the initial 15-model/527-asset catalogue, 500 unit allocations, 39 unit resource requirements, readiness projections, and an officer-scoped read service. A new controlled serialized-asset movement writer is committed as proposal `db/proposals/0155_bp09_controlled_asset_movement.sql`; it is proposal-only and has not been applied to Neon or executed against disposable PostgreSQL. These slices do not satisfy the full 58-scenario RES catalogue. Acceptance testing is deferred under the implementation-first delivery strategy; no test is represented as passed by this status note.
 
 ## 1. Purpose
 
