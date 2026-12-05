@@ -620,6 +620,11 @@ Proposal 0172 adds pending stock-delivery records, immutable inspection and disc
 
 Proposal 0173 adds one-item stock requests, BP30-authorised reservations against existing lots, FEFO allocation, partial reservation and issue, explicit queued status, release of unused commitments, and a request-status projection showing requested, reserved, issued and outstanding quantities. Reservations are commitments, not physical stock movements. A stock-event guard prevents ordinary issues from consuming quantities committed to other requests; request fulfilment releases its committed slice transactionally before using the existing stock movement writer. It creates no stock catalogue entries or assumed demand. Proposal-only and untested.
 
+
+## 23C. Stock request decision lifecycle implementation note
+
+Proposal 0174 adds a BP30-authorised denial/cancellation operation for stock requests. Denial is blocked once any quantity has been issued; cancellation may preserve partial issue history while releasing all unissued lot commitments. Both outcomes are recorded in the simulation event and append-only request-event history, and neither changes physical on-hand stock. Proposal-only and untested; authority action identifiers and schema integration remain for deferred validation.
+
 ## 24. Completion criteria
 
 BP-09 may move to DESIGNED only after semantic reconciliation of every mapped source requirement and test; explicit resolution or acceptance of open policy decisions; contract reconciliation with BP-02/BP-04/BP-05/BP-06/BP-07/BP-08/BP-10/BP-11/BP-12/BP-22/BP-23/BP-24/BP-26/BP-30/BP-32/BP-34/BP-37/BP-38/BP-39/BP-42; and user review/approval.
