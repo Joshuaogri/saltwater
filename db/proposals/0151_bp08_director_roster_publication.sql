@@ -89,6 +89,21 @@ BEGIN
      WHERE c.shift_instance_id=v_slot.shift_instance_id
        AND c.coverage_slot_id=v_slot.coverage_slot_id
        AND e.eligibility_state='eligible_for_controlled_assignment_only'
+       AND EXISTS (
+         SELECT 1 FROM sw_police.personnel candidate_personnel
+         JOIN sw_police.career_episode candidate_career
+           ON candidate_career.personnel_id=candidate_personnel.personnel_id
+          AND candidate_career.player_id IS NULL
+          AND candidate_career.career_status='active'
+         WHERE candidate_personnel.personnel_id=c.personnel_id
+           AND candidate_personnel.service_status='active'
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM sw_police.personnel candidate_personnel
+         JOIN sw_player.identity_binding player_binding
+           ON player_binding.person_id=candidate_personnel.person_id
+         WHERE candidate_personnel.personnel_id=c.personnel_id
+       )
        AND NOT EXISTS (
          SELECT 1 FROM sw_police.duty_roster_assignment a
          JOIN sw_police.duty_shift_instance other_shift
