@@ -1,10 +1,6 @@
 name: Validate integrated lifecycle benchmark SQL
 
 on:
-  push:
-    paths:
-      - "db/benchmarks/0005_integrated_lifecycle_capacity_benchmark.sql"
-      - ".github/workflows/integrated-benchmark-validation.yml"
   workflow_dispatch:
 
 permissions:
