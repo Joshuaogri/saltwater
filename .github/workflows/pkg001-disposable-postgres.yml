@@ -211,6 +211,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0058_bp05_structure_change_runtime_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0059_bp05_reorganisation_ownership_history.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0070_bp08_temporal_post_ownership_readers.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0122_bp08_bp42_protected_unit_roster_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0090_bp07_immutable_npc_rank_transition.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0091_bp07_controlled_npc_post_vacating.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0092_bp07_controlled_npc_post_transfer.sql
