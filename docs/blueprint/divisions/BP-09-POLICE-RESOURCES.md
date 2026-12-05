@@ -630,3 +630,9 @@ Proposal 0174 adds a BP30-authorised denial/cancellation operation for stock req
 BP-09 may move to DESIGNED only after semantic reconciliation of every mapped source requirement and test; explicit resolution or acceptance of open policy decisions; contract reconciliation with BP-02/BP-04/BP-05/BP-06/BP-07/BP-08/BP-10/BP-11/BP-12/BP-22/BP-23/BP-24/BP-26/BP-30/BP-32/BP-34/BP-37/BP-38/BP-39/BP-42; and user review/approval.
 
 Implementation, testing and verification remain separate states. This specification authorises no Neon schema change, migration, seed, import, procurement transaction or database write.
+
+
+## 23D. Stocktake count and variance reconciliation implementation note
+
+Proposal 0179 adds a controlled stocktake workflow for existing stock lots. A count is an immutable observation containing the book balance, physical count, location, simulation tick, counter, authority and provenance. The count does not alter on-hand inventory. A separate BP30-authorised reconciliation records a zero-variance closure or routes a non-zero variance through the existing `record_stock_movement` adjustment path. Reconciliation is rejected if the lot balance or location changed after the count, requiring a fresh count rather than applying stale variance. The reconciliation command is replay-safe and the count remains auditable. Proposal-only; not applied to Neon and not tested.
+
