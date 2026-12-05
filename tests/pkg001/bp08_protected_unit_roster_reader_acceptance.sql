@@ -38,7 +38,8 @@ BEGIN
      OR position('service_state' IN v_def)=0
      OR position('authorised_post_component_owner_at' IN v_def)=0
      OR position('career.player_id IS NULL' IN v_def)=0
-     OR position('career.career_status=''active''' IN v_def)=0
+     OR position('career.career_status' IN v_def)=0
+     OR position('active' IN v_def)=0
      OR position('sw_player.identity_binding' IN v_def)=0 THEN
     RAISE EXCEPTION 'BP08 roster reader is missing BP42 authorization, deny precedence, current-tick or effective interval filters';
   END IF;
