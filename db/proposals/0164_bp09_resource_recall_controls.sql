@@ -136,6 +136,12 @@ BEGIN
  IF p_target_kind='asset' THEN
   SELECT * INTO STRICT v_asset FROM sw_police.resource_asset
   WHERE asset_id=p_target_id FOR UPDATE;
+  IF p_recall_scope='model' AND v_asset.resource_model_id<>p_target_ref THEN
+   RAISE EXCEPTION 'asset does not belong to the recalled model';
+  END IF;
+  IF p_recall_scope='asset' AND p_target_ref<>p_target_id THEN
+   RAISE EXCEPTION 'asset recall target reference must match the asset';
+  END IF;
   IF v_asset.lifecycle_state IN ('retired','disposed') THEN
    RAISE EXCEPTION 'retired or disposed asset cannot be newly quarantined by recall';
   END IF;
@@ -161,6 +167,12 @@ BEGIN
  ELSE
   SELECT * INTO STRICT v_lot FROM sw_police.stock_lot
   WHERE stock_lot_id=p_target_id FOR UPDATE;
+  IF p_recall_scope='stock_item' AND v_lot.stock_item_id<>p_target_ref THEN
+   RAISE EXCEPTION 'stock lot does not belong to the recalled stock item';
+  END IF;
+  IF p_recall_scope='stock_lot' AND p_target_ref<>p_target_id THEN
+   RAISE EXCEPTION 'stock-lot recall target reference must match the lot';
+  END IF;
   v_prior_lot_state:=v_lot.lot_state;
   IF v_prior_lot_state='depleted' THEN
    RAISE EXCEPTION 'depleted stock lot cannot be recalled as available stock';
@@ -168,13 +180,6 @@ BEGIN
   v_result_lot_state:='recalled';
   UPDATE sw_police.stock_lot SET lot_state=v_result_lot_state
   WHERE stock_lot_id=p_target_id;
-  INSERT INTO sw_police.stock_event(
-   stock_lot_id,stock_item_id,movement_kind,quantity_delta,balance_after,
-   effective_tick,actor_ref,decision_id,reason,source_ref,source_event_id
-  ) VALUES(p_target_id,v_lot.stock_item_id,'recalled',
-   CASE WHEN v_lot.quantity_on_hand=0 THEN 0.001 ELSE -v_lot.quantity_on_hand END,
-   v_lot.quantity_on_hand,v_tick,p_actor_ref,p_decision_id,p_reason,
-   p_source_ref,v_event_id);
   INSERT INTO sw_police.resource_recall_target(
    recall_id,target_kind,target_id,applied_tick,prior_lot_state,
    resulting_lot_state,source_event_id
