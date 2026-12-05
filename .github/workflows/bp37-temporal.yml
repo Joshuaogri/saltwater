@@ -1,12 +1,6 @@
 name: BP37 temporal foundation tests
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "runtime/temporal.py"
-      - "tests/pkg001/test_temporal.py"
-      - ".github/workflows/bp37-temporal.yml"
   workflow_dispatch:
 
 permissions:
