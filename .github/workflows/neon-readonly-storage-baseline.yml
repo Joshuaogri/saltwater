@@ -2,9 +2,6 @@ name: Saltwater Neon read-only storage baseline
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/neon-readonly-storage-baseline.yml"
 
 permissions:
   contents: read
