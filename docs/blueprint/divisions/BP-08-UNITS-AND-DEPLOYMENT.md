@@ -898,3 +898,14 @@ Proposal `0125` and migration `0078` add `sw_police.unit_vacancy_rank_fit_candid
 This is deliberately a **rank-fit candidate screen only**. It does not claim full eligibility: qualifications, training currency, suitability, command approval and any other post-specific requirements remain separate. It does not rank candidates by merit, select anyone, reserve a vacancy, or make an appointment. An empty result is valid and does not trigger invented staffing.
 
 A disposable PostgreSQL acceptance test is wired into the existing manual/scheduled workflow. It has not yet been executed. No production Neon write or migration was performed.
+
+
+## Implementation update — post-specific NPC vacancy qualification evidence
+
+**Status:** Source implementation and disposable acceptance wiring added; SQL acceptance pending.
+
+Proposal `0126` and migration `0079` add `sw_police.unit_vacancy_qualification_candidates_at_tick(p_tick)`. It extends the existing rank-fit vacancy candidate projection with the effective qualification requirements attached to each position and the candidate's latest authoritative BP06 qualification outcome at the requested simulation tick.
+
+The projection distinguishes **verified**, **qualification_gap**, and **not_configured**. Missing, unverified, suspended, revoked or expired outcomes remain a gap; a position with no configured requirements is explicitly not configured and is never treated as qualified. The reader does not create qualifications, infer training completion, rank candidates by merit, select anyone, or appoint anyone. BP06/BP32 remain the owners of qualification evidence and standards.
+
+A disposable PostgreSQL acceptance test is wired into the manual/scheduled validation workflow. It has not yet been executed. No production Neon write or migration was performed.
