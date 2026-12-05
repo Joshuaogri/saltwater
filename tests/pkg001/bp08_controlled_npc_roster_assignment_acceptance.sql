@@ -21,8 +21,16 @@ BEGIN
   END IF;
   IF NOT has_function_privilege('sw_game_command',
     'sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)','EXECUTE')
-     OR has_function_privilege('PUBLIC',
-    'sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)','EXECUTE') THEN
+     OR EXISTS (
+       SELECT 1
+       FROM pg_proc p
+       CROSS JOIN LATERAL aclexplode(
+         coalesce(p.proacl,acldefault('f',p.proowner))
+       ) privilege
+       WHERE p.oid='sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)'::regprocedure
+         AND privilege.grantee=0
+         AND privilege.privilege_type='EXECUTE'
+     ) THEN
     RAISE EXCEPTION 'BP08 roster assignment writer grants are incorrect';
   END IF;
   IF has_table_privilege('sw_game_command','sw_police.duty_roster_assignment','INSERT')
