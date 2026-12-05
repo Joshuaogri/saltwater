@@ -2,10 +2,6 @@ name: Saltwater calibrated text lifecycle capacity benchmark 0007
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "db/benchmarks/0007_calibrated_text_lifecycle_benchmark.sql"
-      - ".github/workflows/storage-benchmark-calibrated-text.yml"
 
 permissions:
   contents: read
