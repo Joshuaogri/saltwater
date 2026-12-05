@@ -13,7 +13,7 @@ BEGIN
   WHERE conrelid='sw_police.field_activity'::regclass
     AND contype='c'
  LOOP
-  IF r.definition LIKE '%status IN (%'
+  IF r.definition LIKE '%status%'
      OR r.definition LIKE '%arrived_tick IS NULL%' THEN
    EXECUTE format('ALTER TABLE sw_police.field_activity DROP CONSTRAINT %I',r.conname);
   END IF;
