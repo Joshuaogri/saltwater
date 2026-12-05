@@ -35,6 +35,14 @@ class TickSchedulerTests(unittest.TestCase):
         self.calls.append(("world", schedule.schedule_id, world_tick, schedule.idempotency_key))
         return ScheduleExecutionResult(True)
 
+    def test_owner_handler_registration_rejects_silent_replacement(self):
+        with self.assertRaisesRegex(SchedulingError, "already registered"):
+            self.scheduler.register_owner_handler("police", self.owner_handler)
+        self.scheduler.register_owner_handler("police_chief", self.owner_handler)
+        with self.assertRaisesRegex(SchedulingError, "already registered"):
+            self.scheduler.register_owner_handler("police_chief", self.world_handler)
+        self.assertIs(self.scheduler.handlers["police_chief"], self.owner_handler)
+
     def test_clock_is_authoritative_and_schedule_waits_for_due_tick(self):
         self.start()
         sid = self.scheduler.register(ScheduleDefinition(
