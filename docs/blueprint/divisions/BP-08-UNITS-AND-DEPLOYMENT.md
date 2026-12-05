@@ -964,3 +964,12 @@ Proposal `0131` / migration `0084` adds `sw_police.completed_shift_attendance_at
 It exposes the canonical employment/person references, attendance and verification statuses, actual start/end ticks, record tick and source reference. Verified absence, excused attendance, unverified reports and disputed records remain distinguishable. The reader returns recorded evidence only; it does not infer that an NPC was absent when no attendance record exists, and it does not claim that a completed shift was fully staffed or that a person was formally assigned.
 
 Execution is granted to `sw_game_readonly` only; it is not exposed to `sw_game_command`. The disposable PostgreSQL workflow now installs proposal `0131` after proposal `0130` and runs its acceptance test. Acceptance has not yet been executed. No production Neon write or migration was performed.
+
+
+## BP33 working-time/rest policy dependency
+
+**Status:** BP33 policy registry foundation added; BP08 compliance evaluation and assignment gate remain pending.
+
+BP33 proposal 0132 / migration 0085 adds the authoritative versioned work/rest policy registry. It supports maximum consecutive work, minimum rest between shifts and a rolling work-duration limit, all expressed in BP-37 simulation ticks. No default values or policy rows are invented.
+
+BP08 must not publish or assign NPC shifts as compliant until an approved BP33 policy version exists and a subsequent evaluator checks the proposed shift against the NPC's relevant prior and planned work intervals. The registry alone is not a compliance calculation and does not certify any roster candidate.
