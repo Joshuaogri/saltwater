@@ -24,6 +24,7 @@ class BP08RosterPlanScheduleHandler:
         self.last_published: tuple[str, ...] = ()
         self.last_waiting: tuple[str, ...] = ()
         self.last_shortfalls: tuple[tuple[Any, ...], ...] = ()
+        self.last_repaired_assignments: tuple[str, ...] = ()
 
     def __call__(self, schedule, *, world_tick: int) -> ScheduleExecutionResult:
         if schedule.owner_domain != "police" or schedule.subject_ref != "bp08-roster-planner":
@@ -34,6 +35,7 @@ class BP08RosterPlanScheduleHandler:
 
         published: list[str] = []
         waiting: list[str] = []
+        repaired: list[str] = []
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
@@ -112,7 +114,8 @@ class BP08RosterPlanScheduleHandler:
                     # already recorded in BP08; it never manufactures missing slots.
                     cur.execute(
                         """
-                        SELECT roster_plan_id,shift_instance_id,coverage_slot_id,
+                        SELECT roster_plan_id,plan_state,unit_id,
+                               shift_instance_id,coverage_slot_id,
                                required_count,assigned_count,
                                eligible_npc_assigned_count,shortfall_count,coverage_state
                         FROM sw_police.roster_coverage_shortfalls_at_tick(%s)
@@ -124,14 +127,110 @@ class BP08RosterPlanScheduleHandler:
                     )
                     shortfalls = cur.fetchall()
 
+                    # Published rosters may lose coverage after publication. Fill
+                    # only already-defined vacancies, through the existing BP08
+                    # controlled assignment writer; never replace or release staff.
+                    for (
+                        plan_id, plan_state, unit_id, shift_id, slot_id,
+                        _required, _assigned, _eligible, shortfall_count, _coverage_state,
+                    ) in shortfalls:
+                        if plan_state != "published" or shortfall_count <= 0:
+                            continue
+                        cur.execute(
+                            """
+                            SELECT
+                              COALESCE(substantive_holder_personnel_id,
+                                       acting_command_holder_personnel_id),
+                              CASE
+                                WHEN substantive_holder_personnel_id IS NOT NULL
+                                  THEN substantive_position_appointment_id::text
+                                ELSE acting_command_authority_ref
+                              END
+                            FROM sw_police.unit_command_roles_at_tick(%s)
+                            WHERE unit_id=%s
+                              AND (substantive_holder_personnel_id IS NOT NULL
+                                   OR acting_command_holder_personnel_id IS NOT NULL)
+                            ORDER BY CASE command_role_code
+                              WHEN 'BRANCH_HEAD' THEN 0 ELSE 1 END,
+                              command_role_code
+                            LIMIT 1
+                            """,
+                            (world_tick, unit_id),
+                        )
+                        authority = cur.fetchone()
+                        if not authority or not authority[0] or not authority[1]:
+                            continue
+                        actor_id, authority_ref = authority
+                        cur.execute(
+                            """
+                            SELECT c.personnel_id
+                            FROM sw_police.roster_slot_npc_candidates_at_tick(%s) c
+                            JOIN sw_police.roster_slot_eligibility_at_tick(%s) e
+                              ON e.shift_instance_id=c.shift_instance_id
+                             AND e.coverage_slot_id=c.coverage_slot_id
+                             AND e.personnel_id=c.personnel_id
+                            JOIN sw_police.personnel p
+                              ON p.personnel_id=c.personnel_id
+                             AND p.service_status='active'
+                            JOIN sw_police.career_episode ce
+                              ON ce.personnel_id=c.personnel_id
+                             AND ce.player_id IS NULL
+                             AND ce.career_status='active'
+                            WHERE c.shift_instance_id=%s
+                              AND c.coverage_slot_id=%s
+                              AND e.eligibility_state='eligible_for_controlled_assignment_only'
+                              AND NOT EXISTS (
+                                SELECT 1 FROM sw_player.identity_binding b
+                                WHERE b.person_id=p.person_id
+                              )
+                              AND NOT EXISTS (
+                                SELECT 1 FROM sw_police.duty_roster_assignment a
+                                JOIN sw_police.duty_shift_instance other_shift
+                                  ON other_shift.shift_instance_id=a.shift_instance_id
+                                WHERE a.personnel_id=c.personnel_id
+                                  AND a.assignment_state='assigned'
+                                  AND a.effective_from_tick<other_shift.end_tick
+                                  AND a.effective_to_tick>other_shift.start_tick
+                              )
+                            ORDER BY c.rank_order,c.personnel_id
+                            LIMIT %s
+                            """,
+                            (world_tick, world_tick, shift_id, slot_id, shortfall_count),
+                        )
+                        candidates = cur.fetchall()
+                        for (personnel_id,) in candidates:
+                            source_ref = (
+                                f"saltwater:bp08:roster-repair:{shift_id}:"
+                                f"{slot_id}:{personnel_id}"
+                            )
+                            idempotency_key = source_ref
+                            cur.execute(
+                                """
+                                SELECT sw_police.assign_npc_to_roster_slot(
+                                  %s,%s,%s,%s,%s,%s,%s,%s
+                                )
+                                """,
+                                (
+                                    shift_id, slot_id, personnel_id, actor_id,
+                                    authority_ref,
+                                    "Director fills an existing published roster vacancy",
+                                    source_ref, idempotency_key,
+                                ),
+                            )
+                            assignment = cur.fetchone()
+                            if assignment and assignment[0]:
+                                repaired.append(str(assignment[0]))
+
             self.last_published = tuple(published)
             self.last_waiting = tuple(waiting)
             self.last_shortfalls = tuple(shortfalls)
+            self.last_repaired_assignments = tuple(repaired)
             return ScheduleExecutionResult(True)
         except Exception:
             self.last_published = ()
             self.last_waiting = ()
             self.last_shortfalls = ()
+            self.last_repaired_assignments = ()
             raise
 
 
