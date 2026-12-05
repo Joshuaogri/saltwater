@@ -74,3 +74,27 @@ Do not collapse them into one generic authorization test. A valid session is not
 ## Verification
 
 The inventory commit `867ef000c0c209b6a57c9368a21584de25c6bb38` passed Saltwater fast-feedback workflow run `47571187132` (run #458). This verifies the fast workflow for that commit; it does not verify the entire SQL/integration acceptance suite.
+
+## SQL acceptance review — second slice
+
+Six SQL acceptance assets were inspected:
+
+- `bp07_retirement_contract_acceptance.sql` (35 lines)
+- `bp07_retirement_positive_path_acceptance.sql` (935 lines)
+- `bp05_chief_selection_cycle_acceptance.sql` (53 lines)
+- `bp05_command_succession_positive_path_acceptance.sql` (1,468 lines)
+- `bp08_bp33_roster_availability_acceptance.sql` (32 lines)
+- `bp08_bp33_roster_attendance_evidence_acceptance.sql` (40 lines)
+
+### Findings
+
+- BP07's short contract test inspects required writer, temporal registry, event type, exact-anniversary guard and post-occupancy closure. The 935-line positive-path test exercises synthetic end-to-end personnel, calendar, chief-term, NPC/player decision, rejection and replay paths. They are complementary contract-vs-behaviour coverage, not duplicates.
+- BP05's short selection-cycle test inspects table/constraint/trigger/writer/privilege contracts. The 1,468-line command-succession test exercises multi-officer fixtures, appointment rejection, rank history, candidate ordering and cross-domain staffing/readiness. They are not substitutes for one another.
+- The two BP08 reader tests share some guard assertions (reader presence, opening fixture does not invent assignments, negative tick rejection). Their distinguishing assertions are separate: availability-state integration versus attendance-evidence state, canonical employment/planned-shift join and effective-tick guard. Do not remove either test. A future small shared SQL assertion helper is only justified if the harness can execute it once while preserving independent diagnostics for both contracts.
+- No acceptance ID or canonical requirement mapping was available in these six SQL files sufficient to prove any test could be retired.
+
+### SQL-slice decision
+
+- Verified duplicate SQL acceptance files safe to delete: **none**.
+- Candidate for a later harness-level de-duplication: shared BP08 reader precondition/negative-tick assertions, but only after proving both domain-specific checks still execute independently.
+- No SQL acceptance logic changed; no production database touched.
