@@ -99,6 +99,18 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertIn("CURRENT FIELD ACTIVITIES", rendered)
         self.assertIn("on_scene", rendered)
 
+    def test_render_shows_unit_commitment_state(self):
+        rendered = PostgresDispatcherConsole.render({
+            "incidents": [],
+            "dispatchable_unit_profiles": [{
+                "unit_id": "UNIT-01", "official_name": "Patrol",
+                "dispatch_eligible": False, "commitment_state": "committed",
+                "readiness_reason": "already assigned",
+            }],
+            "field_activities": [],
+        })
+        self.assertIn("commitment committed", rendered)
+
     def test_transition_delegates_without_exposing_credential_to_command(self):
         lifecycle = Lifecycle()
         console = PostgresDispatcherConsole(Board(), lifecycle, "trusted-session")
