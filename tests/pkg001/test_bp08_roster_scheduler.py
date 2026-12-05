@@ -12,11 +12,12 @@ from runtime.scheduling import InMemoryScheduleStore, Lifecycle, TickScheduler
 
 
 class _Cursor:
-    def __init__(self, plans, responses, shortfalls=(), candidates=()):
+    def __init__(self, plans, responses, shortfalls=(), candidates=(), attendance=()):
         self.plans = plans
         self.responses = list(responses)
         self.shortfalls = list(shortfalls)
         self.candidates = list(candidates)
+        self.attendance = list(attendance)
         self.fetchall_count = 0
         self.executed = []
 
@@ -28,8 +29,11 @@ class _Cursor:
 
     def execute(self, query, params=None):
         self.executed.append((query, params))
+        self.last_query = query
 
     def fetchall(self):
+        if "roster_assignment_attendance_at_tick" in self.last_query:
+            return self.attendance
         self.fetchall_count += 1
         if self.fetchall_count == 1:
             return self.plans
@@ -127,9 +131,13 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
             plan_id, "published", "unit-1", shift_id, slot_id,
             2, 1, 0, 2, "coverage_shortfall_or_assignment_blocked",
         )
+        attendance_row = (
+            uuid4(), "SHIFT-01", "unit-1", "slot-1", personnel_id,
+            "verified_absent", "absent", "verified", "attendance-01", 12, None,
+        )
         cursor = _Cursor(
             [], [(actor_id, "appointment-1"), (1,), (assignment_id,)],
-            [shortfall], [(personnel_id,)],
+            [shortfall], [(personnel_id,)], [attendance_row],
         )
         handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
         schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
@@ -147,6 +155,8 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertIn("shift_instance_id=%s", cursor.executed[3][0])
         self.assertEqual(cursor.executed[3][1], (shift_id, slot_id, shift_id, shift_id))
         self.assertNotIn("INSERT INTO", cursor.executed[5][0].upper())
+        self.assertIn("roster_assignment_attendance_at_tick", cursor.executed[-1][0])
+        self.assertEqual(handler.last_attendance, (attendance_row,))
 
     def test_does_not_release_incumbent_using_vacancy_only_eligibility_projection(self):
         plan_id, shift_id, slot_id = uuid4(), uuid4(), uuid4()
