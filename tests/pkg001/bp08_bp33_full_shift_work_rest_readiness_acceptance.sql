@@ -8,8 +8,12 @@ BEGIN
       'sw_police.roster_slot_work_rest_readiness_at_tick(bigint)','EXECUTE')
      OR NOT has_function_privilege('sw_game_command',
       'sw_police.roster_slot_work_rest_readiness_at_tick(bigint)','EXECUTE')
-     OR has_function_privilege('public',
-      'sw_police.roster_slot_work_rest_readiness_at_tick(bigint)','EXECUTE') THEN
+     OR EXISTS (
+       SELECT 1 FROM pg_proc p
+       CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+       WHERE p.oid='sw_police.roster_slot_work_rest_readiness_at_tick(bigint)'::regprocedure
+         AND acl.grantee=0 AND acl.privilege_type='EXECUTE'
+     ) THEN
     RAISE EXCEPTION 'BP08 work/rest reader grants are incorrect';
   END IF;
   IF NOT EXISTS (
