@@ -164,6 +164,9 @@ CREATE TABLE sw_police.resource_asset_identity (
 );
 CREATE INDEX resource_asset_identity_asset_idx
  ON sw_police.resource_asset_identity(asset_id);
+CREATE TRIGGER resource_asset_identity_immutable
+BEFORE UPDATE OR DELETE ON sw_police.resource_asset_identity
+FOR EACH ROW EXECUTE FUNCTION sw_police.reject_resource_history_mutation();
 CREATE TABLE sw_police.resource_asset_receipt_discrepancy_resolution (
  resolution_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  receipt_id text NOT NULL UNIQUE REFERENCES sw_police.resource_asset_receipt(receipt_id),
