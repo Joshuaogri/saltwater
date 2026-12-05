@@ -942,3 +942,14 @@ The result deliberately says `rank_qualification_membership_fit_only`; it is not
 Proposal `0129` / migration `0082` extends `sw_police.roster_slot_npc_candidates_at_tick(p_tick)` to resolve each NPC's canonical BP03 person identity and reuse `sw_hr.employment_availability_at_tick(p_tick)`. Candidate output now exposes the employment reference and availability state, distinguishing `on_approved_leave`, `employment_availability_unverified`, and `rank_qualification_membership_availability_fit_only`.
 
 **Important boundary:** availability is checked at the requested simulation tick only. It does not prove availability throughout a future shift, working-time/rest compliance, actual attendance, supervisor approval or deployment authority. No leave, employment, attendance or roster assignments are fabricated. Those controls must be resolved before a roster assignment writer is introduced.
+
+
+## BP33 actual-attendance evidence integration
+
+**Status:** Read-only source implementation, migration and disposable acceptance wiring added; SQL acceptance pending.
+
+Proposal `0130` / migration `0083` extends `sw_police.roster_slot_npc_candidates_at_tick(p_tick)` with BP33 actual-attendance evidence. It reuses the protected `sw_hr.actual_attendance_reference` view and matches records by the canonical employment episode plus the BP08 shift reference (`employment_id` + `planned_shift_ref=shift_ref`). Evidence recorded after the requested simulation tick is excluded.
+
+The projection exposes `attendance_evidence_state`, `attendance_status`, `attendance_verification_status` and `attendance_ref`. It distinguishes `not_yet_recorded`, `verified`, `verified_absent`, `verified_excused`, `reported_unverified` and `disputed`. No attendance record is written or fabricated. Missing attendance is neutral and does not fail a candidate; attendance is evidence, not future availability or assignment authority.
+
+The disposable PostgreSQL workflow now installs proposal `0130` after BP08/BP33 availability integration and runs its acceptance test. The test has not yet been executed. No production Neon write or migration was performed.
