@@ -25,6 +25,7 @@ class BP08RosterPlanScheduleHandler:
         self.last_waiting: tuple[str, ...] = ()
         self.last_shortfalls: tuple[tuple[Any, ...], ...] = ()
         self.last_repaired_assignments: tuple[str, ...] = ()
+        self.last_attendance: tuple[tuple[Any, ...], ...] = ()
 
     def __call__(self, schedule, *, world_tick: int) -> ScheduleExecutionResult:
         if schedule.owner_domain != "police" or schedule.subject_ref != "bp08-roster-planner":
@@ -259,16 +260,40 @@ class BP08RosterPlanScheduleHandler:
                             if assignment and assignment[0]:
                                 repaired.append(str(assignment[0]))
 
+                    # Observe BP33 attendance evidence against formal BP08
+                    # assignments. Missing or disputed evidence is surfaced, never
+                    # converted into an invented absence or automatic personnel action.
+                    cur.execute(
+                        """
+                        SELECT roster_assignment_id,shift_ref,unit_id,slot_ref,
+                               personnel_id,attendance_evidence_state,
+                               attendance_status,attendance_verification_status,
+                               attendance_ref,actual_start_tick,actual_end_tick
+                        FROM sw_police.roster_assignment_attendance_at_tick(%s)
+                        WHERE attendance_evidence_state IN (
+                          'not_yet_recorded','employment_reference_mismatch',
+                          'disputed','reported_unverified','verified_absent',
+                          'verified_other_status'
+                        )
+                        ORDER BY shift_ref,slot_ref,personnel_id,attendance_recorded_tick
+                        LIMIT %s
+                        """,
+                        (world_tick, self._limit * 20),
+                    )
+                    attendance = cur.fetchall()
+
             self.last_published = tuple(published)
             self.last_waiting = tuple(waiting)
             self.last_shortfalls = tuple(shortfalls)
             self.last_repaired_assignments = tuple(repaired)
+            self.last_attendance = tuple(attendance)
             return ScheduleExecutionResult(True)
         except Exception:
             self.last_published = ()
             self.last_waiting = ()
             self.last_shortfalls = ()
             self.last_repaired_assignments = ()
+            self.last_attendance = ()
             raise
 
 
