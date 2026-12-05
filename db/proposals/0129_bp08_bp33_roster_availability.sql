@@ -2,7 +2,11 @@
 -- Read-only projection; does not create employment, leave or assignments.
 BEGIN;
 
-CREATE OR REPLACE FUNCTION sw_police.roster_slot_npc_candidates_at_tick(p_tick bigint)
+-- BP08 0128 defines an earlier OUT-column shape; PostgreSQL requires a drop
+-- before this proposal expands that public return row.
+DROP FUNCTION sw_police.roster_slot_npc_candidates_at_tick(bigint);
+
+CREATE FUNCTION sw_police.roster_slot_npc_candidates_at_tick(p_tick bigint)
 RETURNS TABLE (
   roster_plan_id uuid,
   shift_instance_id uuid,
