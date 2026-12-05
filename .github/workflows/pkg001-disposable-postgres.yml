@@ -230,6 +230,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp33_work_rest_policy_registry_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0133_bp08_bp33_full_shift_work_rest_readiness.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_bp33_full_shift_work_rest_readiness_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0134_bp33_controlled_work_rest_policy_writer.sql
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp33_controlled_work_rest_policy_writer_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_vacancy_qualification_candidates_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0090_bp07_immutable_npc_rank_transition.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0091_bp07_controlled_npc_post_vacating.sql
