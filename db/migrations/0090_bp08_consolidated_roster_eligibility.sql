@@ -53,10 +53,7 @@ BEGIN
     ) l ON true
   )
   SELECT c.roster_plan_id,c.shift_instance_id,c.coverage_slot_id,c.slot_ref,
-         (SELECT p.personnel_id FROM sw_police.personnel p
-           WHERE p.person_id=(SELECT e.person_id FROM sw_hr.employment e WHERE e.employment_id=c.employment_id)
-           ORDER BY p.personnel_id LIMIT 1),
-         c.employment_id,c.start_tick,c.end_tick,
+         c.personnel_id,c.employment_id,c.start_tick,c.end_tick,
          CASE
            WHEN c.employment_status IS DISTINCT FROM 'active'
              OR c.employment_from_tick IS NULL
@@ -77,9 +74,7 @@ BEGIN
            ELSE 'leave_coverage_verified_for_recorded_leave'
          END
   FROM coverage c
-  JOIN sw_police.personnel p
-    ON p.person_id=(SELECT e.person_id FROM sw_hr.employment e WHERE e.employment_id=c.employment_id)
-  ORDER BY c.roster_plan_id,c.shift_instance_id,c.slot_ref,p.personnel_id;
+  ORDER BY c.roster_plan_id,c.shift_instance_id,c.slot_ref,c.personnel_id;
 END
 $bp08_leave_coverage$;
 
@@ -117,12 +112,12 @@ BEGIN
            leave.leave_coverage_state,leave.conflicting_leave_refs,
            work.work_rest_state,work.candidate_state AS work_rest_candidate_state
     FROM sw_police.roster_slot_npc_candidates_at_tick(p_tick) c
-    LEFT JOIN LATERAL sw_police.roster_slot_leave_coverage_at_tick(p_tick) leave
+    LEFT JOIN sw_police.roster_slot_leave_coverage_at_tick(p_tick) leave
       ON leave.roster_plan_id=c.roster_plan_id
      AND leave.shift_instance_id=c.shift_instance_id
      AND leave.coverage_slot_id=c.coverage_slot_id
      AND leave.personnel_id=c.personnel_id
-    LEFT JOIN LATERAL sw_police.roster_slot_work_rest_readiness_at_tick(p_tick) work
+    LEFT JOIN sw_police.roster_slot_work_rest_readiness_at_tick(p_tick) work
       ON work.roster_plan_id=c.roster_plan_id
      AND work.shift_instance_id=c.shift_instance_id
      AND work.coverage_slot_id=c.coverage_slot_id
