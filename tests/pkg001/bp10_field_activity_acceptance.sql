@@ -64,6 +64,12 @@ DECLARE
   v_released_count integer;
   v_capability_code text;
   v_qualification_ref text;
+  v_definition_decision_ref text;
+  v_definition_grant_id text;
+  v_award_decision_ref text;
+  v_award_grant_id text;
+  v_assessment_ref text;
+  v_award_ref text;
 BEGIN
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin_principal_id,'saltwater-test','bp10-fixture-recruitment-approver','administrator','active');
@@ -273,10 +279,9 @@ BEGIN
   ORDER BY m.membership_id LIMIT 1;
   v_actor_ref:='officer-person:'||v_actor_person_id::text;
 
-  -- Test-only BP05/BP32-approved qualification policies and verified outcomes.
-  -- Patrol declares multiple capabilities; the dispatch gate requires every
-  -- declared capability to have a satisfied policy. Create disposable evidence
-  -- for each declared capability, entirely inside this rolled-back transaction.
+  -- Disposable BP30-authorised BP32 definitions, NPC assessment outcomes and
+  -- awards. Publish each exact award through the BP32-to-BP06 boundary; never
+  -- manufacture a verified BP06 qualification directly in this fixture.
   FOR v_capability_code IN
     SELECT unnest(capability_codes)
     FROM sw_police.unit_profile
@@ -284,6 +289,38 @@ BEGIN
   LOOP
     v_qualification_ref:='SWPS-QUAL-BP10-TEST-'||
       replace(upper(v_capability_code),'_','-');
+    v_definition_decision_ref:='BP30:TEST:BP10:DEF:'||upper(v_capability_code);
+    v_definition_grant_id:='BP30-GRANT-BP10-DEF-'||upper(v_capability_code);
+
+    INSERT INTO sw_governance.authority_grant(
+      authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+      scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+    ) VALUES (
+      v_definition_grant_id,'BP30:TEST-ROOT','BP32-acceptance-assessor',
+      'BP30-TEST-QUALIFICATION','qualification_definition','qualification',
+      v_qualification_ref,v_tick,'BP30:TEST-ROOT:BP10',
+      'BP10:TEST:DEFINITION-GRANT:'||upper(v_capability_code)
+    );
+    INSERT INTO sw_governance.governance_decision(
+      decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+      authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+    ) VALUES (
+      v_definition_decision_ref,'qualification_definition','approved',
+      'BP10:TEST-DIRECTOR','BP32-acceptance-assessor',v_definition_grant_id,
+      'qualification',v_qualification_ref,v_tick,
+      'Disposable BP10 acceptance approval for the exact BP32 qualification definition',
+      'BP10:TEST:DEFINITION-DECISION:'||upper(v_capability_code),
+      'BP10-TEST-DEF-DECISION:'||upper(v_capability_code)
+    );
+
+    PERFORM sw_training.register_qualification_definition(
+      v_qualification_ref,'acceptance-fixture-v1',
+      'BP10 acceptance qualification '||v_capability_code,
+      'BP32-acceptance-assessor',
+      jsonb_build_object('capability_code',v_capability_code,'fixture','bp10-acceptance'),
+      v_definition_decision_ref,'BP32-acceptance-assessor',v_tick,NULL,
+      'BP10:TEST:QUALIFICATION-DEFINITION:'||upper(v_capability_code)
+    );
 
     INSERT INTO sw_police.unit_capability_qualification_requirement(
       unit_id,capability_code,qualification_ref,minimum_qualified_members,
@@ -294,19 +331,53 @@ BEGIN
     );
 
     FOR v_i IN 1..v_minimum_crew LOOP
-      PERFORM sw_police.record_personnel_qualification_reference(
-        v_personnel_ids[v_i],
-        v_qualification_ref,
-        'acceptance-fixture-v1',
-        'BP32-acceptance-assessor',
-        'verified',
-        v_tick,
-        NULL,
-        'test:bp10:qualification-assessor',
-        'BP32:TEST-ASSESSMENT-AUTHORITY',
-        'Disposable BP10 test fixture only; not a production NPC outcome',
-        'BP32:TEST-QUALIFICATION-OUTCOME:BP10',
-        'BP10-ACCEPTANCE:QUALIFICATION:'||v_capability_code||':'||v_i
+      v_assessment_ref:='BP32:ASSESS:BP10:'||upper(v_capability_code)||':'||v_i;
+      PERFORM sw_training.record_qualification_assessment_outcome(
+        v_assessment_ref,v_personnel_ids[v_i],v_qualification_ref,
+        'acceptance-fixture-v1','pass',v_tick,
+        'BP32-acceptance-assessor','BP32:METHOD:BP10-PRACTICAL',
+        'BP10:TEST:EVIDENCE:'||upper(v_capability_code)||':'||v_i,
+        'Disposable BP10 acceptance assessment: all configured capability criteria passed',
+        'BP10:TEST:ASSESSMENT-SOURCE:'||upper(v_capability_code)||':'||v_i,
+        'BP10-TEST-ASSESSMENT:'||upper(v_capability_code)||':'||v_i
+      );
+
+      v_award_decision_ref:='BP30:TEST:BP10:AWARD:'||upper(v_capability_code)||':'||v_i;
+      v_award_grant_id:='BP30-GRANT-BP10-AWARD-'||upper(v_capability_code)||'-'||v_i;
+      INSERT INTO sw_governance.authority_grant(
+        authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+        scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+      ) VALUES (
+        v_award_grant_id,'BP30:TEST-ROOT','BP32-acceptance-assessor',
+        'BP30-TEST-QUALIFICATION','qualification_award','qualification',
+        v_qualification_ref,v_tick,'BP30:TEST-ROOT:BP10',
+        'BP10:TEST:AWARD-GRANT:'||upper(v_capability_code)||':'||v_i
+      );
+      INSERT INTO sw_governance.governance_decision(
+        decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+        authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+      ) VALUES (
+        v_award_decision_ref,'qualification_award','approved',
+        'BP10:TEST-DIRECTOR','BP32-acceptance-assessor',v_award_grant_id,
+        'qualification',v_qualification_ref,v_tick,
+        'Disposable BP10 acceptance approval for the exact assessed BP32 qualification award',
+        'BP10:TEST:AWARD-DECISION:'||upper(v_capability_code)||':'||v_i,
+        'BP10-TEST-AWARD-DECISION:'||upper(v_capability_code)||':'||v_i
+      );
+
+      v_award_ref:='BP32:AWARD:BP10:'||upper(v_capability_code)||':'||v_i;
+      PERFORM sw_training.record_qualification_award(
+        v_award_ref,v_personnel_ids[v_i],v_qualification_ref,
+        'acceptance-fixture-v1','BP32-acceptance-assessor',
+        v_award_decision_ref,'BP32-acceptance-assessor',v_tick,NULL,
+        v_assessment_ref,
+        'BP10:TEST:AWARD-SOURCE:'||upper(v_capability_code)||':'||v_i,
+        'BP10-TEST-AWARD:'||upper(v_capability_code)||':'||v_i
+      );
+      PERFORM sw_training.publish_qualification_award_to_bp06(
+        v_award_ref,
+        'Disposable BP10 acceptance fixture published from its exact authorised BP32 award',
+        'BP10-TEST-PUBLISH:'||upper(v_capability_code)||':'||v_i
       );
     END LOOP;
   END LOOP;
