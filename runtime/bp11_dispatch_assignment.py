@@ -71,6 +71,17 @@ class PostgresAutomaticDispatchAssignmentService:
         }
         return capability_by_category.get(code)
 
+    @classmethod
+    def supported_category_codes(cls) -> tuple[str, ...]:
+        """Return only categories with explicit capability mappings."""
+        candidates = (
+            "traffic", "road_traffic", "vehicle_collision", "road_collision",
+            "public_order", "event", "demonstration", "crowd_disorder",
+            "fraud", "financial_crime", "homicide", "serious_crime",
+            "maritime", "cargo_theft", "shipping_fraud", "burglary",
+        )
+        return tuple(code for code in candidates if cls._required_capability(code) is not None)
+
     @staticmethod
     def _as_uuid(value: Any) -> UUID:
         return value if isinstance(value, UUID) else UUID(str(value))
