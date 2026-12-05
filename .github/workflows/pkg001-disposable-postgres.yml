@@ -206,7 +206,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0097_bp06_npc_recruit_and_career_progression.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0113_bp37_world_date_at_tick_reader.sql
-          psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0145_bp32_qualification_award_authority_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0147_bp32_exact_award_to_bp06_binding.sql
@@ -306,6 +305,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0121_bp11_task_capability_crew_qualification.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/opening_personnel_cohort_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
           after_naming=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           echo "sw_nam_001_database_bytes_before=$before_naming"
           echo "sw_nam_001_database_bytes_after=$after_naming"
