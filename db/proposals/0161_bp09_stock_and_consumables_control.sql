@@ -132,7 +132,7 @@ BEGIN
    END IF;
    v_lot_id:=v_lot.stock_lot_id;
   ELSE
-   v_lot_id:='SWPS-STOCK-LOT-'||substr(encode(digest(p_stock_item_id||':'||p_lot_reference,'sha256'),'hex'),1,32);
+   v_lot_id:='SWPS-STOCK-LOT:'||p_stock_item_id||':'||p_lot_reference;
    INSERT INTO sw_police.stock_lot(stock_lot_id,stock_item_id,lot_reference,
     location_ref,quantity_on_hand,expiry_tick,lot_state,supplier_ref,receipt_ref,source_ref)
    VALUES(v_lot_id,p_stock_item_id,p_lot_reference,p_location_ref,0,p_expiry_tick,
