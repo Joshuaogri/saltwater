@@ -1,0 +1,106 @@
+import unittest
+from types import SimpleNamespace
+
+from runtime.npc_dispatch_assignment_scheduler import NPCDispatchAssignmentScheduleHandler
+
+
+class Cursor:
+    def __init__(self, rows):
+        self.rows = rows
+        self.query = None
+        self.params = None
+
+    def execute(self, query, params):
+        self.query, self.params = query, params
+
+    def fetchall(self):
+        return self.rows
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+class Connection:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def cursor(self):
+        return self._cursor
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+class Assignment:
+    @staticmethod
+    def supported_category_codes():
+        return ("burglary", "traffic")
+
+    def __init__(self, failures=()):
+        self.calls = []
+        self.failures = set(failures)
+
+    def assign(self, credential, incident_id):
+        self.calls.append((credential, incident_id))
+        if incident_id in self.failures:
+            from runtime.bp11_dispatch_assignment import DispatchAssignmentError
+            raise DispatchAssignmentError(
+                "No available, staffed, supervised and equipped unit can respond."
+            )
+        return {"incident_id": incident_id, "status": "authorised"}
+
+
+class NPCDispatchAssignmentScheduleTests(unittest.TestCase):
+    def test_reads_assessed_queue_and_creates_durable_assignments(self):
+        cursor = Cursor([(12,), (13,)])
+        assignment = Assignment()
+        handler = NPCDispatchAssignmentScheduleHandler(
+            lambda: Connection(cursor), assignment, "trusted-npc-dispatcher"
+        )
+        result = handler(
+            SimpleNamespace(owner_domain="police", subject_ref="npc-dispatch-assignment"),
+            world_tick=44,
+        )
+        self.assertTrue(result.success)
+        self.assertEqual(assignment.calls, [
+            ("trusted-npc-dispatcher", 12), ("trusted-npc-dispatcher", 13)
+        ])
+        self.assertIn("sw_incident.incident_current", cursor.query)
+        self.assertIn("sw_police.unit_deployment", cursor.query)
+        self.assertEqual(cursor.params, (["burglary", "traffic"], 10))
+        self.assertEqual(len(handler.last_assigned), 2)
+
+    def test_unavailable_unit_leaves_incident_queued_without_blocking_other_work(self):
+        cursor = Cursor([(12,), (13,)])
+        assignment = Assignment(failures=(12,))
+        handler = NPCDispatchAssignmentScheduleHandler(
+            lambda: Connection(cursor), assignment, "trusted-npc-dispatcher"
+        )
+        result = handler(
+            SimpleNamespace(owner_domain="police", subject_ref="npc-dispatch-assignment"),
+            world_tick=45,
+        )
+        self.assertTrue(result.success)
+        self.assertEqual(len(handler.last_assigned), 1)
+        self.assertEqual(handler.last_assigned[0]["incident_id"], 13)
+
+    def test_wrong_schedule_subject_fails_without_database_access(self):
+        cursor = Cursor([])
+        handler = NPCDispatchAssignmentScheduleHandler(
+            lambda: Connection(cursor), Assignment(), "trusted-npc-dispatcher"
+        )
+        result = handler(
+            SimpleNamespace(owner_domain="police", subject_ref="other"),
+            world_tick=45,
+        )
+        self.assertFalse(result.success)
+        self.assertIsNone(cursor.query)
+
+
+if __name__ == "__main__":\n    unittest.main()
