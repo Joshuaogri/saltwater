@@ -909,3 +909,18 @@ Proposal `0126` and migration `0079` add `sw_police.unit_vacancy_qualification_c
 The projection distinguishes **verified**, **qualification_gap**, and **not_configured**. Missing, unverified, suspended, revoked or expired outcomes remain a gap; a position with no configured requirements is explicitly not configured and is never treated as qualified. The reader does not create qualifications, infer training completion, rank candidates by merit, select anyone, or appoint anyone. BP06/BP32 remain the owners of qualification evidence and standards.
 
 A disposable PostgreSQL acceptance test is wired into the manual/scheduled validation workflow. It has not yet been executed. No production Neon write or migration was performed.
+
+
+## Implementation update — roster planning foundation
+
+**Status:** Schema proposal, migration, acceptance test and disposable workflow wiring added; SQL acceptance pending.
+
+Proposal `0127` and migration `0080` establish three distinct BP08 records:
+
+- Versioned duty-roster plans scoped to an existing unit and effective simulation-tick interval.
+- Concrete shift instances linked to BP37 calendar occurrence references; BP08 stores tick boundaries and does not duplicate calendar/time-zone recurrence logic.
+- Coverage slots describing required duty functions, positions or capabilities and staffing counts.
+
+The schema validates plan/shift interval containment and prevents coverage slots being added to cancelled or completed shifts. It creates no roster assignments, NPC staffing, shift patterns, attendance or policy thresholds. Coverage requirements are not evidence of staffed or deployable capacity. Direct table writes are not granted to game roles; controlled NPC authorisation/publication and person-to-slot assignment remain subsequent work once BP33/BP37 policy interfaces are ready.
+
+The acceptance test is wired into the disposable PostgreSQL workflow but has not run. No production Neon write or migration was performed.
