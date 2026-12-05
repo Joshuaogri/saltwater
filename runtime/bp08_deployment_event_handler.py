@@ -45,7 +45,7 @@ class BP08DeploymentEventReconciler:
         if event is None:
             return HandlerReceipt(
                 False, error_code="deployment_event_not_found",
-                retry_after_tick=world_tick + 1,
+                retry_after_tick=world_tick, retryable=False,
             )
         if (
             event["event_kind"] not in _EVENT_KINDS[work.event_code]
