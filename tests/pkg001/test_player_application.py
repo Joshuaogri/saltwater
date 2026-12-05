@@ -227,6 +227,12 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.event_engine, engine_type.return_value)
         self.assertIsInstance(result.simulation_director, SimulationDirector)
         self.assertIs(result.simulation_director.event_engine, result.event_engine)
+        engine_type.return_value.register.assert_called_once()
+        self.assertEqual(
+            engine_type.return_value.register.call_args.args[0].handler_key,
+            "bp08:deployment:transition",
+        )
+        self.assertEqual(result.event_handler_count, 1)
 
     def test_factory_registers_blueprint_owned_event_handlers(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
@@ -254,8 +260,13 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                 lambda: None, profile, event_authorizer=authorizer,
                 event_handlers=(handler,),
             )
-        engine_type.return_value.register.assert_called_once_with(handler)
-        self.assertEqual(result.event_handler_count, 1)
+        self.assertEqual(engine_type.return_value.register.call_count, 2)
+        self.assertEqual(
+            engine_type.return_value.register.call_args_list[0].args[0].handler_key,
+            "bp08:deployment:transition",
+        )
+        self.assertIs(engine_type.return_value.register.call_args_list[1].args[0], handler)
+        self.assertEqual(result.event_handler_count, 2)
 
     def test_factory_requires_authorizer_for_event_handlers(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
