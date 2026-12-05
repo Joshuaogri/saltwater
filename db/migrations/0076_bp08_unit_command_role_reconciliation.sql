@@ -1,0 +1,113 @@
+-- BP08 unit command-role reconciliation reader.
+-- Reuses BP05 authorised posts, effective post ownership, substantive
+-- career-post appointments, reporting links and acting-command authority.
+-- It creates no command appointments, NPCs, ranks, memberships or policy.
+BEGIN;
+
+CREATE FUNCTION sw_police.unit_command_roles_at_tick(p_tick bigint)
+RETURNS TABLE (
+  unit_id text,
+  command_role_code text,
+  command_role_title text,
+  command_post_id text,
+  post_status text,
+  substantive_holder_personnel_id uuid,
+  substantive_position_appointment_id uuid,
+  direct_supervisor_post_id text,
+  direct_supervisor_personnel_id uuid,
+  acting_command_holder_personnel_id uuid,
+  acting_command_appointment_id text,
+  acting_command_scope_ref text,
+  acting_command_authority_ref text
+)
+LANGUAGE plpgsql STABLE
+AS $bp08$
+BEGIN
+  IF p_tick IS NULL OR p_tick<0 THEN
+    RAISE EXCEPTION 'BP08 command-role projection requires a non-negative simulation tick';
+  END IF;
+
+  RETURN QUERY
+  WITH role_posts AS (
+    SELECT u.unit_id,d.position_code,d.position_title,p.post_id,sw_police.authorised_post_occupancy_at_tick(p.post_id,p_tick,NULL)
+    FROM sw_police.unit_profile u
+    JOIN sw_police.authorised_post p
+      ON sw_police.authorised_post_component_owner_at(p.post_id,p_tick)=u.unit_id
+    JOIN sw_police.position_definition d ON d.position_id=p.position_id
+    WHERE d.position_code IN ('BRANCH_HEAD','UNIT_SUPERVISOR')
+  )
+  SELECT rp.unit_id,rp.position_code,rp.position_title,rp.post_id,rp.post_status,
+         holder.personnel_id,holder.position_appointment_id,
+         reporting.supervisor_post_id,reporting.supervisor_personnel_id,
+         acting.acting_personnel_id,acting.acting_command_appointment_id,
+         acting.scope_ref,acting.authority_ref
+  FROM role_posts rp
+  LEFT JOIN LATERAL (
+    SELECT cpa.personnel_id,cpa.position_appointment_id
+    FROM sw_police.career_post_appointment cpa
+    JOIN sw_police.career_episode ce
+      ON ce.career_id=cpa.career_id
+     AND ce.personnel_id=cpa.personnel_id
+     AND ce.player_id IS NULL
+     AND ce.career_status='active'
+    JOIN sw_police.personnel_service_current service
+      ON service.personnel_id=cpa.personnel_id
+     AND service.service_state='active'
+    WHERE cpa.post_id=rp.post_id
+      AND cpa.appointment_type='substantive'
+      AND cpa.effective_from_tick<=p_tick
+      AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_tick)
+    ORDER BY cpa.effective_from_tick DESC,cpa.position_appointment_id DESC
+    LIMIT 1
+  ) holder ON true
+  LEFT JOIN LATERAL (
+    SELECT rel.supervisor_post_id,supervisor.personnel_id AS supervisor_personnel_id
+    FROM sw_police.position_reporting_relationship rel
+    LEFT JOIN LATERAL (
+      SELECT cpa.personnel_id
+      FROM sw_police.career_post_appointment cpa
+      JOIN sw_police.career_episode ce
+        ON ce.career_id=cpa.career_id
+       AND ce.personnel_id=cpa.personnel_id
+       AND ce.player_id IS NULL
+       AND ce.career_status='active'
+      JOIN sw_police.personnel_service_current service
+        ON service.personnel_id=cpa.personnel_id
+       AND service.service_state='active'
+      WHERE cpa.post_id=rel.supervisor_post_id
+        AND cpa.appointment_type='substantive'
+        AND cpa.effective_from_tick<=p_tick
+        AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_tick)
+      ORDER BY cpa.effective_from_tick DESC,cpa.position_appointment_id DESC
+      LIMIT 1
+    ) supervisor ON true
+    WHERE rel.subordinate_post_id=rp.post_id
+      AND rel.relationship_type='direct_line_management'
+      AND rel.effective_from_tick<=p_tick
+      AND (rel.effective_to_tick IS NULL OR rel.effective_to_tick>=p_tick)
+    ORDER BY rel.effective_from_tick DESC,rel.relationship_id
+    LIMIT 1
+  ) reporting ON true
+  LEFT JOIN LATERAL (
+    SELECT a.acting_personnel_id,a.acting_command_appointment_id,
+           a.scope_ref,a.authority_ref
+    FROM sw_police.acting_command_authority_at_tick(p_tick) a
+    JOIN sw_police.career_episode ce
+      ON ce.personnel_id=a.acting_personnel_id
+     AND ce.player_id IS NULL
+     AND ce.career_status='active'
+    JOIN sw_police.personnel_service_current service
+      ON service.personnel_id=a.acting_personnel_id
+     AND service.service_state='active'
+    WHERE a.command_post_id=rp.post_id
+    ORDER BY a.effective_from_tick DESC,a.acting_command_appointment_id
+    LIMIT 1
+  ) acting ON true
+  ORDER BY rp.unit_id,rp.position_code,rp.post_id;
+END
+$bp08$;
+
+COMMENT ON FUNCTION sw_police.unit_command_roles_at_tick(bigint) IS
+  'Read-only BP08 reconciliation of designated unit command/supervisory posts, current substantive NPC post holders, direct-line supervisor posts and separately authorised BP05 acting command. A post holder is not silently promoted or treated as an acting appointee.';
+
+COMMIT;
