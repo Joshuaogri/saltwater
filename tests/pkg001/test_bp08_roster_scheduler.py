@@ -12,9 +12,11 @@ from runtime.scheduling import InMemoryScheduleStore, Lifecycle, TickScheduler
 
 
 class _Cursor:
-    def __init__(self, plans, responses):
+    def __init__(self, plans, responses, shortfalls=()):
         self.plans = plans
         self.responses = list(responses)
+        self.shortfalls = list(shortfalls)
+        self.fetchall_count = 0
         self.executed = []
 
     def __enter__(self):
@@ -27,7 +29,8 @@ class _Cursor:
         self.executed.append((query, params))
 
     def fetchall(self):
-        return self.plans
+        self.fetchall_count += 1
+        return self.plans if self.fetchall_count == 1 else self.shortfalls
 
     def fetchone(self):
         return self.responses.pop(0)
@@ -111,6 +114,21 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertEqual(len(cursor.executed), 1)
         self.assertIn("FROM sw_police.duty_roster_plan", cursor.executed[0][0])
         self.assertNotIn("INSERT INTO", cursor.executed[0][0].upper())
+
+    def test_exposes_existing_coverage_shortfalls_without_creating_new_requirements(self):
+        plan_id, shift_id, slot_id = uuid4(), uuid4(), uuid4()
+        shortfall = (plan_id, shift_id, slot_id, 2, 1, 0, 2, "coverage_shortfall_or_assignment_blocked")
+        cursor = _Cursor([], [], [shortfall])
+        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
+
+        result = handler(schedule, world_tick=12)
+
+        self.assertTrue(result.success)
+        self.assertEqual(handler.last_shortfalls, (shortfall,))
+        self.assertIn("roster_coverage_shortfalls_at_tick", cursor.executed[-1][0])
+        self.assertIn("WHERE shortfall_count>0", cursor.executed[-1][0])
+        self.assertNotIn("INSERT INTO", cursor.executed[-1][0].upper())
 
     def test_rejects_wrong_schedule_subject(self):
         handler = BP08RosterPlanScheduleHandler(lambda: None)
