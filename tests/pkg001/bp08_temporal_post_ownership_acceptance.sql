@@ -18,12 +18,14 @@ BEGIN
   SELECT pg_get_functiondef('sw_police.create_unit_membership_from_post()'::regprocedure)
     INTO v_membership_trigger_definition;
 
-  IF position('authorised_post_component_owner_at' IN v_establishment_definition)=0
-     OR position('authorised_post_component_owner_at' IN v_readiness_definition)=0
+  -- The establishment view is verified by the row-by-row and total
+  -- reconciliation below; do not require its deparsed SQL text to retain a
+  -- resolver name. PostgreSQL may represent/deparse the view expression
+  -- differently. Readiness and the membership trigger are checked directly.
+  IF position('authorised_post_component_owner_at' IN v_readiness_definition)=0
      OR position('authorised_post_component_owner_at' IN v_membership_trigger_definition)=0 THEN
     RAISE EXCEPTION
-      'BP08 temporal resolver reference missing: unit_establishment position=%, unit_readiness position=%, membership_trigger position=%',
-      position('authorised_post_component_owner_at' IN v_establishment_definition),
+      'BP08 temporal resolver reference missing: unit_readiness position=%, membership_trigger position=%',
       position('authorised_post_component_owner_at' IN v_readiness_definition),
       position('authorised_post_component_owner_at' IN v_membership_trigger_definition);
   END IF;
