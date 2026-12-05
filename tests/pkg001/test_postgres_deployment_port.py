@@ -46,6 +46,16 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
         self.assertEqual(result["unit_id"], "SWPS-UNIT-PATROL")
         self.assertEqual(cursor.calls[0][1], (deployment_id,))
 
+    def test_get_deployment_event_reads_exact_immutable_bp08_event(self):
+        deployment_id = uuid4()
+        cursor = Cursor((deployment_id, 901, "acknowledged", "acknowledged", 52, "CAD:CALL-1"))
+        port = PostgresDeploymentPort(lambda: Connection(cursor))
+        result = port.get_deployment_event(deployment_id, 901)
+        self.assertEqual(result["event_kind"], "acknowledged")
+        self.assertEqual(result["source_event_id"], 901)
+        self.assertIn("sw_police.unit_deployment_event", cursor.calls[0][0])
+        self.assertEqual(cursor.calls[0][1], (deployment_id, 901))
+
     def test_transition_calls_atomic_database_function(self):
         deployment_id = uuid4()
         cursor = Cursor((deployment_id, "acknowledged", 901))
