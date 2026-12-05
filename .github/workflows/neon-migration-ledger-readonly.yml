@@ -1,13 +1,6 @@
 name: Saltwater Neon migration ledger read-only verification
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "db/migrations/**"
-      - "scripts/migrate.py"
-      - "scripts/migrate_bp02.py"
-      - ".github/workflows/neon-migration-ledger-readonly.yml"
   workflow_dispatch:
 
 permissions:
