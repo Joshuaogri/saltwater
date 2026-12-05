@@ -29,6 +29,14 @@ from runtime.event_engine import HandlerSpec, HandlerReceipt
 
 
 class PostgresPlayerApplicationTests(unittest.TestCase):
+    def setUp(self):
+        patcher = patch(
+            "runtime.application.register_bp08_roster_plan_schedule",
+            return_value=(61, Mock()),
+        )
+        self.addCleanup(patcher.stop)
+        self.bp08_roster_registration = patcher.start()
+
     def test_factory_rejects_legacy_in_memory_dispatch_console(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
         legacy_console = object.__new__(NPCDispatchConsole)
@@ -91,6 +99,9 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.mandatory_retirement._service_year_reader, result.service_years)
         self.assertIsInstance(result.retirement_tick_coordinator, RetirementTickCoordinator)
         self.assertIsInstance(result.simulation_director, SimulationDirector)
+        self.assertEqual(result.bp08_roster_schedule_id, 61)
+        self.assertIsNotNone(result.bp08_roster_schedule_handler)
+        self.bp08_roster_registration.assert_called_once()
         self.assertIsNone(result.event_engine)
         self.assertIs(result.retirement_tick_coordinator.director, result.simulation_director)
         self.assertIsInstance(result.chief_term_schedule_registrar, PostgresChiefTermScheduleRegistrar)
