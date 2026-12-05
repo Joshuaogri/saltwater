@@ -7,6 +7,8 @@ on:
     branches:
       - main
     paths:
+      - "db/proposals/0013_bp04_compressed_source_archive.sql"
+      - "db/proposals/0014_bp04_building_services_utilities.sql"
       - "db/proposals/012*.sql"
       - "db/migrations/0030_bp33_npc_employment_population_integration.sql"
       - "db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql"
