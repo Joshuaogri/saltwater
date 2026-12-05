@@ -6,9 +6,18 @@ DECLARE
   v_supervisors integer;
   v_unfilled integer;
   v_bad_player_rows integer;
+  v_reader_definition text;
 BEGIN
   IF to_regprocedure('sw_police.unit_command_roles_at_tick(bigint)') IS NULL THEN
     RAISE EXCEPTION 'BP08 unit command-role reconciliation reader is missing';
+  END IF;
+
+  SELECT pg_get_functiondef('sw_police.unit_command_roles_at_tick(bigint)'::regprocedure)
+    INTO v_reader_definition;
+  IF position('personnel_service_engagement' IN v_reader_definition)=0
+     OR position('effective_from_tick' IN v_reader_definition)=0
+     OR position('personnel_service_current' IN v_reader_definition)>0 THEN
+    RAISE EXCEPTION 'BP08 command-role history must resolve primary service engagement at the requested effective tick, not current service state';
   END IF;
 
   SELECT count(*),
