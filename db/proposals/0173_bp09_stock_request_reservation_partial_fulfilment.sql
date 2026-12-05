@@ -55,7 +55,7 @@ CREATE TABLE sw_police.stock_request_commitment (
  reserved_by_ref text NOT NULL,
  decision_id text NOT NULL,
  source_ref text NOT NULL UNIQUE,
- source_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
+ source_event_id bigint NOT NULL REFERENCES sw_core.simulation_event(event_id),
  CHECK(quantity_issued<=quantity_reserved),
  CHECK((commitment_state='issued' AND quantity_issued=quantity_reserved)
    OR commitment_state<>'issued')
@@ -110,9 +110,9 @@ BEGIN
     (to_jsonb(OLD)-ARRAY['quantity_reserved','quantity_issued','substitute_approved']) THEN
   RAISE EXCEPTION 'stock request line facts are immutable';
  END IF;
- IF NEW.quantity_reserved<OLD.quantity_reserved OR NEW.quantity_issued<OLD.quantity_issued
+ IF NEW.quantity_reserved<NEW.quantity_issued OR NEW.quantity_issued<OLD.quantity_issued
   OR NEW.substitute_approved<OLD.substitute_approved THEN
-  RAISE EXCEPTION 'stock request line quantities and approvals are monotonic';
+  RAISE EXCEPTION 'reserved quantity cannot fall below issued quantity; issued quantity and approvals are monotonic';
  END IF;
  RETURN NEW;
 END
@@ -348,6 +348,12 @@ BEGIN
  LOOP
   v_take:=least(v_remaining,(v_c.quantity_reserved-v_c.quantity_issued));
   IF v_take>0 THEN
+   -- Release the committed slice inside this transaction before the stock writer
+   -- checks uncommitted availability. A failure rolls both changes back.
+   UPDATE sw_police.stock_request_commitment SET quantity_issued=quantity_issued+v_take,
+    commitment_state=CASE WHEN quantity_issued+v_take>=quantity_reserved
+      THEN 'issued' ELSE 'partially_issued' END
+   WHERE commitment_id=v_c.commitment_id;
    PERFORM sw_police.record_stock_movement(
     v_c.stock_item_id,v_c.lot_reference,'issue',v_take,v_c.location_ref,
     v_c.expiry_tick,NULL,p_actor_ref,p_decision_id,
@@ -355,10 +361,6 @@ BEGIN
     p_source_ref||':LOT:'||v_c.stock_lot_id,
     'REQUEST:'||p_request_line_id||':'||p_idempotency_key||':'||v_c.stock_lot_id
    );
-   UPDATE sw_police.stock_request_commitment SET quantity_issued=quantity_issued+v_take,
-    commitment_state=CASE WHEN quantity_issued+v_take>=quantity_reserved
-      THEN 'issued' ELSE 'partially_issued' END
-   WHERE commitment_id=v_c.commitment_id;
    v_remaining:=v_remaining-v_take;
    v_issued:=v_issued+v_take;
   END IF;
@@ -432,12 +434,38 @@ BEGIN
  RETURNING event_id INTO v_event;
  UPDATE sw_police.stock_request_commitment SET commitment_state='released'
  WHERE commitment_id=p_commitment_id;
+ UPDATE sw_police.stock_request_line SET quantity_reserved=
+  quantity_reserved-(v_c.quantity_reserved-v_c.quantity_issued)
+ WHERE request_line_id=v_c.request_line_id;
  INSERT INTO sw_police.stock_request_event(request_id,event_kind,quantity,detail,
   effective_tick,actor_ref,decision_id,source_ref,source_event_id)
  VALUES(v_req_id,'released',v_c.quantity_reserved-v_c.quantity_issued,p_reason,
   v_tick,p_actor_ref,p_decision_id,p_source_ref||':EVENT',v_event);
 END
 $release_stock_commitment$;
+
+-- Protect committed quantities from ordinary stock issues. Request fulfilment
+-- updates its commitment within the same transaction before invoking the stock writer.
+CREATE FUNCTION sw_police.guard_stock_issue_against_commitments()
+RETURNS trigger LANGUAGE plpgsql AS $stock_commitment_guard$
+DECLARE v_reserved numeric(14,3); v_prior_balance numeric(14,3);
+BEGIN
+ IF NEW.movement_kind='issued' THEN
+  v_prior_balance:=NEW.balance_after-NEW.quantity_delta;
+  SELECT coalesce(sum(c.quantity_reserved-c.quantity_issued),0) INTO v_reserved
+  FROM sw_police.stock_request_commitment c
+  WHERE c.stock_lot_id=NEW.stock_lot_id
+   AND c.commitment_state IN ('reserved','partially_issued');
+  IF v_prior_balance-v_reserved < abs(NEW.quantity_delta) THEN
+   RAISE EXCEPTION 'stock issue would consume quantity committed to another request';
+  END IF;
+ END IF;
+ RETURN NEW;
+END
+$stock_commitment_guard$;
+CREATE TRIGGER stock_issue_respects_commitments
+BEFORE INSERT ON sw_police.stock_event
+FOR EACH ROW EXECUTE FUNCTION sw_police.guard_stock_issue_against_commitments();
 
 CREATE VIEW sw_police.stock_request_status AS
 SELECT r.request_id,r.requester_ref,r.requesting_unit_id,r.task_ref,r.incident_ref,
