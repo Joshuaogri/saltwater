@@ -772,3 +772,8 @@ Implementation is not complete until all mandatory tests pass, event contracts r
 - Neon writes: NONE; this document authorises no database changes, migrations, imports, seeds or writes.
 
 Any future change must preserve the fixed BP-01–BP-44 structure, maintain source traceability, record rationale and update the specification register. No requirement, test, edge case or canon constraint may be removed merely to reduce storage or implementation effort. Compress representation, never meaning.
+
+
+## BP10 accepted field-activity handover integration
+
+The BP12 operational timeline read model includes accepted BP10 field-activity handovers when the receiving BP11 deployment is an incident deployment whose task reference resolves to the BP12 incident reference. The projection reuses the original BP10 handover simulation event and immutable BP10 handover ledger. It creates no duplicate BP12 incident event, no duplicate handover record and no incident-command handover. BP10 remains authoritative for the transfer details; BP12 remains authoritative for incident-level chronology. Disposable PostgreSQL acceptance is defined in `tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql`.
