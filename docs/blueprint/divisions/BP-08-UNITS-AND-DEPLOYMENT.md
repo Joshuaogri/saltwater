@@ -991,3 +991,12 @@ This remains a readiness projection, not a roster assignment or a complete futur
 Each BP08 roster plan now carries an explicit BP33 `work_rest_policy_ref` and `work_rest_policy_version`, protected by a composite foreign key to the immutable BP33 policy registry. A plan cannot enter authorised or published state without both values. The evaluator uses only that exact bound version and requires it to be approved and effective across the complete shift interval. Unbound, missing, draft, retired or out-of-interval policy versions block readiness; unrelated approved policies are never selected or counted as ambiguous.
 
 No policy thresholds, policy rows, NPC assignments or roster records are seeded. Existing draft plans may remain unbound, but cannot be authorised or published until a valid policy version is explicitly selected.
+
+
+## Full-shift BP33 leave coverage
+
+**Status:** Proposal 0136 / migration 0089 and disposable acceptance test added and wired; SQL execution pending.
+
+The read-only `sw_police.roster_slot_leave_coverage_at_tick(p_tick)` evaluates the full proposed shift interval against BP33 approved leave intervals, not merely availability at the current tick or shift endpoints. It applies cancellation effective ticks, so leave cancelled before a shift does not block it, while leave overlapping any part of the shift does. It also checks that the candidate's BP33 employment episode covers the entire shift.
+
+The result distinguishes `approved_leave_overlaps_shift`, `employment_episode_does_not_cover_full_shift` and `no_approved_leave_overlap_full_shift`. It returns the conflicting leave references for audit. This is a separate read-only gate; the existing candidate projection and work/rest projection are not silently represented as having consumed it yet. No leave, employment or NPC roster assignments are created.
