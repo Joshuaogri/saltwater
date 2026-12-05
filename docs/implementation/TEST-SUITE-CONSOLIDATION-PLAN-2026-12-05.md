@@ -1,77 +1,76 @@
-# Saltwater test-suite consolidation plan
+# Saltwater implementation-first delivery strategy
 
 **Date:** 2026-12-05  
 **Branch:** `main` only  
 **Scope:** BP01–BP44  
-**Status:** Approved consolidation approach; implementation proceeds incrementally with coverage preservation.
+**Status:** Adopted strategy; implementation phase precedes blueprint acceptance testing.
 
-## Objective
+## Decision
 
-Reduce repeated test code, fixture construction, workflow overhead and routine test time while preserving every unique blueprint acceptance requirement. The routine fast-feedback target is under one minute where practical. This is a target to measure, not a guaranteed runtime for database, recovery, scale or full regression suites.
+Complete implementation across all blueprints before beginning the full blueprint-by-blueprint acceptance-testing campaign. Do not interrupt implementation to run full acceptance suites after every small change.
 
-## Repository baseline inspected
+This changes the delivery order, not the quality standard: acceptance requirements, canonical IDs and test evidence remain preserved. Nothing is marked passed until it has actually been tested.
 
-- 82 GitHub Actions workflow files are present. They include build, geography, property, storage, review, release and database workflows; they must not all be counted as test suites or deleted as duplicates.
-- `.github/workflows/saltwater-fast-feedback.yml` already runs compilation plus four parallel database-free test groups: crime/hidden truth, naming, personnel/security and runtime orchestration.
-- `.github/workflows/python-regression.yml` is a scheduled/manual broader regression suite.
-- `.github/workflows/pkg001-disposable-postgres.yml` is a scheduled/manual disposable PostgreSQL integration gate with a long migration and acceptance chain. It is intentionally not a routine push gate.
-- The repository contains many separately named SQL acceptance assets under `tests/pkg001`. Their file count is not equivalent to canonical blueprint acceptance-scenario count.
-- Existing cross-division reviews dated 2026-12-01 cover BP06–BP14 and BP15–BP44. They found shared-contract opportunities but did not establish safe deletion of complete acceptance tests.
+## Delivery phases
 
-## Protected scope
+### Phase 1 — Implement all blueprints
 
-1. BP01–BP04 completed acceptance evidence is frozen and must not be reopened, weakened, deleted or relabelled by this exercise.
-2. BP05 retains its substantial architecture, authority, concurrency, temporal, lifecycle, security and cross-blueprint coverage. Only proven exact duplicates may be consolidated with explicit replacement evidence.
-3. BP06–BP44 are rationalised incrementally, but no acceptance requirement or canonical scenario ID is deleted or renumbered.
-4. Production Neon is out of scope. No production migration, seed, import, upload or write is authorised by this plan.
+1. Work through the remaining blueprint implementation in dependency order.
+2. Complete required schemas, migrations/proposals, controlled writers, readers, workflows, NPC behaviours, interfaces and documentation.
+3. Resolve shared contracts and cross-blueprint dependencies as they arise. Reuse existing interfaces instead of creating duplicate systems.
+4. Keep a concise implementation ledger for every blueprint: implemented components, dependencies, outstanding items, relevant files/commits and known blockers.
+5. Do not create invented NPC appointments, assignments, staffing or operational records merely to make a blueprint appear complete.
+6. Keep all development on `main`. Do not apply production Neon migrations, seeds or imports during this implementation phase without the separately required size disclosure and explicit approval.
 
-## Reduced execution model
+### Phase 2 — Blueprint-by-blueprint acceptance testing
 
-| Lane | Purpose | Trigger |
-|---|---|---|
-| Fast feedback | Compile plus small, high-value, database-free regression groups | Every push to main |
-| Focused blueprint acceptance | Only the affected blueprint's unique domain assertions and required shared contracts | After related implementation changes |
-| Disposable PostgreSQL integration | Ordered migration chain, SQL acceptance, constraints and cross-domain persistence | Scheduled or after related database changes |
-| Full regression and release assurance | Broad regression, security, concurrency, recovery, scale, storage and release checks | Scheduled or before a release |
+After the implementation phase is declared complete:
 
-Do not make the fast lane pass by silently skipping changed-domain checks. A changed database contract must trigger the focused disposable integration lane even if it is not part of the under-one-minute fast lane.
+1. Test each blueprint against its existing canonical acceptance requirements.
+2. Run the blueprint's focused tests and record pass, fail, blocked, not implemented or not applicable for each requirement.
+3. Fix failures before closing that blueprint's acceptance record.
+4. Preserve independent tests for distinct outcomes, boundaries, denial paths, concurrency, replay/idempotency, temporal behaviour, persistence and cross-domain effects.
+5. Do not delete or renumber canonical acceptance IDs. Consolidate repeated setup and only retire a test when an equivalent passing replacement is evidenced.
 
-## Consolidation rules
+### Phase 3 — Cross-blueprint and full-system verification
 
-- Reuse deterministic fixture builders for identity/population, simulation clock, actor/session/permission, event idempotency, provenance and disposable database setup.
-- Parameterise true variants only when all scenario-specific assertions remain explicit and independently diagnosable.
-- Combine repeated setup, not distinct domain outcomes.
-- Keep negative, boundary, race/concurrency, replay/idempotency, temporal/pause, security, migration, recovery and scale checks where they verify unique failure modes.
-- Keep test entry points independently runnable where they are needed for diagnosis.
-- Preserve stable acceptance IDs. Every canonical requirement must map to active executable evidence or be transparently marked not implemented, not run, blocked or not applicable.
-- Retire an implementation test only after a passing replacement demonstrates equivalent behaviour, boundary, failure mode, side effects, security property, persistence effect and cross-domain consequences.
-- Never treat a commit, static inspection, test definition or skipped job as a runtime pass.
+1. Run the ordered disposable PostgreSQL migration/integration suite.
+2. Test connected blueprint journeys and shared contracts.
+3. Run security, concurrency, recovery, scale, storage and full regression checks.
+4. Resolve failures and repeat the affected tests.
+5. Produce a final evidence-based completion report. No blueprint or system is declared complete solely from code presence or documentation.
 
-## Implementation sequence
+## Testing during Phase 1
 
-1. Establish this lane model and keep the existing fast workflow as the push gate.
-2. Build an executable manifest linking each test asset to its blueprint, canonical acceptance IDs, lane, dependencies and evidence status.
-3. Compare repeated fixtures and helpers; extract shared builders only where the affected runner can load them deterministically.
-4. Consolidate exact duplicate workflow setup and repeated execution without merging unrelated build/release operations.
-5. Migrate one proven overlap group at a time; retain old-to-new test mapping and before/after evidence.
-6. Measure fast-lane duration and each integration lane independently. Optimise the slowest avoidable setup first.
-7. Reconcile BP43 coverage records and the blueprint dashboards only from actual test evidence.
+- Keep the existing fast-feedback workflow as a lightweight compile/build and smoke-safety check where practical. It is not the blueprint acceptance campaign and must not be used to claim blueprint completion.
+- Avoid repeatedly running long acceptance, disposable-database or full-regression suites after every implementation increment.
+- Run a narrow diagnostic check only when needed to validate a risky change, resolve a concrete implementation blocker or prevent a known breakage.
+- The desired fast-feedback target remains under one minute where practical; it is a measured target, not a promise for database or full-system tests.
+- Record any check actually run and its result. Never describe an unrun test as passed.
 
-## First safe targets
+## Protected requirements and evidence
 
-- Shared deterministic fixtures for repeated person/population setup in BP06 and adjacent domain tests, while keeping their different recruitment, qualification, leave, rank and service assertions separate.
-- Shared paused-clock fixture across career, deployment, resource, patrol and event domains, while retaining each domain's own frozen-state assertions.
-- Shared actor/session/permission setup and audit-verification helpers, while retaining resource-specific denial and redaction assertions.
-- Shared event replay/idempotency helpers, while retaining each writer's own side-effect and same-key/different-payload conflict assertions.
+- Preserve BP01–BP04 completed acceptance evidence; do not reopen, weaken, delete or relabel it as part of this strategy.
+- Preserve BP05 substantive architecture, authority, concurrency, temporal, lifecycle, security and cross-blueprint coverage.
+- Preserve every canonical acceptance requirement and scenario ID across BP06–BP44.
+- The 295-file Python/SQL asset inventory is an inventory of executable assets, not a count of unique acceptance scenarios or proof of completion. Its filename-based blueprint mapping remains provisional until semantic reconciliation.
+- Reuse shared deterministic fixtures where beneficial, but combine setup rather than distinct domain assertions.
+- The BP07 post concurrency/transfer/rank/readiness checks remain distinct parts of a coordinated dependency journey, not duplicates.
+- The five inspected BP06 SQL acceptance assets assert materially different outcomes and must not be collapsed into one opaque script.
 
-The BP07 post concurrency/transfer/rank/readiness tests are a coordinated dependency journey, not disposable duplicates. The five inspected BP06 SQL acceptance assets also assert materially different outcomes and must not be collapsed into one opaque script.
+## Implementation ledger format
 
-## Completion criteria
+For each blueprint, record only:
+- Implementation status: not started / in progress / implemented / blocked.
+- Implemented components and authoritative file/commit references.
+- Required upstream/downstream dependencies.
+- Outstanding implementation items and blockers.
+- Acceptance status: deferred until Phase 2 (unless already historically verified and protected).
 
-- All canonical acceptance IDs remain traceable.
-- Every retired implementation test has an evidence-backed replacement.
-- BP01–BP04 evidence and BP05 protected coverage remain intact.
-- Shared setup and repeated workflow overhead measurably decrease.
-- The fast lane is measured against the under-one-minute target; slower integration and release gates remain separate.
-- Changed-domain focused tests and the required disposable integration suite pass.
-- No production Neon write occurs without the separately required size disclosure and explicit approval.
+## Completion rules
+
+- Phase 1 ends only when every in-scope blueprint has been reviewed and its implementation ledger is reconciled; unresolved items remain explicitly blocked or outstanding.
+- Phase 2 tests each blueprint against its canonical acceptance requirements and records actual evidence.
+- Phase 3 verifies migrations, cross-blueprint behaviour and the whole system.
+- No production Neon write occurs without the required upload/import size in MB and explicit user approval.
+- No test is deleted, weakened or counted as passed merely to make the process faster.
