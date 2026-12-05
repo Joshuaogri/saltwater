@@ -105,6 +105,32 @@ CREATE TRIGGER resource_work_order_guard
 BEFORE UPDATE OR DELETE ON sw_police.resource_work_order
 FOR EACH ROW EXECUTE FUNCTION sw_police.guard_resource_work_order_update();
 
+-- The earlier defect-report proposal permits open -> work_ordered, but
+-- resolution must also permit work_ordered -> resolved and resolved -> closed.
+CREATE OR REPLACE FUNCTION sw_police.guard_resource_defect_history()
+RETURNS trigger LANGUAGE plpgsql AS $bp09$
+BEGIN
+  IF TG_OP='DELETE' THEN
+    RAISE EXCEPTION 'resource defects cannot be deleted';
+  END IF;
+  IF OLD.defect_id<>NEW.defect_id OR OLD.asset_id<>NEW.asset_id
+     OR OLD.severity<>NEW.severity OR OLD.description<>NEW.description
+     OR OLD.reported_tick<>NEW.reported_tick OR OLD.reported_by_ref<>NEW.reported_by_ref
+     OR OLD.decision_id<>NEW.decision_id OR OLD.source_ref<>NEW.source_ref
+     OR OLD.source_event_id<>NEW.source_event_id THEN
+    RAISE EXCEPTION 'resource defect report facts are immutable';
+  END IF;
+  IF NOT (
+    (OLD.defect_state='open' AND NEW.defect_state IN ('work_ordered','resolved','closed'))
+    OR (OLD.defect_state='work_ordered' AND NEW.defect_state IN ('resolved','closed'))
+    OR (OLD.defect_state='resolved' AND NEW.defect_state='closed')
+  ) THEN
+    RAISE EXCEPTION 'invalid resource defect state transition';
+  END IF;
+  RETURN NEW;
+END
+$bp09$;
+
 INSERT INTO sw_core.event_type(event_code,description) VALUES
  ('RESOURCE_WORK_ORDER_OPENED','Repair or maintenance work order opened'),
  ('RESOURCE_WORK_ORDER_STARTED','Repair or maintenance work commenced'),
@@ -372,7 +398,7 @@ BEGIN
  WHERE work_order_id=p_work_order_id FOR UPDATE;
  SELECT * INTO STRICT v_ins FROM sw_police.resource_asset_inspection
  WHERE inspection_id=p_inspection_id;
- IF v_wo.asset_id<>v_defect.asset_id OR v_wo.defect_id<>p_defect_id
+ IF v_wo.asset_id<>v_defect.asset_id OR v_wo.defect_id IS DISTINCT FROM p_defect_id
  OR v_wo.work_state<>'completed_pending_acceptance'
  OR v_ins.asset_id<>v_defect.asset_id OR v_ins.inspection_kind<>'post_repair'
  OR v_ins.outcome<>'passed' OR v_ins.inspected_tick<v_wo.completed_tick THEN
