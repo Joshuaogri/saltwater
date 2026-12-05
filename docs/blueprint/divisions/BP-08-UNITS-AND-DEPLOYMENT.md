@@ -803,3 +803,67 @@ Existing evidence for effective-tick BP05 post ownership, membership intervals, 
 ### 24.9 Explicit exclusions and release boundary
 
 This section does not invent individual NPC postings, unit staffing allocations, shift patterns, attachment duration limits, permanent unit hierarchy, qualification matrix, external secondment rules or shared event/status vocabulary. Those remain governed by the open decisions and source blueprints. No live roster is populated, no migration or seed is created, no tests are rerun solely for this specification, and no production Neon write/import is authorised.
+
+
+## 25. Planned duty-roster and shift-allocation contract
+
+This section defines the implementation boundary for the BP08 roster subsystem. It does not publish a live roster or allocate any of the 500 opening police personnel.
+
+### 25.1 Separate roster plan, shift definition and person assignment
+
+The implementation must keep these records distinct:
+
+1. **Roster plan/version:** the approved planning window, owning unit or command scope, policy version, author, approval authority, publication state and effective BP37 tick interval.
+2. **Shift definition:** a reusable, versioned shift pattern or one-off duty interval. It stores a stable identifier, local-calendar reference, start/end instants or BP37 tick boundaries, applicable unit/coverage scope, and required staffing/role slots. Recurrence is delegated to BP37; BP08 stores the police-specific pattern and resulting roster instances.
+3. **Roster assignment:** one named BP06 personnel identity assigned to one roster slot for a bounded interval, with home membership, unit, duty function, supervisor, approval, source and audit references.
+4. **Coverage requirement:** the approved minimum capability/role coverage for a unit and geographic/service period. It is a requirement, not evidence that a person or resource exists.
+5. **Attendance/availability outcome:** actual attendance, absence, leave and employment availability remain BP33 facts. BP08 consumes them and records roster reconciliation, not a competing HR ledger.
+
+A roster plan or shift definition cannot count as staffed coverage. Only valid, current, individually assigned and eligible NPC personnel can contribute to planned staffing.
+
+### 25.2 Assignment validation and conflict controls
+
+Before publication or amendment, validate at the proposed effective ticks:
+
+- BP06 identity and active police service;
+- effective BP07 career episode, substantive rank and authorised post;
+- current BP08 primary membership or explicitly authorised attachment;
+- BP05 authority for the post, approving officer and any acting command;
+- BP32 required qualifications and currency for the duty function;
+- BP33 availability, leave, restrictions and working-time constraints;
+- BP42 access to the roster and protected personnel details;
+- interval conflicts, minimum rest, maximum planned hours, concurrent duties and incompatible assignments under the approved employment policy;
+- unit establishment, required supervisor coverage and applicable resource/geographic constraints.
+
+A missing, stale, contradictory or inaccessible authoritative source is **unknown/fail-closed**, never an assumed pass. Concurrent publication attempts must be serialised or protected by database constraints so one person cannot be successfully assigned to overlapping incompatible duties. An authorised exception is explicit, scoped, time-limited and auditable; it does not erase the underlying conflict.
+
+### 25.3 Publication lifecycle and change control
+
+Use a controlled lifecycle: draft, validation_failed, awaiting_authorisation, authorised, published, superseded, withdrawn and archived. A published roster is immutable as a historical version. Changes create a successor version or attributable amendment with effective tick, reason, authority, affected assignments and notification/handover state. Replays are idempotent. A failed amendment leaves the previously published roster authoritative.
+
+The system distinguishes planned duty from actual attendance, deployment and dispatch status. A published assignment is not proof of attendance, operational readiness, dispatch availability or task completion.
+
+### 25.4 Coverage and resilience
+
+Coverage is evaluated by approved unit, geographic remit, capability, role and time interval. Report separately:
+- required coverage;
+- planned eligible coverage;
+- confirmed attendance (from BP33);
+- currently deployable/dispatch-eligible capacity (from BP08/BP09/BP10/BP11);
+- uncovered intervals and the reason category.
+
+Do not count vacant posts, unassigned personnel, unverified qualifications, absent personnel, unavailable resources or duplicate assignments as coverage. A unit may remain active while a shift is understaffed; the projection must expose the shortfall rather than manufacture a replacement. Any relief, reserve, overtime, surge or cross-unit reinforcement is a separately authorised assignment with capacity and rest checks.
+
+Geographic coverage uses versioned BP02 spatial identifiers and effective boundaries. No beat, sector, boundary or travel-time claim is created from a unit name or a map illustration. Overlapping coverage requires an explicit lead/responsibility rule; otherwise the conflict is surfaced for command resolution.
+
+### 25.5 NPC scheduling and player boundary
+
+All roster planning, approval, publication, acknowledgement, absence management and routine adjustment are actions by authorised NPC roles. The user remains the sole player and interacts only through the in-game role and permissions actually assigned. The system must not create another human scheduler, require out-of-world approval for routine NPC administration, or silently assume that the player occupies a police post.
+
+NPC scheduling decisions are deterministic, explainable and auditable from available eligible personnel and approved constraints. When no valid assignment exists, the roster remains short and reports the uncovered requirement. It must not invent identities, ranks, appointments, attendance or qualifications to fill a slot.
+
+### 25.6 Required acceptance evidence
+
+Disposable PostgreSQL acceptance must cover: interval boundaries and time-zone/calendar conversion through BP37; no overlapping incompatible duties; minimum rest and maximum-hours policy; rank/post/membership/qualification/clearance/availability checks; fail-closed stale-source handling; supervisor coverage; publication and immutable version history; amendment, withdrawal and replay; concurrency; attendance reconciliation with BP33; uncovered coverage reporting; protected BP42 reads; and proof that vacant posts and unassigned personnel do not contribute to coverage.
+
+This contract is a design baseline only. Shift lengths, rotation patterns, minimum rest and maximum-hours values must be supplied by the authoritative BP33/BP37 employment and calendar policies before executable roster rules are activated. No roster rows, personnel assignments, migrations, seeds or production writes are authorised by this specification.
