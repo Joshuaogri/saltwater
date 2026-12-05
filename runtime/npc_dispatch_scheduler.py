@@ -47,7 +47,7 @@ def register_npc_dispatch_schedule(
     handler = NPCDispatchScheduleHandler(
         console, max_assignments_per_tick=max_assignments_per_tick
     )
-    scheduler.handlers["police"] = handler
+    scheduler.register_subject_handler("police", "npc-dispatch", handler)
     current_tick = scheduler.kernel.status().world_tick
     schedule_id = scheduler.register(ScheduleDefinition(
         owner_domain="police",
