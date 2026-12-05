@@ -1,14 +1,6 @@
 name: BP04 complete property source inventory
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "data/property/**"
-      - "data/business/**"
-      - "runtime/bp04_source_inventory.py"
-      - "tests/pkg001/test_bp04_source_inventory.py"
-      - ".github/workflows/bp04-source-inventory.yml"
   workflow_dispatch:
 
 permissions:
