@@ -44,10 +44,12 @@ BEGIN
       LEFT JOIN LATERAL (
         SELECT min(x.effective_tick) AS cancelled_from_tick
         FROM sw_hr.leave_cancellation_event x
-        WHERE x.leave_ref=d.leave_ref AND x.effective_tick<=p_tick
+        JOIN sw_core.simulation_event recorded ON recorded.event_id=x.event_id
+        WHERE x.leave_ref=d.leave_ref AND recorded.world_tick<=p_tick
       ) cancellation ON true
       WHERE d.employment_id=c.employment_id
         AND d.decision_status='approved'
+        AND d.decision_tick<=p_tick
         AND d.effective_from_tick<c.end_tick
         AND LEAST(d.effective_to_tick,COALESCE(cancellation.cancelled_from_tick,d.effective_to_tick))>c.start_tick
     ) l ON true
