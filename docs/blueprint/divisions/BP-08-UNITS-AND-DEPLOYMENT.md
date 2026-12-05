@@ -887,3 +887,14 @@ Proposal `0124` and migration `0077` add `sw_police.unit_post_staffing_at_tick(p
 The projection classifies each post as vacant, occupied by a verified active NPC, or occupied without a verified active NPC substantive holder. It does not select candidates, infer rank eligibility, create personnel, appoint anyone, or alter unit membership. The 500-person opening cohort therefore remains unallocated until authoritative rank and appointment decisions exist.
 
 Acceptance is wired into the disposable PostgreSQL workflow. It has not yet been executed; this is not a passing-test claim. No production Neon write or migration was performed.
+
+
+## Implementation update — NPC vacancy rank-fit candidate projection
+
+**Status:** Source implementation and disposable acceptance wiring added; SQL acceptance pending.
+
+Proposal `0125` and migration `0078` add `sw_police.unit_vacancy_rank_fit_candidates_at_tick(p_tick)`. It screens vacant sworn unit posts against NPCs who have an active non-player career, effective active primary sworn service, and an effective substantive rank within the authorised position's rank range. NPCs already holding a substantive post at that tick are excluded.
+
+This is deliberately a **rank-fit candidate screen only**. It does not claim full eligibility: qualifications, training currency, suitability, command approval and any other post-specific requirements remain separate. It does not rank candidates by merit, select anyone, reserve a vacancy, or make an appointment. An empty result is valid and does not trigger invented staffing.
+
+A disposable PostgreSQL acceptance test is wired into the existing manual/scheduled workflow. It has not yet been executed. No production Neon write or migration was performed.
