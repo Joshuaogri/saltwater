@@ -1,0 +1,125 @@
+"""Shared Simulation Director coordination tests."""
+import unittest
+
+from runtime.event_engine import (
+    EventEngine, EventWorkDefinition, HandlerReceipt, HandlerSpec,
+    InMemoryEventWorkStore,
+)
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.scheduling import (
+    InMemoryScheduleStore, ScheduleDefinition, ScheduleExecutionResult, TickScheduler,
+)
+from runtime.simulation_director import SimulationDirector, SimulationDirectorError
+
+
+class SimulationDirectorTests(unittest.TestCase):
+    def setUp(self):
+        self.kernel = RuntimeKernel(InMemoryRuntimeStore())
+        self.schedule_store = InMemoryScheduleStore()
+        self.schedule_calls = []
+        self.scheduler = TickScheduler(
+            self.kernel, self.schedule_store, {"world": self.schedule_handler}
+        )
+        self.event_store = InMemoryEventWorkStore()
+        self.event_calls = []
+        self.events = EventEngine(self.kernel, self.event_store, lambda work, spec: True)
+        self.events.register(HandlerSpec(
+            owner_domain="world", handler_key="world.activity", handler_version=1,
+            event_codes=frozenset({"NPC_ACTIVITY"}), schema_versions=frozenset({1}),
+            permission_action="world.npc_activity.execute", handle=self.event_handler,
+        ))
+        self.director = SimulationDirector(self.kernel, self.scheduler, self.events)
+
+    def start(self):
+        self.kernel.transition(Lifecycle.READY)
+        self.kernel.close_bootstrap()
+        self.kernel.transition(Lifecycle.RUNNING, player_present=True)
+
+    def schedule_handler(self, schedule, *, world_tick):
+        self.schedule_calls.append((schedule.subject_ref, world_tick))
+        return ScheduleExecutionResult(True)
+
+    def event_handler(self, work, world_tick):
+        self.event_calls.append((work.idempotency_key, world_tick))
+        return HandlerReceipt(True, outcome_ref=f"npc-activity:{work.event_id}")
+
+    def test_one_director_cycle_runs_both_blueprint_activity_channels(self):
+        self.start()
+        schedule_id = self.scheduler.register(ScheduleDefinition(
+            "world", "daily-world-activity", 0, "world:daily:0"
+        ))
+        event_id = self.events.submit(EventWorkDefinition(
+            event_code="NPC_ACTIVITY", owner_domain="world",
+            handler_key="world.activity", handler_version=1, schema_version=1,
+            due_tick=0, idempotency_key="world:npc:activity:1",
+        ))
+
+        result = self.director.run_cycle()
+
+        self.assertEqual(result.world_tick, 0)
+        self.assertTrue(result.runtime_running)
+        self.assertEqual(result.activities_dispatched, 2)
+        self.assertEqual(result.schedules_dispatched, 1)
+        self.assertEqual([x.event_id for x in result.event_results], [event_id])
+        self.assertEqual(self.schedule_store.inspect(schedule_id)["status"], "completed")
+        self.assertEqual(self.event_store.inspect(event_id)["status"], "completed")
+        self.assertEqual(self.schedule_calls, [("daily-world-activity", 0)])
+        self.assertEqual(self.event_calls, [("world:npc:activity:1", 0)])
+
+    def test_each_channel_has_an_independent_bounded_budget(self):
+        self.start()
+        for i in range(3):
+            self.scheduler.register(ScheduleDefinition(
+                "world", f"schedule-{i}", 0, f"world:schedule:{i}"
+            ))
+            self.events.submit(EventWorkDefinition(
+                event_code="NPC_ACTIVITY", owner_domain="world",
+                handler_key="world.activity", handler_version=1, schema_version=1,
+                due_tick=0, idempotency_key=f"world:event:{i}",
+            ))
+        result = self.director.run_cycle()
+        self.assertEqual(result.schedules_dispatched, 1)
+        self.assertEqual(len(result.event_results), 1)
+        self.assertEqual(len(self.schedule_calls), 1)
+        self.assertEqual(len(self.event_calls), 1)
+
+    def test_paused_or_absent_player_freezes_all_npc_activity(self):
+        self.start()
+        sid = self.scheduler.register(ScheduleDefinition(
+            "world", "paused", 0, "world:paused"
+        ))
+        eid = self.events.submit(EventWorkDefinition(
+            event_code="NPC_ACTIVITY", owner_domain="world",
+            handler_key="world.activity", handler_version=1, schema_version=1,
+            due_tick=0, idempotency_key="world:paused:event",
+        ))
+        self.kernel.transition(Lifecycle.PAUSED)
+        result = self.director.run_cycle()
+        self.assertFalse(result.runtime_running)
+        self.assertEqual(result.activities_dispatched, 0)
+        self.assertEqual(self.schedule_store.inspect(sid)["status"], "pending")
+        self.assertEqual(self.event_store.inspect(eid)["status"], "pending")
+        self.assertEqual(self.schedule_calls, [])
+        self.assertEqual(self.event_calls, [])
+
+    def test_director_does_not_advance_the_canonical_clock(self):
+        self.start()
+        self.director.run_cycle()
+        self.assertEqual(self.kernel.status().world_tick, 0)
+
+    def test_components_must_share_one_canonical_kernel(self):
+        other_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        other_scheduler = TickScheduler(other_kernel, InMemoryScheduleStore(), {})
+        with self.assertRaises(SimulationDirectorError):
+            SimulationDirector(self.kernel, other_scheduler, self.events)
+
+    def test_zero_work_budgets_are_rejected(self):
+        with self.assertRaises(SimulationDirectorError):
+            SimulationDirector(
+                self.kernel, self.scheduler, self.events,
+                max_schedules_per_cycle=0, max_events_per_cycle=0,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
