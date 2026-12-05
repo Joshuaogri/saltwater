@@ -645,3 +645,12 @@ Crosswalk-wide rules also apply:
 Next division: **BP-34 — Finance and Procurement**, preserving the fixed BP-01–BP-44 structure and the same full specification and traceability contract.
 
 No Neon writes have been made or authorised by this specification.
+
+
+## Work/rest policy implementation foundation
+
+**Status:** Versioned policy registry proposal 0132 / migration 0085 added; disposable acceptance wired; SQL acceptance pending.
+
+The implementation adds sw_hr.work_rest_policy_version as BP33's authoritative, append-only home for approved working-time/rest limits. Each version carries effective simulation-tick bounds, maximum consecutive work, minimum rest between shifts, a rolling window and its maximum work allowance, plus approval actor/reference and source provenance. It uses BP-37 simulation ticks, not wall-clock time.
+
+**No thresholds or policy rows are seeded.** Saltwater's fictional working-time and rest policy has not been configured in the approved design baseline; inventing hours or importing real-world statutory limits would be unsafe. Only a fully approved, sourced policy version can be marked approved. Historical versions cannot be edited or deleted. The disposable workflow installs this proposal and runs its acceptance test.
