@@ -5,21 +5,23 @@ DECLARE
   i integer;
   ev bigint;
   pid integer;
+  benchmark_tick bigint;
 BEGIN
   -- Resume through the canonical allowed transition; direct reset to READY is invalid
   -- after the lifecycle acceptance suite has left the disposable runtime paused.
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+  SELECT world_tick INTO benchmark_tick FROM sw_runtime.state WHERE singleton=1;
   FOR i IN 1..1000 LOOP
     INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick)
-      SELECT event_type_id,now(),0 FROM sw_core.event_type WHERE event_code='PERSON_CREATED'
+      SELECT event_type_id,now(),benchmark_tick FROM sw_core.event_type WHERE event_code='PERSON_CREATED'
       RETURNING event_id INTO ev;
     INSERT INTO sw_people.person(given_name,family_name,created_tick,last_event_id)
-      VALUES ('Synthetic','Fixture-'||substr(md5(i::text),1,12),0,ev) RETURNING person_id INTO pid;
+      VALUES ('Synthetic','Fixture-'||substr(md5(i::text),1,12),benchmark_tick,ev) RETURNING person_id INTO pid;
     INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick)
-      SELECT event_type_id,now(),0 FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'
+      SELECT event_type_id,now(),benchmark_tick FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'
       RETURNING event_id INTO ev;
     INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,usual_resident)
-      VALUES (pid,1,1,0,ev,true);
+      VALUES (pid,1,1,benchmark_tick,ev,true);
   END LOOP;
   -- Stop through PAUSED, then STOPPED, preserving the runtime transition guard.
   UPDATE sw_runtime.state SET state=3,player_present=false WHERE singleton=1;
