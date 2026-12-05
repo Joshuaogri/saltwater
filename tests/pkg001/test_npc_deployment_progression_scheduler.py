@@ -115,9 +115,13 @@ class NPCDeploymentProgressionTests(unittest.TestCase):
         kernel.transition(Lifecycle.READY)
         kernel.close_bootstrap()
         kernel.transition(Lifecycle.RUNNING, player_present=True)
-        domain_lifecycle = type("DomainLifecycle", (), {
-            "__init__": lambda self: setattr(self, "calls", []),
-        })()
+        class DomainLifecycle:
+            def __init__(self):
+                self.calls = []
+            def transition(self, *args, **kwargs):
+                self.calls.append((args, kwargs))
+                return {}
+        domain_lifecycle = DomainLifecycle()
         cursor = Cursor([])
         scheduler = TickScheduler(kernel, InMemoryScheduleStore(), {})
         register_npc_deployment_progression_schedule(
