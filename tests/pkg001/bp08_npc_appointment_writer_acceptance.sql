@@ -8,15 +8,14 @@ DECLARE
   v_acl text;
   v_trigger_definition text;
 BEGIN
-  SELECT p.oid, pg_get_functiondef(p.oid),
-         coalesce(p.proacl::text,'')
-    INTO STRICT v_proc, v_definition, v_acl
+  -- Resolve the exact declared signature directly. Text formatting from
+  -- pg_get_function_identity_arguments is not a stable lookup contract.
+  SELECT 'sw_police.appoint_npc_to_authorised_post(uuid,text,text,bigint,text,text,text,text,text)'::regprocedure::oid
+    INTO STRICT v_proc;
+  SELECT pg_get_functiondef(p.oid),coalesce(p.proacl::text,'')
+    INTO STRICT v_definition,v_acl
   FROM pg_proc p
-  JOIN pg_namespace n ON n.oid=p.pronamespace
-  WHERE n.nspname='sw_police'
-    AND p.proname='appoint_npc_to_authorised_post'
-    AND pg_get_function_identity_arguments(p.oid)=
-      'uuid, text, text, bigint, text, text, text, text, text';
+  WHERE p.oid=v_proc;
 
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid=v_proc) THEN
     RAISE EXCEPTION 'NPC appointment writer must execute as a controlled SECURITY DEFINER function';
