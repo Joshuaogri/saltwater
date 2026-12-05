@@ -132,9 +132,13 @@ class BP08RosterPlanScheduleHandler:
                     # controlled assignment writer; never replace or release staff.
                     for (
                         plan_id, plan_state, unit_id, shift_id, slot_id,
-                        _required, _assigned, _eligible, shortfall_count, _coverage_state,
+                        required_count, assigned_count, _eligible, shortfall_count, _coverage_state,
                     ) in shortfalls:
-                        if plan_state != "published" or shortfall_count <= 0:
+                        # Only fill genuinely empty assignment records. An existing
+                        # but ineligible assignment needs the audited release/cancel
+                        # lifecycle, never an over-capacity replacement attempt.
+                        vacant_count = max(int(required_count) - int(assigned_count), 0)
+                        if plan_state != "published" or shortfall_count <= 0 or vacant_count <= 0:
                             continue
                         cur.execute(
                             """
@@ -201,7 +205,7 @@ class BP08RosterPlanScheduleHandler:
                             ORDER BY c.rank_order,c.personnel_id
                             LIMIT %s
                             """,
-                            (world_tick, world_tick, shift_id, slot_id, shortfall_count),
+                            (world_tick, world_tick, shift_id, slot_id, vacant_count),
                         )
                         candidates = cur.fetchall()
                         for (personnel_id,) in candidates:
