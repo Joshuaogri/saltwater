@@ -1,0 +1,119 @@
+# Saltwater implementation-first blueprint ledger
+
+**Date opened:** 2026-12-05  
+**Repository:** `Joshuaogri/saltwater`  
+**Branch:** `main` only  
+**Authority:** Restored BP01–BP44 framework under SW-CANON-003 (2026-12-01)  
+**Purpose:** Track implementation across the 44 active blueprints before the planned blueprint-by-blueprint acceptance campaign.  
+**Status:** Initial evidence-based baseline; not a completion declaration.
+
+## 1. Delivery order
+
+1. Complete implementation across BP01–BP44 in dependency order, reusing existing code and interfaces.
+2. Keep a narrow compile/smoke check where useful; defer the full acceptance campaign.
+3. Maintain this ledger as implementation changes land.
+4. Once implementation is complete, test each blueprint against its original active specification and acceptance IDs.
+5. Finish with cross-blueprint, disposable PostgreSQL and whole-system verification.
+
+This ledger does not replace the division specifications, acceptance catalogues, criterion matrices or test evidence. No criterion is passed merely because code exists. No canonical acceptance ID is removed or renumbered.
+
+## 2. Important scope correction
+
+SW-CANON-003 restored the original BP01–BP44 framework and superseded the temporary BP01–BP15 consolidation. The old consolidated work remains useful implementation evidence only after mapping to the original owner. In particular:
+
+- Original BP06 = Police Personnel; BP07 = Career System; BP08 = Units and Deployment; BP09 = Police Resources.
+- Former consolidated BP08 (patrol/communications/incidents) maps to original BP10 Patrol Operations, BP11 Emergency Communications and BP12 Incident Management.
+- Former consolidated BP09 (crime model/generation) maps to original BP13 Crime Architecture and BP14 Crime Generation.
+- Former consolidated BP10 Casework and Investigations maps primarily to original BP15–BP22.
+- Former consolidated BP11 Evidence and Forensics maps to original BP23–BP24.
+- Former consolidated BP12 Arrests and Custody maps to original BP25–BP26.
+- Former consolidated BP13 Legal Proceedings maps to original BP27–BP29.
+- Former consolidated BP14 Runtime and NPC Behaviour maps to original BP35–BP37 and relevant BP36 ownership.
+- Former consolidated BP15 Interface, Records and Continuity maps to original BP38–BP44.
+
+A legacy feature or test may support multiple original divisions, but each mapping must name the exact receiving criterion and preserve domain ownership.
+
+## 3. Initial implementation ledger
+
+Status meanings:
+- **Implemented slice:** a bounded capability exists; this does not mean the full blueprint is implemented.
+- **Partial:** material implementation exists, with documented missing lifecycle, integration or owner-side functionality.
+- **Not started / not evidenced:** no reliable implementation evidence was found in the inspected active records; confirm against source before starting.
+- **Acceptance deferred:** full criterion-by-criterion testing is intentionally postponed to the later test phase. Historical passing evidence remains recorded but is not repeated here.
+
+| BP | Active blueprint | Initial implementation position | Known implementation work / guardrail |
+|---|---|---|---|
+| BP01 | Game Identity, Foundations and Governing Rules | **Substantial foundation implemented; full traceability partial.** | Canon, player command gateway, one-player/NPC boundary, hidden-truth trigger, runtime kernel, event intake and clock foundations exist. Complete hidden-truth non-leakage across every outward channel, NPC knowledge provenance, player-choice agency and final case-owned reveal integration. Do not reopen settled canon. |
+| BP02 | Sovereign City-State and Geographical Architecture | **Implementation/acceptance recorded complete for the 37-criterion baseline.** | Preserve canonical geography, map and spatial identity. Maintain package/cache controls; do not rebuild geography for unrelated changes. Any remaining presentation or operational interface is tracked as a bounded follow-on, not a reason to recreate the accepted base. |
+| BP03 | Population and Individual Simulation | **Partial; not production-ready.** | Population identity/cap, naming and source foundations exist. Finish canonical geography/name-provenance bridge, relational residence/household materialisation, import packaging, NPC knowledge access firewall and BP37 schedule-claim recovery integration. Do not import to Neon without MB disclosure and explicit approval. |
+| BP04 | Built World, Property, Businesses and Organisations | **48/48 criterion audit recorded passed; source breadth and ongoing operational controls remain separate.** | Preserve accepted property/business baseline. Continue required business naming reservation integration, source/property lifecycle and recurring validation controls only where current owner evidence shows a real gap. Do not reopen the 48 passed criteria without a demonstrated regression. |
+| BP05 | Police Architecture | **Partial; core architecture verified.** | Preserve structure, hierarchy, command succession, controlled reorganisation, Chief lifecycle and effective-dated post ownership. Complete only remaining BP32 qualification, BP33 workforce, BP34 funded-post, BP31 standards, restricted-read/interagency and final traceability interfaces. Do not build duplicate finance/HR/qualification systems inside BP05 or fabricate appointments. |
+| BP06 | Police Personnel | **Partial; personnel substrate and 500-person disposable cohort implemented.** | Complete service lifecycle transition matrix, dossier/read projections, service-number and supervision history, qualification interface and full PERS-001–030 mapping. Disposable cohort evidence is not a production seed or filled posts. |
+| BP07 | Career System | **Partial; substantial career primitives implemented.** | Preserve career episode, rank/appointment history and controlled NPC post appointment/vacate/transfer primitives. Complete full CAREER-001–044 lifecycle, eligibility/qualification, temporal progression, NPC career progression and BP08 membership integration. Do not infer post occupancy from personnel dossiers. |
+| BP08 | Units and Deployment | **Partial; 31 unit profiles, 480 authorised posts and several readiness/roster/deployment components exist.** | Complete original UNIT-001–040 reconciliation; shift/duty assignment, geographic coverage, temporary attachment writers/policy, NPC roster lifecycle and deployment/return continuity. Temporary attachment schema is proposal-only and has not been applied to Neon. Do not invent staffing or fill all vacancies. |
+| BP09 | Police Resources | **Substantial resource/readiness slice exists; original RES acceptance not reconciled.** | Existing models, assets, allocations, requirements and readiness projection are reusable. Map to RES-001–058 and finish owner-side lifecycle, custody/maintenance/availability interfaces and resource deployment/return evidence. Do not build finance/procurement duplication in BP09. |
+| BP10 | Patrol Operations | **Partial field-activity vertical slice exists under former consolidated work.** | Map existing field activity, movement, attendance and observation capabilities to PAT-001–090. Complete patrol beat/coverage, patrol shifts, contacts/observations, traffic/welfare/assistance, briefing/handover and NPC patrol execution. |
+| BP11 | Emergency Communications | **Partial dispatch/call-response slice exists under former consolidated work.** | Map police-call intake, dispatch board, authorised deployment dispatch and acknowledgements to COM-001–120. Complete call-taking/communications lifecycle, channel/message handling and operator workflow where required by the original specification. |
+| BP12 | Incident Management | **Partial incident service and chronology exist under former consolidated work.** | Map incident intake, triage, assessment, state transitions, source lineage, location history, dispatch/arrival mirrors and closure/reopen to IM-001–100. Complete original incident command, scene/handover and continuity requirements. |
+| BP13 | Crime Architecture | **Not yet reconciled; crime model foundations exist under former consolidated work.** | Map catalogue/archetype, offence model and crime occurrence contracts to CA-001–100. Preserve separation of occurrence facts and hidden truth; do not treat BP14 generator tests as proof of BP13 completion. |
+| BP14 | Crime Generation | **Partial generator and persistence foundation exists.** | Map deterministic occurrence generation, hidden-truth storage, NPC knowledge, atomic incident linkage and player-safe projections to CG-001–140. Complete autonomous generation integration and original acceptance coverage. |
+| BP15 | Case Management | **Not yet evidenced as a complete implementation.** | Build the authoritative case record and lifecycle, linking existing BP12 incident and BP14 occurrence records. Preserve exact case ownership and avoid parallel incident or hidden-truth stores. |
+| BP16 | Investigation | **Not started / no complete implementation evidenced.** | Implement investigative plan, leads, tasks, decisions and case progression using canonical case, person, location and evidence references. |
+| BP17 | Victims and Witnesses | **Not started / no complete implementation evidenced.** | Implement case-linked victim/witness records, contact/participation and source-bounded knowledge; preserve privacy and NPC knowledge constraints. |
+| BP18 | Suspects and Offenders | **Not started / no complete implementation evidenced.** | Implement case-linked suspect/offender status, links and history without exposing hidden truth or presuming guilt. |
+| BP19 | Interviews and Interrogations | **Not started / no complete implementation evidenced.** | Implement interview planning, conduct, participants, statements, provenance and disclosure boundaries. |
+| BP20 | Surveillance | **Not started / no complete implementation evidenced.** | Implement bounded, authorised surveillance tasks, observations, timelines and source provenance; no unnecessary real-world surveillance capability. |
+| BP21 | Intelligence | **Not started / no complete implementation evidenced.** | Implement intelligence items, source grading, confidence, dissemination and case/person links with strict knowledge boundaries. |
+| BP22 | Crime Scenes | **Not started / no complete implementation evidenced.** | Implement scene creation, access, examination, scene log and links to BP23 evidence and BP24 forensic requests. |
+| BP23 | Evidence Management | **Not started / no complete implementation evidenced.** | Implement collection, packaging, continuity, custody, storage, transfer and disclosure links. This is a protected integrity-critical owner. |
+| BP24 | Forensics | **Not started / no complete implementation evidenced.** | Implement examination requests, methods/results, analyst provenance, limitations and evidence/case linkage. |
+| BP25 | Arrests and Warrants | **Not started / no complete implementation evidenced.** | Implement warrant application/authorisation/execution and arrest decision/grounds, actor, time and case/evidence links. |
+| BP26 | Custody Management | **Not started / no complete implementation evidenced.** | Implement booking, custody events, detention review, safeguards, release/transfer and immutable custody chronology. |
+| BP27 | Legal Processes | **Not started / no complete implementation evidenced.** | Implement charge/referral and legal-process records, disclosure and prosecution interface without creating a second playable jurisdiction. |
+| BP28 | Courts and Outcomes | **Not started / no complete implementation evidenced.** | Implement hearings, pleas, decisions/verdicts, sentencing outcomes and appeal/review references as specified. |
+| BP29 | Corrections | **Not started / no complete implementation evidenced.** | Implement the approved corrections/post-sentence scope and interfaces. Do not expand into an unnecessary prison-management simulation unless the active specification requires it. |
+| BP30 | Department Governance | **Partial shared governance primitives exist; original owner implementation not reconciled.** | Map governance decisions, delegated authority and approvals to GOV criteria. Preserve existing BP30 decision authority used by other writers; complete governance lifecycle and original acceptance. |
+| BP31 | Professional Standards | **Not started / owner-side implementation not evidenced.** | Implement complaints, misconduct matters, investigations, findings and authorised outcome references; integrate personnel consequences through BP06/BP07/BP33 rather than duplicate their records. |
+| BP32 | Training and Development | **Not started / qualification consumer interfaces exist but owner system is not evidenced.** | Implement training, assessment, qualification award, validity, renewal, suspension/revocation and academy admission. Do not invent awards or exemptions. |
+| BP33 | Human Resources | **Partial availability/attendance/work-rest/leave interfaces exist; full owner implementation not reconciled.** | Complete employment/working patterns, attendance, leave/absence, workforce reporting and effective-time reconciliation with BP06/BP07/BP08. |
+| BP34 | Finance and Procurement | **Not started / no owner-side implementation evidenced.** | Implement only as specified, including budget/funded-post, commitment, procurement and financial transaction authority. BP05 consumes a funded reference; it must not create a duplicate finance ledger. |
+| BP35 | Simulation Engine | **Bounded event-intake/dispatch slice implemented and verified; full engine partial.** | Preserve deterministic event processing and idempotency. Complete world/NPC simulation, replay, autonomous progression and integration with the single canonical runtime. |
+| BP36 | Relationships and Social Context | **Not started / no complete owner implementation evidenced.** | Implement NPC relationships and social context only as needed for plausible behaviour, knowledge, motive and continuity. |
+| BP37 | Time and Scheduling | **Partial clock/scheduling/calendar foundations exist.** | Preserve single world clock and pause/absence freeze. Complete recurrence, cancellation, scheduling claims, temporal recovery and NPC schedule integration. |
+| BP38 | Records and Databases | **Partial foundation and naming/search interfaces exist.** | Complete canonical record/search contracts, domain ownership, migrations, database interfaces and record-level acceptance; avoid duplicate authoritative stores. |
+| BP39 | Persistence and Recovery | **Partial checkpoint/recovery and backup/restore slices exist.** | Complete save/load, backup/restore, integrity verification, recovery continuity and post-restore reconciliation across domain records. |
+| BP40 | Interface | **Partial text command/application interface exists.** | Complete trusted runtime integration, player-facing workflows, readable state/records, command routing and text-first continuity. Player remains the only human principal. |
+| BP41 | Notifications and Reporting | **Not started / no complete owner implementation evidenced.** | Implement concise player alerts, reports and summaries using authorised player-safe projections; ensure hidden truth and restricted NPC information cannot leak. |
+| BP42 | Security and Permissions | **Partial authorisation/session/audit and protected-read foundations exist.** | Complete original security catalogue, least-privilege access, player/NPC separation, session binding, audit, redaction and denial behaviour. Preserve unique security assertions. |
+| BP43 | Testing and Quality Assurance | **Partial CI and acceptance infrastructure exists.** | Maintain build/fast feedback and disposable database workflow. During implementation defer full acceptance runs; later map and execute every original criterion with evidence. Keep release, recovery, security and integration gates distinct. |
+| BP44 | Configuration and Change Control | **Partial naming/versioning/change-control foundation exists.** | Complete configuration/version history, migration governance, controlled changes, rollback and provenance needed to operate the game. Avoid administrative bureaucracy that does not support the simulation. |
+
+## 4. Implementation rules for every next increment
+
+- Work on `main` only. No feature branches or pull requests.
+- Inspect existing code, proposals and commits before adding anything. Reuse authoritative interfaces; do not create duplicate stores, clocks, rosters, cases or ledgers.
+- Implement in dependency order, but do not restart already completed blueprints.
+- Treat all non-player characters as NPCs. Do not fabricate appointments, qualifications, staffing, attendance, assets or world events to satisfy a demonstration.
+- Keep implementation and acceptance statuses separate. The acceptance campaign is deferred, but any historical passing evidence remains attributed to its exact source commit/run.
+- Use disposable PostgreSQL for database implementation checks where a risky change requires validation. No production Neon write or import without a measured size in MB and explicit user approval.
+- Keep fast feedback lightweight; do not repeatedly run long suites after every implementation increment. Never describe skipped or deferred tests as passed.
+
+## 5. First implementation batches
+
+1. **Foundation/dependency closeout:** resolve BP03 geography/name-provenance and population materialisation dependencies that block real BP06/BP07 operational records; close BP05 owner-interface contracts without adding duplicate BP05 systems.
+2. **Personnel and operational staffing:** finish BP06 service lifecycle, BP07 career/appointment lifecycle, BP08 units/rosters/attachments/deployment, and BP09 resource lifecycle.
+3. **Call-to-response:** complete BP10 patrol operations, BP11 communications and BP12 incident management using the existing field-activity/dispatch/incident slices.
+4. **Crime-to-case:** finish BP13 crime architecture and BP14 generation, then implement BP15–BP24 casework, investigation, participants, suspects, interviews, surveillance, intelligence, scenes, evidence and forensics.
+5. **Justice:** implement BP25–BP29 warrants/arrests, custody, legal processes, courts and corrections.
+6. **Institutional and runtime support:** implement/complete BP30–BP37 governance, standards, training, HR, finance, engine, relationships and time/scheduling.
+7. **Player continuity and control:** complete BP38–BP44 records, recovery, interface, reporting, security, QA and configuration/change control.
+
+This order is dependency-aware; small upstream interface tasks may be completed when required by a downstream implementation, but the ledger must be updated rather than duplicating an existing owner.
+
+## 6. First evidence refresh required
+
+The baseline above combines the active 2026-12-02 completion dashboard with detailed 2026-12-01/04 implementation reconciliations. Some records are dated snapshots and may have advanced. Before declaring any item newly complete, fetch the current source file/commit and workflow evidence. This ledger is an initial working map, not a replacement for a fresh code-level audit.
+
+## 7. Production status
+
+No production Neon operation is authorised by this ledger. The production database remains outside implementation scope until the user is shown the exact proposed upload/import size in MB, baseline and projected storage impact, and explicitly approves that operation.
