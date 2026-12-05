@@ -34,7 +34,6 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
     def test_complete_bp09_lifecycle_chain_is_applied_once(self):
         workflow = WORKFLOW.read_text()
         expected = [
-            *(f"{n:04d}_bp09_" for n in []),
             "0155_bp09_", "0156_bp09_", "0157_bp09_", "0158_bp09_",
             "0159_bp09_", "0160_bp09_", "0161_bp09_", "0162_bp09_",
             "0163_bp09_", "0164_bp09_", "0165_bp09_", "0166_bp09_",
