@@ -1,5 +1,6 @@
 name: PKG-001 disposable PostgreSQL validation
 # BP06 opening-cohort and BP07 CAREER-009 acceptance run against disposable PostgreSQL only; production Neon is never targeted.
+# Re-run the full SQL chain whenever an acceptance assertion or proposal changes.
 
 on:
   push:
