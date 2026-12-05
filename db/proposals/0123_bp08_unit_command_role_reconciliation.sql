@@ -29,7 +29,7 @@ BEGIN
 
   RETURN QUERY
   WITH role_posts AS (
-    SELECT u.unit_id,d.position_code,d.position_title,p.post_id,p.post_status
+    SELECT u.unit_id,d.position_code,d.position_title,p.post_id,sw_police.authorised_post_occupancy_at_tick(p.post_id,p_tick,NULL)
     FROM sw_police.unit_profile u
     JOIN sw_police.authorised_post p
       ON sw_police.authorised_post_component_owner_at(p.post_id,p_tick)=u.unit_id
