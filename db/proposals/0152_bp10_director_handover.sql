@@ -17,6 +17,7 @@ DECLARE
  v_source_deployment_id uuid;
  v_releasing_actor_ref text;
  v_accepting_actor_ref text;
+ v_existing sw_police.field_activity_handover%ROWTYPE;
 BEGIN
  IF p_field_activity_id IS NULL OR p_receiving_deployment_id IS NULL
  OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 1000
@@ -24,6 +25,19 @@ BEGIN
  OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 128
  OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
    RAISE EXCEPTION 'Director handover requires activity, receiving deployment, reason, source and idempotency references';
+ END IF;
+
+ -- Resolve exact replays before selecting current crew. The canonical writer
+ -- validates the complete original payload and returns the original event.
+ SELECT * INTO v_existing FROM sw_police.field_activity_handover
+ WHERE idempotency_key=p_idempotency_key;
+ IF FOUND THEN
+   RETURN QUERY SELECT * FROM sw_police.accept_field_activity_handover(
+     p_field_activity_id,p_receiving_deployment_id,
+     v_existing.releasing_actor_ref,v_existing.accepting_actor_ref,
+     p_reason,p_source_ref,p_idempotency_key,p_effective_tick
+   );
+   RETURN;
  END IF;
 
  SELECT deployment_id INTO STRICT v_source_deployment_id
