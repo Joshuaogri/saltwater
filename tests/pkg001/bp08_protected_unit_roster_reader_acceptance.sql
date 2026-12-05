@@ -30,7 +30,10 @@ BEGIN
      OR position('p_tick=t.world_tick' IN v_def)=0
      OR position('effective_from_tick' IN v_def)=0
      OR position('planned_end_tick' IN v_def)=0
-     OR position('actual_end_tick' IN v_def)=0 THEN
+     OR position('actual_end_tick' IN v_def)=0
+     OR position('personnel_service_current' IN v_def)=0
+     OR position('service_state' IN v_def)=0
+     OR position('authorised_post_component_owner_at' IN v_def)=0 THEN
     RAISE EXCEPTION 'BP08 roster reader is missing BP42 authorization, deny precedence, current-tick or effective interval filters';
   END IF;
 
