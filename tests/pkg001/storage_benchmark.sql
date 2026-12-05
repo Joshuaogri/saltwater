@@ -6,7 +6,9 @@ DECLARE
   ev bigint;
   pid integer;
 BEGIN
-  UPDATE sw_runtime.state SET state=1 WHERE singleton=1;
+  -- Resume through the canonical allowed transition; direct reset to READY is invalid
+  -- after the lifecycle acceptance suite has left the disposable runtime paused.
+  UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
   FOR i IN 1..1000 LOOP
     INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick)
       SELECT event_type_id,now(),0 FROM sw_core.event_type WHERE event_code='PERSON_CREATED'
@@ -19,6 +21,8 @@ BEGIN
     INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,usual_resident)
       VALUES (pid,1,1,0,ev,true);
   END LOOP;
+  -- Stop through PAUSED, then STOPPED, preserving the runtime transition guard.
+  UPDATE sw_runtime.state SET state=3,player_present=false WHERE singleton=1;
   UPDATE sw_runtime.state SET state=0,player_present=false WHERE singleton=1;
 END
 $$;
