@@ -117,6 +117,13 @@ BEGIN
 END
 $bp09_move$;
 
+REVOKE INSERT,UPDATE,DELETE,TRUNCATE ON sw_police.resource_asset,
+  sw_police.resource_asset_event
+  FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT SELECT ON sw_police.resource_asset,
+  sw_police.resource_asset_event
+  TO sw_game_readonly,sw_game_command;
+
 REVOKE ALL ON FUNCTION sw_police.move_resource_asset(
   text,text,text,text,text,text,text
 ) FROM PUBLIC,sw_game_readonly,sw_game_command;
