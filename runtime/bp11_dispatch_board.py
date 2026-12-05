@@ -170,7 +170,7 @@ class PostgresDispatchBoard:
                 "readiness_reason", "resources_ready", "capability_codes",
             )
             records = [dict(zip(keys, row, strict=True)) for row in rows]
-            return [
+            authorised_records = [
                 redact_record(
                     record,
                     credential=credential,
@@ -181,6 +181,16 @@ class PostgresDispatchBoard:
                 )
                 for record in records
             ]
+            for record in authorised_records:
+                # operational_status is the BP08-synchronised current status;
+                # do not infer availability from staffing or resource readiness.
+                status = record.get("operational_status")
+                record["commitment_state"] = (
+                    status if status in {"available", "committed", "deployed"}
+                    else "restricted_or_unavailable" if status is not None
+                    else "unknown"
+                )
+            return authorised_records
         except PermissionError:
             raise
         except Exception as exc:
