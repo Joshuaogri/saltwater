@@ -25,7 +25,12 @@ BEGIN
      OR position('se.event_id=h.source_event_id' IN v_def)=0
      OR position('i.incident_ref=d.task_ref' IN v_def)=0
      OR position('d.deployment_type=''incident''' IN v_def)=0
-     OR position('i.incident_id=p_incident_id' IN v_def)=0 THEN
+     OR position('d.deployment_id=h.receiving_deployment_id' IN v_def)=0
+     OR position('JOIN sw_core.simulation_event se ON se.event_id=h.source_event_id' IN v_def)=0
+     OR position('JOIN sw_incident.incident i ON i.incident_ref=d.task_ref' IN v_def)=0
+     OR position('et.event_code=''FIELD_ACTIVITY_HANDED_OVER''' IN v_def)=0
+     OR position('i.incident_id=p_incident_id' IN v_def)=0
+     OR position('INSERT INTO sw_incident' IN upper(v_def))>0 THEN
     RAISE EXCEPTION 'BP12 timeline does not preserve existing events and project the original BP10 handover event through the receiving incident deployment';
   END IF;
 
