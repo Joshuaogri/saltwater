@@ -190,7 +190,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
 
         self.assertTrue(result.success)
         self.assertEqual(handler.last_repaired_assignments, ())
-        self.assertEqual(len(cursor.executed), 2)
+        self.assertEqual(len(cursor.executed), 3)
 
     def test_rejects_wrong_schedule_subject(self):
         handler = BP08RosterPlanScheduleHandler(lambda: None)
