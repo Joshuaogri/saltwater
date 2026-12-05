@@ -4,6 +4,9 @@ DO $bp12_handover_timeline_test$
 DECLARE
   v_def text;
   v_row_count bigint;
+  v_handover_code_occurrences integer;
+  v_unique_field_activity boolean;
+  v_unique_source_event boolean;
 BEGIN
   IF to_regprocedure('sw_incident.operational_timeline(integer)') IS NULL THEN
     RAISE EXCEPTION 'BP12 operational timeline reader is missing';
@@ -48,6 +51,38 @@ BEGIN
 
   IF to_regclass('sw_police.field_activity_handover') IS NULL THEN
     RAISE EXCEPTION 'BP10 authoritative handover ledger is missing';
+  END IF;
+
+  -- A single authoritative BP10 handover can be projected at most once:
+  -- both the activity and source event are unique in the ledger.
+  SELECT count(*)=1 INTO v_unique_field_activity
+  FROM pg_constraint
+  WHERE conrelid='sw_police.field_activity_handover'::regclass
+    AND contype='u'
+    AND conkey=ARRAY[
+      (SELECT attnum FROM pg_attribute
+       WHERE attrelid='sw_police.field_activity_handover'::regclass
+         AND attname='field_activity_id')
+    ]::smallint[];
+  SELECT count(*)=1 INTO v_unique_source_event
+  FROM pg_constraint
+  WHERE conrelid='sw_police.field_activity_handover'::regclass
+    AND contype='u'
+    AND conkey=ARRAY[
+      (SELECT attnum FROM pg_attribute
+       WHERE attrelid='sw_police.field_activity_handover'::regclass
+         AND attname='source_event_id')
+    ]::smallint[];
+  IF NOT v_unique_field_activity OR NOT v_unique_source_event THEN
+    RAISE EXCEPTION 'BP10 handover ledger must enforce one handover per activity and one projection source event';
+  END IF;
+
+  -- Exactly one projection branch may emit the handover event code.
+  SELECT (length(v_def)-length(replace(v_def,'FIELD_ACTIVITY_HANDED_OVER','')))
+         / length('FIELD_ACTIVITY_HANDED_OVER')
+    INTO v_handover_code_occurrences;
+  IF v_handover_code_occurrences<>1 THEN
+    RAISE EXCEPTION 'BP12 timeline must project each BP10 handover through exactly one source-event branch';
   END IF;
 
   -- Execute the actual read model to compile its complete UNION/JOIN contract.
