@@ -7,7 +7,7 @@ expose this object only inside a trusted server-side process.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 from uuid import UUID
 
 from runtime.kernel import PostgresRuntimeStore, RuntimeKernel
@@ -43,7 +43,7 @@ from runtime.bp07_retirement_scheduler import (
 )
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
-from runtime.event_engine import EventEngine, PostgresEventWorkStore
+from runtime.event_engine import EventEngine, EventWorkError, HandlerSpec, PostgresEventWorkStore
 from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort,
     PostgresAuthorisedFieldActivityMovementReader, PostgresFieldActivityMovementReadPort,
     PostgresAuthorisedFieldActivityObservationReader, PostgresFieldActivityObservationReadPort)
@@ -68,6 +68,7 @@ class PostgresPlayerApplication:
     commands: PlayerCommandInterface
     simulation_director: SimulationDirector | None = None
     event_engine: EventEngine | None = None
+    event_handler_count: int = 0
     temporal_clock: PostgresRuntimeTemporalClock | None = None
     service_years: PostgresServiceYearReader | None = None
     chief_selection: PostgresChiefSelectionStore | None = None
@@ -140,6 +141,7 @@ def create_postgres_player_application(
     hidden_truth_revealer=None,
     dispatch_console=None,
     event_authorizer=None,
+    event_handlers: Iterable[HandlerSpec] = (),
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -158,6 +160,14 @@ def create_postgres_player_application(
         raise TypeError("dispatch_console must provide execute(arguments)")
     if event_authorizer is not None and not callable(event_authorizer):
         raise TypeError("event_authorizer must be a trusted callable")
+    try:
+        event_handlers = tuple(event_handlers)
+    except TypeError as exc:
+        raise TypeError("event_handlers must be an iterable of HandlerSpec values") from exc
+    if any(not isinstance(spec, HandlerSpec) for spec in event_handlers):
+        raise TypeError("every event handler must be a HandlerSpec")
+    if event_handlers and event_authorizer is None:
+        raise ValueError("event handlers require an explicit trusted event authorizer")
 
     kernel = RuntimeKernel(PostgresRuntimeStore(connect))
     recruitment = PostgresRecruitmentService(connect)
@@ -208,6 +218,9 @@ def create_postgres_player_application(
         EventEngine(kernel, PostgresEventWorkStore(connect), event_authorizer)
         if event_authorizer is not None else None
     )
+    if event_engine is not None:
+        for handler_spec in event_handlers:
+            event_engine.register(handler_spec)
     simulation_director = SimulationDirector(
         kernel, scheduler, event_engine,
         max_schedules_per_cycle=100,
@@ -227,6 +240,7 @@ def create_postgres_player_application(
         commands=commands,
         simulation_director=simulation_director,
         event_engine=event_engine,
+        event_handler_count=len(event_handlers),
         temporal_clock=PostgresRuntimeTemporalClock(kernel, temporal_store),
         service_years=service_years,
         chief_selection=chief_selection,
