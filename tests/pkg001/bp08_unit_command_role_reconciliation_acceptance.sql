@@ -50,15 +50,14 @@ BEGIN
     RAISE EXCEPTION 'acting command holder must retain its BP05 appointment, scope and authority references';
   END IF;
 
-  IF EXISTS (
-    SELECT 1 FROM sw_police.unit_command_roles_at_tick(-1)
-  ) THEN
-    RAISE EXCEPTION 'negative simulation ticks must not return command-role records';
-  END IF;
-  RAISE EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM NOT LIKE 'BP08 command-role projection requires a non-negative simulation tick' THEN
+  BEGIN
+    PERFORM * FROM sw_police.unit_command_roles_at_tick(-1);
+    RAISE EXCEPTION 'negative simulation tick was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM<>'BP08 command-role projection requires a non-negative simulation tick' THEN
       RAISE;
     END IF;
+  END;
 END
 $bp08_command_roles$;
 SELECT 'BP08 unit command-role reconciliation acceptance passed' AS result;
