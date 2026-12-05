@@ -111,7 +111,7 @@ BEGIN
       WHERE later.receipt_id=i.receipt_id
        AND (later.inspected_tick>i.inspected_tick
         OR later.inspected_tick=i.inspected_tick
-          AND later.receipt_inspection_id>i.receipt_inspection_id)
+          AND later.source_event_id>i.source_event_id)
     )
   ) INTO v_passed;
   IF NOT coalesce(v_passed,false) THEN
@@ -129,7 +129,7 @@ CREATE VIEW sw_police.resource_asset_receipt_inspection_status AS
 SELECT r.receipt_id,r.receipt_state,
  (SELECT i.receipt_inspection_id FROM sw_police.resource_asset_receipt_inspection i
   WHERE i.receipt_id=r.receipt_id
-  ORDER BY i.inspected_tick DESC,i.receipt_inspection_id DESC LIMIT 1) AS latest_inspection_id,
+  ORDER BY i.inspected_tick DESC,i.source_event_id DESC LIMIT 1) AS latest_inspection_id,
  (SELECT i.outcome FROM sw_police.resource_asset_receipt_inspection i
   WHERE i.receipt_id=r.receipt_id
   ORDER BY i.inspected_tick DESC,i.receipt_inspection_id DESC LIMIT 1) AS latest_inspection_outcome,
