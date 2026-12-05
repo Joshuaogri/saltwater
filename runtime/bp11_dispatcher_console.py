@@ -362,6 +362,7 @@ class PostgresDispatcherConsole:
             lines.append(
                 f"{row.get('unit_id')} | {row.get('official_name')} | "
                 f"{'ELIGIBLE' if eligible else 'NOT ELIGIBLE'} | "
+                f"commitment {row.get('commitment_state') or 'unknown'} | "
                 f"{row.get('readiness_reason') or 'No reason supplied'}"
             )
         activities = snapshot.get("field_activities", [])
