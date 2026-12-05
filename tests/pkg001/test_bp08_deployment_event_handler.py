@@ -45,7 +45,7 @@ class BP08DeploymentEventHandlerTests(unittest.TestCase):
         ))
         self.assertEqual(port.calls, [(item.correlation_id, 901)])
 
-    def test_missing_event_is_retryable(self):
+    def test_missing_event_is_nonretryable_invariant_failure(self):
         receipt = BP08DeploymentEventReconciler(DeploymentPort(None)).handle(work(), 10)
         self.assertFalse(receipt.success)
         self.assertEqual(receipt.error_code, "deployment_event_not_found")
