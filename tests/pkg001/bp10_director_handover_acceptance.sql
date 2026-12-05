@@ -19,8 +19,13 @@ BEGIN
  END IF;
  IF NOT has_function_privilege('sw_game_command',
  'sw_police.handover_field_activity_automatically(uuid,uuid,text,text,text,bigint)','EXECUTE')
- OR has_function_privilege('PUBLIC',
- 'sw_police.handover_field_activity_automatically(uuid,uuid,text,text,text,bigint)','EXECUTE')
+ OR EXISTS (
+   SELECT 1
+   FROM pg_proc p
+   CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+   WHERE p.oid='sw_police.handover_field_activity_automatically(uuid,uuid,text,text,text,bigint)'::regprocedure
+     AND acl.grantee=0 AND acl.privilege_type='EXECUTE'
+ )
  OR has_function_privilege('sw_game_readonly',
  'sw_police.handover_field_activity_automatically(uuid,uuid,text,text,text,bigint)','EXECUTE') THEN
    RAISE EXCEPTION 'BP10 Director handover grants are incorrect';
