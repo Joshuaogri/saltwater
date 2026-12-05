@@ -139,3 +139,7 @@ The BP10 current-activity reader was already composed into the BP11 board, so no
 
 ### BP11 unit commitment visibility increment
 The read-only dispatch board now derives and displays a commitment label from BP08's existing authorised `operational_status`: available, committed, deployed, restricted/unavailable, or unknown. This makes existing BP11 lifecycle commitments visible without duplicating deployment counts or treating staffing/resource readiness as availability. No migration or Neon write. Focused regression cases added; execution deferred until the planned blueprint acceptance phase.
+
+
+### BP11 unit/deployment reconciliation increment
+Updated proposal 0094 so same-unit deployment transitions are serialised and unit status is recomputed from all outstanding canonical deployment rows after each transition. An outstanding mobilising/active/paused deployment takes precedence as deployed; authorised/issued/acknowledged yields committed; only when no commitment remains may a deployment-controlled unit return to available. Independent unavailable/out-of-service/training/administrative states are preserved. The BP11 dispatch board now reads active deployment count/refs and derives commitment directly from deployment status, forcing displayed dispatch eligibility false while a commitment exists even if the unit-status event is stale. Proposed SQL and runtime code only; no Neon writes. Focused Python and SQL acceptance checks added/updated; execution deferred.
