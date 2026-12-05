@@ -43,8 +43,21 @@ BEGIN
     RAISE EXCEPTION 'NPC post concurrency fixture requires the runtime singleton';
   END IF;
   IF v_bootstrap_open THEN
-    RAISE EXCEPTION 'NPC post concurrency fixture cannot run while bootstrap remains open';
-  ELSIF v_runtime_state=3 THEN
+    -- Some earlier acceptance scripts reset the disposable singleton to its
+    -- pristine state. Re-enter ready state, close bootstrap at tick zero, then start.
+    IF v_runtime_state=0 AND v_tick=0 THEN
+      UPDATE sw_runtime.state SET state=1 WHERE singleton=1;
+      v_runtime_state:=1;
+    END IF;
+    IF v_runtime_state=1 AND v_tick=0 THEN
+      UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1;
+      v_bootstrap_open:=false;
+    ELSE
+      RAISE EXCEPTION 'NPC post concurrency fixture cannot close bootstrap outside ready state at tick zero; state %, tick %',
+        v_runtime_state,v_tick;
+    END IF;
+  END IF;
+  IF v_runtime_state=3 THEN
     UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
   ELSIF v_runtime_state=2 AND NOT v_player_present THEN
     UPDATE sw_runtime.state SET player_present=true WHERE singleton=1;
