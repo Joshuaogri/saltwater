@@ -242,6 +242,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_upcoming_shift_candidate_coverage_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0139_bp08_controlled_npc_roster_assignment.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_controlled_npc_roster_assignment_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0140_bp08_roster_assignment_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_assignment_lifecycle_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_vacancy_qualification_candidates_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0090_bp07_immutable_npc_rank_transition.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0091_bp07_controlled_npc_post_vacating.sql
