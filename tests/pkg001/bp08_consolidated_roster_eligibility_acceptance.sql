@@ -7,9 +7,6 @@ BEGIN
   END IF;
   SELECT pg_get_functiondef('sw_police.roster_slot_eligibility_at_tick(bigint)'::regprocedure)
     INTO v_def;
-  FOREACH v_def SLICE 0 IN ARRAY ARRAY[v_def] LOOP
-    NULL;
-  END LOOP;
   IF position('roster_slot_npc_candidates_at_tick' in v_def)=0
      OR position('roster_slot_leave_coverage_at_tick' in v_def)=0
      OR position('roster_slot_work_rest_readiness_at_tick' in v_def)=0
