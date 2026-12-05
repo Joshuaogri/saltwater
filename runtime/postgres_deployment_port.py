@@ -59,6 +59,35 @@ class PostgresDeploymentPort:
         except Exception as exc:
             raise PostgresDeploymentPortError("Deployment lookup failed.") from exc
 
+    def get_deployment_event(self, deployment_id: UUID, event_id: int) -> dict | None:
+        """Read one immutable BP08 event by its exact deployment and source event IDs."""
+        if not isinstance(deployment_id, UUID):
+            raise ValueError("deployment_id must be a UUID")
+        if type(event_id) is not int or event_id < 1:
+            raise ValueError("event_id must be a positive integer")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT deployment_id, source_event_id, event_kind,
+                               resulting_status, effective_tick, source_ref
+                        FROM sw_police.unit_deployment_event
+                        WHERE deployment_id=%s AND source_event_id=%s
+                        """,
+                        (deployment_id, event_id),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                return None
+            return dict(zip(
+                ("deployment_id", "source_event_id", "event_kind",
+                 "resulting_status", "effective_tick", "source_ref"),
+                row,
+            ))
+        except Exception as exc:
+            raise PostgresDeploymentPortError("Deployment event lookup failed.") from exc
+
     def create_deployment(self, **command: Any) -> dict:
         required = {
             "unit_id", "capability_code", "incident_id", "membership_ids", "objective", "priority",
