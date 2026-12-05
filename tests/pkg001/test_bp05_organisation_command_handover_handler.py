@@ -91,6 +91,8 @@ class BP05OrganisationCommandHandoverHandlerTests(unittest.TestCase):
         class Cursor:
             def __init__(self):
                 self.query = None
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
             def execute(self, query, params):
                 self.query, self.params = query, params
             def fetchone(self):
