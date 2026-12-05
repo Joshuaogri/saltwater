@@ -27,6 +27,7 @@ DECLARE
   v_personnel_id uuid;
   v_career_id uuid;
   v_event_id bigint;
+  v_authority_principal_id uuid := gen_random_uuid();
   v_person_ids integer[]:=ARRAY[]::integer[];
   v_people uuid[]:=ARRAY[]::uuid[];
   v_careers uuid[]:=ARRAY[]::uuid[];
@@ -67,6 +68,11 @@ BEGIN
     RAISE EXCEPTION 'NPC post concurrency fixture requires a resumable runtime state; state %, player_present %, tick %',
       v_runtime_state,v_player_present,v_tick;
   END IF;
+
+  INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+  VALUES (v_authority_principal_id,'saltwater-test','bp07-npc-post-concurrency-fixture','administrator','active');
+  INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
+  VALUES (v_authority_principal_id,'recruitment_approver',v_authority_principal_id);
 
   SELECT event_type_id INTO STRICT v_person_created
   FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
@@ -119,7 +125,8 @@ BEGIN
     ) VALUES (
       v_personnel_appointed,clock_timestamp(),v_tick,'person',v_person_id,
       'BP07:NPC-POST-CONCURRENCY:APPOINT:'||v_person_id,
-      jsonb_build_object('standing','established','personnel_category','sworn_officer'),
+      jsonb_build_object('standing','established','personnel_category','sworn_officer',
+        'authorised_by_principal_id',v_authority_principal_id),
       'BP07:NPC-POST-CONCURRENCY:APPOINT:'||v_person_id
     ) RETURNING event_id INTO v_event_id;
 
