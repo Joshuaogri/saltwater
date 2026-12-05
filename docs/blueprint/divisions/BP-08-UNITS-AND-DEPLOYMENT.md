@@ -507,6 +507,7 @@ Source: proposal/migration 0070. Acceptance: the BP05 coordinated-reorganisation
 - Proposal 0123 and migration 0076 add `unit_command_roles_at_tick(p_tick)`, a read-only BP08 projection of the existing Branch Head and Unit Supervisor authorised posts.
 - It resolves post ownership at the requested simulation tick and keeps substantive NPC post incumbency, post-level direct-line supervisor occupancy and separately authorised BP05 acting-command appointments distinct.
 - The projection excludes player-bound career episodes and does not create appointments, infer command from seniority, or fill vacant posts.
+- Substantive and direct-line supervisor holders are resolved against BP06 primary service-engagement intervals at the requested tick, not the current-service view; the acceptance test checks this historical-time contract.
 - The disposable acceptance checks the existing 20 Branch Head and 45 Unit Supervisor posts and verifies that an empty opening fixture remains unfilled. This check is wired into the disposable PostgreSQL workflow; it has not yet been executed.
 
 ### Not yet accepted / intentionally unpopulated
