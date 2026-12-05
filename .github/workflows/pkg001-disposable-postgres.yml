@@ -114,6 +114,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
+          # BP30 governance authority resolver is a prerequisite for approved BP32 qualification definitions and awards.
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0061_bp30_governance_authority_records.sql
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0004_recruit_entry.sql
           before=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
