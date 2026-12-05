@@ -4,7 +4,7 @@
 **Branch:** `main`  
 **Blueprint:** BP-08 — Units and Deployment  
 **Acceptance scenarios:** UNIT-011 and UNIT-012  
-**State:** DESIGN READY FOR POLICY INPUT; NOT IMPLEMENTED
+**State:** LEDGER SCHEMA PROPOSAL COMMITTED; CONTROLLED WRITERS AND ACCEPTANCE TESTS NOT IMPLEMENTED
 
 ## 1. Design decision
 
@@ -160,3 +160,17 @@ The current runtime schedule contract uses the committed `sw_runtime.state.world
 
 The BP30 proposal confirms an authority-validation function, but it does not by itself establish an approved temporary-attachment policy, duration maximum, renewal count/review cadence, eligible approver class, action code or scope vocabulary. The BP30 specification describes policy lifecycle, while the inspected authority proposal does not provide a policy-version registry suitable for this attachment rule. These inputs remain an explicit policy gate; the implementation must fail closed until the owning approved policy record and exact decision values exist.
 
+
+
+## 10. Ledger schema proposal committed — 2026-12-05
+
+Added `db/proposals/0154_bp08_temporary_attachment_ledger.sql`.
+
+The proposal creates:
+- `unit_temporary_attachment_policy_version`: immutable, versioned policy rows carrying maximum duration in BP37 ticks, renewal count, optional review interval, approved action/scope values, eligible authority codes and optional emergency-exception action/scope. No policy values are seeded.
+- `unit_temporary_attachment`: typed attachment records referencing existing personnel, home membership, host unit, host supervisor, BP30 governance decision and BP09 equipment-responsibility reference. It has finite planned end ticks and an idempotency key.
+- `unit_attachment_event`: append-only proposal, authorisation, commencement, extension, return, cancellation and expiry history.
+
+Policy and event history are protected against update/delete/truncate. Direct table privileges are revoked from game command and read-only roles; read-only receives SELECT. The proposal does not create any NPC assignments or change home membership/career records.
+
+**Important status:** this is a schema proposal only. It has not been applied to Neon, has not been added to a production migration, and has not yet been executed against disposable PostgreSQL. Controlled SECURITY DEFINER writers, temporal/authority guards, and UNIT-011/012 acceptance tests remain next. The schema intentionally contains no default policy and cannot authorise an attachment without a separately approved policy and valid BP30 decision.
