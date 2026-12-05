@@ -192,6 +192,12 @@ class BP08RosterPlanScheduleHandler:
                                   AND a.effective_from_tick<target_shift.end_tick
                                   AND a.effective_to_tick>target_shift.start_tick
                               )
+                              AND NOT EXISTS (
+                                SELECT 1 FROM sw_police.duty_roster_assignment prior_slot
+                                WHERE prior_slot.shift_instance_id=c.shift_instance_id
+                                  AND prior_slot.coverage_slot_id=c.coverage_slot_id
+                                  AND prior_slot.personnel_id=c.personnel_id
+                              )
                             ORDER BY c.rank_order,c.personnel_id
                             LIMIT %s
                             """,
