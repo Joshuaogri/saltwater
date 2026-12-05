@@ -36,8 +36,13 @@ BEGIN
      OR position('UPDATE sw_police.field_activity_attendance' IN v_def)>0 THEN
     RAISE EXCEPTION 'BP10 handover writer is missing a required transfer/idempotency gate or mutates an unrelated authoritative deployment, roster, membership or attendance record';
   END IF;
-  IF has_function_privilege('PUBLIC',
-      'sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)','EXECUTE')
+  IF EXISTS (
+       SELECT 1
+       FROM pg_proc p
+       CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+       WHERE p.oid='sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)'::regprocedure
+         AND acl.grantee=0 AND acl.privilege_type='EXECUTE'
+     )
      OR has_function_privilege('sw_game_readonly',
       'sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)','EXECUTE')
      OR NOT has_function_privilege('sw_game_command',
