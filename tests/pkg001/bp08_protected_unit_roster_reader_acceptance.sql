@@ -16,11 +16,14 @@ DECLARE
   v_session uuid := gen_random_uuid();
   v_at timestamptz := clock_timestamp();
 BEGIN
-  SELECT p.oid,pg_get_functiondef(p.oid),p.proacl,p.proowner
-    INTO STRICT v_proc,v_def,v_acl,v_owner
-  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-  WHERE n.nspname='sw_police' AND p.proname='unit_roster_at_tick'
-    AND pg_get_function_identity_arguments(p.oid)='uuid, text, bigint';
+  -- Resolve the declared signature directly; formatted identity-argument
+  -- text is not a stable lookup contract across PostgreSQL versions.
+  SELECT 'sw_police.unit_roster_at_tick(uuid,text,bigint)'::regprocedure::oid
+    INTO STRICT v_proc;
+  SELECT pg_get_functiondef(p.oid),p.proacl,p.proowner
+    INTO STRICT v_def,v_acl,v_owner
+  FROM pg_proc p
+  WHERE p.oid=v_proc;
 
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid=v_proc)
      OR NOT EXISTS(SELECT 1 FROM unnest((SELECT proconfig FROM pg_proc WHERE oid=v_proc)) c
