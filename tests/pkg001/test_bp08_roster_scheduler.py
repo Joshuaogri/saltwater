@@ -12,11 +12,12 @@ from runtime.scheduling import InMemoryScheduleStore, Lifecycle, TickScheduler
 
 
 class _Cursor:
-    def __init__(self, plans, responses, shortfalls=(), candidates=()):
+    def __init__(self, plans, responses, shortfalls=(), candidates=(), invalid_assignments=()):
         self.plans = plans
         self.responses = list(responses)
         self.shortfalls = list(shortfalls)
         self.candidates = list(candidates)
+        self.invalid_assignments = list(invalid_assignments)
         self.fetchall_count = 0
         self.executed = []
 
@@ -35,6 +36,8 @@ class _Cursor:
             return self.plans
         if self.fetchall_count == 2:
             return self.shortfalls
+        if self.fetchall_count == 3:
+            return self.invalid_assignments
         return self.candidates
 
     def fetchone(self):
@@ -128,7 +131,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
             2, 1, 0, 2, "coverage_shortfall_or_assignment_blocked",
         )
         cursor = _Cursor(
-            [], [(actor_id, "appointment-1"), (assignment_id,)],
+            [], [(actor_id, "appointment-1"), (1,), (assignment_id,)],
             [shortfall], [(personnel_id,)],
         )
         handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
@@ -140,11 +143,45 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertEqual(handler.last_shortfalls, (shortfall,))
         self.assertEqual(handler.last_repaired_assignments, (str(assignment_id),))
         self.assertIn("roster_coverage_shortfalls_at_tick", cursor.executed[1][0])
-        self.assertIn("roster_slot_eligibility_at_tick", cursor.executed[3][0])
-        self.assertIn("identity_binding", cursor.executed[3][0])
-        self.assertIn("assign_npc_to_roster_slot", cursor.executed[4][0])
-        self.assertIn("NOT EXISTS", cursor.executed[3][0])
-        self.assertNotIn("INSERT INTO", cursor.executed[4][0].upper())
+        self.assertIn("roster_slot_eligibility_at_tick", cursor.executed[5][0])
+        self.assertIn("identity_binding", cursor.executed[5][0])
+        self.assertIn("assign_npc_to_roster_slot", cursor.executed[6][0])
+        self.assertIn("NOT EXISTS", cursor.executed[5][0])
+        self.assertNotIn("INSERT INTO", cursor.executed[6][0].upper())
+
+    def test_releases_ineligible_published_assignment_before_replacement(self):
+        plan_id, shift_id, slot_id = uuid4(), uuid4(), uuid4()
+        actor_id, old_personnel_id, assignment_id = uuid4(), uuid4(), uuid4()
+        new_personnel_id, replacement_id = uuid4(), uuid4()
+        shortfall = (
+            plan_id, "published", "unit-1", shift_id, slot_id,
+            1, 1, 0, 1, "coverage_shortfall_or_assignment_blocked",
+        )
+        cursor = _Cursor(
+            [],
+            [
+                (actor_id, "appointment-1"),
+                (15,),  # shift start; tick 20 means release, not future cancellation
+                (assignment_id,),
+                (0,),   # closure freed the occupied slot
+                (replacement_id,),
+            ],
+            [shortfall],
+            [(new_personnel_id,)],
+            [(assignment_id, old_personnel_id, "NPC career is no longer active")],
+        )
+        handler = BP08RosterPlanScheduleHandler(lambda: _Connection(cursor))
+        schedule = SimpleNamespace(owner_domain="police", subject_ref="bp08-roster-planner")
+
+        result = handler(schedule, world_tick=20)
+
+        self.assertTrue(result.success)
+        closure_calls = [entry for entry in cursor.executed if "close_npc_roster_assignment" in entry[0]]
+        self.assertEqual(len(closure_calls), 1)
+        self.assertEqual(closure_calls[0][1][1], "release")
+        self.assertEqual(closure_calls[0][1][0], assignment_id)
+        self.assertTrue(any("assign_npc_to_roster_slot" in entry[0] for entry in cursor.executed))
+        self.assertEqual(handler.last_repaired_assignments, (str(replacement_id),))
 
     def test_does_not_repair_authorised_shortfall_or_invent_candidates(self):
         plan_id, shift_id, slot_id = uuid4(), uuid4(), uuid4()
