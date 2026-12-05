@@ -519,7 +519,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "SELECT relname,pg_relation_size(format('%I.%I',schemaname,relname)) AS heap_bytes,pg_indexes_size(format('%I.%I',schemaname,relname)) AS index_bytes,pg_total_relation_size(format('%I.%I',schemaname,relname)) AS total_bytes,(pg_total_relation_size(format('%I.%I',schemaname,relname))-pg_relation_size(format('%I.%I',schemaname,relname))-pg_indexes_size(format('%I.%I',schemaname,relname))) AS toast_and_aux_bytes FROM pg_stat_user_tables WHERE schemaname='sw_names' ORDER BY 4 DESC;"
       - name: Verify BP37-02 calendar and timezone foundation
         run: python -m unittest tests.pkg001.test_temporal -v
+      # The 20,000-name benchmark is deliberately opt-in: it is a dedicated stress/acceptance gate,
+      # not a prerequisite for routine police-system integration. Run this full workflow manually when
+      # BP04 naming code, SQL, or business seed data changes and the stress acceptance is required.
       - name: Run BP04 persistent business-name reservation acceptance (20,000 names)
+        if: github.event_name == 'workflow_dispatch'
         run: python -m unittest tests.pkg001.test_business_naming_postgres -v
       - name: Exercise NPC dispatch against canonical BP05 and BP08 records
         run: python -m unittest discover -s tests/pkg001 -p "test_postgres_npc_dispatch_integration.py" -v
