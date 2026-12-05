@@ -117,3 +117,7 @@ The baseline above combines the active 2026-12-02 completion dashboard with deta
 ## 7. Production status
 
 No production Neon operation is authorised by this ledger. The production database remains outside implementation scope until the user is shown the exact proposed upload/import size in MB, baseline and projected storage impact, and explicitly approves that operation.
+
+
+### BP09 latest implementation increment — substitute approval
+Proposal `db/proposals/0184_bp09_stock_request_substitute_approval.sql` is committed on `main`. It adds BP30-authorised, append-only approval for one substitute item on a single-item stock request line, preserves the originally requested item, and permits the line to switch to the approved substitute only before reservation or issue. Existing BP09 reservation and issue writers remain the inventory fulfilment path. Receipt-to-stock reconciliation is already covered by proposals 0161/0172; no duplicate proposal was added. Both increments are proposal-only, unapplied to Neon and untested; acceptance testing remains deferred to the blueprint test phase.
