@@ -12,19 +12,10 @@ AS $bp11_vehicle_readiness_gate$
 DECLARE
  v_readiness text;
 BEGIN
- -- Serialize with vehicle profile/asset operational updates before evaluating
- -- the canonical BP09 readiness projection.
- PERFORM 1 FROM sw_police.resource_asset
- WHERE asset_id=NEW.asset_id FOR SHARE;
- IF NOT FOUND THEN
-  RAISE EXCEPTION 'deployment vehicle asset does not exist';
- END IF;
- PERFORM 1 FROM sw_police.vehicle_profile
- WHERE vehicle_asset_id=NEW.asset_id FOR SHARE;
- IF NOT FOUND THEN
-  RAISE EXCEPTION 'deployment vehicle has no BP09 fleet profile';
- END IF;
-
+ -- Evaluate the BP09 projection without taking additional row locks:
+ -- BP09 vehicle writers lock vehicle_profile before resource_asset, whereas
+ -- the existing BP11 assignment writer already holds resource_asset. Taking
+ -- a profile lock here would invert lock order and risk deadlocks.
  SELECT resource_readiness INTO v_readiness
  FROM sw_police.vehicle_dispatch_readiness
  WHERE vehicle_asset_id=NEW.asset_id;
@@ -46,6 +37,6 @@ REVOKE ALL ON FUNCTION sw_police.guard_deployment_vehicle_bp09_readiness()
  FROM PUBLIC,sw_game_readonly,sw_game_command;
 
 COMMENT ON FUNCTION sw_police.guard_deployment_vehicle_bp09_readiness()
- IS 'BP11 reservation-boundary guard: requires the canonical BP09 vehicle_dispatch_readiness projection to be resource_eligible before a deployment vehicle reservation can be inserted. Does not duplicate fleet policy or grant deployment authority.';
+ IS 'BP11 reservation-boundary guard: requires the canonical BP09 vehicle_dispatch_readiness projection to be resource_eligible before a deployment vehicle reservation can be inserted. Does not duplicate fleet policy or grant deployment authority. Readiness must be re-evaluated at operational dispatch if the vehicle's condition can change after reservation.';
 
 COMMIT;
