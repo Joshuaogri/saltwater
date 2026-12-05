@@ -973,3 +973,12 @@ Execution is granted to `sw_game_readonly` only; it is not exposed to `sw_game_c
 BP33 proposal 0132 / migration 0085 adds the authoritative versioned work/rest policy registry. It supports maximum consecutive work, minimum rest between shifts and a rolling work-duration limit, all expressed in BP-37 simulation ticks. No default values or policy rows are invented.
 
 BP08 must not publish or assign NPC shifts as compliant until an approved BP33 policy version exists and a subsequent evaluator checks the proposed shift against the NPC's relevant prior and planned work intervals. The registry alone is not a compliance calculation and does not certify any roster candidate.
+
+
+## Full-shift working-time/rest readiness
+
+**Status:** Proposal 0133 / migration 0086 and disposable acceptance test added; SQL execution pending.
+
+The read-only reader sw_police.roster_slot_work_rest_readiness_at_tick(p_tick) evaluates the complete planned shift interval against exactly one approved BP33 work/rest policy effective for that entire interval. It uses verified BP33 attendance intervals to assess prior overlap, minimum inter-shift rest, rolling-window work and the preceding consecutive-work streak. Missing/ambiguous policy and missing verified history fail closed; a fit result is explicitly limited to the verified history available.
+
+This remains a readiness projection, not a roster assignment or a complete future-schedule guarantee. It does not invent work history, create NPC assignments, or treat an absent attendance record as proof of rest. The disposable PostgreSQL workflow installs proposal 0133 and runs its acceptance test after BP33 proposal 0132.
