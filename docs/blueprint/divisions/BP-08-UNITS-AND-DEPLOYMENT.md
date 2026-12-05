@@ -1000,3 +1000,14 @@ No policy thresholds, policy rows, NPC assignments or roster records are seeded.
 The read-only `sw_police.roster_slot_leave_coverage_at_tick(p_tick)` evaluates the full proposed shift interval against BP33 approved leave intervals, not merely availability at the current tick or shift endpoints. It applies cancellation effective ticks, so leave cancelled before a shift does not block it, while leave overlapping any part of the shift does. It also checks that the candidate's BP33 employment episode covers the entire shift.
 
 The result distinguishes `approved_leave_overlaps_shift`, `employment_episode_does_not_cover_full_shift` and `no_approved_leave_overlap_full_shift`. It returns the conflicting leave references for audit. This is a separate read-only gate; the existing candidate projection and work/rest projection are not silently represented as having consumed it yet. No leave, employment or NPC roster assignments are created.
+
+
+## Consolidated NPC roster eligibility
+
+**Status:** Proposal 0137 / migration 0090 and disposable acceptance test added and wired; SQL execution pending.
+
+The single read-only projection `sw_police.roster_slot_eligibility_at_tick(p_tick)` combines the existing BP08 rank/qualification and unit-membership candidate result with BP33 employment availability, full-shift leave coverage and full-shift work/rest readiness. It returns explicit blocker codes and the conflicting leave references. Missing leave or work/rest evaluation is a blocker, not a pass.
+
+A result of `eligible_for_controlled_assignment_only` means the NPC has passed these current evidence gates for a subsequent controlled assignment decision. It does not assign the NPC, authorise or publish a roster, prove future attendance, or grant deployment authority. The leave reader also now respects cancellation effective ticks when evaluating historical simulation time.
+
+The consolidated SQL acceptance has been added to the disposable PostgreSQL workflow but has not yet run. No production Neon write or migration was performed.
