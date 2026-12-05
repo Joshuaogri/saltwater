@@ -53,34 +53,29 @@ class PostgresAutomaticDispatchAssignmentService:
             return "investigations"
         return "general_patrol"
 
-    @staticmethod
-    def _required_capability(category_code: str) -> str | None:
+    _CAPABILITY_BY_CATEGORY = {
+        "traffic": "traffic", "road_traffic": "traffic",
+        "vehicle_collision": "collision_response", "road_collision": "collision_response",
+        "public_order": "public_order", "event": "event_support",
+        "demonstration": "public_order", "crowd_disorder": "public_order",
+        "fraud": "fraud", "financial_crime": "fraud",
+        "homicide": "major_crime", "serious_crime": "major_crime",
+        "maritime": "maritime_crime", "cargo_theft": "cargo_theft",
+        "shipping_fraud": "shipping_fraud",
+        # Explicitly classified first-response categories. Unknown values
+        # must not silently inherit general-patrol authority.
+        "burglary": "patrol",
+    }
+
+    @classmethod
+    def _required_capability(cls, category_code: str) -> str | None:
         code = (category_code or "").casefold().replace("-", "_").replace(" ", "_")
-        capability_by_category = {
-            "traffic": "traffic", "road_traffic": "traffic",
-            "vehicle_collision": "collision_response", "road_collision": "collision_response",
-            "public_order": "public_order", "event": "event_support",
-            "demonstration": "public_order", "crowd_disorder": "public_order",
-            "fraud": "fraud", "financial_crime": "fraud",
-            "homicide": "major_crime", "serious_crime": "major_crime",
-            "maritime": "maritime_crime", "cargo_theft": "cargo_theft",
-            "shipping_fraud": "shipping_fraud",
-            # Explicitly classified first-response categories. Unknown values
-            # must not silently inherit general-patrol authority.
-            "burglary": "patrol",
-        }
-        return capability_by_category.get(code)
+        return cls._CAPABILITY_BY_CATEGORY.get(code)
 
     @classmethod
     def supported_category_codes(cls) -> tuple[str, ...]:
         """Return only categories with explicit capability mappings."""
-        candidates = (
-            "traffic", "road_traffic", "vehicle_collision", "road_collision",
-            "public_order", "event", "demonstration", "crowd_disorder",
-            "fraud", "financial_crime", "homicide", "serious_crime",
-            "maritime", "cargo_theft", "shipping_fraud", "burglary",
-        )
-        return tuple(code for code in candidates if cls._required_capability(code) is not None)
+        return tuple(sorted(cls._CAPABILITY_BY_CATEGORY))
 
     @staticmethod
     def _as_uuid(value: Any) -> UUID:
