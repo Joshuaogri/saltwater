@@ -10,7 +10,7 @@ ALTER TABLE sw_police.duty_roster_assignment
   ADD COLUMN closure_event_id bigint UNIQUE REFERENCES sw_core.simulation_event(event_id);
 
 ALTER TABLE sw_police.duty_roster_assignment
-  DROP CONSTRAINT duty_roster_assignment_shift_instance_id_coverage_slot_id_personnel_id_key;
+  DROP CONSTRAINT duty_roster_assignment_shift_instance_id_coverage_slot_id_perso;
 
 CREATE UNIQUE INDEX duty_roster_assignment_active_unique_idx
   ON sw_police.duty_roster_assignment(shift_instance_id,coverage_slot_id,personnel_id)
