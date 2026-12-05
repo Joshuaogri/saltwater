@@ -6,6 +6,9 @@ DECLARE
   v_def text;
   v_acl aclitem[];
   v_owner oid;
+  v_tick bigint;
+  v_unit text;
+  v_rows bigint;
 BEGIN
   SELECT p.oid,pg_get_functiondef(p.oid),p.proacl,p.proowner
     INTO STRICT v_proc,v_def,v_acl,v_owner
@@ -44,12 +47,7 @@ BEGIN
 
   -- Behavioral negative paths: an unknown session, NULL session, and stale tick
   -- must all fail closed without requiring fabricated NPC roster fixtures.
-  DECLARE
-    v_tick bigint;
-    v_unit text;
-    v_rows bigint;
-  BEGIN
-    SELECT world_tick INTO STRICT v_tick
+      SELECT world_tick INTO STRICT v_tick
     FROM sw_runtime.state WHERE singleton=true;
     SELECT unit_id INTO v_unit
     FROM sw_police.unit_profile
@@ -73,7 +71,6 @@ BEGIN
     IF v_rows<>0 THEN
       RAISE EXCEPTION 'stale tick unexpectedly read BP08 roster rows';
     END IF;
-  END;
 END
 $bp08_roster_reader$;
 SELECT 'BP08 protected roster reader security acceptance passed' AS result;
