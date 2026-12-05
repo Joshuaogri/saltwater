@@ -953,3 +953,14 @@ Proposal `0130` / migration `0083` extends `sw_police.roster_slot_npc_candidates
 The projection exposes `attendance_evidence_state`, `attendance_status`, `attendance_verification_status` and `attendance_ref`. It distinguishes `not_yet_recorded`, `verified`, `verified_absent`, `verified_excused`, `reported_unverified` and `disputed`. No attendance record is written or fabricated. Missing attendance is neutral and does not fail a candidate; attendance is evidence, not future availability or assignment authority.
 
 The disposable PostgreSQL workflow now installs proposal `0130` after BP08/BP33 availability integration and runs its acceptance test. The test has not yet been executed. No production Neon write or migration was performed.
+
+
+## Completed-shift attendance reconciliation
+
+**Status:** Read-only source implementation, migration and disposable acceptance wiring added; SQL acceptance pending.
+
+Proposal `0131` / migration `0084` adds `sw_police.completed_shift_attendance_at_tick(p_tick)`. This is a separate historical reader: it returns BP33 attendance records matched to BP08 shifts by `planned_shift_ref=shift_ref`, but only when the shift is marked completed, its end tick has passed, and the attendance record was recorded by the requested tick.
+
+It exposes the canonical employment/person references, attendance and verification statuses, actual start/end ticks, record tick and source reference. Verified absence, excused attendance, unverified reports and disputed records remain distinguishable. The reader returns recorded evidence only; it does not infer that an NPC was absent when no attendance record exists, and it does not claim that a completed shift was fully staffed or that a person was formally assigned.
+
+Execution is granted to `sw_game_readonly` only; it is not exposed to `sw_game_command`. The disposable PostgreSQL workflow now installs proposal `0131` after proposal `0130` and runs its acceptance test. Acceptance has not yet been executed. No production Neon write or migration was performed.
