@@ -15,8 +15,14 @@ BEGIN
      OR position('released_tick' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP11 transition writer must synchronise unit status and release assigned crew at terminal states';
   END IF;
-  IF position('prior_unit_status IN (''committed'',''deployed'')' IN v_definition)=0 THEN
-    RAISE EXCEPTION 'BP11 terminal transition must not overwrite an independent non-deployment unit status';
+  IF position('bool_or(d.status IN (''mobilising'',''active'',''paused''))' IN v_definition)=0
+     OR position('unit_profile' IN v_definition)=0
+     OR position('FOR UPDATE' IN v_definition)=0
+     OR position('prior_unit_status IN (''available'',''committed'',''deployed'')' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP11 lifecycle must serialise per unit, recompute outstanding commitments and preserve independent unit states';
+  END IF;
+  IF position('status IN' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP11 deployment commitment reconciliation must use canonical deployment status';
   END IF;
   IF EXISTS (
     SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
