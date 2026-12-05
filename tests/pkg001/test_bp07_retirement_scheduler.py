@@ -208,6 +208,8 @@ class RetirementScheduleTests(unittest.TestCase):
             def schedule_active_workforce(self):
                 return None
         coordinator = RetirementTickCoordinator(self.kernel, self.scheduler, Registrar())
+        from runtime.simulation_director import SimulationDirector
+        self.assertIsInstance(coordinator.director, SimulationDirector)
 
         state = coordinator.advance_one_tick()
 
