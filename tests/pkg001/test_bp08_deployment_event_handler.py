@@ -49,7 +49,8 @@ class BP08DeploymentEventHandlerTests(unittest.TestCase):
         receipt = BP08DeploymentEventReconciler(DeploymentPort(None)).handle(work(), 10)
         self.assertFalse(receipt.success)
         self.assertEqual(receipt.error_code, "deployment_event_not_found")
-        self.assertEqual(receipt.retry_after_tick, 11)
+        self.assertEqual(receipt.retry_after_tick, 10)
+        self.assertFalse(receipt.retryable)
 
     def test_event_kind_or_source_mismatch_is_not_reconciled(self):
         item = work()
