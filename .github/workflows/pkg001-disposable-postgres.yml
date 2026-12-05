@@ -117,6 +117,11 @@ on:
       - "tests/pkg001/unit_deployment_acceptance.sql"
       - "tests/pkg001/bp08_capability_qualification_readiness_acceptance.sql"
       - "tests/pkg001/bp08_capability_dispatch_readiness_acceptance.sql"
+      - "tests/pkg001/bp07_npc_post_concurrency_setup.sql"
+      - "tests/pkg001/bp07_npc_post_concurrency_acceptance.sh"
+      - "tests/pkg001/bp07_npc_post_vacate_acceptance.sql"
+      - "tests/pkg001/bp07_npc_post_transfer_acceptance.sql"
+      - "tests/pkg001/bp07_effective_unit_supervisory_readiness_acceptance.sql"
       - "tests/pkg001/bp11_deployment_creation_acceptance.sql"
       - "tests/pkg001/bp11_deployment_state_synchronisation_acceptance.sql"
       - "tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql"
@@ -454,6 +459,17 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_capability_qualification_readiness_acceptance.sql
       - name: Verify BP08 capability qualification dispatch readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_capability_dispatch_readiness_acceptance.sql
+      # These BP07/BP08 lifecycle checks share one disposable NPC fixture and must remain sequential.
+      - name: Set up disposable NPC post concurrency and BP08 membership fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_concurrency_setup.sql
+      - name: Verify concurrent NPC post appointment retries and conflict arbitration
+        run: bash tests/pkg001/bp07_npc_post_concurrency_acceptance.sh
+      - name: Verify NPC post-vacating closes BP08 membership at the effective tick
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_vacate_acceptance.sql
+      - name: Verify NPC post transfer and successor handover across BP08 units
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_transfer_acceptance.sql
+      - name: Verify effective BP08 staffing and supervisory readiness after transfer
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_effective_unit_supervisory_readiness_acceptance.sql
       - name: Verify BP11 dispatch lifecycle writer
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_dispatch_lifecycle_acceptance.sql
       - name: Verify BP11 authorised deployment creation
