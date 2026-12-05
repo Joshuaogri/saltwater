@@ -96,6 +96,7 @@ BEGIN
  OR p_operational_state IS NULL OR p_operational_state NOT IN
   ('operational','restricted','maintenance','unavailable')
  OR p_permitted_categories IS NULL
+ OR EXISTS(SELECT 1 FROM unnest(p_permitted_categories) AS c WHERE length(btrim(coalesce(c,''))) NOT BETWEEN 1 AND 80)
  OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 200
  OR length(btrim(coalesce(p_decision_id,''))) NOT BETWEEN 1 AND 160
  OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 1000
