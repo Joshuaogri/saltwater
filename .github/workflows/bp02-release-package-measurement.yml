@@ -1,13 +1,6 @@
 name: BP02 Geography Release Package Measurement
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "data/geography/saltwater-geography-v1.json"
-      - "data/geography/saltwater-geography-v1-identity-map.json"
-      - "runtime/geography_identity_reconciliation.py"
-      - ".github/workflows/bp02-release-package-measurement.yml"
   workflow_dispatch:
 
 permissions:
