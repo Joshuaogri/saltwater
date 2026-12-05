@@ -87,6 +87,43 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIn("police", result.retirement_tick_coordinator.scheduler.handlers)
         self.assertIn("police_chief", result.retirement_tick_coordinator.scheduler.handlers)
 
+    def test_factory_registers_npc_deployment_progression_on_shared_scheduler(self):
+        connect = lambda: None
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        lifecycle = Mock()
+        handler = Mock()
+        with patch("runtime.application.PostgresRuntimeStore"), patch(
+            "runtime.application.PostgresRecruitmentService"
+        ), patch("runtime.application.RuntimeKernel") as kernel_type, patch(
+            "runtime.application.PlayerCommandInterface"
+        ), patch("runtime.application.PostgresSessionLifecycle"), patch(
+            "runtime.application.PostgresPlayerActivationService"
+        ), patch(
+            "runtime.application.register_npc_deployment_progression_schedule",
+            return_value=(42, handler),
+        ) as register:
+            result = create_postgres_player_application(
+                connect, profile,
+                npc_deployment_lifecycle=lifecycle,
+                npc_deployment_credential="trusted-npc-officer-session",
+            )
+        scheduler = register.call_args.args[0]
+        self.assertIs(scheduler.kernel, kernel_type.return_value)
+        register.assert_called_once_with(
+            scheduler, connect, lifecycle, "trusted-npc-officer-session"
+        )
+        self.assertEqual(result.npc_deployment_progression_schedule_id, 42)
+        self.assertIs(result.npc_deployment_progression_schedule_handler, handler)
+        self.assertIs(result.simulation_director.scheduler, scheduler)
+        self.assertIs(result.retirement_tick_coordinator.director, result.simulation_director)
+
+    def test_factory_requires_npc_deployment_lifecycle_and_credential_together(self):
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        with self.assertRaises(ValueError):
+            create_postgres_player_application(
+                lambda: None, profile, npc_deployment_credential="trusted-token"
+            )
+
     def test_factory_wires_bp35_event_engine_only_with_trusted_authorizer(self):
         connect = lambda: None
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
