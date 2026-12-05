@@ -102,9 +102,12 @@ BEGIN
       ON ce.personnel_id=a.acting_personnel_id
      AND ce.player_id IS NULL
      AND ce.career_status='active'
-    JOIN sw_police.personnel_service_current service
+    JOIN sw_police.personnel_service_engagement service
       ON service.personnel_id=a.acting_personnel_id
+     AND service.is_primary
      AND service.service_state='active'
+     AND service.effective_from_tick<=p_tick
+     AND (service.effective_to_tick IS NULL OR service.effective_to_tick>=p_tick)
     WHERE a.command_post_id=rp.post_id
     ORDER BY a.effective_from_tick DESC,a.acting_command_appointment_id
     LIMIT 1
