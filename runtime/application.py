@@ -42,6 +42,7 @@ from runtime.bp07_retirement_scheduler import (
     RetirementTickCoordinator,
 )
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
+from runtime.simulation_director import SimulationDirector
 from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort,
     PostgresAuthorisedFieldActivityMovementReader, PostgresFieldActivityMovementReadPort,
     PostgresAuthorisedFieldActivityObservationReader, PostgresFieldActivityObservationReadPort)
@@ -64,6 +65,7 @@ class PostgresPlayerApplication:
     sessions: PostgresSessionLifecycle
     activation: PostgresPlayerActivationService
     commands: PlayerCommandInterface
+    simulation_director: SimulationDirector | None = None
     temporal_clock: PostgresRuntimeTemporalClock | None = None
     service_years: PostgresServiceYearReader | None = None
     chief_selection: PostgresChiefSelectionStore | None = None
@@ -197,8 +199,11 @@ def create_postgres_player_application(
     scheduler.handlers["police_chief_renewal"] = chief_renewal_appointment_handler
     chief_succession_cycle_registrar = PostgresChiefSuccessionCycleRegistrar(connect, scheduler)
     scheduler.handlers["police_chief_succession"] = ChiefSuccessionCycleScheduleHandler(chief_selection_cycle)
+    simulation_director = SimulationDirector(
+        kernel, scheduler, max_schedules_per_cycle=100
+    )
     retirement_tick_coordinator = RetirementTickCoordinator(
-        kernel, scheduler, retirement_registrar,
+        kernel, scheduler, retirement_registrar, director=simulation_director,
         additional_registrars=(
             chief_term_schedule_registrar, chief_renewal_appointment_registrar,
             chief_succession_cycle_registrar,
@@ -210,6 +215,7 @@ def create_postgres_player_application(
         sessions=sessions,
         activation=activation,
         commands=commands,
+        simulation_director=simulation_director,
         temporal_clock=PostgresRuntimeTemporalClock(kernel, temporal_store),
         service_years=service_years,
         chief_selection=chief_selection,
