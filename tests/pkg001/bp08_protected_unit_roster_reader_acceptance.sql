@@ -41,6 +41,39 @@ BEGIN
      OR has_table_privilege('sw_game_readonly','sw_police.unit_membership','SELECT') THEN
     RAISE EXCEPTION 'game roles must not bypass the BP08 protected roster reader';
   END IF;
+
+  -- Behavioral negative paths: an unknown session, NULL session, and stale tick
+  -- must all fail closed without requiring fabricated NPC roster fixtures.
+  DECLARE
+    v_tick bigint;
+    v_unit text;
+    v_rows bigint;
+  BEGIN
+    SELECT world_tick INTO STRICT v_tick
+    FROM sw_runtime.state WHERE singleton=true;
+    SELECT unit_id INTO v_unit
+    FROM sw_police.unit_profile
+    ORDER BY unit_id
+    LIMIT 1;
+
+    SELECT count(*) INTO v_rows
+    FROM sw_police.unit_roster_at_tick(gen_random_uuid(),v_unit,v_tick);
+    IF v_rows<>0 THEN
+      RAISE EXCEPTION 'unknown session unexpectedly read BP08 roster rows';
+    END IF;
+
+    SELECT count(*) INTO v_rows
+    FROM sw_police.unit_roster_at_tick(NULL,v_unit,v_tick);
+    IF v_rows<>0 THEN
+      RAISE EXCEPTION 'NULL session unexpectedly read BP08 roster rows';
+    END IF;
+
+    SELECT count(*) INTO v_rows
+    FROM sw_police.unit_roster_at_tick(gen_random_uuid(),v_unit,v_tick-1);
+    IF v_rows<>0 THEN
+      RAISE EXCEPTION 'stale tick unexpectedly read BP08 roster rows';
+    END IF;
+  END;
 END
 $bp08_roster_reader$;
 SELECT 'BP08 protected roster reader security acceptance passed' AS result;
