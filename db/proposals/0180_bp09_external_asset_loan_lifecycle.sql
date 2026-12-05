@@ -168,6 +168,11 @@ BEGIN
  INSERT INTO sw_police.resource_external_loan_event(external_loan_id,event_kind,
   effective_tick,actor_ref,decision_id,reason,source_ref,source_event_id)
  VALUES(p_loan_id,'opened',v_tick,p_actor_ref,p_decision_id,p_reason,p_source_ref,v_event);
+ -- Mark the asset unavailable to ordinary internal issue/movement while it is
+ -- under external custody. The recorded issue location is restored on return.
+ UPDATE sw_police.resource_asset
+ SET lifecycle_state='issued',location_ref='EXTERNAL-LOAN:'||p_loan_id
+ WHERE asset_id=p_asset_id;
  RETURN v_event;
 END
 $open_external_loan$;
@@ -233,6 +238,13 @@ BEGIN
  INSERT INTO sw_police.resource_external_loan_event(external_loan_id,event_kind,
   effective_tick,actor_ref,decision_id,reason,source_ref,source_event_id)
  VALUES(p_loan_id,'returned',v_tick,p_actor_ref,p_decision_id,p_reason,p_source_ref,v_event);
+ UPDATE sw_police.resource_asset
+ SET lifecycle_state='allocated',location_ref=p_returned_location_ref
+ WHERE asset_id=v_loan.asset_id
+  AND lifecycle_state='issued' AND location_ref='EXTERNAL-LOAN:'||p_loan_id;
+ IF NOT FOUND THEN
+  RAISE EXCEPTION 'asset external-custody marker changed; return recorded only if asset state is consistent';
+ END IF;
  RETURN v_event;
 END
 $return_external_loan$;
