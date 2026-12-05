@@ -2,21 +2,10 @@ name: PKG-001 disposable PostgreSQL validation
 # BP06 opening-cohort and BP07 CAREER-009 acceptance run against disposable PostgreSQL only; production Neon is never targeted.
 # Re-run the full SQL chain whenever an acceptance assertion or proposal changes.
 
+# Full disposable PostgreSQL validation is a milestone/release gate.
+# Routine pushes use the separate fast-feedback workflow; run this workflow
+# manually after a related SQL change group or on the weekly schedule.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "db/proposals/0013_bp04_compressed_source_archive.sql"
-      - "db/proposals/0014_bp04_building_services_utilities.sql"
-      - "db/proposals/012*.sql"
-      - "db/migrations/0030_bp33_npc_employment_population_integration.sql"
-      - "db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql"
-      - "db/proposals/013*.sql"
-      - "db/proposals/014*.sql"
-      - "db/proposals/015*.sql"
-      - "tests/pkg001/*.sql"
-      - ".github/workflows/pkg001-disposable-postgres.yml"
   schedule:
     - cron: "0 5 * * 0"
   workflow_dispatch:
