@@ -133,6 +133,13 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertEqual(command["idempotency_key"], "dispatch:SWI-0000005")
         self.assertEqual(auth.calls[0][1]["action"], "bp11.dispatch.create")
         self.assertTrue(any("unit_readiness" in query for query, _ in cursor.calls))
+        crew_query = next(
+            query for query, _ in cursor.calls
+            if "FROM sw_police.unit_membership m" in query
+        )
+        self.assertIn("JOIN sw_police.personnel personnel", crew_query)
+        self.assertIn("JOIN sw_people.person person", crew_query)
+        self.assertIn("sw_player.identity_binding player_binding", crew_query)
 
     def test_explicit_burglary_category_uses_patrol_capability(self):
         cursor = Cursor(incident=("SWI-0000006", "ASSESSED", "burglary", 2))
