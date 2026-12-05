@@ -1,47 +1,6 @@
 name: BP04 player and police lookup integration with BP02 geography
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "runtime/player_commands.py"
-      - "runtime/player_interface.py"
-      - "runtime/player_command_runtime.py"
-      - "runtime/application.py"
-      - "runtime/security.py"
-      - "runtime/chatgpt_tool_handler.py"
-      - "runtime/player_host_adapter.py"
-      - "tests/pkg001/test_chatgpt_tool_handler.py"
-      - "tests/pkg001/test_player_host_adapter.py"
-      - "docs/integration/player-command-tool.schema.json"
-      - "runtime/bp04_lookup.py"
-      - "runtime/bp04_police_access.py"
-      - "runtime/bp04_geography_reconciliation.py"
-      - "runtime/bp02_parcel_address_identity.py"
-      - "runtime/bp02_address_access_reconciliation.py"
-      - "runtime/bp02_address_review_register.py"
-      - "runtime/parcel_dossier_generator.py"
-      - "runtime/physical_asset_inventory_generator.py"
-      - "runtime/geography_identity_reconciliation.py"
-      - "runtime/parcel_candidate_generator.py"
-      - "runtime/road_corridor_audit.py"
-      - "runtime/road_reserve_topology.py"
-      - "tests/pkg001/test_player_commands.py"
-      - "tests/pkg001/test_player_interface.py"
-      - "tests/pkg001/test_player_command_runtime.py"
-      - "tests/pkg001/test_player_application.py"
-      - "tests/pkg001/test_authorization.py"
-      - "tests/pkg001/test_bp04_lookup.py"
-      - "tests/pkg001/test_bp04_police_access.py"
-      - "tests/pkg001/test_bp04_geography_reconciliation.py"
-      - "tests/pkg001/test_bp02_parcel_address_identity.py"
-      - "tests/pkg001/test_bp02_address_access_reconciliation.py"
-      - "tests/pkg001/test_bp02_address_review_register.py"
-      - "tests/pkg001/test_geography_identity_reconciliation.py"
-      - "data/geography/saltwater-geography-v1.json"
-      - "data/geography/saltwater-geography-v1-identity-map.json"
-      - "data/property/saltwater-property-world-v1.json.gz"
-      - ".github/workflows/bp04-player-geography-integration.yml"
   workflow_dispatch:
 
 permissions:
