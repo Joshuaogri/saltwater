@@ -1048,3 +1048,11 @@ The writer does not yet provide release, cancellation, reassignment, roster amen
 - Assignment history is retained. A partial unique index permits a released/cancelled NPC to be assigned again to the same shift coverage slot while preventing duplicate active assignments.
 - Direct table mutation remains revoked. The writer is command-role-only and requires effective NPC unit command authority.
 - SQL acceptance is wired into the disposable PostgreSQL workflow; it is not considered passed until a successful run is observed.
+
+### Controlled roster-plan authorisation and publication
+
+- Proposal 0141 / migration 0094 adds a command-authorised plan lifecycle: draft → awaiting authorisation → authorised → published.
+- Submission requires at least one shift. Authorisation requires the exact BP33 work/rest policy version to be approved and effective for the full plan interval, plus valid planned shifts.
+- Publication requires every shift to have coverage slots, every slot to be staffed to its required count, and every assigned NPC to pass the consolidated BP08/BP33 eligibility projection at publication time.
+- Every transition records an NPC actor, unit command authority, reason, source/idempotency references and simulation event. Direct table mutation remains revoked.
+- Acceptance is wired into disposable PostgreSQL; no passing result is claimed until CI completes successfully.
