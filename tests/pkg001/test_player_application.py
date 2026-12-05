@@ -117,6 +117,75 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.simulation_director.scheduler, scheduler)
         self.assertIs(result.retirement_tick_coordinator.director, result.simulation_director)
 
+    def test_factory_composes_both_npc_dispatch_schedules_from_one_trusted_officer(self):
+        connect = lambda: None
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        authorization = Mock(spec=AuthorizationService)
+        officer_id = uuid4()
+        credential = "trusted-npc-officer-session"
+        with patch("runtime.application.PostgresRuntimeStore"), patch(
+            "runtime.application.PostgresRecruitmentService"
+        ), patch("runtime.application.RuntimeKernel") as kernel_type, patch(
+            "runtime.application.PlayerCommandInterface"
+        ), patch("runtime.application.PostgresSessionLifecycle"), patch(
+            "runtime.application.PostgresPlayerActivationService"
+        ), patch("runtime.application.PostgresDeploymentPort") as port_type, patch(
+            "runtime.application.PostgresDispatchLifecycle"
+        ) as lifecycle_type, patch(
+            "runtime.application.PostgresDispatchCreationService"
+        ) as creation_type, patch(
+            "runtime.application.PostgresAutomaticDispatchAssignmentService"
+        ) as assignment_type, patch(
+            "runtime.application.register_npc_dispatch_assignment_schedule",
+            return_value=(51, Mock()),
+        ) as assignment_register, patch(
+            "runtime.application.register_npc_deployment_progression_schedule",
+            return_value=(52, Mock()),
+        ) as progression_register:
+            result = create_postgres_player_application(
+                connect, profile,
+                npc_dispatch_authorization=authorization,
+                npc_dispatch_principal_id=officer_id,
+                npc_dispatch_principal_credential=credential,
+            )
+        port_type.assert_called_once_with(connect)
+        lifecycle_type.assert_called_once_with(authorization, officer_id, port_type.return_value)
+        creation_type.assert_called_once_with(authorization, officer_id, port_type.return_value)
+        assignment_type.assert_called_once_with(
+            connect, authorization, officer_id, creation_type.return_value
+        )
+        scheduler = assignment_register.call_args.args[0]
+        self.assertIs(scheduler.kernel, kernel_type.return_value)
+        assignment_register.assert_called_once_with(
+            scheduler, connect, assignment_type.return_value, credential
+        )
+        progression_register.assert_called_once_with(
+            scheduler, connect, lifecycle_type.return_value, credential
+        )
+        self.assertEqual(result.npc_dispatch_schedule_id, 51)
+        self.assertEqual(result.npc_deployment_progression_schedule_id, 52)
+        self.assertIs(result.npc_dispatch_assignment_service, assignment_type.return_value)
+        self.assertIs(result.npc_dispatch_lifecycle, lifecycle_type.return_value)
+        self.assertIs(result.simulation_director.scheduler, scheduler)
+
+    def test_factory_requires_complete_trusted_npc_officer_binding(self):
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        with self.assertRaises(ValueError):
+            create_postgres_player_application(
+                lambda: None, profile,
+                npc_dispatch_authorization=Mock(spec=AuthorizationService),
+                npc_dispatch_principal_id=uuid4(),
+            )
+        with self.assertRaises(ValueError):
+            create_postgres_player_application(
+                lambda: None, profile,
+                npc_dispatch_authorization=Mock(spec=AuthorizationService),
+                npc_dispatch_principal_id=uuid4(),
+                npc_dispatch_principal_credential="trusted-token",
+                npc_deployment_lifecycle=Mock(),
+                npc_deployment_credential="other-token",
+            )
+
     def test_factory_requires_npc_deployment_lifecycle_and_credential_together(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
         with self.assertRaises(ValueError):
