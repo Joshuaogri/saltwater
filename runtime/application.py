@@ -67,6 +67,7 @@ from runtime.bp05_organisation_command_handover_handler import (
     bp05_organisation_command_handover_handler_spec,
 )
 from runtime.npc_deployment_progression_scheduler import register_npc_deployment_progression_schedule
+from runtime.bp08_roster_scheduler import register_bp08_roster_plan_schedule
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +95,8 @@ class PostgresPlayerApplication:
     npc_dispatch_schedule_handler: Any | None = None
     npc_deployment_progression_schedule_id: int | None = None
     npc_deployment_progression_schedule_handler: Any | None = None
+    bp08_roster_schedule_id: int | None = None
+    bp08_roster_schedule_handler: Any | None = None
     npc_dispatch_lifecycle: PostgresDispatchLifecycle | None = None
     npc_dispatch_assignment_service: PostgresAutomaticDispatchAssignmentService | None = None
 
@@ -283,6 +286,11 @@ def create_postgres_player_application(
         assignment_credential = npc_dispatch_principal_credential
         progression_credential = npc_dispatch_principal_credential
 
+    # BP08 NPC roster planning is always driven by the shared Simulation Director.
+    bp08_roster_schedule_id, bp08_roster_schedule_handler = register_bp08_roster_plan_schedule(
+        scheduler, connect,
+    )
+
     # Register each existing durable BP11 schedule exactly once, regardless
     # of whether its trusted services were injected or composed above.
     npc_dispatch_schedule_id = None
@@ -360,6 +368,8 @@ def create_postgres_player_application(
         npc_dispatch_schedule_handler=npc_dispatch_schedule_handler,
         npc_deployment_progression_schedule_id=npc_deployment_progression_schedule_id,
         npc_deployment_progression_schedule_handler=npc_deployment_progression_schedule_handler,
+        bp08_roster_schedule_id=bp08_roster_schedule_id,
+        bp08_roster_schedule_handler=bp08_roster_schedule_handler,
         npc_dispatch_lifecycle=composed_npc_dispatch_lifecycle,
         npc_dispatch_assignment_service=composed_npc_assignment_service,
     )
