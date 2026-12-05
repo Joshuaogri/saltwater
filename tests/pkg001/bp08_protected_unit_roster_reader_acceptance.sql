@@ -60,7 +60,7 @@ BEGIN
 
   -- Invalid, null and stale sessions must fail closed.
   SELECT world_tick INTO STRICT v_tick
-  FROM sw_runtime.state WHERE singleton=true;
+  FROM sw_runtime.state WHERE singleton=1;
   SELECT unit_id INTO v_unit
   FROM sw_police.unit_profile
   ORDER BY unit_id
