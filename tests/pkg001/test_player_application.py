@@ -106,7 +106,6 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         engine_type.assert_called_once_with(
             kernel_type.return_value, event_store_type.return_value, authorizer
         )
-        engine_type.return_value.kernel = kernel_type.return_value
         self.assertIs(result.event_engine, engine_type.return_value)
         self.assertIsInstance(result.simulation_director, SimulationDirector)
         self.assertIs(result.simulation_director.event_engine, result.event_engine)
