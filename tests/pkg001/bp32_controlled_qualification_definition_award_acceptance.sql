@@ -20,6 +20,11 @@ BEGIN
    'sw_training.record_qualification_award(text,uuid,text,text,text,text,text,bigint,bigint,text,text,text)','EXECUTE') THEN
    RAISE EXCEPTION 'BP32 controlled writers are not granted to game command role';
  END IF;
+ IF to_regprocedure('sw_training.publish_qualification_award_to_bp06(text,text,text)') IS NULL
+ OR NOT has_function_privilege('sw_game_command',
+   'sw_training.publish_qualification_award_to_bp06(text,text,text)','EXECUTE') THEN
+   RAISE EXCEPTION 'BP32 award publication into BP06 is missing or unavailable';
+ END IF;
  IF position('a.approver_ref=NEW.actor_ref' IN pg_get_functiondef(
    'sw_training.require_authorised_bp32_award_for_bp06()'::regprocedure))=0
  OR position('a.authority_decision_ref=NEW.authority_ref' IN pg_get_functiondef(
