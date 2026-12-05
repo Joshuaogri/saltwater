@@ -6,6 +6,19 @@ name: PKG-001 disposable PostgreSQL validation
 # Routine pushes use the separate fast-feedback workflow; run this workflow
 # manually after a related SQL change group or on the weekly schedule.
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/pkg001-disposable-postgres.yml"
+      - "db/proposals/015*_bp09_*.sql"
+      - "db/proposals/016*_bp09_*.sql"
+      - "db/proposals/017*_bp09_*.sql"
+      - "db/proposals/018*_bp09_*.sql"
+      - "db/proposals/0186_bp10_mobile_patrol_vehicle_readiness.sql"
+      - "db/proposals/0187_bp11_dispatch_time_vehicle_readiness.sql"
+      - "tests/pkg001/bp09_*.sql"
+      - "tests/pkg001/test_bp09_*.py"
   schedule:
     - cron: "0 5 * * 0"
   workflow_dispatch:
@@ -181,6 +194,36 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0032_bp11_authorised_deployment_creation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0094_bp11_deployment_unit_state_synchronisation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0095_bp11_deployment_vehicle_reservation.sql
+          # BP09 complete resource-lifecycle proposal chain; disposable PostgreSQL only.
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0155_bp09_controlled_asset_movement.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0156_bp09_controlled_asset_issue_return.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0157_bp09_inspection_and_defect_reporting.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0158_bp09_repair_work_orders_return_to_service.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0159_bp09_calibration_controls.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0160_bp09_vehicle_fleet_operations.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0161_bp09_stock_and_consumables_control.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0162_bp09_facility_use_and_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0163_bp09_loss_recovery_writeoff_disposal.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0164_bp09_resource_recall_controls.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0165_bp09_recall_closure_and_disposition.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0166_bp09_digital_entitlements.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0167_bp09_versioned_model_policy_catalogue.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0168_bp09_complete_recall_scope_expansion.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0169_bp09_asset_reservation_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0170_bp09_staged_asset_receipt_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0171_bp09_receipt_inspection_evidence_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0172_bp09_staged_stock_receipt_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0173_bp09_stock_request_reservation_partial_fulfilment.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0174_bp09_stock_request_denial_cancellation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0179_bp09_stocktake_variance_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0180_bp09_external_asset_loan_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0181_bp09_emergency_unit_resource_diversion.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0182_bp09_external_loan_escalation_return_disposition.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0183_bp09_digital_entitlement_consumption_integration.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0184_bp09_stock_request_substitute_approval.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0186_bp10_mobile_patrol_vehicle_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0187_bp11_dispatch_time_vehicle_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0073_bp10_field_activity_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0074_bp10_field_activity_read_model.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0075_bp10_field_activity_attendance.sql
