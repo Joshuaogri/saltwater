@@ -42,9 +42,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             "runtime.application.PostgresSessionLifecycle"
         ) as sessions_type, patch(
             "runtime.application.PostgresPlayerActivationService"
-        ) as activation_type, patch(
-            "runtime.application.SimulationDirector"
-        ) as director_type:
+        ) as activation_type:
             store = store_type.return_value
             kernel = kernel_type.return_value
             recruitment = recruitment_type.return_value
@@ -81,9 +79,9 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIsInstance(result.mandatory_retirement, PostgresMandatoryRetirementService)
         self.assertIs(result.mandatory_retirement._service_year_reader, result.service_years)
         self.assertIsInstance(result.retirement_tick_coordinator, RetirementTickCoordinator)
-        self.assertIs(result.simulation_director, director_type.return_value)
+        self.assertIsInstance(result.simulation_director, SimulationDirector)
         self.assertIsNone(result.event_engine)
-        self.assertIs(result.retirement_tick_coordinator.director, director_type.return_value)
+        self.assertIs(result.retirement_tick_coordinator.director, result.simulation_director)
         self.assertIsInstance(result.chief_term_schedule_registrar, PostgresChiefTermScheduleRegistrar)
         self.assertIn("police", result.retirement_tick_coordinator.scheduler.handlers)
         self.assertIn("police_chief", result.retirement_tick_coordinator.scheduler.handlers)
@@ -100,7 +98,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             "runtime.application.PostgresPlayerActivationService"
         ), patch("runtime.application.PostgresEventWorkStore") as event_store_type, patch(
             "runtime.application.EventEngine"
-        ) as engine_type, patch("runtime.application.SimulationDirector") as director_type:
+        ) as engine_type:
             result = create_postgres_player_application(
                 connect, profile, event_authorizer=authorizer
             )
@@ -108,9 +106,10 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         engine_type.assert_called_once_with(
             kernel_type.return_value, event_store_type.return_value, authorizer
         )
+        engine_type.return_value.kernel = kernel_type.return_value
         self.assertIs(result.event_engine, engine_type.return_value)
-        self.assertIs(result.simulation_director, director_type.return_value)
-        self.assertIs(director_type.call_args.args[2], engine_type.return_value)
+        self.assertIsInstance(result.simulation_director, SimulationDirector)
+        self.assertIs(result.simulation_director.event_engine, result.event_engine)
 
     def test_factory_rejects_non_callable_event_authorizer(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
