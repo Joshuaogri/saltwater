@@ -982,3 +982,12 @@ BP08 must not publish or assign NPC shifts as compliant until an approved BP33 p
 The read-only reader sw_police.roster_slot_work_rest_readiness_at_tick(p_tick) evaluates the complete planned shift interval against exactly one approved BP33 work/rest policy effective for that entire interval. It uses verified BP33 attendance intervals to assess prior overlap, minimum inter-shift rest, rolling-window work and the preceding consecutive-work streak. Missing/ambiguous policy and missing verified history fail closed; a fit result is explicitly limited to the verified history available.
 
 This remains a readiness projection, not a roster assignment or a complete future-schedule guarantee. It does not invent work history, create NPC assignments, or treat an absent attendance record as proof of rest. The disposable PostgreSQL workflow installs proposal 0133 and runs its acceptance test after BP33 proposal 0132.
+
+
+## Exact BP33 work/rest policy binding
+
+**Status:** Proposal 0135 / migration 0088 added; disposable acceptance wired; SQL execution pending.
+
+Each BP08 roster plan now carries an explicit BP33 `work_rest_policy_ref` and `work_rest_policy_version`, protected by a composite foreign key to the immutable BP33 policy registry. A plan cannot enter authorised or published state without both values. The evaluator uses only that exact bound version and requires it to be approved and effective across the complete shift interval. Unbound, missing, draft, retired or out-of-interval policy versions block readiness; unrelated approved policies are never selected or counted as ambiguous.
+
+No policy thresholds, policy rows, NPC assignments or roster records are seeded. Existing draft plans may remain unbound, but cannot be authorised or published until a valid policy version is explicitly selected.
