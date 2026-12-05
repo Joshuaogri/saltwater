@@ -114,7 +114,7 @@ class BP11DispatchBoardTests(unittest.TestCase):
         row = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
                "frontline", True, 2, 6, 12, 5, "available", True,
                False, "resource_shortage_or_unverified", False,
-               ["patrol", "first_response"])
+               ["patrol", "first_response"], 0, [], False)
         cursor = Cursor([row])
         board, audit = make_board(cursor)
         units = board.unit_readiness("dispatcher-session")
@@ -136,10 +136,31 @@ class BP11DispatchBoardTests(unittest.TestCase):
             with self.subTest(status=status):
                 row = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
                        "frontline", True, 2, 6, 12, 5, status, True,
-                       False, "not_dispatch_eligible", True, ["patrol"])
+                       False, "not_dispatch_eligible", True, ["patrol"], 0, [], False)
                 board, _ = make_board(Cursor([row]))
                 unit = board.unit_readiness("dispatcher-session")[0]
                 self.assertEqual(unit["commitment_state"], expected)
+
+    def test_active_deployment_overrides_stale_available_status(self):
+        row = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
+               "frontline", True, 2, 6, 12, 5, "available", True,
+               True, "ready", True, ["patrol"], 1,
+               ["00000000-0000-0000-0000-000000000001"], False)
+        board, _ = make_board(Cursor([row]))
+        unit = board.unit_readiness("dispatcher-session")[0]
+        self.assertEqual(unit["commitment_state"], "committed")
+        self.assertFalse(unit["dispatch_eligible"])
+        self.assertEqual(unit["readiness_reason"], "active_deployment_commitment")
+
+    def test_mobilised_deployment_overrides_stale_available_status(self):
+        row = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
+               "frontline", True, 2, 6, 12, 5, "available", True,
+               True, "ready", True, ["patrol"], 1,
+               ["00000000-0000-0000-0000-000000000002"], True)
+        board, _ = make_board(Cursor([row]))
+        unit = board.unit_readiness("dispatcher-session")[0]
+        self.assertEqual(unit["commitment_state"], "deployed")
+        self.assertFalse(unit["dispatch_eligible"])
 
     def test_incident_queue_omits_individually_denied_fields(self):
         row = (4, "SWI-0000004", "ASSESSED", "police_call", "assault",
@@ -164,7 +185,7 @@ class BP11DispatchBoardTests(unittest.TestCase):
     def test_unit_readiness_omits_denied_capabilities_and_snapshot_handles_it(self):
         row = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
                "frontline", True, 2, 6, 12, 5, "available", True,
-               True, "ready", True, ["patrol", "first_response"])
+               True, "ready", True, ["patrol", "first_response"], 0, [], False)
         cursor = Cursor(row_sets=[[], [row]])
         board, _ = make_board(cursor)
         board._authorization._grants += (
@@ -188,7 +209,7 @@ class BP11DispatchBoardTests(unittest.TestCase):
                     1, "high", "Urgent", 8, 8, 8, 1, 1, None, "communications")
         unit = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
                 "frontline", True, 2, 6, 12, 5, "available", True,
-                False, "resource_shortage_or_unverified", False, ["patrol"])
+                False, "resource_shortage_or_unverified", False, ["patrol"], 0, [], False)
         cursor = Cursor(row_sets=[[incident], [unit]])
         board, _ = make_board(cursor)
         result = board.snapshot("dispatcher-session", incident_limit=5)
@@ -204,7 +225,7 @@ class BP11DispatchBoardTests(unittest.TestCase):
                     1, "high", "Urgent", 8, 8, 8, 1, 1, None, "communications")
         unit = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
                 "frontline", True, 2, 6, 12, 5, "available", True,
-                True, "ready", True, ["patrol"])
+                True, "ready", True, ["patrol"], 0, [], False)
         activity = {"field_activity_id": uuid4(), "status": "on_scene",
                     "unit_id": "SWPS-UNIT-PATROL"}
         field_reader = FieldActivityReader([activity])
