@@ -9,8 +9,31 @@ ALTER TABLE sw_police.duty_roster_assignment
   ADD COLUMN closure_idempotency_key text UNIQUE,
   ADD COLUMN closure_event_id bigint UNIQUE REFERENCES sw_core.simulation_event(event_id);
 
-ALTER TABLE sw_police.duty_roster_assignment
-  DROP CONSTRAINT duty_roster_assignment_shift_instance_id_coverage_slot_id_perso;
+DO $bp08_drop_legacy_unique$
+DECLARE
+  v_constraint_name text;
+BEGIN
+  SELECT c.conname INTO v_constraint_name
+  FROM pg_constraint c
+  WHERE c.conrelid='sw_police.duty_roster_assignment'::regclass
+    AND c.contype='u'
+    AND (
+      SELECT array_agg(a.attname::text ORDER BY k.ordinality)
+      FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum,ordinality)
+      JOIN pg_attribute a
+        ON a.attrelid=c.conrelid AND a.attnum=k.attnum
+    )=ARRAY['shift_instance_id','coverage_slot_id','personnel_id']::text[];
+
+  IF v_constraint_name IS NULL THEN
+    RAISE EXCEPTION 'BP08 legacy assignment uniqueness constraint was not found by its column definition';
+  END IF;
+
+  EXECUTE format(
+    'ALTER TABLE sw_police.duty_roster_assignment DROP CONSTRAINT %I',
+    v_constraint_name
+  );
+END
+$bp08_drop_legacy_unique$;
 
 CREATE UNIQUE INDEX duty_roster_assignment_active_unique_idx
   ON sw_police.duty_roster_assignment(shift_instance_id,coverage_slot_id,personnel_id)
