@@ -135,3 +135,7 @@ Proposal `db/proposals/0187_bp11_dispatch_time_vehicle_readiness.sql` rechecks B
 
 ### BP10/BP11 status-freshness increment
 The BP10 current-activity reader was already composed into the BP11 board, so no duplicate integration was created. Updated `runtime/bp11_dispatcher_console.py` to compare the activity's effective status tick (departure for `en_route`, arrival for `on_scene`) with the trusted BP37 tick reader and expose/display `status_age_ticks`. Invalid or future-dated status chronology is rejected. No arbitrary stale threshold is imposed; policy can later configure warning thresholds. Added two focused regression cases in `tests/pkg001/test_bp11_dispatcher_console.py`; not run because acceptance testing remains deferred until implementation is complete. No SQL/Neon writes.
+
+
+### BP11 unit commitment visibility increment
+The read-only dispatch board now derives and displays a commitment label from BP08's existing authorised `operational_status`: available, committed, deployed, restricted/unavailable, or unknown. This makes existing BP11 lifecycle commitments visible without duplicating deployment counts or treating staffing/resource readiness as availability. No migration or Neon write. Focused regression cases added; execution deferred until the planned blueprint acceptance phase.
