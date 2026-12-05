@@ -8,6 +8,7 @@ on:
       - main
     paths:
       - "db/proposals/012*.sql"
+      - "db/migrations/0030_bp33_npc_employment_population_integration.sql"
       - "db/proposals/013*.sql"
       - "db/proposals/014*.sql"
       - "db/proposals/015*.sql"
