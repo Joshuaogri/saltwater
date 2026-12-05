@@ -265,6 +265,18 @@ class TickScheduler:
         self.last_dispatch_succeeded: bool | None = None
         self.last_dispatch_schedule: DueSchedule | None = None
 
+    def register_owner_handler(
+        self, owner_domain: str, handler: OwnerScheduleHandler
+    ) -> None:
+        """Register one domain fallback without silently replacing an existing owner."""
+        if not isinstance(owner_domain, str) or not _OWNER.fullmatch(owner_domain):
+            raise SchedulingError("invalid owner domain")
+        if not callable(handler):
+            raise SchedulingError("owner handler must be callable")
+        if owner_domain in self.handlers:
+            raise SchedulingError("owner handler is already registered")
+        self.handlers[owner_domain] = handler
+
     def register_subject_handler(
         self, owner_domain: str, subject_ref: str, handler: OwnerScheduleHandler
     ) -> None:
