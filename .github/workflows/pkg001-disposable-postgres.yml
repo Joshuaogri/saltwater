@@ -244,8 +244,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0127_bp08_roster_planning_foundation.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_planning_foundation_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0128_bp08_roster_slot_npc_candidate_readiness.sql
-          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_slot_npc_candidate_readiness_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0129_bp08_bp33_roster_availability.sql
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_slot_npc_candidate_readiness_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_bp33_roster_availability_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0130_bp08_bp33_roster_attendance_evidence.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_bp33_roster_attendance_evidence_acceptance.sql
