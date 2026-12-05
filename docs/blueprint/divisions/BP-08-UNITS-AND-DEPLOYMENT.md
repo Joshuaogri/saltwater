@@ -502,10 +502,18 @@ Source: proposal/migration 0070. Acceptance: the BP05 coordinated-reorganisation
 - Proposal 0048 adds effective-tick membership intervals, post/person overlap guards, planned-end propagation, and current-tick membership counting for readiness.
 - Unit readiness consumes BP09 resource readiness and distinguishes staffing eligibility from dispatch eligibility.
 
+### Command-role reconciliation added (2026-12-05; acceptance pending)
+
+- Proposal 0123 adds `unit_command_roles_at_tick(p_tick)`, a read-only BP08 projection of the existing Branch Head and Unit Supervisor authorised posts.
+- It resolves post ownership at the requested simulation tick and keeps substantive NPC post incumbency, direct-line supervisor occupancy and separately authorised BP05 acting-command appointments distinct.
+- The projection excludes player-bound career episodes and does not create appointments, infer command from seniority, or fill vacant posts.
+- The disposable acceptance checks the existing 20 Branch Head and 45 Unit Supervisor posts and verifies that an empty opening fixture remains unfilled. This check is wired into the disposable PostgreSQL workflow; it has not yet been executed.
+
 ### Not yet accepted / intentionally unpopulated
 
 - The opening 500 BP06 personnel records and 500 BP07 NPC career episodes exist in disposable acceptance, but no substantive rank or individual authorised-post allocation was invented. Consequently, there are no opening-cohort BP08 unit memberships to claim as populated.
-- Commanding officer/supervisor assignment, duty roster content, shift allocation, geographic coverage, temporary attachments, deployment lifecycle, and operational interfaces to BP10/BP11/BP12 remain incomplete or require their owning blueprint decisions.
+- The new command-role reconciliation is a read model only; operational command appointments, deputies, substantive command occupancy and complete person-to-person supervisory assignments still require authoritative NPC appointments and verified source records.
+- Duty roster content, shift allocation, geographic coverage, temporary attachments, full deployment lifecycle, and operational interfaces to BP10/BP11/BP12 remain incomplete or require their owning blueprint decisions.
 - BP06/BP42 access-filtered unit roster and personnel readers remain outstanding.
 - The BP08 temporal test is a post-ownership reconciliation test; it is not evidence that the full UNIT-001–UNIT-040 acceptance suite has passed.
 - The open decisions in section 18 remain unresolved. This status update does not approve or invent unit staffing allocations, command assignments, shift patterns, deployment priorities, or readiness thresholds.
