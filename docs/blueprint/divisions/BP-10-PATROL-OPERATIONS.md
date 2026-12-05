@@ -728,3 +728,11 @@ Proposal `0175_bp10_field_activity_terminal_outcomes.sql` adds a controlled term
 The command is limited to an activity currently `en_route` or `on_scene`. A repeated identical request returns the original terminal event; a conflicting terminal request is rejected. It does not close or modify the BP08 deployment, BP11 dispatch task, or BP12 incident. Handover/recipient acknowledgement, pause/resume, patrol coverage, movement/route calculation, contacts/observations, traffic, assistance/distress and NPC patrol execution remain separate implementation work.
 
 **Status:** proposal-only; not applied to Neon; not tested. Full BP10 acceptance remains deferred under the implementation-first strategy.
+
+## 21. Implementation increment — explicit field-activity handover (2026-12-05)
+
+Proposal `0176_bp10_field_activity_handover.sql` adds a formal offer/resolve workflow. An active field activity can be offered to a named officer in a separate active BP08 deployment. The offering officer and receiving officer are checked against effective deployment membership and active/probationary service at the effective tick. Offers and resolutions require a running, player-present BP37 runtime, non-regressing chronology, source provenance, reason and idempotency identifiers.
+
+The recipient alone may accept or decline; only the offering officer may withdraw. Acceptance is blocked if the receiving deployment already has an open field activity. **Responsibility remains with the outgoing activity while the offer is pending, declined or withdrawn.** Only acceptance marks the outgoing activity `handed_over` and appends the corresponding activity event. The handover ledger separately preserves the offer and decision history. The proposal does not alter BP08 deployment membership, BP11 dispatch ownership or BP12 incident lifecycle.
+
+**Status:** proposal-only; not applied to Neon; not tested. Full BP10 acceptance remains deferred. Recipient continuation, handover bundle completeness, concurrent task changes and all remaining patrol/contact/coverage workflows require later integration review.
