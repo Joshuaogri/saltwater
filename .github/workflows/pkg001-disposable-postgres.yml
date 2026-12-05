@@ -459,6 +459,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_capability_qualification_readiness_acceptance.sql
       - name: Verify BP08 capability qualification dispatch readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_capability_dispatch_readiness_acceptance.sql
+      - name: Verify BP09 resource inventory and dispatch readiness
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/resource_readiness_acceptance.sql
       # These BP07/BP08 lifecycle checks share one disposable NPC fixture and must remain sequential.
       - name: Set up disposable NPC post concurrency and BP08 membership fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_concurrency_setup.sql
@@ -488,8 +490,6 @@ jobs:
         run: python -m unittest tests.pkg001.test_crime_occurrence_persistence -v
       - name: Verify BP09 trusted PostgreSQL persistence service
         run: python -m unittest tests.pkg001.test_bp09_crime_occurrence_service -v
-      - name: Verify BP09 resource inventory and dispatch readiness
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/resource_readiness_acceptance.sql
       - name: Verify BP12 incident schema and runtime boundary
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/incident_management_acceptance.sql
       - name: Verify BP09 atomic occurrence writer and BP12 integration
