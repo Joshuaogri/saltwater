@@ -193,6 +193,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0147_bp32_exact_award_to_bp06_binding.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0148_bp32_publish_award_to_bp06.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0149_bp32_assessment_outcome_evidence_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0150_bp32_assessment_authority_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0114_bp32_academy_admission_age_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0116_bp06_controlled_service_number_replacement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
@@ -315,6 +316,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp32_controlled_qualification_definition_award_acceptance.sql
       - name: BP32 assessment outcome evidence acceptance
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp32_assessment_outcome_evidence_acceptance.sql
+      - name: Verify BP32 assessor authority gate
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp32_assessment_authority_acceptance.sql
       - name: Verify BP32 academy admission age guard
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp32_academy_admission_age_guard_acceptance.sql
       - name: Verify BP06 service and career continuity/history
