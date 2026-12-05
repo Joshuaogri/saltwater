@@ -755,3 +755,7 @@ Proposal `0178_bp10_patrol_beats_and_coverage_plans.sql` adds:
 A plan is a target, not evidence of execution or actual police presence. BP08 remains authoritative for unit remit and deployment; BP02 remains authoritative for geography; BP09 readiness and actual staffing remain constraints. No beat catalogue or fictional geography has been seeded by this proposal.
 
 **Status:** proposal-only; not applied to Neon; not tested. Deferred integration review must validate BP02 reference formats and boundary-version existence, BP08 deployment/remit compatibility, BP30 approval authority, BP09 capability constraints, target-minute aggregation and active-plan supersession. The current increment does not calculate actual coverage, route feasibility, staffing sufficiency or uncovered-area truth automatically.
+
+
+### BP09 vehicle-readiness consumer for mobile patrol
+Proposal 0186 adds a narrow BP10 consumer of the canonical BP09 `vehicle_dispatch_readiness` projection. At mobile-patrol start and arrival, at least one vehicle must be reserved to the linked BP08 deployment and currently report `resource_eligible`. No generic vehicle requirement is imposed on foot patrol, general patrol or other activity types. The projection is evaluated at command time; the effective tick remains event chronology and is not treated as a forecast. BP09 remains owner of fleet condition/readiness; BP10 remains owner of patrol activity. Proposal-only, unapplied to Neon and untested.
