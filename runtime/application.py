@@ -43,7 +43,7 @@ from runtime.bp07_retirement_scheduler import (
 )
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
-from runtime.event_engine import EventEngine, EventWorkError, HandlerSpec, PostgresEventWorkStore
+from runtime.event_engine import EventEngine, HandlerSpec, PostgresEventWorkStore
 from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort,
     PostgresAuthorisedFieldActivityMovementReader, PostgresFieldActivityMovementReadPort,
     PostgresAuthorisedFieldActivityObservationReader, PostgresFieldActivityObservationReadPort)
