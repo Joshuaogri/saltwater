@@ -58,6 +58,10 @@ from runtime.npc_dispatch_console import NPCDispatchConsole
 from runtime.npc_dispatch_assignment_scheduler import register_npc_dispatch_assignment_schedule
 from runtime.postgres_deployment_port import PostgresDeploymentPort
 from runtime.bp08_deployment_event_handler import bp08_deployment_event_handler_spec
+from runtime.bp10_field_activity_handover_handler import (
+    PostgresFieldActivityHandoverReader,
+    bp10_field_activity_handover_handler_spec,
+)
 from runtime.bp05_organisation_command_handover_handler import (
     PostgresOrganisationCommandHandoverReader,
     bp05_organisation_command_handover_handler_spec,
@@ -316,6 +320,11 @@ def create_postgres_player_application(
                 PostgresOrganisationCommandHandoverReader(connect)
             )
         )
+        event_engine.register(
+            bp10_field_activity_handover_handler_spec(
+                PostgresFieldActivityHandoverReader(connect)
+            )
+        )
         for handler_spec in event_handlers:
             event_engine.register(handler_spec)
     simulation_director = SimulationDirector(
@@ -337,7 +346,7 @@ def create_postgres_player_application(
         commands=commands,
         simulation_director=simulation_director,
         event_engine=event_engine,
-        event_handler_count=len(event_handlers) + (2 if event_engine is not None else 0),
+        event_handler_count=len(event_handlers) + (3 if event_engine is not None else 0),
         temporal_clock=PostgresRuntimeTemporalClock(kernel, temporal_store),
         service_years=service_years,
         chief_selection=chief_selection,
