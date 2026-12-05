@@ -42,7 +42,7 @@ DECLARE
   v_actor_assigned boolean;
 BEGIN
   IF p_field_activity_id IS NULL
-     OR p_outcome NOT IN ('cancelled','unable')
+     OR p_outcome IS NULL OR p_outcome NOT IN ('cancelled','unable')
      OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000
      OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
