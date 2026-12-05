@@ -16,6 +16,24 @@ BEGIN
     RAISE EXCEPTION 'unconfigured unit capability qualifications must remain explicitly unknown at the current simulation tick';
   END IF;
 
+  -- Port's three specialist capabilities must remain explicitly unknown
+  -- until BP32 standards and BP05 approval are supplied. Never infer readiness.
+  IF (
+    SELECT count(*)
+    FROM sw_police.unit_capability_qualification_readiness
+    WHERE unit_id='SWPS-UNIT-PORT'
+      AND capability_code=ANY(ARRAY['port','maritime','cargo_interface']::text[])
+      AND qualification_readiness='unknown'
+      AND requirement_count=0
+  )<>3 OR (
+    SELECT count(*)
+    FROM sw_police.unit_capability_qualification_readiness
+    WHERE unit_id='SWPS-UNIT-PORT'
+      AND capability_code=ANY(ARRAY['port','maritime','cargo_interface']::text[])
+  )<>3 THEN
+    RAISE EXCEPTION 'Port specialist capabilities must remain explicitly unknown until approved BP32 qualification standards and BP05 policy requirements exist';
+  END IF;
+
   INSERT INTO sw_police.unit_capability_qualification_requirement(
     unit_id,capability_code,qualification_ref,minimum_qualified_members,
     effective_from_tick,approval_ref,source_ref
