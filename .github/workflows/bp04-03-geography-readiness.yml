@@ -1,19 +1,6 @@
 name: BP04-03 Geography Readiness Audit
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "data/geography/saltwater-geography-v1.json"
-      - "data/geography/saltwater-geography-v1-identity-map.json"
-      - "data/geography/bp04-03-stage-a-source-spatial-reconciliation-v1.json"
-      - "runtime/geography_readiness.py"
-      - "runtime/geography_geometry_audit.py"
-      - "runtime/geography_identity_reconciliation.py"
-      - "tests/pkg001/test_geography_readiness.py"
-      - "tests/pkg001/test_geography_geometry_audit.py"
-      - "tests/pkg001/test_geography_identity_reconciliation.py"
-      - ".github/workflows/bp04-03-geography-readiness.yml"
   workflow_dispatch:
 
 permissions:
