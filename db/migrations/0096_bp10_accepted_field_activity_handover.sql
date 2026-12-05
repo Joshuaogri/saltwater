@@ -3,6 +3,10 @@
 -- operational responsibility and closes the outgoing BP10 field activity.
 BEGIN;
 
+INSERT INTO sw_core.event_type(event_code,description) VALUES
+ ('FIELD_ACTIVITY_HANDED_OVER','Police field activity responsibility accepted by a receiving deployment')
+ON CONFLICT(event_code) DO NOTHING;
+
 CREATE TABLE sw_police.field_activity_handover (
   handover_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   field_activity_id uuid NOT NULL UNIQUE
