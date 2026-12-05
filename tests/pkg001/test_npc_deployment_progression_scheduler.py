@@ -1,6 +1,6 @@
 import unittest
 
-from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle as RuntimeLifecycle, RuntimeKernel
 from runtime.scheduling import InMemoryScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
 from runtime.npc_deployment_progression_scheduler import register_npc_deployment_progression_schedule
@@ -84,9 +84,9 @@ class NPCDeploymentProgressionTests(unittest.TestCase):
 
     def test_shared_director_dispatches_deployment_progression_on_authoritative_tick(self):
         kernel = RuntimeKernel(InMemoryRuntimeStore())
-        kernel.transition(Lifecycle.READY)
+        kernel.transition(RuntimeLifecycle.READY)
         kernel.close_bootstrap()
-        kernel.transition(Lifecycle.RUNNING, player_present=True)
+        kernel.transition(RuntimeLifecycle.RUNNING, player_present=True)
         deployment_id = uuid4()
         cursor = Cursor([(deployment_id, "authorised", 4, 5, "dispatch:INC-9", "INC-9")])
         class DomainLifecycle:
@@ -129,7 +129,7 @@ class NPCDeploymentProgressionTests(unittest.TestCase):
             "trusted-npc-lifecycle",
         )
         director = SimulationDirector(kernel, scheduler, max_schedules_per_cycle=1)
-        kernel.transition(Lifecycle.PAUSED)
+        kernel.transition(RuntimeLifecycle.PAUSED)
         result = director.run_cycle()
         self.assertEqual(result.schedules_dispatched, 0)
         self.assertIsNone(cursor.query)
