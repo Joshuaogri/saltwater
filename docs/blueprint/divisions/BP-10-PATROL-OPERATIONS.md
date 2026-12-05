@@ -759,3 +759,7 @@ A plan is a target, not evidence of execution or actual police presence. BP08 re
 
 ### BP09 vehicle-readiness consumer for mobile patrol
 Proposal 0186 adds a narrow BP10 consumer of the canonical BP09 `vehicle_dispatch_readiness` projection. At mobile-patrol start and arrival, at least one vehicle must be reserved to the linked BP08 deployment and currently report `resource_eligible`. No generic vehicle requirement is imposed on foot patrol, general patrol or other activity types. The projection is evaluated at command time; the effective tick remains event chronology and is not treated as a forecast. BP09 remains owner of fleet condition/readiness; BP10 remains owner of patrol activity. Proposal-only, unapplied to Neon and untested.
+
+
+### BP10 current-status freshness for dispatch consumption
+The existing BP10 current-activity read model and BP42-authorised reader are already composed into the BP11 dispatch board; no duplicate reader or SQL projection is required. The BP11 dispatcher console now compares each active activity's status-effective tick (departure tick while `en_route`, arrival tick while `on_scene`) with the authoritative BP37 simulation tick supplied by the existing deployment port. It presents the resulting age in simulation ticks and rejects malformed or future-dated chronology. No fixed stale threshold is invented; BP11's configured policy can later decide when an age warrants a stale/uncertain warning. Lightweight regression cases were added but not run under the implementation-first strategy. No database changes.
