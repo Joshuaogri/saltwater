@@ -1,9 +1,7 @@
 name: Saltwater Neon live connection and write probe
 
 on:
-  push:
-    paths:
-      - ".github/workflows/neon-live-connection-probe.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
