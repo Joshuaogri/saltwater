@@ -11,10 +11,7 @@ BEGIN
     INTO v_def;
   IF position('unit_vacancy_qualification_candidates_at_tick' IN v_def)=0
      OR position('unit_membership' IN v_def)=0
-     OR position('authorised','published' IN v_def)>0 THEN
-    NULL;
-  END IF;
-  IF position('rank_qualification_membership_fit_only' IN v_def)=0
+     OR position('rank_qualification_membership_fit_only' IN v_def)=0
      OR position('qualification_not_verified' IN v_def)=0
      OR position('no_effective_unit_membership' IN v_def)=0 THEN
     RAISE EXCEPTION 'BP08 roster candidate reader missing readiness distinctions';
