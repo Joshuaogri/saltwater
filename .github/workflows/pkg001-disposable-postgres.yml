@@ -272,6 +272,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/unit_deployment_acceptance.sql
       - name: Verify BP08 controlled NPC appointment security and membership integration
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_npc_appointment_writer_acceptance.sql
+      - name: Verify BP08 BP42 protected unit roster reader
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_protected_unit_roster_reader_acceptance.sql
       - name: Verify BP08 effective-dated post ownership reconciliation
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_temporal_post_ownership_acceptance.sql
       - name: Verify BP08 unit capability qualification readiness
