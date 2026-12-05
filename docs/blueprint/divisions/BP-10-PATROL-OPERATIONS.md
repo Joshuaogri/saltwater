@@ -720,3 +720,11 @@ PKG-001 run [46406099312](https://github.com/Joshuaogri/saltwater/actions/runs/4
 ## Accepted field-activity handover (0143)
 
 BP10 now records a two-sided handover when an on-scene field activity is accepted by a crew member of a distinct active BP11 receiving deployment. The source and receiving deployments must be active, belong to the same non-null task reference and deployment type, and have separate active crew members who release and accept responsibility. The handover records the shared scene location, both deployment references, both actor references, effective tick and immutable event provenance. The outgoing field activity closes with status `handed_over`; neither BP11 deployment status nor BP08 roster assignment nor BP33 attendance is changed. Handover acceptance is idempotent and command-role-only. The disposable PostgreSQL acceptance test checks the schema, principal gates and grants; runtime SQL acceptance remains pending until that workflow passes.
+
+## 20. Implementation increment — controlled terminal outcomes (2026-12-05)
+
+Proposal `0175_bp10_field_activity_terminal_outcomes.sql` adds a controlled terminal command for an active field activity to be marked `cancelled` or `unable`. It requires a valid running/player-present BP37 runtime, a non-regressing effective tick, an actor who remains assigned and eligible in the linked BP08 deployment, a reason, source provenance and an idempotency key. The command writes a simulation event and append-only BP10 activity event, and preserves the terminal actor/source/idempotency reference on the activity.
+
+The command is limited to an activity currently `en_route` or `on_scene`. A repeated identical request returns the original terminal event; a conflicting terminal request is rejected. It does not close or modify the BP08 deployment, BP11 dispatch task, or BP12 incident. Handover/recipient acknowledgement, pause/resume, patrol coverage, movement/route calculation, contacts/observations, traffic, assistance/distress and NPC patrol execution remain separate implementation work.
+
+**Status:** proposal-only; not applied to Neon; not tested. Full BP10 acceptance remains deferred under the implementation-first strategy.
