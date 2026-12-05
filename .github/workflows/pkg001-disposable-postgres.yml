@@ -238,6 +238,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_full_shift_leave_coverage_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0137_bp08_consolidated_roster_eligibility.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_consolidated_roster_eligibility_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0138_bp08_upcoming_shift_candidate_coverage.sql
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_upcoming_shift_candidate_coverage_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_vacancy_qualification_candidates_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0090_bp07_immutable_npc_rank_transition.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0091_bp07_controlled_npc_post_vacating.sql
