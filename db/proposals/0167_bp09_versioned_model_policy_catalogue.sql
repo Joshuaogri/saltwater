@@ -43,7 +43,12 @@ CREATE INDEX resource_model_policy_effective_idx
 CREATE FUNCTION sw_police.reject_resource_model_policy_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $policy$
 BEGIN
- RAISE EXCEPTION 'resource model policy versions are immutable; supersede with a new version';
+ IF TG_OP='UPDATE'
+  AND OLD.effective_to_tick IS NULL AND NEW.effective_to_tick IS NOT NULL
+  AND (to_jsonb(NEW)-'effective_to_tick')=(to_jsonb(OLD)-'effective_to_tick') THEN
+  RETURN NEW;
+ END IF;
+ RAISE EXCEPTION 'resource model policy versions are immutable; only one-time supersession closure is permitted';
 END
 $policy$;
 CREATE TRIGGER resource_model_policy_immutable
@@ -141,7 +146,6 @@ BEGIN
  VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_model',
   p_resource_model_id,p_source_ref,v_attrs,'BP09:MODEL_POLICY:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
- IF FOUND THEN NULL; END IF;
  IF v_current.policy_id IS NOT NULL THEN
   UPDATE sw_police.resource_model_operating_policy
    SET effective_to_tick=p_effective_from_tick
@@ -177,7 +181,7 @@ REVOKE ALL ON FUNCTION sw_police.publish_resource_model_policy(
  text,text,text,text,text,text
 ) FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.publish_resource_model_policy(
- text,text,integer,bigint,bigint,bigint,text,text[],boolean,text,
+ text,text,integer,bigint,bigint,bigint,bigint,text,text[],boolean,text,
  text,text,text,text,text,text
 ) TO sw_game_command;
 COMMENT ON FUNCTION sw_police.publish_resource_model_policy(
