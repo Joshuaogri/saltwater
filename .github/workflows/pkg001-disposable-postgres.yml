@@ -331,6 +331,9 @@ jobs:
       # PKG-003 verifies recruitment from the stopped bootstrap state; run before the temporal fixture starts the runtime.
       - name: Run PKG-003 recruit-entry acceptance checks
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/recruit_entry_acceptance.sql
+      # BP05 structure-change acceptance also starts from the untouched bootstrap state.
+      - name: Verify BP05 controlled organisational structure changes
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_acceptance.sql
       - name: Activate approved disposable temporal runtime fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
       - name: Materialise SW-GEO-V1 identity map in disposable PostgreSQL only
@@ -364,8 +367,6 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_acceptance.sql
       - name: Verify BP05 positive-path NPC succession, acting command and organisational handover
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
-      - name: Verify BP05 controlled organisational structure changes
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_acceptance.sql
       - name: Verify BP08 unit catalogue, establishment and readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/unit_deployment_acceptance.sql
       - name: Verify BP08 controlled NPC appointment security and membership integration
