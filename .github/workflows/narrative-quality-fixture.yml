@@ -2,10 +2,6 @@ name: Saltwater narrative quality fixture 0001
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "db/benchmarks/0009_narrative_quality_fixture.sql"
-      - ".github/workflows/narrative-quality-fixture.yml"
 
 permissions:
   contents: read
