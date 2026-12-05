@@ -38,7 +38,7 @@ BEGIN
      OR position('service_state' IN v_def)=0
      OR position('authorised_post_component_owner_at' IN v_def)=0
      OR position('career.player_id IS NULL' IN v_def)=0
-     OR position("career.career_status='active'" IN v_def)=0
+     OR position('career.career_status=''active''' IN v_def)=0
      OR position('sw_player.identity_binding' IN v_def)=0 THEN
     RAISE EXCEPTION 'BP08 roster reader is missing BP42 authorization, deny precedence, current-tick or effective interval filters';
   END IF;
@@ -48,32 +48,31 @@ BEGIN
     RAISE EXCEPTION 'game roles must not bypass the BP08 protected roster reader';
   END IF;
 
-  -- Behavioral negative paths: an unknown session, NULL session, and stale tick
-  -- must all fail closed without requiring fabricated NPC roster fixtures.
-      SELECT world_tick INTO STRICT v_tick
-    FROM sw_runtime.state WHERE singleton=true;
-    SELECT unit_id INTO v_unit
-    FROM sw_police.unit_profile
-    ORDER BY unit_id
-    LIMIT 1;
+  -- Invalid, null and stale sessions must fail closed.
+  SELECT world_tick INTO STRICT v_tick
+  FROM sw_runtime.state WHERE singleton=true;
+  SELECT unit_id INTO v_unit
+  FROM sw_police.unit_profile
+  ORDER BY unit_id
+  LIMIT 1;
 
-    SELECT count(*) INTO v_rows
-    FROM sw_police.unit_roster_at_tick(gen_random_uuid(),v_unit,v_tick);
-    IF v_rows<>0 THEN
-      RAISE EXCEPTION 'unknown session unexpectedly read BP08 roster rows';
-    END IF;
+  SELECT count(*) INTO v_rows
+  FROM sw_police.unit_roster_at_tick(gen_random_uuid(),v_unit,v_tick);
+  IF v_rows<>0 THEN
+    RAISE EXCEPTION 'unknown session unexpectedly read BP08 roster rows';
+  END IF;
 
-    SELECT count(*) INTO v_rows
-    FROM sw_police.unit_roster_at_tick(NULL,v_unit,v_tick);
-    IF v_rows<>0 THEN
-      RAISE EXCEPTION 'NULL session unexpectedly read BP08 roster rows';
-    END IF;
+  SELECT count(*) INTO v_rows
+  FROM sw_police.unit_roster_at_tick(NULL,v_unit,v_tick);
+  IF v_rows<>0 THEN
+    RAISE EXCEPTION 'NULL session unexpectedly read BP08 roster rows';
+  END IF;
 
-    SELECT count(*) INTO v_rows
-    FROM sw_police.unit_roster_at_tick(gen_random_uuid(),v_unit,v_tick-1);
-    IF v_rows<>0 THEN
-      RAISE EXCEPTION 'stale tick unexpectedly read BP08 roster rows';
-    END IF;
+  SELECT count(*) INTO v_rows
+  FROM sw_police.unit_roster_at_tick(gen_random_uuid(),v_unit,v_tick-1);
+  IF v_rows<>0 THEN
+    RAISE EXCEPTION 'stale tick unexpectedly read BP08 roster rows';
+  END IF;
 END
 $bp08_roster_reader$;
 SELECT 'BP08 protected roster reader security acceptance passed' AS result;
