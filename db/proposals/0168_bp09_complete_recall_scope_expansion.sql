@@ -73,8 +73,8 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_governance,sw_runtime,sw_core
 AS $expand_recall$
 DECLARE
- v_tick bigint; v_kind text; v_count integer:=0; v_id text;
- v_source text; v_key text; v_event_type smallint; v_event_id bigint;
+ v_tick bigint; v_kind text; v_count integer:=0;
+ v_source text; v_key text; v_suffix text; v_event_type smallint; v_event_id bigint;
  v_prior sw_core.simulation_event%ROWTYPE; v_attrs jsonb;
  v_recall sw_police.resource_recall%ROWTYPE;
  r record;
@@ -124,8 +124,9 @@ BEGIN
     AND lifecycle_state NOT IN ('retired','disposed')
    ORDER BY asset_id
   LOOP
-   v_source:=p_source_ref||':asset:'||r.asset_id;
-   v_key:=p_idempotency_key||':asset:'||r.asset_id;
+   v_suffix:=md5('asset:'||r.asset_id);
+   v_source:=p_source_ref||':asset:'||v_suffix;
+   v_key:=p_idempotency_key||':asset:'||v_suffix;
    PERFORM sw_police.apply_resource_recall(
     p_recall_id,p_recall_code,'model',p_target_ref,'asset',r.asset_id,
     p_severity,p_actor_ref,p_decision_id,p_reason,v_source,v_key);
@@ -138,8 +139,9 @@ BEGIN
    WHERE stock_item_id=p_target_ref AND lot_state<>'depleted'
    ORDER BY stock_lot_id
   LOOP
-   v_source:=p_source_ref||':lot:'||r.stock_lot_id;
-   v_key:=p_idempotency_key||':lot:'||r.stock_lot_id;
+   v_suffix:=md5('lot:'||r.stock_lot_id);
+   v_source:=p_source_ref||':lot:'||v_suffix;
+   v_key:=p_idempotency_key||':lot:'||v_suffix;
    PERFORM sw_police.apply_resource_recall(
     p_recall_id,p_recall_code,'stock_item',p_target_ref,'stock_lot',
     r.stock_lot_id,p_severity,p_actor_ref,p_decision_id,p_reason,
