@@ -736,3 +736,11 @@ Proposal `0176_bp10_field_activity_handover.sql` adds a formal offer/resolve wor
 The recipient alone may accept or decline; only the offering officer may withdraw. Acceptance is blocked if the receiving deployment already has an open field activity. **Responsibility remains with the outgoing activity while the offer is pending, declined or withdrawn.** Only acceptance marks the outgoing activity `handed_over` and appends the corresponding activity event. The handover ledger separately preserves the offer and decision history. The proposal does not alter BP08 deployment membership, BP11 dispatch ownership or BP12 incident lifecycle.
 
 **Status:** proposal-only; not applied to Neon; not tested. Full BP10 acceptance remains deferred. Recipient continuation, handover bundle completeness, concurrent task changes and all remaining patrol/contact/coverage workflows require later integration review.
+
+## 22. Implementation increment — pause and resume field activity (2026-12-05)
+
+Proposal `0177_bp10_field_activity_pause_resume.sql` adds a pause ledger and controlled pause/resume commands. A pause preserves whether the activity was `en_route` or `on_scene`; resumption restores that exact phase. Both operations require a running, player-present BP37 runtime, non-regressing effective time, an active linked BP08 deployment, and an eligible officer assigned to its crew. Each operation records a simulation event, provenance, reason, idempotency key and immutable pause-history event.
+
+A paused activity is neither completed nor cancelled, and its BP08 deployment remains active. Existing arrival/completion/terminal/handover commands cannot proceed while the activity is paused because they require their normal active phase; resume is required first. The pause ledger permits only one unresolved pause per activity.
+
+**Status:** proposal-only; not applied to Neon; not tested. Integration review must verify constraint replacement against the deployed schema, deployment/member concurrency, handover interaction, and pause-duration treatment in patrol coverage and activity reporting. Full BP10 acceptance remains deferred.
