@@ -1,0 +1,320 @@
+-- BP10 operational beat registry and deployment-linked coverage plans.
+-- Geometry remains BP02-authoritative; unit remit/deployment remains BP08-authoritative.
+-- This proposal records planned coverage, never proof of actual patrol presence.
+-- Proposal only: not applied to Neon; acceptance testing is deferred.
+BEGIN;
+
+CREATE TABLE sw_police.patrol_beat (
+ beat_id uuid PRIMARY KEY,
+ beat_code text NOT NULL UNIQUE CHECK(length(btrim(beat_code)) BETWEEN 2 AND 40),
+ display_name text NOT NULL CHECK(length(btrim(display_name)) BETWEEN 2 AND 120),
+ canonical_area_ref text NOT NULL CHECK(length(btrim(canonical_area_ref)) BETWEEN 1 AND 200),
+ boundary_version text NOT NULL CHECK(length(btrim(boundary_version)) BETWEEN 1 AND 80),
+ operational_objective text NOT NULL CHECK(length(btrim(operational_objective)) BETWEEN 3 AND 1000),
+ priority_band text NOT NULL CHECK(priority_band IN ('routine','elevated','high','time_limited')),
+ effective_from_tick bigint NOT NULL CHECK(effective_from_tick>=0),
+ effective_to_tick bigint,
+ beat_state text NOT NULL CHECK(beat_state IN ('active','retired')),
+ configuration_version text NOT NULL CHECK(length(btrim(configuration_version)) BETWEEN 1 AND 80),
+ source_ref text NOT NULL CHECK(length(btrim(source_ref)) BETWEEN 1 AND 200),
+ created_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
+ idempotency_key text NOT NULL UNIQUE,
+ CHECK(effective_to_tick IS NULL OR effective_to_tick>=effective_from_tick)
+);
+CREATE INDEX patrol_beat_area_idx ON sw_police.patrol_beat(canonical_area_ref,boundary_version,beat_state);
+
+CREATE TABLE sw_police.patrol_coverage_plan (
+ plan_id uuid PRIMARY KEY,
+ plan_version integer NOT NULL CHECK(plan_version>0),
+ deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
+ plan_state text NOT NULL CHECK(plan_state IN ('draft','active','cancelled','superseded')),
+ effective_from_tick bigint NOT NULL CHECK(effective_from_tick>=0),
+ effective_to_tick bigint,
+ planning_reason text NOT NULL CHECK(length(btrim(planning_reason)) BETWEEN 3 AND 1000),
+ assumptions text NOT NULL CHECK(length(btrim(assumptions)) BETWEEN 1 AND 2000),
+ uncovered_areas text NOT NULL DEFAULT '',
+ constraints_summary text NOT NULL DEFAULT '',
+ author_actor_ref text NOT NULL CHECK(author_actor_ref ~ '^officer-person:[1-9][0-9]*$'),
+ source_ref text NOT NULL CHECK(length(btrim(source_ref)) BETWEEN 1 AND 200),
+ created_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
+ activation_event_id bigint UNIQUE REFERENCES sw_core.simulation_event(event_id),
+ idempotency_key text NOT NULL UNIQUE,
+ UNIQUE(deployment_id,plan_id,plan_version),
+ CHECK(effective_to_tick IS NULL OR effective_to_tick>=effective_from_tick),
+ CHECK((plan_state='active' AND activation_event_id IS NOT NULL)
+    OR (plan_state<>'active' AND activation_event_id IS NULL))
+);
+CREATE UNIQUE INDEX patrol_one_active_plan_per_deployment
+ ON sw_police.patrol_coverage_plan(deployment_id) WHERE plan_state='active';
+
+CREATE TABLE sw_police.patrol_coverage_plan_beat (
+ plan_id uuid NOT NULL REFERENCES sw_police.patrol_coverage_plan(plan_id),
+ beat_id uuid NOT NULL REFERENCES sw_police.patrol_beat(beat_id),
+ target_order integer NOT NULL CHECK(target_order>0),
+ target_presence_minutes integer NOT NULL CHECK(target_presence_minutes BETWEEN 0 AND 1440),
+ coverage_objective text NOT NULL CHECK(length(btrim(coverage_objective)) BETWEEN 3 AND 500),
+ checkpoint_refs text[] NOT NULL DEFAULT '{}',
+ PRIMARY KEY(plan_id,beat_id),
+ UNIQUE(plan_id,target_order)
+);
+
+CREATE TABLE sw_police.patrol_coverage_plan_event (
+ plan_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ plan_id uuid NOT NULL REFERENCES sw_police.patrol_coverage_plan(plan_id),
+ source_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
+ event_kind text NOT NULL CHECK(event_kind IN ('created','activated','cancelled','superseded')),
+ effective_tick bigint NOT NULL CHECK(effective_tick>=0),
+ actor_ref text NOT NULL,
+ reason text NOT NULL,
+ source_ref text NOT NULL
+);
+CREATE TRIGGER patrol_coverage_plan_event_immutable
+ BEFORE UPDATE OR DELETE ON sw_police.patrol_coverage_plan_event
+ FOR EACH ROW EXECUTE FUNCTION sw_police.reject_field_activity_history_mutation();
+
+INSERT INTO sw_core.event_type(event_code,description) VALUES
+ ('PATROL_BEAT_REGISTERED','BP10 operational patrol beat registered against canonical BP02 geography'),
+ ('PATROL_COVERAGE_PLAN_CREATED','BP10 deployment-linked patrol coverage plan created'),
+ ('PATROL_COVERAGE_PLAN_ACTIVATED','BP10 patrol coverage plan activated'),
+ ('PATROL_COVERAGE_PLAN_CANCELLED','BP10 patrol coverage plan cancelled')
+ON CONFLICT(event_code) DO NOTHING;
+
+CREATE FUNCTION sw_police.register_patrol_beat(
+ p_beat_id uuid,p_beat_code text,p_display_name text,p_canonical_area_ref text,
+ p_boundary_version text,p_objective text,p_priority_band text,
+ p_effective_from_tick bigint,p_configuration_version text,p_source_ref text,
+ p_actor_ref text,p_idempotency_key text
+) RETURNS TABLE(beat_id uuid,beat_state text,event_id bigint)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_core,sw_runtime
+AS $bp10$
+DECLARE
+ v_runtime sw_runtime.state%ROWTYPE;
+ v_existing sw_police.patrol_beat%ROWTYPE;
+ v_event_id bigint;
+BEGIN
+ IF p_beat_id IS NULL OR p_beat_code IS NULL OR length(btrim(p_beat_code)) NOT BETWEEN 2 AND 40
+ OR p_display_name IS NULL OR length(btrim(p_display_name)) NOT BETWEEN 2 AND 120
+ OR p_canonical_area_ref IS NULL OR length(btrim(p_canonical_area_ref)) NOT BETWEEN 1 AND 200
+ OR p_boundary_version IS NULL OR length(btrim(p_boundary_version)) NOT BETWEEN 1 AND 80
+ OR p_objective IS NULL OR length(btrim(p_objective)) NOT BETWEEN 3 AND 1000
+ OR p_priority_band NOT IN ('routine','elevated','high','time_limited')
+ OR p_effective_from_tick IS NULL OR p_effective_from_tick<0
+ OR p_configuration_version IS NULL OR length(btrim(p_configuration_version)) NOT BETWEEN 1 AND 80
+ OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
+ OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
+ OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$' THEN
+  RAISE EXCEPTION 'invalid patrol beat registration';
+ END IF;
+ SELECT * INTO v_existing FROM sw_police.patrol_beat WHERE idempotency_key=p_idempotency_key;
+ IF FOUND THEN
+  IF v_existing.beat_id<>p_beat_id OR v_existing.beat_code<>p_beat_code
+  OR v_existing.display_name<>p_display_name OR v_existing.canonical_area_ref<>p_canonical_area_ref
+  OR v_existing.boundary_version<>p_boundary_version OR v_existing.operational_objective<>p_objective
+  OR v_existing.priority_band<>p_priority_band OR v_existing.effective_from_tick<>p_effective_from_tick
+  OR v_existing.configuration_version<>p_configuration_version OR v_existing.source_ref<>p_source_ref THEN
+   RAISE EXCEPTION 'patrol beat idempotency key conflicts with prior request';
+  END IF;
+  RETURN QUERY SELECT v_existing.beat_id,v_existing.beat_state,v_existing.created_event_id;
+  RETURN;
+ END IF;
+ SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+ IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
+ OR p_effective_from_tick<v_runtime.world_tick THEN
+  RAISE EXCEPTION 'beat registration requires running player-present simulation and current/future tick';
+ END IF;
+ v_event_id:=sw_runtime.submit_event_work(
+  'PATROL_BEAT_REGISTERED','police','bp10:patrol-beat:register',1,1,
+  p_effective_from_tick,0,p_idempotency_key,p_actor_ref,'bp10',
+  p_source_ref,NULL,p_beat_id,'police_operational',5
+ );
+ INSERT INTO sw_police.patrol_beat(
+  beat_id,beat_code,display_name,canonical_area_ref,boundary_version,
+  operational_objective,priority_band,effective_from_tick,beat_state,
+  configuration_version,source_ref,created_event_id,idempotency_key
+ ) VALUES (
+  p_beat_id,p_beat_code,p_display_name,p_canonical_area_ref,p_boundary_version,
+  p_objective,p_priority_band,p_effective_from_tick,'active',
+  p_configuration_version,p_source_ref,v_event_id,p_idempotency_key
+ );
+ RETURN QUERY SELECT p_beat_id,'active'::text,v_event_id;
+END
+$bp10$;
+
+CREATE FUNCTION sw_police.create_patrol_coverage_plan(
+ p_plan_id uuid,p_plan_version integer,p_deployment_id uuid,
+ p_effective_from_tick bigint,p_effective_to_tick bigint,
+ p_reason text,p_assumptions text,p_uncovered_areas text,p_constraints text,
+ p_author_actor_ref text,p_source_ref text,p_idempotency_key text,
+ p_targets jsonb,p_effective_tick bigint
+) RETURNS TABLE(plan_id uuid,plan_state text,event_id bigint)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_core,sw_runtime
+AS $bp10$
+DECLARE
+ v_runtime sw_runtime.state%ROWTYPE;
+ v_deployment sw_police.unit_deployment%ROWTYPE;
+ v_existing sw_police.patrol_coverage_plan%ROWTYPE;
+ v_event_id bigint;
+ v_target jsonb;
+ v_beat sw_police.patrol_beat%ROWTYPE;
+ v_count integer:=0;
+BEGIN
+ IF p_plan_id IS NULL OR p_plan_version IS NULL OR p_plan_version<1 OR p_deployment_id IS NULL
+ OR p_effective_from_tick IS NULL OR p_effective_from_tick<0
+ OR p_effective_to_tick IS NOT NULL AND p_effective_to_tick<p_effective_from_tick
+ OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000
+ OR p_assumptions IS NULL OR length(btrim(p_assumptions)) NOT BETWEEN 1 AND 2000
+ OR p_uncovered_areas IS NULL OR p_constraints IS NULL
+ OR p_author_actor_ref IS NULL OR p_author_actor_ref !~ '^officer-person:[1-9][0-9]*$'
+ OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
+ OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
+ OR jsonb_typeof(p_targets)<>'array' OR jsonb_array_length(p_targets)=0 OR jsonb_array_length(p_targets)>100
+ OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
+  RAISE EXCEPTION 'invalid patrol coverage plan request';
+ END IF;
+ SELECT * INTO v_existing FROM sw_police.patrol_coverage_plan WHERE idempotency_key=p_idempotency_key;
+ IF FOUND THEN
+  IF v_existing.plan_id<>p_plan_id OR v_existing.plan_version<>p_plan_version
+  OR v_existing.deployment_id<>p_deployment_id OR v_existing.planning_reason<>p_reason
+  OR v_existing.source_ref<>p_source_ref THEN
+   RAISE EXCEPTION 'coverage plan idempotency key conflicts with prior request';
+  END IF;
+  RETURN QUERY SELECT v_existing.plan_id,v_existing.plan_state,v_existing.created_event_id;
+  RETURN;
+ END IF;
+ SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+ IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
+ OR p_effective_tick<v_runtime.world_tick OR p_effective_tick<p_effective_from_tick THEN
+  RAISE EXCEPTION 'coverage plan requires running simulation and valid effective chronology';
+ END IF;
+ SELECT * INTO v_deployment FROM sw_police.unit_deployment
+ WHERE deployment_id=p_deployment_id FOR UPDATE;
+ IF NOT FOUND OR v_deployment.status<>'active' THEN
+  RAISE EXCEPTION 'coverage plan requires an active BP08 deployment';
+ END IF;
+ FOR v_target IN SELECT value FROM jsonb_array_elements(p_targets) LOOP
+  IF NOT (v_target ? 'beat_id' AND v_target ? 'target_order'
+      AND v_target ? 'target_presence_minutes' AND v_target ? 'coverage_objective')
+  OR (v_target->>'target_order') !~ '^[1-9][0-9]*$'
+  OR (v_target->>'target_presence_minutes') !~ '^(0|[1-9][0-9]*)$'
+  OR length(btrim(v_target->>'coverage_objective')) NOT BETWEEN 3 AND 500 THEN
+   RAISE EXCEPTION 'invalid patrol coverage target structure';
+  END IF;
+  SELECT * INTO v_beat FROM sw_police.patrol_beat
+  WHERE beat_id=(v_target->>'beat_id')::uuid AND beat_state='active'
+    AND effective_from_tick<=p_effective_from_tick
+    AND (effective_to_tick IS NULL OR effective_to_tick>=p_effective_from_tick);
+  IF NOT FOUND THEN RAISE EXCEPTION 'coverage plan references inactive or out-of-date beat'; END IF;
+  v_count:=v_count+1;
+ END LOOP;
+ IF (SELECT count(DISTINCT (value->>'target_order')::integer)
+     FROM jsonb_array_elements(p_targets))<>v_count
+ OR (SELECT count(DISTINCT (value->>'beat_id')::uuid)
+     FROM jsonb_array_elements(p_targets))<>v_count THEN
+  RAISE EXCEPTION 'coverage plan target order and beat references must be unique';
+ END IF;
+ v_event_id:=sw_runtime.submit_event_work(
+  'PATROL_COVERAGE_PLAN_CREATED','police','bp10:coverage-plan:create',1,1,
+  p_effective_tick,0,p_idempotency_key,p_author_actor_ref,'bp10',
+  p_source_ref,NULL,p_plan_id,'police_operational',5
+ );
+ INSERT INTO sw_police.patrol_coverage_plan(
+  plan_id,plan_version,deployment_id,plan_state,effective_from_tick,effective_to_tick,
+  planning_reason,assumptions,uncovered_areas,constraints_summary,author_actor_ref,
+  source_ref,created_event_id,idempotency_key
+ ) VALUES (
+  p_plan_id,p_plan_version,p_deployment_id,'draft',p_effective_from_tick,p_effective_to_tick,
+  p_reason,p_assumptions,p_uncovered_areas,p_constraints,p_author_actor_ref,
+  p_source_ref,v_event_id,p_idempotency_key
+ );
+ FOR v_target IN SELECT value FROM jsonb_array_elements(p_targets) LOOP
+  INSERT INTO sw_police.patrol_coverage_plan_beat(
+   plan_id,beat_id,target_order,target_presence_minutes,coverage_objective,checkpoint_refs
+  ) VALUES (
+   p_plan_id,(v_target->>'beat_id')::uuid,(v_target->>'target_order')::integer,
+   (v_target->>'target_presence_minutes')::integer,v_target->>'coverage_objective',
+   ARRAY(SELECT jsonb_array_elements_text(coalesce(v_target->'checkpoint_refs','[]'::jsonb)))
+  );
+ END LOOP;
+ INSERT INTO sw_police.patrol_coverage_plan_event(
+  plan_id,source_event_id,event_kind,effective_tick,actor_ref,reason,source_ref
+ ) VALUES (p_plan_id,v_event_id,'created',p_effective_tick,p_author_actor_ref,p_reason,p_source_ref);
+ RETURN QUERY SELECT p_plan_id,'draft'::text,v_event_id;
+END
+$bp10$;
+
+CREATE FUNCTION sw_police.activate_patrol_coverage_plan(
+ p_plan_id uuid,p_actor_ref text,p_reason text,p_source_ref text,
+ p_idempotency_key text,p_effective_tick bigint
+) RETURNS TABLE(plan_id uuid,plan_state text,event_id bigint)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_core,sw_runtime
+AS $bp10$
+DECLARE
+ v_plan sw_police.patrol_coverage_plan%ROWTYPE;
+ v_deployment sw_police.unit_deployment%ROWTYPE;
+ v_runtime sw_runtime.state%ROWTYPE;
+ v_event_id bigint;
+BEGIN
+ IF p_plan_id IS NULL OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
+ OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000
+ OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
+ OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
+ OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
+  RAISE EXCEPTION 'invalid patrol coverage activation request';
+ END IF;
+ SELECT * INTO v_plan FROM sw_police.patrol_coverage_plan WHERE plan_id=p_plan_id FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'patrol coverage plan not found'; END IF;
+ IF v_plan.plan_state='active' AND EXISTS(
+  SELECT 1 FROM sw_core.simulation_event WHERE event_id=v_plan.activation_event_id
+   AND idempotency_key=p_idempotency_key
+ ) THEN
+  RETURN QUERY SELECT v_plan.plan_id,v_plan.plan_state,v_plan.activation_event_id;
+  RETURN;
+ END IF;
+ IF v_plan.plan_state<>'draft' THEN RAISE EXCEPTION 'only a draft coverage plan can be activated'; END IF;
+ SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+ IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
+ OR p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_plan.effective_from_tick THEN
+  RAISE EXCEPTION 'coverage activation requires running simulation and valid chronology';
+ END IF;
+ SELECT * INTO v_deployment FROM sw_police.unit_deployment
+ WHERE deployment_id=v_plan.deployment_id FOR UPDATE;
+ IF NOT FOUND OR v_deployment.status<>'active' THEN
+  RAISE EXCEPTION 'coverage activation requires active BP08 deployment';
+ END IF;
+ IF EXISTS(SELECT 1 FROM sw_police.patrol_coverage_plan
+           WHERE deployment_id=v_plan.deployment_id AND plan_state='active') THEN
+  RAISE EXCEPTION 'deployment already has an active patrol coverage plan';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM sw_police.patrol_coverage_plan_beat WHERE plan_id=p_plan_id) THEN
+  RAISE EXCEPTION 'coverage plan has no beat targets';
+ END IF;
+ v_event_id:=sw_runtime.submit_event_work(
+  'PATROL_COVERAGE_PLAN_ACTIVATED','police','bp10:coverage-plan:activate',1,1,
+  p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
+  p_source_ref,NULL,p_plan_id,'police_operational',5
+ );
+ UPDATE sw_police.patrol_coverage_plan SET plan_state='active',activation_event_id=v_event_id
+ WHERE plan_id=p_plan_id;
+ INSERT INTO sw_police.patrol_coverage_plan_event(
+  plan_id,source_event_id,event_kind,effective_tick,actor_ref,reason,source_ref
+ ) VALUES(p_plan_id,v_event_id,'activated',p_effective_tick,p_actor_ref,p_reason,p_source_ref);
+ RETURN QUERY SELECT p_plan_id,'active'::text,v_event_id;
+END
+$bp10$;
+
+REVOKE ALL ON TABLE sw_police.patrol_beat,sw_police.patrol_coverage_plan,
+ sw_police.patrol_coverage_plan_beat,sw_police.patrol_coverage_plan_event
+ FROM PUBLIC,sw_game_readonly,sw_game_command;
+REVOKE ALL ON FUNCTION sw_police.register_patrol_beat(uuid,text,text,text,text,text,text,bigint,text,text,text,text),
+ sw_police.create_patrol_coverage_plan(uuid,integer,uuid,bigint,bigint,text,text,text,text,text,text,text,jsonb,bigint),
+ sw_police.activate_patrol_coverage_plan(uuid,text,text,text,text,bigint)
+ FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.register_patrol_beat(uuid,text,text,text,text,text,text,bigint,text,text,text,text),
+ sw_police.create_patrol_coverage_plan(uuid,integer,uuid,bigint,bigint,text,text,text,text,text,text,text,jsonb,bigint),
+ sw_police.activate_patrol_coverage_plan(uuid,text,text,text,text,bigint)
+ TO sw_game_command;
+
+COMMIT;
