@@ -34,7 +34,7 @@ AS $bp08$
     ) g
   ),
   current_tick AS (
-    SELECT world_tick FROM sw_runtime.state WHERE singleton=true
+    SELECT world_tick FROM sw_runtime.state WHERE singleton=1
   )
   SELECT m.membership_id,m.personnel_id,m.unit_id,m.post_id,
          m.membership_type,m.effective_from_tick,m.planned_end_tick,
