@@ -19,21 +19,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  fast-python:
+  compile:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Compile runtime, tests and scripts
         run: python -m compileall -q runtime tests/pkg001 scripts
-      - name: Run fast database-free regression tests
-        run: |
-          python -m unittest \
-            tests.pkg001.test_crime_scenario_catalogue \
-            tests.pkg001.test_crime_occurrence \
-            tests.pkg001.test_hidden_truth_firewall \
-            tests.pkg001.test_police_chief_selection \
-            tests.pkg001.test_naming \
-            tests.pkg001.test_naming_inventory \
-            tests.pkg001.test_redaction \
-            -v
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: crime-and-hidden-truth
+            tests: "tests.pkg001.test_crime_scenario_catalogue tests.pkg001.test_crime_occurrence tests.pkg001.test_hidden_truth_firewall"
+          - name: naming
+            tests: "tests.pkg001.test_naming tests.pkg001.test_naming_inventory"
+          - name: personnel-and-security
+            tests: "tests.pkg001.test_police_chief_selection tests.pkg001.test_redaction"
+    name: fast-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run focused database-free regression group
+        run: python -m unittest ${{ matrix.tests }} -v
