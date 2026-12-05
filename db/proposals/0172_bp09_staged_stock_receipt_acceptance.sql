@@ -378,7 +378,10 @@ BEGIN
   IF v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attrs THEN
    RAISE EXCEPTION 'stock receipt acceptance idempotency conflict';
   END IF;
-  RETURN v_prior.event_id;
+  IF v_receipt.stock_movement_event_id IS NULL THEN
+   RAISE EXCEPTION 'accepted receipt is missing its stock movement link';
+  END IF;
+  RETURN v_receipt.stock_movement_event_id;
  END IF;
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='POLICE_STOCK_RECEIPT_ACCEPTED';
