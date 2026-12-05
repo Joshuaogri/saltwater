@@ -11,7 +11,7 @@ BEGIN
      OR position('sw_hr.leave_cancellation_event' in v_def)=0
      OR position('approved_leave_overlaps_shift' in v_def)=0
      OR position('employment_episode_does_not_cover_full_shift' in v_def)=0
-     OR position('d.start_tick<c.end_tick' in v_def)=0 THEN
+     OR position('d.effective_from_tick<c.end_tick' in v_def)=0 THEN
     RAISE EXCEPTION 'BP08 leave coverage does not evaluate full interval and cancellation history';
   END IF;
   IF NOT has_function_privilege('sw_game_readonly',
