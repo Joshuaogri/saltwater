@@ -42,7 +42,9 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             "runtime.application.PostgresSessionLifecycle"
         ) as sessions_type, patch(
             "runtime.application.PostgresPlayerActivationService"
-        ) as activation_type:
+        ) as activation_type, patch(
+            "runtime.application.SimulationDirector"
+        ) as director_type:
             store = store_type.return_value
             kernel = kernel_type.return_value
             recruitment = recruitment_type.return_value
