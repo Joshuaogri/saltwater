@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 DO $bp08_command_roles$
 DECLARE
   v_count integer;
