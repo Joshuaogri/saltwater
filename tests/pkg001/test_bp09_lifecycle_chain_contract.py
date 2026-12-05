@@ -1,0 +1,55 @@
+"""Source-level safeguards for the BP09 resource lifecycle migration chain."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+PROPOSALS = ROOT / "db" / "proposals"
+WORKFLOW = ROOT / ".github" / "workflows" / "pkg001-disposable-postgres.yml"
+
+
+class BP09LifecycleChainContractTests(unittest.TestCase):
+    def test_asset_receipt_reuses_canonical_append_only_guard(self):
+        sql = (PROPOSALS / "0170_bp09_staged_asset_receipt_acceptance.sql").read_text()
+        base = (PROPOSALS / "0027_bp09_police_resource_readiness.sql").read_text()
+        self.assertIn("CREATE FUNCTION sw_police.reject_resource_history_mutation()", base)
+        self.assertNotIn("CREATE FUNCTION sw_police.reject_resource_history_mutation()", sql)
+        self.assertGreaterEqual(sql.count("sw_police.reject_resource_history_mutation()"), 2)
+
+    def test_receipt_inspection_uses_the_same_canonical_guard(self):
+        sql = (PROPOSALS / "0171_bp09_receipt_inspection_evidence_gate.sql").read_text()
+        self.assertIn("sw_police.reject_resource_history_mutation()", sql)
+
+    def test_vehicle_integrations_follow_their_dependency_schemas(self):
+        workflow = WORKFLOW.read_text()
+        order = [
+            "db/proposals/0073_bp10_field_activity_lifecycle.sql",
+            "db/proposals/0074_bp10_field_activity_read_model.sql",
+            "db/proposals/0080_bp10_field_activity_review_read_model.sql",
+            "db/proposals/0186_bp10_mobile_patrol_vehicle_readiness.sql",
+            "db/proposals/0187_bp11_dispatch_time_vehicle_readiness.sql",
+        ]
+        positions = [workflow.index(item) for item in order]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_complete_bp09_lifecycle_chain_is_applied_once(self):
+        workflow = WORKFLOW.read_text()
+        expected = [
+            *(f"{n:04d}_bp09_" for n in []),
+            "0155_bp09_", "0156_bp09_", "0157_bp09_", "0158_bp09_",
+            "0159_bp09_", "0160_bp09_", "0161_bp09_", "0162_bp09_",
+            "0163_bp09_", "0164_bp09_", "0165_bp09_", "0166_bp09_",
+            "0167_bp09_", "0168_bp09_", "0169_bp09_", "0170_bp09_",
+            "0171_bp09_", "0172_bp09_", "0173_bp09_", "0174_bp09_",
+            "0179_bp09_", "0180_bp09_", "0181_bp09_", "0182_bp09_",
+            "0183_bp09_", "0184_bp09_",
+        ]
+        for prefix in expected:
+            self.assertEqual(workflow.count(prefix), 1, prefix)
+
+    def test_resource_readiness_acceptance_runs_in_disposable_workflow(self):
+        workflow = WORKFLOW.read_text()
+        self.assertIn("tests/pkg001/resource_readiness_acceptance.sql", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()
