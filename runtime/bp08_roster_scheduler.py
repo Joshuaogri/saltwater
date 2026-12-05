@@ -238,9 +238,19 @@ class BP08RosterPlanScheduleHandler:
                             """
                             SELECT count(*)
                             FROM sw_police.duty_roster_assignment
-                            WHERE coverage_slot_id=%s AND assignment_state='assigned'
+                            WHERE shift_instance_id=%s
+                              AND coverage_slot_id=%s
+                              AND assignment_state='assigned'
+                              AND effective_from_tick<=(
+                                SELECT start_tick FROM sw_police.duty_shift_instance
+                                WHERE shift_instance_id=%s
+                              )
+                              AND effective_to_tick>=(
+                                SELECT end_tick FROM sw_police.duty_shift_instance
+                                WHERE shift_instance_id=%s
+                              )
                             """,
-                            (slot_id,),
+                            (shift_id, slot_id, shift_id, shift_id),
                         )
                         assigned_now = int(cur.fetchone()[0])
                         vacant_count = max(int(required_count) - assigned_now, 0)
