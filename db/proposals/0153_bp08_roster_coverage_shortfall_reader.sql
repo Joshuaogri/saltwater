@@ -1,4 +1,5 @@
 -- BP08 read-only coverage shortfall projection. It never creates plans or assignments.
+-- Disposable PostgreSQL acceptance installs this after the BP08 assignment lifecycle.
 BEGIN;
 
 CREATE FUNCTION sw_police.roster_coverage_shortfalls_at_tick(p_tick bigint)
