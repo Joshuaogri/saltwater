@@ -43,6 +43,7 @@ from runtime.bp07_retirement_scheduler import (
 )
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
+from runtime.event_engine import EventEngine, PostgresEventWorkStore
 from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort,
     PostgresAuthorisedFieldActivityMovementReader, PostgresFieldActivityMovementReadPort,
     PostgresAuthorisedFieldActivityObservationReader, PostgresFieldActivityObservationReadPort)
@@ -66,6 +67,7 @@ class PostgresPlayerApplication:
     activation: PostgresPlayerActivationService
     commands: PlayerCommandInterface
     simulation_director: SimulationDirector | None = None
+    event_engine: EventEngine | None = None
     temporal_clock: PostgresRuntimeTemporalClock | None = None
     service_years: PostgresServiceYearReader | None = None
     chief_selection: PostgresChiefSelectionStore | None = None
@@ -137,6 +139,7 @@ def create_postgres_player_application(
     bp04_lookup=None,
     hidden_truth_revealer=None,
     dispatch_console=None,
+    event_authorizer=None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -153,6 +156,8 @@ def create_postgres_player_application(
         raise TypeError("hidden_truth_revealer must be a trusted callable")
     if dispatch_console is not None and not callable(getattr(dispatch_console, "execute", None)):
         raise TypeError("dispatch_console must provide execute(arguments)")
+    if event_authorizer is not None and not callable(event_authorizer):
+        raise TypeError("event_authorizer must be a trusted callable")
 
     kernel = RuntimeKernel(PostgresRuntimeStore(connect))
     recruitment = PostgresRecruitmentService(connect)
@@ -199,8 +204,13 @@ def create_postgres_player_application(
     scheduler.handlers["police_chief_renewal"] = chief_renewal_appointment_handler
     chief_succession_cycle_registrar = PostgresChiefSuccessionCycleRegistrar(connect, scheduler)
     scheduler.handlers["police_chief_succession"] = ChiefSuccessionCycleScheduleHandler(chief_selection_cycle)
+    event_engine = (
+        EventEngine(kernel, PostgresEventWorkStore(connect), event_authorizer)
+        if event_authorizer is not None else None
+    )
     simulation_director = SimulationDirector(
-        kernel, scheduler, max_schedules_per_cycle=100
+        kernel, scheduler, event_engine,
+        max_schedules_per_cycle=100,
     )
     retirement_tick_coordinator = RetirementTickCoordinator(
         kernel, scheduler, retirement_registrar, director=simulation_director,
@@ -216,6 +226,7 @@ def create_postgres_player_application(
         activation=activation,
         commands=commands,
         simulation_director=simulation_director,
+        event_engine=event_engine,
         temporal_clock=PostgresRuntimeTemporalClock(kernel, temporal_store),
         service_years=service_years,
         chief_selection=chief_selection,
