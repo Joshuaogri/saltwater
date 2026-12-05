@@ -127,6 +127,20 @@ class BP11DispatchBoardTests(unittest.TestCase):
         self.assertEqual(units[0]["commitment_state"], "available")
         self.assertTrue(audit.records[-1].allowed)
 
+    def test_unit_commitment_state_distinguishes_committed_and_deployed(self):
+        for status, expected in (
+            ("committed", "committed"),
+            ("deployed", "deployed"),
+            ("out_of_service", "restricted_or_unavailable"),
+        ):
+            with self.subTest(status=status):
+                row = ("SWPS-UNIT-PATROL", "General Patrol", "general_patrol",
+                       "frontline", True, 2, 6, 12, 5, status, True,
+                       False, "not_dispatch_eligible", True, ["patrol"])
+                board, _ = make_board(Cursor([row]))
+                unit = board.unit_readiness("dispatcher-session")[0]
+                self.assertEqual(unit["commitment_state"], expected)
+
     def test_incident_queue_omits_individually_denied_fields(self):
         row = (4, "SWI-0000004", "ASSESSED", "police_call", "assault",
                1, "high", "Sensitive rationale", 8, 8, 8, 1, 2,
