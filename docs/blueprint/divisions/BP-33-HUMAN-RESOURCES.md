@@ -654,3 +654,14 @@ No Neon writes have been made or authorised by this specification.
 The implementation adds sw_hr.work_rest_policy_version as BP33's authoritative, append-only home for approved working-time/rest limits. Each version carries effective simulation-tick bounds, maximum consecutive work, minimum rest between shifts, a rolling window and its maximum work allowance, plus approval actor/reference and source provenance. It uses BP-37 simulation ticks, not wall-clock time.
 
 **No thresholds or policy rows are seeded.** Saltwater's fictional working-time and rest policy has not been configured in the approved design baseline; inventing hours or importing real-world statutory limits would be unsafe. Only a fully approved, sourced policy version can be marked approved. Historical versions cannot be edited or deleted. The disposable workflow installs this proposal and runs its acceptance test.
+
+
+## Controlled work/rest policy authoring
+
+**Status:** Proposal 0134 / migration 0087 added; disposable acceptance wired; execution pending.
+
+BP33 now has a command-role-only policy version writer, `sw_hr.record_work_rest_policy_version(...)`. It requires a running, player-present simulation; a canonical BP03 actor; explicit authority, reason, source and idempotency references; and an approval reference when the submitted version is approved. It records a corresponding simulation event and an append-only policy event. Direct table writes remain unavailable to the command role.
+
+Draft and approved versions are separate immutable records. A conflicting replay is rejected; an exact existing source/version replay returns the original record. No policy values are seeded, and this writer does not decide what thresholds Saltwater should adopt.
+
+The disposable PostgreSQL workflow installs proposal 0134 after proposal 0133 and runs `bp33_controlled_work_rest_policy_writer_acceptance.sql`. The acceptance test checks the writer and ledger existence and role grants; it does not yet exercise a full valid/invalid write transaction. SQL execution remains pending.
