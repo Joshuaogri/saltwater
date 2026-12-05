@@ -99,6 +99,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         ), patch("runtime.application.PostgresEventWorkStore") as event_store_type, patch(
             "runtime.application.EventEngine"
         ) as engine_type:
+            engine_type.return_value.kernel = kernel_type.return_value
             result = create_postgres_player_application(
                 connect, profile, event_authorizer=authorizer
             )
