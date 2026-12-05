@@ -2,10 +2,6 @@ name: Saltwater text-depth lifecycle capacity benchmark
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "db/benchmarks/0006_text_depth_lifecycle_benchmark.sql"
-      - ".github/workflows/storage-benchmark-text-depth.yml"
 
 permissions:
   contents: read
