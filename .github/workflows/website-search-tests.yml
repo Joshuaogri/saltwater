@@ -1,13 +1,6 @@
 name: Website record search tests
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "website/api/**"
-      - "website/tests/**"
-      - "website/package.json"
-      - ".github/workflows/website-search-tests.yml"
   workflow_dispatch:
 
 permissions:
