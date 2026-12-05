@@ -13,7 +13,10 @@ BEGIN
      OR position('employment_availability_at_tick' IN v_def)=0
      OR position('not_yet_recorded' IN v_def)=0
      OR position('employment_reference_mismatch' IN v_def)=0
-     OR position('attendance.recorded_tick<=p_tick' IN v_def)=0 THEN
+     OR position('attendance.recorded_tick<=p_tick' IN v_def)=0
+     OR position('e.employment_id=attendance.employment_id' IN v_def)=0
+     OR position('ORDER BY e.employment_id' IN v_def)>0
+     OR position('LIMIT 1' IN v_def)>0 THEN
     RAISE EXCEPTION 'BP08 attendance reconciliation omits required BP33 matching or knowledge-time controls';
   END IF;
   IF NOT has_function_privilege('sw_game_readonly',
