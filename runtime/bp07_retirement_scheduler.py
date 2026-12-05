@@ -237,12 +237,17 @@ class RetirementTickCoordinator:
     def __init__(
         self, kernel, scheduler: TickScheduler,
         registrar: PostgresRetirementScheduleRegistrar,
-        *, additional_registrars=(),
+        *, additional_registrars=(), director: SimulationDirector | None = None,
     ):
         self.kernel = kernel
         self.scheduler = scheduler
         self.registrar = registrar
         self.additional_registrars = tuple(additional_registrars)
+        self.director = director or SimulationDirector(
+            kernel, scheduler, max_schedules_per_cycle=100
+        )
+        if self.director.kernel is not kernel or self.director.scheduler is not scheduler:
+            raise TypeError("Director must coordinate this exact kernel and scheduler")
         if any(not callable(getattr(item, "schedule_due_terms", None))
                for item in self.additional_registrars):
             raise TypeError("additional registrars must provide schedule_due_terms()")
@@ -272,12 +277,15 @@ class RetirementTickCoordinator:
 
     def _dispatch_due(self):
         attempts = 0
-        while self.scheduler.dispatch_one():
-            attempts += 1
-            if self.scheduler.last_dispatch_succeeded is False:
+        while True:
+            cycle = self.director.run_cycle()
+            attempts += cycle.schedules_dispatched
+            if any(not success for success in cycle.schedule_results):
                 raise RuntimeError(
-                    "mandatory retirement or another due police schedule failed; "
+                    "mandatory retirement or another due NPC schedule failed; "
                     "world time is held at this tick for retry"
                 )
+            if cycle.schedules_dispatched == 0:
+                return
             if attempts >= 1000:
-                raise RuntimeError("due schedule batch exceeded 1,000 executions; world time is held")
+                raise RuntimeError("due NPC schedule batch exceeded 1,000 executions; world time is held")
