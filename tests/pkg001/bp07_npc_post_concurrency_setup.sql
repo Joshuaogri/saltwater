@@ -20,6 +20,9 @@ DECLARE
   v_career_opened smallint;
   v_rank_assigned smallint;
   v_tick bigint;
+  v_runtime_state smallint;
+  v_player_present boolean;
+  v_bootstrap_open boolean;
   v_person_id integer;
   v_personnel_id uuid;
   v_career_id uuid;
@@ -30,11 +33,26 @@ DECLARE
   v_posts text[];
   v_i integer;
 BEGIN
-  SELECT world_tick INTO v_tick
+  -- Earlier acceptance suites deliberately pause the disposable simulation.
+  -- Resume it through the canonical state transition; never reopen or re-close bootstrap.
+  SELECT state,player_present,bootstrap_open,world_tick
+  INTO v_runtime_state,v_player_present,v_bootstrap_open,v_tick
   FROM sw_runtime.state
-  WHERE singleton=1 AND state=2 AND player_present=true;
+  WHERE singleton=1;
   IF v_tick IS NULL THEN
-    RAISE EXCEPTION 'NPC post concurrency fixture requires the already-running, player-present disposable simulation';
+    RAISE EXCEPTION 'NPC post concurrency fixture requires the runtime singleton';
+  END IF;
+  IF v_bootstrap_open THEN
+    RAISE EXCEPTION 'NPC post concurrency fixture cannot run while bootstrap remains open';
+  ELSIF v_runtime_state=3 THEN
+    UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+  ELSIF v_runtime_state=2 AND NOT v_player_present THEN
+    UPDATE sw_runtime.state SET player_present=true WHERE singleton=1;
+  ELSIF v_runtime_state=1 THEN
+    UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+  ELSIF v_runtime_state<>2 OR NOT v_player_present THEN
+    RAISE EXCEPTION 'NPC post concurrency fixture requires a resumable runtime state; state %, player_present %, tick %',
+      v_runtime_state,v_player_present,v_tick;
   END IF;
 
   SELECT event_type_id INTO STRICT v_person_created
