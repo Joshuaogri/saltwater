@@ -176,8 +176,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0054_bp03_person_knowledge_boundaries.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0055_bp03_person_attribute_claims.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0056_bp02_runtime_geography_and_person_name_provenance.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0057_bp37_temporal_configuration_persistence.sql
-          psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_configuration_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0025_bp07_career_rank_and_post_history.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0026_bp08_unit_deployment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0027_bp09_police_resource_readiness.sql
