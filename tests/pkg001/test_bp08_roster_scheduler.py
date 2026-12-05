@@ -66,7 +66,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(handler.last_published, (str(plan_id),))
         self.assertEqual(handler.last_waiting, ())
-        self.assertEqual(len(cursor.executed), 3)
+        self.assertEqual(len(cursor.executed), 4)
         self.assertIn("unit_command_roles_at_tick", cursor.executed[1][0])
         self.assertIn("publish_duty_roster_plan_automatically", cursor.executed[2][0])
         self.assertEqual(cursor.executed[2][1], (
@@ -86,7 +86,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(handler.last_published, ())
         self.assertEqual(handler.last_waiting, (str(plan_id),))
-        self.assertEqual(len(cursor.executed), 2)
+        self.assertEqual(len(cursor.executed), 3)
 
     def test_keeps_partially_staffed_plan_for_next_tick_retry(self):
         plan_id = uuid4()
@@ -111,7 +111,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(handler.last_published, ())
         self.assertEqual(handler.last_waiting, ())
-        self.assertEqual(len(cursor.executed), 1)
+        self.assertEqual(len(cursor.executed), 2)
         self.assertIn("FROM sw_police.duty_roster_plan", cursor.executed[0][0])
         self.assertNotIn("INSERT INTO", cursor.executed[0][0].upper())
 
