@@ -28,6 +28,10 @@ BEGIN
  ) THEN
    RAISE EXCEPTION 'BP08 coverage reader grants are incorrect';
  END IF;
+ -- Execute the reader against the fully migrated disposable schema.
+ -- This catches missing relations/columns and invalid dependent function calls;
+ -- an empty roster dataset is valid and must return zero rows.
+ PERFORM * FROM sw_police.roster_coverage_shortfalls_at_tick(0);
  BEGIN
    PERFORM * FROM sw_police.roster_coverage_shortfalls_at_tick(-1);
    RAISE EXCEPTION 'negative coverage tick accepted';
