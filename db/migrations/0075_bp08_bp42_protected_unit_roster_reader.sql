@@ -40,6 +40,9 @@ AS $bp08$
          m.membership_type,m.effective_from_tick,m.planned_end_tick,
          m.actual_end_tick,m.source_ref
   FROM sw_police.unit_membership m
+  JOIN sw_police.personnel_service_current service
+    ON service.personnel_id=m.personnel_id
+   AND service.service_state IN ('active','probationary')
   CROSS JOIN decision d
   CROSS JOIN current_tick t
   WHERE p_session_id IS NOT NULL
@@ -47,6 +50,7 @@ AS $bp08$
     AND p_tick>=0 AND p_tick=t.world_tick
     AND d.has_allow AND NOT d.has_deny
     AND m.unit_id=p_unit_id
+    AND sw_police.authorised_post_component_owner_at(m.post_id,p_tick)=p_unit_id
     AND m.effective_from_tick<=p_tick
     AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=p_tick)
     AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=p_tick)
