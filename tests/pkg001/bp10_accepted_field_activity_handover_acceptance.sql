@@ -25,8 +25,16 @@ BEGIN
      OR position('v_existing' IN v_def)=0
      OR position('idempotency_key=p_idempotency_key' IN v_def)=0
      OR position('status=''handed_over''' IN v_def)=0
-     OR position('FIELD_ACTIVITY_HANDED_OVER' IN v_def)=0 THEN
-    RAISE EXCEPTION 'BP10 handover writer is missing a required transfer, idempotency or authority gate';
+     OR position('FIELD_ACTIVITY_HANDED_OVER' IN v_def)=0
+     OR position('INSERT INTO sw_police.field_activity_handover' IN v_def)=0
+     OR position('UPDATE sw_police.field_activity' IN v_def)=0
+     OR position('INSERT INTO sw_police.field_activity_event' IN v_def)=0
+     OR position('UPDATE sw_police.unit_deployment' IN v_def)>0
+     OR position('UPDATE sw_police.unit_deployment_member' IN v_def)>0
+     OR position('UPDATE sw_police.unit_membership' IN v_def)>0
+     OR position('UPDATE sw_police.roster_assignment' IN v_def)>0
+     OR position('UPDATE sw_police.field_activity_attendance' IN v_def)>0 THEN
+    RAISE EXCEPTION 'BP10 handover writer is missing a required transfer/idempotency gate or mutates an unrelated authoritative deployment, roster, membership or attendance record';
   END IF;
   IF has_function_privilege('PUBLIC',
       'sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)','EXECUTE')
