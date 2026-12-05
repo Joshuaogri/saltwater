@@ -116,8 +116,8 @@ BEGIN
  PERFORM pg_advisory_xact_lock(hashtextextended('BP09:RESERVE:'||p_idempotency_key,9015));
  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state
  WHERE singleton=1 AND state=2 AND player_present FOR UPDATE;
- IF p_effective_from_tick<v_tick OR p_expires_tick<=v_tick THEN
-  RAISE EXCEPTION 'reservation must begin now or in the future and expire after current world tick';
+ IF p_effective_from_tick<>v_tick OR p_expires_tick<=v_tick THEN
+  RAISE EXCEPTION 'reservation must begin at the current world tick and expire in the future';
  END IF;
  v_attrs:=jsonb_build_object('operation','bp09_reserve_asset','reservation_id',p_reservation_id,
   'asset_id',p_asset_id,'task_ref',p_task_ref,'reserved_for_ref',p_reserved_for_ref,
