@@ -108,11 +108,14 @@ DECLARE
   v_lifecycle text;
 BEGIN
   IF length(btrim(coalesce(p_asset_id,''))) NOT BETWEEN 1 AND 160
+     OR p_inspection_kind IS NULL
      OR p_inspection_kind NOT IN ('routine','pre_use','post_repair','post_incident','calibration','safety')
+     OR p_outcome IS NULL
      OR p_outcome NOT IN ('passed','failed','restricted','quarantined')
      OR length(btrim(coalesce(p_checklist_version,''))) NOT BETWEEN 1 AND 120
      OR length(btrim(coalesce(p_findings,''))) NOT BETWEEN 1 AND 4000
-     OR p_actor_ref IS NULL OR p_decision_id IS NULL
+     OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 200
+     OR length(btrim(coalesce(p_decision_id,''))) NOT BETWEEN 1 AND 160
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 1000
      OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 3 AND 200
      OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 180 THEN
@@ -236,9 +239,10 @@ DECLARE
   v_lifecycle text;
 BEGIN
   IF length(btrim(coalesce(p_asset_id,''))) NOT BETWEEN 1 AND 160
-     OR p_severity NOT IN ('safety_critical','major','minor')
+     OR p_severity IS NULL OR p_severity NOT IN ('safety_critical','major','minor')
      OR length(btrim(coalesce(p_description,''))) NOT BETWEEN 5 AND 4000
-     OR p_actor_ref IS NULL OR p_decision_id IS NULL
+     OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 200
+     OR length(btrim(coalesce(p_decision_id,''))) NOT BETWEEN 1 AND 160
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 1000
      OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 3 AND 200
      OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 180 THEN
