@@ -43,6 +43,10 @@ AS $bp08$
   JOIN sw_police.personnel_service_current service
     ON service.personnel_id=m.personnel_id
    AND service.service_state IN ('active','probationary')
+  JOIN sw_police.career_episode career
+    ON career.personnel_id=m.personnel_id
+   AND career.player_id IS NULL
+   AND career.career_status='active'
   CROSS JOIN decision d
   CROSS JOIN current_tick t
   WHERE p_session_id IS NOT NULL
@@ -50,6 +54,7 @@ AS $bp08$
     AND p_tick>=0 AND p_tick=t.world_tick
     AND d.has_allow AND NOT d.has_deny
     AND m.unit_id=p_unit_id
+    AND NOT EXISTS (SELECT 1 FROM sw_player.identity_binding player_binding WHERE player_binding.person_id=(SELECT p.person_id FROM sw_police.personnel p WHERE p.personnel_id=m.personnel_id))
     AND sw_police.authorised_post_component_owner_at(m.post_id,p_tick)=p_unit_id
     AND m.effective_from_tick<=p_tick
     AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=p_tick)
