@@ -23,6 +23,7 @@ class BP08RosterPlanScheduleHandler:
         self._limit = max_plans_per_tick
         self.last_published: tuple[str, ...] = ()
         self.last_waiting: tuple[str, ...] = ()
+        self.last_shortfalls: tuple[tuple[Any, ...], ...] = ()
 
     def __call__(self, schedule, *, world_tick: int) -> ScheduleExecutionResult:
         if schedule.owner_domain != "police" or schedule.subject_ref != "bp08-roster-planner":
@@ -106,12 +107,31 @@ class BP08RosterPlanScheduleHandler:
                         else:
                             published.append(str(outcome))
 
+                    # Keep the authoritative shortfall projection visible to the
+                    # Director after plan progression. It reports only requirements
+                    # already recorded in BP08; it never manufactures missing slots.
+                    cur.execute(
+                        """
+                        SELECT roster_plan_id,shift_instance_id,coverage_slot_id,
+                               required_count,assigned_count,
+                               eligible_npc_assigned_count,shortfall_count,coverage_state
+                        FROM sw_police.roster_coverage_shortfalls_at_tick(%s)
+                        WHERE shortfall_count>0
+                        ORDER BY shift_start_tick,plan_ref,slot_ref
+                        LIMIT %s
+                        """,
+                        (world_tick, self._limit * 20),
+                    )
+                    shortfalls = cur.fetchall()
+
             self.last_published = tuple(published)
             self.last_waiting = tuple(waiting)
+            self.last_shortfalls = tuple(shortfalls)
             return ScheduleExecutionResult(True)
         except Exception:
             self.last_published = ()
             self.last_waiting = ()
+            self.last_shortfalls = ()
             raise
 
 
