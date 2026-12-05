@@ -358,8 +358,8 @@ BEGIN
     v_c.stock_item_id,v_c.lot_reference,'issue',v_take,v_c.location_ref,
     v_c.expiry_tick,NULL,p_actor_ref,p_decision_id,
     'Request '||v_req.request_id||': '||p_reason,
-    p_source_ref||':LOT:'||v_c.stock_lot_id,
-    'REQUEST:'||p_request_line_id||':'||p_idempotency_key||':'||v_c.stock_lot_id
+    'BP09:REQ:'||md5(p_source_ref||'|'||v_c.stock_lot_id),
+    'BP09:REQ:'||md5(p_request_line_id||'|'||p_idempotency_key||'|'||v_c.stock_lot_id)
    );
    v_remaining:=v_remaining-v_take;
    v_issued:=v_issued+v_take;
@@ -441,6 +441,13 @@ BEGIN
   effective_tick,actor_ref,decision_id,source_ref,source_event_id)
  VALUES(v_req_id,'released',v_c.quantity_reserved-v_c.quantity_issued,p_reason,
   v_tick,p_actor_ref,p_decision_id,p_source_ref||':EVENT',v_event);
+ UPDATE sw_police.stock_request r SET request_state=
+  CASE WHEN l.quantity_issued>=l.quantity_requested THEN 'fulfilled'
+       WHEN l.quantity_reserved>=l.quantity_requested THEN 'reserved'
+       WHEN l.quantity_reserved>0 THEN 'partially_reserved'
+       ELSE 'queued' END
+ FROM sw_police.stock_request_line l
+ WHERE l.request_id=r.request_id AND l.request_line_id=v_c.request_line_id;
 END
 $release_stock_commitment$;
 
