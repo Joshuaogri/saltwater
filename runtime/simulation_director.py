@@ -50,8 +50,8 @@ class SimulationDirector:
         max_schedules_per_cycle: int = 1,
         max_events_per_cycle: int = 1,
     ) -> None:
-        if not isinstance(kernel, RuntimeKernel):
-            raise TypeError("kernel must be the canonical RuntimeKernel")
+        if not callable(getattr(kernel, "status", None)):
+            raise TypeError("kernel must expose the canonical runtime status interface")
         if scheduler is None or scheduler.kernel is not kernel:
             raise SimulationDirectorError("scheduler must use the canonical runtime kernel")
         if event_engine is not None and event_engine.kernel is not kernel:
