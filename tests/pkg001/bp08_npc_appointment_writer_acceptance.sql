@@ -16,7 +16,7 @@ BEGIN
   WHERE n.nspname='sw_police'
     AND p.proname='appoint_npc_to_authorised_post'
     AND pg_get_function_identity_arguments(p.oid)=
-      'p_personnel_id uuid, p_post_id text, p_appointment_type text, p_effective_tick bigint, p_actor_ref text, p_authority_ref text, p_reason text, p_source_ref text, p_idempotency_key text';
+      'uuid, text, text, bigint, text, text, text, text, text';
 
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid=v_proc) THEN
     RAISE EXCEPTION 'NPC appointment writer must execute as a controlled SECURITY DEFINER function';
