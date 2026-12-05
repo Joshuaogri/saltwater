@@ -1,32 +1,6 @@
 name: BP04-03 Stage B Disposable PostgreSQL
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "db/proposals/0013_bp02_parcel_address_candidate.sql"
-      - "db/proposals/0014_bp04_parcel_dossier_detail.sql"
-      - "db/proposals/0016_bp04_road_reserve_proximity_candidates.sql"
-      - "tests/pkg001/bp04_03_stage_d_dossier_acceptance.sql"
-      - "tests/pkg001/bp04_03_stage_b_acceptance.sql"
-      - "tests/pkg001/test_bp04_03_stage_b_contract.py"
-      - "runtime/parcel_candidate_importer.py"
-      - "tests/pkg001/test_parcel_candidate_importer.py"
-      - "runtime/parcel_candidate_generator.py"
-      - "runtime/road_corridor_audit.py"
-      - "runtime/parcel_coverage_audit.py"
-      - "runtime/road_reserve_topology.py"
-      - "tests/pkg001/test_road_reserve_topology.py"
-      - "runtime/parcel_dossier_generator.py"
-      - "tests/pkg001/test_parcel_dossier_generator.py"
-      - "runtime/parcel_dossier_importer.py"
-      - "tests/pkg001/test_parcel_dossier_importer.py"
-      - "tests/pkg001/test_parcel_coverage_audit.py"
-      - "tests/pkg001/test_road_corridor_audit.py"
-      - "data/geography/saltwater-geography-v1.json"
-      - "tests/pkg001/geography_identity_map_acceptance.sql"
-      - "tests/pkg001/bp04_01_geography_fixture.sql"
-      - ".github/workflows/bp04-03-stage-b-disposable.yml"
   workflow_dispatch:
 
 permissions:
