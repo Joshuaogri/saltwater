@@ -11,6 +11,8 @@ BEGIN
  OR position('personnel_service_current' IN v_def)=0
  OR position('ORDER BY p.person_id LIMIT 1' IN v_def)=0
  OR position('accept_field_activity_handover' IN v_def)=0
+ OR position('v_existing' IN v_def)=0
+ OR position('idempotency_key=p_idempotency_key' IN v_def)=0
  OR position('v_releasing_actor_ref' IN v_def)=0
  OR position('v_accepting_actor_ref' IN v_def)=0 THEN
    RAISE EXCEPTION 'Director writer does not automatically select active NPC crew on both deployments';
