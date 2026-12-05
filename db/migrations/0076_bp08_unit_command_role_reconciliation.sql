@@ -14,7 +14,7 @@ RETURNS TABLE (
   substantive_holder_personnel_id uuid,
   substantive_position_appointment_id uuid,
   direct_supervisor_post_id text,
-  direct_supervisor_personnel_id uuid,
+  direct_supervisor_post_holder_personnel_id uuid,
   acting_command_holder_personnel_id uuid,
   acting_command_appointment_id text,
   acting_command_scope_ref text,
