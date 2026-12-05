@@ -54,6 +54,7 @@ from runtime.bp11_dispatch_lifecycle import PostgresDispatchLifecycle
 from runtime.bp11_dispatcher_console import PostgresDispatcherConsole
 from runtime.bp11_dispatch_creation import PostgresDispatchCreationService
 from runtime.bp11_dispatch_assignment import PostgresAutomaticDispatchAssignmentService
+from runtime.npc_dispatch_console import NPCDispatchConsole
 from runtime.npc_dispatch_assignment_scheduler import register_npc_dispatch_assignment_schedule
 from runtime.postgres_deployment_port import PostgresDeploymentPort
 from runtime.npc_deployment_progression_scheduler import register_npc_deployment_progression_schedule
@@ -171,6 +172,10 @@ def create_postgres_player_application(
         raise TypeError("profile must be a PlayerProfile")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
+    if isinstance(dispatch_console, NPCDispatchConsole):
+        raise ValueError(
+            "the in-memory NPC dispatch simulator is test-only; production dispatch uses the PostgreSQL dispatcher application"
+        )
     if dispatch_console is not None and not callable(getattr(dispatch_console, "execute", None)):
         raise TypeError("dispatch_console must provide execute(arguments)")
     if event_authorizer is not None and not callable(event_authorizer):
