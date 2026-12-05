@@ -12,12 +12,11 @@ from runtime.scheduling import InMemoryScheduleStore, Lifecycle, TickScheduler
 
 
 class _Cursor:
-    def __init__(self, plans, responses, shortfalls=(), candidates=(), invalid_assignments=()):
+    def __init__(self, plans, responses, shortfalls=(), candidates=()):
         self.plans = plans
         self.responses = list(responses)
         self.shortfalls = list(shortfalls)
         self.candidates = list(candidates)
-        self.invalid_assignments = list(invalid_assignments)
         self.fetchall_count = 0
         self.executed = []
 
@@ -36,8 +35,6 @@ class _Cursor:
             return self.plans
         if self.fetchall_count == 2:
             return self.shortfalls
-        if self.fetchall_count == 3:
-            return self.invalid_assignments
         return self.candidates
 
     def fetchone(self):
@@ -143,9 +140,9 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertEqual(handler.last_shortfalls, (shortfall,))
         self.assertEqual(handler.last_repaired_assignments, (str(assignment_id),))
         self.assertIn("roster_coverage_shortfalls_at_tick", cursor.executed[1][0])
-        self.assertIn("roster_slot_eligibility_at_tick", cursor.executed[5][0])
+        self.assertIn("roster_slot_eligibility_at_tick", cursor.executed[4][0])
         self.assertIn("identity_binding", cursor.executed[5][0])
-        self.assertIn("assign_npc_to_roster_slot", cursor.executed[6][0])
+        self.assertIn("assign_npc_to_roster_slot", cursor.executed[5][0])
         self.assertIn("NOT EXISTS", cursor.executed[5][0])
         self.assertIn("shift_instance_id=%s", cursor.executed[3][0])
         self.assertEqual(cursor.executed[3][1], (12, shift_id, slot_id))
