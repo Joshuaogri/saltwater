@@ -1,12 +1,5 @@
 name: Saltwater Master Map Atlas Build
 on:
-  push:
-    branches: [main]
-    paths:
-      - "runtime/build_saltwater_master_map.py"
-      - "data/geography/saltwater-geography-v1.json"
-      - "data/property/saltwater-property-world-v1.json.gz"
-      - ".github/workflows/saltwater-map-atlas-build.yml"
   workflow_dispatch:
 permissions:
   contents: write
