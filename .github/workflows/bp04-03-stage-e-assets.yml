@@ -1,18 +1,6 @@
 name: BP04-03 Stage E Physical Asset Candidates
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "runtime/physical_asset_inventory_generator.py"
-      - "runtime/parcel_candidate_generator.py"
-      - "runtime/parcel_dossier_generator.py"
-      - "runtime/road_corridor_audit.py"
-      - "runtime/road_reserve_topology.py"
-      - "data/geography/saltwater-geography-v1.json"
-      - "tests/pkg001/test_physical_asset_inventory_generator.py"
-      - "tests/pkg001/test_parcel_dossier_generator.py"
-      - ".github/workflows/bp04-03-stage-e-assets.yml"
   workflow_dispatch:
 
 permissions:
