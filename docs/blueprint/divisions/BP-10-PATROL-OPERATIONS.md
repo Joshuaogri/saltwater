@@ -744,3 +744,14 @@ Proposal `0177_bp10_field_activity_pause_resume.sql` adds a pause ledger and con
 A paused activity is neither completed nor cancelled, and its BP08 deployment remains active. Existing arrival/completion/terminal/handover commands cannot proceed while the activity is paused because they require their normal active phase; resume is required first. The pause ledger permits only one unresolved pause per activity.
 
 **Status:** proposal-only; not applied to Neon; not tested. Integration review must verify constraint replacement against the deployed schema, deployment/member concurrency, handover interaction, and pause-duration treatment in patrol coverage and activity reporting. Full BP10 acceptance remains deferred.
+
+## 23. Implementation increment — operational beats and coverage plans (2026-12-05)
+
+Proposal `0178_bp10_patrol_beats_and_coverage_plans.sql` adds:
+- A BP10 operational beat register referencing canonical BP02 area and boundary-version identifiers; it stores no replacement geometry.
+- Deployment-linked, versioned coverage plans with ordered beat targets, intended presence minutes, checkpoints, objectives, assumptions, constraints and explicitly recorded uncovered areas.
+- Controlled beat registration, draft-plan creation and plan activation commands, with BP37 running/player-present chronology, active BP08 deployment checks, provenance, idempotency and append-only plan events.
+
+A plan is a target, not evidence of execution or actual police presence. BP08 remains authoritative for unit remit and deployment; BP02 remains authoritative for geography; BP09 readiness and actual staffing remain constraints. No beat catalogue or fictional geography has been seeded by this proposal.
+
+**Status:** proposal-only; not applied to Neon; not tested. Deferred integration review must validate BP02 reference formats and boundary-version existence, BP08 deployment/remit compatibility, BP30 approval authority, BP09 capability constraints, target-minute aggregation and active-plan supersession. The current increment does not calculate actual coverage, route feasibility, staffing sufficiency or uncovered-area truth automatically.
