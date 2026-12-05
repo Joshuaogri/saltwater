@@ -169,7 +169,7 @@ BEGIN
  OR p_author_actor_ref IS NULL OR p_author_actor_ref !~ '^officer-person:[1-9][0-9]*$'
  OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
  OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
- OR jsonb_typeof(p_targets)<>'array' OR jsonb_array_length(p_targets)=0 OR jsonb_array_length(p_targets)>100
+ OR p_targets IS NULL OR jsonb_typeof(p_targets)<>'array' OR jsonb_array_length(p_targets)=0 OR jsonb_array_length(p_targets)>100
  OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
   RAISE EXCEPTION 'invalid patrol coverage plan request';
  END IF;
@@ -267,8 +267,11 @@ BEGIN
  SELECT * INTO v_plan FROM sw_police.patrol_coverage_plan WHERE plan_id=p_plan_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'patrol coverage plan not found'; END IF;
  IF v_plan.plan_state='active' AND EXISTS(
-  SELECT 1 FROM sw_core.simulation_event WHERE event_id=v_plan.activation_event_id
-   AND idempotency_key=p_idempotency_key
+  SELECT 1 FROM sw_core.simulation_event se
+  JOIN sw_police.patrol_coverage_plan_event pe ON pe.source_event_id=se.event_id
+  WHERE se.event_id=v_plan.activation_event_id AND se.idempotency_key=p_idempotency_key
+    AND pe.actor_ref=p_actor_ref AND pe.reason=p_reason AND pe.source_ref=p_source_ref
+    AND pe.event_kind='activated'
  ) THEN
   RETURN QUERY SELECT v_plan.plan_id,v_plan.plan_state,v_plan.activation_event_id;
   RETURN;
