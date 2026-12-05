@@ -59,9 +59,17 @@ class NPCDispatchConsoleTests(unittest.TestCase):
         kernel.transition(Lifecycle.READY)
         kernel.close_bootstrap()
         kernel.transition(Lifecycle.RUNNING, player_present=True)
-        scheduler = TickScheduler(kernel, InMemoryScheduleStore(), {})
+        fallback_calls = []
+        def police_fallback(schedule, *, world_tick):
+            fallback_calls.append(schedule.subject_ref)
+            from runtime.scheduling import ScheduleExecutionResult
+            return ScheduleExecutionResult(True)
+        scheduler = TickScheduler(
+            kernel, InMemoryScheduleStore(), {"police": police_fallback}
+        )
         console = build_console()
         schedule_id, handler = register_npc_dispatch_schedule(scheduler, console)
+        self.assertIs(scheduler.handlers["police"], police_fallback)
 
         kernel.advance_tick()
         self.assertTrue(scheduler.dispatch_one())
