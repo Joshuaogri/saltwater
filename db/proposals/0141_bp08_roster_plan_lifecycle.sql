@@ -53,7 +53,7 @@ DECLARE
   v_assignment_count integer;
   v_eligible_count integer;
 BEGIN
-  IF p_roster_plan_id IS NULL OR p_actor_personnel_id IS NULL
+  IF p_roster_plan_id IS NULL OR p_actor_personnel_id IS NULL OR p_action IS NULL
      OR p_action NOT IN ('submit','authorise','publish')
      OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 3 AND 200
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 1000
@@ -215,7 +215,7 @@ BEGIN
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,
     source_ref,attributes,idempotency_key
   ) VALUES (
-    v_event_type,clock_timestamp(),v_tick,'unit',NULL,p_source_ref,
+    v_event_type,clock_timestamp(),v_tick,'person',v_actor_person_id,p_source_ref,
     jsonb_build_object('operation','bp08_roster_plan_'||p_action,
       'roster_plan_id',p_roster_plan_id,'unit_id',v_plan.unit_id,
       'actor_personnel_id',p_actor_personnel_id,'authority_ref',p_authority_ref,
