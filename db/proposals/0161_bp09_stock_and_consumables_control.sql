@@ -79,7 +79,7 @@ DECLARE
 BEGIN
  IF length(btrim(coalesce(p_stock_item_id,''))) NOT BETWEEN 1 AND 160
  OR length(btrim(coalesce(p_lot_reference,''))) NOT BETWEEN 1 AND 160
- OR p_movement NOT IN ('receive','issue','adjust_in','adjust_out')
+ OR p_movement IS NULL OR p_movement NOT IN ('receive','issue','adjust_in','adjust_out')
  OR p_quantity IS NULL OR p_quantity<=0
  OR length(btrim(coalesce(p_location_ref,''))) NOT BETWEEN 1 AND 200
  OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 200
