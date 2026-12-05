@@ -82,10 +82,42 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.mandatory_retirement._service_year_reader, result.service_years)
         self.assertIsInstance(result.retirement_tick_coordinator, RetirementTickCoordinator)
         self.assertIs(result.simulation_director, director_type.return_value)
+        self.assertIsNone(result.event_engine)
         self.assertIs(result.retirement_tick_coordinator.director, director_type.return_value)
         self.assertIsInstance(result.chief_term_schedule_registrar, PostgresChiefTermScheduleRegistrar)
         self.assertIn("police", result.retirement_tick_coordinator.scheduler.handlers)
         self.assertIn("police_chief", result.retirement_tick_coordinator.scheduler.handlers)
+
+    def test_factory_wires_bp35_event_engine_only_with_trusted_authorizer(self):
+        connect = lambda: None
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        authorizer = lambda work, spec: True
+        with patch("runtime.application.PostgresRuntimeStore"), patch(
+            "runtime.application.PostgresRecruitmentService"
+        ), patch("runtime.application.RuntimeKernel") as kernel_type, patch(
+            "runtime.application.PlayerCommandInterface"
+        ), patch("runtime.application.PostgresSessionLifecycle"), patch(
+            "runtime.application.PostgresPlayerActivationService"
+        ), patch("runtime.application.PostgresEventWorkStore") as event_store_type, patch(
+            "runtime.application.EventEngine"
+        ) as engine_type, patch("runtime.application.SimulationDirector") as director_type:
+            result = create_postgres_player_application(
+                connect, profile, event_authorizer=authorizer
+            )
+        event_store_type.assert_called_once_with(connect)
+        engine_type.assert_called_once_with(
+            kernel_type.return_value, event_store_type.return_value, authorizer
+        )
+        self.assertIs(result.event_engine, engine_type.return_value)
+        self.assertIs(result.simulation_director, director_type.return_value)
+        self.assertIs(director_type.call_args.args[2], engine_type.return_value)
+
+    def test_factory_rejects_non_callable_event_authorizer(self):
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        with self.assertRaises(TypeError):
+            create_postgres_player_application(
+                lambda: None, profile, event_authorizer=object()
+            )
 
     def test_factory_can_inject_trusted_hidden_truth_revealer(self):
         connect = lambda: None
