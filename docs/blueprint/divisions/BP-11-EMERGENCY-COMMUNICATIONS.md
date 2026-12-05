@@ -813,3 +813,7 @@ Proposal `db/proposals/0187_bp11_dispatch_time_vehicle_readiness.sql` adds a gua
 
 ### BP10 field-status freshness in the dispatch board
 The current BP10 activity feed was already integrated through the authorised reader. The dispatcher console now derives `status_effective_tick` and `status_age_ticks` from the activity's departure/arrival tick and the authoritative BP37 world tick, then displays the age alongside unit/status/type. This exposes last-known status age without claiming a fixed freshness SLA or treating stale information as current. Invalid/future chronology fails closed. Regression cases were added but deliberately deferred; no SQL or production database change.
+
+
+### Unit commitment visibility on dispatch board
+BP11 now exposes a `commitment_state` derived only from the already-authorised BP08 `operational_status` field: `available`, `committed`, `deployed`, `restricted_or_unavailable`, or `unknown`. The console displays this beside dispatch eligibility and the BP08 readiness reason. It does not infer availability from staffing, resource readiness, or active field activity; BP08's synchronised status remains authoritative. No new SQL projection or database write. Focused tests cover committed/deployed/unavailable classification and display; not run under the implementation-first strategy.
