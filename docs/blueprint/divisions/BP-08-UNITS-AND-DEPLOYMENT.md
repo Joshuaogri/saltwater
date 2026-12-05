@@ -876,3 +876,14 @@ NPC scheduling decisions are deterministic, explainable and auditable from avail
 Disposable PostgreSQL acceptance must cover: interval boundaries and time-zone/calendar conversion through BP37; no overlapping incompatible duties; minimum rest and maximum-hours policy; rank/post/membership/qualification/clearance/availability checks; fail-closed stale-source handling; supervisor coverage; publication and immutable version history; amendment, withdrawal and replay; concurrency; attendance reconciliation with BP33; uncovered coverage reporting; protected BP42 reads; and proof that vacant posts and unassigned personnel do not contribute to coverage.
 
 This contract is a design baseline only. Shift lengths, rotation patterns, minimum rest and maximum-hours values must be supplied by the authoritative BP33/BP37 employment and calendar policies before executable roster rules are activated. No roster rows, personnel assignments, migrations, seeds or production writes are authorised by this specification.
+
+
+## Implementation update — effective-tick post staffing reconciliation
+
+**Status:** Source implementation added; disposable PostgreSQL acceptance pending.
+
+Proposal `0124` and migration `0077` add `sw_police.unit_post_staffing_at_tick(p_tick)`. It reconciles every authorised post currently owned by a BP08 unit against BP05 effective post ownership and occupancy, then separately identifies a substantive holder only when an active non-player career and effective primary BP06 service engagement support that NPC holder at the requested tick.
+
+The projection classifies each post as vacant, occupied by a verified active NPC, or occupied without a verified active NPC substantive holder. It does not select candidates, infer rank eligibility, create personnel, appoint anyone, or alter unit membership. The 500-person opening cohort therefore remains unallocated until authoritative rank and appointment decisions exist.
+
+Acceptance is wired into the disposable PostgreSQL workflow. It has not yet been executed; this is not a passing-test claim. No production Neon write or migration was performed.
