@@ -258,6 +258,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_plan_lifecycle_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0151_bp08_director_roster_publication.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_director_roster_publication_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0153_bp08_roster_coverage_shortfall_reader.sql
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_coverage_shortfall_reader_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0142_bp08_assignment_attendance_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_assignment_attendance_reconciliation_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0143_bp10_accepted_field_activity_handover.sql
