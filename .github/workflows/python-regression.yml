@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/workflows/python-regression.yml
       - name: Install deterministic geometry engine
         run: python -m pip install "shapely==2.1.2"
       - name: Run BP01 foundational canon and reveal-trigger contract tests
