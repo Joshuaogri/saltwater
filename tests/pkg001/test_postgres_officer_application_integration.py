@@ -49,6 +49,8 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
 
         with connect() as conn:
             with conn.cursor() as cur:
+                cur.execute("SELECT world_tick FROM sw_runtime.state WHERE singleton=1")
+                runtime_tick = cur.fetchone()[0]
                 cur.execute("SELECT policy_version FROM sw_auth.policy_version WHERE active=true LIMIT 1")
                 policy = cur.fetchone()
                 if policy is None:
@@ -63,7 +65,7 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                     """
                     UPDATE sw_runtime.state
                     SET state=1,player_present=false,bootstrap_open=true
-                    WHERE singleton=1 AND world_tick=0
+                    WHERE singleton=1
                     """
                 )
                 cur.execute("SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'")
@@ -93,20 +95,20 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                         """
                         INSERT INTO sw_core.simulation_event
                           (event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key)
-                        VALUES (%s,clock_timestamp(),0,'person',%s,%s,%s)
+                        VALUES (%s,clock_timestamp(),%s,'person',%s,%s,%s)
                         RETURNING event_id
                         """,
-                        (person_event_type, source + ":person", Jsonb({"fixture": True}), source + ":person"),
+                        (person_event_type, runtime_tick, source + ":person", Jsonb({"fixture": True}), source + ":person"),
                     )
                     person_event = cur.fetchone()[0]
                     cur.execute(
                         """
                         INSERT INTO sw_people.person
                           (given_name,family_name,created_tick,source_ref,last_event_id)
-                        VALUES (%s,%s,0,%s,%s)
+                        VALUES (%s,%s,%s,%s,%s)
                         RETURNING person_id
                         """,
-                        ("OfficerTest", f"Fixture-{suffix[:12]}", source + ":person", person_event),
+                        ("OfficerTest", f"Fixture-{suffix[:12]}", runtime_tick, source + ":person", person_event),
                     )
                     person_id = cur.fetchone()[0]
                     cur.execute(
@@ -114,10 +116,10 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                         INSERT INTO sw_core.simulation_event
                           (event_type_id,occurred_at,world_tick,subject_kind,subject_id,
                            source_ref,attributes,idempotency_key)
-                        VALUES (%s,clock_timestamp(),0,'person',%s,%s,%s,%s)
+                        VALUES (%s,clock_timestamp(),%s,'person',%s,%s,%s,%s)
                         RETURNING event_id
                         """,
-                        (population_event_type, person_id, source + ":population",
+                        (population_event_type, runtime_tick, person_id, source + ":population",
                          Jsonb({"life_status": 1, "scope_status": 1}), source + ":population"),
                     )
                     population_event = cur.fetchone()[0]
@@ -125,19 +127,19 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                         """
                         INSERT INTO sw_people.population_state
                           (person_id,life_status,scope_status,effective_tick,last_event_id,active_police_service)
-                        VALUES (%s,1,1,0,%s,true)
+                        VALUES (%s,1,1,%s,%s,true)
                         """,
-                        (person_id, population_event),
+                        (person_id, runtime_tick, population_event),
                     )
                     cur.execute(
                         """
                         INSERT INTO sw_core.simulation_event
                           (event_type_id,occurred_at,world_tick,subject_kind,subject_id,
                            source_ref,attributes,idempotency_key)
-                        VALUES (%s,clock_timestamp(),0,'person',%s,%s,%s,%s)
+                        VALUES (%s,clock_timestamp(),%s,'person',%s,%s,%s,%s)
                         RETURNING event_id
                         """,
-                        (personnel_event_type, person_id, source + ":appointment",
+                        (personnel_event_type, runtime_tick, person_id, source + ":appointment",
                          Jsonb({"personnel_category": "sworn_officer", "service_standing": "established",
                                  "authorised_by_principal_id": str(admin_principal_id)}),
                          source + ":appointment"),
@@ -150,9 +152,9 @@ class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
                           (personnel_id,person_id,service_number,service_standing,service_status,
                            personnel_category,supervisor_person_id,appointment_tick,
                            appointment_source,appointment_event_id)
-                        VALUES (%s,%s,%s,'established','active','sworn_officer',NULL,0,%s,%s)
+                        VALUES (%s,%s,%s,'established','active','sworn_officer',NULL,%s,%s,%s)
                         """,
-                        (personnel_id, person_id, "SWP-TEST-" + suffix[:12],
+                        (personnel_id, person_id, "SWP-TEST-" + suffix[:12], runtime_tick,
                          source + ":appointment", appointment_event),
                     )
                     test_people.append(person_id)
