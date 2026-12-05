@@ -146,7 +146,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertIn("NOT EXISTS", cursor.executed[4][0])
         self.assertIn("shift_instance_id=%s", cursor.executed[3][0])
         self.assertEqual(cursor.executed[3][1], (shift_id, slot_id, shift_id, shift_id))
-        self.assertNotIn("INSERT INTO", cursor.executed[6][0].upper())
+        self.assertNotIn("INSERT INTO", cursor.executed[5][0].upper())
 
     def test_does_not_release_incumbent_using_vacancy_only_eligibility_projection(self):
         plan_id, shift_id, slot_id = uuid4(), uuid4(), uuid4()
