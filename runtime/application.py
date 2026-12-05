@@ -250,20 +250,10 @@ def create_postgres_player_application(
         connect=connect, chief_selection_cycle_service=chief_selection_cycle,
     )
     scheduler.handlers["police"] = retirement_handler
-    npc_dispatch_schedule_id = None
-    npc_dispatch_schedule_handler = None
-    if npc_dispatch_assignment_service is not None:
-        npc_dispatch_schedule_id, npc_dispatch_schedule_handler = register_npc_dispatch_assignment_schedule(
-            scheduler, connect, npc_dispatch_assignment_service, npc_dispatch_credential,
-        )
-    npc_deployment_progression_schedule_id = None
-    npc_deployment_progression_schedule_handler = None
-    if npc_deployment_lifecycle is not None:
-        npc_deployment_progression_schedule_id, npc_deployment_progression_schedule_handler = register_npc_deployment_progression_schedule(
-            scheduler, connect, npc_deployment_lifecycle, npc_deployment_credential,
-        )
     composed_npc_dispatch_lifecycle = npc_deployment_lifecycle
     composed_npc_assignment_service = npc_dispatch_assignment_service
+    assignment_credential = npc_dispatch_credential
+    progression_credential = npc_deployment_credential
     if npc_dispatch_authorization is not None:
         npc_deployment_port = PostgresDeploymentPort(connect)
         composed_npc_dispatch_lifecycle = PostgresDispatchLifecycle(
@@ -276,13 +266,22 @@ def create_postgres_player_application(
             connect, npc_dispatch_authorization, npc_dispatch_principal_id,
             npc_creation_service,
         )
+        assignment_credential = npc_dispatch_principal_credential
+        progression_credential = npc_dispatch_principal_credential
+
+    # Register each existing durable BP11 schedule exactly once, regardless
+    # of whether its trusted services were injected or composed above.
+    npc_dispatch_schedule_id = None
+    npc_dispatch_schedule_handler = None
+    if composed_npc_assignment_service is not None:
         npc_dispatch_schedule_id, npc_dispatch_schedule_handler = register_npc_dispatch_assignment_schedule(
-            scheduler, connect, composed_npc_assignment_service,
-            npc_dispatch_principal_credential,
+            scheduler, connect, composed_npc_assignment_service, assignment_credential,
         )
+    npc_deployment_progression_schedule_id = None
+    npc_deployment_progression_schedule_handler = None
+    if composed_npc_dispatch_lifecycle is not None:
         npc_deployment_progression_schedule_id, npc_deployment_progression_schedule_handler = register_npc_deployment_progression_schedule(
-            scheduler, connect, composed_npc_dispatch_lifecycle,
-            npc_dispatch_principal_credential,
+            scheduler, connect, composed_npc_dispatch_lifecycle, progression_credential,
         )
     chief_term_schedule_registrar = PostgresChiefTermScheduleRegistrar(connect, scheduler, service_years)
     chief_term_offer_handler = ChiefTermRenewalOfferScheduleHandler(
