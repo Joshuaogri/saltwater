@@ -1,15 +1,5 @@
 name: Saltwater Property Ownership and Occupancy Build
 on:
-  push:
-    branches: [main]
-    paths:
-      - "runtime/property_tenure_generator.py"
-      - "runtime/property_world_generator.py"
-      - "runtime/business_registry_generator.py"
-      - "data/geography/saltwater-geography-v1.json"
-      - "data/geography/saltwater-geography-v1.json.gz"
-      - "tests/pkg001/test_property_tenure_generator.py"
-      - ".github/workflows/saltwater-property-tenure-build.yml"
   workflow_dispatch:
 permissions:
   contents: write
