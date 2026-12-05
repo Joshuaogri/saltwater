@@ -16,6 +16,7 @@ CREATE TABLE sw_police.vehicle_profile (
  energy_capacity numeric(12,3) NOT NULL CHECK(energy_capacity>0),
  minimum_dispatch_energy numeric(12,3) NOT NULL CHECK(minimum_dispatch_energy>=0),
  odometer_value numeric(14,2) NOT NULL DEFAULT 0 CHECK(odometer_value>=0),
+ current_energy numeric(12,3) NOT NULL DEFAULT 0 CHECK(current_energy>=0),
  odometer_unit text NOT NULL DEFAULT 'km' CHECK(odometer_unit IN ('km','mi')),
  roadworthiness_state text NOT NULL DEFAULT 'unknown'
   CHECK(roadworthiness_state IN ('unknown','roadworthy','restricted','unroadworthy')),
@@ -96,7 +97,7 @@ DECLARE
  v_tick bigint; v_vehicle sw_police.vehicle_profile%ROWTYPE;
  v_asset sw_police.resource_asset%ROWTYPE; v_event_type smallint; v_event_id bigint;
  v_prior sw_core.simulation_event%ROWTYPE; v_attributes jsonb;
- v_kind text; v_new_energy numeric(12,3); v_new_odo numeric(14,2);
+ v_kind text; v_new_energy numeric(12,3); v_prior_energy numeric(12,3); v_new_odo numeric(14,2);
  v_new_roadworthiness text; v_reason text;
 BEGIN
  IF length(btrim(coalesce(p_vehicle_asset_id,''))) NOT BETWEEN 1 AND 160
@@ -156,10 +157,12 @@ BEGIN
   RAISE EXCEPTION 'BP30 authority does not permit this vehicle operation';
  END IF;
  v_new_odo:=p_odometer;
- v_new_energy:=p_energy;
+ v_prior_energy:=v_vehicle.current_energy;
+ v_new_energy:=v_vehicle.current_energy;
  v_new_roadworthiness:=v_vehicle.roadworthiness_state;
  IF p_operation='usage' THEN
-  IF p_energy>v_vehicle.energy_capacity THEN RAISE EXCEPTION 'invalid remaining energy'; END IF;
+  IF p_energy>v_vehicle.current_energy THEN RAISE EXCEPTION 'recorded remaining energy cannot exceed previously recorded energy without a refuel/recharge event'; END IF;
+  v_new_energy:=p_energy;
   v_kind:='usage'; v_reason:='Vehicle usage and remaining energy recorded.';
   SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
   WHERE event_code='POLICE_VEHICLE_USAGE_RECORDED';
@@ -174,13 +177,16 @@ BEGIN
    OR p_operation='recharge' AND v_vehicle.energy_kind NOT IN ('electric','hybrid') THEN
    RAISE EXCEPTION 'energy operation does not match vehicle energy type';
   END IF;
-  v_new_energy:=LEAST(v_vehicle.energy_capacity,p_energy);
+  IF v_vehicle.current_energy+p_energy>v_vehicle.energy_capacity THEN
+   RAISE EXCEPTION 'energy addition exceeds vehicle capacity';
+  END IF;
+  v_new_energy:=v_vehicle.current_energy+p_energy;
   v_kind:=CASE WHEN p_operation='refuel' THEN 'refuel' ELSE 'recharge' END;
   v_reason:='Vehicle fuel or charge addition recorded.';
   SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
   WHERE event_code='POLICE_VEHICLE_ENERGY_ADDED';
  ELSE
-  IF p_odometer<>v_vehicle.odometer_value OR p_energy>v_vehicle.energy_capacity THEN
+  IF p_odometer<>v_vehicle.odometer_value OR p_energy<>v_vehicle.current_energy THEN
    RAISE EXCEPTION 'roadworthiness record cannot alter usage or energy';
   END IF;
   v_new_roadworthiness:=p_roadworthiness;
@@ -196,13 +202,13 @@ BEGIN
   p_source_ref,v_attributes,'BP09:VEHICLE:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.vehicle_profile SET odometer_value=v_new_odo,
-  roadworthiness_state=v_new_roadworthiness WHERE vehicle_asset_id=p_vehicle_asset_id;
+  current_energy=v_new_energy,roadworthiness_state=v_new_roadworthiness WHERE vehicle_asset_id=p_vehicle_asset_id;
  INSERT INTO sw_police.vehicle_operational_event(
   vehicle_asset_id,event_kind,prior_odometer,resulting_odometer,prior_energy,
   resulting_energy,effective_tick,provider_ref,certificate_ref,actor_ref,decision_id,
   reason,source_ref,source_event_id)
  VALUES(p_vehicle_asset_id,v_kind,v_vehicle.odometer_value,v_new_odo,
-  NULL,v_new_energy,v_tick,p_provider_ref,p_certificate_ref,p_actor_ref,
+  v_prior_energy,v_new_energy,v_tick,p_provider_ref,p_certificate_ref,p_actor_ref,
   p_decision_id,v_reason,p_source_ref,v_event_id);
  IF p_roadworthiness='unroadworthy' OR p_roadworthiness='restricted' THEN
   UPDATE sw_police.resource_asset SET serviceability_state='unserviceable'
@@ -215,7 +221,7 @@ $bp09_vehicle$;
 CREATE VIEW sw_police.vehicle_dispatch_readiness AS
 SELECT v.vehicle_asset_id,v.fleet_number,v.registration_mark,v.vehicle_type,
  v.assigned_unit_id,v.home_base_ref,v.odometer_value,v.odometer_unit,
- v.energy_kind,v.energy_capacity,v.minimum_dispatch_energy,
+ v.energy_kind,v.energy_capacity,v.current_energy,v.minimum_dispatch_energy,
  v.roadworthiness_state,a.lifecycle_state,a.serviceability_state,
  CASE
   WHEN a.lifecycle_state IN ('lost','retired','disposed','maintenance','quarantined') THEN 'unavailable'
@@ -231,7 +237,7 @@ SELECT v.vehicle_asset_id,v.fleet_number,v.registration_mark,v.vehicle_type,
   WHEN EXISTS(SELECT 1 FROM sw_police.resource_asset_defect d
     WHERE d.asset_id=v.vehicle_asset_id AND d.defect_state IN ('open','work_ordered')
       AND d.severity='safety_critical') THEN 'unavailable'
-  WHEN v.minimum_dispatch_energy>0 THEN 'energy_check_required'
+  WHEN v.current_energy<v.minimum_dispatch_energy THEN 'insufficient_energy'
   ELSE 'resource_eligible'
  END AS resource_readiness
 FROM sw_police.vehicle_profile v
