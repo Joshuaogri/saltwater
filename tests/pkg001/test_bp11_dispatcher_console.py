@@ -95,6 +95,7 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertIn("SWINC-1", rendered)
         self.assertIn("SWPS-UNIT-PATROL", rendered)
         self.assertIn("ELIGIBLE", rendered)
+        self.assertIn("commitment unknown", rendered)
         self.assertIn("CURRENT FIELD ACTIVITIES", rendered)
         self.assertIn("on_scene", rendered)
 
