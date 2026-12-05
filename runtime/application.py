@@ -56,6 +56,7 @@ from runtime.bp11_dispatch_creation import PostgresDispatchCreationService
 from runtime.bp11_dispatch_assignment import PostgresAutomaticDispatchAssignmentService
 from runtime.npc_dispatch_assignment_scheduler import register_npc_dispatch_assignment_schedule
 from runtime.postgres_deployment_port import PostgresDeploymentPort
+from runtime.npc_deployment_progression_scheduler import register_npc_deployment_progression_schedule
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +82,8 @@ class PostgresPlayerApplication:
     chief_selection_cycle: PostgresChiefSelectionCycleService | None = None
     npc_dispatch_schedule_id: int | None = None
     npc_dispatch_schedule_handler: Any | None = None
+    npc_deployment_progression_schedule_id: int | None = None
+    npc_deployment_progression_schedule_handler: Any | None = None
 
     def advance_one_tick(self, *, idempotency_key: str | None = None):
         """Advance the game clock after due police retirements and Chief renewal offers run."""
@@ -147,6 +150,8 @@ def create_postgres_player_application(
     event_handlers: Iterable[HandlerSpec] = (),
     npc_dispatch_assignment_service=None,
     npc_dispatch_credential: str | None = None,
+    npc_deployment_lifecycle: PostgresDispatchLifecycle | None = None,
+    npc_deployment_credential: str | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -171,6 +176,12 @@ def create_postgres_player_application(
         raise TypeError("npc_dispatch_assignment_service must implement assign")
     if npc_dispatch_credential is not None and (not isinstance(npc_dispatch_credential, str) or not npc_dispatch_credential.strip()):
         raise ValueError("npc_dispatch_credential must be a trusted non-empty credential")
+    if (npc_deployment_lifecycle is None) != (npc_deployment_credential is None):
+        raise ValueError("NPC deployment lifecycle and trusted credential must be supplied together")
+    if npc_deployment_lifecycle is not None and not callable(getattr(npc_deployment_lifecycle, "transition", None)):
+        raise TypeError("npc_deployment_lifecycle must implement transition")
+    if npc_deployment_credential is not None and (not isinstance(npc_deployment_credential, str) or not npc_deployment_credential.strip()):
+        raise ValueError("npc_deployment_credential must be a trusted non-empty credential")
     try:
         event_handlers = tuple(event_handlers)
     except TypeError as exc:
@@ -221,6 +232,12 @@ def create_postgres_player_application(
         npc_dispatch_schedule_id, npc_dispatch_schedule_handler = register_npc_dispatch_assignment_schedule(
             scheduler, connect, npc_dispatch_assignment_service, npc_dispatch_credential,
         )
+    npc_deployment_progression_schedule_id = None
+    npc_deployment_progression_schedule_handler = None
+    if npc_deployment_lifecycle is not None:
+        npc_deployment_progression_schedule_id, npc_deployment_progression_schedule_handler = register_npc_deployment_progression_schedule(
+            scheduler, connect, npc_deployment_lifecycle, npc_deployment_credential,
+        )
     chief_term_schedule_registrar = PostgresChiefTermScheduleRegistrar(connect, scheduler, service_years)
     chief_term_offer_handler = ChiefTermRenewalOfferScheduleHandler(
         connect, chief_selection_cycle
@@ -269,6 +286,8 @@ def create_postgres_player_application(
         chief_selection_cycle=chief_selection_cycle,
         npc_dispatch_schedule_id=npc_dispatch_schedule_id,
         npc_dispatch_schedule_handler=npc_dispatch_schedule_handler,
+        npc_deployment_progression_schedule_id=npc_deployment_progression_schedule_id,
+        npc_deployment_progression_schedule_handler=npc_deployment_progression_schedule_handler,
     )
 
 
