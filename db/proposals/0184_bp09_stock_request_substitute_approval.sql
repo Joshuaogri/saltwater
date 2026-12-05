@@ -1,5 +1,6 @@
 -- BP09 explicit substitute approval for a single-item stock request.
 -- Preserves the originally requested item and authorises one substitute before reservation.
+-- Substitutes must use the same unit of measure as the requested stock item.
 -- Existing reservation/issue writers continue to operate on the approved line item.
 -- Proposal only: not applied to Neon; acceptance tests remain deferred.
 BEGIN;
@@ -78,7 +79,7 @@ DECLARE
  v_tick bigint; v_line sw_police.stock_request_line%ROWTYPE;
  v_req sw_police.stock_request%ROWTYPE; v_type smallint; v_event bigint;
  v_attrs jsonb; v_prior sw_core.simulation_event%ROWTYPE;
- v_approval_id text;
+ v_approval_id text; v_requested_uom text; v_substitute_uom text;
 BEGIN
  IF length(btrim(coalesce(p_request_line_id,''))) NOT BETWEEN 1 AND 160
  OR length(btrim(coalesce(p_substitute_stock_item_id,''))) NOT BETWEEN 1 AND 160
@@ -119,10 +120,22 @@ BEGIN
   OR v_line.quantity_reserved<>0 OR v_line.quantity_issued<>0 THEN
   RAISE EXCEPTION 'substitute must be approved before reservation, issue or terminal request state';
  END IF;
- PERFORM 1 FROM sw_police.stock_item
- WHERE stock_item_id=p_substitute_stock_item_id FOR SHARE;
- IF NOT FOUND OR p_substitute_stock_item_id=v_line.stock_item_id THEN
+ IF p_substitute_stock_item_id=v_line.stock_item_id THEN
   RAISE EXCEPTION 'substitute must be a different existing stock item';
+ END IF;
+ -- Quantities on a request line are expressed in the stock item's unit.
+ -- A substitute with a different unit would silently change the meaning
+ -- of the requested quantity during reservation and issue.
+ SELECT unit_of_measure INTO STRICT v_requested_uom
+ FROM sw_police.stock_item
+ WHERE stock_item_id=v_line.stock_item_id
+ FOR SHARE;
+ SELECT unit_of_measure INTO STRICT v_substitute_uom
+ FROM sw_police.stock_item
+ WHERE stock_item_id=p_substitute_stock_item_id
+ FOR SHARE;
+ IF v_requested_uom IS DISTINCT FROM v_substitute_uom THEN
+  RAISE EXCEPTION 'substitute stock item must use the same unit of measure as the requested item';
  END IF;
  IF NOT sw_governance.decision_authorises(p_decision_id,p_actor_ref,
   'resource.stock.approve_substitute','stock_request_line',p_request_line_id,v_tick) THEN
@@ -178,6 +191,6 @@ GRANT EXECUTE ON FUNCTION sw_police.approve_stock_request_substitute(
 
 COMMENT ON FUNCTION sw_police.approve_stock_request_substitute(
  text,text,text,text,text,text,text
-) IS 'BP30-authorised, append-only substitute approval before any reservation or issue. Preserves the originally requested item and changes the request line to the approved substitute so existing BP09 reservation and issue writers remain authoritative.';
+) IS 'BP30-authorised, append-only substitute approval before any reservation or issue. Requires matching units of measure, preserves the originally requested item and changes the request line to the approved substitute so existing BP09 reservation and issue writers remain authoritative.';
 
 COMMIT;
