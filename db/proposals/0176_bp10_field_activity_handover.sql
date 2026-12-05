@@ -30,6 +30,13 @@ CREATE UNIQUE INDEX field_activity_one_pending_handover
 CREATE INDEX field_activity_handover_recipient_idx
  ON sw_police.field_activity_handover(receiving_actor_ref,handover_state,offered_tick);
 
+-- Extend the existing BP10 activity chronology for the explicit handover terminal state.
+ALTER TABLE sw_police.field_activity_event
+ DROP CONSTRAINT field_activity_event_event_kind_check;
+ALTER TABLE sw_police.field_activity_event
+ ADD CONSTRAINT field_activity_event_event_kind_check
+ CHECK(event_kind IN ('started','arrived','completed','cancelled','unable','handed_over'));
+
 CREATE TABLE sw_police.field_activity_handover_event (
   handover_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   handover_id uuid NOT NULL REFERENCES sw_police.field_activity_handover(handover_id),
