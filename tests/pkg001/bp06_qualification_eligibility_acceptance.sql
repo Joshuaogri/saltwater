@@ -112,41 +112,44 @@ BEGIN
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'unverified qualification did not block appointment'; END IF;
 
-  v_qualification_id:=sw_police.record_personnel_qualification_reference(
-    v_personnel_id,'SWPS-QUAL-INVESTIGATIVE-PRACTICE','1.0','BP32:TRAINING-ISSUER',
-    'verified',t,NULL,'simulation:qualification-ingest','BP32:TRAINING-OUTCOME',
-    'BP32 verified the required investigative practice outcome','BP32:OUTCOME:VERIFIED','bp06-at02-verified'
-  );
-  v_replay_qualification_id:=sw_police.record_personnel_qualification_reference(
-    v_personnel_id,'SWPS-QUAL-INVESTIGATIVE-PRACTICE','1.0','BP32:TRAINING-ISSUER',
-    'verified',t,NULL,'simulation:qualification-ingest','BP32:TRAINING-OUTCOME',
-    'BP32 verified the required investigative practice outcome','BP32:OUTCOME:VERIFIED','bp06-at02-verified'
-  );
-  IF v_qualification_id<>v_replay_qualification_id
-     OR NOT EXISTS(
-       SELECT 1 FROM sw_police.personnel_qualification_current
-       WHERE personnel_id=v_personnel_id
-         AND qualification_ref='SWPS-QUAL-INVESTIGATIVE-PRACTICE'
-         AND verification_status='verified' AND currently_valid
-     ) THEN
-    RAISE EXCEPTION 'verified qualification reference or exact replay failed';
+  -- A caller-provided BP32-looking string is not an award. With no configured
+  -- BP32 award/definition, the verified outcome must fail closed.
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.record_personnel_qualification_reference(
+      v_personnel_id,'SWPS-QUAL-INVESTIGATIVE-PRACTICE','1.0','BP32:TRAINING-ISSUER',
+      'verified',t,NULL,'simulation:qualification-ingest','BP32:TRAINING-OUTCOME',
+      'Caller-supplied strings are not award evidence','BP32:OUTCOME:VERIFIED','bp06-at02-verified'
+    );
+    RAISE EXCEPTION 'BP06 accepted a verified qualification without a BP32 award record';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='BP06 accepted a verified qualification without a BP32 award record' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'BP06 cannot accept a verified qualification%' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected OR EXISTS(
+    SELECT 1 FROM sw_police.personnel_qualification_current
+    WHERE personnel_id=v_personnel_id
+      AND qualification_ref='SWPS-QUAL-INVESTIGATIVE-PRACTICE'
+      AND verification_status='verified' AND currently_valid
+  ) THEN
+    RAISE EXCEPTION 'unbacked verified qualification was retained';
   END IF;
 
-  v_post_appointment:=sw_police.appoint_npc_to_authorised_post(
-    v_personnel_id,v_investigator_post,'substantive',t,'simulation:npc-career',
-    'simulation:npc-post-authority','Appoint qualified active NPC to Investigator post',
-    'BP06-AT02:QUALIFIED-APPOINT','bp06-at02-qualified-appointment'
-  );
-  IF NOT EXISTS(
-    SELECT 1 FROM sw_police.career_current_post
-    WHERE career_id=v_career_id AND post_id=v_investigator_post
-      AND position_id='SWPS-POS-INVESTIGATOR'
-  ) OR NOT EXISTS(
-    SELECT 1 FROM sw_police.career_post_appointment
-    WHERE position_appointment_id=v_post_appointment
-      AND personnel_id=v_personnel_id
-  ) THEN
-    RAISE EXCEPTION 'qualified NPC was not appointed to the required role';
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_personnel_id,v_investigator_post,'substantive',t,'simulation:npc-career',
+      'simulation:npc-post-authority','Attempt appointment without authorised BP32 award',
+      'BP06-AT02:UNBACKED-QUAL','bp06-at02-unbacked-qualification-appointment'
+    );
+    RAISE EXCEPTION 'BP06 appointed NPC using an unbacked qualification';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='BP06 appointed NPC using an unbacked qualification' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'unbacked qualification did not block Investigator appointment';
   END IF;
 END
 $bp06_at02$;
