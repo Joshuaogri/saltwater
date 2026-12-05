@@ -85,7 +85,9 @@ DECLARE v_def sw_training.qualification_definition%ROWTYPE;
  v_old sw_training.qualification_award_authority%ROWTYPE;
  v_tick bigint;
 BEGIN
- IF p_award_ref IS NULL OR p_award_ref !~ '^BP32:[A-Z0-9:_-]{2,150} NOT BETWEEN 1 AND 40
+ IF p_award_ref IS NULL OR p_award_ref !~ '^BP32:[A-Z0-9:_-]{2,150}$'
+ OR p_personnel_id IS NULL OR p_qualification_ref IS NULL
+ OR length(btrim(coalesce(p_qualification_version,''))) NOT BETWEEN 1 AND 40
  OR length(btrim(coalesce(p_issuer_ref,''))) NOT BETWEEN 1 AND 160
  OR p_effective_from_tick IS NULL OR p_effective_from_tick<0
  OR (p_valid_to_tick IS NOT NULL AND p_valid_to_tick<p_effective_from_tick)
