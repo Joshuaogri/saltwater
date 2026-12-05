@@ -23,7 +23,8 @@ _UNIT_FIELDS = (
     "dispatchable", "minimum_crew_size", "target_crew_size",
     "maximum_crew_size", "active_members", "operational_status",
     "staffing_eligible", "dispatch_eligible", "readiness_reason",
-    "resources_ready", "capability_codes",
+    "resources_ready", "capability_codes", "active_deployment_count",
+    "active_deployment_refs", "deployment_in_progress",
 )
 
 
@@ -154,9 +155,24 @@ class PostgresDispatchBoard:
                                r.maximum_crew_size, r.active_members,
                                r.operational_status, r.staffing_eligible,
                                r.dispatch_eligible, r.readiness_reason,
-                               r.resources_ready, p.capability_codes
+                               r.resources_ready, p.capability_codes,
+                               coalesce(d.active_deployment_count,0)::integer,
+                               coalesce(d.active_deployment_refs,ARRAY[]::text[]),
+                               coalesce(d.deployment_in_progress,false)
                         FROM sw_police.unit_readiness r
                         JOIN sw_police.unit_profile p USING(unit_id)
+                        LEFT JOIN LATERAL (
+                          SELECT count(*) AS active_deployment_count,
+                                 array_agg(x.deployment_id::text
+                                   ORDER BY x.start_tick,x.deployment_id)
+                                   AS active_deployment_refs,
+                                 bool_or(x.status IN ('mobilising','active','paused'))
+                                   AS deployment_in_progress
+                          FROM sw_police.unit_deployment x
+                          WHERE x.unit_id=r.unit_id
+                            AND x.status IN
+                              ('authorised','issued','acknowledged','mobilising','active','paused')
+                        ) d ON true
                         WHERE r.dispatchable=true
                         ORDER BY r.functional_domain, r.official_name, r.unit_id
                         """
@@ -168,6 +184,8 @@ class PostgresDispatchBoard:
                 "target_crew_size", "maximum_crew_size", "active_members",
                 "operational_status", "staffing_eligible", "dispatch_eligible",
                 "readiness_reason", "resources_ready", "capability_codes",
+                "active_deployment_count", "active_deployment_refs",
+                "deployment_in_progress",
             )
             records = [dict(zip(keys, row, strict=True)) for row in rows]
             authorised_records = [
@@ -185,11 +203,21 @@ class PostgresDispatchBoard:
                 # operational_status is the BP08-synchronised current status;
                 # do not infer availability from staffing or resource readiness.
                 status = record.get("operational_status")
-                record["commitment_state"] = (
-                    status if status in {"available", "committed", "deployed"}
-                    else "restricted_or_unavailable" if status is not None
-                    else "unknown"
-                )
+                active_count = record.get("active_deployment_count")
+                if type(active_count) is int and active_count > 0:
+                    commitment = (
+                        "deployed" if record.get("deployment_in_progress") is True
+                        else "committed"
+                    )
+                    record["dispatch_eligible"] = False
+                    record["readiness_reason"] = "active_deployment_commitment"
+                else:
+                    commitment = (
+                        status if status in {"available", "committed", "deployed"}
+                        else "restricted_or_unavailable" if status is not None
+                        else "unknown"
+                    )
+                record["commitment_state"] = commitment
             return authorised_records
         except PermissionError:
             raise
