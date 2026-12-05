@@ -96,6 +96,25 @@ BEGIN
  WHERE request_line_id=p_request_line_id FOR UPDATE;
  SELECT * INTO STRICT v_req FROM sw_police.stock_request
  WHERE request_id=v_line.request_id FOR UPDATE;
+ -- Replay is checked before mutable lifecycle guards so a successful approval
+ -- remains idempotent after the line has subsequently been reserved or issued.
+ SELECT * INTO v_prior FROM sw_core.simulation_event
+ WHERE idempotency_key='BP09:STOCK:SUBSTITUTE:'||p_idempotency_key;
+ IF FOUND THEN
+  SELECT jsonb_build_object('operation','bp09_approve_stock_substitute',
+   'request_id',v_req.request_id,'request_line_id',p_request_line_id,
+   'requested_stock_item_id',a.requested_stock_item_id,
+   'substitute_stock_item_id',a.substitute_stock_item_id,
+   'actor_ref',p_actor_ref,'decision_id',p_decision_id,'reason',p_reason)
+  INTO v_attrs FROM sw_police.stock_request_substitute_approval a
+  WHERE a.request_line_id=p_request_line_id;
+  IF v_attrs IS NULL OR v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attrs
+   OR (SELECT substitute_stock_item_id FROM sw_police.stock_request_substitute_approval
+       WHERE request_line_id=p_request_line_id)<>p_substitute_stock_item_id THEN
+   RAISE EXCEPTION 'stock substitute approval idempotency conflict';
+  END IF;
+  RETURN p_substitute_stock_item_id;
+ END IF;
  IF v_req.request_state IN ('fulfilled','denied','cancelled')
   OR v_line.quantity_reserved<>0 OR v_line.quantity_issued<>0 THEN
   RAISE EXCEPTION 'substitute must be approved before reservation, issue or terminal request state';
@@ -114,14 +133,6 @@ BEGIN
   'requested_stock_item_id',v_line.stock_item_id,
   'substitute_stock_item_id',p_substitute_stock_item_id,
   'actor_ref',p_actor_ref,'decision_id',p_decision_id,'reason',p_reason);
- SELECT * INTO v_prior FROM sw_core.simulation_event
- WHERE idempotency_key='BP09:STOCK:SUBSTITUTE:'||p_idempotency_key;
- IF FOUND THEN
-  IF v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attrs THEN
-   RAISE EXCEPTION 'stock substitute approval idempotency conflict';
-  END IF;
-  RETURN p_substitute_stock_item_id;
- END IF;
  IF v_line.substitute_approved THEN
   RAISE EXCEPTION 'a substitute is already approved for this request line';
  END IF;
