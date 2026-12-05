@@ -245,6 +245,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0126_bp08_vacancy_qualification_candidates.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0127_bp08_roster_planning_foundation.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_planning_foundation_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0020_bp04_lawful_use_building_control.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0021_bp04_property_title_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0022_bp04_property_rights_boundaries.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql
