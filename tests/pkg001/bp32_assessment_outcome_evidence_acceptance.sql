@@ -4,7 +4,7 @@ DO $bp32_assessment$
 DECLARE v_body text;
 BEGIN
  IF to_regclass('sw_training.qualification_assessment_outcome') IS NULL
- OR to_regprocedure('sw_training.record_qualification_assessment_outcome(text,uuid,text,text,text,bigint,text,text,text,text,text,text,text)') IS NULL THEN
+ OR to_regprocedure('sw_training.record_qualification_assessment_outcome(text,uuid,text,text,text,bigint,text,text,text,text,text,text)') IS NULL THEN
    RAISE EXCEPTION 'BP32 assessment outcome register or controlled writer is missing';
  END IF;
  IF has_table_privilege('sw_game_command','sw_training.qualification_assessment_outcome','INSERT')
@@ -12,7 +12,7 @@ BEGIN
    RAISE EXCEPTION 'BP32 assessment outcome ledger has unintended direct access';
  END IF;
  IF NOT has_function_privilege('sw_game_command',
- 'sw_training.record_qualification_assessment_outcome(text,uuid,text,text,text,bigint,text,text,text,text,text,text,text)','EXECUTE') THEN
+ 'sw_training.record_qualification_assessment_outcome(text,uuid,text,text,text,bigint,text,text,text,text,text,text)','EXECUTE') THEN
    RAISE EXCEPTION 'BP32 assessment outcome writer is unavailable to game command';
  END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_trigger
