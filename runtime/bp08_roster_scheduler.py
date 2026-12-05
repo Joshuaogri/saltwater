@@ -185,12 +185,12 @@ class BP08RosterPlanScheduleHandler:
                               )
                               AND NOT EXISTS (
                                 SELECT 1 FROM sw_police.duty_roster_assignment a
-                                JOIN sw_police.duty_shift_instance other_shift
-                                  ON other_shift.shift_instance_id=a.shift_instance_id
+                                JOIN sw_police.duty_shift_instance target_shift
+                                  ON target_shift.shift_instance_id=c.shift_instance_id
                                 WHERE a.personnel_id=c.personnel_id
                                   AND a.assignment_state='assigned'
-                                  AND a.effective_from_tick<other_shift.end_tick
-                                  AND a.effective_to_tick>other_shift.start_tick
+                                  AND a.effective_from_tick<target_shift.end_tick
+                                  AND a.effective_to_tick>target_shift.start_tick
                               )
                             ORDER BY c.rank_order,c.personnel_id
                             LIMIT %s
