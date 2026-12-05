@@ -363,6 +363,8 @@ class PostgresDispatcherConsole:
                 f"{row.get('unit_id')} | {row.get('official_name')} | "
                 f"{'ELIGIBLE' if eligible else 'NOT ELIGIBLE'} | "
                 f"commitment {row.get('commitment_state') or 'unknown'} | "
+                f"open deployments {row.get('active_deployment_count', 'unknown')} | "
+                f"deployment refs {', '.join(row.get('active_deployment_refs') or []) or 'none/withheld'} | "
                 f"{row.get('readiness_reason') or 'No reason supplied'}"
             )
         activities = snapshot.get("field_activities", [])
