@@ -49,6 +49,45 @@ class FieldActivityService:
 
 
 class BP11DispatcherConsoleTests(unittest.TestCase):
+    def test_snapshot_adds_simulation_tick_status_age_for_dispatcher(self):
+        activity_id = uuid4()
+        class FreshBoard(Board):
+            def snapshot(self, credential, *, incident_limit=25):
+                result = super().snapshot(credential, incident_limit=incident_limit)
+                result["field_activities"] = [{
+                    "field_activity_id": activity_id, "unit_id": "UNIT-01",
+                    "activity_type": "incident_response", "status": "on_scene",
+                    "started_tick": 20, "arrived_tick": 27,
+                }]
+                return result
+        console = PostgresDispatcherConsole(
+            FreshBoard(), Lifecycle(), "trusted-session", tick_reader=lambda: 35,
+        )
+        snapshot = console.snapshot()
+        activity = snapshot["field_activities"][0]
+        self.assertEqual(snapshot["simulation_tick"], 35)
+        self.assertEqual(activity["status_effective_tick"], 27)
+        self.assertEqual(activity["status_age_ticks"], 8)
+        rendered = console.render(snapshot)
+        self.assertIn("age 8 simulation ticks", rendered)
+        self.assertIn("last update tick 27", rendered)
+
+    def test_snapshot_rejects_future_field_activity_status_tick(self):
+        class FutureBoard(Board):
+            def snapshot(self, credential, *, incident_limit=25):
+                result = super().snapshot(credential, incident_limit=incident_limit)
+                result["field_activities"] = [{
+                    "field_activity_id": uuid4(), "unit_id": "UNIT-01",
+                    "activity_type": "incident_response", "status": "en_route",
+                    "started_tick": 36, "arrived_tick": None,
+                }]
+                return result
+        console = PostgresDispatcherConsole(
+            FutureBoard(), Lifecycle(), "trusted-session", tick_reader=lambda: 35,
+        )
+        with self.assertRaises(Exception):
+            console.snapshot()
+
     def test_snapshot_uses_trusted_credential_and_renders_queue(self):
         console = PostgresDispatcherConsole(Board(), Lifecycle(), "trusted-session")
         snapshot = console.snapshot()
