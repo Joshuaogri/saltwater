@@ -1,18 +1,6 @@
 name: BP02 Geography Archive-Only Disposable PostgreSQL (legacy PostgreSQL 16 regression)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "db/domain-migrations/bp02/**"
-      - "scripts/migrate_bp02.py"
-      - "runtime/bp02_geography_archive_importer.py"
-      - "runtime/geography_identity_reconciliation.py"
-      - "data/geography/saltwater-geography-v1.json"
-      - "data/geography/saltwater-geography-v1-identity-map.json"
-      - "tests/pkg001/test_bp02_geography_archive_importer.py"
-      - "tests/pkg001/bp02_geography_archive_acceptance.sql"
-      - ".github/workflows/bp02-geography-archive-disposable.yml"
   workflow_dispatch:
 
 permissions:
