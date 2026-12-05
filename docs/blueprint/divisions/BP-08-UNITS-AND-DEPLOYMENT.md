@@ -515,7 +515,7 @@ Source: proposal/migration 0070. Acceptance: the BP05 coordinated-reorganisation
 - The opening 500 BP06 personnel records and 500 BP07 NPC career episodes exist in disposable acceptance, but no substantive rank or individual authorised-post allocation was invented. Consequently, there are no opening-cohort BP08 unit memberships to claim as populated.
 - The new command-role reconciliation is a read model only; operational command appointments, deputies, substantive command occupancy and complete person-to-person supervisory assignments still require authoritative NPC appointments and verified source records.
 - Duty roster content, shift allocation, geographic coverage, temporary attachments, full deployment lifecycle, and operational interfaces to BP10/BP11/BP12 remain incomplete or require their owning blueprint decisions.
-- BP06/BP42 access-filtered unit roster and personnel readers remain outstanding.
+- BP42 protected unit-roster reader exists in proposal 0122 and has a dedicated security acceptance test wired into disposable PostgreSQL CI. Its current execution result is pending the repaired workflow run. The separate BP06 personnel reader remains outstanding.
 - The BP08 temporal test is a post-ownership reconciliation test; it is not evidence that the full UNIT-001–UNIT-040 acceptance suite has passed.
 - The open decisions in section 18 remain unresolved. This status update does not approve or invent unit staffing allocations, command assignments, shift patterns, deployment priorities, or readiness thresholds.
 
