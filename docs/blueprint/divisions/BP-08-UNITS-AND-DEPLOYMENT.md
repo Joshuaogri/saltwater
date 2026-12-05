@@ -1022,3 +1022,21 @@ The candidate reader now includes every authorised/published planned shift whose
 The evaluation tick is the knowledge boundary for recorded attendance. Rank/qualification, post ownership, unit membership and BP33 employment availability are evaluated against the shift's start; unit membership and plan effectiveness must cover the complete shift interval. The existing full-shift leave and work/rest projections therefore receive upcoming shifts as well.
 
 Completed shifts are excluded. Cancelled shifts are excluded. No NPC assignments or production records are created.
+
+
+## Controlled individual NPC roster assignment
+
+**Status:** Proposal 0139 / migration 0092, acceptance test and disposable PostgreSQL workflow wiring added; SQL execution pending.
+
+The new `sw_police.duty_roster_assignment` ledger records one NPC against one concrete coverage slot and shift. The controlled writer `sw_police.assign_npc_to_roster_slot(...)` requires:
+
+- An authorised or published roster plan and a still-upcoming or active planned shift.
+- An active NPC career; player-bound identities are rejected for both assignee and authorising actor.
+- An effective substantive or acting command authority for the same unit, with the supplied authority reference matching the command appointment.
+- A positive result from the consolidated BP08/BP33 full-shift eligibility projection.
+- No overlapping active roster assignment for the NPC and remaining capacity in the target coverage slot.
+- Explicit reason, source and idempotency references.
+
+The writer serialises competing requests for the same NPC and slot, records a simulation event and assignment row in one transaction, and exposes no direct table mutation to game roles. It creates no personnel, ranks, qualifications, post appointments, leave, attendance or policy records. Assignment is not attendance or deployment.
+
+The writer does not yet provide release, cancellation, reassignment, roster amendment/publication, attendance confirmation or deployment lifecycle actions. Those remain separate controlled workflows. Existing missing verified work/rest history and missing policy binding continue to block assignment; the writer does not bypass them.
