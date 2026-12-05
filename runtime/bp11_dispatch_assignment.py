@@ -217,6 +217,10 @@ class PostgresAutomaticDispatchAssignmentService:
                                 SELECT m.membership_id, rd.rank_order, rd.rank_group
                                 FROM sw_police.unit_membership m
                                 JOIN sw_police.personnel_service_current p USING(personnel_id)
+                                JOIN sw_police.personnel personnel
+                                  ON personnel.personnel_id=m.personnel_id
+                                JOIN sw_people.person person
+                                  ON person.person_id=personnel.person_id
                                 LEFT JOIN sw_police.career_episode ce
                                   ON ce.personnel_id=m.personnel_id
                                  AND ce.career_status='active'
@@ -236,6 +240,10 @@ class PostgresAutomaticDispatchAssignmentService:
                                     m.post_id,runtime.world_tick
                                   )=m.unit_id
                                   AND p.service_state IN ('active','probationary')
+                                  AND NOT EXISTS (
+                                    SELECT 1 FROM sw_player.identity_binding player_binding
+                                    WHERE player_binding.person_id=person.person_id
+                                  )
                                   AND NOT EXISTS (
                                     SELECT 1
                                     FROM sw_police.unit_deployment_member dm
