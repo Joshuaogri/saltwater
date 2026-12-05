@@ -103,4 +103,5 @@ class NPCDispatchAssignmentScheduleTests(unittest.TestCase):
         self.assertIsNone(cursor.query)
 
 
-if __name__ == "__main__":\n    unittest.main()
+if __name__ == "__main__":
+    unittest.main()
