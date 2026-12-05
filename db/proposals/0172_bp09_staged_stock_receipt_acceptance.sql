@@ -7,7 +7,8 @@ INSERT INTO sw_core.event_type(event_code,description) VALUES
  ('POLICE_STOCK_RECEIPT_STAGED','Police stock delivery recorded pending inspection and acceptance'),
  ('POLICE_STOCK_RECEIPT_INSPECTED','Police stock receipt inspection evidence recorded'),
  ('POLICE_STOCK_RECEIPT_ACCEPTED','Police stock receipt accepted into on-hand inventory'),
- ('POLICE_STOCK_RECEIPT_REJECTED','Police stock receipt rejected')
+ ('POLICE_STOCK_RECEIPT_REJECTED','Police stock receipt rejected'),
+ ('POLICE_STOCK_RECEIPT_DISCREPANCY_RESOLVED','Police stock receipt discrepancy resolved with evidence')
 ON CONFLICT(event_code) DO NOTHING;
 
 CREATE TABLE sw_police.resource_stock_receipt (
@@ -255,7 +256,7 @@ BEGIN
   RETURN v_prior.event_id;
  END IF;
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
- WHERE event_code='POLICE_STOCK_RECEIPT_INSPECTED';
+ WHERE event_code='POLICE_STOCK_RECEIPT_DISCREPANCY_RESOLVED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
   subject_id,source_ref,attributes,idempotency_key)
  VALUES(v_type,transaction_timestamp(),v_tick,'resource_stock_receipt',p_receipt_id,
@@ -402,6 +403,60 @@ BEGIN
 END
 $accept_stock_receipt$;
 
+CREATE FUNCTION sw_police.reject_resource_stock_receipt(
+ p_receipt_id text,p_actor_ref text,p_decision_id text,p_rejection_reason text,
+ p_source_ref text,p_idempotency_key text
+) RETURNS bigint
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_governance,sw_runtime,sw_core
+AS $reject_stock_receipt$
+DECLARE v_tick bigint; v_receipt sw_police.resource_stock_receipt%ROWTYPE;
+ v_type smallint; v_event bigint; v_attrs jsonb; v_prior sw_core.simulation_event%ROWTYPE;
+BEGIN
+ IF length(btrim(coalesce(p_receipt_id,''))) NOT BETWEEN 1 AND 160
+ OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 200
+ OR length(btrim(coalesce(p_decision_id,''))) NOT BETWEEN 1 AND 160
+ OR length(btrim(coalesce(p_rejection_reason,''))) NOT BETWEEN 10 AND 1000
+ OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 3 AND 200
+ OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 180 THEN
+  RAISE EXCEPTION 'stock receipt rejection requires actor, authority, reason and provenance';
+ END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('BP09:STOCK:REJECT:'||p_idempotency_key,9024));
+ SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state
+ WHERE singleton=1 AND state=2 AND player_present FOR UPDATE;
+ SELECT * INTO STRICT v_receipt FROM sw_police.resource_stock_receipt
+ WHERE receipt_id=p_receipt_id FOR UPDATE;
+ IF v_receipt.receipt_state<>'pending_inspection' THEN
+  RAISE EXCEPTION 'only pending stock receipts may be rejected';
+ END IF;
+ IF NOT sw_governance.decision_authorises(p_decision_id,p_actor_ref,
+  'resource.stock.reject_receipt','resource_stock_receipt',p_receipt_id,v_tick) THEN
+  RAISE EXCEPTION 'BP30 authority does not permit stock receipt rejection';
+ END IF;
+ v_attrs:=jsonb_build_object('operation','bp09_reject_stock_receipt',
+  'receipt_id',p_receipt_id,'actor_ref',p_actor_ref,
+  'decision_id',p_decision_id,'rejection_reason',p_rejection_reason);
+ SELECT * INTO v_prior FROM sw_core.simulation_event
+ WHERE idempotency_key='BP09:STOCK:REJECT:'||p_idempotency_key;
+ IF FOUND THEN
+  IF v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attrs THEN
+   RAISE EXCEPTION 'stock receipt rejection idempotency conflict';
+  END IF;
+  RETURN v_prior.event_id;
+ END IF;
+ SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
+ WHERE event_code='POLICE_STOCK_RECEIPT_REJECTED';
+ INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
+  subject_id,source_ref,attributes,idempotency_key)
+ VALUES(v_type,transaction_timestamp(),v_tick,'resource_stock_receipt',p_receipt_id,
+  p_source_ref,v_attrs,'BP09:STOCK:REJECT:'||p_idempotency_key)
+ RETURNING event_id INTO v_event;
+ UPDATE sw_police.resource_stock_receipt SET receipt_state='rejected'
+ WHERE receipt_id=p_receipt_id;
+ RETURN v_event;
+END
+$reject_stock_receipt$;
+
 CREATE VIEW sw_police.resource_stock_receipt_status AS
 SELECT r.receipt_id,r.stock_item_id,r.lot_reference,r.quantity_received,r.location_ref,
  r.receipt_state,r.discrepancy_state,r.condition_code,
@@ -417,10 +472,10 @@ GRANT SELECT ON sw_police.resource_stock_receipt,sw_police.resource_stock_receip
  sw_police.resource_stock_receipt_discrepancy_resolution,sw_police.resource_stock_receipt_status
  TO sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_police.record_resource_stock_receipt(
- text,text,text,text,numeric,text,text,text,text,text,text,text,text,text
+ text,text,text,numeric,text,bigint,text,text,text,text,text,text,text,text
 ) FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.record_resource_stock_receipt(
- text,text,text,text,numeric,text,text,text,text,text,text,text,text,text
+ text,text,text,numeric,text,bigint,text,text,text,text,text,text,text,text
 ) TO sw_game_command;
 REVOKE ALL ON FUNCTION sw_police.record_resource_stock_receipt_inspection(
  text,text,text,text,text,text,text,text,text,text
@@ -438,6 +493,13 @@ REVOKE ALL ON FUNCTION sw_police.accept_resource_stock_receipt(
  text,text,text,text,text,text
 ) FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.accept_resource_stock_receipt(
+ text,text,text,text,text,text
+) TO sw_game_command;
+
+REVOKE ALL ON FUNCTION sw_police.reject_resource_stock_receipt(
+ text,text,text,text,text,text
+) FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.reject_resource_stock_receipt(
  text,text,text,text,text,text
 ) TO sw_game_command;
 
