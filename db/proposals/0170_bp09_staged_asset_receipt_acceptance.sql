@@ -154,6 +154,13 @@ BEGIN
 END
 $record_receipt$;
 
+CREATE FUNCTION sw_police.reject_resource_history_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $resource_history_guard$
+BEGIN
+ RAISE EXCEPTION 'resource history is append-only';
+END
+$resource_history_guard$;
+
 CREATE TABLE sw_police.resource_asset_identity (
  asset_identity_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  asset_id text NOT NULL REFERENCES sw_police.resource_asset(asset_id),
