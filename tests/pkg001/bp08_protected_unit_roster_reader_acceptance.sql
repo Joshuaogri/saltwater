@@ -1,5 +1,7 @@
 -- BP08 roster reader must be current-tick, BP42 decision-scoped and non-enumerable.
+-- All authorization fixtures are disposable and rolled back.
 \set ON_ERROR_STOP on
+BEGIN;
 DO $bp08_roster_reader$
 DECLARE
   v_proc oid;
@@ -9,6 +11,10 @@ DECLARE
   v_tick bigint;
   v_unit text;
   v_rows bigint;
+  v_policy text;
+  v_principal uuid := gen_random_uuid();
+  v_session uuid := gen_random_uuid();
+  v_at timestamptz := clock_timestamp();
 BEGIN
   SELECT p.oid,pg_get_functiondef(p.oid),p.proacl,p.proowner
     INTO STRICT v_proc,v_def,v_acl,v_owner
@@ -74,6 +80,42 @@ BEGIN
   IF v_rows<>0 THEN
     RAISE EXCEPTION 'stale tick unexpectedly read BP08 roster rows';
   END IF;
+
+  -- A real, active session without an allow grant must still see no roster.
+  SELECT policy_version INTO v_policy
+  FROM sw_auth.policy_version WHERE active=true;
+  IF v_policy IS NULL THEN
+    RAISE EXCEPTION 'BP08 roster acceptance requires an active BP42 policy version';
+  END IF;
+
+  INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+  VALUES(v_principal,'bp08-roster-acceptance',v_principal::text,'test','active');
+  INSERT INTO sw_auth.session(
+    session_id,principal_id,credential_digest,issued_at,expires_at,policy_version
+  ) VALUES(
+    v_session,v_principal,gen_random_bytes(32),v_at-interval '1 minute',
+    v_at+interval '1 hour',v_policy
+  );
+
+  SELECT count(*) INTO v_rows
+  FROM sw_police.unit_roster_at_tick(v_session,v_unit,v_tick);
+  IF v_rows<>0 THEN
+    RAISE EXCEPTION 'valid session without an allow grant unexpectedly read BP08 roster rows';
+  END IF;
+
+  -- An explicit deny must also fail closed, even if a broad allow exists.
+  INSERT INTO sw_auth.permission_grant(
+    action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from
+  ) VALUES
+    ('read_unit_roster','unit/'||v_unit,'operational_command','allow',v_principal,v_policy,v_at-interval '1 minute'),
+    ('read_unit_roster','unit/'||v_unit,'operational_command','deny',v_principal,v_policy,v_at-interval '1 minute');
+
+  SELECT count(*) INTO v_rows
+  FROM sw_police.unit_roster_at_tick(v_session,v_unit,v_tick);
+  IF v_rows<>0 THEN
+    RAISE EXCEPTION 'explicit BP42 deny failed to override allow for BP08 roster read';
+  END IF;
 END
 $bp08_roster_reader$;
 SELECT 'BP08 protected roster reader security acceptance passed' AS result;
+ROLLBACK;
