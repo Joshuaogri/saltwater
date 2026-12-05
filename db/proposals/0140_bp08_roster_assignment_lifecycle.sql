@@ -76,7 +76,7 @@ BEGIN
   WHERE closure_idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_existing.roster_assignment_id<>p_roster_assignment_id
-       OR v_existing.assignment_state<>CASE WHEN p_action='release' THEN 'released' ELSE 'cancelled' END
+       OR v_existing.assignment_state<>(CASE WHEN p_action='release' THEN 'released' ELSE 'cancelled' END)
        OR v_existing.closed_by_personnel_id<>p_actor_personnel_id
        OR v_existing.authority_ref<>p_authority_ref
        OR v_existing.closure_reason<>p_reason
