@@ -933,3 +933,12 @@ The acceptance test is wired into the disposable PostgreSQL workflow but has not
 Proposal `0128` / migration `0081` add `sw_police.roster_slot_npc_candidates_at_tick(p_tick)`. For authorised or published roster plans and active planned shifts, it connects coverage slots to unit-owned authorised posts, then reuses BP08's existing rank-fit and verified-qualification projection and checks effective unit membership.
 
 The result deliberately says `rank_qualification_membership_fit_only`; it is not a full eligibility decision and does not assign an NPC. It does not yet establish BP33 leave/availability or actual attendance, nor does it establish duty-hour limits, rest periods, supervisor approval or deployment authority. Those remain prerequisites for a controlled assignment writer. No NPCs or player records are created or assigned.
+
+
+## BP33 roster availability integration
+
+**Status:** BP08/BP33 read-only availability integration, migration and acceptance test added; disposable SQL acceptance pending.
+
+Proposal `0129` / migration `0082` extends `sw_police.roster_slot_npc_candidates_at_tick(p_tick)` to resolve each NPC's canonical BP03 person identity and reuse `sw_hr.employment_availability_at_tick(p_tick)`. Candidate output now exposes the employment reference and availability state, distinguishing `on_approved_leave`, `employment_availability_unverified`, and `rank_qualification_membership_availability_fit_only`.
+
+**Important boundary:** availability is checked at the requested simulation tick only. It does not prove availability throughout a future shift, working-time/rest compliance, actual attendance, supervisor approval or deployment authority. No leave, employment, attendance or roster assignments are fabricated. Those controls must be resolved before a roster assignment writer is introduced.
