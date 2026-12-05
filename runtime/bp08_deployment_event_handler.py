@@ -21,8 +21,8 @@ class BP08DeploymentEventReconciler:
     """Confirms the exact immutable BP08 event; never replays a transition."""
 
     def __init__(self, deployment_port: PostgresDeploymentPort):
-        if not isinstance(deployment_port, PostgresDeploymentPort):
-            raise TypeError("deployment_port must be the canonical BP08 PostgreSQL port")
+        if not callable(getattr(deployment_port, "get_deployment_event", None)):
+            raise TypeError("deployment_port must expose the BP08 event lookup contract")
         self.deployment_port = deployment_port
 
     def handle(self, work: EventWork, world_tick: int) -> HandlerReceipt:
