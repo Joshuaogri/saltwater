@@ -137,8 +137,7 @@ class BP08RosterPlanScheduleHandler:
                         # Only fill genuinely empty assignment records. An existing
                         # but ineligible assignment needs the audited release/cancel
                         # lifecycle, never an over-capacity replacement attempt.
-                        vacant_count = max(int(required_count) - int(assigned_count), 0)
-                        if plan_state != "published" or shortfall_count <= 0 or vacant_count <= 0:
+                        if plan_state != "published" or shortfall_count <= 0:
                             continue
                         cur.execute(
                             """
@@ -165,6 +164,89 @@ class BP08RosterPlanScheduleHandler:
                         if not authority or not authority[0] or not authority[1]:
                             continue
                         actor_id, authority_ref = authority
+
+                        # Reconcile assigned NPCs whose current authoritative
+                        # eligibility has failed. Preserve their history through
+                        # BP08's audited cancellation/release writer before refill.
+                        cur.execute(
+                            """
+                            SELECT a.roster_assignment_id,a.personnel_id,
+                                   CASE
+                                     WHEN p.service_status IS DISTINCT FROM 'active'
+                                       THEN 'personnel is no longer active'
+                                     WHEN player_binding.person_id IS NOT NULL
+                                       THEN 'personnel is now player-bound'
+                                     WHEN career.personnel_id IS NULL
+                                       THEN 'NPC career is no longer active'
+                                     WHEN eligibility.eligibility_state IS DISTINCT FROM
+                                          'eligible_for_controlled_assignment_only'
+                                       THEN 'full-shift BP08/BP33 eligibility no longer passes'
+                                   END AS closure_reason
+                            FROM sw_police.duty_roster_assignment a
+                            JOIN sw_police.personnel p
+                              ON p.personnel_id=a.personnel_id
+                            LEFT JOIN sw_player.identity_binding player_binding
+                              ON player_binding.person_id=p.person_id
+                            LEFT JOIN sw_police.career_episode career
+                              ON career.personnel_id=a.personnel_id
+                             AND career.player_id IS NULL
+                             AND career.career_status='active'
+                            LEFT JOIN sw_police.roster_slot_eligibility_at_tick(%s) eligibility
+                              ON eligibility.shift_instance_id=a.shift_instance_id
+                             AND eligibility.coverage_slot_id=a.coverage_slot_id
+                             AND eligibility.personnel_id=a.personnel_id
+                            WHERE a.shift_instance_id=%s
+                              AND a.coverage_slot_id=%s
+                              AND a.assignment_state='assigned'
+                              AND (
+                                p.service_status IS DISTINCT FROM 'active'
+                                OR player_binding.person_id IS NOT NULL
+                                OR career.personnel_id IS NULL
+                                OR eligibility.eligibility_state IS DISTINCT FROM
+                                   'eligible_for_controlled_assignment_only'
+                              )
+                            ORDER BY a.personnel_id,a.roster_assignment_id
+                            """,
+                            (world_tick, shift_id, slot_id),
+                        )
+                        invalid_assignments = cur.fetchall()
+                        for assignment_id, _personnel_id, closure_reason in invalid_assignments:
+                            # Shift start is read from the authoritative shift record.
+                            cur.execute(
+                                "SELECT start_tick FROM sw_police.duty_shift_instance WHERE shift_instance_id=%s",
+                                (shift_id,),
+                            )
+                            shift_start = cur.fetchone()[0]
+                            action = "cancel" if world_tick < shift_start else "release"
+                            closure_source = f"saltwater:bp08:roster-ineligible:{assignment_id}"
+                            closure_key = f"saltwater:bp08:roster-ineligible:{assignment_id}:{world_tick}"
+                            cur.execute(
+                                """
+                                SELECT sw_police.close_npc_roster_assignment(
+                                  %s,%s,%s,%s,%s,%s,%s
+                                )
+                                """,
+                                (
+                                    assignment_id, action, actor_id, authority_ref,
+                                    closure_reason or "NPC no longer passes roster eligibility",
+                                    closure_source, closure_key,
+                                ),
+                            )
+                            cur.fetchone()
+
+                        cur.execute(
+                            """
+                            SELECT count(*)
+                            FROM sw_police.duty_roster_assignment
+                            WHERE coverage_slot_id=%s AND assignment_state='assigned'
+                            """,
+                            (slot_id,),
+                        )
+                        assigned_now = int(cur.fetchone()[0])
+                        vacant_count = max(int(required_count) - assigned_now, 0)
+                        if vacant_count <= 0:
+                            continue
+
                         cur.execute(
                             """
                             SELECT c.personnel_id
