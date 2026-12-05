@@ -11,7 +11,7 @@ BEGIN
  END IF;
  IF has_table_privilege('sw_game_command','sw_training.academy_admission_assessment','INSERT')
  OR has_table_privilege('sw_game_command','sw_training.academy_admission_assessment','UPDATE')
- OR has_table_privilege('sw_game_command','sw_game_readonly','SELECT') THEN
+ OR has_table_privilege('sw_game_readonly','sw_training.academy_admission_assessment','SELECT') THEN
    RAISE EXCEPTION 'BP32 academy admission ledger has unintended direct access';
  END IF;
  IF NOT has_function_privilege('sw_game_command',
