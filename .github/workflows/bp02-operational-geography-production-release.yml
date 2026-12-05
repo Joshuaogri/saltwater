@@ -1,10 +1,6 @@
 name: BP02 Operational Geography — Approved Neon Production Release
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "docs/deployment/BP02-operational-geography-production-release-approved.txt"
   workflow_dispatch:
 
 permissions:
