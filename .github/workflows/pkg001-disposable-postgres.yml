@@ -235,6 +235,11 @@ jobs:
       DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/workflows/pkg001-disposable-postgres.yml
       - name: Install PostgreSQL integration dependency
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Restore verified BP02 operational geography package
@@ -505,8 +510,6 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/incident_management_acceptance.sql
       - name: Verify BP09 atomic occurrence writer and BP12 integration
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_occurrence_writer_acceptance.sql
-      - name: Install PostgreSQL Python driver
-        run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Run persisted officer-session and trusted ChatGPT tool PostgreSQL integration
         run: python -m unittest tests.pkg001.test_postgres_officer_application_integration -v
       - name: Measure representative 1,000-person storage growth
