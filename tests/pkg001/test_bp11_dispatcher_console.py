@@ -105,11 +105,15 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
             "dispatchable_unit_profiles": [{
                 "unit_id": "UNIT-01", "official_name": "Patrol",
                 "dispatch_eligible": False, "commitment_state": "committed",
+                "active_deployment_count": 1,
+                "active_deployment_refs": ["DEPLOYMENT-1"],
                 "readiness_reason": "already assigned",
             }],
             "field_activities": [],
         })
         self.assertIn("commitment committed", rendered)
+        self.assertIn("open deployments 1", rendered)
+        self.assertIn("deployment refs DEPLOYMENT-1", rendered)
 
     def test_transition_delegates_without_exposing_credential_to_command(self):
         lifecycle = Lifecycle()
