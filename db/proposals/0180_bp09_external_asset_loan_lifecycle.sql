@@ -115,9 +115,18 @@ BEGIN
  IF p_due_tick<=v_tick THEN RAISE EXCEPTION 'external loan due tick must be after current simulation tick'; END IF;
  SELECT * INTO STRICT v_asset FROM sw_police.resource_asset
  WHERE asset_id=p_asset_id FOR UPDATE;
- IF v_asset.lifecycle_state IN ('lost','retired','disposed','quarantined')
+ IF v_asset.lifecycle_state IN ('lost','retired','disposed','quarantined','issued')
  OR v_asset.serviceability_state<>'serviceable' THEN
-  RAISE EXCEPTION 'asset must be serviceable and not lost, retired, disposed or quarantined';
+  RAISE EXCEPTION 'asset must be serviceable, not issued, lost, retired, disposed or quarantined';
+ END IF;
+ IF EXISTS(SELECT 1 FROM sw_police.resource_asset_custody
+  WHERE asset_id=p_asset_id AND returned_tick IS NULL) THEN
+  RAISE EXCEPTION 'asset has open internal personnel custody';
+ END IF;
+ IF EXISTS(SELECT 1 FROM sw_police.resource_asset_reservation
+  WHERE asset_id=p_asset_id AND reservation_state='active'
+   AND expires_tick>v_tick) THEN
+  RAISE EXCEPTION 'asset has an active or future reservation; release or fulfil it before external loan';
  END IF;
  v_attrs:=jsonb_build_object('operation','bp09_external_loan_open','loan_id',p_loan_id,
   'asset_id',p_asset_id,'borrower_org_ref',p_borrower_org_ref,'agreement_ref',p_agreement_ref,
