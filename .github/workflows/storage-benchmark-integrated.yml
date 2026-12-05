@@ -2,10 +2,6 @@ name: Saltwater integrated lifecycle capacity benchmark
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "db/benchmarks/0005_integrated_lifecycle_capacity_benchmark.sql"
-      - ".github/workflows/storage-benchmark-integrated.yml"
 
 permissions:
   contents: read
