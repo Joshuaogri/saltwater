@@ -50,9 +50,12 @@ BEGIN
      AND ce.personnel_id=cpa.personnel_id
      AND ce.player_id IS NULL
      AND ce.career_status='active'
-    JOIN sw_police.personnel_service_current service
+    JOIN sw_police.personnel_service_engagement service
       ON service.personnel_id=cpa.personnel_id
+     AND service.is_primary
      AND service.service_state='active'
+     AND service.effective_from_tick<=p_tick
+     AND (service.effective_to_tick IS NULL OR service.effective_to_tick>=p_tick)
     WHERE cpa.post_id=rp.post_id
       AND cpa.appointment_type='substantive'
       AND cpa.effective_from_tick<=p_tick
@@ -71,9 +74,12 @@ BEGIN
        AND ce.personnel_id=cpa.personnel_id
        AND ce.player_id IS NULL
        AND ce.career_status='active'
-      JOIN sw_police.personnel_service_current service
+      JOIN sw_police.personnel_service_engagement service
         ON service.personnel_id=cpa.personnel_id
+       AND service.is_primary
        AND service.service_state='active'
+       AND service.effective_from_tick<=p_tick
+       AND (service.effective_to_tick IS NULL OR service.effective_to_tick>=p_tick)
       WHERE cpa.post_id=rel.supervisor_post_id
         AND cpa.appointment_type='substantive'
         AND cpa.effective_from_tick<=p_tick
