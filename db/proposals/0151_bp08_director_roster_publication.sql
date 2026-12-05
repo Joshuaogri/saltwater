@@ -26,7 +26,7 @@ BEGIN
  IF p_roster_plan_id IS NULL OR p_actor_personnel_id IS NULL
  OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 3 AND 200
  OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 3 AND 120
- OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 100 THEN
+ OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 80 THEN
    RAISE EXCEPTION 'BP08 Director roster publication requires plan, active NPC command authority and stable source/idempotency references';
  END IF;
 
