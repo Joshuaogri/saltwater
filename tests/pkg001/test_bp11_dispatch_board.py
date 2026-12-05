@@ -124,6 +124,7 @@ class BP11DispatchBoardTests(unittest.TestCase):
         self.assertEqual(units[0]["readiness_reason"],
                          "resource_shortage_or_unverified")
         self.assertFalse(units[0]["resources_ready"])
+        self.assertEqual(units[0]["commitment_state"], "available")
         self.assertTrue(audit.records[-1].allowed)
 
     def test_incident_queue_omits_individually_denied_fields(self):
