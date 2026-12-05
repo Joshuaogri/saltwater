@@ -112,7 +112,7 @@ class NPCDeploymentProgressionTests(unittest.TestCase):
 
     def test_shared_director_freezes_deployment_progression_when_paused(self):
         kernel = RuntimeKernel(InMemoryRuntimeStore())
-        kernel.transition(Lifecycle.READY)
+        kernel.transition(RuntimeLifecycle.READY)
         kernel.close_bootstrap()
         kernel.transition(Lifecycle.RUNNING, player_present=True)
         class DomainLifecycle:
