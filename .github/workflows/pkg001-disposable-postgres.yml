@@ -190,6 +190,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0145_bp32_qualification_award_authority_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0147_bp32_exact_award_to_bp06_binding.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0116_bp06_controlled_service_number_replacement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0056_bp05_chief_term_lifecycle_writer.sql
