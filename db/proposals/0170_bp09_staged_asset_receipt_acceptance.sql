@@ -5,7 +5,8 @@ BEGIN;
 INSERT INTO sw_core.event_type(event_code,description) VALUES
  ('RESOURCE_ASSET_RECEIPT_RECORDED','Serialized resource physically received pending inspection and acceptance'),
  ('RESOURCE_ASSET_RECEIPT_ACCEPTED','Serialized resource receipt accepted into the asset register'),
- ('RESOURCE_ASSET_RECEIPT_REJECTED','Serialized resource receipt rejected or held as discrepant')
+ ('RESOURCE_ASSET_RECEIPT_REJECTED','Serialized resource receipt rejected or held as discrepant'),
+ ('RESOURCE_ASSET_RECEIPT_DISCREPANCY_RESOLVED','Serialized resource receipt discrepancy resolved with authority and evidence')
 ON CONFLICT(event_code) DO NOTHING;
 
 CREATE TABLE sw_police.resource_asset_receipt (
@@ -221,7 +222,7 @@ BEGIN
   RAISE EXCEPTION 'BP30 authority does not permit discrepancy resolution';
  END IF;
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
- WHERE event_code='RESOURCE_ASSET_RECEIPT_ACCEPTED';
+ WHERE event_code='RESOURCE_ASSET_RECEIPT_DISCREPANCY_RESOLVED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,source_ref,attributes,idempotency_key)
  VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset_receipt',
