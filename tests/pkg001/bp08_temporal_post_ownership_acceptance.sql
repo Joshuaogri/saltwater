@@ -21,7 +21,11 @@ BEGIN
   IF position('authorised_post_component_owner_at' IN v_establishment_definition)=0
      OR position('authorised_post_component_owner_at' IN v_readiness_definition)=0
      OR position('authorised_post_component_owner_at' IN v_membership_trigger_definition)=0 THEN
-    RAISE EXCEPTION 'one or more BP08 readers/writers still bypass the BP05 temporal post-owner resolver';
+    RAISE EXCEPTION
+      'BP08 temporal resolver reference missing: unit_establishment position=%, unit_readiness position=%, membership_trigger position=%',
+      position('authorised_post_component_owner_at' IN v_establishment_definition),
+      position('authorised_post_component_owner_at' IN v_readiness_definition),
+      position('authorised_post_component_owner_at' IN v_membership_trigger_definition);
   END IF;
 
   SELECT count(*) INTO v_expected
