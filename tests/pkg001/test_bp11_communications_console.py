@@ -24,7 +24,7 @@ CONTACT = (
 MESSAGES = (
     "send", "record_delivery", "acknowledge", "relay",
     "request_interagency", "acknowledge_interagency",
-    "reject_interagency", "record_outage", "recover_outage",
+    "reject_interagency", "record_outage", "record_recovery_provisional", "recover_outage",
 )
 TEXT = ("create", "correct", "read", "export", "retention_status")
 CAD = ("create_incident_from_contact", "link_contact_to_incident")
@@ -73,6 +73,23 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
         self.assertEqual(
             [x[0] for x in self.messages.calls],
             ["request_interagency", "acknowledge_interagency"],
+        )
+
+    def test_provisional_recovery_is_separate_from_confirmed_recovery(self):
+        outage_id = uuid4()
+        self.console.record_service_recovery_provisional(
+            outage_id, source_ref="monitor:provisional:1",
+            reason="initial probe suggests restoration", effective_tick=7,
+            idempotency_key="outage:provisional:console:1",
+        )
+        self.console.confirm_service_recovery(
+            outage_id, confirmer_ref="supervisor:1",
+            confirmation_source_ref="verified:service:1", effective_tick=8,
+            idempotency_key="outage:confirmed:console:1",
+        )
+        self.assertEqual(
+            [x[0] for x in self.messages.calls],
+            ["record_recovery_provisional", "recover_outage"],
         )
 
     def test_text_record_access_routes_to_text_service(self):
