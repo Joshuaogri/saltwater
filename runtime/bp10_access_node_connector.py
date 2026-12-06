@@ -20,6 +20,32 @@ class PostgresPatrolAccessNodeResolver:
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
         self._connect = connect
 
+    def resolve_location_node(self, location_source_id: str, *, effective_tick: int) -> str:
+        """Resolve a canonical BP02 node directly or an approved access point."""
+        if not isinstance(location_source_id, str) or not location_source_id.strip():
+            raise ValueError("a canonical BP02 location source ID is required")
+        if type(effective_tick) is not int or effective_tick < 0:
+            raise ValueError("effective_tick must be a non-negative integer")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT source_id FROM sw_geo.bp02_node WHERE source_id=%s",
+                        (location_source_id.strip(),),
+                    )
+                    row = cur.fetchone()
+            if row is not None:
+                if row[0] != location_source_id.strip():
+                    raise PatrolAccessConnectorError("BP02 node identity did not match the requested location.")
+                return row[0]
+        except PatrolAccessConnectorError:
+            raise
+        except Exception as exc:
+            raise PatrolAccessConnectorError("Canonical BP02 node lookup failed.") from exc
+        return self.resolve(
+            location_source_id.strip(), effective_tick=effective_tick
+        )["road_node_source_id"]
+
     def resolve(self, access_point_source_id: str, *, effective_tick: int) -> dict:
         if not isinstance(access_point_source_id, str) or not access_point_source_id.strip():
             raise ValueError("a canonical BP02 access-point source ID is required")
