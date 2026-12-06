@@ -48,6 +48,7 @@ on:
       - "db/proposals/0207_bp11_privacy_thresholded_aggregate_reporting.sql"
       - "db/proposals/0208_bp11_cross_blueprint_readiness.sql"
       - "db/proposals/0032_bp11_authorised_deployment_creation.sql"
+      - "db/proposals/0121_bp11_task_capability_crew_qualification.sql"
       - "tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql"
       - "tests/pkg001/bp11_operator_console_session_acceptance.sql"
       - "tests/pkg001/bp11_pause_boundary_acceptance.sql"
