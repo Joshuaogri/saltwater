@@ -8,6 +8,11 @@ DECLARE
   v_event_id bigint;
   v_count integer;
   v_blocked boolean;
+  v_report_contact uuid;
+  v_report_rows integer;
+  v_report_total bigint;
+  v_loop integer;
+  v_actor text:='officer-person:42';
   v_fingerprint text:=repeat('a',64);
   v_tick bigint;
 BEGIN
