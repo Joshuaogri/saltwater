@@ -10,6 +10,8 @@ import re
 from typing import Any
 from uuid import UUID
 
+from runtime.security import PrincipalKind
+
 
 _TEXT_KINDS = frozenset({
     "caller_supplied_text", "exact_quote", "operator_summary",
@@ -27,10 +29,8 @@ class TextRecordError(RuntimeError):
 class PostgresTextRecords:
     """Authorised text-record commands over an append-only BP38/BP39 port.
 
-    Required port methods:
-      create_text_record(**payload), correct_text_record(record_id, **payload),
-      read_text_record(record_id), export_text_record(record_id, **payload),
-      get_retention_status(record_id).
+    Read, export and retention requests carry actor, purpose, simulation tick
+    and idempotency provenance. The database port owns durable history.
     """
 
     def __init__(self, authorization: Any, principal_id: UUID, records_port: Any):
@@ -48,10 +48,9 @@ class PostgresTextRecords:
         self._principal_id = principal_id
         self._port = records_port
 
-    def _require(self, credential: str, action: str, resource: str) -> None:
+    def _require(self, credential: str, action: str, resource: str) -> Any:
         if not isinstance(credential, str) or not credential.strip():
             raise TextRecordError("an authenticated operator credential is required")
-        from runtime.security import PrincipalKind
         decision = self._authorization.decide(
             credential, action=action, resource=resource,
             purpose="police_workflow", expected_principal_id=self._principal_id,
@@ -59,6 +58,22 @@ class PostgresTextRecords:
         )
         if not getattr(decision, "allowed", False):
             raise PermissionError(f"not authorised for {action}")
+        return decision
+
+    @staticmethod
+    def _actor_ref(value: str, decision: Any) -> str:
+        actor = PostgresTextRecords._text(value, "actor_ref", 200)
+        match = re.fullmatch(r"officer-person:([1-9][0-9]*)", actor)
+        active_person_id = getattr(decision, "active_person_id", None)
+        if match is None or active_person_id is None or int(match.group(1)) != active_person_id:
+            raise TextRecordError("actor_ref must match the authenticated active officer")
+        return actor
+
+    @staticmethod
+    def _decision_actor(decision: Any) -> str:
+        return PostgresTextRecords._actor_ref(
+            f"officer-person:{getattr(decision, 'active_person_id', '')}", decision
+        )
 
     @staticmethod
     def _text(value: str, name: str, maximum: int = 2000) -> str:
@@ -112,7 +127,8 @@ class PostgresTextRecords:
             "content_mode": "text_only",
             "audio_payload": None,
         }
-        self._require(credential, "bp11.text_record.create", f"source:{payload['source_ref']}")
+        decision = self._require(credential, "bp11.text_record.create", f"source:{payload['source_ref']}")
+        payload["actor_ref"] = self._actor_ref(payload["actor_ref"], decision)
         result = self._port.create_text_record(**payload)
         if not isinstance(result, dict) or not result.get("text_record_id"):
             raise TextRecordError("durable text-record port returned no canonical identity")
@@ -132,13 +148,21 @@ class PostgresTextRecords:
             "idempotency_key": self._key(idempotency_key),
             "preserve_prior_version": True,
         }
-        self._require(credential, "bp11.text_record.correct", f"text-record:{record_id}")
+        decision = self._require(credential, "bp11.text_record.correct", f"text-record:{record_id}")
+        payload["editor_ref"] = self._actor_ref(payload["editor_ref"], decision)
         return self._port.correct_text_record(record_id, **payload)
 
-    def read(self, credential: str, record_id: UUID) -> dict:
+    def read(
+        self, credential: str, record_id: UUID, *, effective_tick: int,
+        idempotency_key: str,
+    ) -> dict:
         record_id = self._uuid(record_id)
-        self._require(credential, "bp11.text_record.read", f"text-record:{record_id}")
-        result = self._port.read_text_record(record_id)
+        decision = self._require(credential, "bp11.text_record.read", f"text-record:{record_id}")
+        result = self._port.read_text_record(
+            record_id, actor_ref=self._decision_actor(decision),
+            purpose="police_workflow", effective_tick=self._tick(effective_tick),
+            idempotency_key=self._key(idempotency_key),
+        )
         if not isinstance(result, dict):
             raise TextRecordError("text-record reader returned an invalid result")
         if "content_text" not in result:
@@ -160,13 +184,23 @@ class PostgresTextRecords:
             "effective_tick": self._tick(effective_tick),
             "idempotency_key": self._key(idempotency_key),
         }
-        self._require(credential, "bp11.text_record.export", f"text-record:{record_id}")
+        decision = self._require(credential, "bp11.text_record.export", f"text-record:{record_id}")
+        payload["actor_ref"] = self._decision_actor(decision)
         return self._port.export_text_record(record_id, **payload)
 
-    def retention_status(self, credential: str, record_id: UUID) -> dict:
+    def retention_status(
+        self, credential: str, record_id: UUID, *, effective_tick: int,
+        idempotency_key: str,
+    ) -> dict:
         record_id = self._uuid(record_id)
-        self._require(credential, "bp11.text_record.retention.read", f"text-record:{record_id}")
-        result = self._port.get_retention_status(record_id)
+        decision = self._require(
+            credential, "bp11.text_record.retention.read", f"text-record:{record_id}"
+        )
+        result = self._port.get_retention_status(
+            record_id, actor_ref=self._decision_actor(decision),
+            purpose="police_workflow", effective_tick=self._tick(effective_tick),
+            idempotency_key=self._key(idempotency_key),
+        )
         if not isinstance(result, dict):
             raise TextRecordError("retention service returned an invalid result")
         return result
