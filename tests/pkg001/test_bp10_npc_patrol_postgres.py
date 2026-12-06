@@ -25,7 +25,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
     def test_reader_uses_authoritative_tick_and_verified_attendance(self):
         deployment_id, personnel_id = uuid4(), uuid4()
         officer = (deployment_id, "SWPS-UNIT-PATROL", "NODE-01", "authority-1",
-                   personnel_id, 7001, True, True, "general_patrol")
+                   personnel_id, 7001, True, True, "general_patrol", ["patrol", "first_response"])
         plan_id, beat_id = uuid4(), uuid4()
         factory, cur = self.connection([officer], [(plan_id, beat_id, "BEAT-A", "high",
                                                       ["AP-01"], "Visible patrol")])
@@ -37,7 +37,11 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         self.assertTrue(snapshot["officer_qualified"])
         self.assertTrue(snapshot["resources_ready"])
         self.assertEqual(snapshot["opportunities"][0].beat_ref, str(beat_id))
-        self.assertEqual(len(cur.execute.call_args_list[0].args[1]), 10)
+        self.assertEqual(len(cur.execute.call_args_list[0].args[1]), 12)
+        self.assertEqual(snapshot["available_capabilities"], ("patrol",))
+        self.assertEqual(snapshot["opportunities"][0].required_capabilities, frozenset({"patrol"}))
+        self.assertIn("personnel_qualification_current", reader._ELIGIBLE_SQL)
+        self.assertIn("req.capability_code=CASE d.unit_type_code", reader._ELIGIBLE_SQL)
         self.assertEqual(reader.last_context[str(beat_id)]["personnel_id"], personnel_id)
 
     def test_reader_does_not_offer_unroutable_or_unmapped_beat(self):
@@ -78,7 +82,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         )
         self.assertTrue(result["accepted"])
         self.assertEqual(result["npc_personnel_id"], str(personnel_id))
-        self.assertEqual(len(cur.execute.call_args_list[0].args[1]), 10)
+        self.assertEqual(len(cur.execute.call_args_list[0].args[1]), 12)
         self.assertEqual(len(cur.execute.call_args_list[1].args[1]), 8)
 
     def test_executor_fails_if_authoritative_eligibility_changed(self):
@@ -98,6 +102,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
                 world_tick=10, idempotency_key="saltwater:bp10:npc:beat:10",
             )
         self.assertEqual(cur.execute.call_count, 1)
+        self.assertEqual(len(cur.execute.call_args.args[1]), 12)
 
 
 if __name__ == "__main__":
