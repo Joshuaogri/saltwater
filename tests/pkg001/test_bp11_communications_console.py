@@ -19,7 +19,7 @@ class Service:
 
 CONTACT = (
     "receive", "read_contact", "list_queue", "queue", "answer", "transfer", "acknowledge_transfer",
-    "assess", "correct_location",
+    "assess", "correct_location", "record_callback_attempt",
 )
 MESSAGES = (
     "send", "record_delivery", "acknowledge", "relay",
