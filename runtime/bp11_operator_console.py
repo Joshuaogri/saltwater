@@ -35,7 +35,7 @@ class PostgresOperatorConsoleSessions:
         if not all(callable(getattr(session_port, name, None)) for name in (
             "open_session", "close_session", "resume_session"
         )):
-            raise TypeError("session_port must implement open_session and close_session")
+            raise TypeError("session_port must implement open_session, resume_session and close_session")
         require_operator_capacity(operator_capacity)
         require_console_readiness(operator_capacity)
         require_operator_signoff_readiness(operator_capacity)
