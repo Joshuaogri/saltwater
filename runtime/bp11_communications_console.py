@@ -23,7 +23,7 @@ class PostgresCommunicationsConsole:
             raise ValueError("trusted communications credential is required")
         contracts = {
             "contact_intake": (
-                "receive", "queue", "answer", "transfer",
+                "receive", "read_contact", "list_queue", "queue", "answer", "transfer",
                 "acknowledge_transfer", "assess", "correct_location",
             ),
             "message_transport": (
@@ -48,6 +48,12 @@ class PostgresCommunicationsConsole:
 
     def receive_contact(self, **command: Any) -> dict:
         return self._contact.receive(self._credential, **command)
+
+    def read_contact(self, contact_id: UUID, **command: Any) -> dict:
+        return self._contact.read_contact(self._credential, contact_id, **command)
+
+    def list_contact_queue(self, **command: Any) -> list[dict]:
+        return self._contact.list_queue(self._credential, **command)
 
     def queue_contact(self, contact_id: UUID, **command: Any) -> dict:
         return self._contact.queue(self._credential, contact_id, **command)
