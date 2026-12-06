@@ -66,7 +66,7 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
         self.assertIsNotNone(restarted._active_session_id)
         self.assertEqual(self.sessions.calls[-1][0], "resume_console")
         restarted.send_message(body_text="restored session command")
-        self.assertEqual(self.messages.calls[-1][0], "send_message")
+        self.assertEqual(self.messages.calls[-1][0], "send")
 
     def test_console_commands_require_an_explicit_open_session(self):
         session_id = self.console._active_session_id
