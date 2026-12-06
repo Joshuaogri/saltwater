@@ -134,6 +134,13 @@ DECLARE
   v_coverage_gap_percent numeric;
   v_coverage_state text;
   v_coverage_target_minutes integer;
+  v_coverage_plan_2_id uuid:='00000000-0000-4000-8000-000000000106';
+  v_coverage_lifecycle_state text;
+  v_coverage_lifecycle_event_id bigint;
+  v_coverage_lifecycle_replay_id bigint;
+  v_beat_retire_state text;
+  v_beat_retire_event_id bigint;
+  v_beat_retire_replay_id bigint;
   v_public_contact_id uuid:=gen_random_uuid();
   v_traffic_activity_id uuid:=gen_random_uuid();
   v_traffic_contact_id uuid:=gen_random_uuid();
@@ -802,6 +809,63 @@ BEGIN
       OR v_coverage_state<>'verified_checkpoint_presence'
       OR v_coverage_target_minutes<>60 THEN
      RAISE EXCEPTION 'BP10 latest-outcome coverage variance did not reconcile actual checkpoint evidence';
+   END IF;
+
+   SELECT plan_state,event_id INTO v_coverage_lifecycle_state,v_coverage_lifecycle_event_id
+   FROM sw_police.supersede_patrol_coverage_plan(
+     v_coverage_plan_id,v_actor_ref,'Replace the measured plan with a new version',
+     'BP10:COVERAGE:SUPERSEDE','BP10-COVERAGE-SUPERSEDE-001',v_tick
+   );
+   SELECT event_id INTO v_coverage_lifecycle_replay_id
+   FROM sw_police.supersede_patrol_coverage_plan(
+     v_coverage_plan_id,v_actor_ref,'Replace the measured plan with a new version',
+     'BP10:COVERAGE:SUPERSEDE','BP10-COVERAGE-SUPERSEDE-001',v_tick
+   );
+   IF v_coverage_lifecycle_state<>'superseded'
+      OR v_coverage_lifecycle_event_id<>v_coverage_lifecycle_replay_id THEN
+     RAISE EXCEPTION 'BP10 coverage-plan supersession failed idempotency or lifecycle state';
+   END IF;
+   PERFORM * FROM sw_police.create_patrol_coverage_plan(
+     v_coverage_plan_2_id,2,v_deployment_id,v_tick,NULL,
+     'Version two cancellation acceptance',
+     'New version supersedes the measured plan',
+     'Coverage not yet executed',
+     'No presence inferred from planning',
+     v_actor_ref,'BP10:COVERAGE:PLAN:V2','BP10-COVERAGE-PLAN-V2-001',
+     jsonb_build_array(jsonb_build_object(
+       'beat_id',v_coverage_beat_id,'target_order',1,
+       'target_presence_minutes',30,
+       'coverage_objective','Validate second plan version lifecycle',
+       'checkpoint_refs',jsonb_build_array('bp02:bp02_node:SWN-01-02')
+     )),v_tick
+   );
+   SELECT plan_state,event_id INTO v_coverage_lifecycle_state,v_coverage_lifecycle_event_id
+   FROM sw_police.cancel_patrol_coverage_plan(
+     v_coverage_plan_2_id,v_actor_ref,'Plan version two is cancelled before execution',
+     'BP10:COVERAGE:CANCEL','BP10-COVERAGE-CANCEL-001',v_tick
+   );
+   SELECT event_id INTO v_coverage_lifecycle_replay_id
+   FROM sw_police.cancel_patrol_coverage_plan(
+     v_coverage_plan_2_id,v_actor_ref,'Plan version two is cancelled before execution',
+     'BP10:COVERAGE:CANCEL','BP10-COVERAGE-CANCEL-001',v_tick
+   );
+   IF v_coverage_lifecycle_state<>'cancelled'
+      OR v_coverage_lifecycle_event_id<>v_coverage_lifecycle_replay_id THEN
+     RAISE EXCEPTION 'BP10 coverage-plan cancellation failed idempotency or lifecycle state';
+   END IF;
+   SELECT beat_state,event_id INTO v_beat_retire_state,v_beat_retire_event_id
+   FROM sw_police.retire_patrol_beat(
+     v_coverage_beat_id,v_actor_ref,'Coverage acceptance beat retired after both plans closed',
+     'BP10:COVERAGE:BEAT:RETIRE','BP10-COVERAGE-BEAT-RETIRE-001',v_tick
+   );
+   SELECT event_id INTO v_beat_retire_replay_id
+   FROM sw_police.retire_patrol_beat(
+     v_coverage_beat_id,v_actor_ref,'Coverage acceptance beat retired after both plans closed',
+     'BP10:COVERAGE:BEAT:RETIRE','BP10-COVERAGE-BEAT-RETIRE-001',v_tick
+   );
+   IF v_beat_retire_state<>'retired'
+      OR v_beat_retire_event_id<>v_beat_retire_replay_id THEN
+     RAISE EXCEPTION 'BP10 patrol beat retirement failed idempotency or lifecycle state';
    END IF;
 
   -- Anonymous voluntary contact and assistance request remain distinct
