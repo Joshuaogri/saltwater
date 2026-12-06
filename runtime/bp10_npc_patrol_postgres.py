@@ -67,7 +67,7 @@ class PostgresNPCPatrolInputReader:
             SELECT 1
             FROM sw_police.unit_capability_qualification_requirement req
             WHERE req.unit_id=d.unit_id
-              AND req.capability_code=CASE d.unit_type_code
+              AND req.capability_code=CASE u.unit_type_code
                 WHEN 'general_patrol' THEN 'patrol'
                 WHEN 'traffic_road_policing' THEN 'traffic'
                 WHEN 'public_order_events' THEN 'public_order'
