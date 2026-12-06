@@ -104,7 +104,7 @@ class PostgresNPCPatrolInputReader:
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
-                    cur.execute(self._ELIGIBLE_SQL, (world_tick,)*12)
+                    cur.execute(self._ELIGIBLE_SQL, (world_tick,)*10)
                     officer = cur.fetchone()
                     if officer is None:
                         return {
@@ -196,6 +196,21 @@ class PostgresNPCPatrolActivityExecutor:
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
+                    # Re-read the complete BP08/BP09/BP33/BP37 eligibility
+                    # snapshot in the same transaction as the durable writer.
+                    cur.execute(self._reader._ELIGIBLE_SQL, (world_tick,)*10)
+                    current = cur.fetchone()
+                    if (
+                        current is None
+                        or current[0] != context["deployment_id"]
+                        or current[4] != context["personnel_id"]
+                        or current[5] != context["person_id"]
+                        or current[6] is not True
+                        or current[7] is not True
+                    ):
+                        raise NPCPatrolPersistenceError(
+                            "NPC attendance, assignment, qualification, deployment or resource readiness changed."
+                        )
                     cur.execute(
                         """SELECT field_activity_id,status,event_id
                            FROM sw_police.start_field_activity(
