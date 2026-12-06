@@ -362,7 +362,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_access_node_connector_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0152_bp10_director_handover.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_director_handover_acceptance.sql
-          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_vacancy_qualification_candidates_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0090_bp07_immutable_npc_rank_transition.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0091_bp07_controlled_npc_post_vacating.sql
@@ -497,6 +496,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/incident_management_acceptance.sql
       - name: Apply BP12 projection for accepted BP10 handovers
         run: psql -v ON_ERROR_STOP=1 -f db/migrations/0097_bp12_bp10_handover_timeline_projection.sql
+      - name: Verify BP12 timeline projects the original BP10 handover event
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql
       - name: Verify existing BP12 timeline migration includes accepted BP10 handovers
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql
       - name: Verify BP09 atomic occurrence writer and BP12 integration
