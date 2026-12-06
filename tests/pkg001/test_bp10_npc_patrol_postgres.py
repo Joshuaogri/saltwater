@@ -1,0 +1,104 @@
+import unittest
+from unittest.mock import MagicMock
+from uuid import uuid4
+
+from runtime.bp10_npc_patrol_postgres import (
+    PostgresNPCPatrolInputReader, PostgresNPCPatrolActivityExecutor,
+    NPCPatrolPersistenceError,
+)
+from runtime.bp10_npc_patrol import NPCPatrolDecision
+
+
+class NPCPatrolPostgresTests(unittest.TestCase):
+    def connection(self, fetchone_values=(), fetchall_values=()):
+        cur = MagicMock()
+        cur.fetchone.side_effect = list(fetchone_values)
+        cur.fetchall.return_value = list(fetchall_values)
+        cursor_cm = MagicMock()
+        cursor_cm.__enter__.return_value = cur
+        conn = MagicMock()
+        conn.__enter__.return_value = conn
+        conn.cursor.return_value = cursor_cm
+        factory = MagicMock(return_value=conn)
+        return factory, cur
+
+    def test_reader_uses_authoritative_tick_and_verified_attendance(self):
+        deployment_id, personnel_id = uuid4(), uuid4()
+        officer = (deployment_id, "SWPS-UNIT-PATROL", "NODE-01", "authority-1",
+                   personnel_id, 7001, True, True)
+        plan_id, beat_id = uuid4(), uuid4()
+        factory, cur = self.connection([officer], [(plan_id, beat_id, "BEAT-A", "high",
+                                                      ["AP-01"], "Visible patrol")])
+        reader = PostgresNPCPatrolInputReader(
+            factory, lambda origin, checkpoints, tick: origin == "NODE-01"
+        )
+        snapshot = reader(14)
+        self.assertTrue(snapshot["officer_present"])
+        self.assertTrue(snapshot["officer_qualified"])
+        self.assertTrue(snapshot["resources_ready"])
+        self.assertEqual(snapshot["opportunities"][0].beat_ref, str(beat_id))
+        self.assertEqual(len(cur.execute.call_args_list[0].args[1]), 10)
+        self.assertEqual(reader.last_context[str(beat_id)]["personnel_id"], personnel_id)
+
+    def test_reader_does_not_offer_unroutable_or_unmapped_beat(self):
+        deployment_id, personnel_id = uuid4(), uuid4()
+        officer = (deployment_id, "SWPS-UNIT-PATROL", "UNRESOLVED-AP", "authority-1",
+                   personnel_id, 7001, True, True)
+        plan_id, beat_id = uuid4(), uuid4()
+        factory, _ = self.connection([officer], [(plan_id, beat_id, "BEAT-A", "routine",
+                                                    ["AP-UNKNOWN"], "Patrol")])
+        reader = PostgresNPCPatrolInputReader(factory, lambda *args: False)
+        snapshot = reader(3)
+        self.assertFalse(snapshot["opportunities"][0].route_feasible)
+        self.assertEqual(reader.last_context, {})
+
+    def test_no_authoritative_npc_candidate_keeps_officer_unavailable(self):
+        factory, _ = self.connection([None])
+        snapshot = PostgresNPCPatrolInputReader(factory, lambda *args: True)(2)
+        self.assertFalse(snapshot["officer_present"])
+        self.assertEqual(snapshot["opportunities"], [])
+
+    def test_executor_rechecks_authority_and_writes_durable_activity(self):
+        deployment_id, personnel_id, person_id = uuid4(), uuid4(), 7001
+        beat_id = uuid4()
+        reader = MagicMock()
+        reader.last_context = {str(beat_id): {
+            "deployment_id": deployment_id, "personnel_id": personnel_id,
+            "person_id": person_id, "location_ref": "NODE-01",
+            "beat_id": beat_id, "beat_code": "BEAT-A", "objective": "Visible patrol",
+        }}
+        current = (deployment_id, "SWPS-UNIT-PATROL", "NODE-01", "authority",
+                   personnel_id, person_id, True, True)
+        activity_id = uuid4()
+        factory, cur = self.connection([current, (activity_id, "en_route", 123)])
+        executor = PostgresNPCPatrolActivityExecutor(factory, reader)
+        result = executor(
+            NPCPatrolDecision("propose_patrol", str(beat_id), "test", 1.0),
+            world_tick=9, idempotency_key="saltwater:bp10:npc:beat:9",
+        )
+        self.assertTrue(result["accepted"])
+        self.assertEqual(result["npc_personnel_id"], str(personnel_id))
+        self.assertEqual(len(cur.execute.call_args_list[0].args[1]), 10)
+        self.assertEqual(len(cur.execute.call_args_list[1].args[1]), 8)
+
+    def test_executor_fails_if_authoritative_eligibility_changed(self):
+        deployment_id, personnel_id, person_id = uuid4(), uuid4(), 7001
+        beat_id = uuid4()
+        reader = MagicMock()
+        reader.last_context = {str(beat_id): {
+            "deployment_id": deployment_id, "personnel_id": personnel_id,
+            "person_id": person_id, "location_ref": "NODE-01",
+            "beat_id": beat_id, "beat_code": "BEAT-A", "objective": "Visible patrol",
+        }}
+        factory, cur = self.connection([None])
+        executor = PostgresNPCPatrolActivityExecutor(factory, reader)
+        with self.assertRaises(NPCPatrolPersistenceError):
+            executor(
+                NPCPatrolDecision("propose_patrol", str(beat_id), "test", 1.0),
+                world_tick=10, idempotency_key="saltwater:bp10:npc:beat:10",
+            )
+        self.assertEqual(cur.execute.call_count, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
