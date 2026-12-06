@@ -188,7 +188,7 @@ BEGIN
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,source_ref,attributes,idempotency_key)
  VALUES(v_event_type,transaction_timestamp(),v_tick,'digital_entitlement',
-  p_entitlement_id,p_source_ref,v_attrs,'BP09:DIGITAL:'||p_idempotency_key)
+  NULL,p_source_ref,v_attrs,'BP09:DIGITAL:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  IF p_action='grant' THEN
   INSERT INTO sw_police.digital_entitlement(
