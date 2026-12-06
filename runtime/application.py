@@ -67,6 +67,8 @@ from runtime.bp11_dispatch_lifecycle import PostgresDispatchLifecycle
 from runtime.bp11_dispatcher_console import PostgresDispatcherConsole
 from runtime.bp11_dispatch_creation import PostgresDispatchCreationService
 from runtime.bp11_dispatch_assignment import PostgresAutomaticDispatchAssignmentService
+from runtime.bp11_application import create_postgres_communications_console
+from runtime.bp11_communications_console import PostgresCommunicationsConsole
 from runtime.npc_dispatch_console import NPCDispatchConsole
 from runtime.npc_dispatch_assignment_scheduler import register_npc_dispatch_assignment_schedule
 from runtime.postgres_deployment_port import PostgresDeploymentPort
@@ -159,6 +161,7 @@ class PostgresDispatcherApplication:
     npc_patrol_decision_engine: NPCPatrolDecisionEngine
     patrol_access_node_resolver: PostgresPatrolAccessNodeResolver
     connect: Callable[[], Any]
+    communications_console: PostgresCommunicationsConsole | None = None
 
     def resolve_patrol_access_node(self, access_point_source_id: str, *, effective_tick: int) -> dict:
         """Resolve an explicitly approved BP02 access point to its road node."""
@@ -491,6 +494,10 @@ def create_postgres_dispatcher_application(
     authorization: AuthorizationService,
     principal_id: UUID,
     credential: str,
+    *,
+    channel_readiness: Any = None,
+    service_registry: Any = None,
+    operator_capacity: Any = None,
 ) -> PostgresDispatcherApplication:
     """Compose the officer dispatch console and authorised BP10 activity feed.
 
@@ -505,6 +512,21 @@ def create_postgres_dispatcher_application(
         raise TypeError("principal_id must be a UUID")
     if not isinstance(credential, str) or not credential.strip():
         raise ValueError("a trusted officer credential is required")
+    readiness_inputs = (channel_readiness, service_registry, operator_capacity)
+    if any(value is not None for value in readiness_inputs) and not all(
+        value is not None for value in readiness_inputs
+    ):
+        raise ValueError(
+            "BP11 communications composition requires channel, interagency and operator-capacity providers together"
+        )
+    communications_console = None
+    if all(value is not None for value in readiness_inputs):
+        communications_console = create_postgres_communications_console(
+            credential, authorization, principal_id, connect,
+            channel_readiness=channel_readiness,
+            service_registry=service_registry,
+            operator_capacity=operator_capacity,
+        )
     field_port = PostgresFieldActivityReadPort(connect)
     field_reader = PostgresAuthorisedFieldActivityReader(
         field_port, authorization, principal_id
@@ -563,5 +585,5 @@ def create_postgres_dispatcher_application(
         patrol_route_executor=route_executor,
         npc_patrol_decision_engine=NPCPatrolDecisionEngine(),
         patrol_access_node_resolver=PostgresPatrolAccessNodeResolver(connect),
-        connect=connect,
+        connect=connect, communications_console=communications_console,
     )
