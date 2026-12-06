@@ -49,9 +49,9 @@ BEGIN
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,
     source_ref,attributes,idempotency_key
   )
-  SELECT event_type_id,transaction_timestamp(),v_tick,'resource_asset',v_asset_id,
+  SELECT event_type_id,transaction_timestamp(),v_tick,'resource_asset',NULL,
     'test:bp11:vehicle-inspection-event',
-    jsonb_build_object('fixture','BP11 vehicle reservation acceptance'),
+    jsonb_build_object('fixture','BP11 vehicle reservation acceptance','asset_id',v_asset_id),
     'test:bp11:vehicle-inspection-event'
   FROM sw_core.event_type WHERE event_code='RESOURCE_ASSET_INSPECTED'
   RETURNING event_id INTO v_source_event;
