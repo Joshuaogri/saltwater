@@ -28,7 +28,7 @@ class PostgresDispatchCreationService:
         self, credential: str, *, unit_id: str, capability_code: str, incident_id: int,
         membership_ids: list[UUID], objective: str, priority: int,
         authority_ref: str, source_ref: str, idempotency_key: str,
-        effective_tick: int,
+        effective_tick: int, route_evidence: dict,
     ) -> dict:
         if not isinstance(unit_id, str) or not unit_id.strip():
             raise ValueError("unit_id is required")
@@ -50,6 +50,21 @@ class PostgresDispatchCreationService:
                 raise ValueError(f"{name} is required")
         if type(effective_tick) is not int or effective_tick<0:
             raise ValueError("effective_tick must be non-negative")
+        required_route_fields = {
+            "feasible", "release_id", "graph_version", "policy_ref", "policy_version",
+            "mode", "origin_node_ref", "destination_node_ref", "route_edge_refs",
+            "route_leg_ticks", "total_ticks", "world_tick",
+        }
+        if not isinstance(route_evidence, dict) or not required_route_fields.issubset(route_evidence):
+            raise ValueError("A complete BP02/BP10 route assessment is required.")
+        if route_evidence.get("feasible") is not True or route_evidence.get("world_tick") != effective_tick:
+            raise ValueError("Route assessment must be feasible at the current dispatch tick.")
+        if type(route_evidence.get("total_ticks")) is not int or route_evidence["total_ticks"] < 0:
+            raise ValueError("Route assessment must include non-negative travel ticks.")
+        if not isinstance(route_evidence.get("route_edge_refs"), (tuple, list)) or not isinstance(
+            route_evidence.get("route_leg_ticks"), (tuple, list)
+        ):
+            raise ValueError("Route assessment path evidence is invalid.")
         decision=self._authorization.decide(
             credential,action="bp11.dispatch.create",
             resource=f"dispatch-incident:{incident_id}",
@@ -65,6 +80,7 @@ class PostgresDispatchCreationService:
                 priority=priority,actor_ref=f"officer-person:{decision.active_person_id}",
                 authority_ref=authority_ref.strip(),source_ref=source_ref.strip(),
                 idempotency_key=idempotency_key.strip(),effective_tick=effective_tick,
+                route_evidence=route_evidence,
             )
             if not isinstance(result,dict) or result.get("status") not in {
                 "authorised", "issued", "acknowledged", "mobilising", "active",
