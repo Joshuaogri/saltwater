@@ -437,10 +437,10 @@ BEGIN
     RAISE EXCEPTION 'invalid BP11 interagency response';
   END IF;
   PERFORM set_config('sw_comms.interagency_writer','on',true);
-  UPDATE sw_comms.interagency_request SET
+  UPDATE sw_comms.interagency_request ir SET
     state=CASE WHEN p_event_type='InteragencyRequestAcknowledged' THEN 'accepted' ELSE 'rejected' END,
     responsibility_transferred=(p_event_type='InteragencyRequestAcknowledged')
-  WHERE request_id=p_request_id;
+  WHERE ir.request_id=p_request_id;
   PERFORM set_config('sw_comms.interagency_writer','off',true);
   INSERT INTO sw_comms.interagency_request_event(request_id,event_type,prior_state,
     resulting_state,actor_ref,recipient_ref,effective_tick,response_text,idempotency_key)
@@ -524,10 +524,10 @@ BEGIN
     RAISE EXCEPTION 'invalid BP11 outage recovery confirmation';
   END IF;
   PERFORM set_config('sw_comms.outage_writer','on',true);
-  UPDATE sw_comms.service_outage SET state='recovered',
+  UPDATE sw_comms.service_outage so SET state='recovered',
     confirmation_source_ref=p_confirmation_source_ref,
     recovered_tick=p_effective_tick,confirmer_ref=p_confirmer_ref
-  WHERE outage_id=p_outage_id;
+  WHERE so.outage_id=p_outage_id;
   PERFORM set_config('sw_comms.outage_writer','off',true);
   INSERT INTO sw_comms.service_outage_event(outage_id,event_type,prior_state,
     resulting_state,actor_ref,effective_tick,source_ref,reason,idempotency_key)
