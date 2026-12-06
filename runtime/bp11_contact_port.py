@@ -1,0 +1,108 @@
+"""PostgreSQL adapter for the BP11 contact intake command service."""
+from __future__ import annotations
+
+import json
+from typing import Any, Callable
+from uuid import UUID
+
+
+class PostgresContactPortError(RuntimeError):
+    """The BP11 contact database command failed."""
+
+
+class PostgresContactPort:
+    """Thin adapter to sw_comms controlled functions; no direct table DML."""
+
+    _RESULTING_STATE = {
+        "ContactQueued": "queued",
+        "ContactAnswered": "answered",
+        "CallAssessed": "assessed",
+        "ContactTransferRequested": "transfer_pending",
+        "ContactTransferAcknowledged": "transferred",
+        "ContactEnded": "ended",
+        "ContactAbandoned": "abandoned",
+        "ContactClosed": "closed",
+    }
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted connection factory")
+        self._connect = connect
+
+    def _execute(self, sql: str, params: tuple) -> tuple:
+        connection = self._connect()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(sql, params)
+                row = cursor.fetchone()
+            if row is None:
+                raise PostgresContactPortError("BP11 contact writer returned no row")
+            connection.commit()
+            return row
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    def create_contact(self, **payload: Any) -> dict:
+        params = (
+            payload["channel"], payload["source_ref"], payload["received_tick"],
+            payload["idempotency_key"], payload["actor_ref"],
+            payload.get("caller_ref"), payload.get("caller_claim"),
+            payload["anonymous"], payload.get("callback_ref"),
+            payload.get("raw_location"), payload["location_confidence"],
+            payload.get("canonical_location_ref"), payload.get("body_text"),
+            payload.get("language_code"), payload.get("accessibility_need"),
+            payload["test_contact"], payload["command_fingerprint"],
+        )
+        row = self._execute(
+            "SELECT * FROM sw_comms.create_contact("
+            "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            params,
+        )
+        return {
+            "contact_id": row[0],
+            "state": row[1],
+            "replayed": bool(row[2]),
+        }
+
+    def transition_contact(self, contact_id: UUID, **command: Any) -> dict:
+        event_type = command["event_type"]
+        resulting_state = self._RESULTING_STATE.get(event_type)
+        if resulting_state is None:
+            raise PostgresContactPortError("unsupported BP11 contact event type")
+        payload = json.dumps(command.get("attributes") or {}, sort_keys=True, separators=(",", ":"))
+        row = self._execute(
+            "SELECT * FROM sw_comms.transition_contact("
+            "%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb)",
+            (
+                contact_id, command["expected_state"], event_type, resulting_state,
+                command["actor_ref"], command["effective_tick"], command["reason"],
+                command["idempotency_key"], payload,
+            ),
+        )
+        return {
+            "contact_id": row[0],
+            "state": row[1],
+            "event_id": row[2],
+            "replayed": bool(row[3]),
+        }
+
+    def correct_contact_location(self, contact_id: UUID, **command: Any) -> dict:
+        row = self._execute(
+            "SELECT * FROM sw_comms.correct_contact_location("
+            "%s,%s,%s,%s,%s,%s,%s,%s)",
+            (
+                contact_id, command["actor_ref"], command["raw_location"],
+                command["confidence"], command.get("canonical_location_ref"),
+                command["reason"], command["effective_tick"],
+                command["idempotency_key"],
+            ),
+        )
+        return {
+            "contact_id": row[0],
+            "versioned": bool(row[1]),
+            "event_id": row[2],
+            "replayed": bool(row[3]),
+        }
