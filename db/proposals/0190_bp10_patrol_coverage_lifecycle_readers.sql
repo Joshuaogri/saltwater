@@ -387,8 +387,8 @@ BEGIN
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_beat_id,'police_operational',5
  );
- UPDATE sw_police.patrol_beat SET beat_state='retired',effective_to_tick=p_effective_tick
- WHERE beat_id=p_beat_id;
+ UPDATE sw_police.patrol_beat AS b SET beat_state='retired',effective_to_tick=p_effective_tick
+ WHERE b.beat_id=p_beat_id;
  RETURN QUERY SELECT p_beat_id,'retired'::text,v_event_id;
 END
 $bp10$;
