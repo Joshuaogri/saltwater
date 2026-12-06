@@ -124,6 +124,32 @@ BEGIN
   IF v_state<>'open' OR v_replayed THEN RAISE EXCEPTION 'BP11 outage not opened'; END IF;
 
   SELECT outage_id,state,replayed INTO v_recovered,v_state,v_replayed
+  FROM sw_comms.record_service_recovery_provisional(
+    v_outage,'officer-person:42','monitor:provisional:1',29::bigint,
+    'initial service probe suggests restoration; independent confirmation pending',
+    'outage-provisional:1'
+  );
+  IF v_recovered<>v_outage OR v_state<>'open' OR v_replayed THEN
+    RAISE EXCEPTION 'BP11 provisional recovery incorrectly closed outage';
+  END IF;
+  SELECT outage_id,state,replayed INTO v_recovered,v_state,v_replayed
+  FROM sw_comms.record_service_recovery_provisional(
+    v_outage,'officer-person:42','monitor:provisional:1',29::bigint,
+    'initial service probe suggests restoration; independent confirmation pending',
+    'outage-provisional:1'
+  );
+  IF v_state<>'open' OR NOT v_replayed THEN
+    RAISE EXCEPTION 'BP11 provisional recovery replay changed outage state';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_comms.service_outage_event
+    WHERE outage_id=v_outage AND event_type='ServiceRecoveryProvisional'
+      AND resulting_state='open'
+  ) THEN
+    RAISE EXCEPTION 'BP11 provisional recovery event missing';
+  END IF;
+
+  SELECT outage_id,state,replayed INTO v_recovered,v_state,v_replayed
   FROM sw_comms.confirm_service_recovery(
     v_outage,'supervisor:1','radio-check:passed',30::bigint,
     'outage-recovery:1','officer-person:42'
