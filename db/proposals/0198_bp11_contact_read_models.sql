@@ -7,7 +7,7 @@ CREATE TABLE sw_comms.contact_access_event (
   access_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   contact_id uuid REFERENCES sw_comms.contact(contact_id),
   resource_ref text NOT NULL,
-  action_code text NOT NULL CHECK (action_code IN ('read','queue_read')),
+  action_code text NOT NULL CHECK (action_code IN ('read','queue_read','aggregate_read')),
   actor_ref text NOT NULL CHECK (actor_ref ~ '^officer-person:[1-9][0-9]*$'),
   purpose text NOT NULL CHECK (length(trim(purpose)) BETWEEN 1 AND 300),
   effective_tick bigint NOT NULL CHECK (effective_tick >= 0),
@@ -127,6 +127,91 @@ BEGIN
     LIMIT p_limit;
 END
 $queue$;
+
+CREATE FUNCTION sw_comms.read_contact_aggregate_report(
+  p_actor_ref text,p_purpose text,p_from_tick bigint,p_to_tick bigint,
+  p_effective_tick bigint,p_idempotency_key text
+) RETURNS TABLE(
+  channel_code text,category_code text,priority smallint,contact_count bigint
+)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_comms
+AS $aggregate$
+DECLARE v_existing sw_comms.contact_access_event%ROWTYPE;
+BEGIN
+  IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN
+    RAISE EXCEPTION 'BP11 aggregate report requires an authorised game role';
+  END IF;
+  IF p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_comms FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_comms.read_contact(uuid,text,text,bigint,text) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_comms.read_contact_queue(text,text,bigint,text,integer) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_comms.read_contact_aggregate_report(text,text,bigint,bigint,bigint,text) TO sw_game_command;
+COMMENT ON TABLE sw_comms.contact_access_event IS 'Append-only BP11 contact detail and queue access audit.';
+
+COMMIT;
+
+    OR p_purpose IS NULL OR length(btrim(p_purpose)) NOT BETWEEN 1 AND 300
+    OR p_from_tick IS NULL OR p_from_tick<0
+    OR p_to_tick IS NULL OR p_to_tick<p_from_tick
+    OR p_effective_tick IS NULL OR p_effective_tick<0
+    OR p_to_tick>p_effective_tick
+    OR p_idempotency_key IS NULL
+    OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_comms FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_comms.read_contact(uuid,text,text,bigint,text) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_comms.read_contact_queue(text,text,bigint,text,integer) TO sw_game_command;
+COMMENT ON TABLE sw_comms.contact_access_event IS 'Append-only BP11 contact detail and queue access audit.';
+
+COMMIT;
+ THEN
+    RAISE EXCEPTION 'invalid BP11 aggregate report request';
+  END IF;
+
+  SELECT * INTO v_existing FROM sw_comms.contact_access_event
+  WHERE idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.contact_id IS NOT NULL
+      OR v_existing.resource_ref<>'contact-aggregate'
+      OR v_existing.action_code<>'aggregate_read'
+      OR v_existing.actor_ref<>p_actor_ref
+      OR v_existing.purpose<>p_purpose
+      OR v_existing.effective_tick<>p_effective_tick THEN
+      RAISE EXCEPTION 'BP11 aggregate report idempotency conflict';
+    END IF;
+  ELSE
+    INSERT INTO sw_comms.contact_access_event(
+      contact_id,resource_ref,action_code,actor_ref,purpose,effective_tick,idempotency_key
+    ) VALUES (
+      NULL,'contact-aggregate','aggregate_read',p_actor_ref,p_purpose,
+      p_effective_tick,p_idempotency_key
+    ) ON CONFLICT(idempotency_key) DO NOTHING;
+    IF NOT FOUND THEN
+      SELECT * INTO v_existing FROM sw_comms.contact_access_event
+      WHERE idempotency_key=p_idempotency_key;
+      IF NOT FOUND OR v_existing.contact_id IS NOT NULL
+        OR v_existing.resource_ref<>'contact-aggregate'
+        OR v_existing.action_code<>'aggregate_read'
+        OR v_existing.actor_ref<>p_actor_ref
+        OR v_existing.purpose<>p_purpose
+        OR v_existing.effective_tick<>p_effective_tick THEN
+        RAISE EXCEPTION 'BP11 concurrent aggregate report idempotency conflict';
+      END IF;
+    END IF;
+  END IF;
+
+  RETURN QUERY
+  SELECT c.channel_code,coalesce(c.category_code,'unclassified'),
+         coalesce(c.priority,0)::smallint,count(*)::bigint
+  FROM sw_comms.contact c
+  WHERE c.received_tick BETWEEN p_from_tick AND p_to_tick
+  GROUP BY c.channel_code,coalesce(c.category_code,'unclassified'),
+           coalesce(c.priority,0)
+  HAVING count(*)>=5
+  ORDER BY c.channel_code,coalesce(c.category_code,'unclassified'),
+           coalesce(c.priority,0);
+END
+$aggregate$;
 
 REVOKE ALL ON TABLE sw_comms.contact_access_event FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_comms FROM PUBLIC;
