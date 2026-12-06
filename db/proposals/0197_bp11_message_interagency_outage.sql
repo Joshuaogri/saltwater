@@ -250,8 +250,8 @@ BEGIN
     OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$' THEN
     RAISE EXCEPTION 'invalid BP11 message delivery update';
   END IF;
-  SELECT * INTO v_rec FROM sw_comms.message_recipient
-  WHERE message_id=p_message_id AND recipient_ref=p_recipient_ref FOR UPDATE;
+  SELECT * INTO v_rec FROM sw_comms.message_recipient mr
+  WHERE mr.message_id=p_message_id AND mr.recipient_ref=p_recipient_ref FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'BP11 message recipient not found'; END IF;
   SELECT * INTO v_event FROM sw_comms.message_event WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
@@ -260,9 +260,9 @@ BEGIN
       OR v_event.actor_ref<>p_actor_ref THEN RAISE EXCEPTION 'BP11 delivery idempotency conflict'; END IF;
     RETURN QUERY SELECT p_message_id,p_delivery_state,v_event.event_id,true; RETURN;
   END IF;
-  UPDATE sw_comms.message_recipient SET delivery_state=p_delivery_state,
-    received_tick=CASE WHEN p_delivery_state='received' THEN p_effective_tick ELSE received_tick END
-  WHERE message_id=p_message_id AND recipient_ref=p_recipient_ref;
+  UPDATE sw_comms.message_recipient mr SET delivery_state=p_delivery_state,
+    received_tick=CASE WHEN p_delivery_state='received' THEN p_effective_tick ELSE mr.received_tick END
+  WHERE mr.message_id=p_message_id AND mr.recipient_ref=p_recipient_ref;
   INSERT INTO sw_comms.message_event(message_id,event_type,recipient_ref,actor_ref,
     effective_tick,source_ref,reason,idempotency_key,payload)
   VALUES(p_message_id,'MessageDeliveryUpdated',p_recipient_ref,p_actor_ref,
@@ -283,8 +283,8 @@ AS $f$
 DECLARE v_rec sw_comms.message_recipient%ROWTYPE; v_event sw_comms.message_event%ROWTYPE; v_id bigint;
 BEGIN
   IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN RAISE EXCEPTION 'BP11 acknowledgement role denied'; END IF;
-  SELECT * INTO v_rec FROM sw_comms.message_recipient
-  WHERE message_id=p_message_id AND recipient_ref=p_recipient_ref FOR UPDATE;
+  SELECT * INTO v_rec FROM sw_comms.message_recipient mr
+  WHERE mr.message_id=p_message_id AND mr.recipient_ref=p_recipient_ref FOR UPDATE;
   IF NOT FOUND OR v_rec.delivery_state<>'received' THEN
     RAISE EXCEPTION 'BP11 message acknowledgement requires confirmed receipt';
   END IF;
@@ -301,9 +301,9 @@ BEGIN
     OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$' THEN
     RAISE EXCEPTION 'invalid BP11 message acknowledgement';
   END IF;
-  UPDATE sw_comms.message_recipient SET acknowledgement_state='acknowledged',
+  UPDATE sw_comms.message_recipient mr SET acknowledgement_state='acknowledged',
     acknowledged_tick=p_effective_tick
-  WHERE message_id=p_message_id AND recipient_ref=p_recipient_ref;
+  WHERE mr.message_id=p_message_id AND mr.recipient_ref=p_recipient_ref;
   INSERT INTO sw_comms.message_event(message_id,event_type,recipient_ref,actor_ref,
     effective_tick,reason,idempotency_key,payload)
   VALUES(p_message_id,'MessageAcknowledged',p_recipient_ref,p_actor_ref,
@@ -418,7 +418,7 @@ AS $f$
 DECLARE v_req sw_comms.interagency_request%ROWTYPE; v_event sw_comms.interagency_request_event%ROWTYPE;
 BEGIN
   IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN RAISE EXCEPTION 'BP11 interagency transition role denied'; END IF;
-  SELECT * INTO v_req FROM sw_comms.interagency_request WHERE request_id=p_request_id FOR UPDATE;
+  SELECT * INTO v_req FROM sw_comms.interagency_request ir WHERE ir.request_id=p_request_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'BP11 interagency request not found'; END IF;
   SELECT * INTO v_event FROM sw_comms.interagency_request_event WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
@@ -507,7 +507,7 @@ AS $f$
 DECLARE v_outage sw_comms.service_outage%ROWTYPE; v_event sw_comms.service_outage_event%ROWTYPE;
 BEGIN
   IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN RAISE EXCEPTION 'BP11 recovery role denied'; END IF;
-  SELECT * INTO v_outage FROM sw_comms.service_outage WHERE outage_id=p_outage_id FOR UPDATE;
+  SELECT * INTO v_outage FROM sw_comms.service_outage so WHERE so.outage_id=p_outage_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'BP11 outage not found'; END IF;
   SELECT * INTO v_event FROM sw_comms.service_outage_event WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
