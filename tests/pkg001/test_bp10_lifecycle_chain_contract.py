@@ -105,9 +105,19 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
         ):
             expected = f"psql -v ON_ERROR_STOP=1 -f db/proposals/{filename}" if filename.startswith(("017","019")) else f"psql -v ON_ERROR_STOP=1 -f tests/pkg001/{filename}"
             self.assertEqual(workflow.count(expected), 1, filename)
-        self.assertLess(
-            workflow.index("psql -v ON_ERROR_STOP=1 -f db/proposals/0143_bp10_accepted_field_activity_handover.sql"),
-            workflow.index("# BP10 terminal, two-sided handover"),
+        # Canonical accepted handover and BP12 timeline are migrations 0096/0097.
+        # Their similarly named proposals are historical duplicates and must not be applied.
+        self.assertEqual(
+            workflow.count("psql -v ON_ERROR_STOP=1 -f db/proposals/0143_bp10_accepted_field_activity_handover.sql"),
+            0,
+        )
+        self.assertEqual(
+            workflow.count("psql -v ON_ERROR_STOP=1 -f db/proposals/0144_bp12_bp10_handover_timeline_projection.sql"),
+            0,
+        )
+        self.assertEqual(
+            workflow.count("psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_accepted_field_activity_handover_acceptance.sql"),
+            1,
         )
         apply = workflow[workflow.index("# BP10 terminal, two-sided handover"):]
         self.assertLess(
