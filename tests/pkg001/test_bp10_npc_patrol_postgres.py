@@ -47,7 +47,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
     def test_reader_does_not_offer_unroutable_or_unmapped_beat(self):
         deployment_id, personnel_id = uuid4(), uuid4()
         officer = (deployment_id, "SWPS-UNIT-PATROL", "UNRESOLVED-AP", "authority-1",
-                   personnel_id, 7001, True, True, "general_patrol")
+                   personnel_id, 7001, True, True, "general_patrol", ["patrol"])
         plan_id, beat_id = uuid4(), uuid4()
         factory, _ = self.connection([officer], [(plan_id, beat_id, "BEAT-A", "routine",
                                                     ["AP-UNKNOWN"], "Patrol")])
@@ -72,7 +72,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
             "beat_id": beat_id, "beat_code": "BEAT-A", "objective": "Visible patrol",
         }}
         current = (deployment_id, "SWPS-UNIT-PATROL", "NODE-01", "authority",
-                   personnel_id, person_id, True, True, "general_patrol")
+                   personnel_id, person_id, True, True, "general_patrol", ["patrol"])
         activity_id = uuid5(NAMESPACE_URL, "saltwater:bp10:npc:beat:9")
         factory, cur = self.connection([current, (activity_id, "en_route", 123)])
         executor = PostgresNPCPatrolActivityExecutor(factory, reader)
