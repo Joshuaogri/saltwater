@@ -55,6 +55,9 @@ from runtime.bp10_access_node_connector import PostgresPatrolAccessNodeResolver
 from runtime.bp10_patrol_route_execution import PostgresPatrolRouteExecutor
 from runtime.bp10_npc_patrol import NPCPatrolDecisionEngine
 from runtime.bp10_npc_patrol_scheduler import register_npc_patrol_decision_schedule
+from runtime.bp10_npc_patrol_postgres import (
+    PostgresNPCPatrolInputReader, PostgresNPCPatrolActivityExecutor,
+)
 from runtime.bp11_dispatch_board import PostgresDispatchBoard
 from runtime.bp11_dispatch_lifecycle import PostgresDispatchLifecycle
 from runtime.bp11_dispatcher_console import PostgresDispatcherConsole
@@ -133,6 +136,7 @@ class PostgresDispatcherApplication:
     patrol_route_executor: PostgresPatrolRouteExecutor
     npc_patrol_decision_engine: NPCPatrolDecisionEngine
     patrol_access_node_resolver: PostgresPatrolAccessNodeResolver
+    connect: Callable[[], Any]
 
     def resolve_patrol_access_node(self, access_point_source_id: str, *, effective_tick: int) -> dict:
         \"\"\"Resolve an explicitly approved BP02 access point to its road node.\"\"\"
@@ -154,6 +158,26 @@ class PostgresDispatcherApplication:
             interval_ticks=interval_ticks,
             decision_engine=self.npc_patrol_decision_engine,
         )
+
+    def register_authoritative_npc_patrol_schedule(
+        self,
+        scheduler: Any,
+        route_feasibility: Callable[[str, tuple[str, ...], int], bool],
+        *,
+        interval_ticks: int = 1,
+    ):
+        """Compose BP08/BP09/BP32/BP33/BP37 reads and the durable BP10 NPC writer.
+
+        The route predicate must use the current BP02 graph and the evidence-
+        gated access-node resolver. A missing or false route check prevents
+        the NPC from selecting that beat.
+        """
+        reader = PostgresNPCPatrolInputReader(self.connect, route_feasibility)
+        executor = PostgresNPCPatrolActivityExecutor(self.connect, reader)
+        schedule_id, handler = self.register_npc_patrol_schedule(
+            scheduler, reader, executor, interval_ticks=interval_ticks
+        )
+        return schedule_id, handler, reader, executor
 
 
 @dataclass(frozen=True, slots=True)
@@ -504,4 +528,5 @@ def create_postgres_dispatcher_application(
         patrol_route_executor=route_executor,
         npc_patrol_decision_engine=NPCPatrolDecisionEngine(),
         patrol_access_node_resolver=PostgresPatrolAccessNodeResolver(connect),
+        connect=connect,
     )
