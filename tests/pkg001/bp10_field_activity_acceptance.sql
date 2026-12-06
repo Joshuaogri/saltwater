@@ -81,6 +81,27 @@ DECLARE
   v_award_grant_id text;
   v_assessment_ref text;
   v_award_ref text;
+  v_handover_incident_id integer;
+  v_handover_source_deployment_id uuid;
+  v_handover_receiver_deployment_id uuid:=gen_random_uuid();
+  v_handover_receiver_event_id bigint;
+  v_handover_receiver_appointment_event_id bigint;
+  v_handover_receiver_membership_id uuid;
+  v_handover_receiver_post_id text:='BP10-HANDOVER-TRAFFIC-POST';
+  v_handover_receiver_post_slot smallint;
+  v_handover_receiver_position_id text;
+  v_handover_receiver_career_id uuid;
+  v_handover_receiver_appointment_id uuid:=gen_random_uuid();
+  v_handover_activity_id uuid:=gen_random_uuid();
+  v_handover_start_event_id bigint;
+  v_handover_arrival_event_id bigint;
+  v_handover_event_id bigint;
+  v_handover_state text;
+  v_handover_task_ref text;
+  v_handover_deployment_type text;
+  v_handover_location_ref text;
+  v_handover_authority_ref text;
+  v_handover_priority smallint;
 BEGIN
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin_principal_id,'saltwater-test','bp10-fixture-recruitment-approver','administrator','active');
@@ -990,6 +1011,196 @@ BEGIN
     RAISE EXCEPTION 'BP11 complete deployment/acknowledgement/return lifecycle failed: status %, unit %, released %',
       (SELECT status FROM sw_police.unit_deployment
        WHERE deployment_id=v_second_deployment_id),v_unit_status,v_released_count;
+  END IF;
+
+  -- End-to-end two-sided Director handover: active Patrol source, distinct
+  -- Traffic receiving deployment, separate officers, and an explicit accept.
+  v_handover_incident_id:=sw_incident.create_incident(
+    'police_call','BP10-HANDOVER-INCIDENT-001',
+    'Fictional call for two-sided BP10 shift handover acceptance.',
+    'test:bp10:handover-call-taker','BP10-HANDOVER-INCIDENT-CREATE-001',
+    NULL,'anonymous','unclassified',3::smallint,'moderate',
+    'Central General Hospital, Civic Core','SW-POI-005','raw','high',NULL
+  );
+  v_tick:=(SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
+  SELECT d.deployment_id INTO STRICT v_handover_source_deployment_id
+  FROM sw_police.create_authorised_unit_deployment(
+    v_unit_id,'patrol',v_handover_incident_id,v_membership_ids,
+    'Source Patrol deployment for shift handover acceptance',3::smallint,
+    v_actor_ref,'test-authority','BP10-HANDOVER-SOURCE-DEPLOYMENT',
+    'BP10-HANDOVER-SOURCE-DEPLOYMENT-001',v_tick
+  ) d;
+  PERFORM * FROM sw_police.transition_unit_deployment(
+    v_handover_source_deployment_id,'issued','acknowledged','acknowledged',
+    v_actor_ref,'Source Patrol crew acknowledged','BP10-HANDOVER-SOURCE-ACK',
+    'BP10-HANDOVER-SOURCE-ACK-001',v_tick
+  );
+  PERFORM * FROM sw_police.transition_unit_deployment(
+    v_handover_source_deployment_id,'acknowledged','mobilising','mobilising',
+    v_actor_ref,'Source Patrol crew mobilising','BP10-HANDOVER-SOURCE-MOBILISING',
+    'BP10-HANDOVER-SOURCE-MOBILISING-001',v_tick
+  );
+  PERFORM sw_incident.transition_incident(
+    v_handover_incident_id,'RESPONDING','test:bp08','test-authority',
+    'Patrol unit responding for handover acceptance','BP10-HANDOVER-INCIDENT-RESPONDING-001'
+  );
+  PERFORM * FROM sw_police.transition_unit_deployment(
+    v_handover_source_deployment_id,'mobilising','active','started',
+    v_actor_ref,'Source Patrol deployment active','BP10-HANDOVER-SOURCE-STARTED',
+    'BP10-HANDOVER-SOURCE-STARTED-001',v_tick
+  );
+  PERFORM sw_incident.transition_incident(
+    v_handover_incident_id,'ATTENDED','test:bp08','test-authority',
+    'Patrol attended for handover acceptance','BP10-HANDOVER-INCIDENT-ATTENDED-001'
+  );
+
+  SELECT ap.position_id INTO STRICT v_handover_receiver_position_id
+  FROM sw_police.unit_membership m
+  JOIN sw_police.authorised_post ap USING(post_id)
+  WHERE m.personnel_id=v_personnel_ids[2]
+    AND m.unit_id=v_unit_id
+    AND m.membership_type='primary'
+  ORDER BY m.effective_from_tick DESC LIMIT 1;
+  SELECT career_id INTO STRICT v_handover_receiver_career_id
+  FROM sw_police.career_episode
+  WHERE personnel_id=v_personnel_ids[2]
+  ORDER BY effective_from_tick DESC LIMIT 1;
+  SELECT (coalesce(max(slot_no),0)+1)::smallint INTO STRICT v_handover_receiver_post_slot
+  FROM sw_police.authorised_post
+  WHERE component_id='SWPS-UNIT-TRAFFIC'
+    AND position_id=v_handover_receiver_position_id;
+  INSERT INTO sw_police.authorised_post(
+    post_id,post_code,position_id,component_id,slot_no,post_status,authorised_tick,source_ref
+  ) VALUES (
+    v_handover_receiver_post_id,'BP10-HANDOVER-TRAFFIC-POST',
+    v_handover_receiver_position_id,'SWPS-UNIT-TRAFFIC',
+    v_handover_receiver_post_slot,'vacant',v_tick,'BP10-HANDOVER:TRAFFIC-POST'
+  );
+  INSERT INTO sw_police.authorised_post_event(
+    post_id,event_code,prior_status,new_status,effective_tick,source_ref,actor_ref,reason
+  ) VALUES (
+    v_handover_receiver_post_id,'authorised',NULL,'vacant',v_tick,
+    'BP10-HANDOVER:TRAFFIC-POST-EVENT',v_actor_ref,
+    'Temporary attachment post for two-sided handover acceptance'
+  );
+  v_handover_receiver_appointment_event_id:=sw_runtime.submit_event_work(
+    'CAREER_POST_APPOINTED','police','bp07:career-post',1,1,
+    v_tick,0,'BP10-HANDOVER-TRAFFIC-APPOINTMENT-001',
+    'officer-person:'||v_person_ids[2]::text,'bp07',
+    'BP10-HANDOVER:TRAFFIC-APPOINTMENT',NULL,
+    v_handover_receiver_appointment_id,'police_operational',5
+  );
+  INSERT INTO sw_police.career_post_appointment(
+    position_appointment_id,career_id,personnel_id,post_id,position_id,
+    appointment_type,effective_from_tick,effective_to_tick,source_event_id,
+    authority_ref,idempotency_key
+  ) VALUES (
+    v_handover_receiver_appointment_id,v_handover_receiver_career_id,
+    v_personnel_ids[2],v_handover_receiver_post_id,v_handover_receiver_position_id,
+    'temporary',v_tick,NULL,v_handover_receiver_appointment_event_id,
+    'test-authority','BP10-HANDOVER-TRAFFIC-APPOINTMENT-001'
+  );
+  SELECT membership_id INTO STRICT v_handover_receiver_membership_id
+  FROM sw_police.unit_membership
+  WHERE position_appointment_id=v_handover_receiver_appointment_id;
+
+  SELECT d.task_ref,d.deployment_type,d.location_ref,d.authority_ref,d.priority
+  INTO STRICT v_handover_task_ref,v_handover_deployment_type,
+              v_handover_location_ref,v_handover_authority_ref,v_handover_priority
+  FROM sw_police.unit_deployment d
+  WHERE d.deployment_id=v_handover_source_deployment_id;
+  v_handover_receiver_event_id:=sw_runtime.submit_event_work(
+    'UNIT_DEPLOYMENT_STARTED','police','bp08:unit-deployment',1,1,
+    v_tick,0,'BP10-HANDOVER-TRAFFIC-DEPLOYMENT-001',
+    'officer-person:'||v_person_ids[2]::text,'bp08',
+    'BP10-HANDOVER:TRAFFIC-DEPLOYMENT',NULL,
+    v_handover_receiver_deployment_id,'police_operational',5
+  );
+  INSERT INTO sw_police.unit_deployment(
+    deployment_id,unit_id,deployment_type,task_ref,location_ref,geographic_scope,
+    objective,issuing_personnel_id,authority_ref,start_tick,planned_end_tick,
+    actual_end_tick,status,priority,source_event_id,idempotency_key,source_ref
+  ) VALUES (
+    v_handover_receiver_deployment_id,'SWPS-UNIT-TRAFFIC',
+    v_handover_deployment_type,v_handover_task_ref,v_handover_location_ref,
+    'SALTWATER_CITY_STATE','Receive the active Patrol field activity',
+    v_personnel_ids[2],v_handover_authority_ref,v_tick,NULL,NULL,'active',
+    v_handover_priority,v_handover_receiver_event_id,
+    'BP10-HANDOVER-TRAFFIC-DEPLOYMENT-001','BP10-HANDOVER:TRAFFIC-DEPLOYMENT'
+  );
+  INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES (
+    v_handover_receiver_deployment_id,v_handover_receiver_event_id,
+    'started','issued','active',v_tick,
+    'officer-person:'||v_person_ids[2]::text,v_handover_authority_ref,
+    'Traffic receiving deployment active for handover acceptance',
+    'BP10-HANDOVER:TRAFFIC-DEPLOYMENT'
+  );
+  INSERT INTO sw_police.unit_deployment_member(
+    deployment_id,membership_id,assigned_tick,released_tick,role_code,source_ref
+  ) VALUES (
+    v_handover_receiver_deployment_id,v_handover_receiver_membership_id,
+    v_tick,NULL,'officer','BP10-HANDOVER:TRAFFIC-CREW'
+  );
+
+  v_handover_start_event_id:=sw_runtime.submit_event_work(
+    'FIELD_ACTIVITY_STARTED','police','bp10:field-activity:started',1,1,
+    v_tick,0,'BP10-HANDOVER-ACTIVITY-START-001',v_actor_ref,'bp10',
+    'BP10-HANDOVER:ACTIVITY-START',NULL,v_handover_activity_id,
+    'police_operational',5
+  );
+  v_handover_arrival_event_id:=sw_runtime.submit_event_work(
+    'FIELD_ACTIVITY_ARRIVED','police','bp10:field-activity:arrived',1,1,
+    v_tick,0,'BP10-HANDOVER-ACTIVITY-ARRIVAL-001',v_actor_ref,'bp10',
+    'BP10-HANDOVER:ACTIVITY-ARRIVAL',v_handover_start_event_id,
+    v_handover_activity_id,'police_operational',5
+  );
+  INSERT INTO sw_police.field_activity(
+    field_activity_id,deployment_id,activity_type,status,started_tick,arrived_tick,
+    completed_tick,start_location_ref,arrival_location_ref,actor_ref,authority_ref,
+    reason,source_ref,start_event_id,arrival_event_id,arrival_idempotency_key,
+    arrival_source_ref,arrival_actor_ref,idempotency_key
+  ) VALUES (
+    v_handover_activity_id,v_handover_source_deployment_id,'incident_response',
+    'on_scene',v_tick,v_tick,NULL,v_handover_location_ref,v_handover_location_ref,
+    v_actor_ref,v_handover_authority_ref,
+    'Active incident response requiring a two-sided shift handover',
+    'BP10-HANDOVER:ACTIVITY',v_handover_start_event_id,v_handover_arrival_event_id,
+    'BP10-HANDOVER-ACTIVITY-ARRIVAL-001','BP10-HANDOVER:ACTIVITY-ARRIVAL',
+    v_actor_ref,'BP10-HANDOVER-ACTIVITY-START-001'
+  );
+  INSERT INTO sw_police.field_activity_event(
+    field_activity_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,location_ref,reason,source_ref
+  ) VALUES
+   (v_handover_activity_id,v_handover_start_event_id,'started',NULL,'en_route',
+    v_tick,v_actor_ref,v_handover_location_ref,
+    'Source Patrol activity started','BP10-HANDOVER:ACTIVITY-START'),
+   (v_handover_activity_id,v_handover_arrival_event_id,'arrived','en_route','on_scene',
+    v_tick,v_actor_ref,v_handover_location_ref,
+    'Source Patrol activity arrived','BP10-HANDOVER:ACTIVITY-ARRIVAL');
+
+  SELECT status,event_id INTO STRICT v_handover_state,v_handover_event_id
+  FROM sw_police.handover_field_activity_automatically(
+    v_handover_activity_id,v_handover_receiver_deployment_id,
+    'Shift-end transfer of live field activity to the receiving Traffic deployment',
+    'BP10-HANDOVER:DIRECTOR','BP10-HANDOVER:DIRECTOR-001',v_tick
+  );
+  IF v_handover_state<>'handed_over'
+     OR (SELECT status FROM sw_police.field_activity
+         WHERE field_activity_id=v_handover_activity_id)<>'handed_over'
+     OR (SELECT handover_state FROM sw_police.field_activity_handover_offer
+         WHERE field_activity_id=v_handover_activity_id)<>'accepted'
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.field_activity_handover h
+       WHERE h.field_activity_id=v_handover_activity_id
+         AND h.releasing_actor_ref='officer-person:'||v_person_ids[1]::text
+         AND h.accepting_actor_ref='officer-person:'||v_person_ids[2]::text
+         AND h.receiving_deployment_id=v_handover_receiver_deployment_id
+     ) THEN
+    RAISE EXCEPTION 'BP10 two-sided Director handover failed to transfer activity between distinct officers and deployments';
   END IF;
 END
 $bp10$;
