@@ -370,7 +370,8 @@ class PostgresDispatcherConsole:
         activity = review.get("activity")
         movement = review.get("movement_history")
         observations = review.get("observations")
-        if not isinstance(activity, dict) or not isinstance(movement, list) or not isinstance(observations, list):
+        reports = review.get("reports", [])
+        if not isinstance(activity, dict) or not isinstance(movement, list) or not isinstance(observations, list) or not isinstance(reports, list):
             raise DispatcherConsoleError("Field activity review is malformed.")
         lines = [
             "SALTWATER FIELD ACTIVITY REVIEW",
@@ -402,6 +403,16 @@ class PostgresDispatcherConsole:
                 f"{item.get('description') or 'Description withheld'} | "
                 f"{item.get('location_ref') or 'Location withheld'} | "
                 f"tick {item.get('observed_tick', 'Withheld')}"
+            )
+        lines.extend(("", "FIELD REPORTS AND REVIEW"))
+        if not reports:
+            lines.append("No field reports submitted.")
+        for report in reports:
+            lines.append(
+                f"Version {report.get('report_version', 'unknown')} | "
+                f"{report.get('review_state', 'pending')} | "
+                f"submitted tick {report.get('submitted_tick', 'unknown')} | "
+                f"{report.get('narrative') or 'Report narrative withheld'}"
             )
         return "\n".join(lines)
 
