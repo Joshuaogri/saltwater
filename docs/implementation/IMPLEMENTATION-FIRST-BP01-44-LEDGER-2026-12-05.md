@@ -155,3 +155,13 @@ Updated proposal 0094 so same-unit deployment transitions are serialised and uni
 - Corrected proposal 0185 SQL quoting and placed proposals 0186/0187 after their BP10 schema dependencies in disposable validation.
 - Full disposable PostgreSQL validation has exposed and corrected three concrete defects (0170 duplicate function, 0188 repeated provenance key, 0185 comment quoting). The subsequent rerun was cancelled before completion; **no full BP09 acceptance pass is claimed**. No production Neon write has occurred.
 - BP09 remains PARTIAL pending a successful complete disposable migration/acceptance run and closure of any behavioural gaps found by that run.
+
+
+### BP09 completion verdict — 2026-12-06
+
+- **Implementation:** complete for BP09-owned resource lifecycle in the repository.
+- **Database chain:** additive event subject-reference migration 0098 plus resource proposals 0155–0174, 0179–0184, 0188 and 0189; BP10/BP11 integration proposals 0185–0187.
+- **Key closures:** controlled movement/custody/inspection/repair/calibration/fleet/stock/facility/recall/receipt/request/reservation/loan/diversion/substitute workflows; extensible resource categories; trusted-tick entitlement checks; work-order cancellation without stock reversal; sanitisation and access-revocation evidence gate for data-bearing disposal.
+- **Validation:** disposable PostgreSQL run 47589673737 passed all 69 steps; fast-feedback run 47589673755 passed all 6 jobs. BP09 inventory/readiness, lifecycle schema, and BP11 vehicle-readiness integration checks passed.
+- **Test reduction:** RES-001–058 remain traceability scenarios covered by consolidated schema, service, SQL-contract and connected integration checks; no duplicated 58-test suite was added.
+- **Production boundary:** no Neon production migration or data import was performed. Production installation is a separate release requiring exact MB sizing and explicit production-write approval.
