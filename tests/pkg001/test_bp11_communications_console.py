@@ -18,7 +18,7 @@ class Service:
 
 
 CONTACT = (
-    "receive", "queue", "answer", "transfer", "acknowledge_transfer",
+    "receive", "read_contact", "list_queue", "queue", "answer", "transfer", "acknowledge_transfer",
     "assess", "correct_location",
 )
 MESSAGES = (
@@ -91,6 +91,16 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
                 "token", contact_intake=object(),
                 message_transport=self.messages, text_records=self.text,
             )
+
+
+    def test_contact_queue_and_detail_reads_use_host_credential(self):
+        contact_id = uuid4()
+        self.console.read_contact(contact_id, effective_tick=5, idempotency_key="read:1")
+        self.console.list_contact_queue(effective_tick=5, idempotency_key="queue:read:1")
+        self.assertEqual(
+            [x[0] for x in self.contact.calls], ["read_contact", "list_queue"]
+        )
+        self.assertEqual(self.contact.calls[0][1][0], "trusted-host-credential")
 
 
 if __name__ == "__main__":
