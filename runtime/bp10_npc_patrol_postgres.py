@@ -25,7 +25,7 @@ class PostgresNPCPatrolInputReader:
         SELECT
           d.deployment_id, d.unit_id, d.location_ref, d.authority_ref,
           m.personnel_id, p.person_id,
-          u.dispatch_eligible, r.resources_ready
+          u.dispatch_eligible, r.resources_ready, u.unit_type_code
         FROM sw_police.unit_deployment d
         JOIN sw_police.unit_deployment_member dm
           ON dm.deployment_id=d.deployment_id
@@ -64,7 +64,7 @@ class PostgresNPCPatrolInputReader:
           AND NOT EXISTS (
             SELECT 1 FROM sw_police.field_activity fa
             WHERE fa.deployment_id=d.deployment_id
-              AND fa.status IN ('en_route','on_scene')
+              AND fa.status IN ('en_route','on_scene','paused')
           )
         ORDER BY d.start_tick,d.deployment_id,m.personnel_id
         LIMIT 1
@@ -126,13 +126,14 @@ class PostgresNPCPatrolInputReader:
             for plan_id, beat_id, beat_code, priority_band, checkpoint_refs, objective in beat_rows:
                 checkpoints = tuple(checkpoint_refs or ())
                 feasible = bool(checkpoints) and self._route_feasibility(
-                    location_ref, checkpoints, world_tick
+                    location_ref, checkpoints, world_tick, officer[8]
                 )
                 beat_ref = str(beat_id)
                 if feasible:
                     self.last_context[beat_ref] = {
                         "deployment_id": deployment_id,
                         "unit_id": unit_id,
+                        "unit_type_code": officer[8],
                         "location_ref": location_ref,
                         "authority_ref": authority_ref,
                         "personnel_id": personnel_id,
