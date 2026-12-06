@@ -1,7 +1,7 @@
 import unittest
 
 from runtime.bp10_patrol_routing import (
-    DeterministicPatrolRoutePlanner, PatrolRouteError, RoadEdge, build_bp02_road_edges,
+    DeterministicPatrolRoutePlanner, PatrolRouteError, RoadEdge, build_bp02_road_edges, next_patrol_route_leg,
 )
 from runtime.bp10_npc_patrol import (
     NPCPatrolDecisionEngine, PatrolOpportunity,
@@ -34,6 +34,27 @@ class PatrolRoutePlannerTests(unittest.TestCase):
                                   graph_version="bp02:v2")
         self.assertEqual(route.edge_refs, ("open",))
         self.assertEqual(route.total_ticks, 6)
+
+    def test_route_execution_advances_one_leg_and_respects_travel_ticks(self):
+        route = self.planner.plan([
+            RoadEdge("e1","A","B",3), RoadEdge("e2","B","C",2),
+        ],origin_ref="A",destination_ref="C",graph_version="SW-GEO-V1")
+        first = next_patrol_route_leg(route,completed_edge_count=0,
+                                      current_location_ref="A",current_tick=10)
+        self.assertEqual((first.edge_ref,first.from_location_ref,first.to_location_ref,
+                          first.departure_tick,first.arrival_tick),("e1","A","B",10,13))
+        second = next_patrol_route_leg(route,completed_edge_count=1,
+                                       current_location_ref="B",current_tick=13)
+        self.assertEqual((second.edge_ref,second.departure_tick,second.arrival_tick),("e2",13,15))
+        self.assertIsNone(next_patrol_route_leg(route,completed_edge_count=2,
+                                                current_location_ref="C",current_tick=15))
+
+    def test_route_execution_rejects_location_teleport_or_wrong_progress(self):
+        route = self.planner.plan([RoadEdge("e1","A","B",1)],
+                                  origin_ref="A",destination_ref="B",graph_version="v1")
+        with self.assertRaises(PatrolRouteError):
+            next_patrol_route_leg(route,completed_edge_count=0,
+                                  current_location_ref="B",current_tick=1)
 
     def test_no_route_is_not_replaced_with_teleport(self):
         with self.assertRaises(PatrolRouteError):
