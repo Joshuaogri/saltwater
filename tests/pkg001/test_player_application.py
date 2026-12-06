@@ -37,6 +37,13 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.bp08_roster_registration = patcher.start()
 
+        npc_patcher = patch(
+            "runtime.application.register_npc_patrol_decision_schedule",
+            return_value=(62, Mock()),
+        )
+        self.addCleanup(npc_patcher.stop)
+        self.npc_patrol_registration = npc_patcher.start()
+
     def test_factory_rejects_legacy_in_memory_dispatch_console(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
         legacy_console = object.__new__(NPCDispatchConsole)
@@ -85,6 +92,12 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.sessions, sessions)
         self.assertIs(result.activation, activation)
         self.assertIs(result.commands, commands)
+        self.assertEqual(result.npc_patrol_schedule_id, 62)
+        self.assertIsNotNone(result.npc_patrol_schedule_handler)
+        self.assertIsNotNone(result.npc_patrol_input_reader)
+        self.assertIsNotNone(result.npc_patrol_activity_executor)
+        self.assertIsNotNone(result.npc_patrol_route_feasibility)
+        self.npc_patrol_registration.assert_called_once()
         self.assertIsInstance(result.chief_renewal, PostgresPlayerChiefRenewalService)
         self.assertIsInstance(result.chief_renewal, PostgresPlayerChiefRenewalService)
         self.assertIsInstance(result.temporal_clock, PostgresRuntimeTemporalClock)
