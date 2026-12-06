@@ -48,6 +48,17 @@ class PatrolAccessNodeResolverTests(unittest.TestCase):
                 "AP-001", effective_tick=12
             )
 
+    def test_canonical_road_node_resolves_without_property_connector(self):
+        factory, cur = self._connect([("NODE-014",)])
+        result = PostgresPatrolAccessNodeResolver(factory).resolve_location_node(
+            "NODE-014", effective_tick=12
+        )
+        self.assertEqual(result, "NODE-014")
+        cur.execute.assert_called_once_with(
+            "SELECT source_id FROM sw_geo.bp02_node WHERE source_id=%s",
+            ("NODE-014",),
+        )
+
     def test_invalid_inputs_rejected(self):
         resolver = PostgresPatrolAccessNodeResolver(lambda: None)
         with self.assertRaises(ValueError):
