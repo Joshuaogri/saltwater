@@ -91,6 +91,10 @@ class OperatorCapacity:
         self.calls.append((actor_ref, payload))
         return self.available
 
+    def assert_console_available(self, console_ref, **payload):
+        self.calls.append((console_ref, {"console_ref": console_ref, **payload}))
+        return self.available
+
 
 class ServiceRegistry:
     def __init__(self, available=True):
