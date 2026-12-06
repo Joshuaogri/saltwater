@@ -78,15 +78,22 @@ class PostgresOperatorConsoleSessions:
             credential, action=action, resource=resource,
             purpose="police_workflow",
             expected_principal_id=self._principal_id,
-            expected_principal_kind=PrincipalKind.OFFICER,
+            expected_principal_kind=PrincipalKind.SERVICE,
         )
-        if not decision.allowed or type(decision.active_person_id) is not int or decision.active_person_id < 1:
+        if not decision.allowed:
             raise PermissionError("Access denied")
         return decision
+
+    @staticmethod
+    def _operator_ref(operator_person_id: int) -> str:
+        if type(operator_person_id) is not int or operator_person_id < 1:
+            raise ValueError("operator_person_id must identify an assigned NPC officer")
+        return f"officer-person:{operator_person_id}"
 
     def open_console(
         self, credential: str, *, console_ref: str, role_code: str,
         reason: str, effective_tick: int, idempotency_key: str,
+        operator_person_id: int,
     ) -> dict:
         console_ref = self._text(console_ref, "console_ref", 200)
         role_code = self._text(role_code, "role_code", 40)
@@ -98,7 +105,7 @@ class PostgresOperatorConsoleSessions:
         decision = self._require(
             credential, "bp11.console.open", f"console:{console_ref}"
         )
-        actor_ref = f"officer-person:{decision.active_person_id}"
+        actor_ref = self._operator_ref(operator_person_id)
         assert_operator_console_available(
             self._operator_capacity, console_ref=console_ref,
             actor_ref=actor_ref, effective_tick=tick,
@@ -118,6 +125,7 @@ class PostgresOperatorConsoleSessions:
     def resume_console(
         self, credential: str, *, console_ref: str, role_code: str,
         reason: str, effective_tick: int, idempotency_key: str,
+        operator_person_id: int,
     ) -> dict:
         console_ref = self._text(console_ref, "console_ref", 200)
         role_code = self._text(role_code, "role_code", 40)
@@ -129,7 +137,7 @@ class PostgresOperatorConsoleSessions:
         decision = self._require(
             credential, "bp11.console.resume", f"console:{console_ref}"
         )
-        actor_ref = f"officer-person:{decision.active_person_id}"
+        actor_ref = self._operator_ref(operator_person_id)
         assert_operator_console_available(
             self._operator_capacity, console_ref=console_ref,
             actor_ref=actor_ref, effective_tick=tick,
@@ -149,6 +157,7 @@ class PostgresOperatorConsoleSessions:
     def close_console(
         self, credential: str, session_id: UUID, *, reason: str,
         effective_tick: int, idempotency_key: str,
+        operator_person_id: int,
     ) -> dict:
         session_id = self._session_id(session_id)
         reason = self._text(reason, "reason")
@@ -157,7 +166,7 @@ class PostgresOperatorConsoleSessions:
         decision = self._require(
             credential, "bp11.console.close", f"console-session:{session_id}"
         )
-        actor_ref = f"officer-person:{decision.active_person_id}"
+        actor_ref = self._operator_ref(operator_person_id)
         assert_operator_action_available(
             self._operator_capacity, actor_ref=actor_ref,
             action_code="console.sign_off", effective_tick=tick,
