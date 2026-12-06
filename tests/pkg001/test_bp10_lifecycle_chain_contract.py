@@ -145,6 +145,19 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
             apply.index("0152_bp10_director_handover.sql"),
         )
 
+    def test_final_disposable_workflow_runs_consolidated_bp10_acceptance_after_all_migrations(self):
+        workflow = WORKFLOW.read_text()
+        gate = "psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_consolidated_acceptance.sql"
+        self.assertEqual(workflow.count(gate), 1)
+        self.assertGreater(
+            workflow.index(gate),
+            workflow.index("psql -v ON_ERROR_STOP=1 -f db/proposals/0194_bp10_field_reports_and_review.sql"),
+        )
+        self.assertEqual(
+            workflow.count("psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql"),
+            1,
+        )
+
     def test_fast_feedback_includes_bp10_service_and_console_regressions(self):
         workflow = FAST.read_text()
         self.assertIn("patrol-operations", workflow)
