@@ -58,6 +58,7 @@ class PostgresDispatchLifecycle:
         deployment_port: Any,
         *,
         purpose: str = "police_workflow",
+        principal_kind: PrincipalKind = PrincipalKind.OFFICER,
     ):
         if not isinstance(authorization, AuthorizationService):
             raise TypeError("authorization must be an AuthorizationService")
@@ -72,6 +73,9 @@ class PostgresDispatchLifecycle:
         self._authorization = authorization
         self._principal_id = principal_id
         self._port = deployment_port
+        if principal_kind not in {PrincipalKind.OFFICER, PrincipalKind.SERVICE}:
+            raise ValueError("dispatch principal must be an officer or trusted service")
+        self._principal_kind = principal_kind
         self._purpose = purpose
 
     @staticmethod
@@ -93,7 +97,7 @@ class PostgresDispatchLifecycle:
             resource=f"dispatch-deployment:{deployment_id}",
             purpose=self._purpose,
             expected_principal_id=self._principal_id,
-            expected_principal_kind=PrincipalKind.OFFICER,
+            expected_principal_kind=self._principal_kind,
         )
         if not decision.allowed:
             raise PermissionError("Access denied.")
