@@ -429,6 +429,42 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.field_activity_movement_reader, movement_reader.return_value)
         self.assertIs(result.field_activity_observation_reader, observation_reader.return_value)
         self.assertIs(result.assignment_service, assignment.return_value)
+        self.assertIsNone(result.communications_console)
+
+    def test_dispatcher_factory_composes_bp11_communications_when_owner_providers_exist(self):
+        class ChannelReadiness:
+            def assert_channel_ready(self, channel_ref, **kwargs):
+                return True
+            def assert_recipient_configured(self, recipient_ref, **kwargs):
+                return True
+
+        class ServiceRegistry:
+            def assert_service_available(self, service_ref, **kwargs):
+                return True
+
+        class OperatorCapacity:
+            def assert_action_available(self, actor_ref, **kwargs):
+                return True
+
+        result = create_postgres_dispatcher_application(
+            lambda: self.fail("composition must not open a database connection"),
+            Mock(spec=AuthorizationService), uuid4(), "trusted-officer-session",
+            channel_readiness=ChannelReadiness(),
+            service_registry=ServiceRegistry(),
+            operator_capacity=OperatorCapacity(),
+        )
+        self.assertIsNotNone(result.communications_console)
+        self.assertTrue(callable(result.communications_console.receive_contact))
+        self.assertTrue(callable(result.communications_console.send_message))
+        self.assertTrue(callable(result.communications_console.record_callback_attempt))
+
+    def test_dispatcher_factory_rejects_partial_bp11_provider_composition(self):
+        with self.assertRaisesRegex(ValueError, "providers together"):
+            create_postgres_dispatcher_application(
+                lambda: self.fail("invalid composition must not open a database connection"),
+                Mock(spec=AuthorizationService), uuid4(), "trusted-officer-session",
+                channel_readiness=object(),
+            )
 
     def test_dispatcher_factory_rejects_untrusted_inputs(self):
         with self.assertRaises(TypeError):
