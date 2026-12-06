@@ -1,4 +1,5 @@
 import unittest
+import json
 from uuid import uuid4
 
 from runtime.bp10_field_activity_port import (
@@ -325,6 +326,33 @@ class PortTests(unittest.TestCase):
             )
         self.assertNotIn("secret database password", str(caught.exception))
 
+
+    def test_external_handoff_request_calls_canonical_outbox_writer(self):
+        handoff_id = uuid4()
+        self.connection.cursor_value.row = (handoff_id, "BP22", "queued", 33, 203)
+        result = self.port.request_field_activity_external_handoff(
+            handoff_id=handoff_id, field_activity_id=self.activity_id,
+            target_division="BP22", handoff_kind="scene_protection",
+            source_refs=("observation:44",), authority_ref="authority:patrol",
+            actor_ref="officer-person:41", reason="Request scene protection review",
+            source_ref="handoff:1", idempotency_key="handoff-request:1",
+            effective_tick=33,
+        )
+        self.assertEqual(result["handoff_state"], "queued")
+        self.assertIn("request_field_activity_external_handoff", self.connection.cursor_value.sql)
+        self.assertEqual(json.loads(self.connection.cursor_value.params[4]), ["observation:44"])
+
+    def test_external_handoff_history_reads_owner_queue(self):
+        handoff_id = uuid4()
+        self.connection.cursor_value.rows = [(
+            handoff_id, "BP22", "scene_protection", ["observation:44"],
+            "authority:patrol", "Request scene protection review", 33,
+            "officer-person:41", "queued", "handoff:1",
+        )]
+        result = self.port.field_activity_external_handoff_history(self.activity_id, 10)
+        self.assertEqual(result[0]["target_division"], "BP22")
+        self.assertEqual(result[0]["handoff_state"], "queued")
+        self.assertIn("field_activity_external_handoff_history", self.connection.cursor_value.query)
 
     def test_field_report_submission_calls_canonical_writer(self):
         report_id = uuid4()
