@@ -159,8 +159,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='POLICE_RESOURCE_UNIT_DIVERTED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
-  subject_kind,subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,p_asset_id,
   p_source_ref,v_attrs,'BP09:UNIT-DIVERT:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  INSERT INTO sw_police.resource_unit_diversion(diversion_id,asset_id,home_unit_id,
@@ -239,8 +239,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='POLICE_RESOURCE_UNIT_DIVERSION_RETURNED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
-  subject_kind,subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,v_asset.asset_id,
   p_source_ref,v_attrs,'BP09:UNIT-DIVERT-RETURN:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.resource_unit_diversion SET diversion_state='returned',
