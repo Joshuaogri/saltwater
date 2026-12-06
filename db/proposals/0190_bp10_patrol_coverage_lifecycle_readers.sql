@@ -288,9 +288,9 @@ BEGIN
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_plan_id,'police_operational',5
  );
- UPDATE sw_police.patrol_coverage_plan
- SET plan_state='cancelled',effective_to_tick=least(coalesce(effective_to_tick,p_effective_tick),p_effective_tick)
- WHERE plan_id=p_plan_id;
+ UPDATE sw_police.patrol_coverage_plan AS cp
+ SET plan_state='cancelled',effective_to_tick=least(coalesce(cp.effective_to_tick,p_effective_tick),p_effective_tick)
+ WHERE cp.plan_id=p_plan_id;
  INSERT INTO sw_police.patrol_coverage_plan_event(
   plan_id,source_event_id,event_kind,effective_tick,actor_ref,reason,source_ref
  ) VALUES(p_plan_id,v_event_id,'cancelled',p_effective_tick,p_actor_ref,p_reason,p_source_ref);
@@ -315,7 +315,7 @@ BEGIN
   RAISE EXCEPTION 'invalid patrol coverage supersession request';
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('BP10:COVERAGE:SUPERSEDE:'||p_idempotency_key,0));
- SELECT * INTO v_plan FROM sw_police.patrol_coverage_plan WHERE plan_id=p_plan_id FOR UPDATE;
+ SELECT * INTO v_plan FROM sw_police.patrol_coverage_plan cp WHERE cp.plan_id=p_plan_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'patrol coverage plan not found'; END IF;
  SELECT se.event_id INTO v_event_id FROM sw_core.simulation_event se
  JOIN sw_police.patrol_coverage_plan_event pe ON pe.source_event_id=se.event_id
@@ -334,9 +334,9 @@ BEGIN
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_plan_id,'police_operational',5
  );
- UPDATE sw_police.patrol_coverage_plan
+ UPDATE sw_police.patrol_coverage_plan AS cp
  SET plan_state='superseded',effective_to_tick=p_effective_tick
- WHERE plan_id=p_plan_id;
+ WHERE cp.plan_id=p_plan_id;
  INSERT INTO sw_police.patrol_coverage_plan_event(
   plan_id,source_event_id,event_kind,effective_tick,actor_ref,reason,source_ref
  ) VALUES(p_plan_id,v_event_id,'superseded',p_effective_tick,p_actor_ref,p_reason,p_source_ref);
