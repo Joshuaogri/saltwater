@@ -46,10 +46,10 @@ BEGIN
   );
 
   INSERT INTO sw_core.simulation_event(
-    event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,
     source_ref,attributes,idempotency_key
   )
-  SELECT event_type_id,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  SELECT event_type_id,transaction_timestamp(),v_tick,'resource_asset',NULL,v_asset_id,
     'test:bp11:vehicle-inspection-event',
     jsonb_build_object('fixture','BP11 vehicle reservation acceptance','asset_id',v_asset_id),
     'test:bp11:vehicle-inspection-event'
