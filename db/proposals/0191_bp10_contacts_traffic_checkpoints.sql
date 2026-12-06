@@ -408,11 +408,11 @@ BEGIN
   v_event_code,'police','bp10:traffic:end',1,1,p_effective_tick,0,p_idempotency_key,
   p_actor_ref,'bp10',p_source_ref,NULL,p_traffic_event_id,'police_operational',5
  );
- UPDATE sw_police.field_activity_traffic_event
+ UPDATE sw_police.field_activity_traffic_event AS te
  SET traffic_state=p_outcome,ended_tick=p_effective_tick,outcome=p_outcome,
      incident_ref=p_incident_ref,end_source_ref=p_source_ref,ended_by_actor_ref=p_actor_ref,
      end_idempotency_key=p_idempotency_key,end_event_id=v_event_id
- WHERE traffic_event_id=p_traffic_event_id;
+ WHERE te.traffic_event_id=p_traffic_event_id;
  PERFORM sw_police.end_field_activity_contact(
   v_traffic.contact_id,p_outcome,v_traffic.safe_location_ref,p_actor_ref,p_source_ref,
   left(p_idempotency_key,108)||':contact-end',p_effective_tick
