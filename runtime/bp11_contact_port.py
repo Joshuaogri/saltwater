@@ -45,6 +45,47 @@ class PostgresContactPort:
         finally:
             connection.close()
 
+    def _execute_mappings(self, sql: str, params: tuple, *, many: bool) -> list[dict]:
+        connection = self._connect()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(sql, params)
+                names = [
+                    item.name if hasattr(item, "name") else item[0]
+                    for item in cursor.description
+                ]
+                rows = cursor.fetchall() if many else [cursor.fetchone()]
+            if not many and (not rows or rows[0] is None):
+                raise PostgresContactPortError("BP11 contact reader returned no row")
+            connection.commit()
+            return [dict(zip(names, row)) for row in rows if row is not None]
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    def read_contact(
+        self, contact_id: UUID, *, actor_ref: str, purpose: str,
+        effective_tick: int, idempotency_key: str,
+    ) -> dict:
+        rows = self._execute_mappings(
+            "SELECT * FROM sw_comms.read_contact(%s,%s,%s,%s,%s)",
+            (contact_id, actor_ref, purpose, effective_tick, idempotency_key),
+            many=False,
+        )
+        return rows[0]
+
+    def list_contact_queue(
+        self, *, actor_ref: str, purpose: str, effective_tick: int,
+        idempotency_key: str, limit: int,
+    ) -> list[dict]:
+        return self._execute_mappings(
+            "SELECT * FROM sw_comms.read_contact_queue(%s,%s,%s,%s,%s)",
+            (actor_ref, purpose, effective_tick, idempotency_key, limit),
+            many=True,
+        )
+
     def create_contact(self, **payload: Any) -> dict:
         params = (
             payload["channel"], payload["source_ref"], payload["received_tick"],
