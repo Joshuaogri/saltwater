@@ -20,11 +20,11 @@ class Authorization:
 
 class Cursor:
     def __init__(self, *, incident=None, tick=50, units=None, crews=None, existing=None):
-        self.incident = incident or ("SWI-0000005", "ASSESSED", "traffic", 1)
+        self.incident = incident or ("SWI-0000005", "ASSESSED", "traffic", 1, "LOC-INCIDENT")
         self.tick = tick
         self.units = units if units is not None else [
-            ("SWPS-UNIT-PATROL", "general_patrol", ["patrol"], 2, 4),
-            ("SWPS-UNIT-TRAFFIC", "traffic", ["traffic"], 2, 3),
+            ("SWPS-UNIT-PATROL", "general_patrol", "general_patrol", ["patrol"], 2, 4, "LOC-PATROL"),
+            ("SWPS-UNIT-TRAFFIC", "traffic_road_policing", "traffic", ["traffic"], 2, 3, "LOC-TRAFFIC"),
         ]
         self.crews = crews or {}
         self.existing = existing
@@ -34,18 +34,21 @@ class Cursor:
 
     def execute(self, query, params=None):
         self.calls.append((query, params))
-        if "FROM sw_incident.incident_current" in query:
+        if "FROM sw_incident.incident i" in query:
             self._one = self.incident
             self._many = []
         elif "SELECT world_tick FROM sw_runtime.state" in query:
             self._one = (self.tick,)
             self._many = []
-        elif "SELECT d.unit_id, d.task_capability_code" in query:
+        elif "FROM sw_police.unit_deployment d" in query:
             self._one = self.existing
             self._many = []
         elif "SELECT membership_id" in query and "unit_deployment_member" in query:
             self._one = None
             self._many = self.crews.get("existing", [])
+        elif "SELECT evidence FROM sw_police.dispatch_route_assessment" in query:
+            self._one = ({"feasible": True, "world_tick": self.tick, "total_ticks": 1},)
+            self._many = []
         elif "FROM sw_police.unit_profile u" in query:
             self._one = None
             self._many = self.units
@@ -98,11 +101,27 @@ class CreationService:
         }
 
 
+class RouteFeasibility:
+    def __init__(self):
+        self.last_route_evidence = {}
+
+    def __call__(self, origin_ref, checkpoint_refs, *, world_tick, unit_type_code):
+        self.last_route_evidence = {
+            "feasible": True,
+            "world_tick": world_tick,
+            "total_ticks": 1,
+            "origin_node_ref": origin_ref,
+            "destination_node_ref": checkpoint_refs[-1],
+        }
+        return True
+
+
 def make_service(cursor, *, allowed=True, creation=None):
     auth = Authorization(allowed=allowed)
     creation = creation or CreationService()
     service = PostgresAutomaticDispatchAssignmentService(
-        lambda: Connection(cursor), auth, uuid4(), creation
+        lambda: Connection(cursor), auth, uuid4(), creation,
+        route_feasibility=RouteFeasibility(),
     )
     return service, auth, creation
 
@@ -142,10 +161,10 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertIn("sw_player.identity_binding player_binding", crew_query)
 
     def test_explicit_burglary_category_uses_patrol_capability(self):
-        cursor = Cursor(incident=("SWI-0000006", "ASSESSED", "burglary", 2))
+        cursor = Cursor(incident=("SWI-0000006", "ASSESSED", "burglary", 2, "LOC-INCIDENT"))
         cursor.units = [
-            ("SWPS-UNIT-TRAFFIC", "traffic", ["traffic"], 2, 3),
-            ("SWPS-UNIT-PATROL", "general_patrol", ["patrol"], 2, 3),
+            ("SWPS-UNIT-TRAFFIC", "traffic_road_policing", "traffic", ["traffic"], 2, 3, "LOC-TRAFFIC"),
+            ("SWPS-UNIT-PATROL", "general_patrol", "general_patrol", ["patrol"], 2, 3, "LOC-PATROL"),
         ]
         supervisor, officer = uuid4(), uuid4()
         cursor.crews = {
@@ -162,7 +181,7 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertEqual(creation.calls[0][1]["priority"], 2)
 
     def test_unknown_incident_category_fails_closed(self):
-        cursor = Cursor(incident=("SWI-0000008", "ASSESSED", "unmapped_category", 2))
+        cursor = Cursor(incident=("SWI-0000008", "ASSESSED", "unmapped_category", 2, "LOC-INCIDENT"))
         service, _, creation = make_service(cursor)
         with self.assertRaisesRegex(
             DispatchAssignmentError, "no configured task capability"
@@ -213,7 +232,7 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
 
 
     def test_unit_without_explicit_required_capability_is_not_selected(self):
-        cursor = Cursor(incident=("SWI-0000007", "ASSESSED", "vehicle_collision", 2))
+        cursor = Cursor(incident=("SWI-0000007", "ASSESSED", "vehicle_collision", 2, "LOC-INCIDENT"))
         cursor.units = [
             ("SWPS-UNIT-TRAFFIC", "traffic", ["traffic"], 2, 3),
             ("SWPS-UNIT-PATROL", "general_patrol", ["patrol"], 2, 3),
