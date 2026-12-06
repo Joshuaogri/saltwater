@@ -405,6 +405,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             field_activity_observation_reader=observation_reader.return_value,
             field_activity_reader=reader.return_value,
             field_activity_operations_reader=result.field_activity_operations_reader,
+            patrol_route_executor=result.patrol_route_executor,
             assignment_service=assignment.return_value,
             deployment_port=deployment.return_value,
             tick_reader=deployment.return_value.current_tick,
