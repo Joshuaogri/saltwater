@@ -65,6 +65,13 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
             apply_workflow.index("0188_bp09_extensible_resource_category_catalogue.sql"),
         )
 
+    def test_bp11_vehicle_gate_comment_is_valid_sql_and_path_is_watched(self):
+        sql = (PROPOSALS / "0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql").read_text()
+        self.assertIn("vehicle''s condition", sql)
+        self.assertNotIn("vehicle's condition", sql)
+        workflow = WORKFLOW.read_text()
+        self.assertIn("db/proposals/0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql", workflow)
+
     def test_resource_readiness_acceptance_runs_in_disposable_workflow(self):
         workflow = WORKFLOW.read_text()
         self.assertIn("tests/pkg001/resource_readiness_acceptance.sql", workflow)
