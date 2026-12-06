@@ -162,8 +162,7 @@ BEGIN
   SELECT e_ent_type_id INTO STRICT __e_ent_type FROM sw_core.e_ent_type
   WHERE e_ent_code='RESOURCE_ASSET_INSPECTED';
   INSERT INTO sw_core.simulation_e_ent(
-    e_ent_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,
-    source_ref,attributes,idempotency_key
+    e_ent_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key
   ) VALUES (
     __e_ent_type,transaction_timestamp(),__tick,'resource_asset',NULL,p_asset_id,
     p_source_ref,__attributes,'BP09:ASSET:INSPECT:'||p_idempotency_key
@@ -283,8 +282,7 @@ BEGIN
   SELECT e_ent_type_id INTO STRICT __e_ent_type FROM sw_core.e_ent_type
   WHERE e_ent_code='RESOURCE_ASSET_DEFECT_REPORTED';
   INSERT INTO sw_core.simulation_e_ent(
-    e_ent_type_id,occurred_at,world_tick,subject_kind,subject_id,
-    source_ref,attributes,idempotency_key
+    e_ent_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key
   ) VALUES (
     __e_ent_type,transaction_timestamp(),__tick,'resource_asset',NULL,p_asset_id,
     p_source_ref,__attributes,'BP09:ASSET:DEFECT:'||p_idempotency_key
