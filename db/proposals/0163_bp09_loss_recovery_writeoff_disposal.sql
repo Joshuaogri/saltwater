@@ -96,7 +96,7 @@ BEGIN
  SELECT * INTO v_prior FROM sw_core.simulation_event
  WHERE idempotency_key='BP09:EXCEPTION:'||p_idempotency_key;
  IF FOUND THEN
-  IF v_prior.subject_kind<>'resource_asset' OR v_prior.subject_id<>p_asset_id
+  IF v_prior.subject_kind<>'resource_asset' OR v_prior.attributes->>'asset_id' <> p_asset_id
    OR v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attributes THEN
    RAISE EXCEPTION 'resource exception idempotency conflict';
   END IF;
@@ -160,7 +160,7 @@ BEGIN
   event_type_id,occurred_at,world_tick,subject_kind,subject_id,
   source_ref,attributes,idempotency_key
  ) VALUES (
-  v_event_type,transaction_timestamp(),v_tick,'resource_asset',p_asset_id,
+  v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
   p_source_ref,v_attributes,'BP09:EXCEPTION:'||p_idempotency_key
  ) RETURNING event_id INTO v_event_id;
 
