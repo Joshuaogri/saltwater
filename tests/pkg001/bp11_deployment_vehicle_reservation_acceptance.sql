@@ -14,6 +14,13 @@ DECLARE
   v_replay_event bigint;
   v_reuse_assignment_id uuid;
   v_reuse_event bigint;
+  v_incident_id integer;
+  v_incident_event bigint;
+  v_route_assessment_id uuid;
+  v_route_replay_id uuid;
+  v_route_total bigint;
+  v_route_replayed boolean;
+  v_route_evidence jsonb;
   v_actor text:='officer-person:1';
   v_error text;
 BEGIN
@@ -21,6 +28,39 @@ BEGIN
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1;
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_ref,
+    source_ref,attributes,idempotency_key
+  )
+  SELECT event_type_id,clock_timestamp(),v_tick,'incident','SWI-TEST-BP11-ROUTE-001',
+    'test:bp11:route:incident',
+    jsonb_build_object('fixture','BP11 route assessment acceptance'),
+    'test:bp11:route:incident'
+  FROM sw_core.event_type WHERE event_code='INCIDENT_CREATED'
+  RETURNING event_id INTO v_incident_event;
+
+  INSERT INTO sw_incident.incident(
+    incident_ref,status,source_type,source_record_id,caller_identity_state,
+    original_report_text,category_code,priority,severity_code,priority_rationale,
+    received_tick,created_tick,updated_tick,created_by_ref,created_event_id,
+    last_event_id,idempotency_key
+  ) VALUES (
+    'SWI-TEST-BP11-ROUTE-001','ASSESSED','system','test:bp11:route:incident',
+    'not_applicable','Disposable route assessment fixture','traffic',2,'moderate',
+    'Controlled route evidence acceptance fixture',v_tick,v_tick,v_tick,
+    v_actor,v_incident_event,v_incident_event,'test:bp11:route:incident'
+  ) RETURNING incident_id INTO v_incident_id;
+
+  INSERT INTO sw_incident.incident_location(
+    incident_id,location_role,location_type,location_ref,raw_description,
+    confidence,effective_tick,source_event_id,source_ref
+  ) VALUES (
+    v_incident_id,'primary','raw','bp02:location:route-test',
+    'Disposable BP11 route assessment fixture','high',v_tick,
+    v_incident_event,'test:bp11:route:incident-location'
+  );
+
 
   SELECT a.asset_id INTO STRICT v_asset_id
   FROM sw_police.resource_asset a
@@ -73,13 +113,71 @@ BEGIN
     'test:bp11:vehicle:first',NULL,v_first_deployment,'police_operational',5
   );
   INSERT INTO sw_police.unit_deployment(
-    deployment_id,unit_id,deployment_type,objective,authority_ref,start_tick,
-    status,priority,source_event_id,idempotency_key,source_ref
+    deployment_id,unit_id,deployment_type,task_ref,location_ref,objective,
+    authority_ref,start_tick,status,priority,source_event_id,idempotency_key,source_ref
   ) VALUES (
-    v_first_deployment,'SWPS-UNIT-PATROL','incident','BP11 vehicle reservation test',
+    v_first_deployment,'SWPS-UNIT-PATROL','incident','SWI-TEST-BP11-ROUTE-001',
+    'bp02:location:route-test','BP11 vehicle reservation test',
     'bp11-vehicle-test-authority',v_tick,'authorised',3,v_source_event,
     'BP11-VEHICLE-FIRST-DEPLOYMENT','test:bp11:vehicle:first'
   );
+
+  INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES (
+    v_first_deployment,v_source_event,'authorised','awaiting_approval','authorised',
+    v_tick,v_actor,'bp11-vehicle-test-authority',
+    'Authorise disposable BP11 route assessment deployment',
+    'test:bp11:route:deployment-authorised'
+  );
+
+  v_route_evidence:=jsonb_build_object(
+    'release_id','bp02-release:test-v1',
+    'graph_version','bp02-graph:test-v1',
+    'policy_ref','bp10-route-policy:test-v1',
+    'policy_version',1,
+    'mode','motor_vehicle',
+    'origin_node_ref','bp02:node:unit-patrol',
+    'destination_node_ref','bp02:node:incident',
+    'route_edge_refs',jsonb_build_array('bp02:edge:test-1'),
+    'route_leg_ticks',jsonb_build_array(3),
+    'total_ticks',3,
+    'world_tick',v_tick,
+    'feasible',true
+  );
+
+  SELECT assessment_id,total_ticks,replayed
+  INTO STRICT v_route_assessment_id,v_route_total,v_route_replayed
+  FROM sw_police.record_dispatch_route_assessment(
+    v_first_deployment,v_incident_id,'SWPS-UNIT-PATROL',v_actor,v_tick,
+    v_route_evidence,'test:bp11:route:assessment'
+  );
+  IF v_route_replayed OR v_route_total<>3 THEN
+    RAISE EXCEPTION 'BP11 route assessment did not persist its initial tick-bound evidence';
+  END IF;
+
+  SELECT assessment_id,total_ticks,replayed
+  INTO STRICT v_route_replay_id,v_route_total,v_route_replayed
+  FROM sw_police.record_dispatch_route_assessment(
+    v_first_deployment,v_incident_id,'SWPS-UNIT-PATROL',v_actor,v_tick,
+    v_route_evidence,'test:bp11:route:assessment'
+  );
+  IF NOT v_route_replayed OR v_route_replay_id<>v_route_assessment_id
+     OR v_route_total<>3 THEN
+    RAISE EXCEPTION 'BP11 route assessment exact replay was not idempotent';
+  END IF;
+
+  v_blocked:=false;
+  BEGIN
+    UPDATE sw_police.dispatch_route_assessment
+    SET total_ticks=99 WHERE assessment_id=v_route_assessment_id;
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 route assessment evidence was mutable';
+  END IF;
 
   SELECT deployment_resource_id,event_id
   INTO STRICT v_assignment_id,v_assignment_event
