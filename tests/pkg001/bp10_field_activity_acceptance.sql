@@ -134,6 +134,19 @@ DECLARE
   v_coverage_gap_percent numeric;
   v_coverage_state text;
   v_coverage_target_minutes integer;
+  v_public_contact_id uuid:=gen_random_uuid();
+  v_traffic_activity_id uuid:=gen_random_uuid();
+  v_traffic_contact_id uuid:=gen_random_uuid();
+  v_traffic_event_id uuid:=gen_random_uuid();
+  v_assistance_id uuid:=gen_random_uuid();
+  v_contact_state text;
+  v_traffic_state text;
+  v_assistance_state text;
+  v_assistance_event_id bigint;
+  v_assistance_replay_id bigint;
+  v_traffic_event_id_result bigint;
+  v_traffic_replay_event_id bigint;
+  v_traffic_completion_event_id bigint;
 BEGIN
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin_principal_id,'saltwater-test','bp10-fixture-recruitment-approver','administrator','active');
@@ -791,6 +804,50 @@ BEGIN
      RAISE EXCEPTION 'BP10 latest-outcome coverage variance did not reconcile actual checkpoint evidence';
    END IF;
 
+  -- Anonymous voluntary contact and assistance request remain distinct
+  -- from identity verification, detention and confirmed dispatch.
+  SELECT contact_state INTO v_contact_state
+  FROM sw_police.start_field_activity_contact(
+    v_public_contact_id,v_activity_id,'public_assistance',NULL,'unknown',
+    'A member of the public asked for directions and declined further assistance',
+    'declined','not_detained',NULL,'bp02:bp02_node:SWN-01-02',
+    v_actor_ref,'BP10:CONTACT:PUBLIC','BP10-CONTACT-PUBLIC-001',v_tick
+  );
+  PERFORM * FROM sw_police.end_field_activity_contact(
+    v_public_contact_id,'voluntary_contact_concluded',
+    'bp02:bp02_node:SWN-01-02',v_actor_ref,
+    'BP10:CONTACT:PUBLIC:END','BP10-CONTACT-PUBLIC-END-001',v_tick
+  );
+  IF v_contact_state<>'open'
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.field_activity_contact
+       WHERE contact_id=v_public_contact_id
+         AND contact_state='ended' AND person_ref IS NULL
+         AND identity_status='unknown' AND consent_state='declined'
+         AND detention_state='not_detained'
+     ) THEN
+    RAISE EXCEPTION 'BP10 anonymous voluntary contact incorrectly inferred identity or detention';
+  END IF;
+  SELECT request_state,event_id INTO v_assistance_state,v_assistance_event_id
+  FROM sw_police.request_field_activity_assistance(
+    v_assistance_id,v_activity_id,'backup','urgent',
+    'Request assistance for an evolving roadside safety concern',
+    'bp02:bp02_node:SWN-01-02',v_actor_ref,
+    'BP10:ASSISTANCE:BACKUP','BP10-ASSISTANCE-BACKUP-001',v_tick
+  );
+  SELECT event_id INTO v_assistance_replay_id
+  FROM sw_police.request_field_activity_assistance(
+    v_assistance_id,v_activity_id,'backup','urgent',
+    'Request assistance for an evolving roadside safety concern',
+    'bp02:bp02_node:SWN-01-02',v_actor_ref,
+    'BP10:ASSISTANCE:BACKUP','BP10-ASSISTANCE-BACKUP-001',v_tick
+  );
+  IF v_assistance_state<>'requested'
+     OR v_assistance_event_id<>v_assistance_replay_id
+     OR (SELECT count(*) FROM sw_police.field_activity_assistance_history(v_activity_id,10))<>1 THEN
+    RAISE EXCEPTION 'BP10 assistance request must remain distinct from acknowledgement or arrival';
+  END IF;
+
   SELECT event_id INTO v_observation_event_id
   FROM sw_police.record_field_activity_observation(
     v_observation_id,v_activity_id,'road_hazard',
@@ -864,6 +921,63 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.field_activity_event
          WHERE field_activity_id=v_activity_id)<>3 THEN
     RAISE EXCEPTION 'BP10 field activity completion/history/idempotency failed';
+  END IF;
+
+  -- Execute a separate traffic-capable patrol activity to verify stop,
+  -- safe-location and unknown-registration handling without identity invention.
+  PERFORM * FROM sw_police.start_field_activity(
+    v_traffic_activity_id,v_deployment_id,'traffic_activity',v_actor_ref,
+    'bp02:bp02_node:SWN-01-02',
+    'Separate traffic activity for BP10 traffic-event acceptance',
+    'BP10:TRAFFIC:ACTIVITY','BP10-TRAFFIC-ACTIVITY-START-001',v_tick
+  );
+  PERFORM * FROM sw_police.record_field_activity_arrival(
+    v_traffic_activity_id,v_actor_ref,'bp02:bp02_node:SWN-01-02',
+    'Traffic activity arrived at its verified canonical location',
+    'BP10:TRAFFIC:ARRIVAL','BP10-TRAFFIC-ACTIVITY-ARRIVAL-001',v_tick
+  );
+  SELECT contact_state INTO v_contact_state
+  FROM sw_police.start_field_activity_contact(
+    v_traffic_contact_id,v_traffic_activity_id,'traffic_contact',NULL,'unknown',
+    'Traffic stop initiated for an obstructed lane; vehicle identity not confirmed',
+    'not_applicable','not_detained',NULL,'bp02:bp02_node:SWN-01-02',
+    v_actor_ref,'BP10:TRAFFIC:CONTACT','BP10-TRAFFIC-CONTACT-001',v_tick
+  );
+  SELECT traffic_state INTO v_traffic_state
+  FROM sw_police.start_field_activity_traffic_event(
+    v_traffic_event_id,v_traffic_contact_id,'vehicle:unidentified',NULL,NULL,
+    'Obstructed lane presents a road safety concern',
+    'bp02:bp02_node:SWN-01-02',
+    (SELECT authority_ref FROM sw_police.field_activity WHERE field_activity_id=v_traffic_activity_id),
+    v_actor_ref,'BP10:TRAFFIC:STOP','BP10-TRAFFIC-STOP-001',v_tick
+  );
+  SELECT event_id INTO v_traffic_event_id_result
+  FROM sw_police.end_field_activity_traffic_event(
+    v_traffic_event_id,'abandoned',NULL,v_actor_ref,
+    'BP10:TRAFFIC:STOP:ABANDONED','BP10-TRAFFIC-STOP-END-001',v_tick
+  );
+  IF v_contact_state<>'open' OR v_traffic_state<>'active'
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.field_activity_traffic_event
+       WHERE traffic_event_id=v_traffic_event_id
+         AND traffic_state='abandoned'
+         AND observed_registration IS NULL
+         AND registration_check_ref IS NULL
+         AND safe_location_ref='bp02:bp02_node:SWN-01-02'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.field_activity_contact
+       WHERE contact_id=v_traffic_contact_id AND contact_state='ended'
+     ) THEN
+    RAISE EXCEPTION 'BP10 traffic stop failed to preserve unknown registration and closure chronology';
+  END IF;
+  SELECT event_id INTO v_traffic_completion_event_id
+  FROM sw_police.complete_field_activity(
+    v_traffic_activity_id,v_actor_ref,'Traffic activity concluded safely',
+    'BP10:TRAFFIC:ACTIVITY:COMPLETE','BP10-TRAFFIC-ACTIVITY-COMPLETE-001',v_tick
+  );
+  IF v_traffic_completion_event_id IS NULL THEN
+    RAISE EXCEPTION 'BP10 traffic activity did not close after its contact ended';
   END IF;
 
   -- Exercise every BP10-owned cross-division handoff boundary using evidence
