@@ -1054,6 +1054,14 @@ BEGIN
     'BP10-HANDOVER-SOURCE-MOBILISING-001',v_tick
   );
   PERFORM sw_incident.transition_incident(
+    v_handover_incident_id,'ALLOCATED','test:bp08','test-authority',
+    'Allocate the assessed call to the source Patrol unit','BP10-HANDOVER-INCIDENT-ALLOCATED-001'
+  );
+  PERFORM sw_incident.transition_incident(
+    v_handover_incident_id,'DISPATCHED','test:bp08','test-authority',
+    'Dispatch the source Patrol unit','BP10-HANDOVER-INCIDENT-DISPATCHED-001'
+  );
+  PERFORM sw_incident.transition_incident(
     v_handover_incident_id,'RESPONDING','test:bp08','test-authority',
     'Patrol unit responding for handover acceptance','BP10-HANDOVER-INCIDENT-RESPONDING-001'
   );
