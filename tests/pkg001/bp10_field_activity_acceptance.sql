@@ -290,16 +290,8 @@ BEGIN
   ORDER BY m.membership_id LIMIT 1;
   v_actor_ref:='officer-person:'||v_actor_person_id::text;
   SELECT 'officer-person:'||p.person_id::text INTO STRICT v_report_reviewer_actor_ref
-  FROM sw_police.unit_deployment_member dm
-  JOIN sw_police.unit_membership m USING(membership_id)
-  JOIN sw_police.personnel_service_current p USING(personnel_id)
-  WHERE dm.deployment_id=v_deployment_id
-    AND p.person_id<>v_actor_person_id
-    AND dm.assigned_tick<=v_tick
-    AND (dm.released_tick IS NULL OR dm.released_tick>=v_tick)
-    AND m.effective_from_tick<=v_tick
-    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=v_tick)
-    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=v_tick)
+  FROM sw_police.personnel_service_current p
+  WHERE p.person_id<>v_actor_person_id
     AND p.service_state IN ('active','probationary')
   ORDER BY p.person_id LIMIT 1;
 
