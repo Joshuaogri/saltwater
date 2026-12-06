@@ -232,6 +232,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0183_bp09_digital_entitlement_consumption_integration.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0184_bp09_stock_request_substitute_approval.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0188_bp09_extensible_resource_category_catalogue.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0189_bp09_work_order_cancellation_and_data_sanitisation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0073_bp10_field_activity_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0074_bp10_field_activity_read_model.sql

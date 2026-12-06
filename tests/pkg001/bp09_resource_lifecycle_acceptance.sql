@@ -10,6 +10,7 @@ BEGIN
       INTO missing_objects
     FROM unnest(ARRAY[
       'sw_police.resource_category',
+      'sw_police.resource_data_sanitisation',
       'sw_police.resource_asset_custody',
       'sw_police.resource_asset_custody_event',
       'sw_police.resource_asset_inspection',
@@ -126,7 +127,9 @@ BEGIN
       'record_external_loan_escalation',
       'assess_returned_external_loan_asset',
       'digital_entitlement_allows',
-      'approve_stock_request_substitute'
+      'approve_stock_request_substitute',
+      'record_resource_data_sanitisation',
+      'cancel_resource_work_order'
     ]::text[]) AS function_name
     WHERE NOT EXISTS (
       SELECT 1
@@ -174,6 +177,14 @@ BEGIN
         AND column_name='resource_readiness'
     ) THEN
       RAISE EXCEPTION 'BP09 canonical vehicle readiness projection is missing its resource_readiness result';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_trigger
+      WHERE tgname='resource_exception_data_disposal_gate'
+        AND NOT tgisinternal
+    ) THEN
+      RAISE EXCEPTION 'BP09 data-bearing asset disposal gate is missing';
     END IF;
 
     RAISE NOTICE 'BP09 consolidated lifecycle schema acceptance passed';

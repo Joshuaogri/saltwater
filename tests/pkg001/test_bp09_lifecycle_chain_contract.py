@@ -131,6 +131,28 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
         workflow = WORKFLOW.read_text()
         self.assertIn("db/proposals/0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql", workflow)
 
+
+    def test_bp09_lifecycle_closure_controls_are_installed(self):
+        sql = (PROPOSALS / "0189_bp09_work_order_cancellation_and_data_sanitisation.sql").read_text()
+        self.assertIn("CREATE FUNCTION sw_police.cancel_resource_work_order", sql)
+        self.assertIn("work_state NOT IN ('open','in_progress')", sql)
+        self.assertIn("does not restore asset serviceability", sql)
+        self.assertIn("CREATE FUNCTION sw_police.record_resource_data_sanitisation", sql)
+        self.assertIn("CREATE TRIGGER resource_exception_data_disposal_gate", sql)
+        self.assertIn("data-bearing asset disposal requires passed sanitisation", sql)
+
+    def test_bp09_lifecycle_closure_proposal_is_in_disposable_chain(self):
+        workflow = WORKFLOW.read_text()
+        apply_start = workflow.index("# BP09 complete resource-lifecycle proposal chain")
+        apply_workflow = workflow[apply_start:]
+        self.assertLess(
+            apply_workflow.index("0188_bp09_extensible_resource_category_catalogue.sql"),
+            apply_workflow.index("0189_bp09_work_order_cancellation_and_data_sanitisation.sql"),
+        )
+        self.assertEqual(
+            apply_workflow.count("0189_bp09_work_order_cancellation_and_data_sanitisation.sql"), 1
+        )
+
     def test_resource_readiness_acceptance_runs_in_disposable_workflow(self):
         workflow = WORKFLOW.read_text()
         self.assertIn("tests/pkg001/resource_readiness_acceptance.sql", workflow)
