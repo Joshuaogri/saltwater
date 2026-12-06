@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import MagicMock
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from runtime.bp10_npc_patrol_postgres import (
     PostgresNPCPatrolInputReader, PostgresNPCPatrolActivityExecutor,
@@ -69,7 +69,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         }}
         current = (deployment_id, "SWPS-UNIT-PATROL", "NODE-01", "authority",
                    personnel_id, person_id, True, True, "general_patrol")
-        activity_id = uuid4()
+        activity_id = uuid5(NAMESPACE_URL, "saltwater:bp10:npc:beat:9")
         factory, cur = self.connection([current, (activity_id, "en_route", 123)])
         executor = PostgresNPCPatrolActivityExecutor(factory, reader)
         result = executor(
