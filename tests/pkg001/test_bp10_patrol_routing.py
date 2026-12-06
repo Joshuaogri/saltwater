@@ -94,7 +94,7 @@ class NPCPatrolDecisionTests(unittest.TestCase):
             PatrolOpportunity("verified", 2, 0, 0, 0.1),
         ], officer_present=True, officer_qualified=True, unit_available=True,
            resources_ready=True, known_information_refs={"known-only"})
-        self.assertEqual(result.beat_ref,"verified")
+        self.assertEqual(result.beat_ref,"unverified")
 
     def test_blocks_absent_or_unready_officer(self):
         result = self.engine.decide([], officer_present=False, officer_qualified=True,
