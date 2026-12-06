@@ -134,9 +134,9 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_ASSET_RECEIPT_RECORDED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
-  subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
+  subject_kind,subject_id,subject_ref,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset_receipt',
-  NULL,p_receipt_id,p_receipt_id,p_source_ref,v_attrs,'BP09:RECEIPT:'||p_idempotency_key)
+  NULL,p_receipt_id,p_source_ref,v_attrs,'BP09:RECEIPT:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  INSERT INTO sw_police.resource_asset_receipt(
   receipt_id,procurement_ref,supplier_or_transferor_ref,receipt_kind,resource_model_id,
@@ -228,7 +228,7 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_ASSET_RECEIPT_DISCREPANCY_RESOLVED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
-  subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
+  subject_kind,subject_id,subject_ref,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset_receipt',
   NULL,p_receipt_id,p_receipt_id,p_source_ref,v_attrs,'BP09:RECEIPT:RESOLVE:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
@@ -300,7 +300,7 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_ASSET_RECEIPT_ACCEPTED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
-  subject_kind,subject_id,source_ref,attributes,idempotency_key)
+  subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,p_asset_id,
   p_source_ref,v_attrs,'BP09:ASSET:ACCEPT:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
@@ -374,7 +374,7 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_ASSET_RECEIPT_REJECTED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
-  subject_kind,subject_id,source_ref,attributes,idempotency_key)
+  subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset_receipt',
   NULL,p_receipt_id,p_receipt_id,p_source_ref,v_attrs,'BP09:ASSET:REJECT:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
