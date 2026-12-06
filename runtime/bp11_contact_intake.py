@@ -13,6 +13,7 @@ from typing import Any
 from uuid import UUID
 
 from runtime.security import PrincipalKind
+from runtime.bp11_readiness_contracts import assert_operator_action_available, require_operator_capacity
 from runtime.redaction import FieldAccessRule, redact_record
 
 
@@ -75,7 +76,7 @@ class PostgresContactIntake:
     unique idempotency keys, reject conflicting replays and preserve history.
     """
 
-    def __init__(self, authorization: Any, principal_id: UUID, contact_port: Any):
+    def __init__(self, authorization: Any, principal_id: UUID, contact_port: Any, *, operator_capacity: Any):
         if not callable(getattr(authorization, "decide", None)):
             raise TypeError("authorization must provide decide")
         if not isinstance(principal_id, UUID):
@@ -86,9 +87,11 @@ class PostgresContactIntake:
         )
         if any(not callable(getattr(contact_port, name, None)) for name in required):
             raise TypeError("contact_port does not implement the BP11 durable contract")
+        require_operator_capacity(operator_capacity)
         self._authorization = authorization
         self._principal_id = principal_id
         self._port = contact_port
+        self._operator_capacity = operator_capacity
 
     def _require(self, credential: str, action: str, resource: str) -> Any:
         if not isinstance(credential, str) or not credential.strip():
@@ -359,13 +362,18 @@ class PostgresContactIntake:
         decision = self._require(
             credential, "bp11.contact.callback.record", f"contact:{contact_id}"
         )
+        actor_ref = self._actor_ref(
+            f"officer-person:{getattr(decision, 'active_person_id', '')}", decision
+        )
+        tick = self._tick(effective_tick)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=actor_ref,
+            action_code="contact.callback", effective_tick=tick,
+        )
         return self._port.record_callback_attempt(
-            contact_id, callback_ref=callback_ref, actor_ref=self._actor_ref(
-                f"officer-person:{getattr(decision, 'active_person_id', '')}", decision
-            ),
+            contact_id, callback_ref=callback_ref, actor_ref=actor_ref,
             outcome=outcome, source_ref=source_ref, reason=reason,
-            effective_tick=self._tick(effective_tick),
-            idempotency_key=self._key(idempotency_key),
+            effective_tick=tick, idempotency_key=self._key(idempotency_key),
         )
 
     def correct_location(
@@ -392,6 +400,10 @@ class PostgresContactIntake:
         }
         decision = self._require(credential, "bp11.contact.location.correct", f"contact:{contact_id}")
         payload["actor_ref"] = self._actor_ref(actor_ref, decision)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=payload["actor_ref"],
+            action_code="contact.location.correct", effective_tick=payload["effective_tick"],
+        )
         return self._port.correct_contact_location(contact_id, **payload)
 
     def _transition(
@@ -412,4 +424,8 @@ class PostgresContactIntake:
         }
         decision = self._require(credential, action, f"contact:{contact_id}")
         payload["actor_ref"] = self._actor_ref(actor_ref, decision)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=payload["actor_ref"],
+            action_code=action, effective_tick=payload["effective_tick"],
+        )
         return self._port.transition_contact(contact_id, **payload)
