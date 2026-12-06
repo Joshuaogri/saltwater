@@ -48,7 +48,7 @@ RETURNS trigger LANGUAGE plpgsql AS $bp10_report$
 BEGIN
   RAISE EXCEPTION '% is append-only; submit a new report version or review record',TG_TABLE_NAME;
 END
-$bp10$;
+$bp10_report$;
 CREATE TRIGGER field_activity_report_immutable
 BEFORE UPDATE OR DELETE ON sw_police.field_activity_report
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_field_activity_report_mutation();
