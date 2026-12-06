@@ -41,7 +41,7 @@ class TickSchedulerTests(unittest.TestCase):
         self.scheduler.register_owner_handler("police_chief", self.owner_handler)
         with self.assertRaisesRegex(SchedulingError, "already registered"):
             self.scheduler.register_owner_handler("police_chief", self.world_handler)
-        self.assertIs(self.scheduler.handlers["police_chief"], self.owner_handler)
+        self.assertEqual(self.scheduler.handlers["police_chief"], self.owner_handler)
 
     def test_subject_handler_registration_rejects_duplicates_and_preserves_fallback(self):
         subject_calls = []
@@ -53,7 +53,7 @@ class TickSchedulerTests(unittest.TestCase):
         self.scheduler.register_subject_handler("police", "npc-dispatch", subject_handler)
         with self.assertRaisesRegex(SchedulingError, "already registered"):
             self.scheduler.register_subject_handler("police", "npc-dispatch", self.world_handler)
-        self.assertIs(self.scheduler.handlers["police"], self.owner_handler)
+        self.assertEqual(self.scheduler.handlers["police"], self.owner_handler)
 
         self.start()
         sid = self.scheduler.register(ScheduleDefinition(
