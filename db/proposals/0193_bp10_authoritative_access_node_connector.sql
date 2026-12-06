@@ -34,6 +34,108 @@ CREATE UNIQUE INDEX patrol_access_node_one_approved_current
   ON sw_police.patrol_access_node_connector(access_point_source_id)
   WHERE review_state='approved' AND effective_to_tick IS NULL;
 
+INSERT INTO sw_core.event_type(event_code,description) VALUES
+ ('PATROL_ACCESS_NODE_CONNECTOR_REGISTERED','Reviewed BP02 access point linked to a canonical road node')
+ON CONFLICT(event_code) DO NOTHING;
+
+CREATE TRIGGER patrol_access_node_connector_immutable
+BEFORE UPDATE OR DELETE ON sw_police.patrol_access_node_connector
+FOR EACH ROW EXECUTE FUNCTION sw_police.reject_field_activity_history_mutation();
+
+CREATE FUNCTION sw_police.register_patrol_access_node_connector(
+  p_connector_id uuid,p_access_point_source_id text,p_road_node_source_id text,
+  p_effective_from_tick bigint,p_evidence_ref text,p_approval_ref text,
+  p_source_ref text,p_idempotency_key text
+) RETURNS TABLE(connector_id uuid,event_id bigint)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_geo,sw_core,sw_runtime,sw_governance
+AS $register_access_connector$
+DECLARE
+  v_tick bigint;
+  v_release text;
+  v_event_id bigint;
+  v_existing sw_police.patrol_access_node_connector%ROWTYPE;
+BEGIN
+  IF p_connector_id IS NULL
+     OR length(btrim(coalesce(p_access_point_source_id,''))) NOT BETWEEN 1 AND 200
+     OR length(btrim(coalesce(p_road_node_source_id,''))) NOT BETWEEN 1 AND 200
+     OR p_effective_from_tick IS NULL OR p_effective_from_tick<0
+     OR length(btrim(coalesce(p_evidence_ref,''))) NOT BETWEEN 3 AND 200
+     OR length(btrim(coalesce(p_approval_ref,''))) NOT BETWEEN 3 AND 200
+     OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 3 AND 200
+     OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 128 THEN
+    RAISE EXCEPTION 'access connector registration requires reviewed source, approval and idempotency references';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+    'BP10:ACCESS_NODE_CONNECTOR:'||p_access_point_source_id,10193
+  ));
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state
+  WHERE singleton=1 AND state=2 AND player_present FOR UPDATE;
+  IF p_effective_from_tick<>v_tick THEN
+    RAISE EXCEPTION 'access connector must take effect at the current committed simulation tick';
+  END IF;
+  SELECT release_id INTO STRICT v_release
+  FROM sw_geo.bp02_release
+  WHERE release_id='SW-BP02-OPERATIONAL-GEOGRAPHY-V1'
+    AND gameplay_release_accepted;
+  IF NOT EXISTS(SELECT 1 FROM sw_geo.bp02_access_point WHERE source_id=p_access_point_source_id)
+     OR NOT EXISTS(SELECT 1 FROM sw_geo.bp02_node WHERE source_id=p_road_node_source_id) THEN
+    RAISE EXCEPTION 'access connector endpoints must both exist in the accepted BP02 release';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM sw_governance.governance_decision gd
+    JOIN sw_governance.authority_grant ag USING(authority_grant_id)
+    WHERE gd.decision_id=p_approval_ref
+      AND gd.decision_class='patrol_access_node_connector'
+      AND gd.decision_status='approved'
+      AND gd.scope_kind='access_point'
+      AND gd.scope_ref=p_access_point_source_id
+      AND gd.effective_tick<=v_tick
+      AND (gd.expires_tick IS NULL OR gd.expires_tick>v_tick)
+      AND gd.conditions->>'evidence_ref'=p_evidence_ref
+      AND gd.conditions->>'physical_access_state'='verified_pass'
+      AND gd.conditions->>'legal_access_state'='authorised'
+      AND ag.authority_code='BP30-ACCESS-NODE-REVIEW'
+      AND ag.permitted_action='approve_patrol_access_node_connector'
+      AND ag.scope_kind='access_point'
+      AND ag.scope_ref=p_access_point_source_id
+  ) THEN
+    RAISE EXCEPTION 'connector requires a current BP30 approval backed by verified physical and authorised legal access evidence';
+  END IF;
+  SELECT * INTO v_existing FROM sw_police.patrol_access_node_connector
+  WHERE idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.connector_id<>p_connector_id
+       OR v_existing.access_point_source_id<>p_access_point_source_id
+       OR v_existing.road_node_source_id<>p_road_node_source_id
+       OR v_existing.evidence_ref<>p_evidence_ref
+       OR v_existing.approval_ref<>p_approval_ref
+       OR v_existing.source_ref<>p_source_ref
+       OR v_existing.effective_from_tick<>p_effective_from_tick THEN
+      RAISE EXCEPTION 'access connector idempotency key conflicts with the original reviewed mapping';
+    END IF;
+    RETURN QUERY SELECT v_existing.connector_id,v_existing.created_event_id;
+    RETURN;
+  END IF;
+  v_event_id:=sw_runtime.submit_event_work(
+    'PATROL_ACCESS_NODE_CONNECTOR_REGISTERED','police','bp10:access-node-connector',1,1,
+    v_tick,0,p_idempotency_key,'BP30-APPROVED-ACCESS-REVIEW','bp10',
+    p_source_ref,NULL,p_connector_id,'police_operational',5
+  );
+  INSERT INTO sw_police.patrol_access_node_connector(
+    connector_id,access_point_source_id,road_node_source_id,geography_release_id,
+    physical_access_state,legal_access_state,review_state,effective_from_tick,
+    evidence_ref,approval_ref,source_ref,created_event_id,idempotency_key
+  ) VALUES (
+    p_connector_id,p_access_point_source_id,p_road_node_source_id,v_release,
+    'verified_pass','authorised','approved',v_tick,p_evidence_ref,p_approval_ref,
+    p_source_ref,v_event_id,p_idempotency_key
+  );
+  RETURN QUERY SELECT p_connector_id,v_event_id;
+END
+$register_access_connector$;
+
 CREATE FUNCTION sw_police.resolve_patrol_access_node(
   p_access_point_source_id text,
   p_effective_tick bigint
@@ -101,6 +203,13 @@ $bp10$;
 
 REVOKE ALL ON TABLE sw_police.patrol_access_node_connector
   FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_police.register_patrol_access_node_connector(
+  uuid,text,text,bigint,text,text,text,text
+) FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.register_patrol_access_node_connector(
+  uuid,text,text,bigint,text,text,text,text
+) TO sw_game_command;
+
 REVOKE ALL ON FUNCTION sw_police.resolve_patrol_access_node(text,bigint)
   FROM PUBLIC,sw_game_command,sw_game_readonly;
 GRANT EXECUTE ON FUNCTION sw_police.resolve_patrol_access_node(text,bigint)
