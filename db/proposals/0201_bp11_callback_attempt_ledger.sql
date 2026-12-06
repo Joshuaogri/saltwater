@@ -1,4 +1,5 @@
 -- BP11 explicit callback-attempt chronology. Callback references are not identity proof.
+-- Each attempt is an operator-recorded event; no callback is assumed or auto-scheduled.
 BEGIN;
 
 CREATE TABLE sw_comms.contact_callback_attempt (
