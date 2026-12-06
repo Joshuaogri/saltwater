@@ -41,7 +41,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
         self.assertEqual(snapshot["available_capabilities"], ("patrol",))
         self.assertEqual(snapshot["opportunities"][0].required_capabilities, frozenset({"patrol"}))
         self.assertIn("personnel_qualification_current", reader._ELIGIBLE_SQL)
-        self.assertIn("req.capability_code=CASE d.unit_type_code", reader._ELIGIBLE_SQL)
+        self.assertIn("req.capability_code=CASE u.unit_type_code", reader._ELIGIBLE_SQL)
         self.assertEqual(reader.last_context[str(beat_id)]["personnel_id"], personnel_id)
 
     def test_reader_does_not_offer_unroutable_or_unmapped_beat(self):
