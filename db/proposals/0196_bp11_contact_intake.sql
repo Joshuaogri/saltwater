@@ -265,19 +265,19 @@ BEGIN
       OR p_payload->>'source_language_code'=p_payload->>'target_language_code'
       OR length(btrim(coalesce(p_payload->>'translated_text',''))) NOT BETWEEN 1 AND 8000
       OR length(btrim(coalesce(p_payload->>'translator_ref',''))) NOT BETWEEN 3 AND 200
-      OR p_payload->>'translation_method' NOT IN ('human_interpreter','approved_translation_service','machine_unverified')
-      OR p_payload->>'confidence' NOT IN ('verified','high','medium','low','unverified')
+      OR coalesce(p_payload->>'translation_method','') NOT IN ('human_interpreter','approved_translation_service','machine_unverified')
+      OR coalesce(p_payload->>'confidence','') NOT IN ('verified','high','medium','low','unverified')
       OR length(btrim(coalesce(p_payload->>'source_ref',''))) NOT BETWEEN 3 AND 200 THEN
       RAISE EXCEPTION 'BP11 translation record requires text, language, translator, method, confidence and source provenance';
     END IF;
   ELSIF p_event_type='ContactSensitiveSourceMarked' THEN
-    IF p_payload->>'sensitivity_code' NOT IN ('sensitive','protected_source','restricted')
+    IF coalesce(p_payload->>'sensitivity_code','') NOT IN ('sensitive','protected_source','restricted')
       OR length(btrim(coalesce(p_payload->>'handling_instruction',''))) NOT BETWEEN 10 AND 500
       OR length(btrim(coalesce(p_payload->>'source_ref',''))) NOT BETWEEN 3 AND 200 THEN
       RAISE EXCEPTION 'BP11 sensitive-source marking requires classification, handling instruction and source provenance';
     END IF;
   ELSIF p_event_type='OperatorConflictDeclared' THEN
-    IF p_payload->>'conflict_kind' NOT IN ('personal_relationship','financial_interest','prior_involvement','other')
+    IF coalesce(p_payload->>'conflict_kind','') NOT IN ('personal_relationship','financial_interest','prior_involvement','other')
       OR length(btrim(coalesce(p_payload->>'conflict_subject_ref',''))) NOT BETWEEN 3 AND 200
       OR coalesce((p_payload->>'recusal_required')::boolean,false) IS DISTINCT FROM true THEN
       RAISE EXCEPTION 'BP11 operator conflict requires a classified conflict and mandatory recusal';
