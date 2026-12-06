@@ -29,7 +29,7 @@ class PostgresCommunicationsConsole:
             "message_transport": (
                 "send", "record_delivery", "acknowledge", "relay",
                 "request_interagency", "acknowledge_interagency",
-                "reject_interagency", "record_outage", "recover_outage",
+                "reject_interagency", "record_outage", "record_recovery_provisional", "recover_outage",
             ),
             "text_records": ("create", "correct", "read", "export", "retention_status"),
             "cad_lifecycle": ("create_incident_from_contact", "link_contact_to_incident"),
@@ -110,6 +110,11 @@ class PostgresCommunicationsConsole:
 
     def record_service_outage(self, **command: Any) -> dict:
         return self._messages.record_outage(self._credential, **self._trusted(command))
+
+    def record_service_recovery_provisional(self, outage_id: UUID, **command: Any) -> dict:
+        return self._messages.record_recovery_provisional(
+            self._credential, outage_id, **self._trusted(command)
+        )
 
     def confirm_service_recovery(self, outage_id: UUID, **command: Any) -> dict:
         return self._messages.recover_outage(self._credential, outage_id, **self._trusted(command))
