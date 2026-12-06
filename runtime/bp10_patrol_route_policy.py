@@ -210,6 +210,8 @@ class PostgresBP02PatrolRouteFeasibility:
                 segment_weather=policy.segment_weather,
             )
             route_refs = []
+            route_leg_ticks = []
+            total_ticks = 0
             current = origin
             for destination in checkpoints:
                 route = self._planner.plan(
@@ -219,6 +221,8 @@ class PostgresBP02PatrolRouteFeasibility:
                     graph_version=graph.graph_version,
                 )
                 route_refs.extend(route.edge_refs)
+                route_leg_ticks.append(route.total_ticks)
+                total_ticks += route.total_ticks
                 current = destination
             self.last_route_evidence = {
                 "release_id": graph.release_id,
@@ -227,8 +231,11 @@ class PostgresBP02PatrolRouteFeasibility:
                 "policy_version": policy.policy_version,
                 "mode": policy.mode,
                 "origin_node_ref": origin,
+                "destination_node_ref": checkpoints[-1],
                 "checkpoint_node_refs": checkpoints,
                 "route_edge_refs": tuple(route_refs),
+                "route_leg_ticks": tuple(route_leg_ticks),
+                "total_ticks": total_ticks,
                 "world_tick": world_tick,
             }
             return True
