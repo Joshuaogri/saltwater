@@ -24,7 +24,7 @@ class PostgresCommunicationsConsole:
         contracts = {
             "contact_intake": (
                 "receive", "read_contact", "list_queue", "queue", "answer", "transfer",
-                "acknowledge_transfer", "assess", "correct_location",
+                "acknowledge_transfer", "assess", "correct_location", "record_callback_attempt",
             ),
             "message_transport": (
                 "send", "record_delivery", "acknowledge", "relay",
@@ -78,6 +78,11 @@ class PostgresCommunicationsConsole:
 
     def acknowledge_contact_transfer(self, contact_id: UUID, **command: Any) -> dict:
         return self._contact.acknowledge_transfer(self._credential, contact_id, **self._trusted(command))
+
+    def record_callback_attempt(self, contact_id: UUID, **command: Any) -> dict:
+        return self._contact.record_callback_attempt(
+            self._credential, contact_id, **self._trusted(command)
+        )
 
     def correct_contact_location(self, contact_id: UUID, **command: Any) -> dict:
         return self._contact.correct_location(self._credential, contact_id, **self._trusted(command))
