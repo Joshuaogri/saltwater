@@ -171,13 +171,14 @@ class PostgresAuthorisedFieldActivityOperationsReader:
         self._reader,self._authorization=reader,authorization
         self._principal_id,self._purpose=principal_id,purpose
 
-    def _read(self,credential:str,*,action:str,resource:str,rows:list[dict],identity_key:str,field_action:str)->list[dict]:
+    def _read(self,credential:str,*,action:str,resource:str,read_call:Callable[[],list[dict]],identity_key:str,field_action:str)->list[dict]:
         decision=self._authorization.decide(
             credential,action=action,resource=resource,purpose=self._purpose,
             expected_principal_id=self._principal_id,expected_principal_kind=PrincipalKind.OFFICER,
         )
         if not decision.allowed:
             raise PermissionError("Access denied.")
+        rows=read_call()
         rules={name:FieldAccessRule(action=field_action) for name in rows[0]} if rows else {}
         output=[]
         for row in rows:
@@ -192,16 +193,16 @@ class PostgresAuthorisedFieldActivityOperationsReader:
 
     def read_contacts(self,credential:str,field_activity_id:UUID,*,limit:int=50)->list[dict]:
         if not isinstance(field_activity_id,UUID): raise ValueError("field_activity_id must be a UUID")
-        rows=self._reader.read_contacts(field_activity_id,limit=limit)
         return self._read(credential,action="bp10.field_activity.contact.read",
-            resource=f"field-activity:{field_activity_id}/contacts",rows=rows,
+            resource=f"field-activity:{field_activity_id}/contacts",
+            read_call=lambda:self._reader.read_contacts(field_activity_id,limit=limit),
             identity_key="contact_id",field_action="bp10.field_activity.contact.read_field")
 
     def read_traffic(self,credential:str,field_activity_id:UUID,*,limit:int=50)->list[dict]:
         if not isinstance(field_activity_id,UUID): raise ValueError("field_activity_id must be a UUID")
-        rows=self._reader.read_traffic(field_activity_id,limit=limit)
         return self._read(credential,action="bp10.field_activity.traffic.read",
-            resource=f"field-activity:{field_activity_id}/traffic",rows=rows,
+            resource=f"field-activity:{field_activity_id}/traffic",
+            read_call=lambda:self._reader.read_traffic(field_activity_id,limit=limit),
             identity_key="traffic_event_id",field_action="bp10.field_activity.traffic.read_field")
 
     def read_assistance(self,credential:str,field_activity_id:UUID,*,limit:int=50)->list[dict]:
@@ -213,7 +214,7 @@ class PostgresAuthorisedFieldActivityOperationsReader:
 
     def read_checkpoints(self,credential:str,plan_id:UUID,*,limit:int=100)->list[dict]:
         if not isinstance(plan_id,UUID): raise ValueError("plan_id must be a UUID")
-        rows=self._reader.read_checkpoints(plan_id,limit=limit)
         return self._read(credential,action="bp10.patrol.checkpoint.read",
-            resource=f"coverage-plan:{plan_id}/checkpoints",rows=rows,
+            resource=f"coverage-plan:{plan_id}/checkpoints",
+            read_call=lambda:self._reader.read_checkpoints(plan_id,limit=limit),
             identity_key="checkpoint_event_id",field_action="bp10.patrol.checkpoint.read_field")

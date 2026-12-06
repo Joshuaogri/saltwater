@@ -137,7 +137,7 @@ def make_service(port=None, *, principal_kind=PrincipalKind.OFFICER, grants=None
         for action in (
             "bp10.field_activity.contact.start","bp10.field_activity.contact.end",
             "bp10.field_activity.traffic.start","bp10.field_activity.traffic.end",
-            "bp10.patrol.checkpoint.record",
+            "bp10.patrol.checkpoint.record","bp10.field_activity.assistance.request",
         )
     )
     audit = InMemoryAuditSink()
