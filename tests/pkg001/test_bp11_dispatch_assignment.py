@@ -214,9 +214,9 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
     def test_exact_replay_reuses_original_unit_and_crew_at_current_tick(self):
         supervisor, officer = uuid4(), uuid4()
         existing = (
-            "SWPS-UNIT-PATROL", "patrol",
+            uuid4(), "SWPS-UNIT-PATROL", "patrol",
             "Respond to traffic incident SWI-0000005",
-            1, "officer-authority:42", "BP12:SWI-0000005", 12, 12,
+            2, "officer-authority:42", "BP12:SWI-0000005", 12,
         )
         cursor = Cursor(existing=existing, tick=80, crews={
             "existing": [(supervisor,), (officer,)]
