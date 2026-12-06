@@ -149,6 +149,21 @@ BEGIN
     RAISE EXCEPTION 'BP11 provisional recovery event missing';
   END IF;
 
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.confirm_service_recovery(
+      v_outage,'supervisor:1','radio-check:passed-too-early',28::bigint,
+      'outage-recovery:early','officer-person:42'
+    );
+  EXCEPTION WHEN OTHERS THEN v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 confirmed recovery predating provisional recovery was accepted';
+  END IF;
+  IF (SELECT state FROM sw_comms.service_outage WHERE outage_id=v_outage)<>'open' THEN
+    RAISE EXCEPTION 'BP11 rejected early recovery changed outage state';
+  END IF;
+
   SELECT outage_id,state,replayed INTO v_recovered,v_state,v_replayed
   FROM sw_comms.confirm_service_recovery(
     v_outage,'supervisor:1','radio-check:passed',30::bigint,
