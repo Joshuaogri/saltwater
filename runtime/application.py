@@ -493,6 +493,6 @@ def create_postgres_dispatcher_application(
         deployment_port=deployment_port, lifecycle=lifecycle,
         assignment_service=assignment_service,
         patrol_route_planner=DeterministicPatrolRoutePlanner(),
-        patrol_route_executor=PostgresPatrolRouteExecutor(field_activity_service, credential),
+        patrol_route_executor=route_executor,
         npc_patrol_decision_engine=NPCPatrolDecisionEngine(),
     )
