@@ -58,6 +58,10 @@ from runtime.bp10_npc_patrol_scheduler import register_npc_patrol_decision_sched
 from runtime.bp10_npc_patrol_postgres import (
     PostgresNPCPatrolInputReader, PostgresNPCPatrolActivityExecutor,
 )
+from runtime.bp10_patrol_route_policy import (
+    BP10PatrolTravelPolicyProvider, PostgresBP02RoadGraphReader,
+    PostgresBP02PatrolRouteFeasibility,
+)
 from runtime.bp11_dispatch_board import PostgresDispatchBoard
 from runtime.bp11_dispatch_lifecycle import PostgresDispatchLifecycle
 from runtime.bp11_dispatcher_console import PostgresDispatcherConsole
@@ -121,6 +125,11 @@ class PostgresPlayerApplication:
     bp08_roster_schedule_handler: Any | None = None
     npc_dispatch_lifecycle: PostgresDispatchLifecycle | None = None
     npc_dispatch_assignment_service: PostgresAutomaticDispatchAssignmentService | None = None
+    npc_patrol_schedule_id: int | None = None
+    npc_patrol_schedule_handler: Any | None = None
+    npc_patrol_input_reader: PostgresNPCPatrolInputReader | None = None
+    npc_patrol_activity_executor: PostgresNPCPatrolActivityExecutor | None = None
+    npc_patrol_route_feasibility: PostgresBP02PatrolRouteFeasibility | None = None
 
     def advance_one_tick(self, *, idempotency_key: str | None = None):
         """Advance the game clock after due police retirements and Chief renewal offers run."""
@@ -449,6 +458,11 @@ def create_postgres_player_application(
         bp08_roster_schedule_handler=bp08_roster_schedule_handler,
         npc_dispatch_lifecycle=composed_npc_dispatch_lifecycle,
         npc_dispatch_assignment_service=composed_npc_assignment_service,
+        npc_patrol_schedule_id=npc_patrol_schedule_id,
+        npc_patrol_schedule_handler=npc_patrol_schedule_handler,
+        npc_patrol_input_reader=npc_patrol_input_reader,
+        npc_patrol_activity_executor=npc_patrol_activity_executor,
+        npc_patrol_route_feasibility=npc_patrol_route_feasibility,
     )
 
 
