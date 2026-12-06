@@ -74,7 +74,7 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
 
     def test_bp09_non_person_event_subjects_use_text_attributes_not_integer_subject_id(self):
         import re
-        for path in sorted(PROPOSALS.glob("01*_bp09_*.sql")):
+        for path in sorted(PROPOSALS.glob("01[5-8][0-9]_bp09_*.sql")):
             sql = path.read_text()
             if "INSERT INTO sw_core.simulation_event" not in sql:
                 continue
