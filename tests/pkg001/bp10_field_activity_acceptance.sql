@@ -110,6 +110,14 @@ DECLARE
   v_handoff_replay_event_id bigint;
   v_handoff_source_ref text;
   v_handoff_count integer;
+  v_rejected_activity_id uuid:=gen_random_uuid();
+  v_rejected_start_event_id bigint;
+  v_rejected_arrival_event_id bigint;
+  v_rejected_handover_id uuid:=gen_random_uuid();
+  v_rejected_handover_event_id bigint;
+  v_rejected_handover_replay_event_id bigint;
+  v_rejected_handover_state text;
+  v_rejected_activity_state text;
 BEGIN
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin_principal_id,'saltwater-test','bp10-fixture-recruitment-approver','administrator','active');
@@ -1326,6 +1334,86 @@ BEGIN
          AND h.receiving_deployment_id=v_handover_receiver_deployment_id
      ) THEN
     RAISE EXCEPTION 'BP10 two-sided Director handover failed to transfer activity between distinct officers and deployments';
+  END IF;
+
+  -- A second active task is offered to the same separate incoming crew.
+  -- Explicit rejection must leave its source owner and activity unchanged.
+  v_rejected_start_event_id:=sw_runtime.submit_event_work(
+    'FIELD_ACTIVITY_STARTED','police','bp10:field-activity:started',1,1,
+    v_tick,0,'BP10-HANDOVER-REJECTED-START-001',v_actor_ref,'bp10',
+    'BP10-HANDOVER:REJECTED:START',NULL,v_rejected_activity_id,
+    'police_operational',5
+  );
+  v_rejected_arrival_event_id:=sw_runtime.submit_event_work(
+    'FIELD_ACTIVITY_ARRIVED','police','bp10:field-activity:arrived',1,1,
+    v_tick,0,'BP10-HANDOVER-REJECTED-ARRIVAL-001',v_actor_ref,'bp10',
+    'BP10-HANDOVER:REJECTED:ARRIVAL',v_rejected_start_event_id,
+    v_rejected_activity_id,'police_operational',5
+  );
+  INSERT INTO sw_police.field_activity(
+    field_activity_id,deployment_id,activity_type,status,started_tick,arrived_tick,
+    completed_tick,start_location_ref,arrival_location_ref,actor_ref,authority_ref,
+    reason,source_ref,start_event_id,arrival_event_id,arrival_idempotency_key,
+    arrival_source_ref,arrival_actor_ref,idempotency_key
+  ) VALUES (
+    v_rejected_activity_id,v_handover_source_deployment_id,'incident_response',
+    'on_scene',v_tick,v_tick,NULL,v_handover_location_ref,v_handover_location_ref,
+    v_actor_ref,v_handover_authority_ref,
+    'Second active task used to verify rejected handover preserves responsibility',
+    'BP10-HANDOVER:REJECTED:ACTIVITY',v_rejected_start_event_id,v_rejected_arrival_event_id,
+    'BP10-HANDOVER-REJECTED-ARRIVAL-001','BP10-HANDOVER:REJECTED:ARRIVAL',
+    v_actor_ref,'BP10-HANDOVER-REJECTED-START-001'
+  );
+  INSERT INTO sw_police.field_activity_event(
+    field_activity_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,location_ref,reason,source_ref
+  ) VALUES
+   (v_rejected_activity_id,v_rejected_start_event_id,'started',NULL,'en_route',
+    v_tick,v_actor_ref,v_handover_location_ref,
+    'Second source activity started','BP10-HANDOVER:REJECTED:START'),
+   (v_rejected_activity_id,v_rejected_arrival_event_id,'arrived','en_route','on_scene',
+    v_tick,v_actor_ref,v_handover_location_ref,
+    'Second source activity arrived','BP10-HANDOVER:REJECTED:ARRIVAL');
+
+  SELECT handover_state,event_id INTO STRICT
+    v_rejected_handover_state,v_rejected_handover_event_id
+  FROM sw_police.offer_field_activity_handover(
+    v_rejected_handover_id,v_rejected_activity_id,v_handover_receiver_deployment_id,
+    v_actor_ref,'officer-person:'||v_person_ids[3]::text,
+    'Offer the second active field task to the incoming shift',
+    'BP10-HANDOVER:REJECTED:OFFER',
+    'BP10-HANDOVER-REJECTED-OFFER-001',v_tick
+  );
+  IF v_rejected_handover_state<>'offered'
+     OR (SELECT status FROM sw_police.field_activity
+         WHERE field_activity_id=v_rejected_activity_id)<>'on_scene' THEN
+    RAISE EXCEPTION 'BP10 pending handover must leave the outgoing owner responsible';
+  END IF;
+  SELECT handover_state,event_id,field_activity_status INTO STRICT
+    v_rejected_handover_state,v_rejected_handover_event_id,v_rejected_activity_state
+  FROM sw_police.resolve_field_activity_handover(
+    v_rejected_handover_id,'declined','officer-person:'||v_person_ids[3]::text,
+    'Incoming officer declines because the receiving crew is no longer available',
+    'BP10-HANDOVER:REJECTED:DECLINE',
+    'BP10-HANDOVER-REJECTED-DECLINE-001',v_tick
+  );
+  SELECT event_id INTO STRICT v_rejected_handover_replay_event_id
+  FROM sw_police.resolve_field_activity_handover(
+    v_rejected_handover_id,'declined','officer-person:'||v_person_ids[3]::text,
+    'Incoming officer declines because the receiving crew is no longer available',
+    'BP10-HANDOVER:REJECTED:DECLINE',
+    'BP10-HANDOVER-REJECTED-DECLINE-001',v_tick
+  );
+  IF v_rejected_handover_state<>'declined'
+     OR v_rejected_activity_state<>'on_scene'
+     OR v_rejected_handover_event_id<>v_rejected_handover_replay_event_id
+     OR (SELECT status FROM sw_police.field_activity
+         WHERE field_activity_id=v_rejected_activity_id)<>'on_scene'
+     OR (SELECT deployment_id FROM sw_police.field_activity
+         WHERE field_activity_id=v_rejected_activity_id)<>v_handover_source_deployment_id
+     OR EXISTS (SELECT 1 FROM sw_police.field_activity_handover
+                WHERE field_activity_id=v_rejected_activity_id) THEN
+    RAISE EXCEPTION 'BP10 declined handover did not preserve source responsibility and immutable history';
   END IF;
 END
 $bp10$;
