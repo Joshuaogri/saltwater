@@ -354,6 +354,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0190_bp10_patrol_coverage_lifecycle_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0191_bp10_contacts_traffic_checkpoints.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_patrol_lifecycle_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0192_bp10_patrol_coverage_evidence.sql
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_patrol_coverage_evidence_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0152_bp10_director_handover.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_director_handover_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0144_bp12_bp10_handover_timeline_projection.sql
