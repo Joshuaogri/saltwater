@@ -69,6 +69,9 @@ jobs:
           - name: surveillance
             # BP20 fictional surveillance records, source limits and observation history.
             tests: "tests.pkg001.test_bp20_surveillance"
+          - name: intelligence
+            # BP21 sourced intelligence, separate evaluations and cautious analysis.
+            tests: "tests.pkg001.test_bp21_intelligence"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
