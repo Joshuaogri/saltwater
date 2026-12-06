@@ -47,6 +47,11 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
         for prefix in expected:
             self.assertEqual(workflow.count(prefix), 1, prefix)
 
+    def test_digital_entitlement_check_uses_trusted_current_tick(self):
+        sql = (PROPOSALS / "0183_bp09_digital_entitlement_consumption_integration.sql").read_text()
+        self.assertIn("p_at_tick=(SELECT s.world_tick FROM sw_runtime.state s", sql)
+        self.assertIn("s.state=2 AND s.player_present", sql)
+
     def test_resource_categories_are_governed_and_extensible(self):
         sql = (PROPOSALS / "0188_bp09_extensible_resource_category_catalogue.sql").read_text()
         self.assertIn("CREATE TABLE sw_police.resource_category", sql)
