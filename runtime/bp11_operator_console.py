@@ -158,6 +158,10 @@ class PostgresOperatorConsoleSessions:
             credential, "bp11.console.close", f"console-session:{session_id}"
         )
         actor_ref = f"officer-person:{decision.active_person_id}"
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=actor_ref,
+            action_code="console.sign_off", effective_tick=tick,
+        )
         assert_operator_can_sign_off(
             self._operator_capacity, actor_ref=actor_ref,
             session_id=session_id, effective_tick=tick,
