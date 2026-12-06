@@ -27,6 +27,7 @@ class ContactPort:
         self.corrections = []
         self.reads = []
         self.queue_reads = []
+        self.callback_attempts = []
 
     def read_contact(self, contact_id, **payload):
         self.reads.append((contact_id, payload))
@@ -38,6 +39,10 @@ class ContactPort:
         self.queue_reads.append(payload)
         return [{"contact_id": uuid4(), "channel_code": "emergency_telephone",
                  "caller_claim": "sensitive caller claim", "current_state": "queued"}]
+
+    def record_callback_attempt(self, contact_id, **payload):
+        self.callback_attempts.append((contact_id, payload))
+        return {"callback_attempt_id": 9, "outcome": payload["outcome"], "replayed": False}
 
     def create_contact(self, **payload):
         self.created.append(payload)
@@ -308,6 +313,28 @@ class BP11ContactIntakeTests(unittest.TestCase):
                 "operator-token", effective_tick=22,
                 idempotency_key="queue-read:2", limit=101,
             )
+
+
+    def test_callback_attempt_is_explicit_and_actor_bound(self):
+        contact_id = uuid4()
+        result = self.service.record_callback_attempt(
+            "operator-token", contact_id, callback_ref="callback:1",
+            outcome="no_answer", source_ref="telephone-gateway:1",
+            reason="no answer on first attempt", effective_tick=23,
+            idempotency_key="callback:attempt:1",
+        )
+        self.assertEqual(result["outcome"], "no_answer")
+        self.assertEqual(self.port.callback_attempts[0][1]["actor_ref"], "officer-person:42")
+
+    def test_callback_attempt_rejects_unknown_outcome(self):
+        with self.assertRaises(ContactIntakeError):
+            self.service.record_callback_attempt(
+                "operator-token", uuid4(), callback_ref="callback:1",
+                outcome="assumed_connected", source_ref="gateway:1",
+                reason="invalid", effective_tick=23,
+                idempotency_key="callback:attempt:2",
+            )
+        self.assertEqual(self.port.callback_attempts, [])
 
 
 if __name__ == "__main__":
