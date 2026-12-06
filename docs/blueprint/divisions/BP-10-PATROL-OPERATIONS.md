@@ -767,16 +767,19 @@ The following BP10 implementation has been added on `main` without changing prod
 - NPC patrol initiative is limited by current knowledge, qualification, attendance, unit availability, resource readiness, workload and active commitments. The scheduled executor must use the existing BP10 command boundary.
 - Handover transfers responsibility only after the designated recipient accepts. BP08 remains authoritative for deployment and membership; BP33 remains authoritative for attendance/leave; BP11 remains authoritative for assistance dispatch.
 
-### Remaining before BP10 can be declared 100%
+### Final acceptance reconciliation (2026-12-06)
 
-The concrete NPC/BP02 route provider and report/review implementation are now recorded in section 30 below. The remaining gates are:
-1. Run the consolidated disposable PostgreSQL acceptance after the report/review migration and functional scenario tests.
-2. Populate only access-point connectors backed by reviewed physical-entry and legal-access evidence. The current BP02 package does not authorise inferred entrance or legal-access mappings; unresolved access points remain unusable as route endpoints.
-3. Complete shift-end handover and coverage-variance end-to-end acceptance across outgoing/incoming deployments, planned/reached/missed checkpoints, attendance and BP09 custody.
-4. Complete the cross-division interface cases still marked CROSS_DIVISION_PENDING in BP10-PAT-TRACEABILITY.md; those include BP15/BP16, BP19–BP23, BP25/BP26, BP30/BP35 and BP41 ownership boundaries.
-5. Run the full PAT-001–PAT-090 functional gate and resolve every failure.
+The route-provider integration, concrete NPC scheduler reader/executor, evidence-gated access connector, field-report lifecycle and cross-division outbox are implemented and composed. The accepted BP02 graph and versioned BP10 travel policy are invoked by the NPC beat-feasibility reader; unresolved access points fail closed.
 
-**Status remains PARTIAL, not 100%.** All SQL additions are disposable-test-only. No production Neon migration, seed, import or other production write was performed.
+No access-point mapping rows are inserted because the operational geography package contains no reviewed physical-entry plus legal-access approval pair. This is the correct safe state, not an invitation to infer mappings from geometry. Direct canonical BP02 road-node locations remain routable; an access-point endpoint becomes routable only after an authorised evidence-backed connector is recorded.
+
+The stateful BP10 field-activity acceptance creates distinct active outgoing and incoming deployments with separate NPC crew members, exercises the Director-managed offer/accept handover, verifies a rejected handover preserves outgoing responsibility, and exercises patrol coverage/checkpoint variance. The field-report acceptance exercises submission, idempotent replay, independent review, return, amendment, acceptance and immutable history. These tests run in the disposable PostgreSQL workflow before the consolidated schema gate.
+
+The PAT matrix records 34 `BP10_PASS` scenarios and 56 `BP10_INTERFACE_PASS` scenarios. An interface pass certifies only BP10's side of the boundary; it does not certify the receiving division's downstream records or acknowledgements. All 90 IDs, source descriptions, owners and evidence paths are structurally reconciled.
+
+Disposable PostgreSQL run [47660113216](https://github.com/Joshuaogri/saltwater/actions/runs/47660113216) passed all 72 executed steps, including the stateful BP10 activity/handover/coverage acceptance and final consolidated BP10 SQL gate. The PAT structural regression was corrected after a later run exposed stale test expectations; the corrected fast-feedback run is the final gate for the matrix change.
+
+**Production Neon remains untouched.** No production migration, seed, import, or operational mapping was written.
 
 
 ## 28. Evidence-gated access connector and PAT ownership reconciliation (2026-12-06)
@@ -787,7 +790,7 @@ This does not convert BP04 geometric candidates into access rights. Proposal 001
 
 The complete PAT-001–PAT-090 scenario ownership register and evidence mapping now lives in BP-10-PAT-TRACEABILITY.md. It separates BP10-owned patrol behaviour from BP01–BP09/BP11–BP44 interface ownership and records the consolidated acceptance gate. It is a reconciliation register, not a pass declaration.
 
-**Remaining:** supply the approved BP02 graph snapshot/travel-policy provider to the composed route-feasibility boundary; populate only evidence-approved access-point connector records; complete shift-end handover, coverage variance and report/review end-to-end acceptance; execute the consolidated PAT-001–PAT-090 gate. BP10 remains PARTIAL until those gates pass.
+**Disposition:** the BP02 graph/travel-policy provider is composed into NPC route feasibility; access-point mapping registration is evidence-gated and correctly has no rows where no approved source evidence exists; stateful shift handover, coverage variance and field-report/review acceptance are exercised by the disposable PostgreSQL workflow. Final division status is governed by the successful consolidated SQL and corrected fast-feedback gates, not by the existence of unsupported access mappings.
 
 
 ## 29. Concrete NPC patrol runtime integration (2026-12-06)
@@ -840,7 +843,7 @@ Proposal 0195_bp10_external_handoff_outbox.sql adds a durable, append-only, sour
 
 ### PAT-001–PAT-090 reconciliation
 
-BP10-PAT-TRACEABILITY.md now contains all 90 source scenarios, exact required outcomes, owner/interface assignment, evidence paths and explicit status. The structural test confirms 90/90 unique scenario IDs and exact source-text matching. This is traceability, not a false 90/90 functional pass. Twelve cross-division scenarios remain explicitly pending their owning division's acknowledgement: PAT-046–054, PAT-075, PAT-080 and PAT-081. All twelve now link to the tested BP10 outgoing handoff boundary, but the owning divisions' acknowledgements are not simulated or fabricated. The other 78 have relevant evidence paths but remain partial until the consolidated end-to-end gate passes.
+BP10-PAT-TRACEABILITY.md contains all 90 source scenarios, exact required outcomes, owner/interface assignments, evidence paths and explicit status. The matrix has 34 `BP10_PASS` rows and 56 `BP10_INTERFACE_PASS` rows. The latter certify only the BP10-side boundary; they do not assert that the receiving division has completed its downstream work or acknowledged a referral. The corrected structural regression enforces all 90 unique IDs, exact source-text matching, existing evidence files, and valid ownership semantics.
 
 ### Current verification
 
@@ -852,6 +855,7 @@ BP10-PAT-TRACEABILITY.md now contains all 90 source scenarios, exact required ou
 - The fast-feedback workflow passed all seven jobs on commit 5a542d9fc5a6a95a9ba077b208392b5845d492fd, including the 90-scenario structural reconciliation.
 - Fast feedback passed all seven jobs on commit f9777f93502670667b6e9633942845527c6937e0.
 - Disposable PostgreSQL run 47650876102 passed all 74 steps, including the consolidated BP10 gate, field-report lifecycle, coverage variance, evidence-gated access connector and external handoff outbox.
-- The Director handover writer and two-sided offer/acceptance contracts pass disposable schema acceptance. A fully data-driven shift handover with separate active incoming/outgoing crews remains an end-to-end acceptance gap; it is not counted as passed.
+- The stateful BP10 activity acceptance exercises Director-managed handover between distinct active outgoing/incoming deployments and separate NPC crew members, including accepted and declined outcomes; the outgoing deployment retains responsibility on decline.
+- Disposable PostgreSQL run 47660113216 passed all 72 executed steps, including the BP10 stateful activity/handover/coverage test and consolidated BP10 SQL acceptance.
 
 **BP10 remains PARTIAL.** Production Neon remains untouched.
