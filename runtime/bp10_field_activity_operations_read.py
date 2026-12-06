@@ -22,8 +22,9 @@ _ASSISTANCE_FIELDS = ("assistance_request_id","request_kind","urgency","request_
 _COVERAGE_FIELDS = (
     "plan_id","beat_id","beat_code","target_presence_minutes",
     "planned_checkpoint_count","reached_checkpoint_count","missed_checkpoint_count",
+    "unverified_checkpoint_count","checkpoint_gap_count",
     "distinct_activities_with_presence","first_verified_tick","last_verified_tick",
-    "checkpoint_coverage_percent","evidence_state",
+    "checkpoint_coverage_percent","checkpoint_gap_percent","evidence_state",
 )
 _CHECKPOINT_FIELDS = (
     "checkpoint_event_id","beat_id","field_activity_id","checkpoint_ref",
@@ -142,8 +143,8 @@ class PostgresFieldActivityOperationsReadPort:
         rows = self._read(
             "SELECT plan_id,beat_id,beat_code,target_presence_minutes,"
             "planned_checkpoint_count,reached_checkpoint_count,missed_checkpoint_count,"
-            "distinct_activities_with_presence,first_verified_tick,last_verified_tick,"
-            "checkpoint_coverage_percent,evidence_state "
+            "unverified_checkpoint_count,checkpoint_gap_count,distinct_activities_with_presence,"
+            "first_verified_tick,last_verified_tick,checkpoint_coverage_percent,checkpoint_gap_percent,evidence_state "
             "FROM sw_police.patrol_coverage_evidence(%s)",
             (plan_id,), _COVERAGE_FIELDS,
         )
@@ -153,12 +154,19 @@ class PostgresFieldActivityOperationsReadPort:
                 or any(type(row[k]) is not int or row[k] < 0 for k in (
                     "target_presence_minutes","planned_checkpoint_count",
                     "reached_checkpoint_count","missed_checkpoint_count",
+                    "unverified_checkpoint_count","checkpoint_gap_count",
                     "distinct_activities_with_presence"))
                 or row["evidence_state"] not in {
                     "no_checkpoints_configured","no_verified_presence","verified_checkpoint_presence"
                 }
+                or row["reached_checkpoint_count"] + row["missed_checkpoint_count"] + row["unverified_checkpoint_count"] != row["planned_checkpoint_count"]
+                or row["checkpoint_gap_count"] != row["planned_checkpoint_count"] - row["reached_checkpoint_count"]
                 or (row["checkpoint_coverage_percent"] is not None and
-                    not 0 <= float(row["checkpoint_coverage_percent"]) <= 100)):
+                    not 0 <= float(row["checkpoint_coverage_percent"]) <= 100)
+                or (row["checkpoint_gap_percent"] is not None and
+                    not 0 <= float(row["checkpoint_gap_percent"]) <= 100)
+                or (row["checkpoint_coverage_percent"] is not None and
+                    round(float(row["checkpoint_coverage_percent"]) + float(row["checkpoint_gap_percent"]), 1) != 100.0)):
                 raise FieldActivityOperationsReadError("BP10 coverage evidence returned invalid data")
             if row["evidence_state"] == "verified_checkpoint_presence" and row["first_verified_tick"] is None:
                 raise FieldActivityOperationsReadError("BP10 coverage evidence lacks a verified tick")
