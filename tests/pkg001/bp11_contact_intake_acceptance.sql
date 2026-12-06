@@ -98,10 +98,31 @@ BEGIN
     'location:test:1'
   );
 
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.transition_contact(
+      v_contact,'transferred','ContactClosed','closed','officer-person:42',
+      v_tick,'contact completed','close:missing-disposition','{}'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 contact closure without a disposition was accepted';
+  END IF;
+
+  SELECT current_state INTO v_state
+  FROM sw_comms.transition_contact(
+    v_contact,'transferred','ContactClosed','closed','officer-person:42',
+    v_tick,'resolved; no further police action required','close:test:1',
+    jsonb_build_object('disposition_code','resolved')
+  );
+  IF v_state<>'closed' THEN RAISE EXCEPTION 'BP11 contact closure failed'; END IF;
+
   SELECT count(*) INTO v_count FROM sw_comms.contact_event
   WHERE contact_id=v_contact;
-  IF v_count<>7 THEN
-    RAISE EXCEPTION 'BP11 append-only event chronology expected 7 rows, got %',v_count;
+  IF v_count<>8 THEN
+    RAISE EXCEPTION 'BP11 append-only event chronology expected 8 rows, got %',v_count;
   END IF;
 
   IF NOT EXISTS (
@@ -119,7 +140,7 @@ BEGIN
   FROM sw_comms.read_contact(
     v_contact,'officer-person:42','police_workflow' ,v_tick,'contact-read:test:1'
   );
-  IF v_replay<>v_contact OR v_state<>'transferred' THEN
+  IF v_replay<>v_contact OR v_state<>'closed' THEN
     RAISE EXCEPTION 'BP11 authorised contact read returned the wrong record';
   END IF;
 
