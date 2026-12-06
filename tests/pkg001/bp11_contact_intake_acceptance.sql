@@ -9,11 +9,14 @@ DECLARE
   v_count integer;
   v_blocked boolean;
   v_fingerprint text:=repeat('a',64);
+  v_tick bigint;
 BEGIN
+  SELECT world_tick INTO STRICT v_tick
+  FROM sw_runtime.state WHERE singleton=1 AND state=2 AND player_present;
   SELECT contact_id,current_state,replayed
     INTO v_contact,v_state,v_replayed
   FROM sw_comms.create_contact(
-    'emergency_telephone','gateway:call:1',10,'contact:test:1',
+    'emergency_telephone','gateway:call:1' ,v_tick,'contact:test:1',
     'officer-person:42',NULL,'Caller reports shouting',true,
     NULL,'near the east entrance','approximate',NULL,
     'Please send help',NULL,NULL,false,v_fingerprint
@@ -25,7 +28,7 @@ BEGIN
   SELECT contact_id,current_state,replayed
     INTO v_replay,v_state,v_replayed
   FROM sw_comms.create_contact(
-    'emergency_telephone','gateway:call:1',10,'contact:test:1',
+    'emergency_telephone','gateway:call:1' ,v_tick,'contact:test:1',
     'officer-person:42',NULL,'Caller reports shouting',true,
     NULL,'near the east entrance','approximate',NULL,
     'Please send help',NULL,NULL,false,v_fingerprint
@@ -37,7 +40,7 @@ BEGIN
   v_blocked:=false;
   BEGIN
     PERFORM * FROM sw_comms.create_contact(
-      'emergency_telephone','gateway:call:1',10,'contact:test:1',
+      'emergency_telephone','gateway:call:1' ,v_tick,'contact:test:1',
       'officer-person:42',NULL,'different content',true,
       NULL,'near the east entrance','approximate',NULL,
       'Please send help',NULL,NULL,false,repeat('b',64)
@@ -76,7 +79,7 @@ BEGIN
   SELECT current_state INTO v_state
   FROM sw_comms.transition_contact(
     v_contact,'assessed','ContactTransferRequested','transfer_pending',
-    'officer-person:42',14,'language support','transfer:test:1',
+    'officer-person:42' ,v_tick,'language support','transfer:test:1',
     jsonb_build_object('recipient_ref','operator:2',
                        'responsibility_retained_until_acknowledged',true)
   );
@@ -85,13 +88,13 @@ BEGIN
   SELECT current_state INTO v_state
   FROM sw_comms.transition_contact(
     v_contact,'transfer_pending','ContactTransferAcknowledged','transferred',
-    'officer-person:42',15,'recipient acknowledged','transfer-ack:test:1','{}'::jsonb
+    'officer-person:42' ,v_tick,'recipient acknowledged','transfer-ack:test:1','{}'::jsonb
   );
   IF v_state<>'transferred' THEN RAISE EXCEPTION 'BP11 transfer acknowledgement failed'; END IF;
 
   PERFORM * FROM sw_comms.correct_contact_location(
     v_contact,'officer-person:42','caller now says north gate',
-    'supported_candidate','bp02:access:4','caller clarified',16,
+    'supported_candidate','bp02:access:4','caller clarified' ,v_tick,
     'location:test:1'
   );
 
@@ -114,21 +117,21 @@ BEGIN
   -- The player-facing read functions write an append-only access audit.
   SELECT contact_id,current_state INTO v_replay,v_state
   FROM sw_comms.read_contact(
-    v_contact,'officer-person:42','police_workflow',17,'contact-read:test:1'
+    v_contact,'officer-person:42','police_workflow' ,v_tick,'contact-read:test:1'
   );
   IF v_replay<>v_contact OR v_state<>'transferred' THEN
     RAISE EXCEPTION 'BP11 authorised contact read returned the wrong record';
   END IF;
 
   PERFORM * FROM sw_comms.create_contact(
-    'front_desk','front-desk:call:2',19,'contact:test:2',
+    'front_desk','front-desk:call:2' ,v_tick,'contact:test:2',
     'officer-person:42',NULL,'Second public contact',false,
     NULL,NULL,'unresolved',NULL,'Need assistance',NULL,NULL,false,repeat('d',64)
   );
 
   SELECT count(*) INTO v_count
   FROM sw_comms.read_contact_queue(
-    'officer-person:42','police_workflow',18,'contact-queue-read:test:1',25
+    'officer-person:42','police_workflow' ,v_tick,'contact-queue-read:test:1',25
   );
   IF v_count<1 THEN RAISE EXCEPTION 'BP11 contact queue did not return the active contact'; END IF;
 
@@ -140,7 +143,7 @@ BEGIN
 
   -- Exact replay of an access request must not duplicate the access ledger.
   PERFORM * FROM sw_comms.read_contact(
-    v_contact,'officer-person:42','police_workflow',17,'contact-read:test:1'
+    v_contact,'officer-person:42','police_workflow' ,v_tick,'contact-read:test:1'
   );
   SELECT count(*) INTO v_count FROM sw_comms.contact_access_event
   WHERE actor_ref='officer-person:42';
@@ -189,7 +192,7 @@ BEGIN
   v_blocked:=false;
   BEGIN
     PERFORM * FROM sw_comms.create_contact(
-      'unconfigured_channel','gateway:call:2',10,'contact:test:2',
+      'unconfigured_channel','gateway:call:2' ,v_tick,'contact:test:2',
       'officer-person:42',NULL,'invalid channel',true,NULL,NULL,
       'unresolved',NULL,NULL,NULL,NULL,false,repeat('c',64)
     );
