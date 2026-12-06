@@ -45,11 +45,14 @@ class BP10PATScenarioMatrixTests(unittest.TestCase):
         )
         for row in matrix:
             if row[5] == "CROSS_DIVISION_PENDING":
-                self.assertTrue(row[4].startswith("PENDING:"), row[0])
-                continue
-            for evidence in row[4].split(";"):
-                path = ROOT / evidence.strip()
-                self.assertTrue(path.is_file(), f"{row[0]} evidence path missing: {evidence}")
+                self.assertIn("target owner acknowledgement remains pending", row[4], row[0])
+            evidence_path = row[4].split(";")[0].strip()
+            path = ROOT / evidence_path
+            self.assertTrue(path.is_file(), f"{row[0]} evidence path missing: {evidence_path}")
+            if row[5] != "CROSS_DIVISION_PENDING":
+                for evidence in row[4].split(";"):
+                    path = ROOT / evidence.strip()
+                    self.assertTrue(path.is_file(), f"{row[0]} evidence path missing: {evidence}")
 
     def test_cross_division_gaps_are_explicit_not_claimed_as_bp10_passes(self):
         matrix = markdown_rows(
