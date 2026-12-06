@@ -12,7 +12,7 @@ class Authorization:
 
     def decide(self, credential, **kwargs):
         self.calls.append((credential, kwargs))
-        return SimpleNamespace(allowed=self.allowed)
+        return SimpleNamespace(allowed=self.allowed, active_person_id=42)
 
 
 class RecordsPort:
@@ -31,16 +31,16 @@ class RecordsPort:
         self.corrections.append((record_id, payload))
         return {"text_record_id": str(record_id), "version": 2}
 
-    def read_text_record(self, record_id):
-        self.reads.append(record_id)
+    def read_text_record(self, record_id, **payload):
+        self.reads.append((record_id, payload))
         return {"text_record_id": str(record_id), "content_text": "original source text"}
 
     def export_text_record(self, record_id, **payload):
         self.exports.append((record_id, payload))
         return {"text_record_id": str(record_id), "exported": True}
 
-    def get_retention_status(self, record_id):
-        self.retention.append(record_id)
+    def get_retention_status(self, record_id, **payload):
+        self.retention.append((record_id, payload))
         return {"policy_owner": "BP38/BP39", "automatic_expiry": False}
 
 
@@ -127,14 +127,15 @@ class BP11TextRecordsTests(unittest.TestCase):
 
     def test_read_requires_authorised_canonical_text(self):
         record_id = uuid4()
-        result = self.service.read("token", record_id)
+        result = self.service.read("token", record_id, effective_tick=13, idempotency_key="text-read:1")
         self.assertEqual(result["content_text"], "original source text")
-        self.assertEqual(self.port.reads, [record_id])
+        self.assertEqual(self.port.reads[0][0], record_id)
+        self.assertEqual(self.port.reads[0][1]["actor_ref"], "officer-person:42")
 
     def test_read_denied_does_not_query_port(self):
         self.auth.allowed = False
         with self.assertRaises(PermissionError):
-            self.service.read("token", uuid4())
+            self.service.read("token", uuid4(), effective_tick=13, idempotency_key="text-read:2")
         self.assertEqual(self.port.reads, [])
 
     def test_export_requires_purpose_and_recipient(self):
@@ -155,9 +156,22 @@ class BP11TextRecordsTests(unittest.TestCase):
             )
 
     def test_retention_is_delegated_without_automatic_deletion(self):
-        result = self.service.retention_status("token", uuid4())
+        result = self.service.retention_status("token", uuid4(), effective_tick=14, idempotency_key="text-retention:1")
         self.assertFalse(result["automatic_expiry"])
         self.assertEqual(result["policy_owner"], "BP38/BP39")
+
+
+    def test_creation_actor_must_match_authenticated_officer(self):
+        with self.assertRaises(TextRecordError):
+            self.create(actor_ref="officer-person:99")
+
+    def test_correction_editor_must_match_authenticated_officer(self):
+        with self.assertRaises(TextRecordError):
+            self.service.correct(
+                "token", uuid4(), corrected_text="Corrected",
+                editor_ref="officer-person:99", reason="correction",
+                effective_tick=15, idempotency_key="text-correction:99",
+            )
 
 
 if __name__ == "__main__":
