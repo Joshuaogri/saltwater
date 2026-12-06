@@ -147,8 +147,8 @@ class DeterministicPatrolRoutePlanner:
             adjacency.setdefault(edge.from_ref, []).append((edge.to_ref, cost, edge.edge_ref))
         if origin_ref == destination_ref:
             return PatrolRoute(origin_ref, destination_ref, (), (origin_ref,), 0, graph_version, ())
-        queue: list[tuple[int, tuple[str, ...], str, tuple[str, ...]]] = [
-            (0, (), origin_ref, (origin_ref,))
+        queue: list[tuple[int, tuple[str, ...], str, tuple[str, ...], tuple[int, ...]]] = [
+            (0, (), origin_ref, (origin_ref,), ())
         ]
         best: dict[str, tuple[int, tuple[str, ...]]] = {origin_ref: (0, ())}
         while queue:
@@ -157,13 +157,13 @@ class DeterministicPatrolRoutePlanner:
                 continue
             if node == destination_ref:
                 return PatrolRoute(origin_ref, destination_ref, path_edges,
-                                   path_locations, cost, graph_version)
+                                   path_locations, cost, graph_version, path_costs)
             for nxt, edge_cost, edge_ref in sorted(adjacency.get(node, ()), key=lambda x: (x[2], x[0])):
                 candidate = (cost + edge_cost, path_edges + (edge_ref,))
                 if nxt not in best or candidate < best[nxt]:
                     best[nxt] = candidate
                     heappush(queue, (candidate[0], candidate[1], nxt,
-                                     path_locations + (nxt,)))
+                                     path_locations + (nxt,), path_costs + (edge_cost,)))
         raise PatrolRouteError("no feasible route exists in the supplied canonical road graph")
 
 
