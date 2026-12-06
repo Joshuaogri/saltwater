@@ -87,6 +87,15 @@ class NPCPatrolDecisionTests(unittest.TestCase):
         self.assertEqual(result.action, "propose_patrol")
         self.assertEqual(result.beat_ref, "beat-a")
 
+    def test_unknown_demand_and_coverage_do_not_influence_npc_choice(self):
+        result = self.engine.decide([
+            PatrolOpportunity("unverified", 2, 100, 100, 0.1,
+                              coverage_source_ref="not-known", demand_source_ref="not-known"),
+            PatrolOpportunity("verified", 2, 0, 0, 0.1),
+        ], officer_present=True, officer_qualified=True, unit_available=True,
+           resources_ready=True, known_information_refs={"known-only"})
+        self.assertEqual(result.beat_ref,"verified")
+
     def test_blocks_absent_or_unready_officer(self):
         result = self.engine.decide([], officer_present=False, officer_qualified=True,
             unit_available=True, resources_ready=True, known_information_refs=())
