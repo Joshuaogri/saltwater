@@ -97,7 +97,7 @@ CREATE FUNCTION sw_comms.create_text_record(
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_comms
 AS $create$
-DECLARE v_record sw_comms.text_record%ROWTYPE; v_id uuid;
+DECLARE v_record sw_comms.text_record%ROWTYPE; v_initial sw_comms.text_record_version%ROWTYPE; v_id uuid;
 BEGIN
   IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN
     RAISE EXCEPTION 'BP11 text record creation role denied';
@@ -115,8 +115,17 @@ BEGIN
   END IF;
   SELECT * INTO v_record FROM sw_comms.text_record tr WHERE tr.idempotency_key=p_idempotency_key;
   IF FOUND THEN
+    SELECT * INTO v_initial FROM sw_comms.text_record_version tv
+    WHERE tv.text_record_id=v_record.text_record_id AND tv.version_number=1;
     IF v_record.source_ref<>p_source_ref OR v_record.source_type<>p_source_type
-      OR v_record.text_kind<>p_text_kind OR v_record.actor_ref<>p_actor_ref THEN
+      OR v_record.text_kind<>p_text_kind OR v_record.actor_ref<>p_actor_ref
+      OR v_record.speaker_ref IS DISTINCT FROM p_speaker_ref
+      OR v_record.speaker_claim IS DISTINCT FROM p_speaker_claim
+      OR v_record.speaker_confidence<>p_speaker_confidence
+      OR v_record.language_code IS DISTINCT FROM p_language_code
+      OR v_record.access_class<>p_access_class
+      OR v_record.created_tick<>p_effective_tick
+      OR v_initial.content_text<>p_content_text THEN
       RAISE EXCEPTION 'BP11 text record idempotency conflict';
     END IF;
     RETURN QUERY SELECT v_record.text_record_id,v_record.current_version,true; RETURN;
@@ -131,8 +140,18 @@ BEGIN
   RETURNING sw_comms.text_record.text_record_id INTO v_id;
   IF v_id IS NULL THEN
     SELECT * INTO v_record FROM sw_comms.text_record tr WHERE tr.idempotency_key=p_idempotency_key;
-    IF NOT FOUND OR v_record.source_ref<>p_source_ref OR v_record.source_type<>p_source_type
-      OR v_record.text_kind<>p_text_kind OR v_record.actor_ref<>p_actor_ref THEN
+    IF NOT FOUND THEN RAISE EXCEPTION 'BP11 concurrent text record idempotency conflict'; END IF;
+    SELECT * INTO v_initial FROM sw_comms.text_record_version tv
+    WHERE tv.text_record_id=v_record.text_record_id AND tv.version_number=1;
+    IF v_record.source_ref<>p_source_ref OR v_record.source_type<>p_source_type
+      OR v_record.text_kind<>p_text_kind OR v_record.actor_ref<>p_actor_ref
+      OR v_record.speaker_ref IS DISTINCT FROM p_speaker_ref
+      OR v_record.speaker_claim IS DISTINCT FROM p_speaker_claim
+      OR v_record.speaker_confidence<>p_speaker_confidence
+      OR v_record.language_code IS DISTINCT FROM p_language_code
+      OR v_record.access_class<>p_access_class
+      OR v_record.created_tick<>p_effective_tick
+      OR v_initial.content_text<>p_content_text THEN
       RAISE EXCEPTION 'BP11 concurrent text record idempotency conflict';
     END IF;
     RETURN QUERY SELECT v_record.text_record_id,v_record.current_version,true; RETURN;
@@ -164,7 +183,8 @@ BEGIN
   WHERE tv.idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_version.text_record_id<>p_text_record_id OR v_version.content_text<>p_corrected_text
-      OR v_version.editor_ref<>p_editor_ref OR v_version.reason<>p_reason THEN
+      OR v_version.editor_ref<>p_editor_ref OR v_version.reason<>p_reason
+      OR v_version.effective_tick<>p_effective_tick THEN
       RAISE EXCEPTION 'BP11 text correction idempotency conflict';
     END IF;
     RETURN QUERY SELECT p_text_record_id,v_version.version_number,true; RETURN;
@@ -213,7 +233,8 @@ BEGIN
   WHERE ae.idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_existing.text_record_id<>p_text_record_id OR v_existing.action_code<>'read'
-      OR v_existing.actor_ref<>p_actor_ref OR v_existing.purpose<>p_purpose THEN
+      OR v_existing.actor_ref<>p_actor_ref OR v_existing.purpose<>p_purpose
+      OR v_existing.effective_tick<>p_effective_tick THEN
       RAISE EXCEPTION 'BP11 text read idempotency conflict';
     END IF;
   ELSE
@@ -256,7 +277,8 @@ BEGIN
   WHERE ee.idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_event.text_record_id<>p_text_record_id OR v_event.actor_ref<>p_actor_ref
-      OR v_event.recipient_ref<>p_recipient_ref OR v_event.export_format<>p_export_format THEN
+      OR v_event.recipient_ref<>p_recipient_ref OR v_event.export_format<>p_export_format
+      OR v_event.purpose<>p_purpose OR v_event.effective_tick<>p_effective_tick THEN
       RAISE EXCEPTION 'BP11 text export idempotency conflict';
     END IF;
     RETURN QUERY SELECT p_text_record_id,true,v_event.export_event_id; RETURN;
