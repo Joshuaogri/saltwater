@@ -139,8 +139,10 @@ class BP10FieldActivityOperationsReadTests(unittest.TestCase):
             "plan_id":plan_id,"beat_id":beat_id,"beat_code":"SW-B01",
             "target_presence_minutes":30,"planned_checkpoint_count":2,
             "reached_checkpoint_count":1,"missed_checkpoint_count":0,
+            "unverified_checkpoint_count":1,"checkpoint_gap_count":1,
             "distinct_activities_with_presence":1,"first_verified_tick":10,
             "last_verified_tick":10,"checkpoint_coverage_percent":50.0,
+            "checkpoint_gap_percent":50.0,
             "evidence_state":"verified_checkpoint_presence",
         }
         conn=Connection([tuple(evidence.values())])
@@ -151,6 +153,22 @@ class BP10FieldActivityOperationsReadTests(unittest.TestCase):
         service,_=build_authorised(reader)
         self.assertEqual(len(service.read_coverage_evidence("officer-session",plan_id)),1)
         self.assertEqual(reader.calls[0][0],"coverage")
+
+    def test_coverage_variance_rejects_inconsistent_checkpoint_totals(self):
+        plan_id,beat_id=uuid4(),uuid4()
+        evidence={
+            "plan_id":plan_id,"beat_id":beat_id,"beat_code":"SW-B01",
+            "target_presence_minutes":30,"planned_checkpoint_count":2,
+            "reached_checkpoint_count":1,"missed_checkpoint_count":1,
+            "unverified_checkpoint_count":1,"checkpoint_gap_count":1,
+            "distinct_activities_with_presence":1,"first_verified_tick":10,
+            "last_verified_tick":10,"checkpoint_coverage_percent":50.0,
+            "checkpoint_gap_percent":50.0,
+            "evidence_state":"verified_checkpoint_presence",
+        }
+        port=PostgresFieldActivityOperationsReadPort(lambda:Connection([tuple(evidence.values())]))
+        with self.assertRaises(FieldActivityOperationsReadError):
+            port.read_coverage_evidence(plan_id)
 
     def test_reader_rejects_malformed_identity_and_invalid_traffic_referral(self):
         activity_id=uuid4();row=traffic_row(activity_id);row["incident_ref"]=None
