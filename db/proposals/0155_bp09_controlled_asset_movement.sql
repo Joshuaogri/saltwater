@@ -90,8 +90,7 @@ BEGIN
   WHERE e_ent_code='RESOURCE_ASSET_MOVED';
 
   INSERT INTO sw_core.simulation_e_ent(
-    e_ent_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,
-    source_ref,attributes,idempotency_key
+    e_ent_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key
   ) VALUES (
     __e_ent_type,transaction_timestamp(),__tick,'resource_asset',NULL,p_asset_id,
     p_source_ref,__attributes,'BP09:ASSET:MOVE:'||p_idempotency_key
