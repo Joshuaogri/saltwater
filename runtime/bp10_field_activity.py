@@ -33,6 +33,9 @@ class PostgresFieldActivityService:
             "record_field_activity_attendance",
             "record_field_activity_movement",
             "record_field_activity_observation",
+            "submit_field_activity_report",
+            "review_field_activity_report",
+            "field_activity_report_history",
         )
         if not all(callable(getattr(field_activity_port, name, None)) for name in required):
             raise TypeError("field_activity_port does not implement the BP10 command contract")
@@ -364,6 +367,106 @@ class PostgresFieldActivityService:
         except Exception as exc:
             raise FieldActivityError("Field activity completion could not be recorded") from exc
 
+
+    def submit_report(
+        self, credential: str, *, report_id: UUID, field_activity_id: UUID,
+        report_version: int, supersedes_report_id: UUID | None, narrative: str,
+        reason: str, source_ref: str, idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        report_id = self._uuid(report_id, "report_id")
+        activity_id = self._uuid(field_activity_id, "field_activity_id")
+        if supersedes_report_id is not None:
+            supersedes_report_id = self._uuid(supersedes_report_id, "supersedes_report_id")
+        if type(report_version) is not int or report_version < 1:
+            raise ValueError("report_version must be a positive integer")
+        narrative = self._text(narrative, "narrative", 10000)
+        if len(narrative) < 20:
+            raise ValueError("narrative must contain at least 20 characters")
+        reason = self._text(reason, "reason", 1000)
+        source_ref = self._text(source_ref, "source_ref", 200)
+        idempotency_key = self._text(idempotency_key, "idempotency_key", 128)
+        tick = self._tick(effective_tick)
+        actor_ref = self._actor(
+            credential, "bp10.field_activity.report.submit", f"field-activity:{activity_id}"
+        )
+        try:
+            result = self._port.submit_field_activity_report(
+                report_id=report_id, field_activity_id=activity_id,
+                report_version=report_version, supersedes_report_id=supersedes_report_id,
+                narrative=narrative, actor_ref=actor_ref, reason=reason,
+                source_ref=source_ref, idempotency_key=idempotency_key,
+                effective_tick=tick,
+            )
+            if (
+                not isinstance(result, dict)
+                or result.get("report_id") != report_id
+                or result.get("report_version") != report_version
+                or type(result.get("activity_end_tick")) is not int
+                or type(result.get("submitted_tick")) is not int
+                or type(result.get("event_id")) is not int
+                or result["event_id"] < 1
+            ):
+                raise FieldActivityError("BP10 report writer returned an invalid result")
+            return result
+        except (PermissionError, ValueError, FieldActivityError):
+            raise
+        except Exception as exc:
+            raise FieldActivityError("Field report could not be submitted") from exc
+
+    def review_report(
+        self, credential: str, *, review_id: UUID, report_id: UUID,
+        decision: str, reason: str, source_ref: str,
+        idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        review_id = self._uuid(review_id, "review_id")
+        report_id = self._uuid(report_id, "report_id")
+        if decision not in {"accepted", "returned"}:
+            raise ValueError("Unsupported field report review decision")
+        reason = self._text(reason, "reason", 1000)
+        source_ref = self._text(source_ref, "source_ref", 200)
+        idempotency_key = self._text(idempotency_key, "idempotency_key", 128)
+        tick = self._tick(effective_tick)
+        reviewer_actor_ref = self._actor(
+            credential, "bp10.field_activity.report.review", f"field-report:{report_id}"
+        )
+        try:
+            result = self._port.review_field_activity_report(
+                review_id=review_id, report_id=report_id, decision=decision,
+                reviewer_actor_ref=reviewer_actor_ref, reason=reason,
+                source_ref=source_ref, idempotency_key=idempotency_key,
+                effective_tick=tick,
+            )
+            if (
+                not isinstance(result, dict)
+                or result.get("review_id") != review_id
+                or result.get("report_id") != report_id
+                or result.get("decision") != decision
+                or type(result.get("reviewed_tick")) is not int
+                or type(result.get("event_id")) is not int
+                or result["event_id"] < 1
+            ):
+                raise FieldActivityError("BP10 report review writer returned an invalid result")
+            return result
+        except (PermissionError, ValueError, FieldActivityError):
+            raise
+        except Exception as exc:
+            raise FieldActivityError("Field report review could not be recorded") from exc
+
+    def report_history(
+        self, credential: str, *, field_activity_id: UUID, limit: int = 20,
+    ) -> list[dict]:
+        activity_id = self._uuid(field_activity_id, "field_activity_id")
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("report history limit must be between 1 and 100")
+        self._actor(
+            credential, "bp10.field_activity.report.read", f"field-activity:{activity_id}"
+        )
+        try:
+            return self._port.field_activity_report_history(activity_id, limit)
+        except PermissionError:
+            raise
+        except Exception as exc:
+            raise FieldActivityError("Field report history could not be read") from exc
 
     def terminate(
         self, credential: str, *, field_activity_id: UUID, outcome: str,
