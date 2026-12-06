@@ -9,7 +9,7 @@ from runtime.bp11_communications_console import CommunicationsConsoleError
 class Authorization:
     def decide(self, credential, **kwargs):
         self.last_request = kwargs
-        return SimpleNamespace(allowed=True, active_person_id=None)
+        return SimpleNamespace(allowed=True, active_person_id=42)
 
 
 class Cursor:
