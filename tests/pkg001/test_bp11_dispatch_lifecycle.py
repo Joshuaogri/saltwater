@@ -55,7 +55,7 @@ def make_service(port, *, grants=None, principal_kind=PrincipalKind.OFFICER):
         session_id=uuid4(), principal_id=principal_id,
         principal_kind=principal_kind, principal_status=PrincipalStatus.ACTIVE,
         session_status=SessionStatus.ACTIVE, issued_at=now-timedelta(minutes=1),
-        expires_at=now+timedelta(hours=1), active_person_id=19,
+        expires_at=now+timedelta(hours=1), active_person_id=None if principal_kind == PrincipalKind.SERVICE else 19,
         roles=frozenset({"dispatcher"}),
     )
     actions = ("issue", "acknowledge", "refuse", "cancel", "reassign",
@@ -143,6 +143,13 @@ class BP11DispatchLifecycleTests(unittest.TestCase):
         with self.assertRaises(DispatchLifecycleError):
             self.invoke(service, "start", "proposed")
         self.assertEqual(port.commands, [])
+
+    def test_service_principal_can_progress_npc_deployment_without_officer_identity(self):
+        port = DeploymentPort(status="issued")
+        service, audit = make_service(port, principal_kind=PrincipalKind.SERVICE)
+        result = self.invoke(service, "acknowledge", "issued")
+        self.assertEqual(result["status"], "acknowledged")
+        self.assertTrue(audit.records[-1].allowed)
 
     def test_default_deny_prevents_deployment_access(self):
         port = DeploymentPort()
