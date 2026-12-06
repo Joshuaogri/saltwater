@@ -291,15 +291,21 @@ class PostgresDispatcherConsole:
                 report_reader(self._credential, field_activity_id=field_activity_id, limit=history_limit)
                 if callable(report_reader) else []
             )
+            external_reader = getattr(self._field_activity_service, "external_handoff_history", None)
+            external_handoffs = (
+                external_reader(self._credential, field_activity_id=field_activity_id, limit=history_limit)
+                if callable(external_reader) else []
+            )
             if any(row.get("field_activity_id") != field_activity_id for row in movement + observations):
                 raise DispatcherConsoleError("Activity history identity does not match the review target.")
-            if not isinstance(reports, list):
-                raise DispatcherConsoleError("Field report history is malformed.")
+            if not isinstance(reports, list) or not isinstance(external_handoffs, list):
+                raise DispatcherConsoleError("Field report or external handoff history is malformed.")
             return {
                 "activity": activity,
                 "movement_history": movement,
                 "observations": observations,
                 "reports": reports,
+                "external_handoffs": external_handoffs,
                 "review_state": "completed" if activity.get("status") in {"completed", "cancelled", "handed_over", "unable"} else "active",
             }
         except DispatcherConsoleError:
@@ -326,6 +332,16 @@ class PostgresDispatcherConsole:
             return self._field_activity_service.record_observation(self._credential, **command)
         except Exception as exc:
             raise DispatcherConsoleError("Field activity observation was not recorded.") from exc
+
+    def request_external_field_activity_handoff(self, **command: Any) -> dict:
+        if self._field_activity_service is None or not callable(
+            getattr(self._field_activity_service, "refer_external_work", None)
+        ):
+            raise DispatcherConsoleError("External field-activity referrals are not configured.")
+        try:
+            return self._field_activity_service.refer_external_work(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("External operational referral was not queued.") from exc
 
     def submit_field_activity_report(self, **command: Any) -> dict:
         if self._field_activity_service is None or not callable(
