@@ -69,6 +69,7 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
             apply_workflow.index("0184_bp09_stock_request_substitute_approval.sql"),
             apply_workflow.index("0188_bp09_extensible_resource_category_catalogue.sql"),
         )
+        self.assertEqual(apply_workflow.count("0188_bp09_extensible_resource_category_catalogue.sql"), 1)
 
     def test_bp11_vehicle_gate_comment_is_valid_sql_and_path_is_watched(self):
         sql = (PROPOSALS / "0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql").read_text()
