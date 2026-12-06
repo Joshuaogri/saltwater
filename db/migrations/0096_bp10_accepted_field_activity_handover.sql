@@ -94,8 +94,8 @@ BEGIN
     RAISE EXCEPTION 'handover effective tick is behind the committed world clock';
   END IF;
 
-  SELECT * INTO v_activity FROM sw_police.field_activity
-  WHERE field_activity_id=p_field_activity_id FOR UPDATE;
+  SELECT * INTO v_activity FROM sw_police.field_activity fa
+  WHERE fa.field_activity_id=p_field_activity_id FOR UPDATE;
   IF NOT FOUND OR v_activity.status<>'on_scene'
      OR v_activity.arrival_location_ref IS NULL THEN
     RAISE EXCEPTION 'only an on-scene field activity can be handed over';
@@ -164,9 +164,9 @@ BEGIN
     v_activity.arrival_location_ref,p_reason,p_source_ref,p_idempotency_key,v_event_id
   );
 
-  UPDATE sw_police.field_activity
+  UPDATE sw_police.field_activity AS fa
   SET status='handed_over',completed_tick=p_effective_tick,completion_event_id=v_event_id
-  WHERE field_activity_id=p_field_activity_id;
+  WHERE fa.field_activity_id=p_field_activity_id;
 
   INSERT INTO sw_police.field_activity_event(
     field_activity_id,source_event_id,event_kind,prior_status,resulting_status,
