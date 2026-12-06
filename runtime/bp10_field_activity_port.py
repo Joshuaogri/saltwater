@@ -1,6 +1,7 @@
 """PostgreSQL command adapter for the BP10 field-activity lifecycle."""
 from __future__ import annotations
 
+import json
 from typing import Any, Callable
 from uuid import UUID
 
@@ -514,6 +515,104 @@ class PostgresFieldActivityPort:
             raise
         except Exception as exc:
             raise PostgresFieldActivityPortError("BP10 report history query failed.") from exc
+
+    def request_field_activity_external_handoff(self, **command: Any) -> dict:
+        required = {
+            "handoff_id", "field_activity_id", "target_division", "handoff_kind",
+            "source_refs", "authority_ref", "actor_ref", "reason", "source_ref",
+            "idempotency_key", "effective_tick",
+        }
+        if set(command) != required:
+            raise ValueError("Invalid BP10 external handoff request.")
+        if not isinstance(command["handoff_id"], UUID) or not isinstance(command["field_activity_id"], UUID):
+            raise ValueError("BP10 handoff identities must be UUID values.")
+        if command["target_division"] not in {
+            "BP15","BP16","BP19","BP20","BP21","BP22","BP23","BP25","BP26",
+            "BP30","BP31","BP35","BP41","BP42",
+        }:
+            raise ValueError("Unsupported external handoff owner.")
+        if not isinstance(command["source_refs"], (tuple, list)) or not 1 <= len(command["source_refs"]) <= 12:
+            raise ValueError("External handoff requires between one and twelve source references.")
+        if any(not isinstance(ref, str) or not ref.strip() or len(ref) > 200 for ref in command["source_refs"]):
+            raise ValueError("External handoff source references must be bounded non-empty strings.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT handoff_id,target_division,handoff_state,requested_tick,event_id
+                           FROM sw_police.request_field_activity_external_handoff(
+                             %s,%s,%s,%s,%s::jsonb,%s,%s,%s,%s,%s,%s
+                           )""",
+                        (
+                            command["handoff_id"], command["field_activity_id"],
+                            command["target_division"], command["handoff_kind"],
+                            json.dumps(list(command["source_refs"])), command["authority_ref"],
+                            command["actor_ref"], command["reason"], command["source_ref"],
+                            command["idempotency_key"], command["effective_tick"],
+                        ),
+                    )
+                    row = cur.fetchone()
+            if not isinstance(row, (tuple, list)) or len(row) != 5:
+                raise PostgresFieldActivityPortError("BP10 external handoff writer returned a malformed result.")
+            self._identity(row[0], command["handoff_id"], "external handoff")
+            if row[1] != command["target_division"] or row[2] != "queued":
+                raise PostgresFieldActivityPortError("BP10 external handoff returned a conflicting owner or state.")
+            if type(row[3]) is not int or row[3] < 0:
+                raise PostgresFieldActivityPortError("BP10 external handoff returned an invalid request tick.")
+            self._event_id(row[4])
+            return {
+                "handoff_id": row[0], "target_division": row[1],
+                "handoff_state": row[2], "requested_tick": row[3], "event_id": row[4],
+            }
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError("BP10 external handoff database command failed.") from exc
+
+    def field_activity_external_handoff_history(self, field_activity_id: UUID, limit: int = 20) -> list[dict]:
+        if not isinstance(field_activity_id, UUID):
+            raise ValueError("field_activity_id must be a UUID.")
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("external handoff history limit must be between 1 and 100.")
+        fields = (
+            "handoff_id","target_division","handoff_kind","source_refs","authority_ref",
+            "reason","requested_tick","requesting_actor_ref","handoff_state","source_ref",
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT handoff_id,target_division,handoff_kind,source_refs,
+                                  authority_ref,reason,requested_tick,requesting_actor_ref,
+                                  handoff_state,source_ref
+                           FROM sw_police.field_activity_external_handoff_history(%s,%s)""",
+                        (field_activity_id, limit),
+                    )
+                    rows = cur.fetchall()
+            result = []
+            for row in rows:
+                if not isinstance(row, (tuple, list)) or len(row) != len(fields):
+                    raise PostgresFieldActivityPortError("BP10 external handoff history returned a malformed row.")
+                mapped = dict(zip(fields, row, strict=True))
+                if (
+                    not isinstance(mapped["handoff_id"], UUID)
+                    or mapped["target_division"] not in {
+                        "BP15","BP16","BP19","BP20","BP21","BP22","BP23","BP25","BP26",
+                        "BP30","BP31","BP35","BP41","BP42",
+                    }
+                    or not isinstance(mapped["source_refs"], list)
+                    or mapped["handoff_state"] != "queued"
+                    or type(mapped["requested_tick"]) is not int
+                ):
+                    raise PostgresFieldActivityPortError("BP10 external handoff history returned invalid data.")
+                result.append(mapped)
+            return result
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError("BP10 external handoff history query failed.") from exc
 
     def _execute_record(self, query: str, params: tuple, expected_id: UUID,
                         expected_state: str, label: str) -> dict:
