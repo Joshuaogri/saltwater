@@ -74,9 +74,10 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
 
     def test_text_record_access_routes_to_text_service(self):
         record_id = uuid4()
-        self.console.read_text_record(record_id)
+        self.console.read_text_record(record_id, effective_tick=6, idempotency_key="text-read:1")
         self.console.export_text_record(record_id, purpose="case referral")
-        self.assertEqual([x[0] for x in self.text.calls], ["read", "export"])
+        self.console.read_text_retention_status(record_id, effective_tick=6, idempotency_key="retention:1")
+        self.assertEqual([x[0] for x in self.text.calls], ["read", "export", "retention_status"])
 
     def test_player_text_cannot_replace_host_credential(self):
         with self.assertRaises(CommunicationsConsoleError):
