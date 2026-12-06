@@ -288,6 +288,19 @@ BEGIN
     'EXECUTE'
   ) THEN RAISE EXCEPTION 'BP11 game role cannot execute controlled contact writer'; END IF;
 
+  IF NOT has_function_privilege(
+       'sw_game_command',
+       'sw_comms.read_contact_aggregate_report(text,text,bigint,bigint,bigint,text)',
+       'EXECUTE'
+     )
+     OR has_function_privilege(
+       'sw_game_readonly',
+       'sw_comms.read_contact_aggregate_report(text,text,bigint,bigint,bigint,text)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'BP11 aggregate report permissions are not restricted to the controlled command role';
+  END IF;
+
   v_blocked:=false;
   BEGIN
     PERFORM * FROM sw_comms.create_contact(
