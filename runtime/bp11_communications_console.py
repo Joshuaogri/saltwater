@@ -54,11 +54,35 @@ class PostgresCommunicationsConsole:
         self._operator_sessions = operator_sessions
         self._active_session_id = None
 
-    @staticmethod
-    def _trusted(command: dict[str, Any]) -> dict[str, Any]:
+    def _trusted(self, command: dict[str, Any]) -> dict[str, Any]:
         if "credential" in command:
             raise CommunicationsConsoleError("credentials are supplied only by the trusted host")
-        return command
+        if self._active_session_id is None:
+            raise CommunicationsConsoleError("Open an authorised communications console session first.")
+        return dict(command)
+
+    def open_operator_console(self, **command: Any) -> dict:
+        if self._active_session_id is not None:
+            raise CommunicationsConsoleError("A communications console session is already open.")
+        if "credential" in command:
+            raise CommunicationsConsoleError("credentials are supplied only by the trusted host")
+        result = self._operator_sessions.open_console(self._credential, **command)
+        session_id = result.get("session_id") if isinstance(result, dict) else None
+        if session_id is None:
+            raise CommunicationsConsoleError("Operator console session could not be established.")
+        self._active_session_id = session_id
+        return result
+
+    def close_operator_console(self, **command: Any) -> dict:
+        if self._active_session_id is None:
+            raise CommunicationsConsoleError("No communications console session is open.")
+        if "credential" in command:
+            raise CommunicationsConsoleError("credentials are supplied only by the trusted host")
+        result = self._operator_sessions.close_console(
+            self._credential, self._active_session_id, **command
+        )
+        self._active_session_id = None
+        return result
 
     def receive_contact(self, **command: Any) -> dict:
         return self._contact.receive(self._credential, **self._trusted(command))
