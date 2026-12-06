@@ -40,7 +40,7 @@ jobs:
           - name: police-resources
             tests: "tests.pkg001.test_bp09_resource_service tests.pkg001.test_bp09_stock_substitute_sql_contract tests.pkg001.test_bp09_lifecycle_chain_contract"
           - name: emergency-communications
-            # BP11 text-first contact intake, assessment, transfer and location corrections.
+            # BP11 text-first contact, callback, channel readiness, staffing capacity and CAD composition regressions.
             tests: "tests.pkg001.test_bp11_application tests.pkg001.test_bp11_cad_lifecycle tests.pkg001.test_bp11_cad_port tests.pkg001.test_bp11_communications_console tests.pkg001.test_bp11_contact_intake tests.pkg001.test_bp11_contact_port tests.pkg001.test_bp11_message_port tests.pkg001.test_bp11_message_transport tests.pkg001.test_bp11_text_records tests.pkg001.test_bp11_text_record_port tests.pkg001.test_bp11_dispatch_assignment tests.pkg001.test_bp11_dispatcher_console tests.pkg001.test_npc_dispatch_assignment_scheduler"
           - name: patrol-operations
             # BP10 route planning, coverage evidence, and field operations regressions.
