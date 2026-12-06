@@ -1493,9 +1493,9 @@ BEGIN
   INSERT INTO sw_police.unit_deployment_member(
     deployment_id,membership_id,assigned_tick,released_tick,role_code,source_ref
   )
-  SELECT v_handover_receiver_deployment_id,membership_id,v_tick,NULL,
+  SELECT v_handover_receiver_deployment_id,incoming_membership.membership_id,v_tick,NULL,
          'officer','BP10-HANDOVER:TRAFFIC-CREW'
-  FROM unnest(v_handover_receiver_membership_ids) AS membership_id;
+  FROM unnest(v_handover_receiver_membership_ids) AS incoming_membership(membership_id);
   IF (SELECT count(*) FROM sw_police.unit_deployment_member
        WHERE deployment_id=v_handover_source_deployment_id)<>v_minimum_crew
      OR (SELECT count(*) FROM sw_police.unit_deployment_member
