@@ -11,11 +11,14 @@ DECLARE
   v_status text;
   v_replayed boolean;
   v_blocked boolean;
+  v_tick bigint;
 BEGIN
+  SELECT world_tick INTO STRICT v_tick
+  FROM sw_runtime.state WHERE singleton=1 AND state=2 AND player_present;
   SELECT text_record_id,version,replayed INTO v_record,v_version,v_replayed
   FROM sw_comms.create_text_record(
     'contact:source:1','public_contact','caller_supplied_text',
-    'Caller states that help is required','officer-person:42',40::bigint,
+    'Caller states that help is required','officer-person:42',v_tick,
     'text-record:test:1',NULL,'caller says their name is Alex','claimed',
     'en','operational'
   );
@@ -26,7 +29,7 @@ BEGIN
   SELECT text_record_id,version,replayed INTO v_replay,v_version,v_replayed
   FROM sw_comms.create_text_record(
     'contact:source:1','public_contact','caller_supplied_text',
-    'Caller states that help is required','officer-person:42',40::bigint,
+    'Caller states that help is required','officer-person:42',v_tick,
     'text-record:test:1',NULL,'caller says their name is Alex','claimed',
     'en','operational'
   );
@@ -38,7 +41,7 @@ BEGIN
   BEGIN
     PERFORM * FROM sw_comms.create_text_record(
       'contact:source:1','public_contact','caller_supplied_text',
-      'Different text','officer-person:42',40::bigint,
+      'Different text','officer-person:42',v_tick,
       'text-record:test:1',NULL,'caller says their name is Alex','claimed',
       'en','operational'
     );
@@ -48,7 +51,7 @@ BEGIN
 
   SELECT content_text,current_version INTO v_content,v_version
   FROM sw_comms.read_text_record(
-    v_record,'officer-person:42','police_workflow',41::bigint,'text-read:test:1'
+    v_record,'officer-person:42','police_workflow',v_tick,'text-read:test:1'
   );
   IF v_content<>'Caller states that help is required' OR v_version<>1 THEN
     RAISE EXCEPTION 'BP11 initial text read failed';
@@ -57,7 +60,7 @@ BEGIN
   SELECT text_record_id,version,replayed INTO v_replay,v_version,v_replayed
   FROM sw_comms.correct_text_record(
     v_record,'Caller states that urgent help is required',
-    'officer-person:42','caller clarified urgency',42::bigint,'text-correct:test:1'
+    'officer-person:42','caller clarified urgency',v_tick,'text-correct:test:1'
   );
   IF v_replay<>v_record OR v_version<>2 OR v_replayed THEN
     RAISE EXCEPTION 'BP11 text correction did not create version 2';
@@ -65,7 +68,7 @@ BEGIN
 
   SELECT content_text,current_version INTO v_content,v_version
   FROM sw_comms.read_text_record(
-    v_record,'officer-person:42','police_workflow',43::bigint,'text-read:test:2'
+    v_record,'officer-person:42','police_workflow',v_tick,'text-read:test:2'
   );
   IF v_content<>'Caller states that urgent help is required' OR v_version<>2 THEN
     RAISE EXCEPTION 'BP11 corrected text read failed';
@@ -74,7 +77,7 @@ BEGIN
   SELECT text_record_id,exported,export_event_id INTO v_replay,v_replayed,v_export_id
   FROM sw_comms.export_text_record(
     v_record,'authorised case referral','case:1','json',
-    44::bigint,'text-export:test:1','officer-person:42'
+    v_tick,'text-export:test:1','officer-person:42'
   );
   IF v_replay<>v_record OR NOT v_replayed OR v_export_id IS NULL THEN
     RAISE EXCEPTION 'BP11 text export audit failed';
@@ -82,7 +85,7 @@ BEGIN
 
   SELECT policy_owner,automatic_expiry,status INTO v_owner,v_expiry,v_status
   FROM sw_comms.get_text_retention_status(
-    v_record,'officer-person:42','police_workflow',45::bigint,'text-retention:test:1'
+    v_record,'officer-person:42','police_workflow',v_tick,'text-retention:test:1'
   );
   IF v_owner<>'BP38/BP39' OR v_expiry OR v_status<>'awaiting_bp38_policy' THEN
     RAISE EXCEPTION 'BP11 retention ownership or no-auto-expiry boundary failed';
