@@ -119,7 +119,7 @@ BEGIN
  WHERE event_code='POLICE_STOCKTAKE_COUNT_RECORDED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'stock_lot',p_stock_lot_id,
+ VALUES(v_type,transaction_timestamp(),v_tick,'stock_lot',NULL,
   p_source_ref,v_attrs,'BP09:STOCKTAKE:COUNT:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  INSERT INTO sw_police.stocktake_count(stocktake_id,stock_lot_id,stock_item_id,
@@ -187,7 +187,7 @@ BEGIN
   WHERE event_code='POLICE_STOCKTAKE_VARIANCE_RECONCILED';
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
    subject_kind,subject_id,source_ref,attributes,idempotency_key)
-  VALUES(v_type,transaction_timestamp(),v_tick,'stocktake',p_stocktake_id,
+  VALUES(v_type,transaction_timestamp(),v_tick,'stocktake',NULL,
    p_source_ref,v_attrs,'BP09:STOCKTAKE:RECONCILE:'||p_idempotency_key)
   RETURNING event_id INTO v_event;
   UPDATE sw_police.stocktake_count SET reconciliation_state='no_variance',
@@ -208,7 +208,7 @@ BEGIN
  WHERE event_code='POLICE_STOCKTAKE_VARIANCE_RECONCILED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'stocktake',p_stocktake_id,
+ VALUES(v_type,transaction_timestamp(),v_tick,'stocktake',NULL,
   p_source_ref,v_attrs,'BP09:STOCKTAKE:RECONCILE:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  UPDATE sw_police.stocktake_count SET reconciliation_state='reconciled',
