@@ -12,7 +12,7 @@ class BP10OperationalPolicyTests(unittest.TestCase):
         lines = POLICY.read_text(encoding="utf-8").splitlines()
         rows = [
             line for line in lines
-            if line.startswith("| ") and len(line.split("|")) > 5
+            if line.startswith("| ") and len(line.split("|")) == 5
             and line.split("|")[1].strip().isdigit()
         ]
         self.assertEqual(len(rows), 25)
@@ -20,9 +20,9 @@ class BP10OperationalPolicyTests(unittest.TestCase):
         self.assertEqual(ids, list(range(1, 26)))
         for line in rows:
             cells = [cell.strip() for cell in line.strip("|").split("|")]
+            self.assertTrue(cells[1], line)
             self.assertTrue(cells[2], line)
             self.assertTrue(cells[3], line)
-            self.assertTrue(cells[4], line)
 
     def test_policy_preserves_authority_and_text_first_boundaries(self):
         policy = POLICY.read_text(encoding="utf-8")
