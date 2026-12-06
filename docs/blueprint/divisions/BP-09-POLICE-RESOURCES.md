@@ -674,8 +674,6 @@ A consolidated disposable PostgreSQL schema acceptance file, `tests/pkg001/bp09_
 
 ## 23G. BP09 completion verdict — 2026-12-06
 
-<badge color="success">Implementation and disposable validation passed</badge>
-
 BP09-owned resource lifecycle implementation is complete in the repository. The validated chain includes proposals 0155–0174, 0179–0184, 0188 and 0189; the BP10/BP11 vehicle-readiness integration proposals 0185–0187; and additive migration 0098, which provides a typed text `subject_ref` for non-person event subjects while preserving integer `subject_id` for person events.
 
 The final closure work adds controlled work-order cancellation that preserves consumed-stock history and leaves the asset unavailable pending separate acceptance, plus evidence-backed data sanitisation and BP42 access-revocation references required before disposal of data-bearing assets. The extensible category catalogue preserves all original categories. Digital entitlement checks use the trusted current BP37 tick and require the simulation to be running and player-present.
