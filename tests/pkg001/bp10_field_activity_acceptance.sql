@@ -610,7 +610,7 @@ BEGIN
   );
   BEGIN
     PERFORM * FROM sw_police.record_field_activity_arrival(
-      v_activity_id,v_actor_ref,'SW-POI-005',
+      v_activity_id,v_actor_ref,'bp02:bp02_node:SWN-01-02',
       'Arrival before minimum crew attendance','test:bp10:arrival:early',
       'BP10-ACCEPTANCE-ARRIVAL-LOW-ATTENDANCE-001',
       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -667,7 +667,7 @@ BEGIN
 
   SELECT movement_event_id INTO v_second_movement_event_id
   FROM sw_police.record_field_activity_movement(
-    v_activity_id,'SWR-H10','SW-POI-005',v_actor_ref,
+    v_activity_id,'SWR-H10','bp02:bp02_node:SWN-01-02',v_actor_ref,
     'Final recorded movement checkpoint','test:bp10:movement:two',
     'BP10-ACCEPTANCE-MOVEMENT-002',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
@@ -759,11 +759,6 @@ BEGIN
      RAISE EXCEPTION 'BP10 planned coverage was incorrectly reported as verified presence';
    END IF;
 
-   PERFORM * FROM sw_police.record_field_activity_movement(
-     v_activity_id,'SW-POI-005','bp02:bp02_node:SWN-01-02',v_actor_ref,
-     'Movement to the first canonical BP02 patrol checkpoint',
-     'test:bp10:coverage:movement','BP10-COVERAGE-MOVEMENT-001',v_tick
-   );
    SELECT checkpoint_result INTO v_status
    FROM sw_police.record_patrol_checkpoint(
      v_checkpoint_missed_id,v_coverage_plan_id,v_coverage_beat_id,v_activity_id,
