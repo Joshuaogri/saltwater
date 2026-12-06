@@ -18,6 +18,7 @@ DECLARE
  v_releasing_actor_ref text;
  v_accepting_actor_ref text;
  v_existing sw_police.field_activity_handover%ROWTYPE;
+ v_handover_id uuid;
 BEGIN
  IF p_field_activity_id IS NULL OR p_receiving_deployment_id IS NULL
  OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 1000
@@ -75,11 +76,21 @@ BEGIN
    RAISE EXCEPTION 'Director cannot hand over until distinct active NPC crew members are available on both deployments';
  END IF;
 
+ -- Use the same offer/recipient-acceptance workflow as every other handover.
+ -- The Director selects eligible NPCs; the receiving NPC still explicitly accepts.
+ SELECT offered.handover_id INTO v_handover_id
+ FROM sw_police.offer_field_activity_handover(
+   gen_random_uuid(),p_field_activity_id,p_receiving_deployment_id,
+   v_releasing_actor_ref,v_accepting_actor_ref,p_reason,p_source_ref,
+   left(p_idempotency_key,108)||':offer',p_effective_tick
+ ) offered;
  RETURN QUERY
- SELECT * FROM sw_police.accept_field_activity_handover(
-   p_field_activity_id,p_receiving_deployment_id,v_releasing_actor_ref,
-   v_accepting_actor_ref,p_reason,p_source_ref,p_idempotency_key,p_effective_tick
- );
+ SELECT v_handover_id,resolved.handover_state,resolved.event_id,
+        resolved.field_activity_status
+ FROM sw_police.resolve_field_activity_handover(
+   v_handover_id,'accepted',v_accepting_actor_ref,p_reason,p_source_ref,
+   left(p_idempotency_key,108)||':accept',p_effective_tick
+ ) resolved;
 END
 $bp10_director_handover$;
 

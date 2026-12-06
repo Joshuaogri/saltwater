@@ -86,6 +86,13 @@ BEGIN
                   AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN
     RAISE EXCEPTION 'BP10 movement history read grants are incorrect';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid='sw_police.current_field_activities(integer)'::regprocedure
+      AND 'paused_tick'=ANY(p.proargnames)
+  ) THEN
+    RAISE EXCEPTION 'BP10 current activity read model omits the actual pause tick';
+  END IF;
   SELECT count(*) INTO v_count FROM sw_police.current_field_activities(25);
   IF v_count<0 THEN RAISE EXCEPTION 'BP10 read model returned invalid count'; END IF;
 END

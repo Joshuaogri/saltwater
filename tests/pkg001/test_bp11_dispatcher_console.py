@@ -72,6 +72,23 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertIn("age 8 simulation ticks", rendered)
         self.assertIn("last update tick 27", rendered)
 
+    def test_snapshot_uses_pause_tick_for_paused_activity_age(self):
+        class PausedBoard(Board):
+            def snapshot(self, credential, *, incident_limit=25):
+                result = super().snapshot(credential, incident_limit=incident_limit)
+                result["field_activities"] = [{
+                    "field_activity_id": uuid4(), "unit_id": "UNIT-01",
+                    "activity_type": "general_patrol", "status": "paused",
+                    "started_tick": 20, "arrived_tick": None, "paused_tick": 31,
+                }]
+                return result
+        console = PostgresDispatcherConsole(
+            PausedBoard(), Lifecycle(), "trusted-session", tick_reader=lambda: 35,
+        )
+        activity = console.snapshot()["field_activities"][0]
+        self.assertEqual(activity["status_effective_tick"], 31)
+        self.assertEqual(activity["status_age_ticks"], 4)
+
     def test_snapshot_rejects_future_field_activity_status_tick(self):
         class FutureBoard(Board):
             def snapshot(self, credential, *, incident_limit=25):

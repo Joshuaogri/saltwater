@@ -78,6 +78,15 @@ class BP10FieldActivityReadTests(unittest.TestCase):
         self.assertEqual(result[0]["status"], "on_scene")
         self.assertTrue(all(item.allowed for item in audit.records))
 
+    def test_paused_activity_is_visible_with_its_actual_pause_tick(self):
+        source = activity_row()
+        source["status"] = "paused"
+        source["paused_tick"] = 29
+        service, _, _, _ = build([source])
+        result = service.read_current("officer-session")
+        self.assertEqual(result[0]["status"], "paused")
+        self.assertEqual(result[0]["paused_tick"], 29)
+
     def test_field_denial_omits_only_restricted_location(self):
         source = activity_row()
         service, _, audit, auth = build([source])

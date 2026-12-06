@@ -52,6 +52,7 @@ BEGIN
     RAISE EXCEPTION 'invalid field activity termination request';
   END IF;
 
+  PERFORM pg_advisory_xact_lock(hashtextextended('BP10:FIELD:TERMINATE:'||p_idempotency_key,0));
   SELECT fa.* INTO v_activity
   FROM sw_police.field_activity fa
   WHERE fa.field_activity_id=p_field_activity_id
@@ -63,6 +64,7 @@ BEGIN
        OR v_activity.terminal_idempotency_key<>p_idempotency_key
        OR v_activity.terminal_source_ref<>p_source_ref
        OR v_activity.terminal_actor_ref<>p_actor_ref
+       OR v_activity.completed_tick<>p_effective_tick
        OR NOT EXISTS (
          SELECT 1 FROM sw_police.field_activity_event e
          WHERE e.field_activity_id=p_field_activity_id
@@ -96,7 +98,7 @@ BEGIN
   FROM sw_police.unit_deployment
   WHERE deployment_id=v_activity.deployment_id
   FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'linked BP08 deployment no longer resolves'; END IF;
+  IF NOT FOUND OR v_deployment.status<>'active' THEN RAISE EXCEPTION 'linked BP08 deployment is not active'; END IF;
 
   SELECT count(*)::integer,
          coalesce(bool_or(p.person_id=substring(p_actor_ref from 16)::integer),false)

@@ -8,7 +8,7 @@ from runtime.security import AuthorizationService, PrincipalKind
 _FIELDS = (
     "field_activity_id", "deployment_id", "unit_id", "activity_type", "status",
     "started_tick", "arrived_tick", "start_location_ref", "arrival_location_ref",
-    "actor_ref", "authority_ref",
+    "actor_ref", "authority_ref", "paused_tick",
 )
 _RULES = {name: FieldAccessRule(action="bp10.field_activity.read_field") for name in _FIELDS}
 
@@ -73,7 +73,7 @@ class PostgresFieldActivityReadPort:
                     cur.execute(
                         "SELECT field_activity_id,deployment_id,unit_id,activity_type,"
                         "status,started_tick,arrived_tick,start_location_ref,"
-                        "arrival_location_ref,actor_ref,authority_ref "
+                        "arrival_location_ref,actor_ref,authority_ref,paused_tick "
                         "FROM sw_police.current_field_activities(%s)", (limit,)
                     )
                     rows = cur.fetchall()
@@ -87,7 +87,9 @@ class PostgresFieldActivityReadPort:
                     or not isinstance(record["unit_id"], str) or not record["unit_id"].strip()
                     or record["status"] not in {"en_route", "on_scene"}
                     or type(record["started_tick"]) is not int
-                    or (record["arrived_tick"] is not None and type(record["arrived_tick"]) is not int)):
+                    or (record["arrived_tick"] is not None and type(record["arrived_tick"]) is not int)
+                    or (record["paused_tick"] is not None and type(record["paused_tick"]) is not int)
+                    or (record["status"] == "paused" and type(record["paused_tick"]) is not int)):
                     raise ValueError("BP10 field-activity reader returned invalid identity or state.")
                 result.append(record)
             return result

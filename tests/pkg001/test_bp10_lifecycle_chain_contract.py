@@ -1,0 +1,92 @@
+"""Focused source contracts for the BP10 patrol lifecycle chain."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+PROPOSALS = ROOT / "db" / "proposals"
+WORKFLOW = ROOT / ".github" / "workflows" / "pkg001-disposable-postgres.yml"
+FAST = ROOT / ".github" / "workflows" / "saltwater-fast-feedback.yml"
+
+
+class BP10LifecycleChainContractTests(unittest.TestCase):
+    def test_terminal_outcomes_are_authorised_idempotent_and_deployment_scoped(self):
+        sql = (PROPOSALS / "0175_bp10_field_activity_terminal_outcomes.sql").read_text()
+        self.assertIn("terminate_field_activity", sql)
+        self.assertIn("BP10:FIELD:TERMINATE:", sql)
+        self.assertIn("v_runtime.state<>2 OR NOT v_runtime.player_present", sql)
+        self.assertIn("v_deployment.status<>'active'", sql)
+        self.assertIn("FIELD_ACTIVITY_CANCELLED", sql)
+        self.assertIn("FIELD_ACTIVITY_UNABLE", sql)
+
+    def test_handover_offer_reuses_one_canonical_accepted_transfer(self):
+        sql = (PROPOSALS / "0176_bp10_field_activity_handover.sql").read_text()
+        self.assertIn("CREATE TABLE sw_police.field_activity_handover_offer", sql)
+        self.assertIn("CREATE TABLE sw_police.field_activity_handover_offer_event", sql)
+        self.assertNotIn("CREATE TABLE sw_police.field_activity_handover (", sql)
+        self.assertIn("sw_police.accept_field_activity_handover(", sql)
+        self.assertIn("only the designated recipient may accept/decline", sql)
+        self.assertIn("BP10:HANDOVER:OFFER:", sql)
+        self.assertIn("BP10:HANDOVER:RESOLVE:", sql)
+        self.assertIn("v_handover.resolved_tick=p_effective_tick", sql)
+
+    def test_pause_preserves_phase_and_keeps_one_open_activity_per_deployment(self):
+        sql = (PROPOSALS / "0177_bp10_field_activity_pause_resume.sql").read_text()
+        self.assertIn("DROP INDEX IF EXISTS sw_police.field_activity_one_open_per_deployment", sql)
+        self.assertIn("WHERE status IN ('en_route','on_scene','paused')", sql)
+        self.assertIn("CREATE FUNCTION sw_police.current_field_activities", sql)
+        self.assertIn("pause.paused_tick", sql)
+        self.assertIn("WHERE fa.status IN ('en_route','on_scene','paused')", sql)
+        self.assertIn("v_pause.prior_status", sql)
+        self.assertIn("v_existing.paused_tick<>p_effective_tick", sql)
+        self.assertIn("v_pause.resumed_tick=p_effective_tick", sql)
+
+    def test_coverage_plans_are_versioned_replaceable_and_cancellable(self):
+        sql = (PROPOSALS / "0178_bp10_patrol_beats_and_coverage_plans.sql").read_text()
+        self.assertIn("request_fingerprint text NOT NULL", sql)
+        self.assertIn("UNIQUE(deployment_id,plan_version)", sql)
+        self.assertIn("PATROL_COVERAGE_PLAN_SUPERSEDED", sql)
+        self.assertIn("CREATE FUNCTION sw_police.cancel_patrol_coverage_plan", sql)
+        self.assertIn("CREATE FUNCTION sw_police.retire_patrol_beat", sql)
+        self.assertIn("CREATE FUNCTION sw_police.current_patrol_beats", sql)
+        self.assertIn("CREATE FUNCTION sw_police.current_patrol_coverage_plans", sql)
+        self.assertIn("CREATE FUNCTION sw_police.patrol_coverage_plan_targets", sql)
+        self.assertIn("coverage plan contains a beat that is no longer effective", sql)
+
+    def test_mobile_patrol_consumes_bp09_readiness_without_imposing_vehicle_on_foot_patrol(self):
+        sql = (PROPOSALS / "0186_bp10_mobile_patrol_vehicle_readiness.sql").read_text()
+        self.assertIn("NEW.activity_type<>'mobile_patrol'", sql)
+        self.assertIn("v.resource_readiness='resource_eligible'", sql)
+        self.assertIn("field_activity_mobile_patrol_vehicle_start", sql)
+        self.assertIn("field_activity_mobile_patrol_vehicle_arrival", sql)
+
+    def test_disposable_workflow_applies_and_accepts_bp10_chain_once(self):
+        workflow = WORKFLOW.read_text()
+        for filename in (
+            "0175_bp10_field_activity_terminal_outcomes.sql",
+            "0176_bp10_field_activity_handover.sql",
+            "0177_bp10_field_activity_pause_resume.sql",
+            "0178_bp10_patrol_beats_and_coverage_plans.sql",
+            "bp10_patrol_lifecycle_acceptance.sql",
+        ):
+            expected = f"psql -v ON_ERROR_STOP=1 -f db/proposals/{filename}" if filename.startswith("017") else f"psql -v ON_ERROR_STOP=1 -f tests/pkg001/{filename}"
+            self.assertEqual(workflow.count(expected), 1, filename)
+        apply = workflow[workflow.index("# BP10 terminal, two-sided handover"):]
+        self.assertLess(
+            apply.index("0143_bp10_accepted_field_activity_handover.sql"),
+            apply.index("0176_bp10_field_activity_handover.sql"),
+        )
+        self.assertLess(
+            apply.index("0178_bp10_patrol_beats_and_coverage_plans.sql"),
+            apply.index("0152_bp10_director_handover.sql"),
+        )
+
+    def test_fast_feedback_includes_bp10_service_and_console_regressions(self):
+        workflow = FAST.read_text()
+        self.assertIn("patrol-operations", workflow)
+        self.assertIn("test_bp10_lifecycle_chain_contract", workflow)
+        self.assertIn("test_bp10_field_activity_read", workflow)
+        self.assertIn("test_bp11_dispatcher_console", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()

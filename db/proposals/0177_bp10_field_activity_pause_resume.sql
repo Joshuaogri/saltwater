@@ -3,7 +3,7 @@
 -- Proposal only: not applied to Neon; acceptance tests remain deferred.
 BEGIN;
 
--- Replace the original status and chronology checks with versions that include paused.
+-- Replace only the original status and terminal chronology checks.
 DO $bp10$
 DECLARE r record;
 BEGIN
@@ -13,13 +13,18 @@ BEGIN
   WHERE conrelid='sw_police.field_activity'::regclass
     AND contype='c'
  LOOP
-  IF r.definition LIKE '%status%'
-     OR r.definition LIKE '%arrived_tick IS NULL%' THEN
+  IF (r.definition LIKE '%status = ANY%' AND r.definition NOT LIKE '%arrived_tick%')
+     OR (r.definition LIKE '%arrived_tick IS NULL%' AND r.definition LIKE '%completed_tick IS NULL%') THEN
    EXECUTE format('ALTER TABLE sw_police.field_activity DROP CONSTRAINT %I',r.conname);
   END IF;
  END LOOP;
 END
 $bp10$;
+
+DROP INDEX IF EXISTS sw_police.field_activity_one_open_per_deployment;
+CREATE UNIQUE INDEX field_activity_one_open_per_deployment
+ ON sw_police.field_activity(deployment_id)
+ WHERE status IN ('en_route','on_scene','paused');
 
 ALTER TABLE sw_police.field_activity
  ADD CONSTRAINT field_activity_status_check
@@ -103,12 +108,14 @@ BEGIN
  OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
   RAISE EXCEPTION 'invalid field activity pause request';
  END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('BP10:FIELD:PAUSE:'||p_idempotency_key,0));
  SELECT * INTO v_existing FROM sw_police.field_activity_pause
  WHERE pause_idempotency_key=p_idempotency_key FOR UPDATE;
  IF FOUND THEN
   IF v_existing.pause_id<>p_pause_id OR v_existing.field_activity_id<>p_field_activity_id
   OR v_existing.paused_by_actor_ref<>p_actor_ref OR v_existing.pause_reason<>p_reason
-  OR v_existing.pause_source_ref<>p_source_ref THEN
+  OR v_existing.pause_source_ref<>p_source_ref
+  OR v_existing.paused_tick<>p_effective_tick THEN
    RAISE EXCEPTION 'pause idempotency key conflicts with prior request';
   END IF;
   RETURN QUERY SELECT v_existing.pause_id,v_existing.pause_state,v_existing.pause_event_id;
@@ -194,11 +201,13 @@ BEGIN
  OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
   RAISE EXCEPTION 'invalid field activity resume request';
  END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('BP10:FIELD:RESUME:'||p_idempotency_key,0));
  SELECT * INTO v_pause FROM sw_police.field_activity_pause
  WHERE pause_id=p_pause_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'field activity pause record not found'; END IF;
  IF v_pause.pause_state='resumed' THEN
   IF v_pause.resume_idempotency_key=p_idempotency_key
+  AND v_pause.resumed_tick=p_effective_tick
   AND v_pause.resumed_by_actor_ref=p_actor_ref
   AND v_pause.resume_reason=p_reason AND v_pause.resume_source_ref=p_source_ref THEN
    RETURN QUERY SELECT v_pause.pause_id,v_pause.pause_state,v_pause.resume_event_id,
@@ -259,6 +268,36 @@ BEGIN
  RETURN QUERY SELECT p_pause_id,'resumed'::text,v_event_id,v_pause.prior_status;
 END
 $bp10$;
+
+DROP FUNCTION sw_police.current_field_activities(integer);
+CREATE FUNCTION sw_police.current_field_activities(p_limit integer DEFAULT 50)
+RETURNS TABLE(
+  field_activity_id uuid, deployment_id uuid, unit_id text,
+  activity_type text, status text, started_tick bigint, arrived_tick bigint,
+  start_location_ref text, arrival_location_ref text, actor_ref text, authority_ref text,
+  paused_tick bigint
+)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp10$
+  SELECT fa.field_activity_id, fa.deployment_id, d.unit_id, fa.activity_type,
+         fa.status, fa.started_tick, fa.arrived_tick, fa.start_location_ref,
+         fa.arrival_location_ref, fa.actor_ref, fa.authority_ref, pause.paused_tick
+  FROM sw_police.field_activity AS fa
+  JOIN sw_police.unit_deployment AS d USING(deployment_id)
+  LEFT JOIN LATERAL (
+    SELECT p.paused_tick FROM sw_police.field_activity_pause p
+    WHERE p.field_activity_id=fa.field_activity_id AND p.pause_state='paused'
+    ORDER BY p.paused_tick DESC,p.pause_id DESC LIMIT 1
+  ) pause ON true
+  WHERE fa.status IN ('en_route','on_scene','paused')
+  ORDER BY fa.started_tick,fa.field_activity_id
+  LIMIT CASE WHEN p_limit BETWEEN 1 AND 100 THEN p_limit ELSE 50 END;
+$bp10$;
+REVOKE ALL ON FUNCTION sw_police.current_field_activities(integer)
+  FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.current_field_activities(integer)
+  TO sw_game_readonly,sw_game_command;
 
 REVOKE ALL ON TABLE sw_police.field_activity_pause,sw_police.field_activity_pause_event
  FROM PUBLIC,sw_game_readonly,sw_game_command;

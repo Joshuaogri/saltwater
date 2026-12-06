@@ -4,7 +4,7 @@
 -- Proposal only: not applied to Neon; acceptance tests are deferred.
 BEGIN;
 
-CREATE TABLE sw_police.field_activity_handover (
+CREATE TABLE sw_police.field_activity_handover_offer (
   handover_id uuid PRIMARY KEY,
   field_activity_id uuid NOT NULL REFERENCES sw_police.field_activity(field_activity_id),
   receiving_deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
@@ -13,7 +13,7 @@ CREATE TABLE sw_police.field_activity_handover (
   handover_state text NOT NULL CHECK(handover_state IN ('offered','accepted','declined','withdrawn')),
   offered_tick bigint NOT NULL CHECK(offered_tick>=0),
   resolved_tick bigint,
-  offer_reason text NOT NULL CHECK(length(btrim(offer_reason)) BETWEEN 3 AND 1000),
+  offer_reason text NOT NULL CHECK(length(btrim(offer_reason)) BETWEEN 10 AND 1000),
   resolution_reason text,
   resolution_actor_ref text,
   resolution_source_ref text,
@@ -27,10 +27,10 @@ CREATE TABLE sw_police.field_activity_handover (
   CHECK(resolved_tick IS NULL OR resolved_tick>=offered_tick)
 );
 CREATE UNIQUE INDEX field_activity_one_pending_handover
- ON sw_police.field_activity_handover(field_activity_id)
+ ON sw_police.field_activity_handover_offer(field_activity_id)
  WHERE handover_state='offered';
 CREATE INDEX field_activity_handover_recipient_idx
- ON sw_police.field_activity_handover(receiving_actor_ref,handover_state,offered_tick);
+ ON sw_police.field_activity_handover_offer(receiving_actor_ref,handover_state,offered_tick);
 
 -- Extend the existing BP10 activity chronology for the explicit handover terminal state.
 ALTER TABLE sw_police.field_activity_event
@@ -39,9 +39,9 @@ ALTER TABLE sw_police.field_activity_event
  ADD CONSTRAINT field_activity_event_event_kind_check
  CHECK(event_kind IN ('started','arrived','completed','cancelled','unable','handed_over'));
 
-CREATE TABLE sw_police.field_activity_handover_event (
+CREATE TABLE sw_police.field_activity_handover_offer_event (
   handover_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  handover_id uuid NOT NULL REFERENCES sw_police.field_activity_handover(handover_id),
+  handover_id uuid NOT NULL REFERENCES sw_police.field_activity_handover_offer(handover_id),
   source_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
   event_kind text NOT NULL CHECK(event_kind IN ('offered','accepted','declined','withdrawn')),
   prior_state text,
@@ -51,8 +51,8 @@ CREATE TABLE sw_police.field_activity_handover_event (
   reason text NOT NULL,
   source_ref text NOT NULL
 );
-CREATE TRIGGER field_activity_handover_event_immutable
-BEFORE UPDATE OR DELETE ON sw_police.field_activity_handover_event
+CREATE TRIGGER field_activity_handover_offer_event_immutable
+BEFORE UPDATE OR DELETE ON sw_police.field_activity_handover_offer_event
 FOR EACH ROW EXECUTE FUNCTION sw_police.reject_field_activity_history_mutation();
 
 INSERT INTO sw_core.event_type(event_code,description) VALUES
@@ -75,7 +75,7 @@ DECLARE
  v_source_deployment sw_police.unit_deployment%ROWTYPE;
  v_target_deployment sw_police.unit_deployment%ROWTYPE;
  v_runtime sw_runtime.state%ROWTYPE;
- v_existing sw_police.field_activity_handover%ROWTYPE;
+ v_existing sw_police.field_activity_handover_offer%ROWTYPE;
  v_event_id bigint;
  v_actor_assigned boolean;
  v_recipient_assigned boolean;
@@ -84,13 +84,14 @@ BEGIN
  IF p_handover_id IS NULL OR p_field_activity_id IS NULL OR p_receiving_deployment_id IS NULL
  OR p_offered_by_actor_ref IS NULL OR p_offered_by_actor_ref !~ '^officer-person:[1-9][0-9]*$'
  OR p_receiving_actor_ref IS NULL OR p_receiving_actor_ref !~ '^officer-person:[1-9][0-9]*$'
- OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000
+ OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000
  OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
  OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
  OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
   RAISE EXCEPTION 'invalid field activity handover offer';
  END IF;
- SELECT * INTO v_existing FROM sw_police.field_activity_handover
+ PERFORM pg_advisory_xact_lock(hashtextextended('BP10:HANDOVER:OFFER:'||p_idempotency_key,0));
+ SELECT * INTO v_existing FROM sw_police.field_activity_handover_offer
  WHERE idempotency_key=p_idempotency_key FOR UPDATE;
  IF FOUND THEN
   IF v_existing.handover_id<>p_handover_id
@@ -98,7 +99,8 @@ BEGIN
   OR v_existing.receiving_deployment_id<>p_receiving_deployment_id
   OR v_existing.offered_by_actor_ref<>p_offered_by_actor_ref
   OR v_existing.receiving_actor_ref<>p_receiving_actor_ref
-  OR v_existing.offer_reason<>p_reason OR v_existing.source_ref<>p_source_ref THEN
+  OR v_existing.offer_reason<>p_reason OR v_existing.source_ref<>p_source_ref
+  OR v_existing.offered_tick<>p_effective_tick THEN
    RAISE EXCEPTION 'handover offer idempotency key conflicts with prior request';
   END IF;
   RETURN QUERY SELECT v_existing.handover_id,v_existing.handover_state,v_existing.offer_event_id;
@@ -106,8 +108,8 @@ BEGIN
  END IF;
  SELECT * INTO v_activity FROM sw_police.field_activity
  WHERE field_activity_id=p_field_activity_id FOR UPDATE;
- IF NOT FOUND OR v_activity.status NOT IN ('en_route','on_scene') THEN
-  RAISE EXCEPTION 'handover requires an active field activity';
+ IF NOT FOUND OR v_activity.status<>'on_scene' THEN
+  RAISE EXCEPTION 'handover requires an on-scene field activity';
  END IF;
  SELECT * INTO v_source_deployment FROM sw_police.unit_deployment
  WHERE deployment_id=v_activity.deployment_id FOR UPDATE;
@@ -158,7 +160,7 @@ BEGIN
  IF NOT v_recipient_assigned THEN
   RAISE EXCEPTION 'receiving officer is not eligible in the receiving deployment';
  END IF;
- IF EXISTS(SELECT 1 FROM sw_police.field_activity_handover
+ IF EXISTS(SELECT 1 FROM sw_police.field_activity_handover_offer
            WHERE idempotency_key=p_idempotency_key) THEN
   RAISE EXCEPTION 'handover idempotency key already exists; retrieve original handover';
  END IF;
@@ -167,14 +169,14 @@ BEGIN
   p_effective_tick,0,p_idempotency_key,p_offered_by_actor_ref,'bp10',
   p_source_ref,NULL,p_handover_id,'police_operational',5
  );
- INSERT INTO sw_police.field_activity_handover(
+ INSERT INTO sw_police.field_activity_handover_offer(
   handover_id,field_activity_id,receiving_deployment_id,offered_by_actor_ref,
   receiving_actor_ref,handover_state,offered_tick,offer_reason,source_ref,offer_event_id,idempotency_key
  ) VALUES (
   p_handover_id,p_field_activity_id,p_receiving_deployment_id,p_offered_by_actor_ref,
   p_receiving_actor_ref,'offered',p_effective_tick,p_reason,p_source_ref,v_event_id,p_idempotency_key
  );
- INSERT INTO sw_police.field_activity_handover_event(
+ INSERT INTO sw_police.field_activity_handover_offer_event(
   handover_id,source_event_id,event_kind,prior_state,resulting_state,effective_tick,actor_ref,reason,source_ref
  ) VALUES (p_handover_id,v_event_id,'offered',NULL,'offered',p_effective_tick,p_offered_by_actor_ref,p_reason,p_source_ref);
  RETURN QUERY SELECT p_handover_id,'offered'::text,v_event_id;
@@ -189,7 +191,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_core,sw_runtime
 AS $bp10$
 DECLARE
- v_handover sw_police.field_activity_handover%ROWTYPE;
+ v_handover sw_police.field_activity_handover_offer%ROWTYPE;
  v_activity sw_police.field_activity%ROWTYPE;
  v_deployment sw_police.unit_deployment%ROWTYPE;
  v_runtime sw_runtime.state%ROWTYPE;
@@ -206,7 +208,8 @@ BEGIN
  OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
   RAISE EXCEPTION 'invalid field activity handover resolution';
  END IF;
- SELECT * INTO v_handover FROM sw_police.field_activity_handover
+ PERFORM pg_advisory_xact_lock(hashtextextended('BP10:HANDOVER:RESOLVE:'||p_idempotency_key,0));
+ SELECT * INTO v_handover FROM sw_police.field_activity_handover_offer
  WHERE handover_id=p_handover_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'handover not found'; END IF;
  IF v_handover.handover_state<>'offered' THEN
@@ -214,7 +217,8 @@ BEGIN
   AND v_handover.resolution_idempotency_key=p_idempotency_key
   AND v_handover.resolution_actor_ref=p_actor_ref
   AND v_handover.resolution_reason=p_reason
-  AND v_handover.resolution_source_ref=p_source_ref THEN
+  AND v_handover.resolution_source_ref=p_source_ref
+  AND v_handover.resolved_tick=p_effective_tick THEN
    RETURN QUERY SELECT v_handover.handover_id,v_handover.handover_state,
      v_handover.resolution_event_id,(SELECT status FROM sw_police.field_activity WHERE field_activity_id=v_handover.field_activity_id);
    RETURN;
@@ -264,44 +268,43 @@ BEGIN
  ) THEN
   RAISE EXCEPTION 'receiving deployment already owns an active field activity';
  END IF;
- v_event_code:=CASE p_decision
-  WHEN 'accepted' THEN 'FIELD_ACTIVITY_HANDOVER_ACCEPTED'
-  WHEN 'declined' THEN 'FIELD_ACTIVITY_HANDOVER_DECLINED'
-  ELSE 'FIELD_ACTIVITY_HANDOVER_WITHDRAWN' END;
- v_event_id:=sw_runtime.submit_event_work(
-  v_event_code,'police','bp10:field-activity:handover-resolution',1,1,
-  p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
-  p_source_ref,NULL,p_handover_id,'police_operational',5
- );
- UPDATE sw_police.field_activity_handover
+ IF p_decision='accepted' THEN
+  -- The existing accepted-handover writer remains the single canonical transfer
+  -- record and emits FIELD_ACTIVITY_HANDED_OVER for the BP12 timeline projection.
+  SELECT accepted.event_id INTO v_event_id
+  FROM sw_police.accept_field_activity_handover(
+   v_activity.field_activity_id,v_handover.receiving_deployment_id,
+   v_handover.offered_by_actor_ref,p_actor_ref,p_reason,p_source_ref,
+   left(p_idempotency_key,110)||':accepted',p_effective_tick
+  ) accepted;
+ ELSE
+  v_event_code:=CASE p_decision
+   WHEN 'declined' THEN 'FIELD_ACTIVITY_HANDOVER_DECLINED'
+   ELSE 'FIELD_ACTIVITY_HANDOVER_WITHDRAWN' END;
+  v_event_id:=sw_runtime.submit_event_work(
+   v_event_code,'police','bp10:field-activity:handover-resolution',1,1,
+   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
+   p_source_ref,NULL,p_handover_id,'police_operational',5
+  );
+ END IF;
+ UPDATE sw_police.field_activity_handover_offer
  SET handover_state=p_decision,resolved_tick=p_effective_tick,
      resolution_reason=p_reason,resolution_actor_ref=p_actor_ref,
      resolution_source_ref=p_source_ref,resolution_event_id=v_event_id,
      resolution_idempotency_key=p_idempotency_key
  WHERE handover_id=p_handover_id;
- INSERT INTO sw_police.field_activity_handover_event(
+ INSERT INTO sw_police.field_activity_handover_offer_event(
   handover_id,source_event_id,event_kind,prior_state,resulting_state,effective_tick,actor_ref,reason,source_ref
  ) VALUES (
   p_handover_id,v_event_id,p_decision,'offered',p_decision,p_effective_tick,p_actor_ref,p_reason,p_source_ref
  );
- IF p_decision='accepted' THEN
-  UPDATE sw_police.field_activity SET status='handed_over',completed_tick=p_effective_tick
-  WHERE field_activity_id=v_activity.field_activity_id;
-  INSERT INTO sw_police.field_activity_event(
-   field_activity_id,source_event_id,event_kind,prior_status,resulting_status,
-   effective_tick,actor_ref,location_ref,reason,source_ref
-  ) VALUES (
-   v_activity.field_activity_id,v_event_id,'handed_over',v_activity.status,'handed_over',
-   p_effective_tick,p_actor_ref,coalesce(v_activity.arrival_location_ref,v_activity.start_location_ref),
-   p_reason,p_source_ref
-  );
- END IF;
+ -- Accepted transfer and BP12 timeline event are written by the canonical 0143 handover writer.
  RETURN QUERY SELECT p_handover_id,p_decision,v_event_id,
    CASE WHEN p_decision='accepted' THEN 'handed_over' ELSE v_activity.status END;
 END
 $bp10$;
 
-REVOKE ALL ON TABLE sw_police.field_activity_handover,sw_police.field_activity_handover_event
+REVOKE ALL ON TABLE sw_police.field_activity_handover_offer,sw_police.field_activity_handover_offer_event
  FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_police.offer_field_activity_handover(uuid,uuid,uuid,text,text,text,text,text,bigint)
  FROM PUBLIC,sw_game_readonly,sw_game_command;

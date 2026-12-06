@@ -79,13 +79,16 @@ class PostgresDispatcherConsole:
                         raise DispatcherConsoleError("Field activity projection contains an invalid row.")
                     started_tick = activity.get("started_tick")
                     arrived_tick = activity.get("arrived_tick")
+                    paused_tick = activity.get("paused_tick")
                     status = activity.get("status")
                     if type(started_tick) is not int or started_tick < 0:
                         raise DispatcherConsoleError("Field activity departure tick is invalid.")
                     if arrived_tick is not None and (type(arrived_tick) is not int or arrived_tick < started_tick):
                         raise DispatcherConsoleError("Field activity arrival tick is invalid.")
-                    status_tick = arrived_tick if status == "on_scene" else started_tick
-                    if status not in {"en_route", "on_scene"} or status_tick is None or status_tick > current_tick:
+                    if paused_tick is not None and (type(paused_tick) is not int or paused_tick < started_tick):
+                        raise DispatcherConsoleError("Field activity pause tick is invalid.")
+                    status_tick = paused_tick if status == "paused" else arrived_tick if status == "on_scene" else started_tick
+                    if status not in {"en_route", "on_scene", "paused"} or status_tick is None or status_tick > current_tick:
                         raise DispatcherConsoleError("Field activity status chronology is invalid.")
                     activity["status_effective_tick"] = status_tick
                     activity["status_age_ticks"] = current_tick - status_tick
