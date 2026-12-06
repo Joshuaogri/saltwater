@@ -53,6 +53,19 @@ class Connection:
         self.closed += 1
 
 
+class ChannelReadiness:
+    def assert_channel_ready(self, channel_ref, **kwargs):
+        return True
+
+    def assert_recipient_configured(self, recipient_ref, **kwargs):
+        return True
+
+
+class ServiceRegistry:
+    def assert_service_available(self, service_ref, **kwargs):
+        return True
+
+
 class BP11ApplicationCompositionTests(unittest.TestCase):
     def test_composition_is_side_effect_free(self):
         calls = []
@@ -60,7 +73,8 @@ class BP11ApplicationCompositionTests(unittest.TestCase):
             calls.append("connect")
             return Connection()
         console = create_postgres_communications_console(
-            "trusted-host-credential", Authorization(), uuid4(), connect
+            "trusted-host-credential", Authorization(), uuid4(), connect,
+            channel_readiness=ChannelReadiness(), service_registry=ServiceRegistry(),
         )
         self.assertIsNotNone(console)
         self.assertEqual(calls, [])
@@ -69,7 +83,8 @@ class BP11ApplicationCompositionTests(unittest.TestCase):
         connection = Connection()
         console = create_postgres_communications_console(
             "trusted-host-credential", Authorization(), uuid4(),
-            lambda: connection,
+            lambda: connection, channel_readiness=ChannelReadiness(),
+            service_registry=ServiceRegistry(),
         )
         contact_id = uuid4()
         result = console.create_incident_from_contact(
@@ -86,7 +101,8 @@ class BP11ApplicationCompositionTests(unittest.TestCase):
     def test_player_cannot_override_host_credential(self):
         console = create_postgres_communications_console(
             "trusted-host-credential", Authorization(), uuid4(),
-            lambda: Connection(),
+            lambda: Connection(), channel_readiness=ChannelReadiness(),
+            service_registry=ServiceRegistry(),
         )
         with self.assertRaises(CommunicationsConsoleError):
             console.receive_contact(credential="player-supplied")
