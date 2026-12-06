@@ -33,7 +33,7 @@ class PostgresOperatorConsoleSessions:
         if not isinstance(principal_id, UUID):
             raise TypeError("principal_id must be a UUID")
         if not all(callable(getattr(session_port, name, None)) for name in (
-            "open_session", "close_session"
+            "open_session", "close_session", "resume_session"
         )):
             raise TypeError("session_port must implement open_session and close_session")
         require_operator_capacity(operator_capacity)
@@ -109,6 +109,34 @@ class PostgresOperatorConsoleSessions:
         )
         return self._port.open_session(
             console_ref=console_ref, actor_ref=actor_ref, role_code=role_code,
+            effective_tick=tick, reason=reason, idempotency_key=key,
+        )
+
+    def resume_console(
+        self, credential: str, *, console_ref: str, role_code: str,
+        reason: str, effective_tick: int, idempotency_key: str,
+    ) -> dict:
+        console_ref = self._text(console_ref, "console_ref", 200)
+        role_code = self._text(role_code, "role_code", 40)
+        if role_code not in self._ROLES:
+            raise ValueError("unsupported communications operator role")
+        reason = self._text(reason, "reason")
+        tick = self._tick(effective_tick)
+        key = self._key(idempotency_key)
+        decision = self._require(
+            credential, "bp11.console.resume", f"console:{console_ref}"
+        )
+        actor_ref = f"officer-person:{decision.active_person_id}"
+        assert_operator_console_available(
+            self._operator_capacity, console_ref=console_ref,
+            actor_ref=actor_ref, effective_tick=tick,
+        )
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=actor_ref,
+            action_code=f"console.resume:{role_code}", effective_tick=tick,
+        )
+        return self._port.resume_session(
+            actor_ref=actor_ref, console_ref=console_ref, role_code=role_code,
             effective_tick=tick, reason=reason, idempotency_key=key,
         )
 
