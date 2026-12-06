@@ -66,6 +66,11 @@ class ServiceRegistry:
         return True
 
 
+class OperatorCapacity:
+    def assert_action_available(self, actor_ref, **kwargs):
+        return True
+
+
 class BP11ApplicationCompositionTests(unittest.TestCase):
     def test_composition_is_side_effect_free(self):
         calls = []
@@ -75,6 +80,7 @@ class BP11ApplicationCompositionTests(unittest.TestCase):
         console = create_postgres_communications_console(
             "trusted-host-credential", Authorization(), uuid4(), connect,
             channel_readiness=ChannelReadiness(), service_registry=ServiceRegistry(),
+            operator_capacity=OperatorCapacity(),
         )
         self.assertIsNotNone(console)
         self.assertEqual(calls, [])
