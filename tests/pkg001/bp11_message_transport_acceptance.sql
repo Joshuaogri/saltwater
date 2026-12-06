@@ -112,7 +112,7 @@ BEGIN
   SELECT state,responsibility_transfers INTO v_state,v_replayed
   FROM sw_comms.transition_interagency_request(
     v_request,'requested','InteragencyRequestRejected','fire:1',
-    (v_tick-1),'No capacity','agency-reject:1','officer-person:42'
+    v_tick,'No capacity','agency-reject:1','officer-person:42'
   );
   IF v_state<>'rejected' OR v_replayed THEN
     RAISE EXCEPTION 'BP11 rejected agency request incorrectly transferred responsibility';
