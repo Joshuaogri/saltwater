@@ -153,8 +153,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_EXTERNAL_LOAN_OPENED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
-  subject_kind,subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_type,transaction_timestamp(),v_tick,'resource_asset',NULL,p_asset_id,
   p_source_ref,v_attrs,'BP09:EXTERNAL_LOAN:OPEN:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  INSERT INTO sw_police.resource_external_loan(external_loan_id,asset_id,
@@ -225,8 +225,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_EXTERNAL_LOAN_CLOSED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
-  subject_kind,subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_type,transaction_timestamp(),v_tick,'resource_asset',NULL,v_loan.asset_id,
   p_source_ref,v_attrs,'BP09:EXTERNAL_LOAN:RETURN:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  UPDATE sw_police.resource_external_loan SET loan_state='returned',
