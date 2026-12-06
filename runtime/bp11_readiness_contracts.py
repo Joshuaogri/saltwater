@@ -55,3 +55,33 @@ def assert_operator_can_sign_off(
         raise PermissionError(
             "operator has active calls or dispatch tasks; complete an acknowledged handover before sign-off"
         )
+
+
+class UnavailableChannelReadiness:
+    """Fail-closed BP09 channel provider used until approved channels are configured."""
+
+    def assert_channel_ready(self, channel_ref: str, **kwargs: Any) -> bool:
+        return False
+
+    def assert_recipient_configured(self, recipient_ref: str, **kwargs: Any) -> bool:
+        return False
+
+
+class UnavailableServiceRegistry:
+    """Fail-closed interagency registry used until BP04/BP35 records are connected."""
+
+    def assert_service_available(self, service_ref: str, **kwargs: Any) -> bool:
+        return False
+
+
+class UnavailableOperatorCapacity:
+    """No invented posts, console inventory, qualifications, shifts or workload limits."""
+
+    def assert_action_available(self, actor_ref: str, **kwargs: Any) -> bool:
+        return False
+
+    def assert_console_available(self, console_ref: str, **kwargs: Any) -> bool:
+        return False
+
+    def assert_operator_can_sign_off(self, actor_ref: str, **kwargs: Any) -> bool:
+        return False
