@@ -17,7 +17,7 @@ class CommunicationsConsoleError(RuntimeError):
 class PostgresCommunicationsConsole:
     def __init__(
         self, credential: str, *, contact_intake: Any,
-        message_transport: Any, text_records: Any,
+        message_transport: Any, text_records: Any, cad_lifecycle: Any,
     ):
         if not isinstance(credential, str) or not credential.strip():
             raise ValueError("trusted communications credential is required")
@@ -32,12 +32,14 @@ class PostgresCommunicationsConsole:
                 "reject_interagency", "record_outage", "recover_outage",
             ),
             "text_records": ("create", "correct", "read", "export", "retention_status"),
+            "cad_lifecycle": ("create_incident_from_contact", "link_contact_to_incident"),
         }
         for name, methods in contracts.items():
             service = {
                 "contact_intake": contact_intake,
                 "message_transport": message_transport,
                 "text_records": text_records,
+                "cad_lifecycle": cad_lifecycle,
             }[name]
             if any(not callable(getattr(service, method, None)) for method in methods):
                 raise TypeError(f"{name} does not implement the BP11 command contract")
@@ -45,6 +47,7 @@ class PostgresCommunicationsConsole:
         self._contact = contact_intake
         self._messages = message_transport
         self._text = text_records
+        self._cad = cad_lifecycle
 
     @staticmethod
     def _trusted(command: dict[str, Any]) -> dict[str, Any]:
@@ -105,6 +108,18 @@ class PostgresCommunicationsConsole:
 
     def confirm_service_recovery(self, outage_id: UUID, **command: Any) -> dict:
         return self._messages.recover_outage(self._credential, outage_id, **self._trusted(command))
+
+    def create_incident_from_contact(self, contact_id: UUID, **command: Any) -> dict:
+        return self._cad.create_incident_from_contact(
+            self._credential, contact_id, **self._trusted(command)
+        )
+
+    def link_contact_to_incident(
+        self, contact_id: UUID, incident_id: int, **command: Any
+    ) -> dict:
+        return self._cad.link_contact_to_incident(
+            self._credential, contact_id, incident_id, **self._trusted(command)
+        )
 
     def create_text_record(self, **command: Any) -> dict:
         return self._text.create(self._credential, **self._trusted(command))
