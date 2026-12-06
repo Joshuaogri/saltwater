@@ -13,6 +13,8 @@ class Cursor:
         self.calls.append((sql, params))
         if "sw_comms.open_operator_console_session" in sql:
             self.row = (uuid4(), "open", False)
+        elif "sw_comms.resume_operator_console_session" in sql:
+            self.row = (uuid4(), params[1], params[2], "open", False)
         elif "sw_comms.close_operator_console_session" in sql:
             self.row = (params[0], "closed", False)
         else:
@@ -66,6 +68,19 @@ class OperatorConsolePortTests(unittest.TestCase):
         self.assertEqual(result["state"], "open")
         self.assertEqual(self.connection.commits, 1)
         self.assertEqual(self.connection.closes, 1)
+
+    def test_resume_session_uses_controlled_postgres_function(self):
+        result = self.port.resume_session(
+            actor_ref="officer-person:42", console_ref="bp09-console:dispatch-1",
+            role_code="dispatcher", effective_tick=12,
+            reason="restore after host restart", idempotency_key="console-resume:1",
+        )
+        self.assertIn(
+            "sw_comms.resume_operator_console_session",
+            self.connection._cursor.calls[0][0],
+        )
+        self.assertEqual(result["console_ref"], "bp09-console:dispatch-1")
+        self.assertEqual(result["state"], "open")
 
     def test_close_session_uses_controlled_postgres_function(self):
         session_id = uuid4()
