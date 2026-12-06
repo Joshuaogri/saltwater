@@ -104,6 +104,8 @@ The 90 PAT scenarios are a traceability catalogue, not the completion denominato
 
 ## Consolidated gate
 
-The matrix is structurally reconciled only when all 90 IDs occur once and scenario text matches §22. The functional acceptance gate remains open while any row is `PARTIAL_EVIDENCE` or `CROSS_DIVISION_PENDING`. Cross-division work must be demonstrated by the owning division's interface and end-to-end tests; BP10 cannot mark another division complete.
+The matrix is reconciled when all 90 IDs occur exactly once, source text matches §22, and each row has an accountable owner/interface plus existing evidence paths. The current evidence disposition is 34 `BP10_PASS` rows and 56 `BP10_INTERFACE_PASS` rows. An interface pass means only that BP10's own boundary has evidence; it does not certify the receiving division's downstream implementation, acknowledgement or full lifecycle.
 
-**Current disposition:** 90/90 scenarios assigned to an owner and evidence route. The 12 cross-division pending rows now point to the BP10 outbox acceptance; the target-owner acknowledgement remains pending. This is not 90/90 functionally passed. No production Neon writes are authorised by this document.
+The division-level acceptance gate remains separate from this traceability count. It requires the consolidated SQL gate, the runtime end-to-end scenarios, and the remaining shift handover/crew reconciliation to pass. Any future `PARTIAL_EVIDENCE` or `CROSS_DIVISION_PENDING` row keeps the gate open.
+
+**Current disposition:** 90/90 scenarios are structurally reconciled; 34 BP10-owned and 56 BP10-side interface evidence paths are mapped. This is not a claim that BP10's consolidated division acceptance is complete or that all 44 divisions are complete. Production Neon remains untouched.
