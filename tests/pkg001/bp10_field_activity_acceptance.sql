@@ -84,6 +84,7 @@ DECLARE
   v_handover_incident_id integer;
   v_handover_source_deployment_id uuid;
   v_handover_receiver_deployment_id uuid:=gen_random_uuid();
+  v_handover_receiver_actor_ref text;
   v_handover_receiver_event_id bigint;
   v_handover_receiver_appointment_event_id bigint;
   v_handover_receiver_membership_id uuid;
@@ -1648,6 +1649,7 @@ BEGIN
     RAISE EXCEPTION 'BP10 declined handover did not preserve source responsibility and immutable history';
   END IF;
   -- Execute a separate traffic-capable patrol activity to verify stop,
+  v_handover_receiver_actor_ref:='officer-person:'||v_person_ids[3]::text;
   -- safe-location and unknown-registration handling without identity invention.
   PERFORM * FROM sw_police.start_field_activity(
     v_traffic_activity_id,v_handover_receiver_deployment_id,'traffic_activity',v_handover_receiver_actor_ref,
