@@ -9,7 +9,6 @@ BEGIN;
 CREATE TABLE sw_police.bp09_communications_console (
   console_ref text PRIMARY KEY CHECK(length(btrim(console_ref)) BETWEEN 3 AND 200),
   asset_id uuid NOT NULL UNIQUE REFERENCES sw_police.resource_asset(asset_id),
-  facility_use_id text NOT NULL REFERENCES sw_police.facility_use(facility_use_id),
   operational_state text NOT NULL CHECK(operational_state IN ('operational','restricted','maintenance','unavailable')),
   source_ref text NOT NULL UNIQUE,
   updated_tick bigint NOT NULL CHECK(updated_tick>=0)
@@ -95,14 +94,11 @@ AS $bp09_console$
    SELECT 1
    FROM sw_police.bp09_communications_console c
    JOIN sw_police.resource_asset a ON a.asset_id=c.asset_id
-   JOIN sw_police.facility_use f ON f.facility_use_id=c.facility_use_id
    WHERE c.console_ref=p_console_ref
      AND c.operational_state='operational'
      AND c.updated_tick<=p_tick
      AND a.lifecycle_state='allocated'
      AND a.serviceability_state='serviceable'
-     AND f.occupancy_state IN ('occupied','shared')
-     AND f.operational_state='operational'
  )
 $bp09_console$;
 
@@ -178,16 +174,15 @@ AS $bp10_bp12$
    FROM sw_police.unit_deployment_member dm
    JOIN sw_police.unit_deployment d USING(deployment_id)
    JOIN sw_police.personnel_service_current p USING(personnel_id)
-   JOIN sw_police.field_activity fa USING(deployment_id)
    WHERE p.person_id=p_person_id
      AND dm.personnel_id=p.personnel_id
      AND dm.assigned_tick<=p_tick
      AND (dm.released_tick IS NULL OR dm.released_tick>=p_tick)
+     AND d.deployment_type='incident'
      AND d.status='active'
-     AND fa.status='on_scene'
      AND NOT EXISTS (
        SELECT 1 FROM sw_police.field_activity_handover h
-       WHERE h.field_activity_id=fa.field_activity_id
+       WHERE h.releasing_deployment_id=d.deployment_id
          AND h.effective_tick<=p_tick
      )
  )
