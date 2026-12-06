@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import Mock
 from uuid import uuid4
 from runtime.bp11_dispatch_creation import PostgresDispatchCreationService
+from runtime.security import PrincipalKind
 
 class Auth:
     def decide(self,*a,**k):
@@ -24,6 +25,22 @@ class DispatchCreationServiceTests(unittest.TestCase):
         self.assertEqual(result["status"],"authorised")
         self.assertEqual(port.command["actor_ref"],"officer-person:42")
         self.assertEqual(port.command["capability_code"],"patrol")
+
+    def test_service_principal_is_attributed_to_director_not_officer(self):
+        class ServiceAuth:
+            def decide(self, *args, **kwargs):
+                self.kwargs = kwargs
+                return Mock(allowed=True, active_person_id=None)
+        auth = ServiceAuth()
+        port = Port()
+        principal_id = uuid4()
+        service = PostgresDispatchCreationService(auth, principal_id, port, principal_kind=PrincipalKind.SERVICE)
+        service.create("npc-session", unit_id="SWPS-UNIT-PATROL", capability_code="patrol", incident_id=5,
+            membership_ids=[uuid4()], objective="Respond", priority=2, authority_ref="NPC:AUTH",
+            source_ref="CAD:5", idempotency_key="create:npc:5", effective_tick=10,
+            route_evidence={"feasible": True, "total_ticks": 0, "route_edge_refs": [], "route_leg_ticks": []})
+        self.assertEqual(auth.kwargs["expected_principal_kind"], PrincipalKind.SERVICE)
+        self.assertEqual(port.command["actor_ref"], "npc-director:" + str(principal_id))
 
     def test_exact_replay_may_return_existing_non_authorised_state(self):
         class ReplayedPort(Port):
