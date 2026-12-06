@@ -4,10 +4,10 @@
 **Blueprint structure:** Fixed BP-01–BP-44  
 **Division:** BP-16  
 **Specification version:** 1.0-draft  
-**Design status:** DESIGNED_DRAFT  
-**Implementation status:** NOT_STARTED  
-**Test execution status:** NOT_STARTED  
-**Verification status:** NOT_STARTED  
+**Design status:** IMPLEMENTED_MINIMAL_SCOPE  
+**Implementation status:** IMPLEMENTED  
+**Test execution status:** AUTOMATED_CHECK_PENDING  
+**Verification status:** PENDING_WORKFLOW  
 **Authority:** Saltwater master blueprint, 52→44 crosswalk v1.2, source JSON (unchanged)  
 **Scope boundary:** Investigation work performed within a case; not case identity/lifecycle, incident dispatch, source-domain evidence production, legal process or hidden occurrence truth.
 
@@ -942,3 +942,26 @@ This document is a full design draft, not an approved specification and not impl
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Primary next division in fixed order: **BP-17 — Victims and Witnesses**. BP-17 must define participant role, victim/witness status, contact, vulnerability, safeguarding, risk, availability and support records while preserving BP-03 identity, BP-15 case ownership and BP-16 investigative-work boundaries.
+
+
+---
+
+## 18. Minimal implementation baseline (2026-12-07)
+
+The first executable BP16 baseline is implemented in `runtime/bp16_investigation.py`.
+It provides immutable investigation records referencing BP15 case IDs, player/NPC
+Director attribution, investigative task creation and lifecycle, source-record
+reference linking, action history, monotonic in-world ticks, unique event IDs,
+and explicit investigation status transitions.
+
+This baseline deliberately does not create duplicate case, evidence, interview,
+forensic, intelligence, person or occurrence stores. Source records are linked
+by reference only. BP14 hidden occurrence truth is not imported or exposed.
+The player chooses investigative actions; NPC Director actors are explicitly
+attributable and do not silently solve investigations. Persistence remains
+with BP38/BP39. No database migration or Neon write is part of this implementation.
+
+Focused tests are in `tests/pkg001/test_bp16_investigation.py` and are included
+in the Saltwater fast-feedback workflow under the `investigation` group.
+The workflow result is the verification authority; implementation status must
+not be interpreted as a passing test result until that run succeeds.
