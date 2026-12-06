@@ -153,6 +153,13 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
             workflow.index(gate),
             workflow.index("psql -v ON_ERROR_STOP=1 -f db/proposals/0194_bp10_field_reports_and_review.sql"),
         )
+        handoff_apply = "psql -v ON_ERROR_STOP=1 -f db/proposals/0195_bp10_external_handoff_outbox.sql"
+        handoff_test = "psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_external_handoff_acceptance.sql"
+        self.assertEqual(workflow.count(handoff_apply), 1)
+        self.assertEqual(workflow.count(handoff_test), 1)
+        self.assertLess(workflow.index(handoff_apply), workflow.index(handoff_test))
+        self.assertIn(chr(92) + "ir bp10_external_handoff_acceptance.sql",
+                      (ROOT / "tests/pkg001/bp10_consolidated_acceptance.sql").read_text())
         self.assertEqual(
             workflow.count("psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql"),
             1,
