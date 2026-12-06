@@ -484,10 +484,6 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0193_bp10_authoritative_access_node_connector.sql
       - name: Verify BP10 access-node connector fails closed for unresolved locations
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_access_node_connector_acceptance.sql
-      - name: Install evidence-gated BP10 access-point to BP02 road-node connector
-        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0193_bp10_authoritative_access_node_connector.sql
-      - name: Verify BP10 access-node connector fails closed for unresolved locations
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_access_node_connector_acceptance.sql
       - name: Verify BP09 resource inventory and dispatch readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/resource_readiness_acceptance.sql
       - name: Verify BP09 consolidated resource lifecycle schema
