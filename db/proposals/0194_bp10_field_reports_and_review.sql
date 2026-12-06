@@ -75,7 +75,7 @@ BEGIN
   IF p_report_id IS NULL OR p_field_activity_id IS NULL
      OR p_report_version IS NULL OR p_report_version<1
      OR length(btrim(coalesce(p_narrative,''))) NOT BETWEEN 20 AND 10000
-     OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*
+     OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 1000
      OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 3 AND 200
      OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 128
@@ -170,7 +170,7 @@ DECLARE
 BEGIN
   IF p_review_id IS NULL OR p_report_id IS NULL
      OR p_decision IS NULL OR p_decision NOT IN ('accepted','returned')
-     OR p_reviewer_actor_ref IS NULL OR p_reviewer_actor_ref !~ '^officer-person:[1-9][0-9]*
+     OR p_reviewer_actor_ref IS NULL OR p_reviewer_actor_ref !~ '^officer-person:[1-9][0-9]*$'
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 1000
      OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 3 AND 200
      OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 128
