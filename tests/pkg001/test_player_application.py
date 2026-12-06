@@ -429,7 +429,25 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.field_activity_movement_reader, movement_reader.return_value)
         self.assertIs(result.field_activity_observation_reader, observation_reader.return_value)
         self.assertIs(result.assignment_service, assignment.return_value)
-        self.assertIsNone(result.communications_console)
+        self.assertIsNotNone(result.communications_console)
+        self.assertTrue(callable(result.communications_console.open_operator_console))
+
+    def test_dispatcher_factory_keeps_bp11_fail_closed_until_owner_records_exist(self):
+        authorization = Mock(spec=AuthorizationService)
+        authorization.decide.return_value = SimpleNamespace(
+            allowed=True, active_person_id=42
+        )
+        result = create_postgres_dispatcher_application(
+            lambda: self.fail("unconfigured BP11 readiness must fail before database access"),
+            authorization, uuid4(), "trusted-officer-session",
+        )
+        self.assertIsNotNone(result.communications_console)
+        with self.assertRaises(PermissionError):
+            result.communications_console.open_operator_console(
+                console_ref="bp09-console:unconfigured", role_code="dispatcher",
+                reason="attempt before device and staffing records exist",
+                effective_tick=0, idempotency_key="bp11:fail-closed:1",
+            )
 
     def test_dispatcher_factory_composes_bp11_communications_when_owner_providers_exist(self):
         class ChannelReadiness:
