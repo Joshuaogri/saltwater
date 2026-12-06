@@ -21,6 +21,13 @@ BEGIN
  OR to_regprocedure('sw_police.resume_field_activity(uuid,text,text,text,text,bigint)') IS NULL THEN
   RAISE EXCEPTION 'BP10 terminal, handover or pause/resume command is missing';
  END IF;
+ SELECT pg_get_functiondef(
+  'sw_police.resolve_field_activity_handover(uuid,text,text,text,text,text,bigint)'::regprocedure
+ ) INTO v_def;
+ IF position('ho.handover_id=p_handover_id' IN v_def)=0
+    OR position('UPDATE sw_police.field_activity_handover_offer AS ho' IN v_def)=0 THEN
+  RAISE EXCEPTION 'BP10 handover resolver must qualify its output identifiers';
+ END IF;
  IF NOT has_function_privilege('sw_game_command',
     'sw_police.terminate_field_activity(uuid,text,text,text,text,text,bigint)','EXECUTE')
  OR NOT has_function_privilege('sw_game_command',
