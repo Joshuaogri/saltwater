@@ -44,7 +44,8 @@ def create_postgres_communications_console(
         operator_capacity=operator_capacity,
     )
     text_records = PostgresTextRecords(
-        authorization, principal_id, PostgresTextRecordPort(connect)
+        authorization, principal_id, PostgresTextRecordPort(connect),
+        operator_capacity=operator_capacity,
     )
     cad = PostgresCadLifecycle(
         authorization, principal_id, PostgresCadPort(connect),
