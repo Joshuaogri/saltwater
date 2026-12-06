@@ -231,11 +231,11 @@ BEGIN
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_contact_id,'police_operational',5
  );
- UPDATE sw_police.field_activity_contact
+ UPDATE sw_police.field_activity_contact AS c
  SET contact_state='ended',ended_tick=p_effective_tick,end_location_ref=p_location_ref,
      end_outcome=p_outcome,ended_by_actor_ref=p_actor_ref,end_source_ref=p_source_ref,
      end_idempotency_key=p_idempotency_key,end_event_id=v_event_id
- WHERE contact_id=p_contact_id;
+ WHERE c.contact_id=p_contact_id;
  INSERT INTO sw_police.field_activity_contact_event(
   contact_id,source_event_id,event_kind,effective_tick,actor_ref,reason,source_ref
  ) VALUES(p_contact_id,v_event_id,'ended',p_effective_tick,p_actor_ref,p_outcome,p_source_ref);
