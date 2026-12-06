@@ -35,7 +35,9 @@ on:
       - "db/proposals/0152_bp10_director_handover.sql"
       - "db/proposals/0187_bp11_dispatch_time_vehicle_readiness.sql"
       - "db/proposals/0196_bp11_contact_intake.sql"
+      - "db/proposals/0197_bp11_message_interagency_outage.sql"
       - "tests/pkg001/bp11_contact_intake_acceptance.sql"
+      - "tests/pkg001/bp11_message_transport_acceptance.sql"
       - "db/proposals/0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql"
       - "db/proposals/0188_bp09_extensible_resource_category_catalogue.sql"
       - "db/migrations/0098_bp38_simulation_event_subject_reference.sql"
@@ -221,6 +223,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0031_bp11_dispatch_lifecycle_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0032_bp11_authorised_deployment_creation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0196_bp11_contact_intake.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0197_bp11_message_interagency_outage.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0094_bp11_deployment_unit_state_synchronisation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0095_bp11_deployment_vehicle_reservation.sql
           # Generic non-person event subject reference must exist before BP09 writers.
@@ -492,6 +495,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_deployment_creation_acceptance.sql
       - name: Verify BP11 durable text-first contact intake
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_contact_intake_acceptance.sql
+      - name: Verify BP11 text message, interagency and outage lifecycles
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_message_transport_acceptance.sql
       - name: Verify BP11 task-specific crew qualification gate
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_task_capability_qualification_acceptance.sql
       - name: Verify BP11 deployment and unit state synchronisation
