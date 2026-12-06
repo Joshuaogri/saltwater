@@ -108,7 +108,7 @@ BEGIN
  SELECT * INTO v_event FROM sw_core.simulation_event
  WHERE idempotency_key='BP09:STOCK:'||p_idempotency_key;
  IF FOUND THEN
-  IF v_event.subject_kind<>'stock_item' OR v_event.attributes->>'stock_item_id' <> p_stock_item_id
+  IF v_event.subject_kind<>'stock_item' OR v_event.subject_ref <> p_stock_item_id
    OR v_event.source_ref<>p_source_ref OR v_event.attributes<>v_attributes THEN
    RAISE EXCEPTION 'stock movement idempotency conflict';
   END IF;
@@ -185,8 +185,8 @@ BEGIN
   RETURNING event_type_id INTO v_event_type;
  END IF;
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'stock_item',NULL,
+  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'stock_item',NULL,p_stock_item_id,
   p_source_ref,v_attributes,'BP09:STOCK:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.stock_lot SET quantity_on_hand=v_balance,
