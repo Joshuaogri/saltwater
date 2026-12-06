@@ -292,7 +292,7 @@ def create_postgres_player_application(
         value is not None for value in composed_npc_values
     ):
         raise ValueError(
-            "NPC dispatch authorization, officer principal ID and credential must be supplied together"
+            "NPC dispatch authorization, service principal ID and credential must be supplied together"
         )
     if npc_dispatch_authorization is not None:
         if not isinstance(npc_dispatch_authorization, AuthorizationService):
@@ -302,7 +302,7 @@ def create_postgres_player_application(
         if not isinstance(npc_dispatch_principal_credential, str) or not npc_dispatch_principal_credential.strip():
             raise ValueError("npc_dispatch_principal_credential must be a trusted non-empty credential")
         if npc_dispatch_assignment_service is not None or npc_deployment_lifecycle is not None:
-            raise ValueError("Use either composed NPC officer credentials or prebuilt NPC services, not both")
+            raise ValueError("Use either composed NPC Director credentials or prebuilt NPC services, not both")
     try:
         event_handlers = tuple(event_handlers)
     except TypeError as exc:
@@ -354,10 +354,12 @@ def create_postgres_player_application(
     if npc_dispatch_authorization is not None:
         npc_deployment_port = PostgresDeploymentPort(connect)
         composed_npc_dispatch_lifecycle = PostgresDispatchLifecycle(
-            npc_dispatch_authorization, npc_dispatch_principal_id, npc_deployment_port
+            npc_dispatch_authorization, npc_dispatch_principal_id, npc_deployment_port,
+            principal_kind=__import__("runtime.security", fromlist=["PrincipalKind"]).PrincipalKind.SERVICE,
         )
         npc_creation_service = PostgresDispatchCreationService(
-            npc_dispatch_authorization, npc_dispatch_principal_id, npc_deployment_port
+            npc_dispatch_authorization, npc_dispatch_principal_id, npc_deployment_port,
+            principal_kind=__import__("runtime.security", fromlist=["PrincipalKind"]).PrincipalKind.SERVICE,
         )
         assignment_credential = npc_dispatch_principal_credential
         progression_credential = npc_dispatch_principal_credential
@@ -379,6 +381,7 @@ def create_postgres_player_application(
         composed_npc_assignment_service = PostgresAutomaticDispatchAssignmentService(
             connect, npc_dispatch_authorization, npc_dispatch_principal_id,
             npc_creation_service, route_feasibility=npc_patrol_route_feasibility,
+            principal_kind=__import__("runtime.security", fromlist=["PrincipalKind"]).PrincipalKind.SERVICE,
         )
     npc_patrol_schedule_id, npc_patrol_schedule_handler = register_npc_patrol_decision_schedule(
         scheduler, npc_patrol_input_reader, npc_patrol_activity_executor,
