@@ -86,6 +86,21 @@ class PostgresContactPort:
             many=True,
         )
 
+    def record_callback_attempt(self, contact_id: UUID, **payload: Any) -> dict:
+        row = self._execute(
+            "SELECT * FROM sw_comms.record_callback_attempt(%s,%s,%s,%s,%s,%s::bigint,%s,%s)",
+            (
+                contact_id, payload["callback_ref"], payload["actor_ref"],
+                payload["outcome"], payload["source_ref"],
+                payload["effective_tick"], payload["reason"],
+                payload["idempotency_key"],
+            ),
+        )
+        return {
+            "callback_attempt_id": row[0], "outcome": row[1],
+            "replayed": bool(row[2]),
+        }
+
     def create_contact(self, **payload: Any) -> dict:
         params = (
             payload["channel"], payload["source_ref"], payload["received_tick"],
