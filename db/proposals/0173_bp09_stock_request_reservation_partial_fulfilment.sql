@@ -174,7 +174,7 @@ BEGIN
  WHERE event_code='POLICE_STOCK_REQUEST_RECORDED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
   subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'stock_request',NULL,p_source_ref,
+ VALUES(v_type,transaction_timestamp(),v_tick,'stock_request',NULL,p_request_id,p_source_ref,
   v_attrs,'BP09:STOCK:REQUEST:'||p_idempotency_key) RETURNING event_id INTO v_event;
  INSERT INTO sw_police.stock_request(request_id,requester_ref,requesting_unit_id,
   task_ref,incident_ref,priority,required_tick,required_location_ref,justification,
@@ -239,8 +239,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='POLICE_STOCK_REQUEST_RESERVED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'stock_request_line',NULL,
+  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_type,transaction_timestamp(),v_tick,'stock_request_line',NULL,p_request_line_id,
   p_source_ref,v_attrs,'BP09:STOCK:RESERVE:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  FOR v_lot IN
@@ -333,7 +333,7 @@ BEGIN
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='POLICE_STOCK_REQUEST_ISSUED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,source_ref,attributes,idempotency_key)
+  subject_id,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_type,transaction_timestamp(),v_tick,'stock_request_line',NULL,
   p_source_ref,v_attrs,'BP09:STOCK:ISSUE-REQUEST:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
@@ -428,8 +428,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='POLICE_STOCK_REQUEST_STATUS_CHANGED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'stock_request_commitment',NULL,
+  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_type,transaction_timestamp(),v_tick,'stock_request_commitment',NULL,p_commitment_id,
   p_source_ref,v_attrs,'BP09:STOCK:RELEASE:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  UPDATE sw_police.stock_request_commitment SET commitment_state='released'
