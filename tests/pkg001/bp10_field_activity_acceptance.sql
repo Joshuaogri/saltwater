@@ -102,6 +102,14 @@ DECLARE
   v_handover_location_ref text;
   v_handover_authority_ref text;
   v_handover_priority smallint;
+  v_handoff_target text;
+  v_handoff_kind text;
+  v_handoff_id uuid;
+  v_handoff_state text;
+  v_handoff_event_id bigint;
+  v_handoff_replay_event_id bigint;
+  v_handoff_source_ref text;
+  v_handoff_count integer;
 BEGIN
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin_principal_id,'saltwater-test','bp10-fixture-recruitment-approver','administrator','active');
@@ -730,6 +738,74 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.field_activity_event
          WHERE field_activity_id=v_activity_id)<>3 THEN
     RAISE EXCEPTION 'BP10 field activity completion/history/idempotency failed';
+  END IF;
+
+  -- Exercise every BP10-owned cross-division handoff boundary using evidence
+  -- already recorded on this completed activity. Target divisions retain
+  -- ownership of their own records and acknowledgements.
+  FOR v_handoff_target,v_handoff_kind IN
+    SELECT * FROM (VALUES
+      ('BP15','case_referral'),
+      ('BP16','investigation_referral'),
+      ('BP19','interview_referral'),
+      ('BP20','surveillance_referral'),
+      ('BP21','intelligence_referral'),
+      ('BP22','scene_protection'),
+      ('BP23','exhibit_referral'),
+      ('BP25','arrest_referral'),
+      ('BP26','custody_referral'),
+      ('BP30','interagency_authority_request'),
+      ('BP31','professional_standards_referral'),
+      ('BP35','environment_disruption_report'),
+      ('BP41','performance_metric_source'),
+      ('BP42','access_control_request')
+    ) AS target_contract(target_division,handoff_kind)
+  LOOP
+    v_handoff_id:=gen_random_uuid();
+    v_handoff_source_ref:='BP10:EXTERNAL-HANDOFF:'||v_handoff_target;
+    SELECT handoff_state,event_id INTO STRICT v_handoff_state,v_handoff_event_id
+    FROM sw_police.request_field_activity_external_handoff(
+      v_handoff_id,v_activity_id,v_handoff_target,v_handoff_kind,
+      jsonb_build_array('test:bp10:observation:road-hazard'),
+      (SELECT authority_ref FROM sw_police.field_activity
+       WHERE field_activity_id=v_activity_id),
+      v_actor_ref,
+      'Transfer a source-bounded field observation to its owning division',
+      v_handoff_source_ref,
+      'BP10-ACCEPTANCE-EXTERNAL-HANDOFF:'||v_handoff_target,
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+    );
+    SELECT event_id INTO STRICT v_handoff_replay_event_id
+    FROM sw_police.request_field_activity_external_handoff(
+      v_handoff_id,v_activity_id,v_handoff_target,v_handoff_kind,
+      jsonb_build_array('test:bp10:observation:road-hazard'),
+      (SELECT authority_ref FROM sw_police.field_activity
+       WHERE field_activity_id=v_activity_id),
+      v_actor_ref,
+      'Transfer a source-bounded field observation to its owning division',
+      v_handoff_source_ref,
+      'BP10-ACCEPTANCE-EXTERNAL-HANDOFF:'||v_handoff_target,
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+    );
+    IF v_handoff_state<>'queued'
+       OR v_handoff_event_id IS NULL
+       OR v_handoff_event_id<>v_handoff_replay_event_id
+       OR NOT EXISTS (
+         SELECT 1 FROM sw_police.field_activity_external_handoff_queue(v_handoff_target,10) q
+         WHERE q.handoff_id=v_handoff_id
+           AND q.field_activity_id=v_activity_id
+           AND q.handoff_kind=v_handoff_kind
+           AND q.source_refs=jsonb_build_array('test:bp10:observation:road-hazard')
+       ) THEN
+      RAISE EXCEPTION 'BP10 external handoff boundary failed for target %',v_handoff_target;
+    END IF;
+  END LOOP;
+  SELECT count(*) INTO v_handoff_count
+  FROM sw_police.field_activity_external_handoff
+  WHERE field_activity_id=v_activity_id;
+  IF v_handoff_count<>14
+     OR (SELECT count(*) FROM sw_police.field_activity_external_handoff_history(v_activity_id,20))<>14 THEN
+    RAISE EXCEPTION 'BP10 did not persist and expose all 14 typed cross-division handoff requests';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM sw_police.field_activity_review(v_activity_id)
