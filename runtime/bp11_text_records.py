@@ -11,6 +11,7 @@ from typing import Any
 from uuid import UUID
 
 from runtime.security import PrincipalKind
+from runtime.bp11_readiness_contracts import assert_operator_action_available, require_operator_capacity
 
 
 _TEXT_KINDS = frozenset({
@@ -33,7 +34,10 @@ class PostgresTextRecords:
     and idempotency provenance. The database port owns durable history.
     """
 
-    def __init__(self, authorization: Any, principal_id: UUID, records_port: Any):
+    def __init__(
+        self, authorization: Any, principal_id: UUID, records_port: Any, *,
+        operator_capacity: Any,
+    ):
         if not callable(getattr(authorization, "decide", None)):
             raise TypeError("authorization must provide decide")
         if not isinstance(principal_id, UUID):
@@ -44,9 +48,11 @@ class PostgresTextRecords:
         )
         if any(not callable(getattr(records_port, name, None)) for name in required):
             raise TypeError("records_port does not implement the BP11 text-record contract")
+        require_operator_capacity(operator_capacity)
         self._authorization = authorization
         self._principal_id = principal_id
         self._port = records_port
+        self._operator_capacity = operator_capacity
 
     def _require(self, credential: str, action: str, resource: str) -> Any:
         if not isinstance(credential, str) or not credential.strip():
@@ -129,6 +135,10 @@ class PostgresTextRecords:
         }
         decision = self._require(credential, "bp11.text_record.create", f"source:{payload['source_ref']}")
         payload["actor_ref"] = self._actor_ref(payload["actor_ref"], decision)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=payload["actor_ref"],
+            action_code="text_record.create", effective_tick=payload["effective_tick"],
+        )
         result = self._port.create_text_record(**payload)
         if not isinstance(result, dict) or not result.get("text_record_id"):
             raise TextRecordError("durable text-record port returned no canonical identity")
@@ -150,6 +160,10 @@ class PostgresTextRecords:
         }
         decision = self._require(credential, "bp11.text_record.correct", f"text-record:{record_id}")
         payload["editor_ref"] = self._actor_ref(payload["editor_ref"], decision)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=payload["editor_ref"],
+            action_code="text_record.correct", effective_tick=payload["effective_tick"],
+        )
         return self._port.correct_text_record(record_id, **payload)
 
     def read(
@@ -186,6 +200,10 @@ class PostgresTextRecords:
         }
         decision = self._require(credential, "bp11.text_record.export", f"text-record:{record_id}")
         payload["actor_ref"] = self._decision_actor(decision)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=payload["actor_ref"],
+            action_code="text_record.export", effective_tick=payload["effective_tick"],
+        )
         return self._port.export_text_record(record_id, **payload)
 
     def retention_status(
