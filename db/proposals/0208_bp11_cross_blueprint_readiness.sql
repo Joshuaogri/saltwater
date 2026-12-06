@@ -1,0 +1,225 @@
+-- BP11 cross-blueprint readiness integration.
+-- BP08 owns operator duty/qualification eligibility; BP09 owns console/channel
+-- readiness; BP04 owns partner registration; BP10 owns accepted handovers and
+-- BP12 projects those accepted events into incident history.
+-- Proposal only: never applied to Neon by this change. No fictional assets or
+-- agencies are pre-seeded; an absent registration always fails closed.
+BEGIN;
+
+CREATE TABLE sw_police.bp09_communications_console (
+  console_ref text PRIMARY KEY CHECK(length(btrim(console_ref)) BETWEEN 3 AND 200),
+  asset_id uuid NOT NULL UNIQUE REFERENCES sw_police.resource_asset(asset_id),
+  facility_use_id text NOT NULL REFERENCES sw_police.facility_use(facility_use_id),
+  operational_state text NOT NULL CHECK(operational_state IN ('operational','restricted','maintenance','unavailable')),
+  source_ref text NOT NULL UNIQUE,
+  updated_tick bigint NOT NULL CHECK(updated_tick>=0)
+);
+
+CREATE TABLE sw_police.bp09_communications_channel (
+  channel_ref text PRIMARY KEY CHECK(length(btrim(channel_ref)) BETWEEN 1 AND 200),
+  digital_resource_code text NOT NULL REFERENCES sw_police.digital_resource_catalog(resource_code),
+  entitlement_subject_ref text NOT NULL,
+  operational_state text NOT NULL CHECK(operational_state IN ('operational','restricted','maintenance','unavailable')),
+  source_ref text NOT NULL UNIQUE,
+  updated_tick bigint NOT NULL CHECK(updated_tick>=0)
+);
+
+CREATE TABLE sw_police.bp09_communications_recipient (
+  recipient_ref text PRIMARY KEY CHECK(length(btrim(recipient_ref)) BETWEEN 1 AND 200),
+  recipient_kind text NOT NULL CHECK(recipient_kind IN ('unit','service','role','person')),
+  operational_state text NOT NULL CHECK(operational_state IN ('enabled','disabled')),
+  valid_from_tick bigint NOT NULL CHECK(valid_from_tick>=0),
+  valid_until_tick bigint,
+  source_ref text NOT NULL UNIQUE,
+  CHECK(valid_until_tick IS NULL OR valid_until_tick>valid_from_tick)
+);
+
+CREATE TABLE sw_police.bp04_interagency_service_registry (
+  service_ref text PRIMARY KEY CHECK(length(btrim(service_ref)) BETWEEN 1 AND 200),
+  service_code text NOT NULL UNIQUE CHECK(length(btrim(service_code)) BETWEEN 1 AND 100),
+  organisation_ref text NOT NULL CHECK(length(btrim(organisation_ref)) BETWEEN 1 AND 200),
+  service_name text NOT NULL CHECK(length(btrim(service_name)) BETWEEN 1 AND 200),
+  operational_state text NOT NULL CHECK(operational_state IN ('available','restricted','unavailable','suspended')),
+  valid_from_tick bigint NOT NULL CHECK(valid_from_tick>=0),
+  valid_until_tick bigint,
+  source_ref text NOT NULL UNIQUE,
+  CHECK(valid_until_tick IS NULL OR valid_until_tick>valid_from_tick)
+);
+
+CREATE INDEX bp04_interagency_service_state_idx
+ ON sw_police.bp04_interagency_service_registry(operational_state,valid_from_tick,valid_until_tick);
+
+CREATE FUNCTION sw_police.bp11_operator_action_ready(
+ p_person_id integer,p_tick bigint,p_action_code text
+) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp08$
+ SELECT CASE WHEN p_person_id IS NULL OR p_person_id<1 OR p_tick IS NULL OR p_tick<0
+   OR p_action_code IS NULL OR length(btrim(p_action_code))=0 THEN false
+ ELSE EXISTS (
+   SELECT 1
+   FROM sw_police.duty_roster_assignment a
+   JOIN sw_police.duty_shift_instance s USING(shift_instance_id)
+   JOIN sw_police.personnel_service_current p USING(personnel_id)
+   JOIN sw_police.roster_slot_eligibility_at_tick(p_tick) e
+     ON e.shift_instance_id=a.shift_instance_id
+    AND e.coverage_slot_id=a.coverage_slot_id
+    AND e.personnel_id=a.personnel_id
+   WHERE p.person_id=p_person_id
+     AND a.assignment_state='assigned'
+     AND s.start_tick<=p_tick AND s.end_tick>p_tick
+     AND e.eligibility_state='eligible_for_controlled_assignment_only'
+     AND NOT EXISTS (
+       SELECT 1
+       FROM sw_police.unit_deployment_member dm
+       JOIN sw_police.unit_deployment d USING(deployment_id)
+       JOIN sw_police.personnel_service_current active_person USING(personnel_id)
+       JOIN sw_police.field_activity fa USING(deployment_id)
+       WHERE active_person.person_id=p_person_id
+         AND dm.personnel_id=active_person.personnel_id
+         AND dm.assigned_tick<=p_tick
+         AND (dm.released_tick IS NULL OR dm.released_tick>=p_tick)
+         AND d.status='active' AND fa.status='on_scene'
+     )
+ )
+ END
+$bp08$;
+
+CREATE FUNCTION sw_police.bp11_console_ready(p_console_ref text,p_tick bigint)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp09_console$
+ SELECT EXISTS (
+   SELECT 1
+   FROM sw_police.bp09_communications_console c
+   JOIN sw_police.resource_asset a ON a.asset_id=c.asset_id
+   JOIN sw_police.facility_use f ON f.facility_use_id=c.facility_use_id
+   WHERE c.console_ref=p_console_ref
+     AND c.operational_state='operational'
+     AND c.updated_tick<=p_tick
+     AND a.lifecycle_state='allocated'
+     AND a.serviceability_state='serviceable'
+     AND f.occupancy_state IN ('occupied','shared')
+     AND f.operational_state='operational'
+ )
+$bp09_console$;
+
+CREATE FUNCTION sw_police.bp11_channel_ready(p_channel_ref text,p_tick bigint)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp09_channel$
+ SELECT EXISTS (
+   SELECT 1
+   FROM sw_police.bp09_communications_channel c
+   WHERE c.channel_ref=p_channel_ref
+     AND c.operational_state='operational'
+     AND c.updated_tick<=p_tick
+     AND sw_police.digital_entitlement_allows(
+       c.digital_resource_code,'device',c.entitlement_subject_ref,
+       c.channel_ref,p_tick
+     )
+ )
+$bp09_channel$;
+
+CREATE FUNCTION sw_police.bp11_channel_recipient_configured(p_recipient_ref text,p_tick bigint)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp09_recipient$
+ SELECT EXISTS (
+   SELECT 1 FROM sw_police.bp09_communications_recipient r
+   WHERE r.recipient_ref=p_recipient_ref
+     AND r.operational_state='enabled'
+     AND r.valid_from_tick<=p_tick
+     AND (r.valid_until_tick IS NULL OR r.valid_until_tick>p_tick)
+ )
+$bp09_recipient$;
+
+CREATE FUNCTION sw_comms.bp11_interagency_service_available(p_service_ref text,p_tick bigint)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_comms,sw_police
+AS $bp04_service$
+ SELECT EXISTS (
+   SELECT 1
+   FROM sw_police.bp04_interagency_service_registry s
+   WHERE s.service_ref=p_service_ref
+     AND s.operational_state='available'
+     AND s.valid_from_tick<=p_tick
+     AND (s.valid_until_tick IS NULL OR s.valid_until_tick>p_tick)
+     AND NOT EXISTS (
+       SELECT 1 FROM sw_comms.service_outage o
+       WHERE o.service_code=s.service_code
+         AND o.state='open'
+         AND o.effective_tick<=p_tick
+     )
+ )
+$bp04_service$;
+
+CREATE FUNCTION sw_police.bp11_operator_can_sign_off(
+ p_person_id integer,p_session_id uuid,p_tick bigint
+) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_comms
+AS $bp10_bp12$
+ SELECT CASE WHEN p_person_id IS NULL OR p_person_id<1 OR p_session_id IS NULL
+   OR p_tick IS NULL OR p_tick<0 THEN false
+ ELSE EXISTS (
+   SELECT 1 FROM sw_comms.operator_console_session s
+   WHERE s.session_id=p_session_id
+     AND s.actor_ref='officer-person:'||p_person_id::text
+     AND s.state='open'
+ )
+ AND NOT EXISTS (
+   SELECT 1
+   FROM sw_police.unit_deployment_member dm
+   JOIN sw_police.unit_deployment d USING(deployment_id)
+   JOIN sw_police.personnel_service_current p USING(personnel_id)
+   JOIN sw_police.field_activity fa USING(deployment_id)
+   WHERE p.person_id=p_person_id
+     AND dm.personnel_id=p.personnel_id
+     AND dm.assigned_tick<=p_tick
+     AND (dm.released_tick IS NULL OR dm.released_tick>=p_tick)
+     AND d.status='active'
+     AND fa.status='on_scene'
+     AND NOT EXISTS (
+       SELECT 1 FROM sw_police.field_activity_handover h
+       WHERE h.field_activity_id=fa.field_activity_id
+         AND h.effective_tick<=p_tick
+     )
+ )
+ END
+$bp10_bp12$;
+
+REVOKE ALL ON sw_police.bp09_communications_console,
+ sw_police.bp09_communications_channel,sw_police.bp09_communications_recipient,
+ sw_police.bp04_interagency_service_registry FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text),
+ sw_police.bp11_console_ready(text,bigint),
+ sw_police.bp11_channel_ready(text,bigint),
+ sw_police.bp11_channel_recipient_configured(text,bigint),
+ sw_comms.bp11_interagency_service_available(text,bigint),
+ sw_police.bp11_operator_can_sign_off(integer,uuid,bigint)
+ FROM PUBLIC;
+GRANT SELECT ON sw_police.bp09_communications_console,
+ sw_police.bp09_communications_channel,sw_police.bp09_communications_recipient,
+ sw_police.bp04_interagency_service_registry TO sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text),
+ sw_police.bp11_console_ready(text,bigint),
+ sw_police.bp11_channel_ready(text,bigint),
+ sw_police.bp11_channel_recipient_configured(text,bigint),
+ sw_comms.bp11_interagency_service_available(text,bigint),
+ sw_police.bp11_operator_can_sign_off(integer,uuid,bigint)
+ TO sw_game_command;
+
+COMMENT ON TABLE sw_police.bp04_interagency_service_registry IS
+ 'BP04-owned fictional interagency service register. Availability is tick-bound and overridden by an open BP11 outage.';
+COMMENT ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text) IS
+ 'BP11 delegates duty, assigned shift, qualifications, membership, leave and work/rest eligibility to BP08; active on-scene workload blocks new operator actions.';
+COMMENT ON FUNCTION sw_police.bp11_operator_can_sign_off(integer,uuid,bigint) IS
+ 'BP11 sign-off gate checks the open operator session and blocks while an on-scene BP10 task remains without a recorded accepted handover; BP12 reads the same handover event in its incident timeline.';
+
+COMMIT;
