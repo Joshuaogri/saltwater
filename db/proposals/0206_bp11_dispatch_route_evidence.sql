@@ -14,7 +14,7 @@ CREATE TABLE sw_police.dispatch_route_assessment (
   graph_version text NOT NULL,
   policy_ref text NOT NULL,
   policy_version integer NOT NULL CHECK(policy_version>0),
-  mode text NOT NULL CHECK(mode IN ('foot','motor_vehicle','bicycle')),
+  mode text NOT NULL CHECK(mode IN ('pedestrian','motor_vehicle','bicycle')),
   origin_node_ref text NOT NULL,
   destination_node_ref text NOT NULL,
   route_edge_refs text[] NOT NULL DEFAULT '{}',
@@ -75,7 +75,7 @@ BEGIN
     OR p_route_evidence->>'policy_ref' IS NULL
     OR p_route_evidence->>'policy_version' IS NULL
     OR p_route_evidence->>'mode' IS NULL
-    OR p_route_evidence->>'mode' NOT IN ('foot','motor_vehicle','bicycle')
+    OR p_route_evidence->>'mode' NOT IN ('pedestrian','motor_vehicle','bicycle')
     OR p_route_evidence->>'origin_node_ref' IS NULL
     OR p_route_evidence->>'destination_node_ref' IS NULL
     OR p_route_evidence->>'feasible' IS DISTINCT FROM 'true'
