@@ -18,6 +18,7 @@ class PostgresCommunicationsConsole:
     def __init__(
         self, credential: str, *, contact_intake: Any,
         message_transport: Any, text_records: Any, cad_lifecycle: Any,
+        operator_sessions: Any,
     ):
         if not isinstance(credential, str) or not credential.strip():
             raise ValueError("trusted communications credential is required")
@@ -33,6 +34,7 @@ class PostgresCommunicationsConsole:
             ),
             "text_records": ("create", "correct", "read", "export", "retention_status"),
             "cad_lifecycle": ("create_incident_from_contact", "link_contact_to_incident"),
+            "operator_sessions": ("open_console", "close_console"),
         }
         for name, methods in contracts.items():
             service = {
@@ -40,6 +42,7 @@ class PostgresCommunicationsConsole:
                 "message_transport": message_transport,
                 "text_records": text_records,
                 "cad_lifecycle": cad_lifecycle,
+                "operator_sessions": operator_sessions,
             }[name]
             if any(not callable(getattr(service, method, None)) for method in methods):
                 raise TypeError(f"{name} does not implement the BP11 command contract")
@@ -48,6 +51,8 @@ class PostgresCommunicationsConsole:
         self._messages = message_transport
         self._text = text_records
         self._cad = cad_lifecycle
+        self._operator_sessions = operator_sessions
+        self._active_session_id = None
 
     @staticmethod
     def _trusted(command: dict[str, Any]) -> dict[str, Any]:
