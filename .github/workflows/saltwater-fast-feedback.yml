@@ -57,6 +57,9 @@ jobs:
           - name: investigation
             # BP16 player-directed investigative work, tasks, source links and audit history.
             tests: "tests.pkg001.test_bp16_investigation"
+          - name: victims-and-witnesses
+            # BP17 participant roles, safe-contact references and source-linked history.
+            tests: "tests.pkg001.test_bp17_victims_witnesses"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
