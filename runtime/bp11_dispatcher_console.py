@@ -49,7 +49,7 @@ class PostgresDispatcherConsole:
         self._field_activity_reader = field_activity_reader
         if field_activity_operations_reader is not None and not all(
             callable(getattr(field_activity_operations_reader,name,None))
-            for name in ("read_contacts","read_traffic","read_checkpoints","read_assistance")
+            for name in ("read_contacts","read_traffic","read_checkpoints","read_assistance","read_coverage_evidence")
         ):
             raise TypeError("field_activity_operations_reader must provide contact, traffic and checkpoint history")
         self._field_activity_operations_reader = field_activity_operations_reader
@@ -490,6 +490,16 @@ class PostgresDispatcherConsole:
             return self._field_activity_operations_reader.read_checkpoints(self._credential,plan_id,limit=limit)
         except Exception as exc:
             raise DispatcherConsoleError("Patrol checkpoint history is unavailable.") from exc
+
+    def read_patrol_coverage_evidence(self, plan_id: UUID) -> list[dict]:
+        if self._field_activity_operations_reader is None:
+            raise DispatcherConsoleError("Patrol coverage evidence reader is not configured.")
+        try:
+            return self._field_activity_operations_reader.read_coverage_evidence(
+                self._credential, plan_id
+            )
+        except Exception as exc:
+            raise DispatcherConsoleError("Patrol coverage evidence is unavailable.") from exc
 
     def read_field_activity_assistance(self, field_activity_id: UUID, *, limit: int = 50) -> list[dict]:
         if self._field_activity_operations_reader is None:
