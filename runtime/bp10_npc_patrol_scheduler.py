@@ -87,10 +87,11 @@ def register_npc_patrol_decision_schedule(
     activity_executor: Callable[..., dict],
     *,
     interval_ticks: int = 1,
+    decision_engine: NPCPatrolDecisionEngine | None = None,
 ) -> tuple[int, NPCPatrolDecisionScheduleHandler]:
     if type(interval_ticks) is not int or interval_ticks < 1:
         raise ValueError("interval_ticks must be positive")
-    handler = NPCPatrolDecisionScheduleHandler(input_reader, activity_executor)
+    handler = NPCPatrolDecisionScheduleHandler(input_reader, activity_executor, decision_engine)
     scheduler.register_subject_handler("police", "npc-patrol-decision", handler)
     schedule_id = scheduler.register(ScheduleDefinition(
         owner_domain="police",
