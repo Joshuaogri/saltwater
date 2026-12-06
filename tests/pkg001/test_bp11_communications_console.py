@@ -13,7 +13,7 @@ class Service:
     def _method(self, name):
         def call(*args, **kwargs):
             self.calls.append((name, args, kwargs))
-            if name == "open_console":
+            if name in {"open_console", "resume_console"}:
                 return {"session_id": uuid4(), "state": "open", "replayed": False}
             return {"command": name, "state": "closed"}
         return call
@@ -30,7 +30,7 @@ MESSAGES = (
 )
 TEXT = ("create", "correct", "read", "export", "retention_status")
 CAD = ("create_incident_from_contact", "link_contact_to_incident")
-SESSIONS = ("open_console", "close_console")
+SESSIONS = ("open_console", "close_console", "resume_console")
 
 
 class BP11CommunicationsConsoleTests(unittest.TestCase):
@@ -50,6 +50,23 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
             reason="begin dispatch shift", effective_tick=1,
             idempotency_key="console-open:1",
         )
+
+    def test_restarted_console_can_resume_existing_operator_session(self):
+        restarted = PostgresCommunicationsConsole(
+            "trusted-host-credential", contact_intake=self.contact,
+            message_transport=self.messages, text_records=self.text,
+            cad_lifecycle=self.cad, operator_sessions=self.sessions,
+        )
+        result = restarted.resume_operator_console(
+            console_ref="bp09-console:dispatch-1", role_code="dispatcher",
+            reason="restore after host restart", effective_tick=3,
+            idempotency_key="console-resume:1",
+        )
+        self.assertEqual(result["state"], "open")
+        self.assertIsNotNone(restarted._active_session_id)
+        self.assertEqual(self.sessions.calls[-1][0], "resume_console")
+        restarted.send_message(body_text="restored session command")
+        self.assertEqual(self.messages.calls[-1][0], "send_message")
 
     def test_console_commands_require_an_explicit_open_session(self):
         session_id = self.console._active_session_id
