@@ -8,6 +8,8 @@ class Cursor:
     def __init__(self, connection):
         self.connection = connection
         self.row = None
+        self.rows = []
+        self.description = []
 
     def __enter__(self):
         return self
@@ -17,7 +19,13 @@ class Cursor:
 
     def execute(self, sql, params):
         self.connection.calls.append((sql, params))
-        if "sw_comms.create_contact" in sql:
+        if "sw_comms.read_contact_queue" in sql:
+            self.description = [("contact_id",), ("current_state",)]
+            self.rows = [(uuid4(), "queued")]
+        elif "sw_comms.read_contact(" in sql:
+            self.description = [("contact_id",), ("current_state",)]
+            self.row = (params[0], "received")
+        elif "sw_comms.create_contact" in sql:
             self.row = (uuid4(), "received", False)
         elif "sw_comms.transition_contact" in sql:
             self.row = (params[0], params[3], 7, False)
@@ -28,6 +36,9 @@ class Cursor:
 
     def fetchone(self):
         return self.row
+
+    def fetchall(self):
+        return self.rows
 
 
 class Connection:
@@ -128,6 +139,25 @@ class BP11ContactPortTests(unittest.TestCase):
             )
         self.assertEqual(broken.rolled_back, 1)
         self.assertEqual(broken.closed, 1)
+
+
+    def test_read_contact_uses_audited_read_function(self):
+        contact_id = uuid4()
+        result = self.port.read_contact(
+            contact_id, actor_ref="officer-person:42",
+            purpose="police_workflow", effective_tick=13,
+            idempotency_key="read:1",
+        )
+        self.assertIn("sw_comms.read_contact(", self.connection.calls[0][0])
+        self.assertEqual(result["contact_id"], contact_id)
+
+    def test_list_queue_uses_bounded_audited_read_function(self):
+        result = self.port.list_contact_queue(
+            actor_ref="officer-person:42", purpose="police_workflow",
+            effective_tick=13, idempotency_key="queue:read:1", limit=25,
+        )
+        self.assertIn("sw_comms.read_contact_queue", self.connection.calls[0][0])
+        self.assertEqual(result[0]["current_state"], "queued")
 
 
 if __name__ == "__main__":
