@@ -376,7 +376,7 @@ BEGIN
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset_receipt',
-  NULL,p_receipt_id,p_receipt_id,p_source_ref,v_attrs,'BP09:ASSET:REJECT:'||p_idempotency_key)
+  NULL,p_receipt_id,p_source_ref,v_attrs,'BP09:ASSET:REJECT:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.resource_asset_receipt SET receipt_state='rejected'
  WHERE receipt_id=p_receipt_id;
