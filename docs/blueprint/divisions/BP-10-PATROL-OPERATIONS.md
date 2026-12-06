@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-10 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** FIELD-ACTIVITY ACCEPTANCE PASSED; FULL-DIVISION ACCEPTANCE PENDING | **Verification:** PARTIAL — implemented field-activity slice verified; BP10 division not complete
+**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** CONSOLIDATED SQL COVERAGE ACCEPTANCE PASSED; FINAL RUNTIME REGRESSION PENDING | **Verification:** PARTIAL — lifecycle, coverage, contacts, movement and patrol decision components implemented; full division acceptance remains open
 
 ## 1. Purpose
 
@@ -763,3 +763,40 @@ Proposal 0186 adds a narrow BP10 consumer of the canonical BP09 `vehicle_dispatc
 
 ### BP10 current-status freshness for dispatch consumption
 The existing BP10 current-activity read model and BP42-authorised reader are already composed into the BP11 dispatch board; no duplicate reader or SQL projection is required. The BP11 dispatcher console now compares each active activity's status-effective tick (departure tick while `en_route`, arrival tick while `on_scene`) with the authoritative BP37 simulation tick supplied by the existing deployment port. It presents the resulting age in simulation ticks and rejects malformed or future-dated chronology. No fixed stale threshold is invented; BP11's configured policy can later decide when an age warrants a stale/uncertain warning. Lightweight regression cases were added but not run under the implementation-first strategy. No database changes.
+
+
+## 27. Implementation increment — route execution, NPC patrol decisions and verified coverage (2026-12-06)
+
+The following BP10 implementation has been added on `main` without changing production Neon:
+
+- **Canonical route planning:** `runtime/bp10_patrol_routing.py` builds a directed graph from BP02's versioned road segments and calculates deterministic least-cost routes. Closed segments are excluded; mode access, congestion and weather factors affect travel ticks. Equal-cost paths resolve deterministically. A route is rejected when no feasible path exists.
+- **Sequential movement:** route progress exposes one next leg at a time, validates the current node and completed-edge count, and calculates the leg's arrival tick. `PostgresPatrolRouteExecutor` records each leg through the existing authorised BP10 movement service with a stable route/graph/leg idempotency key. The officer console and application composition expose this executor. A failed movement write does not advance route progress.
+- **NPC patrol decisions:** `runtime/bp10_npc_patrol.py` selects only feasible opportunities for present, qualified, available and resource-ready officers. Workload and existing commitments constrain selection. Demand and coverage influence the score only when their source references are within the NPC's known-information set.
+- **NPC patrol scheduling interface:** `runtime/bp10_npc_patrol_scheduler.py` registers a recurring BP37 police schedule. It reads a trusted tick-specific snapshot and delegates an approved decision to an injected durable BP10 activity executor using a deterministic idempotency key. It never changes deployments directly.
+- **Verified coverage measurement:** proposal `0192_bp10_patrol_coverage_evidence.sql` adds a bounded read-only measure of distinct planned checkpoints actually reached, missed checkpoints, distinct field activities and first/last verified ticks. The measure reports checkpoint coverage percentage separately from planned presence minutes. No patrol minutes are inferred from a checkpoint alone.
+- **Authorised reader integration:** the coverage evidence projection is exposed through the BP42-authorised BP10 operations reader and officer console. Raw checkpoint tables remain inaccessible to game roles.
+
+### Verification evidence
+
+- Disposable PostgreSQL run [47634224839](https://github.com/Joshuaogri/saltwater/actions/runs/47634224839): **PASS**. This run applied and accepted the BP10 lifecycle, coverage-plan, contact/traffic/checkpoint, and verified-coverage SQL chain in disposable PostgreSQL.
+- Fast-feedback run [47634224844](https://github.com/Joshuaogri/saltwater/actions/runs/47634224844): **PASS** for the route planner, NPC decision engine, coverage reader and the then-current integration suite.
+- The later sequential route executor, NPC scheduler and their additional integration tests are included in the latest fast-feedback workflow run; that run must pass before those latest additions can be marked verified.
+
+### Operating decisions
+
+- BP02 remains the sole owner of road geometry and network identity. BP10 stores only route/movement references and execution evidence.
+- Travel-time factors are explicit simulation configuration inputs. The route planner does not claim real-world traffic or calibrated travel times.
+- A route must start at the current authoritative location reference. No implicit teleport or guessed access-point-to-road-node mapping is permitted.
+- Actual coverage is evidenced by recorded checkpoint completion. Target minutes are planning intent, not proof of presence.
+- NPC patrol initiative is limited by current knowledge, qualification, attendance, unit availability, resource readiness, workload and active commitments. The scheduled executor must use the existing BP10 command boundary.
+- Handover transfers responsibility only after the designated recipient accepts. BP08 remains authoritative for deployment and membership; BP33 remains authoritative for attendance/leave; BP11 remains authoritative for assistance dispatch.
+
+### Remaining before BP10 can be declared 100%
+
+1. Complete and pass the final runtime regression after route-executor and NPC-scheduler integration.
+2. Connect the NPC schedule's injected input reader and activity executor to authoritative BP08/BP09/BP37 records in the production application composition; the decision engine and scheduler interface alone do not constitute autonomous NPC patrol execution.
+3. Reconcile access-point origins/destinations to canonical BP02 network nodes through an authoritative connector; unresolved locations must fail closed.
+4. Normalize the original 90 PAT scenarios into owned BP10 criteria versus cross-division interface checks, map each criterion to its exact test/evidence, and run the consolidated final acceptance.
+5. Reconcile shift-end handover, patrol coverage variance, report/review and all BP08/BP11/BP12/BP33/BP42 interfaces in that final acceptance.
+
+**Status remains PARTIAL, not 100%.** The new SQL was tested only in disposable PostgreSQL. No production Neon migration, seed, import or other production write was performed.
