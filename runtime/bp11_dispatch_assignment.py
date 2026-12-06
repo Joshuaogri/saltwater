@@ -29,6 +29,8 @@ class PostgresAutomaticDispatchAssignmentService:
         principal_id: UUID,
         creation_service: Any,
         route_feasibility: Callable[..., bool],
+        *,
+        principal_kind: PrincipalKind = PrincipalKind.OFFICER,
     ):
         if not callable(connect):
             raise TypeError("connect must be a trusted connection factory")
@@ -44,6 +46,9 @@ class PostgresAutomaticDispatchAssignmentService:
         self._authorization = authorization
         self._principal_id = principal_id
         self._creation_service = creation_service
+        if principal_kind not in {PrincipalKind.OFFICER, PrincipalKind.SERVICE}:
+            raise ValueError("dispatch principal must be an officer or trusted service")
+        self._principal_kind = principal_kind
         self._route_feasibility = route_feasibility
 
     @staticmethod
@@ -97,9 +102,13 @@ class PostgresAutomaticDispatchAssignmentService:
             resource=f"dispatch-incident:{incident_id}",
             purpose="police_workflow",
             expected_principal_id=self._principal_id,
-            expected_principal_kind=PrincipalKind.OFFICER,
+            expected_principal_kind=self._principal_kind,
         )
-        if not decision.allowed or type(decision.active_person_id) is not int or decision.active_person_id < 1:
+        if not decision.allowed:
+            raise PermissionError("Access denied.")
+        if self._principal_kind == PrincipalKind.OFFICER and (
+            type(decision.active_person_id) is not int or decision.active_person_id < 1
+        ):
             raise PermissionError("Access denied.")
 
         try:
@@ -334,7 +343,11 @@ class PostgresAutomaticDispatchAssignmentService:
                                         f"Respond to {category_code or 'reported'} incident {incident_ref}"
                                     ),
                                     "priority": int(priority) if type(priority) is int and 1 <= priority <= 5 else 3,
-                                    "authority_ref": f"officer-authority:{decision.active_person_id}",
+                                    "authority_ref": (
+                                        f"officer-authority:{decision.active_person_id}"
+                                        if self._principal_kind == PrincipalKind.OFFICER
+                                        else f"npc-director-authority:{self._principal_id}"
+                                    ),
                                     "source_ref": f"BP12:{incident_ref}",
                                     "effective_tick": effective_tick,
                                     "functional_domain": domain,
