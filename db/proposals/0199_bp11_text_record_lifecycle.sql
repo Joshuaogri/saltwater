@@ -1,4 +1,5 @@
 -- BP11 text-only record/version/access/export ledger.
+-- BP11 text-record lifecycle remains text-only; BP38/BP39 own retention and recovery policy.
 -- BP38/BP39 remain authoritative for retention and recovery policy; this
 -- proposal never invents an expiry period and never deletes text records.
 BEGIN;
