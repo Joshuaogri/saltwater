@@ -207,6 +207,8 @@ DECLARE
   v_contact sw_comms.contact%ROWTYPE;
   v_event sw_comms.contact_event%ROWTYPE;
   v_event_id bigint;
+  v_conflicted_actor text;
+  v_replacement_actor text;
 BEGIN
   IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN
     RAISE EXCEPTION 'BP11 contact transition requires an authorised game role';
@@ -252,10 +254,80 @@ BEGIN
     OR (p_event_type='ContactEnded' AND p_expected_state IN ('answered','assessed','transferred') AND p_resulting_state='ended')
     OR (p_event_type='ContactAbandoned' AND p_expected_state IN ('received','queued') AND p_resulting_state='abandoned')
     OR (p_event_type='ContactClosed' AND p_expected_state IN ('answered','assessed','transferred','ended') AND p_resulting_state='closed')
+    OR (p_event_type IN ('ContactTranslationRecorded','ContactSensitiveSourceMarked','OperatorConflictDeclared','OperatorRecusalAcknowledged') AND p_expected_state=p_resulting_state AND p_expected_state IN ('answered','assessed','transferred'))
   ) THEN
     RAISE EXCEPTION 'invalid BP11 contact lifecycle transition';
   END IF;
 
+  IF p_event_type='ContactTranslationRecorded' THEN
+    IF length(btrim(coalesce(p_payload->>'source_language_code',''))) NOT BETWEEN 2 AND 20
+      OR length(btrim(coalesce(p_payload->>'target_language_code',''))) NOT BETWEEN 2 AND 20
+      OR p_payload->>'source_language_code'=p_payload->>'target_language_code'
+      OR length(btrim(coalesce(p_payload->>'translated_text',''))) NOT BETWEEN 1 AND 8000
+      OR length(btrim(coalesce(p_payload->>'translator_ref',''))) NOT BETWEEN 3 AND 200
+      OR p_payload->>'translation_method' NOT IN ('human_interpreter','approved_translation_service','machine_unverified')
+      OR p_payload->>'confidence' NOT IN ('verified','high','medium','low','unverified')
+      OR length(btrim(coalesce(p_payload->>'source_ref',''))) NOT BETWEEN 3 AND 200 THEN
+      RAISE EXCEPTION 'BP11 translation record requires text, language, translator, method, confidence and source provenance';
+    END IF;
+  ELSIF p_event_type='ContactSensitiveSourceMarked' THEN
+    IF p_payload->>'sensitivity_code' NOT IN ('sensitive','protected_source','restricted')
+      OR length(btrim(coalesce(p_payload->>'handling_instruction',''))) NOT BETWEEN 10 AND 500
+      OR length(btrim(coalesce(p_payload->>'source_ref',''))) NOT BETWEEN 3 AND 200 THEN
+      RAISE EXCEPTION 'BP11 sensitive-source marking requires classification, handling instruction and source provenance';
+    END IF;
+  ELSIF p_event_type='OperatorConflictDeclared' THEN
+    IF p_payload->>'conflict_kind' NOT IN ('personal_relationship','financial_interest','prior_involvement','other')
+      OR length(btrim(coalesce(p_payload->>'conflict_subject_ref',''))) NOT BETWEEN 3 AND 200
+      OR coalesce((p_payload->>'recusal_required')::boolean,false) IS DISTINCT FROM true THEN
+      RAISE EXCEPTION 'BP11 operator conflict requires a classified conflict and mandatory recusal';
+    END IF;
+  ELSIF p_event_type='OperatorRecusalAcknowledged' THEN
+    IF length(btrim(coalesce(p_payload->>'recused_operator_ref',''))) NOT BETWEEN 3 AND 200
+      OR p_payload->>'replacement_operator_ref' IS DISTINCT FROM p_actor_ref
+      OR length(btrim(coalesce(p_payload->>'oversight_ref',''))) NOT BETWEEN 3 AND 200
+      OR p_payload->>'recused_operator_ref'=p_actor_ref
+      OR NOT EXISTS (
+        SELECT 1 FROM sw_comms.contact_event conflict
+        WHERE conflict.contact_id=p_contact_id
+          AND conflict.event_type='OperatorConflictDeclared'
+          AND conflict.actor_ref=p_payload->>'recused_operator_ref'
+          AND NOT EXISTS (
+            SELECT 1 FROM sw_comms.contact_event prior_recusal
+            WHERE prior_recusal.contact_id=p_contact_id
+              AND prior_recusal.event_type='OperatorRecusalAcknowledged'
+              AND prior_recusal.payload->>'recused_operator_ref'=conflict.actor_ref
+              AND prior_recusal.contact_event_id>conflict.contact_event_id
+          )
+      ) THEN
+      RAISE EXCEPTION 'BP11 recusal acknowledgement requires a conflicted operator, distinct replacement and oversight reference';
+    END IF;
+  END IF;
+
+  IF p_event_type NOT IN ('OperatorConflictDeclared','OperatorRecusalAcknowledged') THEN
+    SELECT conflict.actor_ref,recusal.payload->>'replacement_operator_ref'
+    INTO v_conflicted_actor,v_replacement_actor
+    FROM sw_comms.contact_event conflict
+    LEFT JOIN LATERAL (
+      SELECT r.payload
+      FROM sw_comms.contact_event r
+      WHERE r.contact_id=p_contact_id
+        AND r.event_type='OperatorRecusalAcknowledged'
+        AND r.payload->>'recused_operator_ref'=conflict.actor_ref
+        AND r.contact_event_id>conflict.contact_event_id
+      ORDER BY r.contact_event_id DESC LIMIT 1
+    ) recusal ON true
+    WHERE conflict.contact_id=p_contact_id
+      AND conflict.event_type='OperatorConflictDeclared'
+    ORDER BY conflict.contact_event_id DESC LIMIT 1;
+    IF FOUND THEN
+      IF v_replacement_actor IS NULL THEN
+        RAISE EXCEPTION 'BP11 operator conflict requires an acknowledged recusal before contact work continues';
+      ELSIF p_actor_ref<>v_replacement_actor THEN
+        RAISE EXCEPTION 'BP11 only the acknowledged replacement operator may continue this contact';
+      END IF;
+    END IF;
+  END IF;
   IF p_event_type='ContactClosed' THEN
     IF coalesce(p_payload->>'disposition_code','') NOT IN (
       'resolved','referred','duplicate_linked','no_further_action','cancelled'
