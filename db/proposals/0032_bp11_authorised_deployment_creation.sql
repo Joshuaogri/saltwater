@@ -58,7 +58,12 @@ BEGIN
           (CASE WHEN p_actor_ref LIKE 'officer-person:%' THEN
             (SELECT personnel_id FROM sw_police.personnel_service_current
              WHERE person_id=substring(p_actor_ref from 16)::integer LIMIT 1)
-          ELSE NULL END) THEN
+          ELSE NULL END)
+       OR NOT EXISTS (
+          SELECT 1 FROM sw_police.unit_deployment_event e
+          WHERE e.deployment_id=v_existing.deployment_id
+            AND e.event_kind='authorised' AND e.actor_ref=p_actor_ref
+       ) THEN
       RAISE EXCEPTION 'deployment idempotency key conflicts with prior definition';
     END IF;
     RETURN QUERY SELECT v_existing.deployment_id,v_existing.status,v_existing.unit_id,
