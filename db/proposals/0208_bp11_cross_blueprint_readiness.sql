@@ -8,7 +8,7 @@ BEGIN;
 
 CREATE TABLE sw_police.bp09_communications_console (
   console_ref text PRIMARY KEY CHECK(length(btrim(console_ref)) BETWEEN 3 AND 200),
-  asset_id uuid NOT NULL UNIQUE REFERENCES sw_police.resource_asset(asset_id),
+  asset_id text NOT NULL UNIQUE REFERENCES sw_police.resource_asset(asset_id),
   operational_state text NOT NULL CHECK(operational_state IN ('operational','restricted','maintenance','unavailable')),
   source_ref text NOT NULL UNIQUE,
   updated_tick bigint NOT NULL CHECK(updated_tick>=0)
