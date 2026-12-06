@@ -53,6 +53,12 @@ BEGIN
  OR to_regclass('sw_police.patrol_coverage_plan_event') IS NULL THEN
   RAISE EXCEPTION 'BP10 beat/coverage planning schema is incomplete';
  END IF;
+ SELECT pg_get_functiondef(
+  'sw_police.activate_patrol_coverage_plan(uuid,text,text,text,text,bigint)'::regprocedure
+ ) INTO v_def;
+ IF position('cp.plan_id=p_plan_id' IN v_def)=0 THEN
+  RAISE EXCEPTION 'BP10 coverage activation must qualify plan identifiers against its output contract';
+ END IF;
  IF to_regprocedure('sw_police.register_patrol_beat(uuid,text,text,text,text,text,text,bigint,text,text,text,text)') IS NULL
  OR to_regprocedure('sw_police.create_patrol_coverage_plan(uuid,integer,uuid,bigint,bigint,text,text,text,text,text,text,text,jsonb,bigint)') IS NULL
  OR to_regprocedure('sw_police.activate_patrol_coverage_plan(uuid,text,text,text,text,bigint)') IS NULL
