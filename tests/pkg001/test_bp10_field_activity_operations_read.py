@@ -96,6 +96,8 @@ def build_authorised(reader,grants=None):
         Grant("bp10.field_activity.traffic.read_field","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.patrol.checkpoint.read","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.patrol.checkpoint.read_field","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.patrol.coverage.read","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.patrol.coverage.read_field","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.field_activity.assistance.read","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.field_activity.assistance.read_field","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
     ]
@@ -126,6 +128,25 @@ class BP10FieldActivityOperationsReadTests(unittest.TestCase):
                 result=port.read_assistance(activity_id)
             self.assertEqual(len(result),1)
             self.assertIn(function,conn.cursor_value.query)
+
+    def test_coverage_evidence_port_and_authorised_reader(self):
+        plan_id,beat_id=uuid4(),uuid4()
+        evidence={
+            "plan_id":plan_id,"beat_id":beat_id,"beat_code":"SW-B01",
+            "target_presence_minutes":30,"planned_checkpoint_count":2,
+            "reached_checkpoint_count":1,"missed_checkpoint_count":0,
+            "distinct_activities_with_presence":1,"first_verified_tick":10,
+            "last_verified_tick":10,"checkpoint_coverage_percent":50.0,
+            "evidence_state":"verified_checkpoint_presence",
+        }
+        conn=Connection([tuple(evidence.values())])
+        port=PostgresFieldActivityOperationsReadPort(lambda:conn)
+        self.assertEqual(port.read_coverage_evidence(plan_id)[0]["checkpoint_coverage_percent"],50.0)
+        self.assertIn("patrol_coverage_evidence",conn.cursor_value.query)
+        reader=Reader(coverage=[evidence])
+        service,_=build_authorised(reader)
+        self.assertEqual(len(service.read_coverage_evidence("officer-session",plan_id)),1)
+        self.assertEqual(reader.calls[0][0],"coverage")
 
     def test_reader_rejects_malformed_identity_and_invalid_traffic_referral(self):
         activity_id=uuid4();row=traffic_row(activity_id);row["incident_ref"]=None
