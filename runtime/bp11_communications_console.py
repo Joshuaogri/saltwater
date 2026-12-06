@@ -1,0 +1,110 @@
+"""Player-facing BP11 communications command facade.
+
+All credentials come from trusted host composition, never from player text.
+The facade does not auto-answer, auto-dispatch, assume message delivery or
+advance simulation time.
+"""
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID
+
+
+class CommunicationsConsoleError(RuntimeError):
+    """A BP11 communications console command is unavailable or invalid."""
+
+
+class PostgresCommunicationsConsole:
+    def __init__(
+        self, credential: str, *, contact_intake: Any,
+        message_transport: Any, text_records: Any,
+    ):
+        if not isinstance(credential, str) or not credential.strip():
+            raise ValueError("trusted communications credential is required")
+        contracts = {
+            "contact_intake": (
+                "receive", "queue", "answer", "transfer",
+                "acknowledge_transfer", "assess", "correct_location",
+            ),
+            "message_transport": (
+                "send", "record_delivery", "acknowledge", "relay",
+                "request_interagency", "acknowledge_interagency",
+                "reject_interagency", "record_outage", "recover_outage",
+            ),
+            "text_records": ("create", "correct", "read", "export", "retention_status"),
+        }
+        for name, methods in contracts.items():
+            service = {
+                "contact_intake": contact_intake,
+                "message_transport": message_transport,
+                "text_records": text_records,
+            }[name]
+            if any(not callable(getattr(service, method, None)) for method in methods):
+                raise TypeError(f"{name} does not implement the BP11 command contract")
+        self._credential = credential
+        self._contact = contact_intake
+        self._messages = message_transport
+        self._text = text_records
+
+    def receive_contact(self, **command: Any) -> dict:
+        return self._contact.receive(self._credential, **command)
+
+    def queue_contact(self, contact_id: UUID, **command: Any) -> dict:
+        return self._contact.queue(self._credential, contact_id, **command)
+
+    def answer_contact(self, contact_id: UUID, **command: Any) -> dict:
+        return self._contact.answer(self._credential, contact_id, **command)
+
+    def assess_contact(self, contact_id: UUID, **command: Any) -> dict:
+        return self._contact.assess(self._credential, contact_id, **command)
+
+    def transfer_contact(self, contact_id: UUID, **command: Any) -> dict:
+        return self._contact.transfer(self._credential, contact_id, **command)
+
+    def acknowledge_contact_transfer(self, contact_id: UUID, **command: Any) -> dict:
+        return self._contact.acknowledge_transfer(self._credential, contact_id, **command)
+
+    def correct_contact_location(self, contact_id: UUID, **command: Any) -> dict:
+        return self._contact.correct_location(self._credential, contact_id, **command)
+
+    def send_message(self, **command: Any) -> dict:
+        return self._messages.send(self._credential, **command)
+
+    def record_message_delivery(self, message_id: UUID, **command: Any) -> dict:
+        return self._messages.record_delivery(self._credential, message_id, **command)
+
+    def acknowledge_message(self, message_id: UUID, **command: Any) -> dict:
+        return self._messages.acknowledge(self._credential, message_id, **command)
+
+    def relay_message(self, message_id: UUID, **command: Any) -> dict:
+        return self._messages.relay(self._credential, message_id, **command)
+
+    def request_interagency(self, **command: Any) -> dict:
+        return self._messages.request_interagency(self._credential, **command)
+
+    def acknowledge_interagency(self, request_id: UUID, **command: Any) -> dict:
+        return self._messages.acknowledge_interagency(self._credential, request_id, **command)
+
+    def reject_interagency(self, request_id: UUID, **command: Any) -> dict:
+        return self._messages.reject_interagency(self._credential, request_id, **command)
+
+    def record_service_outage(self, **command: Any) -> dict:
+        return self._messages.record_outage(self._credential, **command)
+
+    def confirm_service_recovery(self, outage_id: UUID, **command: Any) -> dict:
+        return self._messages.recover_outage(self._credential, outage_id, **command)
+
+    def create_text_record(self, **command: Any) -> dict:
+        return self._text.create(self._credential, **command)
+
+    def correct_text_record(self, record_id: UUID, **command: Any) -> dict:
+        return self._text.correct(self._credential, record_id, **command)
+
+    def read_text_record(self, record_id: UUID) -> dict:
+        return self._text.read(self._credential, record_id)
+
+    def export_text_record(self, record_id: UUID, **command: Any) -> dict:
+        return self._text.export(self._credential, record_id, **command)
+
+    def read_text_retention_status(self, record_id: UUID) -> dict:
+        return self._text.retention_status(self._credential, record_id)
