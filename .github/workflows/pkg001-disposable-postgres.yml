@@ -44,6 +44,7 @@ on:
       - "db/proposals/0203_bp11_operator_console_sessions.sql"
       - "db/proposals/0204_bp11_runtime_tick_guards.sql"
       - "db/proposals/0205_bp11_console_session_resume.sql"
+      - "db/proposals/0206_bp11_dispatch_route_evidence.sql"
       - "tests/pkg001/bp11_operator_console_session_acceptance.sql"
       - "tests/pkg001/bp11_pause_boundary_acceptance.sql"
       - "tests/pkg001/bp11_callback_attempt_acceptance.sql"
@@ -247,6 +248,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0205_bp11_console_session_resume.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0094_bp11_deployment_unit_state_synchronisation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0095_bp11_deployment_vehicle_reservation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0206_bp11_dispatch_route_evidence.sql
           # Generic non-person event subject reference must exist before BP09 writers.
           psql -v ON_ERROR_STOP=1 -f db/migrations/0098_bp38_simulation_event_subject_reference.sql
           # BP09 complete resource-lifecycle proposal chain; disposable PostgreSQL only.
