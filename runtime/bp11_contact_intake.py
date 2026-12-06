@@ -13,6 +13,7 @@ from typing import Any
 from uuid import UUID
 
 from runtime.security import PrincipalKind
+from runtime.redaction import FieldAccessRule, redact_record
 
 
 CONTACT_CHANNELS = frozenset({
@@ -39,6 +40,29 @@ class ContactIntakeError(RuntimeError):
     """A BP11 contact command was invalid, unauthorised or conflicted."""
 
 
+_CONTACT_FIELD_RULES = {
+    "contact_id": FieldAccessRule(action="bp11.contact.read_field"),
+    "channel_code": FieldAccessRule(action="bp11.contact.read_field"),
+    "source_ref": FieldAccessRule(action="bp11.contact.read_field"),
+    "received_tick": FieldAccessRule(action="bp11.contact.read_field"),
+    "current_state": FieldAccessRule(action="bp11.contact.read_field"),
+    "priority": FieldAccessRule(action="bp11.contact.read_field"),
+    "category_code": FieldAccessRule(action="bp11.contact.read_field"),
+    "location_confidence": FieldAccessRule(action="bp11.contact.read_field"),
+    "canonical_location_ref": FieldAccessRule(action="bp11.contact.read_field"),
+    "raw_location": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
+    "caller_claim": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
+    "caller_person_ref": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
+    "callback_ref": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
+    "body_text": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
+    "anonymous": FieldAccessRule(action="bp11.contact.read_field"),
+    "language_code": FieldAccessRule(action="bp11.contact.read_field"),
+    "accessibility_need": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
+    "test_contact": FieldAccessRule(action="bp11.contact.read_field"),
+    "created_at": FieldAccessRule(action="bp11.contact.read_field"),
+}
+
+
 class PostgresContactIntake:
     """Authorised BP11 contact commands over a durable append-only port.
 
@@ -57,7 +81,8 @@ class PostgresContactIntake:
         if not isinstance(principal_id, UUID):
             raise TypeError("principal_id must be a UUID")
         required = (
-            "create_contact", "transition_contact", "correct_contact_location"
+            "create_contact", "transition_contact", "correct_contact_location",
+            "read_contact", "list_contact_queue"
         )
         if any(not callable(getattr(contact_port, name, None)) for name in required):
             raise TypeError("contact_port does not implement the BP11 durable contract")
@@ -117,6 +142,59 @@ class PostgresContactIntake:
     def _fingerprint(payload: dict[str, Any]) -> str:
         encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
         return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+    def read_contact(
+        self, credential: str, contact_id: UUID, *,
+        effective_tick: int, idempotency_key: str,
+    ) -> dict:
+        contact_id = self._contact_id(contact_id)
+        decision = self._require(
+            credential, "bp11.contact.read", f"contact:{contact_id}"
+        )
+        actor_ref = self._actor_ref(
+            f"officer-person:{getattr(decision, 'active_person_id', '')}", decision
+        )
+        record = self._port.read_contact(
+            contact_id, actor_ref=actor_ref, purpose="police_workflow",
+            effective_tick=self._tick(effective_tick),
+            idempotency_key=self._key(idempotency_key),
+        )
+        if not isinstance(record, dict):
+            raise ContactIntakeError("contact reader returned an invalid record")
+        return redact_record(
+            record, credential=credential, resource=f"contact:{contact_id}",
+            purpose="police_workflow", authorization=self._authorization,
+            field_rules=_CONTACT_FIELD_RULES,
+        )
+
+    def list_queue(
+        self, credential: str, *, effective_tick: int,
+        idempotency_key: str, limit: int = 25,
+    ) -> list[dict]:
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ContactIntakeError("contact queue limit must be from 1 to 100")
+        decision = self._require(
+            credential, "bp11.contact.queue.read", "contact-queue"
+        )
+        actor_ref = self._actor_ref(
+            f"officer-person:{getattr(decision, 'active_person_id', '')}", decision
+        )
+        records = self._port.list_contact_queue(
+            actor_ref=actor_ref, purpose="police_workflow",
+            effective_tick=self._tick(effective_tick),
+            idempotency_key=self._key(idempotency_key), limit=limit,
+        )
+        if not isinstance(records, list):
+            raise ContactIntakeError("contact queue reader returned an invalid result")
+        return [
+            redact_record(
+                record, credential=credential,
+                resource=f"contact:{record.get('contact_id', 'unknown')}",
+                purpose="police_workflow", authorization=self._authorization,
+                field_rules=_CONTACT_FIELD_RULES,
+            )
+            for record in records if isinstance(record, dict)
+        ]
 
     def receive(
         self,
