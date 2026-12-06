@@ -184,8 +184,7 @@ BEGIN
   VALUES('POLICE_STOCK_MOVEMENT_RECORDED','Police stock or consumable movement recorded')
   RETURNING event_type_id INTO v_event_type;
  END IF;
- INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_event_type,transaction_timestamp(),v_tick,'stock_item',NULL,p_stock_item_id,
   p_source_ref,v_attributes,'BP09:STOCK:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
