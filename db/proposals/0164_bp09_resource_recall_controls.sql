@@ -115,7 +115,7 @@ BEGIN
  WHERE event_code='RESOURCE_RECALL_ACTION_RECORDED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,p_target_kind,p_target_id,
+ VALUES(v_event_type,transaction_timestamp(),v_tick,p_target_kind,NULL,
   p_source_ref,v_attrs,'BP09:RECALL:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
 
