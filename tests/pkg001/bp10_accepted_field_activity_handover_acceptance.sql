@@ -49,14 +49,6 @@ BEGIN
       'sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)','EXECUTE') THEN
     RAISE EXCEPTION 'BP10 handover writer grants are incorrect';
   END IF;
-  RAISE NOTICE 'BP10 handover ACL diagnostic owner=%, command_superuser=%, readonly_select=%, command_insert=%, command_member_owner=%',
-    (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid='sw_police.field_activity_handover'::regclass),
-    (SELECT rolsuper FROM pg_roles WHERE rolname='sw_game_command'),
-    has_table_privilege('sw_game_readonly','sw_police.field_activity_handover','SELECT'),
-    has_table_privilege('sw_game_command','sw_police.field_activity_handover','INSERT'),
-    pg_has_role('sw_game_command',
-      (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid='sw_police.field_activity_handover'::regclass),
-      'USAGE');
   IF NOT has_table_privilege('sw_game_readonly','sw_police.field_activity_handover','SELECT')
      OR has_table_privilege('sw_game_command','sw_police.field_activity_handover','INSERT') THEN
     RAISE EXCEPTION 'BP10 handover ledger access is incorrect';
