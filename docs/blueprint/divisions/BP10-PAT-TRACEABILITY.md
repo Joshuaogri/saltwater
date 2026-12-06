@@ -5,7 +5,7 @@
 
 Status meanings:
 - `PARTIAL_EVIDENCE`: relevant implementation/tests exist, but the full scenario has not yet been accepted end-to-end.
-- `CROSS_DIVISION_PENDING`: the owning division's required interface acceptance is not present in the current repository; BP10 must not fake that domain's behaviour.
+- `CROSS_DIVISION_PENDING`: the BP10 outgoing handoff boundary is tested, but the owning division's acknowledgement/response is not present; BP10 must not fake that domain's behaviour.
 
 | ID | Scenario | Required result | Owner / interface | Functional evidence | Status |
 |---|---|---|---|---|---|
@@ -104,4 +104,4 @@ Status meanings:
 
 The matrix is structurally reconciled only when all 90 IDs occur once and scenario text matches §22. The functional acceptance gate remains open while any row is `PARTIAL_EVIDENCE` or `CROSS_DIVISION_PENDING`. Cross-division work must be demonstrated by the owning division's interface and end-to-end tests; BP10 cannot mark another division complete.
 
-**Current disposition:** 90/90 scenarios assigned to an owner and evidence route; not 90/90 functionally passed. No production Neon writes are authorised by this document.
+**Current disposition:** 90/90 scenarios assigned to an owner and evidence route. The 12 cross-division pending rows now point to the BP10 outbox acceptance; the target-owner acknowledgement remains pending. This is not 90/90 functionally passed. No production Neon writes are authorised by this document.
