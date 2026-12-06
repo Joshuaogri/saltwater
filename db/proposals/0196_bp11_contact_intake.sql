@@ -269,10 +269,12 @@ BEGIN
       policy_version=p_payload->>'policy_version',
       current_state=p_resulting_state
     WHERE contact.contact_id=p_contact_id;
+    PERFORM set_config('sw_comms.writer','off',true);
   ELSE
     PERFORM set_config('sw_comms.writer','on',true);
     UPDATE sw_comms.contact SET current_state=p_resulting_state
     WHERE contact.contact_id=p_contact_id;
+    PERFORM set_config('sw_comms.writer','off',true);
   END IF;
 
   INSERT INTO sw_comms.contact_event(
@@ -334,6 +336,7 @@ BEGIN
     location_confidence=p_confidence,
     canonical_location_ref=p_canonical_location_ref
   WHERE contact.contact_id=p_contact_id;
+  PERFORM set_config('sw_comms.writer','off',true);
   INSERT INTO sw_comms.contact_event(
     contact_id,event_type,prior_state,resulting_state,actor_ref,
     effective_tick,reason,idempotency_key,payload
