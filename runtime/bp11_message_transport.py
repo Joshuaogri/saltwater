@@ -10,6 +10,7 @@ from typing import Any
 from uuid import UUID
 
 from runtime.security import PrincipalKind
+from runtime.bp11_readiness_contracts import assert_operator_action_available, require_operator_capacity
 
 
 _KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$")
@@ -32,7 +33,7 @@ class PostgresMessageTransport:
 
     def __init__(
         self, authorization: Any, principal_id: UUID, transport_port: Any, *,
-        channel_readiness: Any, service_registry: Any,
+        channel_readiness: Any, service_registry: Any, operator_capacity: Any,
     ):
         if not callable(getattr(authorization, "decide", None)):
             raise TypeError("authorization must provide decide")
@@ -52,8 +53,10 @@ class PostgresMessageTransport:
         self._authorization = authorization
         self._principal_id = principal_id
         self._port = transport_port
+        require_operator_capacity(operator_capacity)
         self._channel_readiness = channel_readiness
         self._service_registry = service_registry
+        self._operator_capacity = operator_capacity
 
     def _require(self, credential: str, action: str, resource: str) -> Any:
         if not isinstance(credential, str) or not credential.strip():
@@ -97,6 +100,12 @@ class PostgresMessageTransport:
         if not isinstance(value, UUID):
             raise MessageTransportError(f"{name} must be a UUID")
         return value
+
+    def _assert_capacity(self, actor_ref: str, action_code: str, effective_tick: int) -> None:
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=actor_ref,
+            action_code=action_code, effective_tick=effective_tick,
+        )
 
     def _assert_channel_ready(self, channel_ref: str, actor_ref: str, effective_tick: int) -> None:
         result = self._channel_readiness.assert_channel_ready(
@@ -144,6 +153,7 @@ class PostgresMessageTransport:
         }
         decision = self._require(credential, "bp11.message.send", f"channel:{channel_ref}")
         actor_ref = self._actor_ref(decision)
+        self._assert_capacity(actor_ref, "message.send", payload["effective_tick"])
         self._assert_channel_ready(channel_ref, actor_ref, payload["effective_tick"])
         for recipient in recipients:
             self._assert_recipient_configured(recipient, actor_ref, payload["effective_tick"])
@@ -190,6 +200,7 @@ class PostgresMessageTransport:
         }
         decision = self._require(credential, "bp11.message.acknowledge", f"message:{message_id}")
         payload["actor_ref"] = self._actor_ref(decision)
+        self._assert_capacity(payload["actor_ref"], "message.acknowledge", payload["effective_tick"])
         return self._port.acknowledge_message(message_id, **payload)
 
     def relay(
@@ -211,6 +222,7 @@ class PostgresMessageTransport:
         }
         decision = self._require(credential, "bp11.message.relay", f"message:{message_id}")
         actor_ref = self._actor_ref(decision)
+        self._assert_capacity(actor_ref, "message.relay", payload["effective_tick"])
         self._assert_channel_ready(payload["channel_ref"], actor_ref, payload["effective_tick"])
         for recipient in recipients:
             self._assert_recipient_configured(recipient, actor_ref, payload["effective_tick"])
@@ -240,6 +252,7 @@ class PostgresMessageTransport:
         }
         decision = self._require(credential, "bp11.interagency.request", f"service:{payload['service_ref']}")
         actor_ref = self._actor_ref(decision)
+        self._assert_capacity(actor_ref, "interagency.request", payload["effective_tick"])
         self._assert_service_available(payload["service_ref"], actor_ref, payload["effective_tick"])
         payload["actor_ref"] = actor_ref
         result = self._port.create_interagency_request(**payload)
