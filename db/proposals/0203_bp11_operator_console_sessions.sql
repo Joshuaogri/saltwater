@@ -82,7 +82,7 @@ BEGIN
   END IF;
   IF p_console_ref IS NULL OR length(btrim(p_console_ref)) NOT BETWEEN 3 AND 200
     OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
-    OR p_role_code NOT IN ('call_taker','dispatcher','combined_operator','radio_operator','supervisor')
+    OR p_role_code IS NULL OR p_role_code NOT IN ('call_taker','dispatcher','combined_operator','radio_operator','supervisor')
     OR p_effective_tick IS NULL OR p_effective_tick<0
     OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 500
     OR p_idempotency_key IS NULL
