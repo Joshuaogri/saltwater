@@ -31,6 +31,8 @@ class Cursor:
             self.row = (params[0], "accepted", True, False)
         elif "sw_comms.record_service_outage" in sql:
             self.row = (uuid4(), "open", False)
+        elif "sw_comms.record_service_recovery_provisional" in sql:
+            self.row = (params[0], "open", False)
         elif "sw_comms.confirm_service_recovery" in sql:
             self.row = (params[0], "recovered", False)
         else:
@@ -127,6 +129,20 @@ class BP11MessagePortTests(unittest.TestCase):
         )
         self.assertIn("sw_comms.transition_interagency_request", self.connection.calls[0][0])
         self.assertTrue(result["responsibility_transfers"])
+
+    def test_provisional_recovery_uses_separate_non_final_function(self):
+        outage_id = uuid4()
+        result = self.port.record_recovery_provisional(
+            outage_id, actor_ref="officer-person:42",
+            source_ref="monitor:provisional:1",
+            reason="initial service probe suggests restoration",
+            effective_tick=17, idempotency_key="outage:provisional:1",
+        )
+        self.assertIn(
+            "sw_comms.record_service_recovery_provisional",
+            self.connection.calls[0][0],
+        )
+        self.assertEqual(result["state"], "open")
 
     def test_outage_and_recovery_use_separate_functions(self):
         self.port.record_outage(
