@@ -91,6 +91,7 @@ class BP11ApplicationCompositionTests(unittest.TestCase):
             "trusted-host-credential", Authorization(), uuid4(),
             lambda: connection, channel_readiness=ChannelReadiness(),
             service_registry=ServiceRegistry(),
+            operator_capacity=OperatorCapacity(),
         )
         contact_id = uuid4()
         result = console.create_incident_from_contact(
@@ -109,6 +110,7 @@ class BP11ApplicationCompositionTests(unittest.TestCase):
             "trusted-host-credential", Authorization(), uuid4(),
             lambda: Connection(), channel_readiness=ChannelReadiness(),
             service_registry=ServiceRegistry(),
+            operator_capacity=OperatorCapacity(),
         )
         with self.assertRaises(CommunicationsConsoleError):
             console.receive_contact(credential="player-supplied")
