@@ -69,10 +69,6 @@ from runtime.bp11_dispatch_creation import PostgresDispatchCreationService
 from runtime.bp11_dispatch_assignment import PostgresAutomaticDispatchAssignmentService
 from runtime.bp11_application import create_postgres_communications_console
 from runtime.bp11_communications_console import PostgresCommunicationsConsole
-from runtime.bp11_readiness_contracts import (
-    UnavailableChannelReadiness, UnavailableServiceRegistry,
-    UnavailableOperatorCapacity,
-)
 from runtime.bp11_readiness_adapters import PostgresBP11Readiness
 from runtime.npc_dispatch_console import NPCDispatchConsole
 from runtime.npc_dispatch_assignment_scheduler import register_npc_dispatch_assignment_schedule
