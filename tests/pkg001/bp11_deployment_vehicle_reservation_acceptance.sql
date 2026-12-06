@@ -21,6 +21,7 @@ DECLARE
   v_route_total bigint;
   v_route_replayed boolean;
   v_route_evidence jsonb;
+  v_blocked boolean;
   v_actor text:='officer-person:1';
   v_error text;
 BEGIN
