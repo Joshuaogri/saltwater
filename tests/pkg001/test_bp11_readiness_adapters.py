@@ -91,6 +91,22 @@ class BP11ReadinessAdapterTests(unittest.TestCase):
                 "agency:unknown", actor_ref="officer-person:42", effective_tick=17
             )
 
+    def test_missing_readiness_schema_fails_closed(self):
+        class BrokenCursor(_Cursor):
+            def execute(self, sql, params):
+                raise RuntimeError("database function is not installed")
+
+        class BrokenConnection(_Connection):
+            def __init__(self):
+                self.cursor_instance = BrokenCursor(None)
+                self.closed = False
+
+        provider = PostgresBP11Readiness(BrokenConnection)
+        with self.assertRaisesRegex(PermissionError, "readiness source is unavailable"):
+            provider.assert_service_available(
+                "agency:unregistered", actor_ref="officer-person:42", effective_tick=17
+            )
+
     def test_invalid_actor_and_tick_are_rejected_before_database_access(self):
         provider = self.provider((True,))
         with self.assertRaises(PermissionError):
