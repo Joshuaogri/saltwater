@@ -1022,6 +1022,14 @@ BEGIN
     NULL,'anonymous','unclassified',3::smallint,'moderate',
     'Central General Hospital, Civic Core','SW-POI-005','raw','high',NULL
   );
+  PERFORM sw_incident.transition_incident(
+    v_handover_incident_id,'AWAITING_TRIAGE','test:bp10','test-authority',
+    'Queue the shift-handover test call','BP10-HANDOVER-INCIDENT-TRIAGE-001'
+  );
+  PERFORM sw_incident.transition_incident(
+    v_handover_incident_id,'ASSESSED','test:bp10','test-authority',
+    'Assess the shift-handover test call','BP10-HANDOVER-INCIDENT-ASSESS-001'
+  );
   v_tick:=(SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
   SELECT d.deployment_id INTO STRICT v_handover_source_deployment_id
   FROM sw_police.create_authorised_unit_deployment(
