@@ -4,6 +4,7 @@ name: PKG-001 disposable PostgreSQL validation
 
 # Full disposable PostgreSQL validation is a milestone/release gate.
 # BP09 lifecycle chain is validated here against isolated PostgreSQL 16, never Neon.
+# BP09 entitlement checks are evaluated against the trusted running/player-present BP37 tick.
 # Routine pushes use the separate fast-feedback workflow; run this workflow
 # manually after a related SQL change group or on the weekly schedule.
 on:
