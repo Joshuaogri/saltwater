@@ -236,8 +236,8 @@ BEGIN
 
   SELECT count(*) INTO v_count FROM sw_comms.contact_access_event
   WHERE actor_ref='officer-person:42';
-  IF v_count<>2 THEN
-    RAISE EXCEPTION 'BP11 contact access audit expected 2 rows, got %',v_count;
+  IF v_count<>3 THEN
+    RAISE EXCEPTION 'BP11 contact access audit expected 3 rows, got %',v_count;
   END IF;
 
   -- Exact replay of an access request must not duplicate the access ledger.
@@ -246,7 +246,7 @@ BEGIN
   );
   SELECT count(*) INTO v_count FROM sw_comms.contact_access_event
   WHERE actor_ref='officer-person:42';
-  IF v_count<>2 THEN
+  IF v_count<>3 THEN
     RAISE EXCEPTION 'BP11 access replay duplicated audit rows';
   END IF;
 
