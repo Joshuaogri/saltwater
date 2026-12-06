@@ -69,6 +69,10 @@ from runtime.bp11_dispatch_creation import PostgresDispatchCreationService
 from runtime.bp11_dispatch_assignment import PostgresAutomaticDispatchAssignmentService
 from runtime.bp11_application import create_postgres_communications_console
 from runtime.bp11_communications_console import PostgresCommunicationsConsole
+from runtime.bp11_readiness_contracts import (
+    UnavailableChannelReadiness, UnavailableServiceRegistry,
+    UnavailableOperatorCapacity,
+)
 from runtime.npc_dispatch_console import NPCDispatchConsole
 from runtime.npc_dispatch_assignment_scheduler import register_npc_dispatch_assignment_schedule
 from runtime.postgres_deployment_port import PostgresDeploymentPort
@@ -519,14 +523,16 @@ def create_postgres_dispatcher_application(
         raise ValueError(
             "BP11 communications composition requires channel, interagency and operator-capacity providers together"
         )
-    communications_console = None
-    if all(value is not None for value in readiness_inputs):
-        communications_console = create_postgres_communications_console(
-            credential, authorization, principal_id, connect,
-            channel_readiness=channel_readiness,
-            service_registry=service_registry,
-            operator_capacity=operator_capacity,
-        )
+    if all(value is None for value in readiness_inputs):
+        channel_readiness = UnavailableChannelReadiness()
+        service_registry = UnavailableServiceRegistry()
+        operator_capacity = UnavailableOperatorCapacity()
+    communications_console = create_postgres_communications_console(
+        credential, authorization, principal_id, connect,
+        channel_readiness=channel_readiness,
+        service_registry=service_registry,
+        operator_capacity=operator_capacity,
+    )
     field_port = PostgresFieldActivityReadPort(connect)
     field_reader = PostgresAuthorisedFieldActivityReader(
         field_port, authorization, principal_id
