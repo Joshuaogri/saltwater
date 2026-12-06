@@ -27,6 +27,7 @@ class TransportPort:
         self.requests = []
         self.request_transitions = []
         self.outages = []
+        self.provisional_recoveries = []
         self.recoveries = []
 
     def send_message(self, **payload):
@@ -56,6 +57,10 @@ class TransportPort:
     def record_outage(self, **payload):
         self.outages.append(payload)
         return {"outage_id": str(uuid4()), "state": "open"}
+
+    def record_recovery_provisional(self, outage_id, **payload):
+        self.provisional_recoveries.append((outage_id, payload))
+        return {"outage_id": str(outage_id), "state": "open", "replayed": False}
 
     def recover_outage(self, outage_id, **payload):
         self.recoveries.append((outage_id, payload))
@@ -238,6 +243,20 @@ class BP11MessageTransportTests(unittest.TestCase):
             effective_tick=36, idempotency_key="outage:1",
         )
         self.assertEqual(self.port.outages[0]["effective_tick"], 36)
+
+    def test_provisional_outage_recovery_does_not_mark_service_recovered(self):
+        outage_id = uuid4()
+        result = self.service.record_recovery_provisional(
+            "token", outage_id, source_ref="monitor:provisional:1",
+            reason="initial service probe suggests restoration; awaiting confirmation",
+            effective_tick=37, idempotency_key="outage:provisional:1",
+        )
+        self.assertEqual(result["state"], "open")
+        self.assertEqual(self.port.provisional_recoveries[0][0], outage_id)
+        self.assertEqual(
+            self.port.provisional_recoveries[0][1]["actor_ref"], "officer-person:42"
+        )
+        self.assertEqual(self.port.recoveries, [])
 
     def test_outage_recovery_requires_explicit_confirmation_source(self):
         with self.assertRaises(MessageTransportError):
