@@ -170,7 +170,7 @@ BEGIN
  SELECT * INTO v_prior FROM sw_core.simulation_event
  WHERE idempotency_key='BP09:WORK:OPEN:'||p_idempotency_key;
  IF FOUND THEN
-  IF v_prior.subject_kind<>'resource_asset' OR v_prior.attributes->>'asset_id' <> p_asset_id
+  IF v_prior.subject_kind<>'resource_asset' OR v_prior.subject_ref <> p_asset_id
    OR v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attributes THEN
    RAISE EXCEPTION 'BP09 work-order idempotency conflict';
   END IF;
@@ -201,8 +201,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_WORK_ORDER_OPENED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,p_asset_id,
   p_source_ref,v_attributes,'BP09:WORK:OPEN:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  v_wo_id:='SWPS-WO-'||md5('BP09:WORK:OPEN:'||p_idempotency_key);
@@ -258,7 +258,7 @@ BEGIN
  SELECT * INTO v_prior FROM sw_core.simulation_event
  WHERE idempotency_key='BP09:WORK:START:'||p_idempotency_key;
  IF FOUND THEN
-  IF v_prior.subject_kind<>'resource_work_order' OR v_prior.attributes->>'work_order_id' <> p_work_order_id
+  IF v_prior.subject_kind<>'resource_work_order' OR v_prior.subject_ref <> p_work_order_id
    OR v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attributes THEN
    RAISE EXCEPTION 'BP09 work-order start idempotency conflict';
   END IF;
@@ -275,7 +275,7 @@ BEGIN
  WHERE event_code='RESOURCE_WORK_ORDER_STARTED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
   subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,p_work_order_id,
   p_source_ref,v_attributes,'BP09:WORK:START:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.resource_work_order SET work_state='in_progress',started_tick=v_tick
@@ -317,7 +317,7 @@ BEGIN
  SELECT * INTO v_prior FROM sw_core.simulation_event
  WHERE idempotency_key='BP09:WORK:COMPLETE:'||p_idempotency_key;
  IF FOUND THEN
-  IF v_prior.subject_kind<>'resource_work_order' OR v_prior.attributes->>'work_order_id' <> p_work_order_id
+  IF v_prior.subject_kind<>'resource_work_order' OR v_prior.subject_ref <> p_work_order_id
    OR v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attributes THEN
    RAISE EXCEPTION 'BP09 work-order completion idempotency conflict';
   END IF;
@@ -334,7 +334,7 @@ BEGIN
  WHERE event_code='RESOURCE_WORK_ORDER_COMPLETED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
   subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,p_work_order_id,
   p_source_ref,v_attributes,'BP09:WORK:COMPLETE:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.resource_work_order SET work_state='completed_pending_acceptance',
@@ -386,7 +386,7 @@ BEGIN
  SELECT * INTO v_prior FROM sw_core.simulation_event
  WHERE idempotency_key='BP09:DEFECT:RESOLVE:'||p_idempotency_key;
  IF FOUND THEN
-  IF v_prior.subject_kind<>'resource_asset_defect' OR v_prior.attributes->>'defect_id' <> p_defect_id
+  IF v_prior.subject_kind<>'resource_asset_defect' OR v_prior.subject_ref <> p_defect_id
    OR v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attributes THEN
    RAISE EXCEPTION 'BP09 defect-resolution idempotency conflict';
   END IF;
@@ -415,7 +415,7 @@ BEGIN
  WHERE event_code='RESOURCE_DEFECT_RESOLVED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
   subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset_defect',NULL,
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset_defect',NULL,p_defect_id,
   p_source_ref,v_attributes,'BP09:DEFECT:RESOLVE:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.resource_asset_defect SET defect_state='resolved'
@@ -459,7 +459,7 @@ BEGIN
  SELECT * INTO v_prior FROM sw_core.simulation_event
  WHERE idempotency_key='BP09:WORK:ACCEPT:'||p_idempotency_key;
  IF FOUND THEN
-  IF v_prior.subject_kind<>'resource_work_order' OR v_prior.attributes->>'work_order_id' <> p_work_order_id
+  IF v_prior.subject_kind<>'resource_work_order' OR v_prior.subject_ref <> p_work_order_id
    OR v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attributes THEN
    RAISE EXCEPTION 'BP09 acceptance idempotency conflict';
   END IF;
@@ -499,7 +499,7 @@ BEGIN
  WHERE event_code='RESOURCE_WORK_ORDER_ACCEPTED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
   subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,p_work_order_id,
   p_source_ref,v_attributes,'BP09:WORK:ACCEPT:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.resource_work_order SET work_state='accepted',accepted_tick=v_tick,
