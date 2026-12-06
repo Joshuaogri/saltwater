@@ -40,6 +40,12 @@ class PostgresBP11Readiness:
             if row is None or row[0] is not True:
                 raise PermissionError(message)
             return True
+        except PermissionError:
+            raise
+        except Exception as exc:
+            raise PermissionError(
+                "BP11 readiness source is unavailable; access is denied until its approved schema is available"
+            ) from exc
         finally:
             conn.close()
 
@@ -83,6 +89,8 @@ class PostgresBP11Readiness:
         )
 
     def assert_operator_can_sign_off(self, actor_ref: str, *, session_id: UUID, effective_tick: int) -> bool:
+        if not isinstance(session_id, UUID):
+            raise ValueError("session_id must be a UUID")
         return self._check(
             "SELECT sw_police.bp11_operator_can_sign_off(%s,%s,%s::bigint)",
             (self._person(actor_ref), session_id, self._tick(effective_tick)),
