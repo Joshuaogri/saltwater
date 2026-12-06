@@ -142,8 +142,11 @@ def dispatch_transfer(exhibit: Exhibit, *, transfer_id: str, from_ref: str,
         raise EvidenceError("exhibit cannot be transferred in its current state")
     if exhibit.current_custodian_ref != _required(from_ref, "from_ref"):
         raise EvidenceError("dispatching custodian is not the recorded custodian")
-    if any(e.kind == "TRANSFER_DISPATCHED" and e.acknowledgement == "PENDING"
-           for e in exhibit.custody):
+    dispatched = {e.purpose.split(":", 1)[0] for e in exhibit.custody
+                  if e.kind == "TRANSFER_DISPATCHED" and e.acknowledgement == "PENDING"}
+    resolved = {e.purpose.split(":", 1)[0] for e in exhibit.custody
+                if e.kind in {"TRANSFER_ACCEPTED", "TRANSFER_REJECTED"}}
+    if dispatched - resolved:
         raise EvidenceError("a transfer is already awaiting acknowledgement")
     events = _append(exhibit, event_id=event_id, kind="TRANSFER_DISPATCHED",
         actor_ref=actor_ref, tick=tick, from_ref=from_ref, to_ref=to_ref,
@@ -165,7 +168,8 @@ def resolve_transfer(exhibit: Exhibit, *, transfer_id: str, accepted: bool,
     kind = "TRANSFER_ACCEPTED" if accepted else "TRANSFER_REJECTED"
     events = _append(exhibit, event_id=event_id, kind=kind, actor_ref=actor_ref,
         tick=tick, from_ref=pending.from_ref, to_ref=pending.to_ref,
-        purpose=reason, acknowledgement="ACCEPTED" if accepted else "REJECTED")
+        purpose=f"{transfer_id}: {reason}",
+        acknowledgement="ACCEPTED" if accepted else "REJECTED")
     if accepted:
         return replace(exhibit, current_custodian_ref=pending.to_ref,
                        current_location_ref=_required(receiving_location_ref, "receiving_location_ref"),
