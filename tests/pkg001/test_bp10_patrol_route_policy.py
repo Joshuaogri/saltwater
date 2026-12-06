@@ -81,6 +81,12 @@ class BP02PatrolRoutePolicyTests(unittest.TestCase):
         self.assertEqual(feasibility.last_route_evidence["graph_version"], "SW-GEO-V1")
         self.assertEqual(feasibility.last_route_evidence["mode"], "pedestrian")
         self.assertEqual(feasibility.last_route_evidence["route_edge_refs"], ("SEG-A", "SEG-B"))
+        evidence = feasibility.last_route_evidence
+        self.assertTrue(evidence["feasible"])
+        self.assertEqual(evidence["release_id"], "SW-BP02-OPERATIONAL-GEOGRAPHY-V1")
+        self.assertEqual(evidence["destination_node_ref"], "NODE-C")
+        self.assertGreater(evidence["total_ticks"], 0)
+        self.assertEqual(evidence["total_ticks"], sum(evidence["route_leg_ticks"]))
 
     def test_closed_route_and_unresolved_access_point_are_not_feasible(self):
         connect, _ = self._graph_connect(
