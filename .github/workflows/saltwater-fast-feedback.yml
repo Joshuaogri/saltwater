@@ -60,6 +60,12 @@ jobs:
           - name: victims-and-witnesses
             # BP17 participant roles, safe-contact references and source-linked history.
             tests: "tests.pkg001.test_bp17_victims_witnesses"
+          - name: suspects-and-offenders
+            # BP18 reference-only suspect roles and immutable source history.
+            tests: "tests.pkg001.test_bp18_suspects_offenders"
+          - name: interviews
+            # BP19 text-first interview episodes, attributed turns and append-only corrections.
+            tests: "tests.pkg001.test_bp19_interviews"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
