@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-11 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** NOT_STARTED | **Test:** NOT_STARTED | **Verification:** NOT_STARTED
+**Specification:** DESIGNED_APPROVED (operating decisions resolved 2026-12-06) | **Implementation:** PARTIAL | **Test:** PARTIAL | **Verification:** NOT_STARTED
 
 ## 1. Purpose
 
@@ -266,19 +266,20 @@ Each request records requesting role, agency/service, location, need, priority, 
 
 Do not assume another service is staffed, available or has accepted. No response estimate is invented. If the receiving service is outside the simulated city-state, treat it as an external referral/communication endpoint only where canon permits; do not simulate another city.
 
-## 13. Communications recordings and transcripts
+## 13. Text-first communications records
 
-Recordings may include telephone audio, radio audio, digital message payloads and approved console records. Each recording has source device/channel, event link, start/end, gaps, quality, failure, clock source, integrity metadata and access history.
+Saltwater's accepted project constraint is text-first with no audio/bodycam media. BP-11 therefore does not generate, store, play or claim telephone/radio audio recordings. It stores structured call notes, caller-supplied digital text, exact text quotations where actually captured, radio/message text, operator summaries, source metadata and immutable correction history.
 
-Transcripts:
-- retain source recording reference;
-- identify automated, human or corrected transcription;
-- preserve uncertain words, inaudible sections and speaker attribution confidence;
+Text records:
+- retain the originating contact/channel and source reference;
+- distinguish caller-supplied text, exact quotation, operator summary, translation and machine-assisted text;
+- preserve uncertain words, missing content and speaker attribution confidence;
 - never silently replace original content;
 - record editor, time, reason and version;
-- distinguish exact quotation from summary.
+- distinguish exact quotation from summary;
+- retain integrity metadata and access/export history for the text record.
 
-Recording activation and retention depend on configured policy and actual device operation. A failed recorder produces a gap, not a fabricated recording. A recording is not automatically admissible evidence or an interview record. BP-23 owns evidential continuity where formally submitted as an exhibit; BP-38/BP-39 own records/persistence.
+A failed text capture produces an explicit gap/failure event, not fabricated content. A text transcript is not an original audio recording, does not prove speaker identity and is not automatically admissible evidence or a formal interview. If a future approved external text transcript is received, preserve its actual source and limitations. BP-23 owns evidential continuity where a text record is formally submitted as an exhibit; BP-38/BP-39 own records/persistence.
 
 ## 14. Staffing, workload and centre supervision
 
@@ -756,40 +757,13 @@ Primary source mappings to the original 52-division source:
 
 The original source JSON remains authoritative for source wording. The 52-to-44 crosswalk maps all source requirements/tests, but structural mapping alone does not establish semantic completeness. Every applicable requirement must be checked against this division and its named owner/interface.
 
-## 25. Open decisions
+## 25. Open decisions — resolved by project direction
 
-1. Communications-centre name, location and console layout.
-2. Exact centre staffing establishment, posts and shift pattern.
-3. Whether call-taking and dispatch are separate posts or combined at different workload levels.
-4. Call priority levels, definitions, review thresholds and escalation matrix.
-5. Emergency/non-emergency contact channel catalogue and operating coverage.
-6. Public caller callback and anonymous-call protocols.
-7. Supported language/accessibility service availability.
-8. Call-taking question sets and when immediate dispatch may precede completion.
-9. Location resolution sources, confidence thresholds and fallback method.
-10. CAD categories, statuses, duplicate-link rules and closure criteria.
-11. Unit selection weighting and dispatcher discretion boundaries.
-12. Dispatch acknowledgement and escalation intervals.
-13. Radio channel/talkgroup catalogue, coverage and access.
-14. Call-sign and message conventions.
-15. Radio recording and transcript policy.
-16. Telephone/digital recording activation, retention and export rules.
-17. Emergency override and audit-review procedure.
-18. Interagency request catalogue, contacts and acceptance workflows.
-19. Manual/degraded mode and fallback centre arrangements.
-20. Staffing/workload thresholds and fatigue management.
-21. Supervisor authority over queue/priority/reassignment.
-22. Public notification and caller update standards.
-23. Communications reporting intervals and metric definitions.
-24. Data retention and access boundaries across call/CAD/radio recordings.
-25. NPC operator error and quality-review parameters.
-26. Console/device/network capacity and outage recovery targets.
-27. Which communication events create a BP-12 incident automatically versus by operator/dispatcher action.
-28. How text/digital messages are rate-limited and protected from spam without discarding emergency information.
-29. How historical call references are presented to field officers.
-30. Exact schema/event delivery contract with BP-10, BP-12 and BP-38/BP-39.
+The 30 operating decisions are resolved in [BP11 operating decisions](../implementation/BP11-OPERATING-DECISIONS-2026-12-06.md). This includes centre identity, role separation, channel catalogue, staffing truth, triage priorities, location confidence, CAD duplicate/closure rules, unit-selection order, acknowledgement, radio, interagency handover, text-only records, retention ownership, override, degraded mode, workload, reporting, NPC conduct and cross-division event ownership.
 
-Do not invent permanent staffing numbers, response-time guarantees, recording retention periods, priority thresholds, channel coverage, or unit quantities while unresolved. Represent them as versioned configuration with an explicit owner.
+Values that require authoritative external inputs remain deliberately configurable rather than invented: physical centre property, actual staffed establishment/shift roster, console/device counts, interpreter availability, numeric escalation intervals, response guarantees, channel coverage, retention periods, fallback endpoint and service capacity. Their source owners are BP02/BP04/BP08/BP09/BP30/BP32/BP33/BP38/BP39/BP42/BP43/BP44 as applicable. An absent value means unknown/unavailable and must fail closed; it is not a design blocker to the text-first core.
+
+The user's instruction on 2026-12-06 to make all BP11 decisions is the approval of these operating defaults. No production Neon write, schema deployment, seed, import or bulk materialisation is authorised by that design approval.
 
 ## 26. Completion criteria
 
