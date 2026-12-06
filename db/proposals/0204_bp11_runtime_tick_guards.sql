@@ -5,6 +5,7 @@ BEGIN;
 CREATE FUNCTION sw_comms.guard_bp11_runtime_tick()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path=pg_catalog,sw_comms,sw_runtime
 AS $tick_guard$
 DECLARE
