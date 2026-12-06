@@ -50,6 +50,8 @@ from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityRea
     PostgresAuthorisedFieldActivityObservationReader, PostgresFieldActivityObservationReadPort)
 from runtime.bp10_field_activity import PostgresFieldActivityService
 from runtime.bp10_field_activity_port import PostgresFieldActivityPort
+from runtime.bp10_patrol_routing import DeterministicPatrolRoutePlanner
+from runtime.bp10_npc_patrol import NPCPatrolDecisionEngine
 from runtime.bp11_dispatch_board import PostgresDispatchBoard
 from runtime.bp11_dispatch_lifecycle import PostgresDispatchLifecycle
 from runtime.bp11_dispatcher_console import PostgresDispatcherConsole
@@ -124,6 +126,8 @@ class PostgresDispatcherApplication:
     deployment_port: PostgresDeploymentPort
     lifecycle: PostgresDispatchLifecycle
     assignment_service: PostgresAutomaticDispatchAssignmentService
+    patrol_route_planner: DeterministicPatrolRoutePlanner
+    npc_patrol_decision_engine: NPCPatrolDecisionEngine
 
 
 @dataclass(frozen=True, slots=True)
@@ -467,4 +471,6 @@ def create_postgres_dispatcher_application(
         field_activity_service=field_activity_service,
         deployment_port=deployment_port, lifecycle=lifecycle,
         assignment_service=assignment_service,
+        patrol_route_planner=DeterministicPatrolRoutePlanner(),
+        npc_patrol_decision_engine=NPCPatrolDecisionEngine(),
     )
