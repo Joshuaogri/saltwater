@@ -121,7 +121,7 @@ DECLARE
   v_existing sw_comms.contact%ROWTYPE;
   v_contact_id uuid;
 BEGIN
-  IF session_user NOT IN ('postgres','sw_game_command','sw_game_npc') THEN
+  IF session_user NOT IN ('postgres','saltwater_test','sw_game_command','sw_game_npc') THEN
     RAISE EXCEPTION 'BP11 contact creation requires an authorised game role';
   END IF;
   IF p_channel_code NOT IN (
@@ -324,7 +324,11 @@ BEGIN
     AND contact_event.idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_event.event_type<>'LocationCorrected' OR v_event.actor_ref<>p_actor_ref
-      OR v_event.reason<>p_reason THEN
+      OR v_event.reason<>p_reason
+      OR v_event.payload<>jsonb_build_object(
+        'raw_location',p_raw_location,'confidence',p_confidence,
+        'canonical_location_ref',p_canonical_location_ref
+      ) THEN
       RAISE EXCEPTION 'BP11 location correction idempotency conflict';
     END IF;
     RETURN QUERY SELECT p_contact_id,true,v_event.contact_event_id,true;
