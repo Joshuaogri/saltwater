@@ -80,6 +80,7 @@ class SurveillanceOperation:
     sources: tuple[SurveillanceSource, ...]
     observations: tuple[Observation, ...]
     events: tuple[SurveillanceEvent, ...]
+    external_source_refs: tuple[str, ...] = ()
 
 
 def _event(op: SurveillanceOperation, *, event_id: str, kind: str,
