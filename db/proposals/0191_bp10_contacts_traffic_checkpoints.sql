@@ -202,7 +202,7 @@ BEGIN
   RAISE EXCEPTION 'invalid BP10 contact closure request';
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('BP10:CONTACT:END:'||p_idempotency_key,0));
- SELECT * INTO v_contact FROM sw_police.field_activity_contact WHERE contact_id=p_contact_id FOR UPDATE;
+ SELECT * INTO v_contact FROM sw_police.field_activity_contact c WHERE c.contact_id=p_contact_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'contact not found'; END IF;
  IF v_contact.contact_state='ended' THEN
   IF v_contact.end_idempotency_key<>p_idempotency_key OR v_contact.end_outcome<>p_outcome
@@ -213,8 +213,8 @@ BEGIN
   RETURN QUERY SELECT p_contact_id,'ended'::text,v_contact.end_event_id;
   RETURN;
  END IF;
- IF EXISTS(SELECT 1 FROM sw_police.field_activity_traffic_event
-           WHERE contact_id=p_contact_id AND traffic_state='active') THEN
+ IF EXISTS(SELECT 1 FROM sw_police.field_activity_traffic_event te
+           WHERE te.contact_id=p_contact_id AND te.traffic_state='active') THEN
   RAISE EXCEPTION 'traffic contact must be closed through its traffic-event writer';
  END IF;
  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
@@ -384,7 +384,7 @@ BEGIN
   RAISE EXCEPTION 'invalid BP10 traffic closure request';
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('BP10:TRAFFIC:END:'||p_idempotency_key,0));
- SELECT * INTO v_traffic FROM sw_police.field_activity_traffic_event WHERE traffic_event_id=p_traffic_event_id FOR UPDATE;
+ SELECT * INTO v_traffic FROM sw_police.field_activity_traffic_event te WHERE te.traffic_event_id=p_traffic_event_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'traffic event not found'; END IF;
  IF v_traffic.traffic_state<>'active' THEN
   IF v_traffic.end_idempotency_key=p_idempotency_key AND v_traffic.traffic_state=p_outcome
