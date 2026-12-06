@@ -127,6 +127,14 @@ def make_service(port=None, *, principal_kind=PrincipalKind.OFFICER, grants=None
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
         for action in actions
     ]
+    allowed.extend(
+        Grant(action, "*", "police_workflow", Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
+        for action in (
+            "bp10.field_activity.contact.start","bp10.field_activity.contact.end",
+            "bp10.field_activity.traffic.start","bp10.field_activity.traffic.end",
+            "bp10.patrol.checkpoint.record",
+        )
+    )
     audit = InMemoryAuditSink()
     auth = AuthorizationService(Verifier(session), audit, allowed if grants is None else grants)
     port = port or FieldActivityPort()

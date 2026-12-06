@@ -225,6 +225,23 @@ class PortTests(unittest.TestCase):
         )
         self.assertEqual(result["traffic_state"],"active")
         self.assertIn("sw_police.start_field_activity_traffic_event",self.connection.cursor_value.sql)
+        self.connection.cursor_value.row=(traffic_id,"ended",204)
+        closed=self.port.end_field_activity_traffic_event(
+            traffic_event_id=traffic_id,outcome="ended",incident_ref=None,
+            actor_ref="officer-person:41",source_ref="patrol:1",
+            idempotency_key="traffic:end:1",effective_tick=34,
+        )
+        self.assertEqual(closed["traffic_state"],"ended")
+        self.assertIn("sw_police.end_field_activity_traffic_event",self.connection.cursor_value.sql)
+        public_contact_id=uuid4()
+        self.connection.cursor_value.row=(public_contact_id,"ended",205)
+        closed_contact=self.port.end_field_activity_contact(
+            contact_id=public_contact_id,outcome="Advice provided",
+            location_ref="bp02:bp02_access_point:AP-1",actor_ref="officer-person:41",
+            source_ref="patrol:1",idempotency_key="contact:end:1",effective_tick=35,
+        )
+        self.assertEqual(closed_contact["contact_state"],"ended")
+        self.assertIn("sw_police.end_field_activity_contact",self.connection.cursor_value.sql)
         checkpoint_id=uuid4();plan_id=uuid4();beat_id=uuid4()
         self.connection.cursor_value.row=(checkpoint_id,"reached",203)
         result=self.port.record_patrol_checkpoint(
