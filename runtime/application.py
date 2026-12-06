@@ -359,7 +359,7 @@ def create_postgres_player_application(
         )
         npc_creation_service = PostgresDispatchCreationService(
             npc_dispatch_authorization, npc_dispatch_principal_id, npc_deployment_port,
-            principal_kind=__import__("runtime.security", fromlist=["PrincipalKind"]).PrincipalKind.SERVICE,
+            principal_kind=PrincipalKind.SERVICE,
         )
         assignment_credential = npc_dispatch_principal_credential
         progression_credential = npc_dispatch_principal_credential
@@ -381,7 +381,7 @@ def create_postgres_player_application(
         composed_npc_assignment_service = PostgresAutomaticDispatchAssignmentService(
             connect, npc_dispatch_authorization, npc_dispatch_principal_id,
             npc_creation_service, route_feasibility=npc_patrol_route_feasibility,
-            principal_kind=__import__("runtime.security", fromlist=["PrincipalKind"]).PrincipalKind.SERVICE,
+            principal_kind=PrincipalKind.SERVICE,
         )
     npc_patrol_schedule_id, npc_patrol_schedule_handler = register_npc_patrol_decision_schedule(
         scheduler, npc_patrol_input_reader, npc_patrol_activity_executor,
