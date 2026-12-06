@@ -19,7 +19,9 @@ class Cursor:
 
     def execute(self, sql, params):
         self.connection.calls.append((sql, params))
-        if "sw_comms.read_contact_queue" in sql:
+        if "sw_comms.record_callback_attempt" in sql:
+            self.row = (9, params[3], False)
+        elif "sw_comms.read_contact_queue" in sql:
             self.description = [("contact_id",), ("current_state",)]
             self.rows = [(uuid4(), "queued")]
         elif "sw_comms.read_contact(" in sql:
@@ -158,6 +160,17 @@ class BP11ContactPortTests(unittest.TestCase):
         )
         self.assertIn("sw_comms.read_contact_queue", self.connection.calls[0][0])
         self.assertEqual(result[0]["current_state"], "queued")
+
+
+    def test_callback_attempt_uses_controlled_postgres_function(self):
+        contact_id = uuid4()
+        result = self.port.record_callback_attempt(
+            contact_id, callback_ref="callback:1", actor_ref="officer-person:42",
+            outcome="no_answer", source_ref="gateway:1", effective_tick=14,
+            reason="no answer", idempotency_key="callback:1",
+        )
+        self.assertIn("sw_comms.record_callback_attempt", self.connection.calls[0][0])
+        self.assertEqual(result["outcome"], "no_answer")
 
 
 if __name__ == "__main__":
