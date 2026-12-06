@@ -82,7 +82,7 @@ class PostgresContactIntake:
             raise TypeError("principal_id must be a UUID")
         required = (
             "create_contact", "transition_contact", "correct_contact_location",
-            "read_contact", "list_contact_queue"
+            "read_contact", "list_contact_queue", "record_callback_attempt"
         )
         if any(not callable(getattr(contact_port, name, None)) for name in required):
             raise TypeError("contact_port does not implement the BP11 durable contract")
@@ -343,6 +343,29 @@ class PostgresContactIntake:
                 "policy_version": self._text(policy_version, "policy_version", 80),
                 "assessment_is_provisional": True,
             },
+        )
+
+    def record_callback_attempt(
+        self, credential: str, contact_id: UUID, *, callback_ref: str,
+        outcome: str, source_ref: str, reason: str, effective_tick: int,
+        idempotency_key: str,
+    ) -> dict:
+        contact_id = self._contact_id(contact_id)
+        if outcome not in {"connected", "no_answer", "busy", "failed", "invalid", "declined"}:
+            raise ContactIntakeError("unsupported callback outcome")
+        callback_ref = self._text(callback_ref, "callback_ref", 200)
+        source_ref = self._text(source_ref, "source_ref", 200)
+        reason = self._text(reason, "reason", 500)
+        decision = self._require(
+            credential, "bp11.contact.callback.record", f"contact:{contact_id}"
+        )
+        return self._port.record_callback_attempt(
+            contact_id, callback_ref=callback_ref, actor_ref=self._actor_ref(
+                f"officer-person:{getattr(decision, 'active_person_id', '')}", decision
+            ),
+            outcome=outcome, source_ref=source_ref, reason=reason,
+            effective_tick=self._tick(effective_tick),
+            idempotency_key=self._key(idempotency_key),
         )
 
     def correct_location(
