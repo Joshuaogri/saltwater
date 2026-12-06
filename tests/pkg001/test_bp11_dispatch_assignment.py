@@ -2,6 +2,7 @@ import unittest
 from types import SimpleNamespace
 from uuid import uuid4
 
+from runtime.security import PrincipalKind
 from runtime.bp11_dispatch_assignment import (
     DispatchAssignmentError,
     PostgresAutomaticDispatchAssignmentService,
@@ -9,13 +10,14 @@ from runtime.bp11_dispatch_assignment import (
 
 
 class Authorization:
-    def __init__(self, *, allowed=True):
+    def __init__(self, *, allowed=True, active_person_id=42):
         self.allowed = allowed
+        self.active_person_id = active_person_id
         self.calls = []
 
     def decide(self, credential, **kwargs):
         self.calls.append((credential, kwargs))
-        return SimpleNamespace(allowed=self.allowed, active_person_id=42)
+        return SimpleNamespace(allowed=self.allowed, active_person_id=self.active_person_id)
 
 
 class Cursor:
@@ -116,12 +118,12 @@ class RouteFeasibility:
         return True
 
 
-def make_service(cursor, *, allowed=True, creation=None):
-    auth = Authorization(allowed=allowed)
+def make_service(cursor, *, allowed=True, creation=None, principal_kind=PrincipalKind.OFFICER, active_person_id=42):
+    auth = Authorization(allowed=allowed, active_person_id=active_person_id)
     creation = creation or CreationService()
     service = PostgresAutomaticDispatchAssignmentService(
         lambda: Connection(cursor), auth, uuid4(), creation,
-        route_feasibility=RouteFeasibility(),
+        route_feasibility=RouteFeasibility(), principal_kind=principal_kind,
     )
     return service, auth, creation
 
@@ -159,6 +161,17 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertIn("JOIN sw_police.personnel personnel", crew_query)
         self.assertIn("JOIN sw_people.person person", crew_query)
         self.assertIn("sw_player.identity_binding player_binding", crew_query)
+
+    def test_service_principal_dispatches_without_officer_person_identity(self):
+        cursor = Cursor(crews={
+            "SWPS-UNIT-TRAFFIC": [(uuid4(), 3, "supervisory"), (uuid4(), 1, "operational")],
+        })
+        service, auth, creation = make_service(
+            cursor, principal_kind=PrincipalKind.SERVICE, active_person_id=None,
+        )
+        service.assign("npc-director-session", 5)
+        self.assertEqual(auth.calls[0][1]["expected_principal_kind"], PrincipalKind.SERVICE)
+        self.assertTrue(creation.calls)
 
     def test_explicit_burglary_category_uses_patrol_capability(self):
         cursor = Cursor(incident=("SWI-0000006", "ASSESSED", "burglary", 2, "LOC-INCIDENT"))
