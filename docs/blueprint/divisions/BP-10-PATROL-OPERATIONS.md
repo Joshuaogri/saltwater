@@ -839,7 +839,7 @@ The earlier sections 27–29 remaining lists are superseded by this implementati
 
 ### Access-point evidence rule
 
-The connector can resolve approved BP02 access-point-to-road-node records, but no mapping is fabricated from geometric proximity. BP02 access-point locators are not proof of a physical entrance or legal right of access. Until a reviewed source record proves both physical and legal access, the endpoint remains unresolved and patrol routing fails closed. Road-node-to-road-node patrol legs remain usable.
+The connector can resolve approved BP02 access-point-to-road-node records. Its registration writer now requires a current BP30 governance decision, a matching active authority grant, an evidence reference, physical_access_state=verified_pass and legal_access_state=authorised. No mapping is fabricated from geometric proximity. BP02 access-point locators are not proof of a physical entrance or legal right of access. Until a reviewed source record proves both physical and legal access, the endpoint remains unresolved and patrol routing fails closed. Road-node-to-road-node patrol legs remain usable. No access-point rows were inserted because no reviewed approval/evidence pair was present in the operational package.
 
 ### Field reports and review
 
@@ -854,16 +854,26 @@ Proposal 0194_bp10_field_reports_and_review.sql adds append-only field report ve
 
 The disposable field-activity acceptance now exercises report submission, exact replay, return, amended version, independent acceptance, history and append-only protection.
 
+### Coverage variance
+
+The coverage evidence projection now selects the latest checkpoint event per planned checkpoint using effective tick and a deterministic event-ID tie-break. It reports reached, missed and unverified checkpoint counts, the planned-minus-reached gap count, coverage percentage and gap percentage. Repeated or corrected checkpoint outcomes cannot double-count the same checkpoint. Planned presence minutes remain separate and never create evidence of actual patrol presence.
+
+### Cross-division referral boundary
+
+Proposal 0195_bp10_external_handoff_outbox.sql adds a durable, append-only, source-bounded referral outbox for BP15/BP16/BP19/BP20/BP21/BP22/BP23/BP25/BP26/BP30/BP31/BP35/BP41/BP42. BP10 can queue only a correctly typed referral referencing evidence already recorded against that field activity, using its accountable officer and original authority. The outbox does not create foreign-domain case, evidence, custody, conduct, environment or performance records. Requests remain queued until the owning division acknowledges them through its own implementation; BP10 never treats a queued referral as an accepted outcome. The authorised field-activity service and officer console expose the request and history.
+
 ### PAT-001–PAT-090 reconciliation
 
-BP10-PAT-TRACEABILITY.md now contains all 90 source scenarios, exact required outcomes, owner/interface assignment, evidence paths and explicit status. The structural test confirms 90/90 unique scenario IDs and exact source-text matching. This is traceability, not a false 90/90 functional pass. Twelve cross-division scenarios remain explicitly pending their owning division's interface acceptance: PAT-046–054, PAT-075, PAT-080 and PAT-081. The other 78 have relevant evidence paths but remain partial until the consolidated end-to-end gate passes.
+BP10-PAT-TRACEABILITY.md now contains all 90 source scenarios, exact required outcomes, owner/interface assignment, evidence paths and explicit status. The structural test confirms 90/90 unique scenario IDs and exact source-text matching. This is traceability, not a false 90/90 functional pass. Twelve cross-division scenarios remain explicitly pending their owning division's acknowledgement: PAT-046–054, PAT-075, PAT-080 and PAT-081. All twelve now link to the tested BP10 outgoing handoff boundary, but the owning divisions' acknowledgements are not simulated or fabricated. The other 78 have relevant evidence paths but remain partial until the consolidated end-to-end gate passes.
 
 ### Current verification
 
 - The new BP02 route-policy unit tests cover accepted-release verification, manifest completeness, versioned unit modes, access-node resolution, closed/no-path rejection and tick-specific injected conditions.
 - The NPC reader tests now exercise the unit-type handoff and deterministic durable activity identity.
 - Field report service/port tests cover authorised submission, review, history and typed PostgreSQL results.
+- External handoff service/port tests cover owner-kind validation, source-reference bounds, durable queued state and history.
+- Coverage reader tests enforce reached + missed + unverified = planned and planned-minus-reached gap consistency.
 - The fast-feedback workflow passed all seven jobs on commit 5a542d9fc5a6a95a9ba077b208392b5845d492fd, including the 90-scenario structural reconciliation.
-- The disposable PostgreSQL workflow is rerunning after correction of the report immutability trigger delimiter. Its result is not claimed until the workflow completes.
+- The disposable PostgreSQL workflow now includes the consolidated BP10 gate, report/review migration, evidence-gated access connector and external handoff outbox. Its result is not claimed until the workflow completes.
 
 **BP10 remains PARTIAL.** Production Neon remains untouched.
