@@ -37,3 +37,21 @@ def assert_operator_console_available(
     )
     if result is False:
         raise PermissionError("BP09 console device is not configured or operationally ready")
+
+def require_operator_signoff_readiness(provider: Any) -> None:
+    if not callable(getattr(provider, "assert_operator_can_sign_off", None)):
+        raise TypeError(
+            "operator_capacity must verify BP11/BP10/BP12 active-task handover before sign-off"
+        )
+
+
+def assert_operator_can_sign_off(
+    provider: Any, *, actor_ref: str, session_id: Any, effective_tick: int
+) -> None:
+    result = provider.assert_operator_can_sign_off(
+        actor_ref, session_id=session_id, effective_tick=effective_tick
+    )
+    if result is False:
+        raise PermissionError(
+            "operator has active calls or dispatch tasks; complete an acknowledged handover before sign-off"
+        )
