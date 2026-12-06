@@ -174,6 +174,6 @@ Updated proposal 0094 so same-unit deployment transitions are serialised and uni
 - Added BP10 verified checkpoint coverage evidence SQL and BP42-authorised read integration; planned minutes are explicitly separate from verified checkpoint presence.
 - Added focused tests for route planning, route progress/execution, NPC decisions/scheduling and coverage reader access.
 - Disposable PostgreSQL run [47634224839](https://github.com/Joshuaogri/saltwater/actions/runs/47634224839) passed; fast-feedback run [47634224844](https://github.com/Joshuaogri/saltwater/actions/runs/47634224844) passed for the earlier route planner/coverage/NPC-decision increment.
-- Latest route-executor/NPC-scheduler runtime integration is still awaiting its final fast-feedback result; do not count it verified until that run passes.
+- Latest fast-feedback run [47634945420](https://github.com/Joshuaogri/saltwater/actions/runs/47634945420) passed all 7 jobs, including compile, runtime orchestration, patrol operations, route execution and NPC scheduler tests.
 - BP10 remains **PARTIAL** pending concrete NPC snapshot/executor composition, authoritative access-point-to-road-node connector, PAT-001–090 criterion-to-evidence reconciliation and consolidated division acceptance.
 - No production Neon writes.
