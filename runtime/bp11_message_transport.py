@@ -9,6 +9,8 @@ import re
 from typing import Any
 from uuid import UUID
 
+from runtime.security import PrincipalKind
+
 
 _KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$")
 _DELIVERY = frozenset({"received", "failed", "delayed", "partial"})
