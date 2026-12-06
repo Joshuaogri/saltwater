@@ -34,7 +34,7 @@ class PostgresMessagePort:
 
     def send_message(self, **payload: Any) -> dict:
         row = self._execute(
-            "SELECT * FROM sw_comms.send_message(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            "SELECT * FROM sw_comms.send_message(%s,%s,%s,%s,%s::smallint,%s,%s::bigint,%s,%s)",
             (
                 payload["channel_ref"], payload["sender_ref"],
                 payload["recipient_refs"], payload["body_text"],
@@ -47,7 +47,7 @@ class PostgresMessagePort:
 
     def record_message_delivery(self, message_id: UUID, **payload: Any) -> dict:
         row = self._execute(
-            "SELECT * FROM sw_comms.record_message_delivery(%s,%s,%s,%s,%s,%s,%s)",
+            "SELECT * FROM sw_comms.record_message_delivery(%s,%s,%s,%s::bigint,%s,%s,%s)",
             (
                 message_id, payload["recipient_ref"], payload["delivery_state"],
                 payload["effective_tick"], payload["source_ref"],
@@ -61,7 +61,7 @@ class PostgresMessagePort:
 
     def acknowledge_message(self, message_id: UUID, **payload: Any) -> dict:
         row = self._execute(
-            "SELECT * FROM sw_comms.acknowledge_message(%s,%s,%s,%s,%s,%s)",
+            "SELECT * FROM sw_comms.acknowledge_message(%s,%s,%s::bigint,%s,%s,%s)",
             (
                 message_id, payload["recipient_ref"], payload["effective_tick"],
                 payload.get("acknowledgement_text"), payload["idempotency_key"],
@@ -75,7 +75,7 @@ class PostgresMessagePort:
 
     def relay_message(self, message_id: UUID, **payload: Any) -> dict:
         row = self._execute(
-            "SELECT * FROM sw_comms.relay_message(%s,%s,%s,%s,%s,%s,%s)",
+            "SELECT * FROM sw_comms.relay_message(%s,%s,%s,%s,%s::bigint,%s,%s)",
             (
                 message_id, payload["relay_actor_ref"], payload["channel_ref"],
                 payload["recipient_refs"], payload["effective_tick"],
@@ -90,7 +90,7 @@ class PostgresMessagePort:
     def create_interagency_request(self, **payload: Any) -> dict:
         disclosed = json.dumps(payload["disclosed_refs"], separators=(",", ":"))
         row = self._execute(
-            "SELECT * FROM sw_comms.create_interagency_request(%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s)",
+            "SELECT * FROM sw_comms.create_interagency_request(%s,%s,%s,%s,%s::smallint,%s::jsonb,%s::bigint,%s,%s)",
             (
                 payload["requester_ref"], payload["service_ref"],
                 payload["request_text"], payload.get("location_ref"),
@@ -102,7 +102,7 @@ class PostgresMessagePort:
 
     def transition_interagency_request(self, request_id: UUID, **payload: Any) -> dict:
         row = self._execute(
-            "SELECT * FROM sw_comms.transition_interagency_request(%s,%s,%s,%s,%s,%s,%s,%s)",
+            "SELECT * FROM sw_comms.transition_interagency_request(%s,%s,%s,%s,%s::bigint,%s,%s,%s)",
             (
                 request_id, payload["expected_state"], payload["event_type"],
                 payload["recipient_ref"], payload["effective_tick"],
@@ -117,7 +117,7 @@ class PostgresMessagePort:
 
     def record_outage(self, **payload: Any) -> dict:
         row = self._execute(
-            "SELECT * FROM sw_comms.record_service_outage(%s,%s,%s,%s,%s,%s,%s)",
+            "SELECT * FROM sw_comms.record_service_outage(%s,%s,%s,%s,%s::bigint,%s,%s)",
             (
                 payload["service_code"], payload["affected_scope"],
                 payload["source_ref"], payload["impact_text"],
@@ -129,7 +129,7 @@ class PostgresMessagePort:
 
     def recover_outage(self, outage_id: UUID, **payload: Any) -> dict:
         row = self._execute(
-            "SELECT * FROM sw_comms.confirm_service_recovery(%s,%s,%s,%s,%s,%s)",
+            "SELECT * FROM sw_comms.confirm_service_recovery(%s,%s,%s,%s::bigint,%s,%s)",
             (
                 outage_id, payload["confirmer_ref"],
                 payload["confirmation_source_ref"], payload["effective_tick"],
