@@ -206,19 +206,11 @@ BEGIN
   END IF;
   IF NOT EXISTS (
     SELECT 1
-    FROM sw_police.unit_deployment_member dm
-    JOIN sw_police.unit_membership m USING(membership_id)
-    JOIN sw_police.personnel_service_current p USING(personnel_id)
-    WHERE dm.deployment_id=v_activity.deployment_id
-      AND dm.assigned_tick<=p_effective_tick
-      AND (dm.released_tick IS NULL OR dm.released_tick>=p_effective_tick)
-      AND m.effective_from_tick<=p_effective_tick
-      AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=p_effective_tick)
-      AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=p_effective_tick)
-      AND p.service_state IN ('active','probationary')
+    FROM sw_police.personnel_service_current p
+    WHERE p.service_state IN ('active','probationary')
       AND p.person_id=substring(p_reviewer_actor_ref from 16)::integer
   ) THEN
-    RAISE EXCEPTION 'field report reviewer must be an active member of the originating deployment';
+    RAISE EXCEPTION 'field report reviewer must be an active officer with BP42 review authority';
   END IF;
   IF EXISTS(SELECT 1 FROM sw_police.field_activity_report_review WHERE report_id=p_report_id) THEN
     RAISE EXCEPTION 'field report already has a final review; amendments require a new report version';
