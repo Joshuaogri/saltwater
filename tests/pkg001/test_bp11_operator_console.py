@@ -142,6 +142,8 @@ class OperatorConsoleSessionTests(unittest.TestCase):
         self.assertEqual(result["state"], "closed")
         self.assertEqual(self.port.closed[0][0], session_id)
         self.assertEqual(self.port.closed[0][1]["actor_ref"], "officer-person:42")
+        self.assertEqual(self.capacity.action_calls[-1][1]["action_code"], "console.sign_off")
+        self.assertEqual(self.capacity.signoff_calls[-1][1]["session_id"], session_id)
 
     def test_unknown_operator_role_rejected(self):
         with self.assertRaises(ValueError):
