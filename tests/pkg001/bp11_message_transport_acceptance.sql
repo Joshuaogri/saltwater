@@ -28,7 +28,7 @@ BEGIN
     INTO v_parent,v_state,v_replayed
   FROM sw_comms.send_message(
     'radio:patrol','unit:patrol-1',ARRAY['dispatch:1','supervisor:1'],
-    'Arrived at reported location',2,'operational',20,
+    'Arrived at reported location',2::smallint,'operational',20::bigint,
     'message:test:1','officer-person:42'
   );
   IF v_parent<>v_message OR v_state<>'sent' OR NOT v_replayed THEN
