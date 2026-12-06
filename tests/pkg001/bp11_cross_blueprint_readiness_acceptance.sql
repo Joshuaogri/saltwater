@@ -1,0 +1,51 @@
+-- BP11 cross-blueprint readiness contract acceptance.
+-- Run only in a disposable database after proposals 0143, 0162, 0166,
+-- 0183, 0196, 0197, 0203 and 0208 are applied in dependency order.
+DO $accept$
+DECLARE
+  v_definition text;
+BEGIN
+  IF to_regclass('sw_police.bp09_communications_console') IS NULL
+     OR to_regclass('sw_police.bp09_communications_channel') IS NULL
+     OR to_regclass('sw_police.bp09_communications_recipient') IS NULL
+     OR to_regclass('sw_police.bp04_interagency_service_registry') IS NULL THEN
+    RAISE EXCEPTION 'BP11 readiness owner registries are missing';
+  END IF;
+
+  IF to_regprocedure('sw_police.bp11_operator_action_ready(integer,bigint,text)') IS NULL
+     OR to_regprocedure('sw_police.bp11_console_ready(text,bigint)') IS NULL
+     OR to_regprocedure('sw_police.bp11_channel_ready(text,bigint)') IS NULL
+     OR to_regprocedure('sw_police.bp11_channel_recipient_configured(text,bigint)') IS NULL
+     OR to_regprocedure('sw_comms.bp11_interagency_service_available(text,bigint)') IS NULL
+     OR to_regprocedure('sw_police.bp11_operator_can_sign_off(integer,uuid,bigint)') IS NULL THEN
+    RAISE EXCEPTION 'One or more BP11 cross-blueprint readiness functions are missing';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'sw_police.bp11_operator_action_ready(integer,bigint,text)'::regprocedure
+  ) INTO v_definition;
+  IF position('roster_slot_eligibility_at_tick' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP08 roster eligibility is not delegated by BP11';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'sw_police.bp11_operator_can_sign_off(integer,uuid,bigint)'::regprocedure
+  ) INTO v_definition;
+  IF position('field_activity_handover' IN v_definition)=0
+     OR position('operator_console_session' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP10 handover or BP11 active-session check is missing';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'sw_comms.bp11_interagency_service_available(text,bigint)'::regprocedure
+  ) INTO v_definition;
+  IF position('bp04_interagency_service_registry' IN v_definition)=0
+     OR position('service_outage' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP04 registry or BP11 outage overlay is missing';
+  END IF;
+
+  IF to_regprocedure('sw_incident.operational_timeline(integer)') IS NULL THEN
+    RAISE EXCEPTION 'BP12 operational timeline projection is missing';
+  END IF;
+END
+$accept$;
