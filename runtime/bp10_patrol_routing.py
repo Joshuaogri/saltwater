@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from heapq import heappop, heappush
+from math import isfinite
 from typing import Iterable, Mapping
 
 
@@ -58,7 +59,7 @@ def build_bp02_road_edges(
         raise PatrolRouteError("BP02 road network segments are unavailable")
     if mode not in {"motor_vehicle", "pedestrian", "cycle", "emergency"}:
         raise PatrolRouteError("unsupported patrol travel mode")
-    if not isinstance(speed_metres_per_tick, (int, float)) or speed_metres_per_tick <= 0:
+    if not isinstance(speed_metres_per_tick, (int, float)) or not isfinite(speed_metres_per_tick) or speed_metres_per_tick <= 0:
         raise PatrolRouteError("speed_metres_per_tick must be positive")
     closed = frozenset(closed_segment_refs)
     congestion = segment_congestion or {}
@@ -137,7 +138,7 @@ class DeterministicPatrolRoutePlanner:
                 raise PatrolRouteError("road travel_ticks must be a positive integer")
             if type(edge.open_for_travel) is not bool:
                 raise PatrolRouteError("open_for_travel must be boolean")
-            if edge.congestion_factor < 1 or edge.weather_factor < 1:
+            if (not isinstance(edge.congestion_factor, (int, float)) or not isfinite(edge.congestion_factor)\n                or not isinstance(edge.weather_factor, (int, float)) or not isfinite(edge.weather_factor)\n                or edge.congestion_factor < 1 or edge.weather_factor < 1):
                 raise PatrolRouteError("congestion and weather factors cannot reduce travel time")
             if not edge.open_for_travel or not edge.capability_tags.issubset(capabilities):
                 continue
