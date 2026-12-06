@@ -71,6 +71,12 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
         )
         self.assertEqual(apply_workflow.count("0188_bp09_extensible_resource_category_catalogue.sql"), 1)
 
+    def test_bp11_vehicle_reservation_fixture_satisfies_bp09_readiness(self):
+        sql = (ROOT / "tests" / "pkg001" / "bp11_deployment_vehicle_reservation_acceptance.sql").read_text()
+        self.assertIn("INSERT INTO sw_police.vehicle_profile", sql)
+        self.assertIn("'pre_use','passed'", sql)
+        self.assertIn("next_due_tick", sql)
+
     def test_bp11_vehicle_gate_comment_is_valid_sql_and_path_is_watched(self):
         sql = (PROPOSALS / "0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql").read_text()
         self.assertIn("vehicle''s condition", sql)
