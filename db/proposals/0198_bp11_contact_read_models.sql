@@ -172,7 +172,7 @@ COMMIT;
   WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_existing.contact_id IS NOT NULL
-      OR v_existing.resource_ref<>'contact-aggregate'
+      OR v_existing.resource_ref<>format('contact-aggregate:%s:%s',p_from_tick,p_to_tick)
       OR v_existing.action_code<>'aggregate_read'
       OR v_existing.actor_ref<>p_actor_ref
       OR v_existing.purpose<>p_purpose
@@ -183,7 +183,7 @@ COMMIT;
     INSERT INTO sw_comms.contact_access_event(
       contact_id,resource_ref,action_code,actor_ref,purpose,effective_tick,idempotency_key
     ) VALUES (
-      NULL,'contact-aggregate','aggregate_read',p_actor_ref,p_purpose,
+      NULL,format('contact-aggregate:%s:%s',p_from_tick,p_to_tick),'aggregate_read',p_actor_ref,p_purpose,
       p_effective_tick,p_idempotency_key
     ) ON CONFLICT(idempotency_key) DO NOTHING;
     IF NOT FOUND THEN
