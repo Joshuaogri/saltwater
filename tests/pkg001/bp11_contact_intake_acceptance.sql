@@ -111,6 +111,34 @@ BEGIN
     RAISE EXCEPTION 'BP11 contact closure without a disposition was accepted';
   END IF;
 
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.transition_contact(
+      v_contact,'transferred','ContactClosed','closed','officer-person:42',
+      v_tick,'refer to receiving agency','close:referral-without-owner',
+      jsonb_build_object('disposition_code','referred')
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 referred closure without an accountable owner was accepted';
+  END IF;
+
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.transition_contact(
+      v_contact,'transferred','ContactClosed','closed','officer-person:42',
+      v_tick,'link duplicate incident','close:duplicate-without-link',
+      jsonb_build_object('disposition_code','duplicate_linked')
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 duplicate closure without an incident link was accepted';
+  END IF;
+
   SELECT current_state INTO v_state
   FROM sw_comms.transition_contact(
     v_contact,'transferred','ContactClosed','closed','officer-person:42',
