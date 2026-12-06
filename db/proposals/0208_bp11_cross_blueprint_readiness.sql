@@ -8,7 +8,7 @@ BEGIN;
 
 CREATE TABLE sw_police.bp09_communications_console (
   console_ref text PRIMARY KEY CHECK(length(btrim(console_ref)) BETWEEN 3 AND 200),
-  asset_id uuid NOT NULL UNIQUE REFERENCES sw_police.resource_asset(asset_id),
+  asset_id text NOT NULL UNIQUE,
   operational_state text NOT NULL CHECK(operational_state IN ('operational','restricted','maintenance','unavailable')),
   source_ref text NOT NULL UNIQUE,
   updated_tick bigint NOT NULL CHECK(updated_tick>=0)
@@ -94,7 +94,7 @@ AS $bp09_console$
  SELECT EXISTS (
    SELECT 1
    FROM sw_police.bp09_communications_console c
-   JOIN sw_police.resource_asset a ON a.asset_id=c.asset_id
+   JOIN sw_police.resource_asset a ON a.asset_id::text=c.asset_id
    WHERE c.console_ref=p_console_ref
      AND c.operational_state='operational'
      AND c.updated_tick<=p_tick
