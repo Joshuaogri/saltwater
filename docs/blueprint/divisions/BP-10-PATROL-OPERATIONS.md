@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-10 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** CONSOLIDATED SQL COVERAGE ACCEPTANCE PASSED; FINAL RUNTIME REGRESSION PENDING | **Verification:** PARTIAL — lifecycle, coverage, contacts, movement and patrol decision components implemented; full division acceptance remains open
+**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** CONSOLIDATED SQL COVERAGE ACCEPTANCE PASSED; FAST RUNTIME REGRESSION PASS; CONSOLIDATED DIVISION ACCEPTANCE PENDING | **Verification:** PARTIAL — lifecycle, coverage, contacts, movement and patrol decision components implemented; full division acceptance remains open
 
 ## 1. Purpose
 
@@ -810,4 +810,15 @@ This does not convert BP04 geometric candidates into access rights. Proposal 001
 
 The complete PAT-001–PAT-090 scenario ownership register and evidence mapping now lives in BP-10-PAT-TRACEABILITY.md. It separates BP10-owned patrol behaviour from BP01–BP09/BP11–BP44 interface ownership and records the consolidated acceptance gate. It is a reconciliation register, not a pass declaration.
 
-**Remaining:** concrete BP08/BP09/BP32/BP33/BP37 NPC input and durable NPC activity execution; reviewed connector mapping data and route connectivity acceptance; complete shift-end/coverage-variance/report-review interface acceptance; consolidated PAT-001–PAT-090 execution. BP10 remains PARTIAL until those gates pass.
+**Remaining:** supply the approved BP02 graph snapshot/travel-policy provider to the composed route-feasibility boundary; populate only evidence-approved access-point connector records; complete shift-end handover, coverage variance and report/review end-to-end acceptance; execute the consolidated PAT-001–PAT-090 gate. BP10 remains PARTIAL until those gates pass.
+
+
+## 29. Concrete NPC patrol runtime integration (2026-12-06)
+
+Runtime module runtime/bp10_npc_patrol_postgres.py now provides the concrete scheduled input reader and durable activity executor. The reader derives an eligible NPC from effective BP08 deployment membership and assignment, BP33 verified attendance, active NPC career/service identity, BP08 dispatch/qualification readiness, BP09 unit resource readiness and the requested BP37 tick. Player-bound identities are excluded. It reads the active BP10 coverage plan and offers only beats for which the route-feasibility check succeeds.
+
+The executor re-reads the authoritative eligibility snapshot in the same database transaction as the BP10 start_field_activity writer, uses the selected NPC person identity, and derives a deterministic activity UUID from the schedule idempotency key. It does not use player credentials. Application composition exposes register_authoritative_npc_patrol_schedule; this wraps route checks through the BP02 node/access resolver before passing canonical road-node references to the route planner/provider.
+
+Focused database-free tests cover eligibility inputs, route rejection, no-candidate behaviour, durable writer identity/idempotency and changed-readiness rejection. Fast-feedback run 47637991605 passed all seven jobs; the follow-on canonical-node resolver regression run 47638048412 also passed all seven jobs. Disposable SQL acceptance for proposal 0193 passed its connector install and fail-closed test steps in run 47637924035; that overall run later failed in the separate persisted officer-session integration step, so no whole-workflow pass is claimed.
+
+The route-feasibility boundary still requires the trusted host to supply the current BP02 graph snapshot and approved travel-policy inputs. No candidate connector mapping is inferred from BP04 geometric proximity. No production Neon change was made.
