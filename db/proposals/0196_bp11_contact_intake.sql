@@ -1701,6 +1701,15 @@ COMMIT;
       p_contact_id,'contact:'||p_contact_id::text,'read',p_actor_ref,
       p_purpose,p_effective_tick,p_idempotency_key
     ) ON CONFLICT(idempotency_key) DO NOTHING;
+    IF NOT FOUND THEN
+      SELECT * INTO v_existing FROM sw_comms.contact_access_event
+      WHERE idempotency_key=p_idempotency_key;
+      IF NOT FOUND OR v_existing.contact_id IS DISTINCT FROM p_contact_id
+        OR v_existing.action_code<>'read' OR v_existing.actor_ref<>p_actor_ref
+        OR v_existing.purpose<>p_purpose OR v_existing.effective_tick<>p_effective_tick THEN
+        RAISE EXCEPTION 'BP11 concurrent contact read idempotency conflict';
+      END IF;
+    END IF;
   END IF;
   RETURN QUERY SELECT * FROM sw_comms.contact c
     WHERE c.contact_id=p_contact_id;
@@ -3045,6 +3054,16 @@ COMMIT;
       NULL,'contact-queue','queue_read',p_actor_ref,
       p_purpose,p_effective_tick,p_idempotency_key
     ) ON CONFLICT(idempotency_key) DO NOTHING;
+    IF NOT FOUND THEN
+      SELECT * INTO v_existing FROM sw_comms.contact_access_event
+      WHERE idempotency_key=p_idempotency_key;
+      IF NOT FOUND OR v_existing.contact_id IS NOT NULL
+        OR v_existing.resource_ref<>'contact-queue'
+        OR v_existing.action_code<>'queue_read' OR v_existing.actor_ref<>p_actor_ref
+        OR v_existing.purpose<>p_purpose OR v_existing.effective_tick<>p_effective_tick THEN
+        RAISE EXCEPTION 'BP11 concurrent contact queue read idempotency conflict';
+      END IF;
+    END IF;
   END IF;
   RETURN QUERY SELECT * FROM sw_comms.contact c
     WHERE c.current_state IN ('received','queued','answered','assessed','transfer_pending')
