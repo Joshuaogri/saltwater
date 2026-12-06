@@ -3,11 +3,6 @@ name: BP11 disposable PostgreSQL SQL acceptance
 on:
   push:
     branches: [main]
-    paths:
-      - "db/proposals/0208_bp11_cross_blueprint_readiness.sql"
-      - "tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql"
-      - "tests/pkg001/bp11_readiness_upstream_contract_fixture.sql"
-      - ".github/workflows/bp11-disposable-sql.yml"
   workflow_dispatch:
 
 permissions:
