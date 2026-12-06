@@ -85,7 +85,7 @@ class PostgresFieldActivityReadPort:
                 if (not isinstance(record["field_activity_id"], UUID)
                     or not isinstance(record["deployment_id"], UUID)
                     or not isinstance(record["unit_id"], str) or not record["unit_id"].strip()
-                    or record["status"] not in {"en_route", "on_scene"}
+                    or record["status"] not in {"en_route", "on_scene", "paused"}
                     or type(record["started_tick"]) is not int
                     or (record["arrived_tick"] is not None and type(record["arrived_tick"]) is not int)
                     or (record["paused_tick"] is not None and type(record["paused_tick"]) is not int)

@@ -43,7 +43,7 @@ def activity_row():
         "status": "on_scene", "started_tick": 20, "arrived_tick": 24,
         "start_location_ref": "SWGEO:STATION",
         "arrival_location_ref": "SWGEO:INCIDENT-SITE",
-        "actor_ref": "officer-person:27", "authority_ref": "command:dispatch",
+        "actor_ref": "officer-person:27", "authority_ref": "command:dispatch", "paused_tick": None,
     }
 
 def build(rows, *, grants=None, kind=PrincipalKind.OFFICER):
