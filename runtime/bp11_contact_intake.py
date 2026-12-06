@@ -223,11 +223,13 @@ class PostgresContactIntake:
     def transfer(
         self, credential: str, contact_id: UUID, *, actor_ref: str,
         recipient_ref: str, effective_tick: int, reason: str,
-        idempotency_key: str,
+        idempotency_key: str, expected_state: str = "answered",
     ) -> dict:
+        if expected_state not in {"answered", "assessed"}:
+            raise ContactIntakeError("transfer must start from an answered or assessed contact")
         return self._transition(
             credential, contact_id, action="bp11.contact.transfer",
-            event_type="ContactTransferRequested", expected_state="answered",
+            event_type="ContactTransferRequested", expected_state=expected_state,
             actor_ref=actor_ref, effective_tick=effective_tick, reason=reason,
             idempotency_key=idempotency_key,
             attributes={"recipient_ref": self._text(recipient_ref, "recipient_ref", 200),
