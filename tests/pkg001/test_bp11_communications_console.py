@@ -1,7 +1,7 @@
 import unittest
 from uuid import uuid4
 
-from runtime.bp11_communications_console import PostgresCommunicationsConsole
+from runtime.bp11_communications_console import CommunicationsConsoleError, PostgresCommunicationsConsole
 
 
 class Service:
@@ -79,11 +79,9 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
         self.assertEqual([x[0] for x in self.text.calls], ["read", "export"])
 
     def test_player_text_cannot_replace_host_credential(self):
-        self.console.receive_contact(credential="attacker-supplied")
-        self.assertEqual(
-            self.contact.calls[0][1][0], "trusted-host-credential"
-        )
-        self.assertNotIn("credential", self.contact.calls[0][2])
+        with self.assertRaises(CommunicationsConsoleError):
+            self.console.receive_contact(credential="attacker-supplied")
+        self.assertEqual(self.contact.calls, [])
 
     def test_missing_service_contract_is_rejected(self):
         with self.assertRaises(TypeError):
