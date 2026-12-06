@@ -1,4 +1,6 @@
 \set ON_ERROR_STOP on
+BEGIN;
+UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
 DO $bp11_incident_bridge$
 DECLARE
   v_tick bigint;
@@ -143,3 +145,4 @@ END
 $bp11_incident_bridge$;
 
 SELECT 'BP11/BP12 contact-to-incident bridge acceptance passed' AS result;
+ROLLBACK;
