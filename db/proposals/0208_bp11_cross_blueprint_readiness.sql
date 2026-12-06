@@ -179,7 +179,7 @@ AS $bp10_bp12$
      AND dm.assigned_tick<=p_tick
      AND (dm.released_tick IS NULL OR dm.released_tick>=p_tick)
      AND d.deployment_type='incident'
-     AND d.status='active'
+     AND d.status IN ('authorised','issued','acknowledged','mobilising','active','paused')
      AND NOT EXISTS (
        SELECT 1 FROM sw_police.field_activity_handover h
        WHERE h.releasing_deployment_id=d.deployment_id
