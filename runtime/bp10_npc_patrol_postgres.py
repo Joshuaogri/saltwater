@@ -22,7 +22,7 @@ class PostgresNPCPatrolInputReader:
     """
 
     _ELIGIBLE_SQL = """
-        SELECT DISTINCT
+        SELECT
           d.deployment_id, d.unit_id, d.location_ref, d.authority_ref,
           m.personnel_id, p.person_id,
           u.dispatch_eligible, r.resources_ready
