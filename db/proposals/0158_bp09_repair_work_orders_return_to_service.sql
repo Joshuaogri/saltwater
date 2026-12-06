@@ -201,8 +201,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_WORK_ORDER_OPENED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,p_asset_id,
-  p_source_ref,v_attributes,'BP09:WORK:OPEN:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  p_asset_id,p_source_ref,v_attributes,'BP09:WORK:OPEN:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  v_wo_id:='SWPS-WO-'||md5('BP09:WORK:OPEN:'||p_idempotency_key);
  INSERT INTO sw_police.resource_work_order(work_order_id,asset_id,defect_id,work_type,
@@ -273,8 +273,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_WORK_ORDER_STARTED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,p_work_order_id,
-  p_source_ref,v_attributes,'BP09:WORK:START:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,
+  p_work_order_id,p_source_ref,v_attributes,'BP09:WORK:START:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.resource_work_order SET work_state='in_progress',started_tick=v_tick
  WHERE work_order_id=p_work_order_id;
@@ -331,8 +331,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_WORK_ORDER_COMPLETED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,p_work_order_id,
-  p_source_ref,v_attributes,'BP09:WORK:COMPLETE:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,
+  p_work_order_id,p_source_ref,v_attributes,'BP09:WORK:COMPLETE:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.resource_work_order SET work_state='completed_pending_acceptance',
   completed_tick=v_tick,completed_by_ref=p_actor_ref,completion_decision_id=p_decision_id,
@@ -411,8 +411,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_DEFECT_RESOLVED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset_defect',NULL,p_defect_id,
-  p_source_ref,v_attributes,'BP09:DEFECT:RESOLVE:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset_defect',NULL,
+  p_defect_id,p_source_ref,v_attributes,'BP09:DEFECT:RESOLVE:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.resource_asset_defect SET defect_state='resolved'
  WHERE defect_id=p_defect_id;
@@ -494,8 +494,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_WORK_ORDER_ACCEPTED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,p_work_order_id,
-  p_source_ref,v_attributes,'BP09:WORK:ACCEPT:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_work_order',NULL,
+  p_work_order_id,p_source_ref,v_attributes,'BP09:WORK:ACCEPT:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.resource_work_order SET work_state='accepted',accepted_tick=v_tick,
   accepted_by_ref=p_actor_ref,acceptance_decision_id=p_decision_id,

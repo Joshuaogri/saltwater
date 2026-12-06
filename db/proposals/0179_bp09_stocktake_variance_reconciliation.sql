@@ -119,8 +119,8 @@ BEGIN
  WHERE event_code='POLICE_STOCKTAKE_COUNT_RECORDED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'stock_lot',NULL,p_stock_lot_id,
-  p_source_ref,v_attrs,'BP09:STOCKTAKE:COUNT:'||p_idempotency_key)
+ VALUES(v_type,transaction_timestamp(),v_tick,'stock_lot',NULL,
+  p_stock_lot_id,p_source_ref,v_attrs,'BP09:STOCKTAKE:COUNT:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  INSERT INTO sw_police.stocktake_count(stocktake_id,stock_lot_id,stock_item_id,
   location_ref,expected_quantity,counted_quantity,counted_tick,counted_by_ref,
@@ -187,8 +187,8 @@ BEGIN
   WHERE event_code='POLICE_STOCKTAKE_VARIANCE_RECONCILED';
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
    subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
-  VALUES(v_type,transaction_timestamp(),v_tick,'stocktake',NULL,p_stocktake_id,
-   p_source_ref,v_attrs,'BP09:STOCKTAKE:RECONCILE:'||p_idempotency_key)
+  VALUES(v_type,transaction_timestamp(),v_tick,'stocktake',NULL,
+   p_stocktake_id,p_source_ref,v_attrs,'BP09:STOCKTAKE:RECONCILE:'||p_idempotency_key)
   RETURNING event_id INTO v_event;
   UPDATE sw_police.stocktake_count SET reconciliation_state='no_variance',
    reconciliation_tick=v_tick,reconciliation_by_ref=p_actor_ref,
@@ -208,8 +208,8 @@ BEGIN
  WHERE event_code='POLICE_STOCKTAKE_VARIANCE_RECONCILED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'stocktake',NULL,p_stocktake_id,
-  p_source_ref,v_attrs,'BP09:STOCKTAKE:RECONCILE:'||p_idempotency_key)
+ VALUES(v_type,transaction_timestamp(),v_tick,'stocktake',NULL,
+  p_stocktake_id,p_source_ref,v_attrs,'BP09:STOCKTAKE:RECONCILE:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  UPDATE sw_police.stocktake_count SET reconciliation_state='reconciled',
   reconciliation_tick=v_tick,reconciliation_by_ref=p_actor_ref,

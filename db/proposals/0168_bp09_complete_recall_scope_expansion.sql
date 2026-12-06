@@ -156,8 +156,8 @@ BEGIN
  WHERE event_code='RESOURCE_RECALL_ACTION_RECORDED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_recall',NULL,p_recall_id,
-  p_source_ref||':snapshot',v_attrs,'BP09:RECALL:EXPAND:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_recall',NULL,
+  p_recall_id,p_source_ref||':snapshot',v_attrs,'BP09:RECALL:EXPAND:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  INSERT INTO sw_police.resource_recall_scope_snapshot(
   recall_id,snapshot_tick,target_count,target_kind,target_scope_ref,

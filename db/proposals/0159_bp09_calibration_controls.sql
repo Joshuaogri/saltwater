@@ -148,8 +148,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_ASSET_CALIBRATED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,p_asset_id,
-  p_source_ref,v_attributes,'BP09:CALIBRATION:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  p_asset_id,p_source_ref,v_attributes,'BP09:CALIBRATION:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  INSERT INTO sw_police.resource_asset_calibration(
   calibration_id,asset_id,work_order_id,calibration_standard_ref,procedure_version,

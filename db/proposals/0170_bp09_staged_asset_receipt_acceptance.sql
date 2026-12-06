@@ -301,8 +301,8 @@ BEGIN
  WHERE event_code='RESOURCE_ASSET_RECEIPT_ACCEPTED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,p_asset_id,
-  p_source_ref,v_attrs,'BP09:ASSET:ACCEPT:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  p_asset_id,p_source_ref,v_attrs,'BP09:ASSET:ACCEPT:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  v_serviceability:=CASE WHEN v_receipt.condition_code IN ('new','good','fair')
   THEN 'serviceable' ELSE 'unknown' END;

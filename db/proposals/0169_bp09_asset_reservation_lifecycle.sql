@@ -143,15 +143,15 @@ BEGIN
   RAISE EXCEPTION 'reservation overlaps an existing active reservation';
  END IF;
  IF NOT sw_governance.decision_authorises(p_decision_id,p_actor_ref,
-  'resource.asset.reserve','resource_asset',NULL,p_asset_id,v_tick) THEN
+  'resource.asset.reserve','resource_asset',p_asset_id,v_tick) THEN
   RAISE EXCEPTION 'BP30 authority does not permit this asset reservation';
  END IF;
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_ASSET_RESERVED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,p_asset_id,
-  p_source_ref,v_attrs,'BP09:RESERVE:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  p_asset_id,p_source_ref,v_attrs,'BP09:RESERVE:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  INSERT INTO sw_police.resource_asset_reservation(
   reservation_id,asset_id,task_ref,reserved_for_ref,effective_from_tick,
@@ -208,15 +208,15 @@ BEGIN
  v_authority:=CASE p_action WHEN 'release' THEN 'resource.asset.reservation.release'
   ELSE 'resource.asset.reservation.fulfil' END;
  IF NOT sw_governance.decision_authorises(p_decision_id,p_actor_ref,
-  v_authority,'resource_asset',NULL,v_res.asset_id,v_tick) THEN
+  v_authority,'resource_asset',v_res.asset_id,v_tick) THEN
   RAISE EXCEPTION 'BP30 authority does not permit reservation change';
  END IF;
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_ASSET_RESERVATION_CHANGED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,v_res.asset_id,
-  p_source_ref,v_attrs,'BP09:RESERVATION:CHANGE:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  v_res.asset_id,p_source_ref,v_attrs,'BP09:RESERVATION:CHANGE:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.resource_asset_reservation SET
   reservation_state=CASE p_action WHEN 'release' THEN 'released' ELSE 'fulfilled' END,

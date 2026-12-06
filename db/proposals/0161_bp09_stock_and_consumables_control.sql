@@ -185,8 +185,8 @@ BEGIN
   RETURNING event_type_id INTO v_event_type;
  END IF;
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'stock_item',NULL,p_stock_item_id,
-  p_source_ref,v_attributes,'BP09:STOCK:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'stock_item',NULL,
+  p_stock_item_id,p_source_ref,v_attributes,'BP09:STOCK:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.stock_lot SET quantity_on_hand=v_balance,
   lot_state=CASE WHEN v_balance=0 THEN 'depleted' ELSE 'available' END

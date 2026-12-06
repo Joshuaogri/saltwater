@@ -197,8 +197,8 @@ BEGIN
   WHERE event_code='POLICE_VEHICLE_ROADWORTHINESS_RECORDED';
  END IF;
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,p_vehicle_asset_id,
-  p_source_ref,v_attributes,'BP09:VEHICLE:'||p_idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  p_vehicle_asset_id,p_source_ref,v_attributes,'BP09:VEHICLE:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.vehicle_profile SET odometer_value=v_new_odo,
   current_energy=v_new_energy,roadworthiness_state=v_new_roadworthiness WHERE vehicle_asset_id=p_vehicle_asset_id;

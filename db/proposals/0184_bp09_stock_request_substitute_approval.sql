@@ -153,8 +153,8 @@ BEGIN
  WHERE event_code='POLICE_STOCK_SUBSTITUTE_APPROVED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'stock_request_line',NULL,p_request_line_id,
-  p_source_ref,v_attrs,'BP09:STOCK:SUBSTITUTE:'||p_idempotency_key)
+ VALUES(v_type,transaction_timestamp(),v_tick,'stock_request_line',NULL,
+  p_request_line_id,p_source_ref,v_attrs,'BP09:STOCK:SUBSTITUTE:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  v_approval_id:='SWPS-SUBSTITUTE:'||md5(p_request_line_id||'|'||p_idempotency_key);
  INSERT INTO sw_police.stock_request_substitute_approval(
