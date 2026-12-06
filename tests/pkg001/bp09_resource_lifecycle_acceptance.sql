@@ -9,6 +9,7 @@ BEGIN
     SELECT array_agg(object_name ORDER BY object_name)
       INTO missing_objects
     FROM unnest(ARRAY[
+      'sw_police.resource_category',
       'sw_police.resource_asset_custody',
       'sw_police.resource_asset_custody_event',
       'sw_police.resource_asset_inspection',
@@ -136,6 +137,19 @@ BEGIN
 
     IF cardinality(missing_functions) > 0 THEN
       RAISE EXCEPTION 'BP09 lifecycle functions missing: %', missing_functions;
+    END IF;
+
+    IF (SELECT count(*) FROM sw_police.resource_category WHERE active) < 20 THEN
+      RAISE EXCEPTION 'BP09 resource category catalogue is incomplete';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conrelid='sw_police.resource_model'::regclass
+        AND conname='resource_model_category_code_fk'
+        AND contype='f'
+    ) THEN
+      RAISE EXCEPTION 'BP09 resource models are not governed by the extensible category catalogue';
     END IF;
 
     IF NOT EXISTS (
