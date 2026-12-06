@@ -109,7 +109,7 @@ BEGIN
  WHERE event_code='RESOURCE_EXTERNAL_LOAN_ESCALATED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'resource_external_loan',p_loan_id,
+ VALUES(v_type,transaction_timestamp(),v_tick,'resource_external_loan',NULL,
   p_source_ref,v_attrs,'BP09:LOAN_ESCALATE:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  v_id:='SWPS-LOAN-ESC-'||md5('BP09:LOAN_ESCALATE:'||p_idempotency_key);
@@ -186,7 +186,7 @@ BEGIN
  WHERE event_code='RESOURCE_EXTERNAL_LOAN_RETURN_ASSESSED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'resource_external_loan',p_loan_id,
+ VALUES(v_type,transaction_timestamp(),v_tick,'resource_external_loan',NULL,
   p_source_ref,v_attrs,'BP09:LOAN_RETURN_ASSESS:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  v_assessment_id:='SWPS-LOAN-ASSESS-'||md5('BP09:LOAN_RETURN_ASSESS:'||p_idempotency_key);
