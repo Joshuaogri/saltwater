@@ -104,6 +104,28 @@ class FieldActivityPort:
         if self.fail: raise self.fail
         return {"assistance_request_id":kwargs["assistance_request_id"],"request_state":"requested","event_id":999}
 
+    def submit_field_activity_report(self, **kwargs):
+        self.calls.append(("report_submit", kwargs))
+        if self.fail:
+            raise self.fail
+        return {
+            "report_id": kwargs["report_id"], "report_version": kwargs["report_version"],
+            "activity_end_tick": 12, "submitted_tick": kwargs["effective_tick"], "event_id": 1001,
+        }
+
+    def review_field_activity_report(self, **kwargs):
+        self.calls.append(("report_review", kwargs))
+        if self.fail:
+            raise self.fail
+        return {
+            "review_id": kwargs["review_id"], "report_id": kwargs["report_id"],
+            "decision": kwargs["decision"], "reviewed_tick": kwargs["effective_tick"], "event_id": 1002,
+        }
+
+    def field_activity_report_history(self, field_activity_id, limit=20):
+        self.calls.append(("report_history", {"field_activity_id": field_activity_id, "limit": limit}))
+        return []
+
     def record_field_activity_attendance(self, **kwargs):
         self.calls.append(("attendance", kwargs))
         if self.fail:
@@ -126,7 +148,7 @@ def make_service(port=None, *, principal_kind=PrincipalKind.OFFICER, grants=None
         expires_at=now+timedelta(hours=1), active_person_id=27,
         roles=frozenset({"officer"}),
     )
-    actions = ("start", "arrive", "complete", "attendance", "move", "observe", "terminate", "pause", "resume", "handover", "contact_start", "contact_end", "traffic_start", "traffic_end", "checkpoint")
+    actions = ("start", "arrive", "complete", "attendance", "move", "observe", "terminate", "pause", "resume", "handover", "contact_start", "contact_end", "traffic_start", "traffic_end", "checkpoint", "report.submit", "report.review", "report.read")
     allowed = [
         Grant(f"bp10.field_activity.{action}", "*", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
