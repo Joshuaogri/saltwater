@@ -62,11 +62,41 @@ class TransportPort:
         return {"outage_id": str(outage_id), "state": "recovered"}
 
 
+class ChannelReadiness:
+    def __init__(self, ready=True):
+        self.ready = ready
+        self.channels = []
+        self.recipients = []
+
+    def assert_channel_ready(self, channel_ref, **payload):
+        self.channels.append((channel_ref, payload))
+        return self.ready
+
+    def assert_recipient_configured(self, recipient_ref, **payload):
+        self.recipients.append((recipient_ref, payload))
+        return self.ready
+
+
+class ServiceRegistry:
+    def __init__(self, available=True):
+        self.available = available
+        self.services = []
+
+    def assert_service_available(self, service_ref, **payload):
+        self.services.append((service_ref, payload))
+        return self.available
+
+
 class BP11MessageTransportTests(unittest.TestCase):
     def setUp(self):
         self.auth = Authorization()
         self.port = TransportPort()
-        self.service = PostgresMessageTransport(self.auth, uuid4(), self.port)
+        self.channels = ChannelReadiness()
+        self.services = ServiceRegistry()
+        self.service = PostgresMessageTransport(
+            self.auth, uuid4(), self.port,
+            channel_readiness=self.channels, service_registry=self.services,
+        )
 
     def test_send_records_text_and_only_claims_sent(self):
         result = self.service.send(
@@ -224,6 +254,48 @@ class BP11MessageTransportTests(unittest.TestCase):
                 source_ref="monitor:1", impact_text="Unavailable",
                 effective_tick=True, idempotency_key="outage:2",
             )
+
+
+    def test_send_checks_configured_channel_and_each_recipient(self):
+        self.service.send(
+            "token", channel_ref="radio:patrol", sender_ref="unit:1",
+            recipient_refs=["dispatch:1", "supervisor:1"], body_text="Status",
+            priority=2, access_class="operational", effective_tick=31,
+            idempotency_key="message:ready:1",
+        )
+        self.assertEqual(self.channels.channels[0][0], "radio:patrol")
+        self.assertEqual(
+            [x[0] for x in self.channels.recipients], ["dispatch:1", "supervisor:1"]
+        )
+
+    def test_unready_channel_blocks_transport_write(self):
+        self.channels.ready = False
+        with self.assertRaises(MessageTransportError):
+            self.service.send(
+                "token", channel_ref="radio:unconfigured", sender_ref="unit:1",
+                recipient_refs=["dispatch:1"], body_text="Status", priority=2,
+                access_class="operational", effective_tick=31,
+                idempotency_key="message:unready:1",
+            )
+        self.assertEqual(self.port.sent, [])
+
+    def test_interagency_request_checks_registered_service_capacity(self):
+        self.service.request_interagency(
+            "token", requester_ref="dispatcher:1", service_ref="medical:1",
+            request_text="Request support", location_ref=None, priority=1,
+            disclosed_refs=[], effective_tick=32, idempotency_key="agency:ready:1",
+        )
+        self.assertEqual(self.services.services[0][0], "medical:1")
+
+    def test_unavailable_interagency_service_blocks_request(self):
+        self.services.available = False
+        with self.assertRaises(MessageTransportError):
+            self.service.request_interagency(
+                "token", requester_ref="dispatcher:1", service_ref="unregistered:1",
+                request_text="Request support", location_ref=None, priority=1,
+                disclosed_refs=[], effective_tick=32, idempotency_key="agency:unready:1",
+            )
+        self.assertEqual(self.port.requests, [])
 
 
 if __name__ == "__main__":
