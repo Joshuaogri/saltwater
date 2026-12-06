@@ -143,3 +143,15 @@ The read-only dispatch board now derives and displays a commitment label from BP
 
 ### BP11 unit/deployment reconciliation increment
 Updated proposal 0094 so same-unit deployment transitions are serialised and unit status is recomputed from all outstanding canonical deployment rows after each transition. An outstanding mobilising/active/paused deployment takes precedence as deployed; authorised/issued/acknowledged yields committed; only when no commitment remains may a deployment-controlled unit return to available. Independent unavailable/out-of-service/training/administrative states are preserved. The BP11 dispatch board now reads active deployment count/refs and derives commitment directly from deployment status, forcing displayed dispatch eligibility false while a commitment exists even if the unit-status event is stale. Proposed SQL and runtime code only; no Neon writes. Focused Python and SQL acceptance checks added/updated; execution deferred.
+
+
+### BP09 completion work — 2026-12-06
+
+- Added a consolidated disposable schema acceptance suite: `tests/pkg001/bp09_resource_lifecycle_acceptance.sql`.
+- Added focused chain contracts: `tests/pkg001/test_bp09_lifecycle_chain_contract.py`, included in fast feedback.
+- Fixed duplicate redeclaration of the canonical BP09 append-only resource-history guard in proposal 0170.
+- Added proposal 0188, a governed extensible resource-category registry replacing the closed seven-value model category CHECK while preserving existing category codes.
+- Tightened proposal 0183 so the digital-entitlement predicate only evaluates at the trusted current BP37 tick while the simulation is running and player-present.
+- Corrected proposal 0185 SQL quoting and placed proposals 0186/0187 after their BP10 schema dependencies in disposable validation.
+- Full disposable PostgreSQL validation has exposed and corrected three concrete defects (0170 duplicate function, 0188 repeated provenance key, 0185 comment quoting). The subsequent rerun was cancelled before completion; **no full BP09 acceptance pass is claimed**. No production Neon write has occurred.
+- BP09 remains PARTIAL pending a successful complete disposable migration/acceptance run and closure of any behavioural gaps found by that run.
