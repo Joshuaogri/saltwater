@@ -194,7 +194,10 @@ $close$;
 
 REVOKE ALL ON TABLE sw_comms.operator_console_session,
   sw_comms.operator_console_session_event FROM PUBLIC,sw_game_readonly,sw_game_command;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_comms FROM PUBLIC;
+REVOKE ALL ON FUNCTION sw_comms.open_operator_console_session(text,text,text,bigint,text,text)
+  FROM PUBLIC,sw_game_readonly,sw_game_command;
+REVOKE ALL ON FUNCTION sw_comms.close_operator_console_session(uuid,text,bigint,text,text)
+  FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_comms.open_operator_console_session(text,text,text,bigint,text,text)
   TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_comms.close_operator_console_session(uuid,text,bigint,text,text)
