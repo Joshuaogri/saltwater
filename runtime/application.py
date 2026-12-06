@@ -471,13 +471,14 @@ def create_postgres_dispatcher_application(
     assignment_service = PostgresAutomaticDispatchAssignmentService(
         connect, authorization, principal_id, creation_service
     )
+    route_executor = PostgresPatrolRouteExecutor(field_activity_service, credential)
     console = PostgresDispatcherConsole(
         board, lifecycle, credential, field_activity_service=field_activity_service,
         field_activity_movement_reader=movement_reader,
         field_activity_observation_reader=observation_reader,
         field_activity_reader=field_reader,
         field_activity_operations_reader=operations_reader,
-        patrol_route_executor=PostgresPatrolRouteExecutor(field_activity_service, credential),
+        patrol_route_executor=route_executor,
         assignment_service=assignment_service,
         deployment_port=deployment_port,
         tick_reader=deployment_port.current_tick,
