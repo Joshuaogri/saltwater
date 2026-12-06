@@ -120,6 +120,12 @@ BEGIN
     RAISE EXCEPTION 'BP11 authorised contact read returned the wrong record';
   END IF;
 
+  PERFORM * FROM sw_comms.create_contact(
+    'front_desk','front-desk:call:2',19,'contact:test:2',
+    'officer-person:42',NULL,'Second public contact',false,
+    NULL,NULL,'unresolved',NULL,'Need assistance',NULL,NULL,false,repeat('d',64)
+  );
+
   SELECT count(*) INTO v_count
   FROM sw_comms.read_contact_queue(
     'officer-person:42','police_workflow',18,'contact-queue-read:test:1',25
