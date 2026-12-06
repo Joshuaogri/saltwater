@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+-- BP10 base handover and BP12 timeline are supplied by migrations 0096/0097; do not reapply proposal duplicates 0143/0144.
 BEGIN;
 DO $bp10_patrol$
 DECLARE
