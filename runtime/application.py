@@ -51,6 +51,7 @@ from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityRea
 from runtime.bp10_field_activity import PostgresFieldActivityService
 from runtime.bp10_field_activity_port import PostgresFieldActivityPort
 from runtime.bp10_patrol_routing import DeterministicPatrolRoutePlanner
+from runtime.bp10_patrol_route_execution import PostgresPatrolRouteExecutor
 from runtime.bp10_npc_patrol import NPCPatrolDecisionEngine
 from runtime.bp10_npc_patrol_scheduler import register_npc_patrol_decision_schedule
 from runtime.bp11_dispatch_board import PostgresDispatchBoard
@@ -128,6 +129,7 @@ class PostgresDispatcherApplication:
     lifecycle: PostgresDispatchLifecycle
     assignment_service: PostgresAutomaticDispatchAssignmentService
     patrol_route_planner: DeterministicPatrolRoutePlanner
+    patrol_route_executor: PostgresPatrolRouteExecutor
     npc_patrol_decision_engine: NPCPatrolDecisionEngine
 
     def register_npc_patrol_schedule(
@@ -475,6 +477,7 @@ def create_postgres_dispatcher_application(
         field_activity_observation_reader=observation_reader,
         field_activity_reader=field_reader,
         field_activity_operations_reader=operations_reader,
+        patrol_route_executor=PostgresPatrolRouteExecutor(field_activity_service, credential),
         assignment_service=assignment_service,
         deployment_port=deployment_port,
         tick_reader=deployment_port.current_tick,
@@ -489,5 +492,6 @@ def create_postgres_dispatcher_application(
         deployment_port=deployment_port, lifecycle=lifecycle,
         assignment_service=assignment_service,
         patrol_route_planner=DeterministicPatrolRoutePlanner(),
+        patrol_route_executor=PostgresPatrolRouteExecutor(field_activity_service, credential),
         npc_patrol_decision_engine=NPCPatrolDecisionEngine(),
     )
