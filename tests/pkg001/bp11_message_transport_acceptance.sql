@@ -93,7 +93,7 @@ BEGIN
     RAISE EXCEPTION 'BP11 interagency request invented acceptance or ETA';
   END IF;
 
-  SELECT state,responsibility_transferred INTO v_state,v_replayed
+  SELECT state,responsibility_transfers INTO v_state,v_replayed
   FROM sw_comms.transition_interagency_request(
     v_request,'requested','InteragencyRequestAcknowledged','medical:1',
     26::bigint,'Request accepted','agency-ack:1','officer-person:42'
@@ -107,7 +107,7 @@ BEGIN
     'dispatcher:1','fire:1','Request fire support',NULL,
     2::smallint,'[]'::jsonb,27::bigint,'agency:test:2','officer-person:42'
   );
-  SELECT state,responsibility_transferred INTO v_state,v_replayed
+  SELECT state,responsibility_transfers INTO v_state,v_replayed
   FROM sw_comms.transition_interagency_request(
     v_request,'requested','InteragencyRequestRejected','fire:1',
     28::bigint,'No capacity','agency-reject:1','officer-person:42'
