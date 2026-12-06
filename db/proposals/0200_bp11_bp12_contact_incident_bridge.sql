@@ -227,10 +227,6 @@ BEGIN
     p_incident_id,v_event_id,'source_linked',v_incident.status,v_incident.status,
     p_effective_tick,p_actor_ref,'communications_contact:'||p_contact_id::text,p_reason
   );
-  UPDATE sw_incident.incident i SET record_version=i.record_version+1,
-    updated_tick=p_effective_tick,last_event_id=v_event_id,updated_at=clock_timestamp()
-  WHERE i.incident_id=p_incident_id;
-
   INSERT INTO sw_comms.contact_incident_link(
     contact_id,incident_id,link_type,actor_ref,effective_tick,reason,
     source_event_id,idempotency_key
