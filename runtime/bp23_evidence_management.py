@@ -1,0 +1,256 @@
+"""BP23 compact exhibit and custody records for fictional Saltwater.
+
+Exhibit identity and custody only. Source records and BP22 scenes remain owned
+by their source domains; BP24 owns examinations. Text metadata only, no media
+or binary payloads, no hidden truth, no persistence or Neon writes.
+"""
+from __future__ import annotations
+from dataclasses import dataclass, replace
+
+EXHIBIT_STATES = frozenset({"PROVISIONAL", "REGISTERED", "QUARANTINED", "IN_FORENSICS", "STORED", "DISPOSED"})
+CUSTODY_KINDS = frozenset({"RECEIVED", "COLLECTED", "STORED", "ACCESSED", "TRANSFER_DISPATCHED",
+                           "TRANSFER_ACCEPTED", "TRANSFER_REJECTED", "RETURNED", "QUARANTINED",
+                           "CONDITION_CHANGED", "FORENSIC_SUBMITTED", "FORENSIC_RETURNED", "DISPOSED"})
+
+
+class EvidenceError(ValueError):
+    """Invalid exhibit or continuity action."""
+
+
+def _required(value: str, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise EvidenceError(f"{field} is required")
+    return value.strip()
+
+
+def _actor(value: str) -> str:
+    value = _required(value, "actor_ref")
+    if value == "player" or (value.startswith("npc-director:") and value[13:].strip()):
+        return value
+    raise PermissionError("actor must be the player or an NPC Director actor")
+
+
+def _tick(value: int, minimum: int = 0) -> int:
+    if type(value) is not int or value < minimum:
+        raise EvidenceError("tick must be a non-negative monotonic integer")
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class CustodyEvent:
+    event_id: str
+    kind: str
+    actor_ref: str
+    tick: int
+    from_ref: str | None
+    to_ref: str | None
+    purpose: str
+    condition: str
+    acknowledgement: str
+
+
+@dataclass(frozen=True, slots=True)
+class ConditionRecord:
+    condition_id: str
+    description: str
+    assessor_ref: str
+    tick: int
+    limitation: str
+
+
+@dataclass(frozen=True, slots=True)
+class Exhibit:
+    exhibit_id: str
+    description: str
+    category: str
+    state: str
+    source_refs: tuple[str, ...]
+    scene_refs: tuple[str, ...]
+    case_refs: tuple[str, ...]
+    current_custodian_ref: str | None
+    current_location_ref: str | None
+    package_ref: str | None
+    seal_ref: str | None
+    conditions: tuple[ConditionRecord, ...]
+    custody: tuple[CustodyEvent, ...]
+    forensic_refs: tuple[str, ...]
+    unresolved_gaps: tuple[str, ...]
+
+
+def register_exhibit(*, exhibit_id: str, description: str, category: str,
+                     source_refs: tuple[str, ...], actor_ref: str, tick: int,
+                     event_id: str, scene_refs: tuple[str, ...] = (),
+                     case_refs: tuple[str, ...] = (), provisional: bool = False,
+                     unresolved_gaps: tuple[str, ...] = ()) -> Exhibit:
+    actor = _actor(actor_ref)
+    tick = _tick(tick)
+    eid = _required(exhibit_id, "exhibit_id")
+    sources = tuple(_required(x, "source_ref") for x in source_refs)
+    if not sources:
+        raise EvidenceError("at least one source reference or explicit source-gap reference is required")
+    scenes = tuple(_required(x, "scene_ref") for x in scene_refs)
+    cases = tuple(_required(x, "case_ref") for x in case_refs)
+    gaps = tuple(_required(x, "unresolved_gap") for x in unresolved_gaps)
+    if len(set(sources)) != len(sources) or len(set(scenes)) != len(scenes):
+        raise EvidenceError("source and scene references must be unique")
+    if provisional and not gaps:
+        raise EvidenceError("provisional registration must explain its unresolved gap")
+    event = CustodyEvent(event_id=_required(event_id, "event_id"),
+        kind="RECEIVED", actor_ref=actor, tick=tick, from_ref=None,
+        to_ref=None, purpose="Initial exhibit registration",
+        condition="Not assessed" if provisional else "As described at registration",
+        acknowledgement="RECORDED")
+    return Exhibit(eid, _required(description, "description"),
+        _required(category, "category"), "PROVISIONAL" if provisional else "REGISTERED",
+        sources, scenes, cases, None, None, None, None, (), (event,), (), gaps)
+
+
+def _append(exhibit: Exhibit, *, event_id: str, kind: str, actor_ref: str,
+            tick: int, from_ref: str | None, to_ref: str | None,
+            purpose: str, condition: str = "UNCHANGED",
+            acknowledgement: str = "RECORDED") -> tuple[CustodyEvent, ...]:
+    if kind not in CUSTODY_KINDS:
+        raise EvidenceError("unknown custody event")
+    eid = _required(event_id, "event_id")
+    tick = _tick(tick, exhibit.custody[-1].tick if exhibit.custody else 0)
+    if any(e.event_id == eid for e in exhibit.custody):
+        raise EvidenceError("custody event IDs must be unique")
+    return exhibit.custody + (CustodyEvent(eid, kind, _actor(actor_ref), tick,
+        _required(from_ref, "from_ref") if from_ref is not None else None,
+        _required(to_ref, "to_ref") if to_ref is not None else None,
+        _required(purpose, "purpose"), _required(condition, "condition"),
+        _required(acknowledgement, "acknowledgement")),)
+
+
+def accept_initial_custody(exhibit: Exhibit, *, custodian_ref: str,
+                           location_ref: str, actor_ref: str, tick: int,
+                           event_id: str, purpose: str = "Initial custody accepted") -> Exhibit:
+    if exhibit.current_custodian_ref is not None:
+        raise EvidenceError("initial custody already assigned")
+    custodian, location = _required(custodian_ref, "custodian_ref"), _required(location_ref, "location_ref")
+    events = _append(exhibit, event_id=event_id, kind="COLLECTED",
+        actor_ref=actor_ref, tick=tick, from_ref=None, to_ref=custodian,
+        purpose=purpose, acknowledgement="ACCEPTED")
+    return replace(exhibit, current_custodian_ref=custodian,
+                   current_location_ref=location, state="STORED", custody=events)
+
+
+def dispatch_transfer(exhibit: Exhibit, *, transfer_id: str, from_ref: str,
+                      to_ref: str, actor_ref: str, tick: int,
+                      event_id: str, purpose: str) -> Exhibit:
+    if exhibit.state in {"DISPOSED", "QUARANTINED"}:
+        raise EvidenceError("exhibit cannot be transferred in its current state")
+    if exhibit.current_custodian_ref != _required(from_ref, "from_ref"):
+        raise EvidenceError("dispatching custodian is not the recorded custodian")
+    if any(e.kind == "TRANSFER_DISPATCHED" and e.acknowledgement == "PENDING"
+           for e in exhibit.custody):
+        raise EvidenceError("a transfer is already awaiting acknowledgement")
+    events = _append(exhibit, event_id=event_id, kind="TRANSFER_DISPATCHED",
+        actor_ref=actor_ref, tick=tick, from_ref=from_ref, to_ref=to_ref,
+        purpose=f"{_required(transfer_id, 'transfer_id')}: {purpose}",
+        acknowledgement="PENDING")
+    return replace(exhibit, custody=events)
+
+
+def resolve_transfer(exhibit: Exhibit, *, transfer_id: str, accepted: bool,
+                     actor_ref: str, tick: int, event_id: str,
+                     receiving_location_ref: str | None = None,
+                     reason: str) -> Exhibit:
+    pending = next((e for e in reversed(exhibit.custody)
+                    if e.kind == "TRANSFER_DISPATCHED" and e.acknowledgement == "PENDING"), None)
+    if pending is None or not pending.purpose.startswith(_required(transfer_id, "transfer_id") + ":"):
+        raise EvidenceError("matching pending transfer not found")
+    if accepted and not receiving_location_ref:
+        raise EvidenceError("accepted transfer requires receiving location")
+    kind = "TRANSFER_ACCEPTED" if accepted else "TRANSFER_REJECTED"
+    events = _append(exhibit, event_id=event_id, kind=kind, actor_ref=actor_ref,
+        tick=tick, from_ref=pending.from_ref, to_ref=pending.to_ref,
+        purpose=reason, acknowledgement="ACCEPTED" if accepted else "REJECTED")
+    if accepted:
+        return replace(exhibit, current_custodian_ref=pending.to_ref,
+                       current_location_ref=_required(receiving_location_ref, "receiving_location_ref"),
+                       custody=events)
+    return replace(exhibit, custody=events)
+
+
+def record_condition(exhibit: Exhibit, *, condition_id: str, description: str,
+                     assessor_ref: str, tick: int, event_id: str,
+                     limitation: str, actor_ref: str) -> Exhibit:
+    cid = _required(condition_id, "condition_id")
+    if any(c.condition_id == cid for c in exhibit.conditions):
+        raise EvidenceError("condition IDs must be unique")
+    assessor = _required(assessor_ref, "assessor_ref")
+    condition = ConditionRecord(cid, _required(description, "description"),
+        assessor, _tick(tick), _required(limitation, "limitation"))
+    events = _append(exhibit, event_id=event_id, kind="CONDITION_CHANGED",
+        actor_ref=actor_ref, tick=tick, from_ref=None, to_ref=None,
+        purpose="Condition assessment", condition=description)
+    return replace(exhibit, conditions=exhibit.conditions + (condition,), custody=events)
+
+
+def set_package_and_seal(exhibit: Exhibit, *, package_ref: str,
+                         seal_ref: str, actor_ref: str, tick: int,
+                         event_id: str, purpose: str) -> Exhibit:
+    if exhibit.state == "DISPOSED":
+        raise EvidenceError("disposed exhibit cannot be repackaged")
+    package, seal = _required(package_ref, "package_ref"), _required(seal_ref, "seal_ref")
+    if exhibit.seal_ref == seal:
+        raise EvidenceError("seal identifiers cannot be reused")
+    events = _append(exhibit, event_id=event_id, kind="ACCESSED",
+        actor_ref=actor_ref, tick=tick, from_ref=None, to_ref=None,
+        purpose=purpose, condition=f"Packaged:{package}; sealed:{seal}")
+    return replace(exhibit, package_ref=package, seal_ref=seal, custody=events)
+
+
+def submit_for_forensics(exhibit: Exhibit, *, submission_ref: str,
+                         lab_ref: str, actor_ref: str, tick: int,
+                         event_id: str, purpose: str) -> Exhibit:
+    if exhibit.state in {"DISPOSED", "QUARANTINED"}:
+        raise EvidenceError("exhibit cannot be submitted in its current state")
+    ref = _required(submission_ref, "submission_ref")
+    if ref in exhibit.forensic_refs:
+        raise EvidenceError("forensic submission reference already linked")
+    events = _append(exhibit, event_id=event_id, kind="FORENSIC_SUBMITTED",
+        actor_ref=actor_ref, tick=tick, from_ref=exhibit.current_custodian_ref,
+        to_ref=_required(lab_ref, "lab_ref"), purpose=purpose,
+        acknowledgement="PENDING")
+    return replace(exhibit, state="IN_FORENSICS",
+                   forensic_refs=exhibit.forensic_refs + (ref,), custody=events)
+
+
+def return_from_forensics(exhibit: Exhibit, *, lab_ref: str,
+                          custodian_ref: str, location_ref: str,
+                          actor_ref: str, tick: int, event_id: str,
+                          reason: str) -> Exhibit:
+    submitted = next((e for e in reversed(exhibit.custody)
+                      if e.kind == "FORENSIC_SUBMITTED" and e.acknowledgement == "PENDING"), None)
+    if submitted is None or submitted.to_ref != lab_ref:
+        raise EvidenceError("matching pending forensic submission not found")
+    events = _append(exhibit, event_id=event_id, kind="FORENSIC_RETURNED",
+        actor_ref=actor_ref, tick=tick, from_ref=lab_ref,
+        to_ref=_required(custodian_ref, "custodian_ref"), purpose=reason,
+        acknowledgement="ACCEPTED")
+    return replace(exhibit, state="STORED",
+        current_custodian_ref=custodian_ref, current_location_ref=location_ref,
+        custody=events)
+
+
+def add_source_reference(exhibit: Exhibit, *, source_ref: str,
+                         actor_ref: str, tick: int, event_id: str,
+                         reason: str) -> Exhibit:
+    ref = _required(source_ref, "source_ref")
+    if ref in exhibit.source_refs:
+        raise EvidenceError("source reference already linked")
+    events = _append(exhibit, event_id=event_id, kind="ACCESSED",
+        actor_ref=actor_ref, tick=tick, from_ref=None, to_ref=None, purpose=reason)
+    return replace(exhibit, source_refs=exhibit.source_refs + (ref,), custody=events)
+
+
+def quarantine_exhibit(exhibit: Exhibit, *, actor_ref: str, tick: int,
+                       event_id: str, reason: str) -> Exhibit:
+    if exhibit.state == "DISPOSED":
+        raise EvidenceError("disposed exhibit cannot be quarantined")
+    events = _append(exhibit, event_id=event_id, kind="QUARANTINED",
+        actor_ref=actor_ref, tick=tick, from_ref=exhibit.current_custodian_ref,
+        to_ref=exhibit.current_custodian_ref, purpose=reason)
+    return replace(exhibit, state="QUARANTINED", custody=events)
