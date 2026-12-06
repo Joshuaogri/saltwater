@@ -10,6 +10,7 @@ BEGIN
  IF position('unit_deployment_member' IN v_def)=0
  OR position('personnel_service_current' IN v_def)=0
  OR position('ORDER BY p.person_id LIMIT 1' IN v_def)=0
+ OR position('fa.field_activity_id=p_field_activity_id' IN v_def)=0
  OR position('offer_field_activity_handover' IN v_def)=0
  OR position('resolve_field_activity_handover' IN v_def)=0
  OR position('v_existing' IN v_def)=0
