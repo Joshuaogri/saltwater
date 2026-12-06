@@ -136,8 +136,8 @@ Fields: status_event_id, unit/officer, status value, effective/received times, l
 ### 5.7 Location resolution
 Fields: location_resolution_id, raw caller wording, parsed components, canonical address/place/road reference, map/geocoder version, candidate matches, selected match, confidence, unresolved elements, access point, method, operator and time. Preserve raw wording.
 
-### 5.8 Communications recording
-Fields: recording_id, source device/channel, source event, start/end, recording state, gaps, device identity, codec/reference, integrity metadata, transcript/version, access class, retention policy reference, export/access history and chain-of-custody link where applicable. A transcript is not a substitute for original recording.
+### 5.8 Communications text record
+Fields: text_record_id, source channel, source event, capture/receipt times, capture state, missing-content gaps, source identity, integrity metadata, text/transcript version, speaker-attribution confidence, access class, retention-policy reference, export/access history and chain-of-custody link where applicable. No audio payload, codec, waveform or bodycam object is stored.
 
 ### 5.9 Centre staffing/capacity snapshot
 Fields: centre_id, time, staffed roles, active consoles, channel load, queued calls, active CAD events, operator workload, outage/degradation, supervisor and capacity constraints. Derived from actual staffing and equipment.
@@ -291,7 +291,7 @@ Supervisors can rebalance workloads, open/close positions, authorise overtime/re
 
 ## 15. Outages and degraded operations
 
-Failure domains include telephone carrier, public contact channel, CAD application, database/persistence, radio network, repeater/site, console, power, building access, recording equipment, geocoder/map service and interagency link.
+Failure domains include telephone carrier, public contact channel, CAD application, database/persistence, radio network, repeater/site, console, power, building access, text-capture device, geocoder/map service and interagency link.
 
 For each failure: detect/source, start time, affected services/areas, confidence, impact, fallback, notification, manual record method, recovery time, replay/reconciliation and unresolved gaps.
 
