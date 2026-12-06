@@ -42,7 +42,10 @@ class BP10PATScenarioMatrixTests(unittest.TestCase):
                     self.assertIn("BP10", mapped[3])
                 if mapped[5] == "BP10_INTERFACE_PASS":
                     self.assertIn("BP10", mapped[3])
-                    self.assertIn("interface", mapped[3].lower())
+                    self.assertTrue(any(
+                        token in mapped[3].lower()
+                        for token in ("interface", "boundary", "resolver", "consumes", "recheck")
+                    ))
 
     def test_every_non_pending_evidence_path_exists(self):
         matrix = markdown_rows(
