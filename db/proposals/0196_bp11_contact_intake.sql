@@ -256,6 +256,22 @@ BEGIN
     RAISE EXCEPTION 'invalid BP11 contact lifecycle transition';
   END IF;
 
+  IF p_event_type='ContactClosed' THEN
+    IF coalesce(p_payload->>'disposition_code','') NOT IN (
+      'resolved','referred','duplicate_linked','no_further_action','cancelled'
+    ) THEN
+      RAISE EXCEPTION 'BP11 contact closure requires a recognised disposition';
+    END IF;
+    IF p_payload->>'disposition_code'='referred'
+       AND length(btrim(coalesce(p_payload->>'referral_owner_ref','')))=0 THEN
+      RAISE EXCEPTION 'BP11 referred contact closure requires an accountable receiving owner';
+    END IF;
+    IF p_payload->>'disposition_code'='duplicate_linked'
+       AND length(btrim(coalesce(p_payload->>'linked_incident_ref','')))=0 THEN
+      RAISE EXCEPTION 'BP11 duplicate closure requires an explicit linked incident reference';
+    END IF;
+  END IF;
+
   IF p_event_type='CallAssessed' THEN
     IF NOT (p_payload ? 'priority' AND (p_payload->>'priority')::integer BETWEEN 1 AND 5)
       OR NOT (p_payload ? 'category_code' AND length(trim(p_payload->>'category_code'))>0)
