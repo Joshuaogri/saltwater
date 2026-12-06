@@ -125,5 +125,16 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
         self.assertEqual(self.cad.calls[0][1][0], "trusted-host-credential")
 
 
+    def test_callback_attempt_is_exposed_as_separate_contact_command(self):
+        contact_id = uuid4()
+        self.console.record_callback_attempt(
+            contact_id, callback_ref="callback:1", outcome="no_answer",
+            source_ref="gateway:1", reason="no answer", effective_tick=9,
+            idempotency_key="callback-console:1",
+        )
+        self.assertEqual(self.contact.calls[-1][0], "record_callback_attempt")
+        self.assertEqual(self.contact.calls[-1][1][0], "trusted-host-credential")
+
+
 if __name__ == "__main__":
     unittest.main()
