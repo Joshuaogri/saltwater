@@ -144,7 +144,7 @@ class BP10FieldActivityOperationsReadTests(unittest.TestCase):
         activity_id,plan_id=uuid4(),uuid4()
         reader=Reader(
             contacts=[contact_row(activity_id)],traffic=[traffic_row(activity_id)],
-            checkpoints=[checkpoint_row()],
+            checkpoints=[checkpoint_row()],assistance=[assistance_row()],
         )
         service,_=build_authorised(reader)
         self.assertEqual(len(service.read_contacts("officer-session",activity_id)),1)
