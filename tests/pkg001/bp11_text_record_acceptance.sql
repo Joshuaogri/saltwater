@@ -1,0 +1,125 @@
+\set ON_ERROR_STOP on
+DO $bp11_text_records$
+DECLARE
+  v_record uuid;
+  v_replay uuid;
+  v_version integer;
+  v_content text;
+  v_export_id bigint;
+  v_owner text;
+  v_expiry boolean;
+  v_status text;
+  v_replayed boolean;
+  v_blocked boolean;
+BEGIN
+  SELECT text_record_id,version,replayed INTO v_record,v_version,v_replayed
+  FROM sw_comms.create_text_record(
+    'contact:source:1','public_contact','caller_supplied_text',
+    'Caller states that help is required','officer-person:42',40::bigint,
+    'text-record:test:1',NULL,'caller says their name is Alex','claimed',
+    'en','operational'
+  );
+  IF v_record IS NULL OR v_version<>1 OR v_replayed THEN
+    RAISE EXCEPTION 'BP11 text record initial version failed';
+  END IF;
+
+  SELECT text_record_id,version,replayed INTO v_replay,v_version,v_replayed
+  FROM sw_comms.create_text_record(
+    'contact:source:1','public_contact','caller_supplied_text',
+    'Caller states that help is required','officer-person:42',40::bigint,
+    'text-record:test:1',NULL,'caller says their name is Alex','claimed',
+    'en','operational'
+  );
+  IF v_replay<>v_record OR v_version<>1 OR NOT v_replayed THEN
+    RAISE EXCEPTION 'BP11 text record exact replay failed';
+  END IF;
+
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.create_text_record(
+      'contact:source:1','public_contact','caller_supplied_text',
+      'Different text','officer-person:42',40::bigint,
+      'text-record:test:1',NULL,'caller says their name is Alex','claimed',
+      'en','operational'
+    );
+  EXCEPTION WHEN OTHERS THEN v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'BP11 conflicting text record replay accepted'; END IF;
+
+  SELECT content_text,current_version INTO v_content,v_version
+  FROM sw_comms.read_text_record(
+    v_record,'officer-person:42','police_workflow',41::bigint,'text-read:test:1'
+  );
+  IF v_content<>'Caller states that help is required' OR v_version<>1 THEN
+    RAISE EXCEPTION 'BP11 initial text read failed';
+  END IF;
+
+  SELECT text_record_id,version,replayed INTO v_replay,v_version,v_replayed
+  FROM sw_comms.correct_text_record(
+    v_record,'Caller states that urgent help is required',
+    'officer-person:42','caller clarified urgency',42::bigint,'text-correct:test:1'
+  );
+  IF v_replay<>v_record OR v_version<>2 OR v_replayed THEN
+    RAISE EXCEPTION 'BP11 text correction did not create version 2';
+  END IF;
+
+  SELECT content_text,current_version INTO v_content,v_version
+  FROM sw_comms.read_text_record(
+    v_record,'officer-person:42','police_workflow',43::bigint,'text-read:test:2'
+  );
+  IF v_content<>'Caller states that urgent help is required' OR v_version<>2 THEN
+    RAISE EXCEPTION 'BP11 corrected text read failed';
+  END IF;
+
+  SELECT text_record_id,exported,export_event_id INTO v_replay,v_replayed,v_export_id
+  FROM sw_comms.export_text_record(
+    v_record,'authorised case referral','case:1','json',
+    44::bigint,'text-export:test:1','officer-person:42'
+  );
+  IF v_replay<>v_record OR NOT v_replayed OR v_export_id IS NULL THEN
+    RAISE EXCEPTION 'BP11 text export audit failed';
+  END IF;
+
+  SELECT policy_owner,automatic_expiry,status INTO v_owner,v_expiry,v_status
+  FROM sw_comms.get_text_retention_status(
+    v_record,'officer-person:42','police_workflow',45::bigint,'text-retention:test:1'
+  );
+  IF v_owner<>'BP38/BP39' OR v_expiry OR v_status<>'awaiting_bp38_policy' THEN
+    RAISE EXCEPTION 'BP11 retention ownership or no-auto-expiry boundary failed';
+  END IF;
+
+  IF (SELECT count(*) FROM sw_comms.text_record_version WHERE text_record_id=v_record)<>2
+     OR (SELECT current_version FROM sw_comms.text_record WHERE text_record_id=v_record)<>2
+     OR (SELECT count(*) FROM sw_comms.text_record_access_event WHERE text_record_id=v_record)<>3
+     OR (SELECT count(*) FROM sw_comms.text_record_export_event WHERE text_record_id=v_record)<>1 THEN
+    RAISE EXCEPTION 'BP11 text version/access/export history incomplete';
+  END IF;
+
+  v_blocked:=false;
+  BEGIN
+    UPDATE sw_comms.text_record SET current_version=1 WHERE text_record_id=v_record;
+  EXCEPTION WHEN OTHERS THEN v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'BP11 direct text record update bypassed controlled writer'; END IF;
+
+  v_blocked:=false;
+  BEGIN
+    UPDATE sw_comms.text_record_version SET content_text='rewritten'
+    WHERE text_record_id=v_record AND version_number=1;
+  EXCEPTION WHEN OTHERS THEN v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'BP11 text version history mutation accepted'; END IF;
+
+  IF has_table_privilege('sw_game_command','sw_comms.text_record','SELECT')
+     OR has_table_privilege('sw_game_command','sw_comms.text_record_version','INSERT')
+     OR NOT has_function_privilege(
+       'sw_game_command',
+       'sw_comms.read_text_record(uuid,text,text,bigint,text)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'BP11 text record privileges are not controlled';
+  END IF;
+END
+$bp11_text_records$;
+
+SELECT 'BP11 durable text-record acceptance passed' AS result;
