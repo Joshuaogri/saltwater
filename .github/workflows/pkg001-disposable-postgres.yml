@@ -457,9 +457,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_field_activity_acceptance.sql
       - name: Verify BP10 authorised current field-activity read model and table ACLs
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_field_activity_read_acceptance.sql
-      - name: Install BP10 two-sided accepted field-activity handover
-        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0143_bp10_accepted_field_activity_handover.sql
-      - name: Verify BP10 accepted handover writer
+      - name: Verify existing BP10 accepted handover migration
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_accepted_field_activity_handover_acceptance.sql
       - name: Install BP10 Director-managed handover
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0152_bp10_director_handover.sql
@@ -521,9 +519,7 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp09_crime_occurrence_service -v
       - name: Verify BP12 incident schema and runtime boundary
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/incident_management_acceptance.sql
-      - name: Install BP12 timeline projection for accepted BP10 handovers
-        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0144_bp12_bp10_handover_timeline_projection.sql
-      - name: Verify BP12 operational timeline includes accepted BP10 handovers
+      - name: Verify existing BP12 timeline migration includes accepted BP10 handovers
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql
       - name: Verify BP09 atomic occurrence writer and BP12 integration
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_occurrence_writer_acceptance.sql
