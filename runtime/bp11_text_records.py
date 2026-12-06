@@ -1,0 +1,172 @@
+"""BP11 text-only communications record commands.
+
+No audio, waveform, codec or bodycam payload is accepted. Corrections and
+exports are append-only/audited by the durable records port; retention belongs
+to BP38/BP39 and this module never deletes records.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any
+from uuid import UUID
+
+
+_TEXT_KINDS = frozenset({
+    "caller_supplied_text", "exact_quote", "operator_summary",
+    "radio_message", "machine_transcript", "external_transcript",
+})
+_SPEAKER_CONFIDENCE = frozenset({"identified", "claimed", "uncertain", "unknown"})
+_EXPORT_FORMATS = frozenset({"plain_text", "json"})
+_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$")
+
+
+class TextRecordError(RuntimeError):
+    """A BP11 text-record command was invalid or unauthorised."""
+
+
+class PostgresTextRecords:
+    """Authorised text-record commands over an append-only BP38/BP39 port.
+
+    Required port methods:
+      create_text_record(**payload), correct_text_record(record_id, **payload),
+      read_text_record(record_id), export_text_record(record_id, **payload),
+      get_retention_status(record_id).
+    """
+
+    def __init__(self, authorization: Any, principal_id: UUID, records_port: Any):
+        if not callable(getattr(authorization, "decide", None)):
+            raise TypeError("authorization must provide decide")
+        if not isinstance(principal_id, UUID):
+            raise TypeError("principal_id must be a UUID")
+        required = (
+            "create_text_record", "correct_text_record", "read_text_record",
+            "export_text_record", "get_retention_status",
+        )
+        if any(not callable(getattr(records_port, name, None)) for name in required):
+            raise TypeError("records_port does not implement the BP11 text-record contract")
+        self._authorization = authorization
+        self._principal_id = principal_id
+        self._port = records_port
+
+    def _require(self, credential: str, action: str, resource: str) -> None:
+        if not isinstance(credential, str) or not credential.strip():
+            raise TextRecordError("an authenticated operator credential is required")
+        from runtime.security import PrincipalKind
+        decision = self._authorization.decide(
+            credential, action=action, resource=resource,
+            purpose="police_workflow", expected_principal_id=self._principal_id,
+            expected_principal_kind=PrincipalKind.OFFICER,
+        )
+        if not getattr(decision, "allowed", False):
+            raise PermissionError(f"not authorised for {action}")
+
+    @staticmethod
+    def _text(value: str, name: str, maximum: int = 2000) -> str:
+        if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+            raise TextRecordError(f"{name} must be non-empty text of at most {maximum} characters")
+        return value.strip()
+
+    @staticmethod
+    def _tick(value: int) -> int:
+        if type(value) is not int or value < 0:
+            raise TextRecordError("effective simulation tick must be a non-negative integer")
+        return value
+
+    @staticmethod
+    def _key(value: str) -> str:
+        if not isinstance(value, str) or not _KEY.fullmatch(value):
+            raise TextRecordError("a valid idempotency key is required")
+        return value
+
+    @staticmethod
+    def _uuid(value: UUID) -> UUID:
+        if not isinstance(value, UUID):
+            raise TextRecordError("a text-record UUID is required")
+        return value
+
+    def create(
+        self, credential: str, *, source_ref: str, source_type: str,
+        text_kind: str, content_text: str, actor_ref: str,
+        effective_tick: int, idempotency_key: str,
+        speaker_ref: str | None = None, speaker_claim: str | None = None,
+        speaker_confidence: str = "unknown", language_code: str | None = None,
+        access_class: str = "operational",
+    ) -> dict:
+        if text_kind not in _TEXT_KINDS:
+            raise TextRecordError("unsupported text-record kind")
+        if speaker_confidence not in _SPEAKER_CONFIDENCE:
+            raise TextRecordError("unsupported speaker confidence")
+        payload = {
+            "source_ref": self._text(source_ref, "source_ref", 200),
+            "source_type": self._text(source_type, "source_type", 80),
+            "text_kind": text_kind,
+            "content_text": self._text(content_text, "content_text", 8000),
+            "actor_ref": self._text(actor_ref, "actor_ref", 200),
+            "effective_tick": self._tick(effective_tick),
+            "idempotency_key": self._key(idempotency_key),
+            "speaker_ref": self._text(speaker_ref, "speaker_ref", 200) if speaker_ref else None,
+            "speaker_claim": self._text(speaker_claim, "speaker_claim", 300) if speaker_claim else None,
+            "speaker_confidence": speaker_confidence,
+            "language_code": self._text(language_code, "language_code", 35) if language_code else None,
+            "access_class": self._text(access_class, "access_class", 80),
+            "content_mode": "text_only",
+            "audio_payload": None,
+        }
+        self._require(credential, "bp11.text_record.create", f"source:{payload['source_ref']}")
+        result = self._port.create_text_record(**payload)
+        if not isinstance(result, dict) or not result.get("text_record_id"):
+            raise TextRecordError("durable text-record port returned no canonical identity")
+        return result
+
+    def correct(
+        self, credential: str, record_id: UUID, *, corrected_text: str,
+        editor_ref: str, reason: str, effective_tick: int,
+        idempotency_key: str,
+    ) -> dict:
+        record_id = self._uuid(record_id)
+        payload = {
+            "corrected_text": self._text(corrected_text, "corrected_text", 8000),
+            "editor_ref": self._text(editor_ref, "editor_ref", 200),
+            "reason": self._text(reason, "reason", 500),
+            "effective_tick": self._tick(effective_tick),
+            "idempotency_key": self._key(idempotency_key),
+            "preserve_prior_version": True,
+        }
+        self._require(credential, "bp11.text_record.correct", f"text-record:{record_id}")
+        return self._port.correct_text_record(record_id, **payload)
+
+    def read(self, credential: str, record_id: UUID) -> dict:
+        record_id = self._uuid(record_id)
+        self._require(credential, "bp11.text_record.read", f"text-record:{record_id}")
+        result = self._port.read_text_record(record_id)
+        if not isinstance(result, dict):
+            raise TextRecordError("text-record reader returned an invalid result")
+        if "content_text" not in result:
+            raise TextRecordError("text-record reader omitted canonical text")
+        return result
+
+    def export(
+        self, credential: str, record_id: UUID, *, purpose: str,
+        recipient_ref: str, export_format: str, effective_tick: int,
+        idempotency_key: str,
+    ) -> dict:
+        record_id = self._uuid(record_id)
+        if export_format not in _EXPORT_FORMATS:
+            raise TextRecordError("unsupported export format")
+        payload = {
+            "purpose": self._text(purpose, "purpose", 300),
+            "recipient_ref": self._text(recipient_ref, "recipient_ref", 200),
+            "export_format": export_format,
+            "effective_tick": self._tick(effective_tick),
+            "idempotency_key": self._key(idempotency_key),
+        }
+        self._require(credential, "bp11.text_record.export", f"text-record:{record_id}")
+        return self._port.export_text_record(record_id, **payload)
+
+    def retention_status(self, credential: str, record_id: UUID) -> dict:
+        record_id = self._uuid(record_id)
+        self._require(credential, "bp11.text_record.retention.read", f"text-record:{record_id}")
+        result = self._port.get_retention_status(record_id)
+        if not isinstance(result, dict):
+            raise TextRecordError("retention service returned an invalid result")
+        return result
