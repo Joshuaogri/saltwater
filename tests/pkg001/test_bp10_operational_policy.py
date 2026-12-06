@@ -31,7 +31,7 @@ class BP10OperationalPolicyTests(unittest.TestCase):
         self.assertIn("remains queued until BP30 acknowledges/authorises it", policy)
         self.assertIn("pedestrian 80 m/tick; motor vehicle 500 m/tick", policy)
         self.assertIn("Every submitted terminal field report requires independent review", policy)
-        self.assertIn("No path or unresolved access means no route", policy)
+        self.assertIn("no path or unresolved access means no route", policy)
 
     def test_blueprint_spec_adopts_the_policy_baseline(self):
         spec = SPEC.read_text(encoding="utf-8")
