@@ -157,6 +157,12 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
             workflow.count("psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql"),
             1,
         )
+        stateful = "psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_field_activity_acceptance.sql"
+        bp07_setup = "psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_concurrency_setup.sql"
+        self.assertEqual(workflow.count(stateful), 1)
+        self.assertLess(workflow.index(stateful), workflow.index(bp07_setup))
+        consolidated = (ROOT / "tests/pkg001/bp10_consolidated_acceptance.sql").read_text()
+        self.assertNotIn("\\ir bp10_field_activity_acceptance.sql", consolidated)
 
     def test_fast_feedback_includes_bp10_service_and_console_regressions(self):
         workflow = FAST.read_text()
