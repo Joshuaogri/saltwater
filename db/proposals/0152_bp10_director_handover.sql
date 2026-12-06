@@ -85,8 +85,8 @@ BEGIN
    left(p_idempotency_key,108)||':offer',p_effective_tick
  ) offered;
  RETURN QUERY
- SELECT v_handover_id,resolved.handover_state,resolved.event_id,
-        resolved.field_activity_status
+ SELECT v_handover_id,p_field_activity_id,resolved.field_activity_status,
+        resolved.event_id
  FROM sw_police.resolve_field_activity_handover(
    v_handover_id,'accepted',v_accepting_actor_ref,p_reason,p_source_ref,
    left(p_idempotency_key,108)||':accept',p_effective_tick

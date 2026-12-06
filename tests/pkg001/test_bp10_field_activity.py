@@ -53,6 +53,26 @@ class FieldActivityPort:
                 "field_activity_id": kwargs["field_activity_id"],
                 "observation_type": kwargs["observation_type"], "event_id": 992}
 
+    def terminate_field_activity(self, **kwargs):
+        return self._call("terminate", kwargs["outcome"], **kwargs)
+
+    def pause_field_activity(self, **kwargs):
+        self.calls.append(("pause",kwargs))
+        if self.fail: raise self.fail
+        return {"pause_id":kwargs["pause_id"],"pause_state":"paused","event_id":991}
+
+    def resume_field_activity(self, **kwargs):
+        self.calls.append(("resume",kwargs))
+        if self.fail: raise self.fail
+        return {"pause_id":kwargs["pause_id"],"pause_state":"resumed",
+                "field_activity_status":"on_scene","event_id":992}
+
+    def handover_field_activity_automatically(self, **kwargs):
+        self.calls.append(("handover",kwargs))
+        if self.fail: raise self.fail
+        return {"handover_id":uuid4(),"field_activity_id":kwargs["field_activity_id"],
+                "status":"handed_over","event_id":993}
+
     def record_field_activity_attendance(self, **kwargs):
         self.calls.append(("attendance", kwargs))
         if self.fail:
@@ -75,7 +95,7 @@ def make_service(port=None, *, principal_kind=PrincipalKind.OFFICER, grants=None
         expires_at=now+timedelta(hours=1), active_person_id=27,
         roles=frozenset({"officer"}),
     )
-    actions = ("start", "arrive", "complete", "attendance", "move", "observe")
+    actions = ("start", "arrive", "complete", "attendance", "move", "observe", "terminate", "pause", "resume", "handover")
     allowed = [
         Grant(f"bp10.field_activity.{action}", "*", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
@@ -93,6 +113,32 @@ class BP10FieldActivityServiceTests(unittest.TestCase):
         self.service, self.port, self.audit = make_service()
         self.activity_id = uuid4()
         self.deployment_id = uuid4()
+
+    def test_terminate_pause_resume_and_handover_use_authorised_npc_boundaries(self):
+        result=self.service.terminate(
+            "officer-session",field_activity_id=self.activity_id,outcome="unable",
+            reason="Road is blocked",source_ref="patrol:1",idempotency_key="term:1",effective_tick=41,
+        )
+        self.assertEqual(result["status"],"unable")
+        self.assertEqual(self.port.calls[-1][0],"terminate")
+        pause_id=uuid4()
+        result=self.service.pause(
+            "officer-session",pause_id=pause_id,field_activity_id=self.activity_id,
+            reason="Scene safety pause",source_ref="patrol:1",idempotency_key="pause:1",effective_tick=42,
+        )
+        self.assertEqual(result["pause_state"],"paused")
+        result=self.service.resume(
+            "officer-session",pause_id=pause_id,reason="Scene safe",
+            source_ref="patrol:1",idempotency_key="resume:1",effective_tick=44,
+        )
+        self.assertEqual(result["field_activity_status"],"on_scene")
+        result=self.service.handover_automatically(
+            "officer-session",field_activity_id=self.activity_id,
+            receiving_deployment_id=self.deployment_id,reason="Incoming unit assumes responsibility",
+            source_ref="patrol:1",idempotency_key="handover:1",effective_tick=45,
+        )
+        self.assertEqual(result["status"],"handed_over")
+        self.assertEqual(self.port.calls[-1][0],"handover")
 
     def test_start_records_verified_actor_and_deployment_scope(self):
         result = self.service.start(

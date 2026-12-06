@@ -10,12 +10,17 @@ BEGIN
  IF position('unit_deployment_member' IN v_def)=0
  OR position('personnel_service_current' IN v_def)=0
  OR position('ORDER BY p.person_id LIMIT 1' IN v_def)=0
- OR position('accept_field_activity_handover' IN v_def)=0
+ OR position('offer_field_activity_handover' IN v_def)=0
+ OR position('resolve_field_activity_handover' IN v_def)=0
  OR position('v_existing' IN v_def)=0
  OR position('idempotency_key=p_idempotency_key' IN v_def)=0
  OR position('v_releasing_actor_ref' IN v_def)=0
  OR position('v_accepting_actor_ref' IN v_def)=0 THEN
    RAISE EXCEPTION 'Director writer does not automatically select active NPC crew on both deployments';
+ END IF;
+ IF pg_get_function_result('sw_police.handover_field_activity_automatically(uuid,uuid,text,text,text,bigint)'::regprocedure)
+    <> 'TABLE(handover_id uuid, field_activity_id uuid, status text, event_id bigint)' THEN
+   RAISE EXCEPTION 'BP10 Director handover result contract is incorrect';
  END IF;
  IF NOT has_function_privilege('sw_game_command',
  'sw_police.handover_field_activity_automatically(uuid,uuid,text,text,text,bigint)','EXECUTE')

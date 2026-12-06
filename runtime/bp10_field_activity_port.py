@@ -283,3 +283,115 @@ class PostgresFieldActivityPort:
             expected_id=command["field_activity_id"], expected_status="completed",
             label="completion",
         )
+
+
+    def terminate_field_activity(self, **command: Any) -> dict:
+        required = {"field_activity_id","outcome","actor_ref","reason","source_ref","idempotency_key","effective_tick"}
+        if set(command) != required:
+            raise ValueError("Invalid BP10 field-activity termination command.")
+        activity_id = command["field_activity_id"]
+        if not isinstance(activity_id, UUID) or command["outcome"] not in {"cancelled","unable"}:
+            raise ValueError("Invalid BP10 field-activity termination identity or outcome.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        return self._execute(
+            """SELECT field_activity_id,status,event_id
+               FROM sw_police.terminate_field_activity(%s,%s,%s,%s,%s,%s,%s)""",
+            (activity_id,command["outcome"],command["actor_ref"],command["reason"],
+             command["source_ref"],command["idempotency_key"],command["effective_tick"]),
+            expected_id=activity_id,expected_status=command["outcome"],label="termination",
+        )
+
+    def pause_field_activity(self, **command: Any) -> dict:
+        required = {"pause_id","field_activity_id","actor_ref","reason","source_ref","idempotency_key","effective_tick"}
+        if set(command) != required:
+            raise ValueError("Invalid BP10 field-activity pause command.")
+        if not isinstance(command["pause_id"], UUID) or not isinstance(command["field_activity_id"], UUID):
+            raise ValueError("BP10 pause and activity identities must be UUID values.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT pause_id,pause_state,event_id
+                           FROM sw_police.pause_field_activity(%s,%s,%s,%s,%s,%s,%s)""",
+                        (command["pause_id"],command["field_activity_id"],command["actor_ref"],
+                         command["reason"],command["source_ref"],command["idempotency_key"],command["effective_tick"]),
+                    )
+                    row=cur.fetchone()
+            if not isinstance(row,(tuple,list)) or len(row)!=3:
+                raise PostgresFieldActivityPortError("BP10 pause writer returned a malformed result.")
+            self._identity(row[0],command["pause_id"],"pause")
+            if row[1]!="paused":
+                raise PostgresFieldActivityPortError("BP10 pause writer returned an invalid state.")
+            self._event_id(row[2])
+            return {"pause_id":row[0],"pause_state":row[1],"event_id":row[2]}
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError("BP10 pause database command failed.") from exc
+
+    def resume_field_activity(self, **command: Any) -> dict:
+        required = {"pause_id","actor_ref","reason","source_ref","idempotency_key","effective_tick"}
+        if set(command) != required:
+            raise ValueError("Invalid BP10 field-activity resume command.")
+        if not isinstance(command["pause_id"], UUID):
+            raise ValueError("pause_id must be a UUID.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT pause_id,pause_state,event_id,field_activity_status
+                           FROM sw_police.resume_field_activity(%s,%s,%s,%s,%s,%s)""",
+                        (command["pause_id"],command["actor_ref"],command["reason"],
+                         command["source_ref"],command["idempotency_key"],command["effective_tick"]),
+                    )
+                    row=cur.fetchone()
+            if not isinstance(row,(tuple,list)) or len(row)!=4:
+                raise PostgresFieldActivityPortError("BP10 resume writer returned a malformed result.")
+            self._identity(row[0],command["pause_id"],"pause")
+            if row[1]!="resumed" or row[3] not in {"en_route","on_scene"}:
+                raise PostgresFieldActivityPortError("BP10 resume writer returned an invalid state.")
+            self._event_id(row[2])
+            return {"pause_id":row[0],"pause_state":row[1],"event_id":row[2],
+                    "field_activity_status":row[3]}
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError("BP10 resume database command failed.") from exc
+
+    def handover_field_activity_automatically(self, **command: Any) -> dict:
+        required = {"field_activity_id","receiving_deployment_id","reason","source_ref","idempotency_key","effective_tick"}
+        if set(command) != required:
+            raise ValueError("Invalid BP10 automatic handover command.")
+        if not isinstance(command["field_activity_id"],UUID) or not isinstance(command["receiving_deployment_id"],UUID):
+            raise ValueError("BP10 handover identities must be UUID values.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"]<0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT handover_id,field_activity_id,status,event_id
+                           FROM sw_police.handover_field_activity_automatically(%s,%s,%s,%s,%s,%s)""",
+                        (command["field_activity_id"],command["receiving_deployment_id"],
+                         command["reason"],command["source_ref"],command["idempotency_key"],
+                         command["effective_tick"]),
+                    )
+                    row=cur.fetchone()
+            if not isinstance(row,(tuple,list)) or len(row)!=4:
+                raise PostgresFieldActivityPortError("BP10 automatic handover returned a malformed result.")
+            if not isinstance(row[0],UUID):
+                raise PostgresFieldActivityPortError("BP10 handover writer returned an invalid handover identity.")
+            self._identity(row[1],command["field_activity_id"],"field activity")
+            if row[2]!="handed_over":
+                raise PostgresFieldActivityPortError("BP10 automatic handover returned an invalid state.")
+            self._event_id(row[3])
+            return {"handover_id":row[0],"field_activity_id":row[1],"status":row[2],"event_id":row[3]}
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError("BP10 automatic handover database command failed.") from exc

@@ -56,6 +56,7 @@ BEGIN
  OR to_regprocedure('sw_police.create_patrol_coverage_plan(uuid,integer,uuid,bigint,bigint,text,text,text,text,text,text,text,jsonb,bigint)') IS NULL
  OR to_regprocedure('sw_police.activate_patrol_coverage_plan(uuid,text,text,text,text,bigint)') IS NULL
  OR to_regprocedure('sw_police.cancel_patrol_coverage_plan(uuid,text,text,text,text,bigint)') IS NULL
+ OR to_regprocedure('sw_police.supersede_patrol_coverage_plan(uuid,text,text,text,text,bigint)') IS NULL
  OR to_regprocedure('sw_police.retire_patrol_beat(uuid,text,text,text,text,bigint)') IS NULL THEN
   RAISE EXCEPTION 'BP10 beat/coverage command surface is incomplete';
  END IF;
@@ -63,6 +64,12 @@ BEGIN
  OR to_regprocedure('sw_police.current_patrol_coverage_plans(uuid,integer)') IS NULL
  OR to_regprocedure('sw_police.patrol_coverage_plan_targets(uuid)') IS NULL THEN
   RAISE EXCEPTION 'BP10 beat/coverage read model is incomplete';
+ END IF;
+ IF NOT EXISTS(
+  SELECT 1 FROM pg_trigger
+  WHERE tgname='patrol_coverage_plan_version_guard' AND NOT tgisinternal
+ ) THEN
+  RAISE EXCEPTION 'BP10 monotonic coverage-plan version guard is missing';
  END IF;
  IF NOT EXISTS(
   SELECT 1 FROM information_schema.columns

@@ -203,6 +203,38 @@ class PostgresDispatcherConsole:
         except Exception as exc:
             raise DispatcherConsoleError("Field activity arrival was not recorded.") from exc
 
+    def terminate_field_activity(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.terminate(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Field activity terminal outcome was not recorded.") from exc
+
+    def pause_field_activity(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.pause(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Field activity pause was not recorded.") from exc
+
+    def resume_field_activity(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.resume(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Field activity resume was not recorded.") from exc
+
+    def handover_field_activity_automatically(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.handover_automatically(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Field activity handover was not completed.") from exc
+
     def record_field_activity_movement(self, **command: Any) -> dict:
         if self._field_activity_service is None:
             raise DispatcherConsoleError("Field-activity commands are not configured.")

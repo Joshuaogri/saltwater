@@ -41,16 +41,29 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
         self.assertIn("v_pause.resumed_tick=p_effective_tick", sql)
 
     def test_coverage_plans_are_versioned_replaceable_and_cancellable(self):
-        sql = (PROPOSALS / "0178_bp10_patrol_beats_and_coverage_plans.sql").read_text()
-        self.assertIn("request_fingerprint text NOT NULL", sql)
-        self.assertIn("UNIQUE(deployment_id,plan_version)", sql)
-        self.assertIn("PATROL_COVERAGE_PLAN_SUPERSEDED", sql)
-        self.assertIn("CREATE FUNCTION sw_police.cancel_patrol_coverage_plan", sql)
-        self.assertIn("CREATE FUNCTION sw_police.retire_patrol_beat", sql)
-        self.assertIn("CREATE FUNCTION sw_police.current_patrol_beats", sql)
-        self.assertIn("CREATE FUNCTION sw_police.current_patrol_coverage_plans", sql)
-        self.assertIn("CREATE FUNCTION sw_police.patrol_coverage_plan_targets", sql)
-        self.assertIn("coverage plan contains a beat that is no longer effective", sql)
+        schema = (PROPOSALS / "0178_bp10_patrol_beats_and_coverage_plans.sql").read_text()
+        lifecycle = (PROPOSALS / "0190_bp10_patrol_coverage_lifecycle_readers.sql").read_text()
+        self.assertIn("CREATE TABLE sw_police.patrol_beat", schema)
+        self.assertIn("CREATE TABLE sw_police.patrol_coverage_plan", schema)
+        self.assertIn("ADD COLUMN request_fingerprint text", lifecycle)
+        self.assertIn("ALTER COLUMN request_fingerprint SET NOT NULL", lifecycle)
+        self.assertIn("UNIQUE INDEX patrol_coverage_plan_deployment_version_uq", lifecycle)
+        self.assertIn("PATROL_COVERAGE_PLAN_SUPERSEDED", lifecycle)
+        self.assertIn("CREATE FUNCTION sw_police.cancel_patrol_coverage_plan", lifecycle)
+        self.assertIn("CREATE FUNCTION sw_police.supersede_patrol_coverage_plan", lifecycle)
+        self.assertIn("CREATE FUNCTION sw_police.retire_patrol_beat", lifecycle)
+        self.assertIn("CREATE FUNCTION sw_police.current_patrol_beats", lifecycle)
+        self.assertIn("CREATE FUNCTION sw_police.current_patrol_coverage_plans", lifecycle)
+        self.assertIn("CREATE FUNCTION sw_police.patrol_coverage_plan_targets", lifecycle)
+        self.assertIn("checkpoint references must be an array", lifecycle)
+
+    def test_director_handover_routes_through_the_recipient_offer_and_accept_workflow(self):
+        sql = (PROPOSALS / "0152_bp10_director_handover.sql").read_text()
+        self.assertIn("sw_police.offer_field_activity_handover(", sql)
+        self.assertIn("sw_police.resolve_field_activity_handover(", sql)
+        self.assertIn("resolved.field_activity_status", sql)
+        self.assertIn("p_field_activity_id,", sql)
+        self.assertIn("resolved.field_activity_status", sql)
 
     def test_mobile_patrol_consumes_bp09_readiness_without_imposing_vehicle_on_foot_patrol(self):
         sql = (PROPOSALS / "0186_bp10_mobile_patrol_vehicle_readiness.sql").read_text()
@@ -66,9 +79,10 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
             "0176_bp10_field_activity_handover.sql",
             "0177_bp10_field_activity_pause_resume.sql",
             "0178_bp10_patrol_beats_and_coverage_plans.sql",
+            "0190_bp10_patrol_coverage_lifecycle_readers.sql",
             "bp10_patrol_lifecycle_acceptance.sql",
         ):
-            expected = f"psql -v ON_ERROR_STOP=1 -f db/proposals/{filename}" if filename.startswith("017") else f"psql -v ON_ERROR_STOP=1 -f tests/pkg001/{filename}"
+            expected = f"psql -v ON_ERROR_STOP=1 -f db/proposals/{filename}" if filename.startswith(("017","019")) else f"psql -v ON_ERROR_STOP=1 -f tests/pkg001/{filename}"
             self.assertEqual(workflow.count(expected), 1, filename)
         self.assertLess(
             workflow.index("psql -v ON_ERROR_STOP=1 -f db/proposals/0143_bp10_accepted_field_activity_handover.sql"),
@@ -77,6 +91,10 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
         apply = workflow[workflow.index("# BP10 terminal, two-sided handover"):]
         self.assertLess(
             apply.index("0178_bp10_patrol_beats_and_coverage_plans.sql"),
+            apply.index("0190_bp10_patrol_coverage_lifecycle_readers.sql"),
+        )
+        self.assertLess(
+            apply.index("0190_bp10_patrol_coverage_lifecycle_readers.sql"),
             apply.index("0152_bp10_director_handover.sql"),
         )
 

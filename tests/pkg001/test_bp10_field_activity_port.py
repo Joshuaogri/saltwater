@@ -163,6 +163,46 @@ class PortTests(unittest.TestCase):
         self.assertIn("sw_police.complete_field_activity",
                       self.connection.cursor_value.sql)
 
+    def test_terminal_outcome_calls_canonical_function(self):
+        self.connection.cursor_value.row = (self.activity_id, "cancelled", 111)
+        result = self.port.terminate_field_activity(
+            field_activity_id=self.activity_id,outcome="cancelled",
+            actor_ref="officer-person:41",reason="Dispatch cancelled",
+            source_ref="dispatch:source-1",idempotency_key="terminate:1",effective_tick=24,
+        )
+        self.assertEqual(result["status"],"cancelled")
+        self.assertIn("sw_police.terminate_field_activity",self.connection.cursor_value.sql)
+
+    def test_pause_and_resume_use_canonical_lifecycle_functions(self):
+        pause_id=uuid4()
+        self.connection.cursor_value.row=(pause_id,"paused",112)
+        result=self.port.pause_field_activity(
+            pause_id=pause_id,field_activity_id=self.activity_id,actor_ref="officer-person:41",
+            reason="Scene safety pause",source_ref="patrol:source-1",
+            idempotency_key="pause:1",effective_tick=25,
+        )
+        self.assertEqual(result["pause_state"],"paused")
+        self.assertIn("sw_police.pause_field_activity",self.connection.cursor_value.sql)
+        self.connection.cursor_value.row=(pause_id,"resumed",113,"on_scene")
+        result=self.port.resume_field_activity(
+            pause_id=pause_id,actor_ref="officer-person:41",reason="Scene safe",
+            source_ref="patrol:source-1",idempotency_key="resume:1",effective_tick=27,
+        )
+        self.assertEqual(result["field_activity_status"],"on_scene")
+        self.assertIn("sw_police.resume_field_activity",self.connection.cursor_value.sql)
+
+    def test_director_handover_returns_the_original_activity_identity(self):
+        handover_id=uuid4()
+        self.connection.cursor_value.row=(handover_id,self.activity_id,"handed_over",114)
+        result=self.port.handover_field_activity_automatically(
+            field_activity_id=self.activity_id,receiving_deployment_id=self.deployment_id,
+            reason="Receiving unit takes responsibility",source_ref="dispatch:source-1",
+            idempotency_key="handover:1",effective_tick=28,
+        )
+        self.assertEqual(result["field_activity_id"],self.activity_id)
+        self.assertEqual(result["status"],"handed_over")
+        self.assertIn("sw_police.handover_field_activity_automatically",self.connection.cursor_value.sql)
+
     def test_rejects_wrong_identity_and_malformed_event(self):
         self.connection.cursor_value.row = (uuid4(), "en_route", 101)
         with self.assertRaises(PostgresFieldActivityPortError):

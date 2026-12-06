@@ -363,3 +363,86 @@ class PostgresFieldActivityService:
             raise
         except Exception as exc:
             raise FieldActivityError("Field activity completion could not be recorded") from exc
+
+
+    def terminate(
+        self, credential: str, *, field_activity_id: UUID, outcome: str,
+        reason: str, source_ref: str, idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        activity_id=self._uuid(field_activity_id,"field_activity_id")
+        if outcome not in {"cancelled","unable"}: raise ValueError("Unsupported terminal outcome")
+        reason=self._text(reason,"reason",1000)
+        source_ref=self._text(source_ref,"source_ref",200)
+        idempotency_key=self._text(idempotency_key,"idempotency_key",128)
+        tick=self._tick(effective_tick)
+        actor_ref=self._actor(credential,"bp10.field_activity.terminate",f"field-activity:{activity_id}")
+        try:
+            result=self._port.terminate_field_activity(
+                field_activity_id=activity_id,outcome=outcome,actor_ref=actor_ref,
+                reason=reason,source_ref=source_ref,idempotency_key=idempotency_key,effective_tick=tick,
+            )
+            if not isinstance(result,dict) or result.get("status")!=outcome:
+                raise FieldActivityError("BP10 termination writer returned an invalid result")
+            return result
+        except (PermissionError,ValueError,FieldActivityError): raise
+        except Exception as exc: raise FieldActivityError("Field activity termination could not be recorded") from exc
+
+    def pause(
+        self, credential: str, *, pause_id: UUID, field_activity_id: UUID,
+        reason: str, source_ref: str, idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        pause_id=self._uuid(pause_id,"pause_id")
+        activity_id=self._uuid(field_activity_id,"field_activity_id")
+        reason=self._text(reason,"reason",1000);source_ref=self._text(source_ref,"source_ref",200)
+        idempotency_key=self._text(idempotency_key,"idempotency_key",128);tick=self._tick(effective_tick)
+        actor_ref=self._actor(credential,"bp10.field_activity.pause",f"field-activity:{activity_id}")
+        try:
+            result=self._port.pause_field_activity(
+                pause_id=pause_id,field_activity_id=activity_id,actor_ref=actor_ref,
+                reason=reason,source_ref=source_ref,idempotency_key=idempotency_key,effective_tick=tick,
+            )
+            if not isinstance(result,dict) or result.get("pause_state")!="paused":
+                raise FieldActivityError("BP10 pause writer returned an invalid result")
+            return result
+        except (PermissionError,ValueError,FieldActivityError): raise
+        except Exception as exc: raise FieldActivityError("Field activity could not be paused") from exc
+
+    def resume(
+        self, credential: str, *, pause_id: UUID, reason: str,
+        source_ref: str, idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        pause_id=self._uuid(pause_id,"pause_id")
+        reason=self._text(reason,"reason",1000);source_ref=self._text(source_ref,"source_ref",200)
+        idempotency_key=self._text(idempotency_key,"idempotency_key",128);tick=self._tick(effective_tick)
+        actor_ref=self._actor(credential,"bp10.field_activity.resume",f"field-activity-pause:{pause_id}")
+        try:
+            result=self._port.resume_field_activity(
+                pause_id=pause_id,actor_ref=actor_ref,reason=reason,source_ref=source_ref,
+                idempotency_key=idempotency_key,effective_tick=tick,
+            )
+            if not isinstance(result,dict) or result.get("pause_state")!="resumed" or result.get("field_activity_status") not in {"en_route","on_scene"}:
+                raise FieldActivityError("BP10 resume writer returned an invalid result")
+            return result
+        except (PermissionError,ValueError,FieldActivityError): raise
+        except Exception as exc: raise FieldActivityError("Field activity could not be resumed") from exc
+
+    def handover_automatically(
+        self, credential: str, *, field_activity_id: UUID, receiving_deployment_id: UUID,
+        reason: str, source_ref: str, idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        activity_id=self._uuid(field_activity_id,"field_activity_id")
+        deployment_id=self._uuid(receiving_deployment_id,"receiving_deployment_id")
+        reason=self._text(reason,"reason",1000);source_ref=self._text(source_ref,"source_ref",200)
+        if len(reason)<10: raise ValueError("handover reason must contain at least 10 characters")
+        idempotency_key=self._text(idempotency_key,"idempotency_key",128);tick=self._tick(effective_tick)
+        self._actor(credential,"bp10.field_activity.handover",f"field-activity:{activity_id}")
+        try:
+            result=self._port.handover_field_activity_automatically(
+                field_activity_id=activity_id,receiving_deployment_id=deployment_id,
+                reason=reason,source_ref=source_ref,idempotency_key=idempotency_key,effective_tick=tick,
+            )
+            if not isinstance(result,dict) or result.get("status")!="handed_over" or result.get("field_activity_id")!=activity_id:
+                raise FieldActivityError("BP10 handover writer returned an invalid result")
+            return result
+        except (PermissionError,ValueError,FieldActivityError): raise
+        except Exception as exc: raise FieldActivityError("Field activity handover could not be completed") from exc
