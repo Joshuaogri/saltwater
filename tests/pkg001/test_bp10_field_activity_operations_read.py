@@ -1,0 +1,142 @@
+import unittest
+from datetime import datetime,timedelta,timezone
+from uuid import uuid4
+
+from runtime.bp10_field_activity_operations_read import (
+    FieldActivityOperationsReadError,PostgresFieldActivityOperationsReadPort,
+    PostgresAuthorisedFieldActivityOperationsReader,
+)
+from runtime.security import (
+    AuthorizationService,Effect,Grant,InMemoryAuditSink,PrincipalKind,PrincipalStatus,SessionStatus,VerifiedSession,
+)
+
+
+class Cursor:
+    def __init__(self,rows): self.rows,self.query,self.params=rows,None,None
+    def __enter__(self): return self
+    def __exit__(self,*args): return False
+    def execute(self,query,params): self.query,self.params=query,params
+    def fetchall(self): return self.rows
+
+
+class Connection:
+    def __init__(self,rows): self.cursor_value=Cursor(rows)
+    def __enter__(self): return self
+    def __exit__(self,*args): return False
+    def cursor(self): return self.cursor_value
+
+
+class Reader:
+    def __init__(self,contacts=(),traffic=(),checkpoints=()):
+        self.contacts,self.traffic,self.checkpoints=contacts,traffic,checkpoints
+        self.calls=[]
+    def read_contacts(self,activity_id,*,limit=50):
+        self.calls.append(("contacts",activity_id,limit));return self.contacts
+    def read_traffic(self,activity_id,*,limit=50):
+        self.calls.append(("traffic",activity_id,limit));return self.traffic
+    def read_checkpoints(self,plan_id,*,limit=100):
+        self.calls.append(("checkpoints",plan_id,limit));return self.checkpoints
+
+
+class Verifier:
+    def __init__(self,session): self.session=session
+    def verify(self,credential): return self.session if credential=="officer-session" else None
+
+
+def contact_row(activity_id):
+    return {
+        "contact_id":uuid4(),"contact_kind":"public_assistance","contact_state":"ended",
+        "person_ref":None,"identity_status":"unknown","contact_basis":"Member of public asked for help",
+        "consent_state":"not_applicable","detention_state":"not_detained",
+        "start_location_ref":"bp02:bp02_access_point:AP-1","started_tick":30,
+        "ended_tick":34,"end_location_ref":"bp02:bp02_access_point:AP-1","end_outcome":"Advice provided",
+    }
+
+
+def traffic_row(activity_id):
+    return {
+        "traffic_event_id":uuid4(),"contact_id":uuid4(),"vehicle_ref":"vehicle:123",
+        "observed_registration":"ABC123","registration_check_ref":None,
+        "stop_reason":"Observed traffic issue","safe_location_ref":"bp02:bp02_access_point:AP-1",
+        "traffic_state":"collision_referred","started_tick":35,"ended_tick":42,
+        "outcome":"collision_referred","incident_ref":"incident:BP12-44",
+    }
+
+
+def checkpoint_row():
+    return {
+        "checkpoint_event_id":uuid4(),"beat_id":uuid4(),"field_activity_id":uuid4(),
+        "checkpoint_ref":"bp02:bp02_access_point:AP-1","checkpoint_result":"reached",
+        "effective_tick":48,"reason":"Planned checkpoint reached",
+    }
+
+
+def build_authorised(reader,grants=None):
+    now=datetime.now(timezone.utc);principal_id=uuid4()
+    session=VerifiedSession(
+        session_id=uuid4(),principal_id=principal_id,principal_kind=PrincipalKind.OFFICER,
+        principal_status=PrincipalStatus.ACTIVE,session_status=SessionStatus.ACTIVE,
+        issued_at=now-timedelta(minutes=1),expires_at=now+timedelta(hours=1),
+        active_person_id=27,roles=frozenset({"officer"}),
+    )
+    defaults=[
+        Grant("bp10.field_activity.contact.read","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.field_activity.contact.read_field","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.field_activity.traffic.read","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.field_activity.traffic.read_field","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.patrol.checkpoint.read","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.patrol.checkpoint.read_field","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+    ]
+    auth=AuthorizationService(Verifier(session),InMemoryAuditSink(),defaults if grants is None else grants)
+    return PostgresAuthorisedFieldActivityOperationsReader(reader,auth,principal_id),auth
+
+
+class BP10FieldActivityOperationsReadTests(unittest.TestCase):
+    def test_contact_traffic_and_checkpoint_ports_use_bounded_sql_readers(self):
+        activity_id,plan_id=uuid4(),uuid4()
+        c=contact_row(activity_id);t=traffic_row(activity_id);p=checkpoint_row()
+        ports=[
+            (c,"field_activity_contact_history"),
+            (t,"field_activity_traffic_history"),
+            (p,"patrol_checkpoint_history"),
+        ]
+        for row,function in ports:
+            conn=Connection([tuple(row.values())])
+            port=PostgresFieldActivityOperationsReadPort(lambda conn=conn:conn)
+            if function=="field_activity_contact_history":
+                result=port.read_contacts(activity_id)
+            elif function=="field_activity_traffic_history":
+                result=port.read_traffic(activity_id)
+            else:
+                result=port.read_checkpoints(plan_id)
+            self.assertEqual(len(result),1)
+            self.assertIn(function,conn.cursor_value.query)
+
+    def test_reader_rejects_malformed_identity_and_invalid_traffic_referral(self):
+        activity_id=uuid4();row=traffic_row(activity_id);row["incident_ref"]=None
+        port=PostgresFieldActivityOperationsReadPort(lambda:Connection([tuple(row.values())]))
+        with self.assertRaises(FieldActivityOperationsReadError):
+            port.read_traffic(activity_id)
+
+    def test_authorised_reader_applies_default_deny_before_database_read(self):
+        activity_id=uuid4();reader=Reader(contacts=[contact_row(activity_id)])
+        service,auth=build_authorised(reader,grants=())
+        with self.assertRaises(PermissionError):
+            service.read_contacts("officer-session",activity_id)
+        self.assertEqual(reader.calls,[])
+
+    def test_authorised_reader_returns_contact_traffic_and_checkpoint_history(self):
+        activity_id,plan_id=uuid4(),uuid4()
+        reader=Reader(
+            contacts=[contact_row(activity_id)],traffic=[traffic_row(activity_id)],
+            checkpoints=[checkpoint_row()],
+        )
+        service,_=build_authorised(reader)
+        self.assertEqual(len(service.read_contacts("officer-session",activity_id)),1)
+        self.assertEqual(len(service.read_traffic("officer-session",activity_id)),1)
+        self.assertEqual(len(service.read_checkpoints("officer-session",plan_id)),1)
+        self.assertEqual([x[0] for x in reader.calls],["contacts","traffic","checkpoints"])
+
+
+if __name__=="__main__":
+    unittest.main()

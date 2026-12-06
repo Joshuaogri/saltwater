@@ -73,6 +73,32 @@ class FieldActivityPort:
         return {"handover_id":uuid4(),"field_activity_id":kwargs["field_activity_id"],
                 "status":"handed_over","event_id":993}
 
+    def start_field_activity_contact(self, **kwargs):
+        self.calls.append(("contact_start",kwargs))
+        if self.fail: raise self.fail
+        return {"contact_id":kwargs["contact_id"],"contact_state":"open","event_id":994}
+
+    def end_field_activity_contact(self, **kwargs):
+        self.calls.append(("contact_end",kwargs))
+        if self.fail: raise self.fail
+        return {"contact_id":kwargs["contact_id"],"contact_state":"ended","event_id":995}
+
+    def start_field_activity_traffic_event(self, **kwargs):
+        self.calls.append(("traffic_start",kwargs))
+        if self.fail: raise self.fail
+        return {"traffic_event_id":kwargs["traffic_event_id"],"traffic_state":"active","event_id":996}
+
+    def end_field_activity_traffic_event(self, **kwargs):
+        self.calls.append(("traffic_end",kwargs))
+        if self.fail: raise self.fail
+        return {"traffic_event_id":kwargs["traffic_event_id"],"traffic_state":kwargs["outcome"],"event_id":997}
+
+    def record_patrol_checkpoint(self, **kwargs):
+        self.calls.append(("checkpoint",kwargs))
+        if self.fail: raise self.fail
+        return {"checkpoint_event_id":kwargs["checkpoint_event_id"],
+                "checkpoint_result":kwargs["result"],"event_id":998}
+
     def record_field_activity_attendance(self, **kwargs):
         self.calls.append(("attendance", kwargs))
         if self.fail:
@@ -95,7 +121,7 @@ def make_service(port=None, *, principal_kind=PrincipalKind.OFFICER, grants=None
         expires_at=now+timedelta(hours=1), active_person_id=27,
         roles=frozenset({"officer"}),
     )
-    actions = ("start", "arrive", "complete", "attendance", "move", "observe", "terminate", "pause", "resume", "handover")
+    actions = ("start", "arrive", "complete", "attendance", "move", "observe", "terminate", "pause", "resume", "handover", "contact_start", "contact_end", "traffic_start", "traffic_end", "checkpoint")
     allowed = [
         Grant(f"bp10.field_activity.{action}", "*", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
@@ -139,6 +165,55 @@ class BP10FieldActivityServiceTests(unittest.TestCase):
         )
         self.assertEqual(result["status"],"handed_over")
         self.assertEqual(self.port.calls[-1][0],"handover")
+
+    def test_contact_traffic_and_checkpoint_commands_are_authorised_and_separate(self):
+        contact_id=uuid4()
+        contact=self.service.start_contact(
+            "officer-session",contact_id=contact_id,field_activity_id=self.activity_id,
+            contact_kind="traffic_contact",person_ref=None,identity_status="unknown",
+            contact_basis="Observed vehicle stop",consent_state="unknown",detention_state="not_detained",
+            detention_authority_ref=None,location_ref="bp02:bp02_access_point:AP-1",
+            source_ref="patrol:1",idempotency_key="contact:1",effective_tick=51,
+        )
+        self.assertEqual(contact["contact_state"],"open")
+        self.assertEqual(self.port.calls[-1][0],"contact_start")
+        traffic_id=uuid4()
+        traffic=self.service.start_traffic_event(
+            "officer-session",traffic_event_id=traffic_id,contact_id=contact_id,
+            vehicle_ref="vehicle:1",observed_registration="ABC123",registration_check_ref=None,
+            stop_reason="Observed traffic issue",safe_location_ref="bp02:bp02_access_point:AP-1",
+            authority_ref="authority:traffic",source_ref="patrol:1",idempotency_key="traffic:1",effective_tick=52,
+        )
+        self.assertEqual(traffic["traffic_state"],"active")
+        closed=self.service.end_traffic_event(
+            "officer-session",traffic_event_id=traffic_id,outcome="ended",incident_ref=None,
+            source_ref="patrol:1",idempotency_key="traffic:end:1",effective_tick=53,
+        )
+        self.assertEqual(closed["traffic_state"],"ended")
+        public_contact_id=uuid4()
+        self.service.start_contact(
+            "officer-session",contact_id=public_contact_id,field_activity_id=self.activity_id,
+            contact_kind="public_assistance",person_ref=None,identity_status="unknown",
+            contact_basis="Member of public requested directions",consent_state="not_applicable",
+            detention_state="not_detained",detention_authority_ref=None,
+            location_ref="bp02:bp02_access_point:AP-1",source_ref="patrol:1",
+            idempotency_key="contact:2",effective_tick=54,
+        )
+        closed_contact=self.service.end_contact(
+            "officer-session",contact_id=public_contact_id,outcome="Advice provided",
+            location_ref="bp02:bp02_access_point:AP-1",source_ref="patrol:1",
+            idempotency_key="contact:end:2",effective_tick=55,
+        )
+        self.assertEqual(closed_contact["contact_state"],"ended")
+        checkpoint_id=uuid4()
+        checkpoint=self.service.record_checkpoint(
+            "officer-session",checkpoint_event_id=checkpoint_id,plan_id=uuid4(),beat_id=uuid4(),
+            field_activity_id=self.activity_id,checkpoint_ref="bp02:bp02_access_point:AP-1",
+            result="reached",reason="Planned checkpoint reached",source_ref="patrol:1",
+            idempotency_key="checkpoint:1",effective_tick=54,
+        )
+        self.assertEqual(checkpoint["checkpoint_result"],"reached")
+        self.assertEqual(self.port.calls[-1][0],"checkpoint")
 
     def test_start_records_verified_actor_and_deployment_scope(self):
         result = self.service.start(

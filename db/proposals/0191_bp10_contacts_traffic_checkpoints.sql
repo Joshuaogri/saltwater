@@ -212,6 +212,10 @@ BEGIN
   RETURN QUERY SELECT p_contact_id,'ended'::text,v_contact.end_event_id;
   RETURN;
  END IF;
+ IF EXISTS(SELECT 1 FROM sw_police.field_activity_traffic_event
+           WHERE contact_id=p_contact_id AND traffic_state='active') THEN
+  RAISE EXCEPTION 'traffic contact must be closed through its traffic-event writer';
+ END IF;
  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
  OR p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_contact.started_tick THEN
@@ -403,21 +407,47 @@ BEGIN
   v_event_code,'police','bp10:traffic:end',1,1,p_effective_tick,0,p_idempotency_key,
   p_actor_ref,'bp10',p_source_ref,NULL,p_traffic_event_id,'police_operational',5
  );
- PERFORM sw_police.end_field_activity_contact(
-  v_traffic.contact_id,p_outcome,v_traffic.safe_location_ref,p_actor_ref,p_source_ref,
-  left(p_idempotency_key,108)||':contact-end',p_effective_tick
- );
  UPDATE sw_police.field_activity_traffic_event
  SET traffic_state=p_outcome,ended_tick=p_effective_tick,outcome=p_outcome,
      incident_ref=p_incident_ref,end_source_ref=p_source_ref,ended_by_actor_ref=p_actor_ref,
      end_idempotency_key=p_idempotency_key,end_event_id=v_event_id
  WHERE traffic_event_id=p_traffic_event_id;
+ PERFORM sw_police.end_field_activity_contact(
+  v_traffic.contact_id,p_outcome,v_traffic.safe_location_ref,p_actor_ref,p_source_ref,
+  left(p_idempotency_key,108)||':contact-end',p_effective_tick
+ );
  INSERT INTO sw_police.field_activity_traffic_event_history(
   traffic_event_id,source_event_id,event_kind,effective_tick,actor_ref,reason,source_ref
  ) VALUES(p_traffic_event_id,v_event_id,p_outcome,p_effective_tick,p_actor_ref,p_outcome,p_source_ref);
  RETURN QUERY SELECT p_traffic_event_id,p_outcome,v_event_id;
 END
 $bp10$;
+
+
+CREATE FUNCTION sw_police.guard_field_activity_open_contacts()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp10$
+BEGIN
+ IF OLD.status IN ('en_route','on_scene')
+    AND NEW.status IN ('completed','cancelled','unable','handed_over') THEN
+  IF EXISTS(SELECT 1 FROM sw_police.field_activity_contact
+            WHERE field_activity_id=OLD.field_activity_id AND contact_state='open') THEN
+   RAISE EXCEPTION 'field activity cannot close while a public contact remains open';
+  END IF;
+  IF EXISTS(SELECT 1 FROM sw_police.field_activity_traffic_event
+            WHERE field_activity_id=OLD.field_activity_id AND traffic_state='active') THEN
+   RAISE EXCEPTION 'field activity cannot close while a traffic event remains active';
+  END IF;
+ END IF;
+ RETURN NEW;
+END
+$bp10$;
+CREATE TRIGGER field_activity_open_contact_terminal_guard
+BEFORE UPDATE OF status ON sw_police.field_activity
+FOR EACH ROW EXECUTE FUNCTION sw_police.guard_field_activity_open_contacts();
+REVOKE ALL ON FUNCTION sw_police.guard_field_activity_open_contacts()
+ FROM PUBLIC,sw_game_readonly,sw_game_command;
 
 CREATE TABLE sw_police.patrol_checkpoint_event (
  checkpoint_event_id uuid PRIMARY KEY,

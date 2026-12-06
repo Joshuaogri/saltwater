@@ -112,7 +112,8 @@ BEGIN
   RAISE EXCEPTION 'BP10 contact/traffic/checkpoint grants are incorrect';
  END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='field_activity_contact_event_immutable' AND NOT tgisinternal)
- OR NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='patrol_checkpoint_event_immutable' AND NOT tgisinternal) THEN
+ OR NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='patrol_checkpoint_event_immutable' AND NOT tgisinternal)
+ OR NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='field_activity_open_contact_terminal_guard' AND NOT tgisinternal) THEN
   RAISE EXCEPTION 'BP10 append-only contact/checkpoint history guards are missing';
  END IF;
  IF (SELECT count(*) FROM sw_police.field_activity_contact)<>0

@@ -70,6 +70,8 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
         self.assertIn("matching recorded movement checkpoint", sql)
         self.assertIn("sw_runtime.resolve_bp02_location", sql)
         self.assertIn("reject_bp10_contact_history_mutation", sql)
+        self.assertIn("field_activity_open_contact_terminal_guard", sql)
+        self.assertIn("traffic contact must be closed through its traffic-event writer", sql)
 
     def test_director_handover_routes_through_the_recipient_offer_and_accept_workflow(self):
         sql = (PROPOSALS / "0152_bp10_director_handover.sql").read_text()

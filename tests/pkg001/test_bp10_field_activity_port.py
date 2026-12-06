@@ -203,6 +203,39 @@ class PortTests(unittest.TestCase):
         self.assertEqual(result["status"],"handed_over")
         self.assertIn("sw_police.handover_field_activity_automatically",self.connection.cursor_value.sql)
 
+    def test_contact_traffic_and_checkpoint_writers_use_canonical_sql(self):
+        contact_id=uuid4()
+        self.connection.cursor_value.row=(contact_id,"open",201)
+        result=self.port.start_field_activity_contact(
+            contact_id=contact_id,field_activity_id=self.activity_id,contact_kind="traffic_contact",
+            person_ref=None,identity_status="unknown",contact_basis="Observed vehicle stop",
+            consent_state="unknown",detention_state="not_detained",detention_authority_ref=None,
+            location_ref="bp02:bp02_access_point:AP-1",actor_ref="officer-person:41",
+            source_ref="patrol:1",idempotency_key="contact:1",effective_tick=31,
+        )
+        self.assertEqual(result["contact_state"],"open")
+        self.assertIn("sw_police.start_field_activity_contact",self.connection.cursor_value.sql)
+        traffic_id=uuid4()
+        self.connection.cursor_value.row=(traffic_id,"active",202)
+        result=self.port.start_field_activity_traffic_event(
+            traffic_event_id=traffic_id,contact_id=contact_id,vehicle_ref="vehicle:1",
+            observed_registration="ABC123",registration_check_ref=None,stop_reason="Observed traffic issue",
+            safe_location_ref="bp02:bp02_access_point:AP-1",authority_ref="authority:traffic",
+            actor_ref="officer-person:41",source_ref="patrol:1",idempotency_key="traffic:1",effective_tick=32,
+        )
+        self.assertEqual(result["traffic_state"],"active")
+        self.assertIn("sw_police.start_field_activity_traffic_event",self.connection.cursor_value.sql)
+        checkpoint_id=uuid4();plan_id=uuid4();beat_id=uuid4()
+        self.connection.cursor_value.row=(checkpoint_id,"reached",203)
+        result=self.port.record_patrol_checkpoint(
+            checkpoint_event_id=checkpoint_id,plan_id=plan_id,beat_id=beat_id,
+            field_activity_id=self.activity_id,checkpoint_ref="bp02:bp02_access_point:AP-1",
+            result="reached",actor_ref="officer-person:41",reason="Planned checkpoint reached",
+            source_ref="patrol:1",idempotency_key="checkpoint:1",effective_tick=33,
+        )
+        self.assertEqual(result["checkpoint_result"],"reached")
+        self.assertIn("sw_police.record_patrol_checkpoint",self.connection.cursor_value.sql)
+
     def test_rejects_wrong_identity_and_malformed_event(self):
         self.connection.cursor_value.row = (uuid4(), "en_route", 101)
         with self.assertRaises(PostgresFieldActivityPortError):

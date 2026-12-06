@@ -44,6 +44,7 @@ from runtime.bp07_retirement_scheduler import (
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
 from runtime.event_engine import EventEngine, HandlerSpec, PostgresEventWorkStore
+from runtime.bp10_field_activity_operations_read import (PostgresAuthorisedFieldActivityOperationsReader, PostgresFieldActivityOperationsReadPort)
 from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort,
     PostgresAuthorisedFieldActivityMovementReader, PostgresFieldActivityMovementReadPort,
     PostgresAuthorisedFieldActivityObservationReader, PostgresFieldActivityObservationReadPort)
@@ -117,6 +118,7 @@ class PostgresDispatcherApplication:
     field_activity_reader: PostgresAuthorisedFieldActivityReader
     field_activity_movement_reader: PostgresAuthorisedFieldActivityMovementReader
     field_activity_observation_reader: PostgresAuthorisedFieldActivityObservationReader
+    field_activity_operations_reader: PostgresAuthorisedFieldActivityOperationsReader
     field_activity_port: PostgresFieldActivityPort
     field_activity_service: PostgresFieldActivityService
     deployment_port: PostgresDeploymentPort
@@ -426,6 +428,10 @@ def create_postgres_dispatcher_application(
     observation_reader = PostgresAuthorisedFieldActivityObservationReader(
         observation_port, authorization, principal_id
     )
+    operations_port = PostgresFieldActivityOperationsReadPort(connect)
+    operations_reader = PostgresAuthorisedFieldActivityOperationsReader(
+        operations_port, authorization, principal_id
+    )
     board = PostgresDispatchBoard(
         connect, authorization, principal_id, field_activity_reader=field_reader
     )
@@ -456,6 +462,7 @@ def create_postgres_dispatcher_application(
         console=console, board=board, field_activity_reader=field_reader,
         field_activity_movement_reader=movement_reader,
         field_activity_observation_reader=observation_reader,
+        field_activity_operations_reader=operations_reader,
         field_activity_port=field_activity_port,
         field_activity_service=field_activity_service,
         deployment_port=deployment_port, lifecycle=lifecycle,

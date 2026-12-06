@@ -395,3 +395,96 @@ class PostgresFieldActivityPort:
             raise
         except Exception as exc:
             raise PostgresFieldActivityPortError("BP10 automatic handover database command failed.") from exc
+
+
+    def _execute_record(self, query: str, params: tuple, expected_id: UUID,
+                        expected_state: str, label: str) -> dict:
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(query,params)
+                    row=cur.fetchone()
+            if not isinstance(row,(tuple,list)) or len(row)!=3:
+                raise PostgresFieldActivityPortError(f"BP10 {label} writer returned a malformed result.")
+            self._identity(row[0],expected_id,label)
+            if row[1]!=expected_state:
+                raise PostgresFieldActivityPortError(f"BP10 {label} writer returned an invalid state.")
+            self._event_id(row[2])
+            return {f"{label}_id":row[0],"state":row[1],"event_id":row[2]}
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError(f"BP10 {label} database command failed.") from exc
+
+    def start_field_activity_contact(self, **command: Any) -> dict:
+        required={"contact_id","field_activity_id","contact_kind","person_ref","identity_status",
+                  "contact_basis","consent_state","detention_state","detention_authority_ref",
+                  "location_ref","actor_ref","source_ref","idempotency_key","effective_tick"}
+        if set(command)!=required or not isinstance(command["contact_id"],UUID) or not isinstance(command["field_activity_id"],UUID):
+            raise ValueError("Invalid BP10 contact-start command.")
+        result=self._execute_record(
+            """SELECT contact_id,contact_state,event_id
+               FROM sw_police.start_field_activity_contact(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            tuple(command[k] for k in ("contact_id","field_activity_id","contact_kind","person_ref",
+             "identity_status","contact_basis","consent_state","detention_state","detention_authority_ref",
+             "location_ref","actor_ref","source_ref","idempotency_key","effective_tick")),
+            command["contact_id"],"open","contact",
+        )
+        return {"contact_id":result["contact_id"],"contact_state":result["state"],"event_id":result["event_id"]}
+
+    def end_field_activity_contact(self, **command: Any) -> dict:
+        required={"contact_id","outcome","location_ref","actor_ref","source_ref","idempotency_key","effective_tick"}
+        if set(command)!=required or not isinstance(command["contact_id"],UUID):
+            raise ValueError("Invalid BP10 contact-end command.")
+        result=self._execute_record(
+            """SELECT contact_id,contact_state,event_id
+               FROM sw_police.end_field_activity_contact(%s,%s,%s,%s,%s,%s,%s)""",
+            tuple(command[k] for k in ("contact_id","outcome","location_ref","actor_ref","source_ref","idempotency_key","effective_tick")),
+            command["contact_id"],"ended","contact",
+        )
+        return {"contact_id":result["contact_id"],"contact_state":result["state"],"event_id":result["event_id"]}
+
+    def start_field_activity_traffic_event(self, **command: Any) -> dict:
+        required={"traffic_event_id","contact_id","vehicle_ref","observed_registration","registration_check_ref",
+                  "stop_reason","safe_location_ref","authority_ref","actor_ref","source_ref","idempotency_key","effective_tick"}
+        if set(command)!=required or not isinstance(command["traffic_event_id"],UUID) or not isinstance(command["contact_id"],UUID):
+            raise ValueError("Invalid BP10 traffic-start command.")
+        result=self._execute_record(
+            """SELECT traffic_event_id,traffic_state,event_id
+               FROM sw_police.start_field_activity_traffic_event(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            tuple(command[k] for k in ("traffic_event_id","contact_id","vehicle_ref","observed_registration",
+             "registration_check_ref","stop_reason","safe_location_ref","authority_ref","actor_ref","source_ref",
+             "idempotency_key","effective_tick")),
+            command["traffic_event_id"],"active","traffic_event",
+        )
+        return {"traffic_event_id":result["traffic_event_id"],"traffic_state":result["state"],"event_id":result["event_id"]}
+
+    def end_field_activity_traffic_event(self, **command: Any) -> dict:
+        required={"traffic_event_id","outcome","incident_ref","actor_ref","source_ref","idempotency_key","effective_tick"}
+        if set(command)!=required or not isinstance(command["traffic_event_id"],UUID):
+            raise ValueError("Invalid BP10 traffic-end command.")
+        if command["outcome"] not in {"ended","collision_referred","abandoned"}:
+            raise ValueError("Invalid BP10 traffic outcome.")
+        result=self._execute_record(
+            """SELECT traffic_event_id,traffic_state,event_id
+               FROM sw_police.end_field_activity_traffic_event(%s,%s,%s,%s,%s,%s,%s)""",
+            tuple(command[k] for k in ("traffic_event_id","outcome","incident_ref","actor_ref","source_ref","idempotency_key","effective_tick")),
+            command["traffic_event_id"],command["outcome"],"traffic_event",
+        )
+        return {"traffic_event_id":result["traffic_event_id"],"traffic_state":result["state"],"event_id":result["event_id"]}
+
+    def record_patrol_checkpoint(self, **command: Any) -> dict:
+        required={"checkpoint_event_id","plan_id","beat_id","field_activity_id","checkpoint_ref","result",
+                  "actor_ref","reason","source_ref","idempotency_key","effective_tick"}
+        if set(command)!=required or any(not isinstance(command[k],UUID) for k in ("checkpoint_event_id","plan_id","beat_id","field_activity_id")):
+            raise ValueError("Invalid BP10 checkpoint command.")
+        if command["result"] not in {"reached","missed"}:
+            raise ValueError("Invalid BP10 checkpoint result.")
+        result=self._execute_record(
+            """SELECT checkpoint_event_id,checkpoint_result,event_id
+               FROM sw_police.record_patrol_checkpoint(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            tuple(command[k] for k in ("checkpoint_event_id","plan_id","beat_id","field_activity_id",
+             "checkpoint_ref","result","actor_ref","reason","source_ref","idempotency_key","effective_tick")),
+            command["checkpoint_event_id"],command["result"],"checkpoint",
+        )
+        return {"checkpoint_event_id":result["checkpoint_id"],"checkpoint_result":result["state"],"event_id":result["event_id"]}

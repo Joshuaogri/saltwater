@@ -15,7 +15,7 @@ class PostgresDispatcherConsole:
     The credential is supplied by trusted host context, never by player text.
     """
 
-    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None, field_activity_movement_reader: Any = None, field_activity_observation_reader: Any = None, field_activity_reader: Any = None, assignment_service: Any = None, deployment_port: Any = None, tick_reader: Any = None):
+    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None, field_activity_movement_reader: Any = None, field_activity_observation_reader: Any = None, field_activity_reader: Any = None, field_activity_operations_reader: Any = None, assignment_service: Any = None, deployment_port: Any = None, tick_reader: Any = None):
         if not callable(getattr(board, "snapshot", None)):
             raise TypeError("board must provide snapshot")
         if not callable(getattr(lifecycle, "transition", None)):
@@ -47,6 +47,12 @@ class PostgresDispatcherConsole:
         ):
             raise TypeError("field_activity_reader must provide read_current and read_one")
         self._field_activity_reader = field_activity_reader
+        if field_activity_operations_reader is not None and not all(
+            callable(getattr(field_activity_operations_reader,name,None))
+            for name in ("read_contacts","read_traffic","read_checkpoints")
+        ):
+            raise TypeError("field_activity_operations_reader must provide contact, traffic and checkpoint history")
+        self._field_activity_operations_reader = field_activity_operations_reader
         if assignment_service is not None and not callable(getattr(assignment_service, "assign", None)):
             raise TypeError("assignment_service must provide assign")
         if deployment_port is not None and not callable(getattr(deployment_port, "get_deployment", None)):
@@ -420,3 +426,67 @@ class PostgresDispatcherConsole:
             )
         lines.extend(("", "Board is read-only; deployments change only through authorised BP11 commands."))
         return "\n".join(lines)
+
+    def start_field_activity_contact(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.start_contact(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Public contact was not recorded.") from exc
+
+    def end_field_activity_contact(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.end_contact(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Public contact was not closed.") from exc
+
+    def start_field_activity_traffic_event(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.start_traffic_event(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Traffic activity was not recorded.") from exc
+
+    def end_field_activity_traffic_event(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.end_traffic_event(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Traffic activity was not closed.") from exc
+
+    def record_patrol_checkpoint(self, **command: Any) -> dict:
+        if self._field_activity_service is None:
+            raise DispatcherConsoleError("Field-activity commands are not configured.")
+        try:
+            return self._field_activity_service.record_checkpoint(self._credential, **command)
+        except Exception as exc:
+            raise DispatcherConsoleError("Patrol checkpoint was not recorded.") from exc
+
+    def read_field_activity_contacts(self, field_activity_id: UUID, *, limit: int = 50) -> list[dict]:
+        if self._field_activity_operations_reader is None:
+            raise DispatcherConsoleError("Field-activity contact reader is not configured.")
+        try:
+            return self._field_activity_operations_reader.read_contacts(self._credential,field_activity_id,limit=limit)
+        except Exception as exc:
+            raise DispatcherConsoleError("Field-activity contacts are unavailable.") from exc
+
+    def read_field_activity_traffic(self, field_activity_id: UUID, *, limit: int = 50) -> list[dict]:
+        if self._field_activity_operations_reader is None:
+            raise DispatcherConsoleError("Field-activity traffic reader is not configured.")
+        try:
+            return self._field_activity_operations_reader.read_traffic(self._credential,field_activity_id,limit=limit)
+        except Exception as exc:
+            raise DispatcherConsoleError("Field-activity traffic history is unavailable.") from exc
+
+    def read_patrol_checkpoints(self, plan_id: UUID, *, limit: int = 100) -> list[dict]:
+        if self._field_activity_operations_reader is None:
+            raise DispatcherConsoleError("Patrol checkpoint reader is not configured.")
+        try:
+            return self._field_activity_operations_reader.read_checkpoints(self._credential,plan_id,limit=limit)
+        except Exception as exc:
+            raise DispatcherConsoleError("Patrol checkpoint history is unavailable.") from exc

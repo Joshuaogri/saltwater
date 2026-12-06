@@ -446,3 +446,143 @@ class PostgresFieldActivityService:
             return result
         except (PermissionError,ValueError,FieldActivityError): raise
         except Exception as exc: raise FieldActivityError("Field activity handover could not be completed") from exc
+
+
+    def start_contact(
+        self, credential: str, *, contact_id: UUID, field_activity_id: UUID,
+        contact_kind: str, person_ref: str | None, identity_status: str,
+        contact_basis: str, consent_state: str, detention_state: str,
+        detention_authority_ref: str | None, location_ref: str,
+        source_ref: str, idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        contact_id=self._uuid(contact_id,"contact_id")
+        activity_id=self._uuid(field_activity_id,"field_activity_id")
+        if contact_kind not in {"public_assistance","welfare_check","voluntary_enquiry","traffic_contact","other"}:
+            raise ValueError("Unsupported contact kind")
+        if identity_status not in {"unknown","self_reported","document_supported","independently_confirmed"}:
+            raise ValueError("Unsupported identity status")
+        if (person_ref is None) != (identity_status=="unknown"):
+            raise ValueError("Unknown identity must not be assigned a person reference")
+        if consent_state not in {"not_applicable","unknown","given","declined","withdrawn"}:
+            raise ValueError("Unsupported consent state")
+        if detention_state not in {"not_detained","detained_under_separate_authority"}:
+            raise ValueError("Unsupported detention state")
+        if (detention_state=="detained_under_separate_authority") != (detention_authority_ref is not None):
+            raise ValueError("Detention requires a separate authority reference")
+        if person_ref is not None: person_ref=self._text(person_ref,"person_ref",200)
+        if detention_authority_ref is not None: detention_authority_ref=self._text(detention_authority_ref,"detention_authority_ref",240)
+        basis=self._text(contact_basis,"contact_basis",1000)
+        location=self._text(location_ref,"location_ref",200)
+        source_ref=self._text(source_ref,"source_ref",200)
+        idempotency_key=self._text(idempotency_key,"idempotency_key",128)
+        tick=self._tick(effective_tick)
+        actor_ref=self._actor(credential,"bp10.field_activity.contact.start",f"field-activity:{activity_id}")
+        try:
+            result=self._port.start_field_activity_contact(
+                contact_id=contact_id,field_activity_id=activity_id,contact_kind=contact_kind,
+                person_ref=person_ref,identity_status=identity_status,contact_basis=basis,
+                consent_state=consent_state,detention_state=detention_state,
+                detention_authority_ref=detention_authority_ref,location_ref=location,
+                actor_ref=actor_ref,source_ref=source_ref,idempotency_key=idempotency_key,effective_tick=tick,
+            )
+            if not isinstance(result,dict) or result.get("contact_state")!="open":
+                raise FieldActivityError("BP10 contact writer returned an invalid result")
+            return result
+        except (PermissionError,ValueError,FieldActivityError): raise
+        except Exception as exc: raise FieldActivityError("Public contact could not be recorded") from exc
+
+    def end_contact(
+        self, credential: str, *, contact_id: UUID, outcome: str, location_ref: str,
+        source_ref: str, idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        contact_id=self._uuid(contact_id,"contact_id")
+        outcome=self._text(outcome,"outcome",1000);location=self._text(location_ref,"location_ref",200)
+        source_ref=self._text(source_ref,"source_ref",200);idempotency_key=self._text(idempotency_key,"idempotency_key",128)
+        tick=self._tick(effective_tick)
+        actor_ref=self._actor(credential,"bp10.field_activity.contact.end",f"field-activity-contact:{contact_id}")
+        try:
+            result=self._port.end_field_activity_contact(
+                contact_id=contact_id,outcome=outcome,location_ref=location,actor_ref=actor_ref,
+                source_ref=source_ref,idempotency_key=idempotency_key,effective_tick=tick,
+            )
+            if not isinstance(result,dict) or result.get("contact_state")!="ended":
+                raise FieldActivityError("BP10 contact closure returned an invalid result")
+            return result
+        except (PermissionError,ValueError,FieldActivityError): raise
+        except Exception as exc: raise FieldActivityError("Public contact could not be closed") from exc
+
+    def start_traffic_event(
+        self, credential: str, *, traffic_event_id: UUID, contact_id: UUID,
+        vehicle_ref: str, observed_registration: str | None, registration_check_ref: str | None,
+        stop_reason: str, safe_location_ref: str, authority_ref: str,
+        source_ref: str, idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        traffic_id=self._uuid(traffic_event_id,"traffic_event_id");contact_id=self._uuid(contact_id,"contact_id")
+        vehicle_ref=self._text(vehicle_ref,"vehicle_ref",200)
+        if observed_registration is not None: observed_registration=self._text(observed_registration,"observed_registration",40)
+        if registration_check_ref is not None: registration_check_ref=self._text(registration_check_ref,"registration_check_ref",240)
+        reason=self._text(stop_reason,"stop_reason",1000);safe_location=self._text(safe_location_ref,"safe_location_ref",200)
+        authority_ref=self._text(authority_ref,"authority_ref",200);source_ref=self._text(source_ref,"source_ref",200)
+        idempotency_key=self._text(idempotency_key,"idempotency_key",128);tick=self._tick(effective_tick)
+        actor_ref=self._actor(credential,"bp10.field_activity.traffic.start",f"field-activity-contact:{contact_id}")
+        try:
+            result=self._port.start_field_activity_traffic_event(
+                traffic_event_id=traffic_id,contact_id=contact_id,vehicle_ref=vehicle_ref,
+                observed_registration=observed_registration,registration_check_ref=registration_check_ref,
+                stop_reason=reason,safe_location_ref=safe_location,authority_ref=authority_ref,
+                actor_ref=actor_ref,source_ref=source_ref,idempotency_key=idempotency_key,effective_tick=tick,
+            )
+            if not isinstance(result,dict) or result.get("traffic_state")!="active":
+                raise FieldActivityError("BP10 traffic writer returned an invalid result")
+            return result
+        except (PermissionError,ValueError,FieldActivityError): raise
+        except Exception as exc: raise FieldActivityError("Traffic activity could not be recorded") from exc
+
+    def end_traffic_event(
+        self, credential: str, *, traffic_event_id: UUID, outcome: str,
+        incident_ref: str | None, source_ref: str, idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        traffic_id=self._uuid(traffic_event_id,"traffic_event_id")
+        if outcome not in {"ended","collision_referred","abandoned"}: raise ValueError("Unsupported traffic outcome")
+        if (outcome=="collision_referred") != (incident_ref is not None):
+            raise ValueError("Collision referral requires a BP12 incident reference")
+        if incident_ref is not None: incident_ref=self._text(incident_ref,"incident_ref",200)
+        source_ref=self._text(source_ref,"source_ref",200);idempotency_key=self._text(idempotency_key,"idempotency_key",128)
+        tick=self._tick(effective_tick)
+        actor_ref=self._actor(credential,"bp10.field_activity.traffic.end",f"field-activity-traffic:{traffic_id}")
+        try:
+            result=self._port.end_field_activity_traffic_event(
+                traffic_event_id=traffic_id,outcome=outcome,incident_ref=incident_ref,
+                actor_ref=actor_ref,source_ref=source_ref,idempotency_key=idempotency_key,effective_tick=tick,
+            )
+            if not isinstance(result,dict) or result.get("traffic_state")!=outcome:
+                raise FieldActivityError("BP10 traffic closure returned an invalid result")
+            return result
+        except (PermissionError,ValueError,FieldActivityError): raise
+        except Exception as exc: raise FieldActivityError("Traffic activity could not be closed") from exc
+
+    def record_checkpoint(
+        self, credential: str, *, checkpoint_event_id: UUID, plan_id: UUID,
+        beat_id: UUID, field_activity_id: UUID, checkpoint_ref: str, result: str,
+        reason: str, source_ref: str, idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        checkpoint_id=self._uuid(checkpoint_event_id,"checkpoint_event_id")
+        plan_id=self._uuid(plan_id,"plan_id");beat_id=self._uuid(beat_id,"beat_id")
+        activity_id=self._uuid(field_activity_id,"field_activity_id")
+        if result not in {"reached","missed"}: raise ValueError("Unsupported checkpoint result")
+        checkpoint_ref=self._text(checkpoint_ref,"checkpoint_ref",200)
+        reason=self._text(reason,"reason",1000);source_ref=self._text(source_ref,"source_ref",200)
+        idempotency_key=self._text(idempotency_key,"idempotency_key",128);tick=self._tick(effective_tick)
+        actor_ref=self._actor(credential,"bp10.patrol.checkpoint.record",f"coverage-plan:{plan_id}/beat:{beat_id}")
+        try:
+            record=self._port.record_patrol_checkpoint(
+                checkpoint_event_id=checkpoint_id,plan_id=plan_id,beat_id=beat_id,
+                field_activity_id=activity_id,checkpoint_ref=checkpoint_ref,result=result,
+                actor_ref=actor_ref,reason=reason,source_ref=source_ref,
+                idempotency_key=idempotency_key,effective_tick=tick,
+            )
+            if not isinstance(record,dict) or record.get("checkpoint_result")!=result:
+                raise FieldActivityError("BP10 checkpoint writer returned an invalid result")
+            return record
+        except (PermissionError,ValueError,FieldActivityError): raise
+        except Exception as exc: raise FieldActivityError("Patrol checkpoint could not be recorded") from exc
