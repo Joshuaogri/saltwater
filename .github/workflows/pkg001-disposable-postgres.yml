@@ -510,8 +510,6 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_message_transport_acceptance.sql
       - name: Verify BP11 versioned text-record lifecycle
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_text_record_acceptance.sql
-      - name: Verify BP11 contact-to-BP12 incident bridge
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_contact_incident_bridge_acceptance.sql
       - name: Verify BP11 callback attempt ledger
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_callback_attempt_acceptance.sql
       - name: Verify BP11 task-specific crew qualification gate
@@ -568,3 +566,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "SELECT to_regclass('sw_runtime.state') IS NOT NULL AS runtime_present, to_regclass('sw_names.name_reservation') IS NOT NULL AS naming_registry_present, to_regclass('sw_people.population_counter') IS NOT NULL AS population_counter_present;"
       - name: Run consolidated BP10 patrol acceptance after all owning schemas are installed
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_consolidated_acceptance.sql
+      - name: Verify BP11 contact-to-BP12 incident bridge
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_contact_incident_bridge_acceptance.sql
