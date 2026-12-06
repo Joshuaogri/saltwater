@@ -1,7 +1,7 @@
 """Composition and session-bound command gateway tests."""
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import ANY, Mock, patch
 from uuid import uuid4
 
 from runtime.npc_dispatch_console import NPCDispatchConsole
@@ -409,7 +409,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         lifecycle.assert_called_once_with(authorization, principal_id, deployment.return_value)
         creation.assert_called_once_with(authorization, principal_id, deployment.return_value)
         assignment.assert_called_once_with(
-            connect, authorization, principal_id, creation.return_value
+            connect, authorization, principal_id, creation.return_value,
+            route_feasibility=ANY,
         )
         console.assert_called_once_with(
             board.return_value, lifecycle.return_value, "trusted-officer-session",
