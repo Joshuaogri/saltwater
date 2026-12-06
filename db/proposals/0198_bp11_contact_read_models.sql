@@ -147,7 +147,7 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_comms FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sw_comms.read_contact(uuid,text,text,bigint,text) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_comms.read_contact_queue(text,text,bigint,text,integer) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_comms.read_contact_aggregate_report(text,text,bigint,bigint,bigint,text) TO sw_game_command;
-COMMENT ON TABLE sw_comms.contact_access_event IS 'Append-only BP11 contact detail and queue access audit.';
+COMMENT ON TABLE sw_comms.contact_access_event IS 'Append-only BP11 contact detail, queue and privacy-thresholded aggregate access audit.';
 
 COMMIT;
 
@@ -183,14 +183,14 @@ COMMIT;
     INSERT INTO sw_comms.contact_access_event(
       contact_id,resource_ref,action_code,actor_ref,purpose,effective_tick,idempotency_key
     ) VALUES (
-      NULL,format('contact-aggregate:%s:%s',p_from_tick,p_to_tick),'aggregate_read',p_actor_ref,p_purpose,
-      p_effective_tick,p_idempotency_key
+      NULL,format('contact-aggregate:%s:%s',p_from_tick,p_to_tick),
+      'aggregate_read',p_actor_ref,p_purpose,p_effective_tick,p_idempotency_key
     ) ON CONFLICT(idempotency_key) DO NOTHING;
     IF NOT FOUND THEN
       SELECT * INTO v_existing FROM sw_comms.contact_access_event
       WHERE idempotency_key=p_idempotency_key;
       IF NOT FOUND OR v_existing.contact_id IS NOT NULL
-        OR v_existing.resource_ref<>'contact-aggregate'
+        OR v_existing.resource_ref<>format('contact-aggregate:%s:%s',p_from_tick,p_to_tick)
         OR v_existing.action_code<>'aggregate_read'
         OR v_existing.actor_ref<>p_actor_ref
         OR v_existing.purpose<>p_purpose
@@ -212,7 +212,6 @@ COMMIT;
            coalesce(c.priority,0);
 END
 $aggregate$;
-
 REVOKE ALL ON TABLE sw_comms.contact_access_event FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_comms FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sw_comms.read_contact(uuid,text,text,bigint,text) TO sw_game_command;
