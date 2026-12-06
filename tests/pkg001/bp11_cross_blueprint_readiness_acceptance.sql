@@ -31,6 +31,10 @@ BEGIN
   SELECT pg_get_functiondef(
     'sw_police.bp11_operator_can_sign_off(integer,uuid,bigint)'::regprocedure
   ) INTO v_definition;
+  IF position("'authorised'" IN v_definition)=0
+     OR position("'paused'" IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP10/BP12 sign-off does not block all outstanding active dispatch states';
+  END IF;
   IF position('field_activity_handover' IN v_definition)=0
      OR position('operator_console_session' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP10 handover or BP11 active-session check is missing';
