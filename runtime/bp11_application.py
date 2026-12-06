@@ -24,7 +24,7 @@ from runtime.bp11_text_records import PostgresTextRecords
 def create_postgres_communications_console(
     credential: str, authorization: Any, principal_id: UUID,
     connect: Callable[[], Any], *, channel_readiness: Any,
-    service_registry: Any,
+    service_registry: Any, operator_capacity: Any,
 ) -> PostgresCommunicationsConsole:
     """Compose all BP11 services over one trusted PostgreSQL connection factory."""
     if not isinstance(credential, str) or not credential.strip():
@@ -35,17 +35,20 @@ def create_postgres_communications_console(
         raise TypeError("principal_id must be a UUID")
 
     contact = PostgresContactIntake(
-        authorization, principal_id, PostgresContactPort(connect)
+        authorization, principal_id, PostgresContactPort(connect),
+        operator_capacity=operator_capacity,
     )
     messages = PostgresMessageTransport(
         authorization, principal_id, PostgresMessagePort(connect),
         channel_readiness=channel_readiness, service_registry=service_registry,
+        operator_capacity=operator_capacity,
     )
     text_records = PostgresTextRecords(
         authorization, principal_id, PostgresTextRecordPort(connect)
     )
     cad = PostgresCadLifecycle(
-        authorization, principal_id, PostgresCadPort(connect)
+        authorization, principal_id, PostgresCadPort(connect),
+        operator_capacity=operator_capacity,
     )
     return PostgresCommunicationsConsole(
         credential, contact_intake=contact, message_transport=messages,
