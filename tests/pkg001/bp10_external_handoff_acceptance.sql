@@ -20,7 +20,7 @@ BEGIN
      OR position('field_activity_observation' IN writer_def)=0
      OR position('field_activity_traffic_event' IN writer_def)=0
      OR position('field_activity_assistance_request' IN writer_def)=0
-     OR position('p_actor_ref<>v_activity.actor_ref' IN writer_def)=0
+     OR position('v_activity.actor_ref<>p_actor_ref' IN writer_def)=0
      OR position('authority_ref<>p_authority_ref' IN writer_def)=0
      OR position('idempotency_key=p_idempotency_key' IN writer_def)=0
      OR position('FIELD_ACTIVITY_EXTERNAL_HANDOFF_REQUESTED' IN writer_def)=0
