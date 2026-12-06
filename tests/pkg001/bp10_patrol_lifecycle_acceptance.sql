@@ -87,6 +87,39 @@ BEGIN
  ) THEN
   RAISE EXCEPTION 'BP10 mobile-patrol BP09 readiness gates are missing';
  END IF;
+ IF to_regclass('sw_police.field_activity_contact') IS NULL
+ OR to_regclass('sw_police.field_activity_contact_event') IS NULL
+ OR to_regclass('sw_police.field_activity_traffic_event') IS NULL
+ OR to_regclass('sw_police.field_activity_traffic_event_history') IS NULL
+ OR to_regclass('sw_police.patrol_checkpoint_event') IS NULL THEN
+  RAISE EXCEPTION 'BP10 contact, traffic or checkpoint tables are missing';
+ END IF;
+ IF to_regprocedure('sw_police.start_field_activity_contact(uuid,uuid,text,text,text,text,text,text,text,text,text,text,text,bigint)') IS NULL
+ OR to_regprocedure('sw_police.end_field_activity_contact(uuid,text,text,text,text,text,bigint)') IS NULL
+ OR to_regprocedure('sw_police.start_field_activity_traffic_event(uuid,uuid,text,text,text,text,text,text,text,text,text,bigint)') IS NULL
+ OR to_regprocedure('sw_police.end_field_activity_traffic_event(uuid,text,text,text,text,text,bigint)') IS NULL
+ OR to_regprocedure('sw_police.record_patrol_checkpoint(uuid,uuid,uuid,uuid,text,text,text,text,text,text,bigint)') IS NULL THEN
+  RAISE EXCEPTION 'BP10 contact, traffic or checkpoint command is missing';
+ END IF;
+ IF NOT has_function_privilege('sw_game_command',
+  'sw_police.start_field_activity_contact(uuid,uuid,text,text,text,text,text,text,text,text,text,text,text,bigint)','EXECUTE')
+ OR NOT has_function_privilege('sw_game_command',
+  'sw_police.start_field_activity_traffic_event(uuid,uuid,text,text,text,text,text,text,text,text,text,bigint)','EXECUTE')
+ OR NOT has_function_privilege('sw_game_command',
+  'sw_police.record_patrol_checkpoint(uuid,uuid,uuid,uuid,text,text,text,text,text,text,bigint)','EXECUTE')
+ OR has_table_privilege('sw_game_readonly','sw_police.field_activity_contact','SELECT')
+ OR has_table_privilege('sw_game_readonly','sw_police.field_activity_traffic_event','SELECT') THEN
+  RAISE EXCEPTION 'BP10 contact/traffic/checkpoint grants are incorrect';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='field_activity_contact_event_immutable' AND NOT tgisinternal)
+ OR NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='patrol_checkpoint_event_immutable' AND NOT tgisinternal) THEN
+  RAISE EXCEPTION 'BP10 append-only contact/checkpoint history guards are missing';
+ END IF;
+ IF (SELECT count(*) FROM sw_police.field_activity_contact)<>0
+ OR (SELECT count(*) FROM sw_police.field_activity_traffic_event)<>0
+ OR (SELECT count(*) FROM sw_police.patrol_checkpoint_event)<>0 THEN
+  RAISE EXCEPTION 'BP10 acceptance must not seed fictional contact/traffic/checkpoint records';
+ END IF;
  IF (SELECT count(*) FROM sw_police.patrol_beat)<>0
  OR (SELECT count(*) FROM sw_police.patrol_coverage_plan)<>0
  OR (SELECT count(*) FROM sw_police.field_activity_handover_offer)<>0 THEN

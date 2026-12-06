@@ -57,6 +57,20 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
         self.assertIn("CREATE FUNCTION sw_police.patrol_coverage_plan_targets", lifecycle)
         self.assertIn("checkpoint references must be an array", lifecycle)
 
+    def test_contacts_traffic_and_checkpoints_preserve_distinct_observed_facts(self):
+        sql = (PROPOSALS / "0191_bp10_contacts_traffic_checkpoints.sql").read_text()
+        self.assertIn("field_activity_contact", sql)
+        self.assertIn("identity_status", sql)
+        self.assertIn("detention_authority_ref", sql)
+        self.assertIn("field_activity_traffic_event", sql)
+        self.assertIn("observed_registration", sql)
+        self.assertIn("registration_check_ref", sql)
+        self.assertIn("collision_referred", sql)
+        self.assertIn("patrol_checkpoint_event", sql)
+        self.assertIn("matching recorded movement checkpoint", sql)
+        self.assertIn("sw_runtime.resolve_bp02_location", sql)
+        self.assertIn("reject_bp10_contact_history_mutation", sql)
+
     def test_director_handover_routes_through_the_recipient_offer_and_accept_workflow(self):
         sql = (PROPOSALS / "0152_bp10_director_handover.sql").read_text()
         self.assertIn("sw_police.offer_field_activity_handover(", sql)
@@ -80,6 +94,7 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
             "0177_bp10_field_activity_pause_resume.sql",
             "0178_bp10_patrol_beats_and_coverage_plans.sql",
             "0190_bp10_patrol_coverage_lifecycle_readers.sql",
+            "0191_bp10_contacts_traffic_checkpoints.sql",
             "bp10_patrol_lifecycle_acceptance.sql",
         ):
             expected = f"psql -v ON_ERROR_STOP=1 -f db/proposals/{filename}" if filename.startswith(("017","019")) else f"psql -v ON_ERROR_STOP=1 -f tests/pkg001/{filename}"
@@ -95,6 +110,10 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
         )
         self.assertLess(
             apply.index("0190_bp10_patrol_coverage_lifecycle_readers.sql"),
+            apply.index("0191_bp10_contacts_traffic_checkpoints.sql"),
+        )
+        self.assertLess(
+            apply.index("0191_bp10_contacts_traffic_checkpoints.sql"),
             apply.index("0152_bp10_director_handover.sql"),
         )
 

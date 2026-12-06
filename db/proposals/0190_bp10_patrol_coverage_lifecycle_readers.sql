@@ -92,6 +92,7 @@ DECLARE
  v_event_id bigint;
  v_fingerprint text;
  v_target jsonb;
+ v_checkpoint text;
  v_beat sw_police.patrol_beat%ROWTYPE;
  v_count integer:=0;
 BEGIN
@@ -164,6 +165,9 @@ BEGIN
                OR length(btrim(x.value #>> '{}')) NOT BETWEEN 1 AND 200) THEN
    RAISE EXCEPTION 'checkpoint reference is invalid';
   END IF;
+  FOR v_checkpoint IN SELECT jsonb_array_elements_text(coalesce(v_target->'checkpoint_refs','[]'::jsonb)) LOOP
+   PERFORM sw_runtime.resolve_bp02_location(v_checkpoint);
+  END LOOP;
   SELECT * INTO v_beat FROM sw_police.patrol_beat
   WHERE beat_id=(v_target->>'beat_id')::uuid AND beat_state='active'
     AND effective_from_tick<=p_effective_from_tick
@@ -207,6 +211,43 @@ BEGIN
 END
 $bp10$;
 
+
+
+CREATE FUNCTION sw_police.guard_patrol_beat_canonical_area()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_runtime,sw_police
+AS $bp10$
+BEGIN
+ IF NEW.canonical_area_ref !~ '^bp02:(bp02_district|bp02_neighbourhood):' THEN
+  RAISE EXCEPTION 'patrol beat area must reference a canonical BP02 district or neighbourhood';
+ END IF;
+ PERFORM sw_runtime.resolve_bp02_location(NEW.canonical_area_ref);
+ RETURN NEW;
+END
+$bp10$;
+CREATE TRIGGER patrol_beat_canonical_area_guard
+BEFORE INSERT OR UPDATE OF canonical_area_ref,boundary_version ON sw_police.patrol_beat
+FOR EACH ROW EXECUTE FUNCTION sw_police.guard_patrol_beat_canonical_area();
+
+CREATE FUNCTION sw_police.guard_patrol_coverage_checkpoint_refs()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_runtime,sw_police
+AS $bp10$
+DECLARE v_checkpoint text;
+BEGIN
+ FOREACH v_checkpoint IN ARRAY coalesce(NEW.checkpoint_refs,ARRAY[]::text[]) LOOP
+  PERFORM sw_runtime.resolve_bp02_location(v_checkpoint);
+ END LOOP;
+ RETURN NEW;
+END
+$bp10$;
+CREATE TRIGGER patrol_coverage_checkpoint_bp02_guard
+BEFORE INSERT OR UPDATE OF checkpoint_refs ON sw_police.patrol_coverage_plan_beat
+FOR EACH ROW EXECUTE FUNCTION sw_police.guard_patrol_coverage_checkpoint_refs();
+
+REVOKE ALL ON FUNCTION sw_police.guard_patrol_beat_canonical_area(),
+ sw_police.guard_patrol_coverage_checkpoint_refs()
+ FROM PUBLIC,sw_game_readonly,sw_game_command;
 
 CREATE FUNCTION sw_police.cancel_patrol_coverage_plan(
  p_plan_id uuid,p_actor_ref text,p_reason text,p_source_ref text,
