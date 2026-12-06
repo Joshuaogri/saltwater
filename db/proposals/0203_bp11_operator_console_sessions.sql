@@ -90,9 +90,9 @@ BEGIN
     RAISE EXCEPTION 'invalid BP11 console session open request';
   END IF;
 
-  SELECT world_tick INTO STRICT v_tick
-  FROM sw_runtime.state
-  WHERE singleton=1 AND state=2 AND player_present
+  SELECT runtime.world_tick INTO STRICT v_tick
+  FROM sw_runtime.state runtime
+  WHERE runtime.singleton=1 AND runtime.state=2 AND runtime.player_present
   FOR UPDATE;
   IF v_tick<>p_effective_tick THEN
     RAISE EXCEPTION 'BP11 console session tick does not match active simulation tick';
@@ -150,9 +150,9 @@ BEGIN
     RAISE EXCEPTION 'invalid BP11 console session close request';
   END IF;
 
-  SELECT world_tick INTO STRICT v_tick
-  FROM sw_runtime.state
-  WHERE singleton=1 AND state=2 AND player_present
+  SELECT runtime.world_tick INTO STRICT v_tick
+  FROM sw_runtime.state runtime
+  WHERE runtime.singleton=1 AND runtime.state=2 AND runtime.player_present
   FOR UPDATE;
   IF v_tick<>p_effective_tick THEN
     RAISE EXCEPTION 'BP11 console session tick does not match active simulation tick';
