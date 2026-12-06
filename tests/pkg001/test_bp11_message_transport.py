@@ -15,7 +15,7 @@ class Authorization:
 
     def decide(self, credential, **kwargs):
         self.calls.append((credential, kwargs))
-        return SimpleNamespace(allowed=self.allowed)
+        return SimpleNamespace(allowed=self.allowed, active_person_id=42)
 
 
 class TransportPort:
@@ -77,6 +77,7 @@ class BP11MessageTransportTests(unittest.TestCase):
         )
         self.assertEqual(result["delivery_state"], "sent")
         self.assertEqual(self.port.sent[0]["content_mode"], "text_only")
+        self.assertEqual(self.port.sent[0]["actor_ref"], "officer-person:42")
 
     def test_send_requires_explicit_recipient(self):
         with self.assertRaises(MessageTransportError):
