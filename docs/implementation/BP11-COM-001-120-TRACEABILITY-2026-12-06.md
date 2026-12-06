@@ -11,6 +11,23 @@ All 120 canonical COM identifiers are retained and mapped below. A row is not PA
 
 Audio recording scenarios have been reinterpreted as text-record capture/access scenarios under the accepted text-first project constraint. No audio/bodycam data is to be created. The authoritative COM scenario IDs remain unchanged.
 
+## Consolidated acceptance plan (10 gates)
+
+The 120 COM identifiers remain traceable, but closure is governed by these ten consolidated gates rather than 120 separate test runs. A gate passes only when its integrated evidence and required owner interfaces are present.
+
+| Gate | Consolidated scope | Current position |
+|---|---|---|
+| G1 | Contact intake, queue, triage, callback, transfer and closure disposition | Core contact SQL acceptance passed previously; explicit closure disposition and referral/duplicate owner checks added; latest disposable run pending |
+| G2 | Operator posts, roster/attendance, qualifications, workload, console inventory and handover sign-off | BLOCKED — live BP08/BP09/BP32/BP33 provider integration |
+| G3 | CAD-to-incident lifecycle, duplicate preservation, reopen, referrals and closure | PARTIAL — contact/incident bridge passed; closure disposition added; full reopen/late-receipt and closure matrix outstanding |
+| G4 | Dispatch choice, capability, crew, unit readiness, BP02/BP10 route evidence and vehicle reservation | PARTIAL — route provider wired; focused tests and disposable route-proposal application passed; multi-unit, reassignment/cancellation and coverage-impact scenarios outstanding |
+| G5 | Radio/channel readiness, interagency recipients, outage and fallback-centre transfer | PARTIAL — text/interagency/outage durable slice passed; real channel coverage, recipient permissions and fallback registry pending |
+| G6 | Field updates, report review, coverage variance and shift handover | PARTIAL — BP10 components pass; BP11 end-to-end handover and active-task reconciliation pending |
+| G7 | Field-level redaction, sensitive-source propagation, caller conflict/recusal and hidden-truth protection | PARTIAL — hidden-truth firewall tests pass; full BP42 field-level and recusal integration pending |
+| G8 | Text-record provenance, correction, export, evidence handover, retention and legal hold | PARTIAL — text-record SQL acceptance passed; BP23/BP38/BP39 owner handover integration pending |
+| G9 | Pause/player-presence guards, restart recovery, replay and active-call/dispatch reconciliation | PARTIAL — tick guards and console-session resume SQL acceptance passed; active work reconciliation pending |
+| G10 | Aggregate reporting, privacy controls and end-to-end COM-001–COM-120 reconciliation | BLOCKED — aggregate reporting and final cross-owner acceptance not complete |
+
 ## Scenario register
 
 | ID | Scenario | Required result | Primary owner | Current evidence / gap | Disposition |
