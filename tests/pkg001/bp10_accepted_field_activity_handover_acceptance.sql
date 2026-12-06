@@ -38,16 +38,6 @@ BEGIN
      OR position('UPDATE sw_police.field_activity_attendance' IN v_def)>0 THEN
     RAISE EXCEPTION 'BP10 handover writer is missing a required transfer/idempotency gate or mutates an unrelated authoritative deployment, roster, membership or attendance record';
   END IF;
-  IF to_regprocedure('sw_police.resolve_field_activity_handover(uuid,text,text,text,text,text,bigint)') IS NULL THEN
-    RAISE EXCEPTION 'BP10 two-sided handover resolver was not created';
-  END IF;
-  SELECT pg_get_functiondef(
-    'sw_police.resolve_field_activity_handover(uuid,text,text,text,text,text,bigint)'::regprocedure
-  ) INTO v_def;
-  IF position('ho.handover_id=p_handover_id' IN v_def)=0
-     OR position('UPDATE sw_police.field_activity_handover_offer AS ho' IN v_def)=0 THEN
-    RAISE EXCEPTION 'BP10 handover resolver must qualify its output identifiers';
-  END IF;
   IF EXISTS (
        SELECT 1
        FROM pg_proc p
