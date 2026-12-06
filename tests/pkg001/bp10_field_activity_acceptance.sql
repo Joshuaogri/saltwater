@@ -761,7 +761,7 @@ BEGIN
    SELECT checkpoint_event_id INTO v_checkpoint_replay_id
    FROM sw_police.record_patrol_checkpoint(
      v_checkpoint_reached_id,v_coverage_plan_id,v_coverage_beat_id,v_activity_id,
-     'SW-POI-005','reached',v_actor_ref,
+     'bp02:bp02_node:SWN-01-02','reached',v_actor_ref,
      'Recorded movement confirms the checkpoint was reached',
      'BP10:COVERAGE:POI-005:REACHED','BP10-COVERAGE-POI-005-REACHED-001',v_tick
    );
