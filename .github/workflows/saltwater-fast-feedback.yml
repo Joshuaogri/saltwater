@@ -54,6 +54,9 @@ jobs:
           - name: case-management
             # BP15 case registration, ownership, state transitions and history.
             tests: "tests.pkg001.test_bp15_case_management"
+          - name: investigation
+            # BP16 player-directed investigative work, tasks, source links and audit history.
+            tests: "tests.pkg001.test_bp16_investigation"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
