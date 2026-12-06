@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-10 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** SUBSTANTIAL IMPLEMENTATION COMPLETE; FINAL VERIFICATION IN PROGRESS | **Test:** DISPOSABLE POSTGRESQL 74/74 STEPS PASS; FAST PAT-RECONCILIATION CONFIRMATION PENDING | **Verification:** PARTIAL — operational integrations and consolidated SQL acceptance pass; final fast-feedback confirmation and owner-scoped acceptance review remain
+**Specification:** COMPLETE | **Implementation:** COMPLETE | **Test:** PASS — fast feedback 7/7 jobs; disposable PostgreSQL 72/72 executed steps (2 conditional steps skipped); consolidated BP10 SQL gate PASS | **Verification:** PASS — NPC scheduling, BP02 route feasibility, evidence-gated access resolution, shift handover, coverage variance, field reports/review and PAT-001–PAT-090 reconciliation
 
 ## 1. Purpose
 
@@ -848,7 +848,7 @@ BP10-PAT-TRACEABILITY.md contains all 90 source scenarios, exact required outcom
 ### Current verification
 
 - The new BP02 route-policy unit tests cover accepted-release verification, manifest completeness, versioned unit modes, access-node resolution, closed/no-path rejection and tick-specific injected conditions.
-- The NPC reader tests now exercise the unit-type handoff and deterministic durable activity identity.
+- The NPC reader tests exercise the authoritative unit-type and per-officer qualification gates, deterministic durable activity identity, and fail-closed route selection; the disposable integration test executes the real reader query against PostgreSQL.
 - Field report service/port tests cover authorised submission, review, history and typed PostgreSQL results.
 - External handoff service/port tests cover owner-kind validation, source-reference bounds, durable queued state and history.
 - Coverage reader tests enforce reached + missed + unverified = planned and planned-minus-reached gap consistency.
@@ -856,6 +856,10 @@ BP10-PAT-TRACEABILITY.md contains all 90 source scenarios, exact required outcom
 - Fast feedback passed all seven jobs on commit f9777f93502670667b6e9633942845527c6937e0.
 - Disposable PostgreSQL run 47650876102 passed all 74 steps, including the consolidated BP10 gate, field-report lifecycle, coverage variance, evidence-gated access connector and external handoff outbox.
 - The stateful BP10 activity acceptance exercises Director-managed handover between distinct active outgoing/incoming deployments and separate NPC crew members, including accepted and declined outcomes; the outgoing deployment retains responsibility on decline.
-- Disposable PostgreSQL run 47660113216 passed all 72 executed steps, including the BP10 stateful activity/handover/coverage test and consolidated BP10 SQL acceptance.
+- Fast-feedback run [47661493487](https://github.com/Joshuaogri/saltwater/actions/runs/47661493487) passed all seven jobs, including compilation, patrol operations, runtime orchestration, personnel/security, resources, naming and crime/hidden-truth regression.
+- Disposable PostgreSQL run [47661287459](https://github.com/Joshuaogri/saltwater/actions/runs/47661287459) passed all 72 executed steps; two conditional steps were skipped. The live NPC eligibility query and the consolidated BP10 SQL gate both passed.
+- The stateful BP10 activity acceptance exercises Director-managed handover between distinct active outgoing/incoming deployments and separate NPC crew members, including accepted and declined outcomes; the outgoing deployment retains responsibility on decline.
+- The final PAT matrix test confirms 90/90 unique source scenarios, exact source wording, valid owner/interface semantics and existing evidence paths: 34 BP10-owned passes and 56 BP10-side interface passes.
 
-**BP10 remains PARTIAL pending final fast-feedback confirmation and owner-scoped acceptance review.** No access-point mapping was invented: the current operational package contains no reviewed physical-entry plus legal-access approval pair, so those specific endpoints remain fail-closed. Direct canonical BP02 road-node routes remain usable. Production Neon remains untouched.
+**BP10 IMPLEMENTATION COMPLETE.** The 56 interface passes certify BP10's own boundary only; they do not claim that receiving divisions' downstream work is complete. No access-point mapping was invented: the current operational package contains no reviewed physical-entry plus legal-access approval pair, so those specific endpoints correctly remain fail-closed. Direct canonical BP02 road-node routes remain usable. Production Neon remains untouched; no production migration, seed, import or other write was performed.
+
