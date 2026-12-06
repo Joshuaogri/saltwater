@@ -14,6 +14,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from runtime.officer_application import create_postgres_officer_tool_application
+from runtime.bp10_npc_patrol_postgres import PostgresNPCPatrolInputReader
 from runtime.player_host_adapter import TrustedHostContext
 from runtime.postgres_sessions import PostgresSessionLifecycle
 from runtime.security import PrincipalKind
@@ -41,6 +42,39 @@ def connect():
 
 @unittest.skipUnless(os.environ.get("PGHOST"), "requires disposable PostgreSQL")
 class PostgresOfficerApplicationIntegrationTests(unittest.TestCase):
+    def test_bp10_npc_patrol_reader_executes_against_authoritative_disposable_schema(self):
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT world_tick FROM sw_runtime.state WHERE singleton=1")
+                world_tick = cur.fetchone()[0]
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.field_activity WHERE source_ref LIKE 'bp10:npc-patrol:%'"
+                )
+                before = cur.fetchone()[0]
+
+        # Exercise the real BP08/BP09/BP32/BP33/BP37 SQL reader against the
+        # disposable schema. Route feasibility is deliberately false here:
+        # this verifies the live query and fail-closed no-route path without
+        # creating an NPC activity or relying on invented geography.
+        reader = PostgresNPCPatrolInputReader(
+            connect,
+            lambda origin, checkpoints, tick, unit_type: False,
+        )
+        snapshot = reader(world_tick)
+        self.assertIsInstance(snapshot, dict)
+        self.assertIsInstance(snapshot.get("opportunities"), list)
+        for field in ("officer_present", "officer_qualified", "unit_available", "resources_ready"):
+            self.assertIs(type(snapshot.get(field)), bool, field)
+        self.assertEqual(snapshot.get("known_information_refs"), ())
+
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.field_activity WHERE source_ref LIKE 'bp10:npc-patrol:%'"
+                )
+                after = cur.fetchone()[0]
+        self.assertEqual(after, before, "read-only NPC eligibility evaluation must not start patrol work")
+
     def test_persisted_officer_session_tool_boundary_and_durable_audit(self):
         principal_id = uuid4()
         action = "officer.integration_probe"
