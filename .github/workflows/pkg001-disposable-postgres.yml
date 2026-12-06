@@ -255,7 +255,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0078_bp10_field_activity_observations.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0079_bp10_field_observation_read_model.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0080_bp10_field_activity_review_read_model.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0096_bp10_accepted_field_activity_handover.sql
           # BP10/BP11 readiness integrations follow their referenced field-activity schema.
           psql -v ON_ERROR_STOP=1 -f db/proposals/0186_bp10_mobile_patrol_vehicle_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0187_bp11_dispatch_time_vehicle_readiness.sql
@@ -347,6 +346,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_coverage_shortfall_reader_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0142_bp08_assignment_attendance_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_assignment_attendance_reconciliation_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0096_bp10_accepted_field_activity_handover.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_accepted_field_activity_handover_acceptance.sql
           # BP10 terminal, two-sided handover, pause/resume and patrol coverage lifecycle.
           psql -v ON_ERROR_STOP=1 -f db/proposals/0175_bp10_field_activity_terminal_outcomes.sql
