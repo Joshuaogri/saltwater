@@ -15,7 +15,7 @@ from runtime.player_interface import CommandResult, PlayerCommandInterface, Play
 from runtime.recruitment import PostgresRecruitmentService
 from runtime.postgres_sessions import PostgresSessionLifecycle
 from runtime.player_activation import PostgresPlayerActivationService
-from runtime.security import AuthorizationService
+from runtime.security import AuthorizationService, PrincipalKind
 from runtime.player_commands import parse_player_command
 from runtime.temporal import PostgresRuntimeTemporalClock, PostgresTemporalConfigurationStore
 from runtime.bp07_service_year import PostgresServiceYearReader
@@ -355,7 +355,7 @@ def create_postgres_player_application(
         npc_deployment_port = PostgresDeploymentPort(connect)
         composed_npc_dispatch_lifecycle = PostgresDispatchLifecycle(
             npc_dispatch_authorization, npc_dispatch_principal_id, npc_deployment_port,
-            principal_kind=__import__("runtime.security", fromlist=["PrincipalKind"]).PrincipalKind.SERVICE,
+            principal_kind=PrincipalKind.SERVICE,
         )
         npc_creation_service = PostgresDispatchCreationService(
             npc_dispatch_authorization, npc_dispatch_principal_id, npc_deployment_port,
