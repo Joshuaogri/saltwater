@@ -26,7 +26,7 @@ The 120 COM identifiers remain traceable, but closure is governed by these ten c
 | G7 | Field-level redaction, sensitive-source propagation, caller conflict/recusal and hidden-truth protection | PARTIAL — hidden-truth firewall tests pass; full BP42 field-level and recusal integration pending |
 | G8 | Text-record provenance, correction, export, evidence handover, retention and legal hold | PARTIAL — text-record SQL acceptance passed; BP23/BP38/BP39 owner handover integration pending |
 | G9 | Pause/player-presence guards, restart recovery, replay and active-call/dispatch reconciliation | PARTIAL — tick guards and console-session resume SQL acceptance passed; active work reconciliation pending |
-| G10 | Aggregate reporting, privacy controls and end-to-end COM-001–COM-120 reconciliation | BLOCKED — aggregate reporting and final cross-owner acceptance not complete |
+| G10 | Aggregate reporting, privacy controls and end-to-end COM-001–COM-120 reconciliation | PARTIAL — privacy-thresholded contact aggregates now pass SQL acceptance; full cross-owner COM reconciliation remains outstanding |
 
 ## Scenario register
 
@@ -151,7 +151,7 @@ The 120 COM identifiers remain traceable, but closure is governed by these ten c
 | COM-117 | Partial dispatch payload | Missing fields flagged; clarification | BP11 plus named receiving owner | No scenario-specific implementation and executed acceptance evidence currently mapped | NOT IMPLEMENTED / NOT VERIFIED |
 | COM-118 | Call outside police remit | Appropriate referral, no forced crime record | BP11/BP04/BP35 | Contact closure supports a referred disposition and requires an accountable referral_owner_ref; SQL acceptance rejects referral without an owner | PARTIAL — non-police remit classification and successful handoff to the authoritative service registry remain outstanding |
 | COM-119 | CAD closure lacks disposition | Closure blocked or authorised exception | BP11 | ContactClosed requires an explicit recognised disposition; referred and duplicate-linked closures additionally require accountable owner/incident references; disposable PostgreSQL acceptance verifies missing disposition rejection and successful resolved closure | PASS — contact closure disposition control; broader CAD lifecycle gate remains partial |
-| COM-120 | Aggregate reporting | Definitions, context and privacy controls | BP11 plus named receiving owner | No scenario-specific implementation and executed acceptance evidence currently mapped | NOT IMPLEMENTED / NOT VERIFIED |
+| COM-120 | Aggregate reporting | Definitions, context and privacy controls | BP11 | `db/proposals/0207_bp11_privacy_thresholded_aggregate_reporting.sql` adds audited, idempotent channel/category/priority aggregates; groups below five are suppressed; caller identity and free text are not returned; `tests/pkg001/bp11_contact_intake_acceptance.sql` verifies cohort threshold, count and replay | PARTIAL — contact aggregate slice passed disposable PostgreSQL; broader operational report definitions and cross-domain privacy context remain outstanding |
 
 ## Current implementation evidence
 
