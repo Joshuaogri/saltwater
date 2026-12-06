@@ -503,8 +503,6 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/migrations/0097_bp12_bp10_handover_timeline_projection.sql
       - name: Verify BP12 timeline projects the original BP10 handover event
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql
-      - name: Verify existing BP12 timeline migration includes accepted BP10 handovers
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql
       - name: Verify BP09 atomic occurrence writer and BP12 integration
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_occurrence_writer_acceptance.sql
       - name: Run persisted officer-session and trusted ChatGPT tool PostgreSQL integration
