@@ -84,7 +84,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
     def test_executor_fails_if_authoritative_eligibility_changed(self):
         deployment_id, personnel_id, person_id = uuid4(), uuid4(), 7001
         beat_id = uuid4()
-        reader = MagicMock()
+        reader = PostgresNPCPatrolInputReader(lambda: None, lambda *args: True)
         reader.last_context = {str(beat_id): {
             "deployment_id": deployment_id, "personnel_id": personnel_id,
             "person_id": person_id, "location_ref": "NODE-01",
