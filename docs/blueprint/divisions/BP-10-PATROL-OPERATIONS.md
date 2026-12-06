@@ -800,3 +800,14 @@ The following BP10 implementation has been added on `main` without changing prod
 5. Reconcile shift-end handover, patrol coverage variance, report/review and all BP08/BP11/BP12/BP33/BP42 interfaces in that final acceptance.
 
 **Status remains PARTIAL, not 100%.** The new SQL was tested only in disposable PostgreSQL. No production Neon migration, seed, import or other production write was performed.
+
+
+## 28. Evidence-gated access connector and PAT ownership reconciliation (2026-12-06)
+
+Proposal 0193 and runtime module runtime/bp10_access_node_connector.py add an explicit BP10 resolver from a BP02 access-point source identity to a BP02 road-node source identity. The database function accepts a mapping only when its geography release is the canonical operational release, the access point and road node both exist in BP02, the mapping is approved, physical access is verified, legal access is authorised, and the mapping is effective at the requested simulation tick. Missing, ambiguous, stale, rejected, unverified or conflicting mappings fail closed. The resolver is composed into the dispatcher application and has focused runtime and disposable-SQL acceptance tests.
+
+This does not convert BP04 geometric candidates into access rights. Proposal 0017 candidates remain unreviewed and cannot populate the approved connector table automatically. Approved connector records must be created only from explicit reviewed evidence. Proposal 0193 is applied only by the disposable PostgreSQL validation workflow; production Neon remains untouched.
+
+The complete PAT-001–PAT-090 scenario ownership register and evidence mapping now lives in BP-10-PAT-TRACEABILITY.md. It separates BP10-owned patrol behaviour from BP01–BP09/BP11–BP44 interface ownership and records the consolidated acceptance gate. It is a reconciliation register, not a pass declaration.
+
+**Remaining:** concrete BP08/BP09/BP32/BP33/BP37 NPC input and durable NPC activity execution; reviewed connector mapping data and route connectivity acceptance; complete shift-end/coverage-variance/report-review interface acceptance; consolidated PAT-001–PAT-090 execution. BP10 remains PARTIAL until those gates pass.
