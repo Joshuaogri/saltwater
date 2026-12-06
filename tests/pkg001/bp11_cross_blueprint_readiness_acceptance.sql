@@ -24,8 +24,10 @@ BEGIN
   SELECT pg_get_functiondef(
     'sw_police.bp11_operator_action_ready(integer,bigint,text)'::regprocedure
   ) INTO v_definition;
-  IF position('roster_slot_eligibility_at_tick' IN v_definition)=0 THEN
-    RAISE EXCEPTION 'BP08 roster eligibility is not delegated by BP11';
+  IF position('roster_slot_eligibility_at_tick' IN v_definition)=0
+     OR position('en_route' IN v_definition)=0
+     OR position('on_scene' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP08 eligibility or active workload gate is missing';
   END IF;
 
   SELECT pg_get_functiondef(
@@ -35,9 +37,11 @@ BEGIN
      OR position('paused' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP10/BP12 sign-off does not block all outstanding active dispatch states';
   END IF;
-  IF position('field_activity_handover' IN v_definition)=0
+  IF position('field_activity' IN v_definition)=0
+     OR position('en_route' IN v_definition)=0
+     OR position('on_scene' IN v_definition)=0
      OR position('operator_console_session' IN v_definition)=0 THEN
-    RAISE EXCEPTION 'BP10 handover or BP11 active-session check is missing';
+    RAISE EXCEPTION 'BP10 outstanding-activity or BP11 active-session sign-off check is missing';
   END IF;
 
   SELECT pg_get_functiondef(
