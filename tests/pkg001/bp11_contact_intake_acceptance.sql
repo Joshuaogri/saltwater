@@ -53,7 +53,7 @@ BEGIN
   SELECT current_state,event_id,replayed INTO v_state,v_event_id,v_replayed
   FROM sw_comms.transition_contact(
     v_contact,'received','ContactQueued','queued','officer-person:42',
-    11,'waiting for operator','queue:test:1','{}'::jsonb
+    v_tick,'waiting for operator','queue:test:1','{}'::jsonb
   );
   IF v_state<>'queued' OR v_replayed THEN
     RAISE EXCEPTION 'BP11 queue transition failed';
@@ -62,7 +62,7 @@ BEGIN
   SELECT current_state INTO v_state
   FROM sw_comms.transition_contact(
     v_contact,'queued','ContactAnswered','answered','officer-person:42',
-    12,'operator answered','answer:test:1',
+    v_tick,'operator answered','answer:test:1',
     jsonb_build_object('console_ref','console:test:1')
   );
   IF v_state<>'answered' THEN RAISE EXCEPTION 'BP11 answer transition failed'; END IF;
@@ -70,7 +70,7 @@ BEGIN
   SELECT current_state INTO v_state
   FROM sw_comms.transition_contact(
     v_contact,'answered','CallAssessed','assessed','officer-person:42',
-    13,'immediate danger reported','assess:test:1',
+    v_tick,'immediate danger reported','assess:test:1',
     jsonb_build_object('priority',1,'category_code','life_safety',
                        'policy_version','triage-v1')
   );
