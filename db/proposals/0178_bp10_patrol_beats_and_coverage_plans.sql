@@ -299,8 +299,9 @@ BEGIN
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
   p_source_ref,NULL,p_plan_id,'police_operational',5
  );
- UPDATE sw_police.patrol_coverage_plan SET plan_state='active',activation_event_id=v_event_id
- WHERE plan_id=p_plan_id;
+ UPDATE sw_police.patrol_coverage_plan AS cp
+ SET plan_state='active',activation_event_id=v_event_id
+ WHERE cp.plan_id=p_plan_id;
  INSERT INTO sw_police.patrol_coverage_plan_event(
   plan_id,source_event_id,event_kind,effective_tick,actor_ref,reason,source_ref
  ) VALUES(p_plan_id,v_event_id,'activated',p_effective_tick,p_actor_ref,p_reason,p_source_ref);
