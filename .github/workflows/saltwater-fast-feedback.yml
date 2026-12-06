@@ -71,6 +71,3 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run focused database-free regression group
         run: python -m unittest ${{ matrix.tests }} -v
-          - name: suspects-and-offenders
-            # BP18 reference-only suspect roles, validated status and immutable source history.
-            tests: "tests.pkg001.test_bp18_suspects_offenders"
