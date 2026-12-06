@@ -142,29 +142,17 @@ BEGIN
   IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN
     RAISE EXCEPTION 'BP11 aggregate report requires an authorised game role';
   END IF;
-  IF p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_comms FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION sw_comms.read_contact(uuid,text,text,bigint,text) TO sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_comms.read_contact_queue(text,text,bigint,text,integer) TO sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_comms.read_contact_aggregate_report(text,text,bigint,bigint,bigint,text) TO sw_game_command;
-COMMENT ON TABLE sw_comms.contact_access_event IS 'Append-only BP11 contact detail, queue and privacy-thresholded aggregate access audit.';
-
-COMMIT;
-
+  IF p_actor_ref IS NULL OR left(p_actor_ref,15)<>'officer-person:'
+    OR length(p_actor_ref)<=15 OR left(substring(p_actor_ref from 16),1)='0'
+    OR length(translate(substring(p_actor_ref from 16),'0123456789',''))>0
     OR p_purpose IS NULL OR length(btrim(p_purpose)) NOT BETWEEN 1 AND 300
     OR p_from_tick IS NULL OR p_from_tick<0
     OR p_to_tick IS NULL OR p_to_tick<p_from_tick
     OR p_effective_tick IS NULL OR p_effective_tick<0
     OR p_to_tick>p_effective_tick
-    OR p_idempotency_key IS NULL
-    OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_comms FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION sw_comms.read_contact(uuid,text,text,bigint,text) TO sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_comms.read_contact_queue(text,text,bigint,text,integer) TO sw_game_command;
-COMMENT ON TABLE sw_comms.contact_access_event IS 'Append-only BP11 contact detail and queue access audit.';
-
-COMMIT;
- THEN
+    OR p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 1 AND 128
+    OR left(p_idempotency_key,1) !~ '[A-Za-z0-9]'
+    OR p_idempotency_key ~ '[^A-Za-z0-9:._/-]' THEN
     RAISE EXCEPTION 'invalid BP11 aggregate report request';
   END IF;
 
@@ -216,6 +204,7 @@ REVOKE ALL ON TABLE sw_comms.contact_access_event FROM PUBLIC,sw_game_readonly,s
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_comms FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sw_comms.read_contact(uuid,text,text,bigint,text) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_comms.read_contact_queue(text,text,bigint,text,integer) TO sw_game_command;
-COMMENT ON TABLE sw_comms.contact_access_event IS 'Append-only BP11 contact detail and queue access audit.';
+GRANT EXECUTE ON FUNCTION sw_comms.read_contact_aggregate_report(text,text,bigint,bigint,bigint,text) TO sw_game_command;
+COMMENT ON TABLE sw_comms.contact_access_event IS 'Append-only BP11 contact detail, queue and privacy-thresholded aggregate access audit.';
 
 COMMIT;
