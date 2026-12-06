@@ -72,6 +72,24 @@ BEGIN
  OR to_regprocedure('sw_police.patrol_coverage_plan_targets(uuid)') IS NULL THEN
   RAISE EXCEPTION 'BP10 beat/coverage read model is incomplete';
  END IF;
+ SELECT pg_get_functiondef(
+  'sw_police.cancel_patrol_coverage_plan(uuid,text,text,text,text,bigint)'::regprocedure
+ ) INTO v_def;
+ IF position('cp.plan_id=p_plan_id' IN v_def)=0 THEN
+  RAISE EXCEPTION 'BP10 coverage cancellation must qualify its plan identifier';
+ END IF;
+ SELECT pg_get_functiondef(
+  'sw_police.supersede_patrol_coverage_plan(uuid,text,text,text,text,bigint)'::regprocedure
+ ) INTO v_def;
+ IF position('cp.plan_id=p_plan_id' IN v_def)=0 THEN
+  RAISE EXCEPTION 'BP10 coverage supersession must qualify its plan identifier';
+ END IF;
+ SELECT pg_get_functiondef(
+  'sw_police.retire_patrol_beat(uuid,text,text,text,text,bigint)'::regprocedure
+ ) INTO v_def;
+ IF position('b.beat_id=p_beat_id' IN v_def)=0 THEN
+  RAISE EXCEPTION 'BP10 beat retirement must qualify its beat identifier';
+ END IF;
  IF NOT EXISTS(
   SELECT 1 FROM pg_trigger
   WHERE tgname='patrol_coverage_plan_version_guard' AND NOT tgisinternal
