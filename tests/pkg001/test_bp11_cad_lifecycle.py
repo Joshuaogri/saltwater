@@ -31,12 +31,24 @@ class CadPort:
                 "link_type": payload["link_type"], "replayed": False}
 
 
+class OperatorCapacity:
+    def __init__(self, available=True):
+        self.available = available
+        self.calls = []
+
+    def assert_action_available(self, actor_ref, **payload):
+        self.calls.append((actor_ref, payload))
+        return self.available
+
+
 class BP11CadLifecycleTests(unittest.TestCase):
     def setUp(self):
         self.authorization = Authorization()
         self.port = CadPort()
+        self.capacity = OperatorCapacity()
         self.service = PostgresCadLifecycle(
-            self.authorization, uuid4(), self.port
+            self.authorization, uuid4(), self.port,
+            operator_capacity=self.capacity,
         )
 
     def test_create_incident_uses_authenticated_actor_and_canonical_port(self):
@@ -99,6 +111,17 @@ class BP11CadLifecycleTests(unittest.TestCase):
                 "token", uuid4(), 123, link_type="duplicate", reason="test",
                 effective_tick=10, idempotency_key="cad-no-actor:1",
             )
+
+
+    def test_capacity_blocks_cad_creation(self):
+        self.capacity.available = False
+        with self.assertRaises(PermissionError):
+            self.service.create_incident_from_contact(
+                "token", uuid4(), category_code="medical", priority=2,
+                severity_code="moderate", operator_summary=None, reason="test",
+                effective_tick=13, idempotency_key="cad-capacity:1",
+            )
+        self.assertEqual(self.port.created, [])
 
 
 if __name__ == "__main__":
