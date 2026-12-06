@@ -349,6 +349,12 @@ class BP11ContactIntakeTests(unittest.TestCase):
         self.assertEqual(self.port.callback_attempts, [])
 
 
+    def test_operator_capacity_blocks_contact_receipt_before_database_write(self):
+        self.capacity.available = False
+        with self.assertRaises(PermissionError):
+            self.receive()
+        self.assertEqual(self.port.created, [])
+
     def test_operator_capacity_blocks_contact_action_before_database_write(self):
         self.capacity.available = False
         with self.assertRaises(PermissionError):
