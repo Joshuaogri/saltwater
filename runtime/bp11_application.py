@@ -23,7 +23,8 @@ from runtime.bp11_text_records import PostgresTextRecords
 
 def create_postgres_communications_console(
     credential: str, authorization: Any, principal_id: UUID,
-    connect: Callable[[], Any],
+    connect: Callable[[], Any], *, channel_readiness: Any,
+    service_registry: Any,
 ) -> PostgresCommunicationsConsole:
     """Compose all BP11 services over one trusted PostgreSQL connection factory."""
     if not isinstance(credential, str) or not credential.strip():
@@ -37,7 +38,8 @@ def create_postgres_communications_console(
         authorization, principal_id, PostgresContactPort(connect)
     )
     messages = PostgresMessageTransport(
-        authorization, principal_id, PostgresMessagePort(connect)
+        authorization, principal_id, PostgresMessagePort(connect),
+        channel_readiness=channel_readiness, service_registry=service_registry,
     )
     text_records = PostgresTextRecords(
         authorization, principal_id, PostgresTextRecordPort(connect)
