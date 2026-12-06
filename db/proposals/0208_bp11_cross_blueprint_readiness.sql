@@ -79,7 +79,8 @@ AS $bp08$
          AND dm.personnel_id=active_person.personnel_id
          AND dm.assigned_tick<=p_tick
          AND (dm.released_tick IS NULL OR dm.released_tick>=p_tick)
-         AND d.status='active' AND fa.status='on_scene'
+         AND d.status IN ('authorised','issued','acknowledged','mobilising','active','paused')
+         AND fa.status IN ('en_route','on_scene')
      )
  )
  END
@@ -174,17 +175,14 @@ AS $bp10_bp12$
    FROM sw_police.unit_deployment_member dm
    JOIN sw_police.unit_deployment d USING(deployment_id)
    JOIN sw_police.personnel_service_current p USING(personnel_id)
+   JOIN sw_police.field_activity fa USING(deployment_id)
    WHERE p.person_id=p_person_id
      AND dm.personnel_id=p.personnel_id
      AND dm.assigned_tick<=p_tick
      AND (dm.released_tick IS NULL OR dm.released_tick>=p_tick)
      AND d.deployment_type='incident'
      AND d.status IN ('authorised','issued','acknowledged','mobilising','active','paused')
-     AND NOT EXISTS (
-       SELECT 1 FROM sw_police.field_activity_handover h
-       WHERE h.releasing_deployment_id=d.deployment_id
-         AND h.effective_tick<=p_tick
-     )
+     AND fa.status IN ('en_route','on_scene')
  )
  END
 $bp10_bp12$;
@@ -215,6 +213,6 @@ COMMENT ON TABLE sw_police.bp04_interagency_service_registry IS
 COMMENT ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text) IS
  'BP11 delegates duty, assigned shift, qualifications, membership, leave and work/rest eligibility to BP08; active on-scene workload blocks new operator actions.';
 COMMENT ON FUNCTION sw_police.bp11_operator_can_sign_off(integer,uuid,bigint) IS
- 'BP11 sign-off gate checks the open operator session and blocks while an on-scene BP10 task remains without a recorded accepted handover; BP12 reads the same handover event in its incident timeline.';
+ 'BP11 sign-off gate checks the open operator session and blocks for each assigned incident deployment with an en-route or on-scene BP10 activity. BP10 accepted handover closes that specific activity as handed_over; BP12 projects the same event into the incident timeline.';
 
 COMMIT;
