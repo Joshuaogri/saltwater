@@ -29,8 +29,8 @@ BEGIN
     RAISE EXCEPTION 'BP10 report submitter lacks terminal, accountable-author, idempotency, amendment or no-backdating gates';
   END IF;
   IF position('p_reviewer_actor_ref=v_report.author_actor_ref' IN review_def)=0
-     OR position('unit_deployment_member' IN review_def)=0
      OR position('personnel_service_current' IN review_def)=0
+     OR position('active officer with BP42 review authority' IN review_def)=0
      OR position('p_effective_tick<>v_tick' IN review_def)=0
      OR position('FIELD_ACTIVITY_REPORT_ACCEPTED' IN review_def)=0
      OR position('FIELD_ACTIVITY_REPORT_RETURNED' IN review_def)=0 THEN
