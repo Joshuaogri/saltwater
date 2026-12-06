@@ -52,8 +52,31 @@ BEGIN
     RAISE EXCEPTION 'BP04 registry or BP11 outage overlay is missing';
   END IF;
 
+  SELECT pg_get_functiondef(
+    'sw_police.bp11_console_ready(text,bigint)'::regprocedure
+  ) INTO v_definition;
+  IF position('resource_asset' IN v_definition)=0
+     OR position('serviceable' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP09 console asset serviceability gate is missing';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'sw_police.bp11_channel_ready(text,bigint)'::regprocedure
+  ) INTO v_definition;
+  IF position('digital_entitlement_allows' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP09 channel entitlement gate is missing';
+  END IF;
+
   IF to_regprocedure('sw_incident.operational_timeline(integer)') IS NULL THEN
     RAISE EXCEPTION 'BP12 operational timeline projection is missing';
+  END IF;
+  SELECT pg_get_functiondef(
+    'sw_incident.operational_timeline(integer)'::regprocedure
+  ) INTO v_definition;
+  IF position('field_activity_handover' IN v_definition)=0
+     OR position('FIELD_ACTIVITY_HANDED_OVER' IN v_definition)=0
+     OR position('receiving_deployment_id' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP12 timeline does not project accepted BP10 handovers';
   END IF;
 END
 $accept$;
