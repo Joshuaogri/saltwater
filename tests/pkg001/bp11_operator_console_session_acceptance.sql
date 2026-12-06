@@ -4,6 +4,8 @@ DECLARE
   v_tick bigint;
   v_session uuid;
   v_replay uuid;
+  v_console_ref text;
+  v_role_code text;
   v_state text;
   v_replayed boolean;
   v_blocked boolean;
@@ -28,6 +30,27 @@ BEGIN
   );
   IF v_replay<>v_session OR v_state<>'open' OR NOT v_replayed THEN
     RAISE EXCEPTION 'BP11 operator console open replay failed';
+  END IF;
+
+  SELECT session_id,console_ref,role_code,state,replayed
+  INTO v_replay,v_console_ref,v_role_code,v_state,v_replayed
+  FROM sw_comms.resume_operator_console_session(
+    'officer-person:42','bp09-console:dispatch-1','dispatcher',v_tick,
+    'Restore active session after host restart','console-session:resume:1'
+  );
+  IF v_replay<>v_session OR v_console_ref<>'bp09-console:dispatch-1'
+    OR v_role_code<>'dispatcher' OR v_state<>'open' OR v_replayed THEN
+    RAISE EXCEPTION 'BP11 operator console session did not resume';
+  END IF;
+
+  SELECT session_id,console_ref,role_code,state,replayed
+  INTO v_replay,v_console_ref,v_role_code,v_state,v_replayed
+  FROM sw_comms.resume_operator_console_session(
+    'officer-person:42','bp09-console:dispatch-1','dispatcher',v_tick,
+    'Restore active session after host restart','console-session:resume:1'
+  );
+  IF v_replay<>v_session OR NOT v_replayed OR v_state<>'open' THEN
+    RAISE EXCEPTION 'BP11 operator console resume replay failed';
   END IF;
 
   v_blocked:=false;
@@ -72,8 +95,20 @@ BEGIN
     RAISE EXCEPTION 'BP11 operator could not open a console after closing prior session';
   END IF;
 
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.resume_operator_console_session(
+      'officer-person:42','bp09-console:dispatch-1','dispatcher',v_tick,
+      'Attempt resume after sign-off','console-session:resume:after-close'
+    );
+  EXCEPTION WHEN OTHERS THEN v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 closed console session was resumed';
+  END IF;
+
   IF (SELECT count(*) FROM sw_comms.operator_console_session_event
-      WHERE session_id=v_session)<>2 THEN
+      WHERE session_id=v_session)<>3 THEN
     RAISE EXCEPTION 'BP11 operator console session chronology incomplete';
   END IF;
   IF has_table_privilege('sw_game_command','sw_comms.operator_console_session','INSERT')
