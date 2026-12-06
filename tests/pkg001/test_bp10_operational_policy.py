@@ -12,7 +12,7 @@ class BP10OperationalPolicyTests(unittest.TestCase):
         lines = POLICY.read_text(encoding="utf-8").splitlines()
         rows = [
             line for line in lines
-            if line.startswith("| ") and len(line.split("|")) == 5
+            if line.startswith("| ") and len(line.strip().strip("|").split("|")) == 4
             and line.split("|")[1].strip().isdigit()
         ]
         self.assertEqual(len(rows), 25)
