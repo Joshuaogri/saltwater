@@ -1,0 +1,105 @@
+import unittest
+from dataclasses import FrozenInstanceError
+from runtime.bp20_surveillance import (
+    SurveillanceError, create_operation, register_source, set_operation_state,
+    record_observation, set_source_status, link_source_record
+)
+
+
+class BP20SurveillanceTests(unittest.TestCase):
+    def planned(self):
+        return create_operation(operation_id="surv-1", case_id="case-1",
+            investigation_id="inv-1", purpose="Clarify a reported timeline",
+            authority_ref="fictional-authority-1", scope="Defined game location",
+            actor_ref="npc-director:director-1", tick=1, event_id="e1")
+
+    def with_source(self):
+        return register_source(self.planned(), source_id="src-1",
+            source_type="FIXED_SOURCE", description="Fictional fixed camera",
+            location_ref="premises-1", limitations="Partial view; intermittent recording",
+            actor_ref="player", tick=2, event_id="e2")
+
+    def active(self):
+        return set_operation_state(self.with_source(), state="ACTIVE",
+            actor_ref="player", tick=3, event_id="e3", reason="Begin game activity")
+
+    def test_operation_links_existing_case_investigation_and_authority(self):
+        op = self.planned()
+        self.assertEqual((op.case_id, op.investigation_id, op.authority_ref),
+                         ("case-1", "inv-1", "fictional-authority-1"))
+        self.assertEqual(op.status, "PLANNED")
+
+    def test_required_authority_and_actor(self):
+        with self.assertRaises(SurveillanceError):
+            create_operation(operation_id="s", case_id="c", investigation_id="i",
+                purpose="p", authority_ref="", scope="x", actor_ref="player",
+                tick=0, event_id="e")
+        with self.assertRaises(PermissionError):
+            create_operation(operation_id="s", case_id="c", investigation_id="i",
+                purpose="p", authority_ref="a", scope="x", actor_ref="unknown",
+                tick=0, event_id="e")
+
+    def test_source_registration_and_unique_ids(self):
+        op = self.with_source()
+        self.assertEqual(op.sources[0].limitations, "Partial view; intermittent recording")
+        with self.assertRaises(SurveillanceError):
+            register_source(op, source_id="src-1", source_type="PHYSICAL",
+                description="x", location_ref="y", limitations="z",
+                actor_ref="player", tick=3, event_id="e3")
+
+    def test_only_active_operation_records_observation(self):
+        with self.assertRaises(SurveillanceError):
+            record_observation(self.with_source(), observation_id="o1",
+                source_id="src-1", observer_ref="player", tick=3,
+                description="A person crossed the visible area", certainty="uncertain",
+                limitation="Face not visible", event_id="e3")
+
+    def test_observation_preserves_uncertainty_and_limits(self):
+        op = record_observation(self.active(), observation_id="o1",
+            source_id="src-1", observer_ref="npc-director:observer-1", tick=4,
+            description="A person crossed the visible area", certainty="uncertain",
+            limitation="Face not visible", event_id="e4")
+        self.assertEqual(op.observations[0].certainty, "uncertain")
+        self.assertEqual(op.observations[0].limitation, "Face not visible")
+
+    def test_unavailable_source_cannot_produce_observation(self):
+        op = set_source_status(self.with_source(), source_id="src-1",
+            status="UNAVAILABLE", actor_ref="player", tick=3, event_id="e3",
+            reason="Fictional device outage")
+        op = set_operation_state(op, state="ACTIVE", actor_ref="player",
+                                 tick=4, event_id="e4", reason="Start")
+        with self.assertRaises(SurveillanceError):
+            record_observation(op, observation_id="o1", source_id="src-1",
+                observer_ref="player", tick=5, description="x", certainty="unknown",
+                limitation="No capture", event_id="e5")
+
+    def test_lifecycle_and_immutable_history(self):
+        op = self.active()
+        done = set_operation_state(op, state="COMPLETED", actor_ref="player",
+            tick=4, event_id="e4", reason="Collection ended")
+        self.assertEqual(done.end_tick, 4)
+        self.assertEqual(op.status, "ACTIVE")
+        with self.assertRaises(SurveillanceError):
+            set_operation_state(done, state="ACTIVE", actor_ref="player",
+                tick=5, event_id="e5", reason="Cannot reopen")
+
+    def test_external_source_link_is_reference_only_and_unique(self):
+        op = link_source_record(self.planned(), source_ref="bp19:interview-1",
+            actor_ref="player", tick=2, event_id="e2", reason="Related record")
+        self.assertEqual(op.external_source_refs, ("bp19:interview-1",))
+        with self.assertRaises(SurveillanceError):
+            link_source_record(op, source_ref="bp19:interview-1",
+                actor_ref="player", tick=3, event_id="e3", reason="Duplicate")
+
+    def test_event_ids_and_history_are_append_only(self):
+        op = self.planned()
+        with self.assertRaises(FrozenInstanceError):
+            op.status = "ACTIVE"
+        with self.assertRaises(SurveillanceError):
+            register_source(op, source_id="src-1", source_type="CCTV",
+                description="x", location_ref="y", limitations="z",
+                actor_ref="player", tick=2, event_id="e1")
+
+
+if __name__ == "__main__":
+    unittest.main()
