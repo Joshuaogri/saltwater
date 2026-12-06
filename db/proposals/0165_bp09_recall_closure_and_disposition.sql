@@ -96,8 +96,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='RESOURCE_RECALL_CLOSED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
-  subject_kind,subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_recall',NULL,
+  subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_recall',NULL,p_recall_id,
   p_source_ref,v_attrs,'BP09:RECALL:CLOSE:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  INSERT INTO sw_police.resource_recall_closure(
