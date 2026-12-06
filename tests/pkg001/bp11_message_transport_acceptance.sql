@@ -17,7 +17,7 @@ BEGIN
     INTO v_message,v_state,v_replayed
   FROM sw_comms.send_message(
     'radio:patrol','unit:patrol-1',ARRAY['dispatch:1','supervisor:1'],
-    'Arrived at reported location',2,'operational',20,
+    'Arrived at reported location',2::smallint,'operational',20::bigint,
     'message:test:1','officer-person:42'
   );
   IF v_message IS NULL OR v_state<>'sent' OR v_replayed THEN
@@ -39,7 +39,7 @@ BEGIN
   BEGIN
     PERFORM * FROM sw_comms.send_message(
       'radio:patrol','unit:patrol-1',ARRAY['dispatch:1'],
-      'Different content',2,'operational',20,
+      'Different content',2::smallint,'operational',20::bigint,
       'message:test:1','officer-person:42'
     );
   EXCEPTION WHEN OTHERS THEN v_blocked:=true;
@@ -50,7 +50,7 @@ BEGIN
   v_blocked:=false;
   BEGIN
     PERFORM * FROM sw_comms.acknowledge_message(
-      v_message,'dispatch:1',21,'Received','message-ack:early','officer-person:42'
+      v_message,'dispatch:1',21::bigint,'Received','message-ack:early','officer-person:42'
     );
   EXCEPTION WHEN OTHERS THEN v_blocked:=true;
   END;
@@ -59,7 +59,7 @@ BEGIN
   SELECT message_id,delivery_state,event_id,replayed
     INTO v_parent,v_state,v_event,v_replayed
   FROM sw_comms.record_message_delivery(
-    v_message,'dispatch:1','received',22,'radio-gateway:dispatch',
+    v_message,'dispatch:1','received',22::bigint,'radio-gateway:dispatch',
     'message-delivery:1','officer-person:42'
   );
   IF v_state<>'received' OR v_replayed THEN
@@ -68,7 +68,7 @@ BEGIN
 
   SELECT state INTO v_state
   FROM sw_comms.acknowledge_message(
-    v_message,'dispatch:1',23,'Received and understood',
+    v_message,'dispatch:1',23::bigint,'Received and understood',
     'message-ack:1','officer-person:42'
   );
   IF v_state<>'acknowledged' THEN RAISE EXCEPTION 'BP11 message acknowledgement failed'; END IF;
@@ -77,7 +77,7 @@ BEGIN
     INTO v_child,v_parent,v_state,v_replayed
   FROM sw_comms.relay_message(
     v_parent,'unit:patrol-2','radio:backup',ARRAY['dispatch:1'],
-    24,'message-relay:1','officer-person:42'
+    24::bigint,'message-relay:1','officer-person:42'
   );
   IF v_parent<>v_message OR v_state<>'sent' OR v_replayed THEN
     RAISE EXCEPTION 'BP11 radio relay did not preserve parent chronology';
@@ -87,7 +87,7 @@ BEGIN
     INTO v_request,v_state,v_eta,v_replayed
   FROM sw_comms.create_interagency_request(
     'dispatcher:1','medical:1','Request medical support','bp02:node:8',
-    1,'["hazard:1"]'::jsonb,25,'agency:test:1','officer-person:42'
+    1::smallint,'["hazard:1"]'::jsonb,25::bigint,'agency:test:1','officer-person:42'
   );
   IF v_state<>'requested' OR v_eta IS NOT NULL OR v_replayed THEN
     RAISE EXCEPTION 'BP11 interagency request invented acceptance or ETA';
@@ -96,7 +96,7 @@ BEGIN
   SELECT state,responsibility_transferred INTO v_state,v_replayed
   FROM sw_comms.transition_interagency_request(
     v_request,'requested','InteragencyRequestAcknowledged','medical:1',
-    26,'Request accepted','agency-ack:1','officer-person:42'
+    26::bigint,'Request accepted','agency-ack:1','officer-person:42'
   );
   IF v_state<>'accepted' OR NOT v_replayed THEN
     RAISE EXCEPTION 'BP11 interagency acknowledgement did not transfer responsibility';
@@ -105,12 +105,12 @@ BEGIN
   SELECT request_id INTO v_request
   FROM sw_comms.create_interagency_request(
     'dispatcher:1','fire:1','Request fire support',NULL,
-    2,'[]'::jsonb,27,'agency:test:2','officer-person:42'
+    2::smallint,'[]'::jsonb,27::bigint,'agency:test:2','officer-person:42'
   );
   SELECT state,responsibility_transferred INTO v_state,v_replayed
   FROM sw_comms.transition_interagency_request(
     v_request,'requested','InteragencyRequestRejected','fire:1',
-    28,'No capacity','agency-reject:1','officer-person:42'
+    28::bigint,'No capacity','agency-reject:1','officer-person:42'
   );
   IF v_state<>'rejected' OR v_replayed THEN
     RAISE EXCEPTION 'BP11 rejected agency request incorrectly transferred responsibility';
@@ -119,13 +119,13 @@ BEGIN
   SELECT outage_id,state,replayed INTO v_outage,v_state,v_replayed
   FROM sw_comms.record_service_outage(
     'radio-network','north-sector','monitor:1','Coverage degraded',
-    29,'outage:test:1','officer-person:42'
+    29::bigint,'outage:test:1','officer-person:42'
   );
   IF v_state<>'open' OR v_replayed THEN RAISE EXCEPTION 'BP11 outage not opened'; END IF;
 
   SELECT outage_id,state,replayed INTO v_recovered,v_state,v_replayed
   FROM sw_comms.confirm_service_recovery(
-    v_outage,'supervisor:1','radio-check:passed',30,
+    v_outage,'supervisor:1','radio-check:passed',30::bigint,
     'outage-recovery:1','officer-person:42'
   );
   IF v_state<>'recovered' OR v_replayed THEN
