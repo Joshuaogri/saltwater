@@ -162,7 +162,18 @@ BEGIN
     p_caller_claim,p_anonymous,p_callback_ref,p_raw_location,p_location_confidence,
     p_canonical_location_ref,p_body_text,p_language_code,p_accessibility_need,
     p_test_contact,p_command_fingerprint,p_idempotency_key
-  ) RETURNING sw_comms.contact.contact_id INTO v_contact_id;
+  ) ON CONFLICT(idempotency_key) DO NOTHING
+  RETURNING sw_comms.contact.contact_id INTO v_contact_id;
+
+  IF v_contact_id IS NULL THEN
+    SELECT * INTO v_existing FROM sw_comms.contact
+    WHERE idempotency_key=p_idempotency_key;
+    IF NOT FOUND OR v_existing.command_fingerprint<>p_command_fingerprint THEN
+      RAISE EXCEPTION 'BP11 contact idempotency key conflicts with concurrent definition';
+    END IF;
+    RETURN QUERY SELECT v_existing.contact_id,v_existing.current_state,true;
+    RETURN;
+  END IF;
 
   INSERT INTO sw_comms.contact_event(
     contact_id,event_type,prior_state,resulting_state,actor_ref,
