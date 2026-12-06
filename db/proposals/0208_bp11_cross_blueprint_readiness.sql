@@ -73,10 +73,12 @@ AS $bp08$
        SELECT 1
        FROM sw_police.unit_deployment_member dm
        JOIN sw_police.unit_deployment d USING(deployment_id)
-       JOIN sw_police.personnel_service_current active_person USING(personnel_id)
+       JOIN sw_police.unit_membership dm_membership USING(membership_id)
+       JOIN sw_police.personnel_service_current active_person
+         ON active_person.personnel_id=dm_membership.personnel_id
        JOIN sw_police.field_activity fa USING(deployment_id)
        WHERE active_person.person_id=p_person_id
-         AND dm.personnel_id=active_person.personnel_id
+         AND dm_membership.personnel_id=active_person.personnel_id
          AND dm.assigned_tick<=p_tick
          AND (dm.released_tick IS NULL OR dm.released_tick>=p_tick)
          AND d.status IN ('authorised','issued','acknowledged','mobilising','active','paused')
@@ -174,10 +176,12 @@ AS $bp10_bp12$
    SELECT 1
    FROM sw_police.unit_deployment_member dm
    JOIN sw_police.unit_deployment d USING(deployment_id)
-   JOIN sw_police.personnel_service_current p USING(personnel_id)
+   JOIN sw_police.unit_membership dm_membership USING(membership_id)
+   JOIN sw_police.personnel_service_current p
+     ON p.personnel_id=dm_membership.personnel_id
    JOIN sw_police.field_activity fa USING(deployment_id)
    WHERE p.person_id=p_person_id
-     AND dm.personnel_id=p.personnel_id
+     AND dm_membership.personnel_id=p.personnel_id
      AND dm.assigned_tick<=p_tick
      AND (dm.released_tick IS NULL OR dm.released_tick>=p_tick)
      AND d.deployment_type='incident'
