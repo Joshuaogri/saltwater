@@ -1,0 +1,97 @@
+import unittest
+from uuid import uuid4
+
+from runtime.bp11_communications_console import PostgresCommunicationsConsole
+
+
+class Service:
+    def __init__(self, methods):
+        self.calls = []
+        for name in methods:
+            setattr(self, name, self._method(name))
+
+    def _method(self, name):
+        def call(*args, **kwargs):
+            self.calls.append((name, args, kwargs))
+            return {"command": name}
+        return call
+
+
+CONTACT = (
+    "receive", "queue", "answer", "transfer", "acknowledge_transfer",
+    "assess", "correct_location",
+)
+MESSAGES = (
+    "send", "record_delivery", "acknowledge", "relay",
+    "request_interagency", "acknowledge_interagency",
+    "reject_interagency", "record_outage", "recover_outage",
+)
+TEXT = ("create", "correct", "read", "export", "retention_status")
+
+
+class BP11CommunicationsConsoleTests(unittest.TestCase):
+    def setUp(self):
+        self.contact = Service(CONTACT)
+        self.messages = Service(MESSAGES)
+        self.text = Service(TEXT)
+        self.console = PostgresCommunicationsConsole(
+            "trusted-host-credential", contact_intake=self.contact,
+            message_transport=self.messages, text_records=self.text,
+        )
+
+    def test_receive_contact_uses_host_credential(self):
+        result = self.console.receive_contact(channel="emergency_telephone")
+        self.assertEqual(result["command"], "receive")
+        self.assertEqual(self.contact.calls[0][1][0], "trusted-host-credential")
+
+    def test_contact_lifecycle_routes_to_contact_service(self):
+        contact_id = uuid4()
+        self.console.answer_contact(contact_id, actor_ref="officer-person:42")
+        self.assertEqual(self.contact.calls[0][0], "answer")
+        self.assertEqual(self.contact.calls[0][1][1], contact_id)
+
+    def test_message_send_routes_to_transport_service(self):
+        self.console.send_message(body_text="status")
+        self.assertEqual(self.messages.calls[0][0], "send")
+        self.assertEqual(self.messages.calls[0][1][0], "trusted-host-credential")
+
+    def test_message_receipt_and_ack_are_separate_commands(self):
+        message_id = uuid4()
+        self.console.record_message_delivery(message_id, delivery_state="received")
+        self.console.acknowledge_message(message_id, acknowledgement_text="received")
+        self.assertEqual(
+            [x[0] for x in self.messages.calls], ["record_delivery", "acknowledge"]
+        )
+
+    def test_interagency_request_and_response_are_distinct(self):
+        request_id = uuid4()
+        self.console.request_interagency(service_ref="medical:1")
+        self.console.acknowledge_interagency(request_id, recipient_ref="medical:1")
+        self.assertEqual(
+            [x[0] for x in self.messages.calls],
+            ["request_interagency", "acknowledge_interagency"],
+        )
+
+    def test_text_record_access_routes_to_text_service(self):
+        record_id = uuid4()
+        self.console.read_text_record(record_id)
+        self.console.export_text_record(record_id, purpose="case referral")
+        self.assertEqual([x[0] for x in self.text.calls], ["read", "export"])
+
+    def test_player_text_cannot_replace_host_credential(self):
+        self.console.receive_contact(credential="attacker-supplied")
+        self.assertEqual(
+            self.contact.calls[0][1][0], "trusted-host-credential"
+        )
+        self.assertNotIn("credential", self.contact.calls[0][2])
+
+    def test_missing_service_contract_is_rejected(self):
+        with self.assertRaises(TypeError):
+            PostgresCommunicationsConsole(
+                "token", contact_intake=object(),
+                message_transport=self.messages, text_records=self.text,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
