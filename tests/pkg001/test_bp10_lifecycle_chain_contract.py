@@ -162,7 +162,7 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
         self.assertEqual(workflow.count(stateful), 1)
         self.assertLess(workflow.index(stateful), workflow.index(bp07_setup))
         consolidated = (ROOT / "tests/pkg001/bp10_consolidated_acceptance.sql").read_text()
-        self.assertNotIn("\\ir bp10_field_activity_acceptance.sql", consolidated)
+        self.assertNotIn(r"\\ir bp10_field_activity_acceptance.sql", consolidated)
 
     def test_fast_feedback_includes_bp10_service_and_console_regressions(self):
         workflow = FAST.read_text()
