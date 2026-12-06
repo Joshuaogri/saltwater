@@ -208,7 +208,7 @@ DECLARE
   v_event sw_comms.contact_event%ROWTYPE;
   v_event_id bigint;
 BEGIN
-  IF session_user NOT IN ('postgres','sw_game_command') THEN
+  IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN
     RAISE EXCEPTION 'BP11 contact transition requires an authorised game role';
   END IF;
   IF p_contact_id IS NULL OR p_expected_state IS NULL OR p_event_type IS NULL
@@ -303,7 +303,7 @@ DECLARE
   v_event sw_comms.contact_event%ROWTYPE;
   v_event_id bigint;
 BEGIN
-  IF session_user NOT IN ('postgres','sw_game_command') THEN
+  IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN
     RAISE EXCEPTION 'BP11 location correction requires an authorised game role';
   END IF;
   IF p_contact_id IS NULL OR p_actor_ref IS NULL
