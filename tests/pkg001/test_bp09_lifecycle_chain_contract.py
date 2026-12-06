@@ -79,14 +79,14 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
             if "INSERT INTO sw_core.simulation_event" not in sql:
                 continue
             values = re.findall(
-                r"INSERT INTO sw_core\\.simulation_event[\\s\\S]*?VALUES\\s*\\(\\s*"
-                r"[^,]+,\\s*[^,]+,\\s*[^,]+,\\s*[^,]+,\\s*([^,\\s]+)",
+                r"INSERT INTO sw_core\.simulation_event[\s\S]*?VALUES\s*\(\s*"
+                r"[^,]+,\s*[^,]+,\s*[^,]+,\s*[^,]+,\s*([^,\s]+)",
                 sql,
                 re.IGNORECASE,
             )
             self.assertTrue(values, path.name)
             self.assertTrue(all(value.upper() == "NULL" for value in values), path.name)
-            self.assertNotRegex(sql, r"\\.subject_id\\s*(?:<>|=)\\s*[pv]_", path.name)
+            self.assertNotRegex(sql, r"\.subject_id\s*(?:<>|=)\s*[pv]_, path.name)
 
     def test_bp11_vehicle_inspection_fixture_uses_non_person_event_subject(self):
         sql = (ROOT / "tests" / "pkg001" / "bp11_deployment_vehicle_reservation_acceptance.sql").read_text()
