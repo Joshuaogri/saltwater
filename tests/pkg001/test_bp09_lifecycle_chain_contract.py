@@ -47,6 +47,22 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
         for prefix in expected:
             self.assertEqual(workflow.count(prefix), 1, prefix)
 
+    def test_resource_categories_are_governed_and_extensible(self):
+        sql = (PROPOSALS / "0188_bp09_extensible_resource_category_catalogue.sql").read_text()
+        self.assertIn("CREATE TABLE sw_police.resource_category", sql)
+        self.assertIn("FOREIGN KEY(category_code) REFERENCES sw_police.resource_category", sql)
+        self.assertIn("DROP CONSTRAINT resource_model_category_code_check", sql)
+
+    def test_category_catalogue_migration_is_in_disposable_chain(self):
+        workflow = WORKFLOW.read_text()
+        self.assertIn("db/proposals/0188_bp09_extensible_resource_category_catalogue.sql", workflow)
+        apply_start = workflow.index("# BP09 complete resource-lifecycle proposal chain")
+        apply_workflow = workflow[apply_start:]
+        self.assertLess(
+            apply_workflow.index("0184_bp09_stock_request_substitute_approval.sql"),
+            apply_workflow.index("0188_bp09_extensible_resource_category_catalogue.sql"),
+        )
+
     def test_resource_readiness_acceptance_runs_in_disposable_workflow(self):
         workflow = WORKFLOW.read_text()
         self.assertIn("tests/pkg001/resource_readiness_acceptance.sql", workflow)
