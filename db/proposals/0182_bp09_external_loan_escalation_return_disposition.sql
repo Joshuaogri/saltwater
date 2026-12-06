@@ -186,7 +186,7 @@ BEGIN
  WHERE event_code='RESOURCE_EXTERNAL_LOAN_RETURN_ASSESSED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'resource_external_loan',NULL,
+ VALUES(v_type,transaction_timestamp(),v_tick,'resource_external_loan',NULL,p_loan_id,
   p_source_ref,v_attrs,'BP09:LOAN_RETURN_ASSESS:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
  v_assessment_id:='SWPS-LOAN-ASSESS-'||md5('BP09:LOAN_RETURN_ASSESS:'||p_idempotency_key);
