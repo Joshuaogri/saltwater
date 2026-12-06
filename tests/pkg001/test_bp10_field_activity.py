@@ -421,5 +421,39 @@ class BP10FieldActivityServiceTests(unittest.TestCase):
         self.assertNotIn("private database details", str(raised.exception))
 
 
+    def test_field_report_submission_is_authorised_and_uses_accountable_officer(self):
+        report_id = uuid4()
+        result = self.service.submit_report(
+            "officer-session", report_id=report_id,
+            field_activity_id=self.activity_id, report_version=1,
+            supersedes_report_id=None,
+            narrative="Officer attended, recorded the observed facts and completed the assigned response.",
+            reason="Initial report for completed patrol activity",
+            source_ref="CAD:INC-100:REPORT",
+            idempotency_key="bp10-report-submit-001", effective_tick=50,
+        )
+        self.assertEqual(result["report_id"], report_id)
+        method, args = self.port.calls[0]
+        self.assertEqual(method, "report_submit")
+        self.assertEqual(args["actor_ref"], "officer-person:27")
+        self.assertEqual(self.audit.records[-1].action, "bp10.field_activity.report.submit")
+
+    def test_report_review_is_authorised_and_history_is_readable(self):
+        report_id, review_id = uuid4(), uuid4()
+        result = self.service.review_report(
+            "officer-session", review_id=review_id, report_id=report_id,
+            decision="returned", reason="Clarify the chronology and source attribution",
+            source_ref="CAD:INC-100:REVIEW",
+            idempotency_key="bp10-report-review-001", effective_tick=51,
+        )
+        self.assertEqual(result["decision"], "returned")
+        self.assertEqual(self.port.calls[0][1]["reviewer_actor_ref"], "officer-person:27")
+        history = self.service.report_history(
+            "officer-session", field_activity_id=self.activity_id, limit=10
+        )
+        self.assertEqual(history, [])
+        self.assertEqual(self.port.calls[-1][0], "report_history")
+        self.assertEqual(self.audit.records[-1].action, "bp10.field_activity.report.read")
+
 if __name__ == "__main__":
     unittest.main()
