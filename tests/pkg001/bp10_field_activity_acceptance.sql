@@ -118,6 +118,22 @@ DECLARE
   v_rejected_handover_replay_event_id bigint;
   v_rejected_handover_state text;
   v_rejected_activity_state text;
+  v_coverage_beat_id uuid:='00000000-0000-4000-8000-000000000101';
+  v_coverage_plan_id uuid:='00000000-0000-4000-8000-000000000102';
+  v_checkpoint_missed_id uuid:='00000000-0000-4000-8000-000000000103';
+  v_checkpoint_reached_id uuid:='00000000-0000-4000-8000-000000000104';
+  v_checkpoint_second_missed_id uuid:='00000000-0000-4000-8000-000000000105';
+  v_checkpoint_event_id uuid;
+  v_checkpoint_replay_id uuid;
+  v_coverage_reached integer;
+  v_coverage_missed integer;
+  v_coverage_unverified integer;
+  v_coverage_gap integer;
+  v_coverage_distinct_activities integer;
+  v_coverage_percent numeric;
+  v_coverage_gap_percent numeric;
+  v_coverage_state text;
+  v_coverage_target_minutes integer;
 BEGIN
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin_principal_id,'saltwater-test','bp10-fixture-recruitment-approver','administrator','active');
@@ -674,6 +690,99 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'BP10 arrival did not atomically mirror correct provenance into BP12';
   END IF;
+
+   -- Exercise the live coverage-plan/checkpoint writer and evidence projection.
+   SELECT beat_state INTO v_status
+   FROM sw_police.register_patrol_beat(
+     v_coverage_beat_id,'BP10-ACCEPTANCE-BEAT','BP10 Acceptance Beat',
+     'bp02:bp02_neighbourhood:SW-D01-N1','SW-GEO-V1',
+     'Validate patrol presence from recorded movement checkpoints',
+     'routine',v_tick,'BP10-COVERAGE-TEST-V1','BP10:COVERAGE:BEAT',
+     v_actor_ref,'BP10-COVERAGE-BEAT-001'
+   );
+   IF v_status<>'active' THEN
+     RAISE EXCEPTION 'BP10 acceptance beat did not become active';
+   END IF;
+   PERFORM * FROM sw_police.create_patrol_coverage_plan(
+     v_coverage_plan_id,1,v_deployment_id,v_tick,NULL,
+     'Integrated checkpoint evidence acceptance',
+     'Two canonical checkpoints; one confirmed and one missed',
+     'One checkpoint remains uncovered',
+     'No presence is inferred from planned minutes',
+     v_actor_ref,'BP10:COVERAGE:PLAN','BP10-COVERAGE-PLAN-001',
+     jsonb_build_array(jsonb_build_object(
+       'beat_id',v_coverage_beat_id,'target_order',1,
+       'target_presence_minutes',60,
+       'coverage_objective','Verify patrol coverage against two checkpoints',
+       'checkpoint_refs',jsonb_build_array('SW-POI-005','SWN-01-02')
+     )),v_tick
+   );
+   PERFORM * FROM sw_police.activate_patrol_coverage_plan(
+     v_coverage_plan_id,v_actor_ref,'Activate the integrated coverage plan',
+     'BP10:COVERAGE:ACTIVATE','BP10-COVERAGE-ACTIVATE-001',v_tick
+   );
+   SELECT reached_checkpoint_count,missed_checkpoint_count,
+          unverified_checkpoint_count,checkpoint_gap_count,
+          distinct_activities_with_presence,checkpoint_coverage_percent,
+          checkpoint_gap_percent,evidence_state,target_presence_minutes
+   INTO v_coverage_reached,v_coverage_missed,v_coverage_unverified,
+        v_coverage_gap,v_coverage_distinct_activities,v_coverage_percent,
+        v_coverage_gap_percent,v_coverage_state,v_coverage_target_minutes
+   FROM sw_police.patrol_coverage_evidence(v_coverage_plan_id)
+   WHERE beat_id=v_coverage_beat_id;
+   IF v_coverage_reached<>0 OR v_coverage_missed<>0
+      OR v_coverage_unverified<>2 OR v_coverage_gap<>2
+      OR v_coverage_state<>'no_verified_presence'
+      OR v_coverage_target_minutes<>60 THEN
+     RAISE EXCEPTION 'BP10 planned coverage was incorrectly reported as verified presence';
+   END IF;
+
+   SELECT checkpoint_result INTO v_status
+   FROM sw_police.record_patrol_checkpoint(
+     v_checkpoint_missed_id,v_coverage_plan_id,v_coverage_beat_id,v_activity_id,
+     'SW-POI-005','missed',v_actor_ref,
+     'First checkpoint observation was missed before correction',
+     'BP10:COVERAGE:POI-005:MISSED','BP10-COVERAGE-POI-005-MISSED-001',v_tick
+   );
+   SELECT checkpoint_event_id INTO v_checkpoint_event_id
+   FROM sw_police.record_patrol_checkpoint(
+     v_checkpoint_reached_id,v_coverage_plan_id,v_coverage_beat_id,v_activity_id,
+     'SW-POI-005','reached',v_actor_ref,
+     'Recorded movement confirms the checkpoint was reached',
+     'BP10:COVERAGE:POI-005:REACHED','BP10-COVERAGE-POI-005-REACHED-001',v_tick
+   );
+   SELECT checkpoint_event_id INTO v_checkpoint_replay_id
+   FROM sw_police.record_patrol_checkpoint(
+     v_checkpoint_reached_id,v_coverage_plan_id,v_coverage_beat_id,v_activity_id,
+     'SW-POI-005','reached',v_actor_ref,
+     'Recorded movement confirms the checkpoint was reached',
+     'BP10:COVERAGE:POI-005:REACHED','BP10-COVERAGE-POI-005-REACHED-001',v_tick
+   );
+   PERFORM * FROM sw_police.record_patrol_checkpoint(
+     v_checkpoint_second_missed_id,v_coverage_plan_id,v_coverage_beat_id,v_activity_id,
+     'SWN-01-02','missed',v_actor_ref,
+     'Second checkpoint was not reached during this patrol',
+     'BP10:COVERAGE:SWN-01-02:MISSED','BP10-COVERAGE-SWN-01-02-MISSED-001',v_tick
+   );
+   SELECT reached_checkpoint_count,missed_checkpoint_count,
+          unverified_checkpoint_count,checkpoint_gap_count,
+          distinct_activities_with_presence,checkpoint_coverage_percent,
+          checkpoint_gap_percent,evidence_state,target_presence_minutes
+   INTO v_coverage_reached,v_coverage_missed,v_coverage_unverified,
+        v_coverage_gap,v_coverage_distinct_activities,v_coverage_percent,
+        v_coverage_gap_percent,v_coverage_state,v_coverage_target_minutes
+   FROM sw_police.patrol_coverage_evidence(v_coverage_plan_id)
+   WHERE beat_id=v_coverage_beat_id;
+   IF v_status<>'missed'
+      OR v_checkpoint_event_id<>v_checkpoint_replay_id
+      OR v_coverage_reached<>1 OR v_coverage_missed<>1
+      OR v_coverage_unverified<>0 OR v_coverage_gap<>1
+      OR v_coverage_distinct_activities<>1
+      OR v_coverage_percent<>50.0 OR v_coverage_gap_percent<>50.0
+      OR v_coverage_state<>'verified_checkpoint_presence'
+      OR v_coverage_target_minutes<>60 THEN
+     RAISE EXCEPTION 'BP10 latest-outcome coverage variance did not reconcile actual checkpoint evidence';
+   END IF;
 
   SELECT event_id INTO v_observation_event_id
   FROM sw_police.record_field_activity_observation(
