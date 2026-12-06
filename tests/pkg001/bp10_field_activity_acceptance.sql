@@ -160,9 +160,9 @@ BEGIN
   SELECT event_type_id INTO STRICT v_career_post_type
   FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED';
 
-  -- Build two disposable canonical identities: one Constable and one Sergeant
-  -- supervisor for the Patrol unit. Everything is rolled back at the end.
-  FOR v_i IN 1..2 LOOP
+  -- Build three disposable identities: a two-officer outgoing Patrol crew
+  -- and a separate incoming Traffic officer. All fixture records roll back.
+  FOR v_i IN 1..3 LOOP
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
     ) VALUES (
@@ -192,7 +192,7 @@ BEGIN
     ) VALUES (v_person_id,1,1,v_tick,v_source_event_id,true);
   END LOOP;
 
-  FOR v_i IN 1..2 LOOP
+  FOR v_i IN 1..3 LOOP
     v_personnel_id:=gen_random_uuid();
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,subject_id,
@@ -226,11 +226,11 @@ BEGIN
         AND pd.position_type IN ('sworn','mixed')
         AND ((pd.position_id<>'SWPS-POS-UNITSUP'
               AND pd.minimum_rank_order<=1 AND pd.maximum_rank_order>=1)
-          OR pd.position_id='SWPS-POS-UNITSUP'))<2 THEN
-    RAISE EXCEPTION 'BP10 Patrol acceptance requires one vacant Constable post and one vacant Unit Supervisor post';
+          OR pd.position_id='SWPS-POS-UNITSUP'))<3 THEN
+    RAISE EXCEPTION 'BP10 Patrol acceptance requires two outgoing crew posts and one separate incoming officer post';
   END IF;
 
-  FOR v_i IN 1..v_minimum_crew LOOP
+  FOR v_i IN 1..3 LOOP
     v_career_id:=gen_random_uuid();
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,subject_id,
@@ -1078,14 +1078,14 @@ BEGIN
   SELECT ap.position_id INTO STRICT v_handover_receiver_position_id
   FROM sw_police.unit_membership m
   JOIN sw_police.authorised_post ap USING(post_id)
-  WHERE m.personnel_id=v_personnel_ids[2]
+  WHERE m.personnel_id=v_personnel_ids[3]
     AND m.unit_id=v_unit_id
     AND m.membership_type='primary'
   ORDER BY m.effective_from_tick DESC LIMIT 1;
   SELECT career_id INTO STRICT v_handover_receiver_career_id
   FROM sw_police.career_episode
-  WHERE personnel_id=v_personnel_ids[2]
-  ORDER BY effective_from_tick DESC LIMIT 1;
+  WHERE personnel_id=v_personnel_ids[3]
+  ORDER BY started_tick DESC LIMIT 1;
   SELECT (coalesce(max(slot_no),0)+1)::smallint INTO STRICT v_handover_receiver_post_slot
   FROM sw_police.authorised_post
   WHERE component_id='SWPS-UNIT-TRAFFIC'
@@ -1107,7 +1107,7 @@ BEGIN
   v_handover_receiver_appointment_event_id:=sw_runtime.submit_event_work(
     'CAREER_POST_APPOINTED','police','bp07:career-post',1,1,
     v_tick,0,'BP10-HANDOVER-TRAFFIC-APPOINTMENT-001',
-    'officer-person:'||v_person_ids[2]::text,'bp07',
+    'officer-person:'||v_person_ids[3]::text,'bp07',
     'BP10-HANDOVER:TRAFFIC-APPOINTMENT',NULL,
     v_handover_receiver_appointment_id,'police_operational',5
   );
@@ -1117,7 +1117,7 @@ BEGIN
     authority_ref,idempotency_key
   ) VALUES (
     v_handover_receiver_appointment_id,v_handover_receiver_career_id,
-    v_personnel_ids[2],v_handover_receiver_post_id,v_handover_receiver_position_id,
+    v_personnel_ids[3],v_handover_receiver_post_id,v_handover_receiver_position_id,
     'temporary',v_tick,NULL,v_handover_receiver_appointment_event_id,
     'test-authority','BP10-HANDOVER-TRAFFIC-APPOINTMENT-001'
   );
@@ -1133,7 +1133,7 @@ BEGIN
   v_handover_receiver_event_id:=sw_runtime.submit_event_work(
     'UNIT_DEPLOYMENT_STARTED','police','bp08:unit-deployment',1,1,
     v_tick,0,'BP10-HANDOVER-TRAFFIC-DEPLOYMENT-001',
-    'officer-person:'||v_person_ids[2]::text,'bp08',
+    'officer-person:'||v_person_ids[3]::text,'bp08',
     'BP10-HANDOVER:TRAFFIC-DEPLOYMENT',NULL,
     v_handover_receiver_deployment_id,'police_operational',5
   );
@@ -1145,7 +1145,7 @@ BEGIN
     v_handover_receiver_deployment_id,'SWPS-UNIT-TRAFFIC',
     v_handover_deployment_type,v_handover_task_ref,v_handover_location_ref,
     'SALTWATER_CITY_STATE','Receive the active Patrol field activity',
-    v_personnel_ids[2],v_handover_authority_ref,v_tick,NULL,NULL,'active',
+    v_personnel_ids[3],v_handover_authority_ref,v_tick,NULL,NULL,'active',
     v_handover_priority,v_handover_receiver_event_id,
     'BP10-HANDOVER-TRAFFIC-DEPLOYMENT-001','BP10-HANDOVER:TRAFFIC-DEPLOYMENT'
   );
@@ -1155,7 +1155,7 @@ BEGIN
   ) VALUES (
     v_handover_receiver_deployment_id,v_handover_receiver_event_id,
     'started','issued','active',v_tick,
-    'officer-person:'||v_person_ids[2]::text,v_handover_authority_ref,
+    'officer-person:'||v_person_ids[3]::text,v_handover_authority_ref,
     'Traffic receiving deployment active for handover acceptance',
     'BP10-HANDOVER:TRAFFIC-DEPLOYMENT'
   );
@@ -1165,6 +1165,32 @@ BEGIN
     v_handover_receiver_deployment_id,v_handover_receiver_membership_id,
     v_tick,NULL,'officer','BP10-HANDOVER:TRAFFIC-CREW'
   );
+  IF (SELECT count(*) FROM sw_police.unit_deployment_member
+       WHERE deployment_id=v_handover_source_deployment_id)<>v_minimum_crew
+     OR (SELECT count(*) FROM sw_police.unit_deployment_member
+         WHERE deployment_id=v_handover_receiver_deployment_id)<>1
+     OR EXISTS (
+       SELECT 1
+       FROM sw_police.unit_deployment_member outgoing
+       JOIN sw_police.unit_deployment_member incoming
+         ON incoming.membership_id=outgoing.membership_id
+       WHERE outgoing.deployment_id=v_handover_source_deployment_id
+         AND incoming.deployment_id=v_handover_receiver_deployment_id
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.unit_deployment_member dm
+       JOIN sw_police.unit_membership m USING(membership_id)
+       WHERE dm.deployment_id=v_handover_source_deployment_id
+         AND m.personnel_id=v_personnel_ids[1]
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.unit_deployment_member dm
+       JOIN sw_police.unit_membership m USING(membership_id)
+       WHERE dm.deployment_id=v_handover_receiver_deployment_id
+         AND m.personnel_id=v_personnel_ids[3]
+     ) THEN
+    RAISE EXCEPTION 'BP10 handover fixture must use distinct outgoing and incoming crews';
+  END IF;
 
   v_handover_start_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_STARTED','police','bp10:field-activity:started',1,1,
@@ -1218,7 +1244,7 @@ BEGIN
        SELECT 1 FROM sw_police.field_activity_handover h
        WHERE h.field_activity_id=v_handover_activity_id
          AND h.releasing_actor_ref='officer-person:'||v_person_ids[1]::text
-         AND h.accepting_actor_ref='officer-person:'||v_person_ids[2]::text
+         AND h.accepting_actor_ref='officer-person:'||v_person_ids[3]::text
          AND h.receiving_deployment_id=v_handover_receiver_deployment_id
      ) THEN
     RAISE EXCEPTION 'BP10 two-sided Director handover failed to transfer activity between distinct officers and deployments';
