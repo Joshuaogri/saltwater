@@ -64,8 +64,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='POLICE_STOCK_REQUEST_STATUS_CHANGED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
-  subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
- VALUES(v_type,transaction_timestamp(),v_tick,'stock_request',NULL,
+  subject_kind,subject_id,subject_ref,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_type,transaction_timestamp(),v_tick,'stock_request',NULL,p_request_id,
   p_source_ref,v_attrs,'BP09:STOCK:DECIDE:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
 
