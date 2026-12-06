@@ -12,6 +12,8 @@ import re
 from typing import Any
 from uuid import UUID
 
+from runtime.security import PrincipalKind
+
 
 CONTACT_CHANNELS = frozenset({
     "emergency_telephone",
@@ -72,6 +74,7 @@ class PostgresContactIntake:
             resource=resource,
             purpose="police_workflow",
             expected_principal_id=self._principal_id,
+            expected_principal_kind=PrincipalKind.OFFICER,
         )
         if not getattr(decision, "allowed", False):
             raise PermissionError(f"not authorised for {action}")
