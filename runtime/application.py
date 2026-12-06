@@ -52,6 +52,7 @@ from runtime.bp10_field_activity import PostgresFieldActivityService
 from runtime.bp10_field_activity_port import PostgresFieldActivityPort
 from runtime.bp10_patrol_routing import DeterministicPatrolRoutePlanner
 from runtime.bp10_npc_patrol import NPCPatrolDecisionEngine
+from runtime.bp10_npc_patrol_scheduler import register_npc_patrol_decision_schedule
 from runtime.bp11_dispatch_board import PostgresDispatchBoard
 from runtime.bp11_dispatch_lifecycle import PostgresDispatchLifecycle
 from runtime.bp11_dispatcher_console import PostgresDispatcherConsole
@@ -128,6 +129,21 @@ class PostgresDispatcherApplication:
     assignment_service: PostgresAutomaticDispatchAssignmentService
     patrol_route_planner: DeterministicPatrolRoutePlanner
     npc_patrol_decision_engine: NPCPatrolDecisionEngine
+
+    def register_npc_patrol_schedule(
+        self,
+        scheduler: Any,
+        input_reader: Callable[[int], dict],
+        activity_executor: Callable[..., dict],
+        *,
+        interval_ticks: int = 1,
+    ):
+        """Attach the BP10 NPC patrol decision loop to the shared BP37 scheduler."""
+        return register_npc_patrol_decision_schedule(
+            scheduler, input_reader, activity_executor,
+            interval_ticks=interval_ticks,
+            decision_engine=self.npc_patrol_decision_engine,
+        )
 
 
 @dataclass(frozen=True, slots=True)
