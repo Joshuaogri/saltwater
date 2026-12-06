@@ -1,0 +1,233 @@
+import unittest
+from types import SimpleNamespace
+from uuid import uuid4
+
+from runtime.bp11_contact_intake import (
+    CONTACT_CHANNELS,
+    ContactIntakeError,
+    PostgresContactIntake,
+)
+
+
+class Authorization:
+    def __init__(self, allowed=True):
+        self.allowed = allowed
+        self.calls = []
+
+    def decide(self, credential, **kwargs):
+        self.calls.append((credential, kwargs))
+        return SimpleNamespace(allowed=self.allowed)
+
+
+class ContactPort:
+    def __init__(self):
+        self.created = []
+        self.transitions = []
+        self.corrections = []
+
+    def create_contact(self, **payload):
+        self.created.append(payload)
+        return {"contact_id": str(uuid4()), "state": "received"}
+
+    def transition_contact(self, contact_id, **command):
+        self.transitions.append((contact_id, command))
+        return {"contact_id": str(contact_id), "state": command["event_type"]}
+
+    def correct_contact_location(self, contact_id, **command):
+        self.corrections.append((contact_id, command))
+        return {"contact_id": str(contact_id), "versioned": True}
+
+
+class BP11ContactIntakeTests(unittest.TestCase):
+    def setUp(self):
+        self.authorization = Authorization()
+        self.port = ContactPort()
+        self.service = PostgresContactIntake(
+            self.authorization, uuid4(), self.port
+        )
+
+    def receive(self, **overrides):
+        values = {
+            "channel": "emergency_telephone",
+            "source_ref": "gateway:contact:1",
+            "received_tick": 12,
+            "idempotency_key": "contact:1",
+            "caller_claim": "Caller says they heard shouting",
+            "anonymous": True,
+            "raw_location": "near the east entrance",
+            "location_confidence": "approximate",
+            "body_text": "Please send help",
+        }
+        values.update(overrides)
+        return self.service.receive("operator-token", **values)
+
+    def test_channel_catalogue_is_closed_and_explicit(self):
+        self.assertIn("emergency_telephone", CONTACT_CHANNELS)
+        with self.assertRaises(ContactIntakeError):
+            self.receive(channel="unconfigured_social_media")
+
+    def test_receipt_does_not_answer_or_dispatch(self):
+        result = self.receive()
+        self.assertEqual(result["state"], "received")
+        self.assertEqual(self.port.created[0]["content_mode"], "text_only")
+        self.assertEqual(self.port.transitions, [])
+
+    def test_anonymous_contact_does_not_create_person_identity(self):
+        self.receive(anonymous=True, caller_ref=None)
+        payload = self.port.created[0]
+        self.assertTrue(payload["anonymous"])
+        self.assertIsNone(payload["caller_ref"])
+        self.assertNotIn("create_person", payload)
+
+    def test_anonymous_contact_cannot_claim_verified_caller_reference(self):
+        with self.assertRaises(ContactIntakeError):
+            self.receive(anonymous=True, caller_ref="person:44")
+
+    def test_canonical_location_requires_canonical_reference(self):
+        with self.assertRaises(ContactIntakeError):
+            self.receive(location_confidence="canonical_exact")
+
+    def test_canonical_location_reference_is_preserved(self):
+        self.receive(
+            location_confidence="canonical_exact",
+            canonical_location_ref="bp02:address:77",
+        )
+        self.assertEqual(
+            self.port.created[0]["canonical_location_ref"], "bp02:address:77"
+        )
+
+    def test_raw_location_is_not_replaced_by_canonical_reference(self):
+        self.receive(
+            location_confidence="canonical_exact",
+            canonical_location_ref="bp02:address:77",
+            raw_location="opposite the blue warehouse",
+        )
+        self.assertEqual(
+            self.port.created[0]["raw_location"], "opposite the blue warehouse"
+        )
+
+    def test_text_payload_only_and_no_audio_claim(self):
+        self.receive(body_text="caller supplied text")
+        payload = self.port.created[0]
+        self.assertEqual(payload["body_text"], "caller supplied text")
+        self.assertEqual(payload["content_mode"], "text_only")
+        self.assertFalse(any("audio" in key or "recording" in key for key in payload))
+
+    def test_idempotency_fingerprint_changes_when_payload_changes(self):
+        self.receive()
+        first = self.port.created[0]["command_fingerprint"]
+        self.receive(source_ref="gateway:contact:2", idempotency_key="contact:2")
+        second = self.port.created[1]["command_fingerprint"]
+        self.assertNotEqual(first, second)
+
+    def test_invalid_tick_rejected(self):
+        with self.assertRaises(ContactIntakeError):
+            self.receive(received_tick=-1)
+
+    def test_boolean_tick_rejected(self):
+        with self.assertRaises(ContactIntakeError):
+            self.receive(received_tick=True)
+
+    def test_invalid_idempotency_key_rejected(self):
+        with self.assertRaises(ContactIntakeError):
+            self.receive(idempotency_key="contains spaces")
+
+    def test_unauthorised_contact_is_not_persisted(self):
+        self.authorization.allowed = False
+        with self.assertRaises(PermissionError):
+            self.receive()
+        self.assertEqual(self.port.created, [])
+
+    def test_queue_and_answer_are_separate_transitions(self):
+        contact_id = uuid4()
+        self.service.queue(
+            "operator-token", contact_id, actor_ref="staff:1",
+            effective_tick=13, reason="operator unavailable at receipt",
+            idempotency_key="queue:1",
+        )
+        self.service.answer(
+            "operator-token", contact_id, actor_ref="staff:1",
+            console_ref="console:1", effective_tick=14,
+            idempotency_key="answer:1",
+        )
+        self.assertEqual(self.port.transitions[0][1]["expected_state"], "received")
+        self.assertEqual(self.port.transitions[1][1]["expected_state"], "queued")
+        self.assertEqual(
+            self.port.transitions[1][1]["attributes"]["console_ref"], "console:1"
+        )
+
+    def test_transfer_keeps_origin_responsibility_until_acknowledged(self):
+        contact_id = uuid4()
+        self.service.transfer(
+            "operator-token", contact_id, actor_ref="staff:1",
+            recipient_ref="operator:2", effective_tick=15,
+            reason="language support", idempotency_key="transfer:1",
+        )
+        attrs = self.port.transitions[0][1]["attributes"]
+        self.assertTrue(attrs["responsibility_retained_until_acknowledged"])
+        self.assertEqual(
+            self.port.transitions[0][1]["event_type"], "ContactTransferRequested"
+        )
+
+    def test_transfer_acknowledgement_requires_pending_state(self):
+        self.service.acknowledge_transfer(
+            "operator-token", uuid4(), actor_ref="staff:2",
+            effective_tick=16, idempotency_key="transfer-ack:1",
+        )
+        self.assertEqual(
+            self.port.transitions[0][1]["expected_state"], "transfer_pending"
+        )
+
+    def test_priority_is_configured_p1_to_p5(self):
+        with self.assertRaises(ContactIntakeError):
+            self.service.assess(
+                "operator-token", uuid4(), actor_ref="staff:1", priority=0,
+                category_code="unclassified", rationale="uncertain report",
+                policy_version="triage-v1", effective_tick=17,
+                idempotency_key="assessment:1",
+            )
+
+    def test_assessment_records_policy_and_is_provisional(self):
+        self.service.assess(
+            "operator-token", uuid4(), actor_ref="staff:1", priority=1,
+            category_code="life_safety", rationale="immediate danger reported",
+            policy_version="triage-v1", effective_tick=18,
+            idempotency_key="assessment:2",
+        )
+        attrs = self.port.transitions[0][1]["attributes"]
+        self.assertTrue(attrs["assessment_is_provisional"])
+        self.assertEqual(attrs["policy_version"], "triage-v1")
+
+    def test_location_correction_is_versioned_port_command(self):
+        contact_id = uuid4()
+        self.service.correct_location(
+            "operator-token", contact_id, actor_ref="staff:1",
+            raw_location="now at the north gate", confidence="supported_candidate",
+            canonical_location_ref="bp02:access:4", reason="caller clarified",
+            effective_tick=19, idempotency_key="location:2",
+        )
+        self.assertEqual(self.port.corrections[0][0], contact_id)
+        self.assertEqual(
+            self.port.corrections[0][1]["canonical_location_ref"],
+            "bp02:access:4",
+        )
+
+    def test_location_correction_requires_reason(self):
+        with self.assertRaises(ContactIntakeError):
+            self.service.correct_location(
+                "operator-token", uuid4(), actor_ref="staff:1",
+                raw_location="north gate", confidence="approximate",
+                canonical_location_ref=None, reason=" ", effective_tick=19,
+                idempotency_key="location:3",
+            )
+
+    def test_contact_identity_must_be_uuid_for_lifecycle_commands(self):
+        with self.assertRaises(ContactIntakeError):
+            self.service.queue(
+                "operator-token", "not-a-uuid", actor_ref="staff:1",
+                effective_tick=20, reason="queue", idempotency_key="queue:2",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
