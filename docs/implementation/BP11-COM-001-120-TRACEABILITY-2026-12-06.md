@@ -1,6 +1,6 @@
 # BP11 COM-001–COM-120 traceability and acceptance register
 
-**As of:** 2026-12-06 16:55 local  
+**As of:** 2026-12-06 (latest verification: GitHub Actions 47686311303 and 47686311276)  
 **Specification:** approved operating defaults; text-first/no audio  
 **Implementation:** partial  
 **Verification:** focused component gates pass; full COM-001–COM-120 gate not complete
@@ -146,6 +146,9 @@ Audio recording scenarios have been reinterpreted as text-record capture/access 
 - Operator console sessions are durable, concurrency-limited, actor-bound, append-only and resumable after a host restart: `runtime/bp11_operator_console.py`, `runtime/bp11_operator_console_port.py`, `db/proposals/0203_bp11_operator_console_sessions.sql`, `db/proposals/0205_bp11_console_session_resume.sql`; disposable session acceptance passed.
 - BP11 simulation writes now require the current running tick and player presence. Read-only access audits may be recorded at the frozen tick while paused: `db/proposals/0204_bp11_runtime_tick_guards.sql`; pause, absence and tick acceptance passed.
 - The trusted communications console is exposed through `create_postgres_dispatcher_application` in `runtime/application.py`. The application supplies fail-closed adapters until BP08/BP09/BP32/BP33/BP04/BP35 owner providers are connected.
+- NPC dispatch assignment now receives the authoritative BP02/BP10 route-feasibility provider from application composition. Candidate selection requires the incident primary location, current unit location, explicit task capability, ready resources, sufficient supervised crew, and feasible tick-bound route evidence; unknown or stale route results fail closed. Relevant code: `runtime/bp11_dispatch_assignment.py`, `runtime/application.py`, and proposal `db/proposals/0206_bp11_dispatch_route_evidence.sql`.
+- Latest fast-feedback run [47686311303](https://github.com/Joshuaogri/saltwater/actions/runs/47686311303) passed all eight jobs, including BP11 emergency communications and runtime dispatch tests.
+- Latest disposable PostgreSQL run [47686311276](https://github.com/Joshuaogri/saltwater/actions/runs/47686311276) passed. It applied the BP11 route-evidence proposal and completed the integrated database acceptance workflow against isolated PostgreSQL; production Neon was not used.
 - Fast-feedback run [47675851337](https://github.com/Joshuaogri/saltwater/actions/runs/47675851337) passed all jobs, including emergency communications, operator console, session resume and application composition tests.
 - Disposable PostgreSQL run [47675851372](https://github.com/Joshuaogri/saltwater/actions/runs/47675851372) passed the current BP11 contact, message/interagency/outage, text-record, callback, console-session, pause/tick and BP12 bridge suites.
 - Production Neon has not received BP11 migrations or seed data. No production writes have been made.
@@ -153,7 +156,7 @@ Audio recording scenarios have been reinterpreted as text-record capture/access 
 ## Blocking work before BP11 can be COMPLETE
 
 1. Connect real BP08/BP09/BP32/BP33 operator posts, roster/attendance, qualifications, workload and console-device inventory. The current interfaces and fail-closed behaviour are tested, but no live owner provider is yet supplied.
-2. Complete dispatch candidate selection against BP02 route feasibility, actual unit location, capability/crew readiness and BP10 coverage impact. Correct the current COM-030–COM-043 traceability to the dispatch-assignment and deployment lifecycle evidence; complete the scenario-specific tests for multiple units, rejection, reassignment and cancellation.
+2. Complete the remaining COM-030–COM-043 scenario coverage: multiple eligible units and deterministic choice, rejection and reassignment, cancellation after movement, and explicit BP10 coverage-impact reconciliation. The BP02/BP10 route-feasibility provider is now connected to NPC dispatch selection; the current fast-feedback and disposable PostgreSQL passes do not yet prove every COM scenario.
 3. Complete BP09 radio/channel configuration, recipient permissions, coverage, fallback-centre routing and real interagency registry integration. Unknown/unconfigured channels and services must remain unavailable.
 4. Complete BP42 field-level redaction, sensitive-source propagation, caller conflict/recusal, minimum disclosure and hidden-truth acceptance.
 5. Complete BP38/BP39 retention/legal-hold integration and BP23 evidence handover for text records.
