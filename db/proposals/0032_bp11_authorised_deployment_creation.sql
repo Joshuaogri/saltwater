@@ -32,7 +32,7 @@ BEGIN
      OR cardinality(p_membership_ids)<>(SELECT count(DISTINCT x) FROM unnest(p_membership_ids) x)
      OR p_objective IS NULL OR length(trim(p_objective))=0 OR length(p_objective)>1000
      OR p_priority IS NULL OR p_priority NOT BETWEEN 1 AND 5
-     OR p_actor_ref IS NULL OR p_actor_ref !~ '^(officer-person:[1-9][0-9]*|npc-director:[0-9a-fA-F-]{36})     OR p_authority_ref IS NULL OR length(trim(p_authority_ref))=0 OR length(p_authority_ref)>200
+     OR p_actor_ref IS NULL OR p_actor_ref !~ '^(officer-person:[1-9][0-9]*|npc-director:[0-9a-fA-F-]{36}) IS NULL OR length(trim(p_authority_ref))=0 OR length(p_authority_ref)>200
      OR p_source_ref IS NULL OR length(trim(p_source_ref))=0 OR length(p_source_ref)>200
      OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
      OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
@@ -168,7 +168,6 @@ END
 $bp11$;
 
 COMMIT;
-
      OR p_authority_ref IS NULL OR length(trim(p_authority_ref))=0 OR length(p_authority_ref)>200
      OR p_source_ref IS NULL OR length(trim(p_source_ref))=0 OR length(p_source_ref)>200
      OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
