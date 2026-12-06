@@ -272,6 +272,10 @@ class PostgresContactIntake:
         }
         decision = self._require(credential, "bp11.contact.receive", f"contact-source:{source_ref}")
         payload["actor_ref"] = self._actor_ref(actor_ref, decision)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=payload["actor_ref"],
+            action_code="contact.receive", effective_tick=tick,
+        )
         payload["command_fingerprint"] = self._fingerprint(payload)
         result = self._port.create_contact(**payload)
         if not isinstance(result, dict) or not result.get("contact_id"):
