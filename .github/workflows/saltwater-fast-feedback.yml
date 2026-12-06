@@ -51,6 +51,9 @@ jobs:
           - name: crime-classification
             # BP13 simple crime/non-crime catalogue and NPC Director classification.
             tests: "tests.pkg001.test_bp13_crime_classification tests.pkg001.test_crime_scenario_catalogue tests.pkg001.test_crime_occurrence tests.pkg001.test_hidden_truth_firewall"
+          - name: case-management
+            # BP15 case registration, ownership, state transitions and history.
+            tests: "tests.pkg001.test_bp15_case_management"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
