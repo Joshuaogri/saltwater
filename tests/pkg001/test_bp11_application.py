@@ -8,7 +8,8 @@ from runtime.bp11_communications_console import CommunicationsConsoleError
 
 class Authorization:
     def decide(self, credential, **kwargs):
-        return SimpleNamespace(allowed=True, active_person_id=42)
+        self.last_request = kwargs
+        return SimpleNamespace(allowed=True, active_person_id=None)
 
 
 class Cursor:
@@ -108,7 +109,7 @@ class BP11ApplicationCompositionTests(unittest.TestCase):
         result = console.resume_operator_console(
             console_ref="bp09-console:dispatch-1", role_code="dispatcher",
             reason="restore after host restart", effective_tick=10,
-            idempotency_key="composition-resume:1",
+            idempotency_key="composition-resume:1", operator_person_id=42,
         )
         self.assertEqual(result["state"], "open")
         self.assertIsNotNone(console._active_session_id)
@@ -125,7 +126,7 @@ class BP11ApplicationCompositionTests(unittest.TestCase):
         console.open_operator_console(
             console_ref="bp09-console:dispatch-1", role_code="dispatcher",
             reason="begin dispatch shift", effective_tick=10,
-            idempotency_key="composition-console:1",
+            idempotency_key="composition-console:1", operator_person_id=42,
         )
         contact_id = uuid4()
         result = console.create_incident_from_contact(
