@@ -75,6 +75,9 @@ jobs:
           - name: crime-scenes
             # BP22 fictional scene lifecycle, access log, search areas and source-linked notes.
             tests: "tests.pkg001.test_bp22_crime_scenes"
+          - name: evidence-management
+            # BP23 exhibit registration, custody acknowledgement and forensic references.
+            tests: "tests.pkg001.test_bp23_evidence_management"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
