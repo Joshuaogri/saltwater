@@ -1,0 +1,132 @@
+{
+  "catalogue_version": "SW-CRIME-CLASSIFICATION-V1",
+  "description": "Simple fictional Saltwater crime and non-crime classification catalogue. Scenario archetypes remain in scenario_catalogue_v1.csv; this file defines the classification labels only.",
+  "crime_categories": [
+    {
+      "code": "THEFT",
+      "label": "Theft",
+      "offence_concept_code": "SW-OFF-THEFT"
+    },
+    {
+      "code": "BURGLARY",
+      "label": "Burglary",
+      "offence_concept_code": "SW-OFF-BURGLARY"
+    },
+    {
+      "code": "ROBBERY",
+      "label": "Robbery",
+      "offence_concept_code": "SW-OFF-ROBBERY"
+    },
+    {
+      "code": "FRAUD",
+      "label": "Fraud",
+      "offence_concept_code": "SW-OFF-FRAUD"
+    },
+    {
+      "code": "EMBEZZLEMENT",
+      "label": "Embezzlement",
+      "offence_concept_code": "SW-OFF-EMBEZZLEMENT"
+    },
+    {
+      "code": "EXTORTION",
+      "label": "Extortion",
+      "offence_concept_code": "SW-OFF-EXTORTION"
+    },
+    {
+      "code": "ASSAULT",
+      "label": "Assault",
+      "offence_concept_code": "SW-OFF-ASSAULT"
+    },
+    {
+      "code": "HOMICIDE",
+      "label": "Homicide",
+      "offence_concept_code": "SW-OFF-HOMICIDE"
+    },
+    {
+      "code": "UNLAWFUL_RESTRAINT",
+      "label": "Unlawful restraint",
+      "offence_concept_code": "SW-OFF-UNLAWFUL-RESTRAINT"
+    },
+    {
+      "code": "ARSON",
+      "label": "Arson",
+      "offence_concept_code": "SW-OFF-ARSON"
+    },
+    {
+      "code": "SABOTAGE",
+      "label": "Sabotage",
+      "offence_concept_code": "SW-OFF-SABOTAGE"
+    },
+    {
+      "code": "CYBER_INTRUSION",
+      "label": "Cyber intrusion",
+      "offence_concept_code": "SW-OFF-CYBER-INTRUSION"
+    },
+    {
+      "code": "IDENTITY_DOCUMENT_ABUSE",
+      "label": "Identity and document abuse",
+      "offence_concept_code": "SW-OFF-IDENTITY-DOCUMENT-ABUSE"
+    },
+    {
+      "code": "EXPLOITATION",
+      "label": "Exploitation",
+      "offence_concept_code": "SW-OFF-EXPLOITATION"
+    },
+    {
+      "code": "CORRUPTION",
+      "label": "Corruption",
+      "offence_concept_code": "SW-OFF-CORRUPTION"
+    },
+    {
+      "code": "SMUGGLING",
+      "label": "Smuggling",
+      "offence_concept_code": "SW-OFF-SMUGGLING"
+    }
+  ],
+  "non_crime_categories": [
+    {
+      "code": "WELFARE_CHECK",
+      "label": "Welfare check"
+    },
+    {
+      "code": "MISSING_PERSON",
+      "label": "Missing person"
+    },
+    {
+      "code": "ACCIDENT",
+      "label": "Accident"
+    },
+    {
+      "code": "PUBLIC_SAFETY_HAZARD",
+      "label": "Public safety hazard"
+    },
+    {
+      "code": "SERVICE_DISRUPTION",
+      "label": "Service disruption"
+    },
+    {
+      "code": "FALSE_ALARM",
+      "label": "False alarm"
+    },
+    {
+      "code": "CIVIL_DISPUTE",
+      "label": "Civil dispute"
+    },
+    {
+      "code": "ASSISTANCE_REQUEST",
+      "label": "Request for assistance"
+    }
+  ],
+  "decision_statuses": [
+    "PROVISIONAL",
+    "CONFIRMED",
+    "WITHDRAWN"
+  ],
+  "rules": [
+    "A classification is not proof of guilt.",
+    "Use only information available to the classifying NPC or player.",
+    "Never expose BP14 hidden occurrence truth.",
+    "A non-crime or unclassified result is valid.",
+    "A new decision supersedes but never erases earlier decisions."
+  ]
+}
