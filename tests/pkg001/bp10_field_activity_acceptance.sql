@@ -682,14 +682,14 @@ BEGIN
 
   SELECT event_id,incident_event_id INTO v_arrival_event_id,v_incident_event_id
   FROM sw_police.record_field_activity_arrival(
-    v_activity_id,v_actor_ref,'SW-POI-005',
+    v_activity_id,v_actor_ref,'bp02:bp02_node:SWN-01-02',
     'Arrived at the recorded incident access point',
     'test:bp10:arrival','BP10-ACCEPTANCE-ARRIVAL-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
   );
   SELECT event_id,incident_event_id INTO v_arrival_replay_id,v_incident_replay_id
   FROM sw_police.record_field_activity_arrival(
-    v_activity_id,v_actor_ref,'SW-POI-005',
+    v_activity_id,v_actor_ref,'bp02:bp02_node:SWN-01-02',
     'Arrived at the recorded incident access point',
     'test:bp10:arrival','BP10-ACCEPTANCE-ARRIVAL-001',
     (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
