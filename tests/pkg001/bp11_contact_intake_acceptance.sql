@@ -103,6 +103,32 @@ BEGIN
     'location:test:1'
   );
 
+  SELECT current_state INTO v_state
+  FROM sw_comms.transition_contact(
+    v_contact,'transferred','ContactTranslationRecorded','transferred',
+    'officer-person:42',v_tick,'caller statement translated',
+    'translation:test:1',
+    jsonb_build_object(
+      'source_language_code','fr','target_language_code','en',
+      'translated_text','I need help at the north gate',
+      'translator_ref','interpreter:verified:1',
+      'translation_method','human_interpreter','confidence','verified',
+      'source_ref','translation-source:1'
+    )
+  );
+  IF v_state<>'transferred' THEN RAISE EXCEPTION 'BP11 translation provenance changed contact state'; END IF;
+
+  PERFORM * FROM sw_comms.transition_contact(
+    v_contact,'transferred','ContactSensitiveSourceMarked','transferred',
+    'officer-person:42',v_tick,'caller identified a protected source',
+    'sensitivity:test:1',
+    jsonb_build_object(
+      'sensitivity_code','protected_source',
+      'handling_instruction','Do not disclose identity outside authorised review',
+      'source_ref','source:protected:1'
+    )
+  );
+
   v_blocked:=false;
   BEGIN
     PERFORM * FROM sw_comms.transition_contact(
@@ -144,9 +170,45 @@ BEGIN
     RAISE EXCEPTION 'BP11 duplicate closure without an incident link was accepted';
   END IF;
 
+  PERFORM * FROM sw_comms.transition_contact(
+    v_contact,'transferred','OperatorConflictDeclared','transferred',
+    'officer-person:42',v_tick,'operator declared prior involvement',
+    'conflict:test:1',
+    jsonb_build_object(
+      'conflict_kind','prior_involvement',
+      'conflict_subject_ref','person:subject:7',
+      'recusal_required',true
+    )
+  );
+
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.transition_contact(
+      v_contact,'transferred','ContactClosed','closed','officer-person:42',
+      v_tick,'resolved; no further police action required','close:conflicted-operator',
+      jsonb_build_object('disposition_code','resolved')
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 conflicted operator continued work without recusal';
+  END IF;
+
+  PERFORM * FROM sw_comms.transition_contact(
+    v_contact,'transferred','OperatorRecusalAcknowledged','transferred',
+    'officer-person:43',v_tick,'replacement operator accepted the contact',
+    'recusal:test:1',
+    jsonb_build_object(
+      'recused_operator_ref','officer-person:42',
+      'replacement_operator_ref','officer-person:43',
+      'oversight_ref','supervisor-review:1'
+    )
+  );
+
   SELECT current_state INTO v_state
   FROM sw_comms.transition_contact(
-    v_contact,'transferred','ContactClosed','closed','officer-person:42',
+    v_contact,'transferred','ContactClosed','closed','officer-person:43',
     v_tick,'resolved; no further police action required','close:test:1',
     jsonb_build_object('disposition_code','resolved')
   );
@@ -154,8 +216,8 @@ BEGIN
 
   SELECT count(*) INTO v_count FROM sw_comms.contact_event
   WHERE contact_id=v_contact;
-  IF v_count<>8 THEN
-    RAISE EXCEPTION 'BP11 append-only event chronology expected 8 rows, got %',v_count;
+  IF v_count<>12 THEN
+    RAISE EXCEPTION 'BP11 append-only event chronology expected 12 rows, got %',v_count;
   END IF;
 
   IF NOT EXISTS (
@@ -166,6 +228,34 @@ BEGIN
       AND content_mode='text_only'
   ) THEN
     RAISE EXCEPTION 'BP11 contact projection did not retain assessment/location/text-only state';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_comms.contact
+    WHERE contact_id=v_contact AND body_text='Please send help'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM sw_comms.contact_event
+    WHERE contact_id=v_contact AND event_type='ContactTranslationRecorded'
+      AND payload->>'translated_text'='I need help at the north gate'
+      AND payload->>'translator_ref'='interpreter:verified:1'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM sw_comms.contact_event
+    WHERE contact_id=v_contact AND event_type='ContactSensitiveSourceMarked'
+      AND payload->>'sensitivity_code'='protected_source'
+  ) THEN
+    RAISE EXCEPTION 'BP11 translation/source provenance was not retained independently of original contact text';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_comms.contact_event
+    WHERE contact_id=v_contact AND event_type='OperatorConflictDeclared'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM sw_comms.contact_event
+    WHERE contact_id=v_contact AND event_type='OperatorRecusalAcknowledged'
+      AND payload->>'recused_operator_ref'='officer-person:42'
+      AND payload->>'replacement_operator_ref'='officer-person:43'
+  ) THEN
+    RAISE EXCEPTION 'BP11 operator conflict/recusal chronology was not retained';
   END IF;
 
   -- The player-facing read functions write an append-only access audit.
