@@ -15,7 +15,7 @@ class PostgresDispatcherConsole:
     The credential is supplied by trusted host context, never by player text.
     """
 
-    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None, field_activity_movement_reader: Any = None, field_activity_observation_reader: Any = None, field_activity_reader: Any = None, field_activity_operations_reader: Any = None, assignment_service: Any = None, deployment_port: Any = None, tick_reader: Any = None):
+    def __init__(self, board: Any, lifecycle: Any, credential: str, field_activity_service: Any = None, field_activity_movement_reader: Any = None, field_activity_observation_reader: Any = None, field_activity_reader: Any = None, field_activity_operations_reader: Any = None, assignment_service: Any = None, deployment_port: Any = None, tick_reader: Any = None, patrol_route_executor: Any = None):
         if not callable(getattr(board, "snapshot", None)):
             raise TypeError("board must provide snapshot")
         if not callable(getattr(lifecycle, "transition", None)):
@@ -62,6 +62,11 @@ class PostgresDispatcherConsole:
         self._assignment_service = assignment_service
         self._deployment_port = deployment_port
         self._tick_reader = tick_reader
+        if patrol_route_executor is not None and not callable(
+            getattr(patrol_route_executor, "advance", None)
+        ):
+            raise TypeError("patrol_route_executor must provide advance")
+        self._patrol_route_executor = patrol_route_executor
 
     def snapshot(self, *, incident_limit: int = 25) -> dict:
         try:
@@ -458,6 +463,14 @@ class PostgresDispatcherConsole:
             return self._field_activity_service.end_traffic_event(self._credential, **command)
         except Exception as exc:
             raise DispatcherConsoleError("Traffic activity was not closed.") from exc
+
+    def advance_patrol_route(self, **command: Any) -> dict | None:
+        if self._patrol_route_executor is None:
+            raise DispatcherConsoleError("Patrol route execution is not configured.")
+        try:
+            return self._patrol_route_executor.advance(**command)
+        except Exception as exc:
+            raise DispatcherConsoleError("The next patrol route leg was not recorded.") from exc
 
     def record_patrol_checkpoint(self, **command: Any) -> dict:
         if self._field_activity_service is None:
