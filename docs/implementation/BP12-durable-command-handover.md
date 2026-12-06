@@ -1,28 +1,25 @@
-# BP12 durable incident command handover
+# BP12 NPC incident command handover
 
-## Authority and ownership
+## Simple rule
 
-BP12 owns the authoritative, append-only incident command handover record and its event history. BP08/BP10 remain authoritative for deployment and field-activity assignments. The handover projection reconciles those owner snapshots with BP12 dispatch acknowledgement and unit-arrival events; it does not replace either source.
+The NPC Director selects the incoming NPC commander. The outgoing NPC remains responsible until the incoming NPC acknowledges acceptance. Only then is the handover recorded as complete.
 
-## Record contract
+## What is recorded
 
-`sw_incident.record_command_handover(...)` persists only a handover projection that is marked ready, includes an outgoing-to-incoming responsibility transfer, contains the incoming commander's `ACCEPTED` acknowledgement, and contains no `DECLINED` acknowledgement. It stores the full document, identity, effective world tick, actor, authority, source provenance, and idempotency key. The corresponding `INCIDENT_COMMAND_HANDOVER_RECORDED` simulation event is the durable event anchor.
+One append-only BP12 record stores:
+- incident reference;
+- outgoing and incoming NPC commander references;
+- effective game tick;
+- source and authority references;
+- the incoming NPC's acceptance;
+- an idempotency key and the linked event.
 
-The SQL function enforces:
-- active, player-present simulation state and a non-future effective tick;
-- existing, non-terminal incident identity;
-- distinct outgoing and incoming commander references;
-- document/register shape and identity reconciliation;
-- ready-state, transfer and acceptance requirements;
-- idempotent replay only when the original handover identity, source and document match;
-- append-only history (updates and deletes are rejected).
+The database rejects an unready handover, a missing acceptance, a terminal incident, conflicting replay or attempts to alter history. This is an internal fictional game mechanic; it does not represent real-world command or identity verification.
 
-`sw_incident.command_handover_history(incident_id)` returns the immutable register in effective-tick and record-ID order. The Python PostgreSQL writer accepts only the existing read-only projection and the history reader validates incident identity, timestamps, ordering and persisted provenance. Both are data adapters; callers must first complete the separate audited BP12 command-handover, BP08 assignment and BP12 operational-timeline permissions.
+## Ownership
 
-## Persistence boundary
+BP12 owns incident command handover history. BP08/BP10 remain authoritative for unit deployment and field activity. BP12 reads their current state and links their original events; it does not create duplicate deployment or field-activity records.
 
-Migration `0029_bp12_command_handover.sql` and its acceptance coverage are repository/disposable-PostgreSQL assets. They have not been applied to production Neon. No production write is authorised by this implementation. The migration is added to the disposable PKG-001 workflow only.
+## Verification
 
-## Acceptance coverage
-
-The SQL acceptance test covers creation, complete provenance, chronological history, idempotent replay, immutable update rejection and rejection of an unready handover. Python adapter contract tests cover parameterised writes, projection gating, history validation and cross-incident rejection.
+The handover adapter tests and full disposable PostgreSQL PKG-001 workflow passed. Production Neon remains untouched.
