@@ -7,6 +7,17 @@ DECLARE
   v_unit_id text;
   v_actor_person_id integer;
   v_actor_ref text;
+  v_report_reviewer_actor_ref text;
+  v_report_1_id uuid:=gen_random_uuid();
+  v_report_2_id uuid:=gen_random_uuid();
+  v_report_review_1_id uuid:=gen_random_uuid();
+  v_report_review_2_id uuid:=gen_random_uuid();
+  v_report_event_id bigint;
+  v_report_replay_event_id bigint;
+  v_report_review_event_id bigint;
+  v_report_review_replay_event_id bigint;
+  v_report_history_count integer;
+  v_report_state text;
   v_actor_membership_id uuid;
   v_other_membership_id uuid;
   v_attendance_event_id bigint;
@@ -278,6 +289,12 @@ BEGIN
     AND p.service_state IN ('active','probationary')
   ORDER BY m.membership_id LIMIT 1;
   v_actor_ref:='officer-person:'||v_actor_person_id::text;
+  SELECT 'officer-person:'||p.person_id::text INTO STRICT v_report_reviewer_actor_ref
+  FROM sw_police.unit_membership m
+  JOIN sw_police.personnel_service_current p USING(personnel_id)
+  WHERE m.membership_id=v_other_membership_id
+    AND p.service_state IN ('active','probationary');
+
 
   -- Disposable BP30-authorised BP32 definitions, NPC assessment outcomes and
   -- awards. Publish each exact award through the BP32-to-BP06 boundary; never
@@ -702,6 +719,84 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'BP10 single-activity review projection did not return the completed activity';
   END IF;
+
+  -- Submit an attributable field report, return it for correction, then
+  -- append a second version and independently accept it. The original remains.
+  SELECT event_id INTO v_report_event_id
+  FROM sw_police.submit_field_activity_report(
+    v_report_1_id,v_activity_id,1,NULL,
+    'Officer attended the reported location, recorded the observed circumstances and completed the assigned response.',
+    v_actor_ref,'Initial operational report for the completed activity.',
+    'test:bp10:field-report:v1','BP10-ACCEPTANCE-FIELD-REPORT-V1',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  SELECT event_id INTO v_report_replay_event_id
+  FROM sw_police.submit_field_activity_report(
+    v_report_1_id,v_activity_id,1,NULL,
+    'Officer attended the reported location, recorded the observed circumstances and completed the assigned response.',
+    v_actor_ref,'Initial operational report for the completed activity.',
+    'test:bp10:field-report:v1','BP10-ACCEPTANCE-FIELD-REPORT-V1',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  IF v_report_event_id<>v_report_replay_event_id THEN
+    RAISE EXCEPTION 'BP10 field report idempotent replay created a duplicate event';
+  END IF;
+
+  SELECT event_id INTO v_report_review_event_id
+  FROM sw_police.review_field_activity_report(
+    v_report_review_1_id,v_report_1_id,'returned',v_report_reviewer_actor_ref,
+    'Clarify the chronology and separate direct observation from the reported allegation.',
+    'test:bp10:field-report-review:v1','BP10-ACCEPTANCE-FIELD-REPORT-REVIEW-V1',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  SELECT event_id INTO v_report_review_replay_event_id
+  FROM sw_police.review_field_activity_report(
+    v_report_review_1_id,v_report_1_id,'returned',v_report_reviewer_actor_ref,
+    'Clarify the chronology and separate direct observation from the reported allegation.',
+    'test:bp10:field-report-review:v1','BP10-ACCEPTANCE-FIELD-REPORT-REVIEW-V1',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  IF v_report_review_event_id<>v_report_review_replay_event_id THEN
+    RAISE EXCEPTION 'BP10 report review idempotent replay created a duplicate event';
+  END IF;
+
+  SELECT event_id INTO v_report_event_id
+  FROM sw_police.submit_field_activity_report(
+    v_report_2_id,v_activity_id,2,v_report_1_id,
+    'Revised report: the officer attended the reported location, recorded only directly observed circumstances, attributed the original allegation to its source and completed the assigned response.',
+    v_actor_ref,'Correction following independent report review.',
+    'test:bp10:field-report:v2','BP10-ACCEPTANCE-FIELD-REPORT-V2',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  SELECT event_id INTO v_report_review_event_id
+  FROM sw_police.review_field_activity_report(
+    v_report_review_2_id,v_report_2_id,'accepted',v_report_reviewer_actor_ref,
+    'Revised report now distinguishes observation, attribution and outcome.',
+    'test:bp10:field-report-review:v2','BP10-ACCEPTANCE-FIELD-REPORT-REVIEW-V2',
+    (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)
+  );
+  SELECT count(*) INTO v_report_history_count
+  FROM sw_police.field_activity_report_history(v_activity_id,20);
+  SELECT review_state INTO v_report_state
+  FROM sw_police.field_activity_report_history(v_activity_id,20)
+  WHERE report_version=2;
+  IF v_report_history_count<>2 OR v_report_state<>'accepted'
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.field_activity_report_history(v_activity_id,20)
+       WHERE report_version=1 AND review_state='returned'
+         AND activity_end_tick=(SELECT completed_tick FROM sw_police.field_activity
+                                WHERE field_activity_id=v_activity_id)
+     ) THEN
+    RAISE EXCEPTION 'BP10 report amendment/review history failed';
+  END IF;
+  BEGIN
+    UPDATE sw_police.field_activity_report
+    SET narrative='attempted mutation'
+    WHERE report_id=v_report_1_id;
+    RAISE EXCEPTION 'BP10 append-only report ledger accepted an update';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='BP10 append-only report ledger accepted an update' THEN RAISE; END IF;
+  END;
 
   BEGIN
     PERFORM sw_police.record_field_activity_arrival(
