@@ -13,10 +13,11 @@ class Authorization:
     def __init__(self, allowed=True):
         self.allowed = allowed
         self.calls = []
+        self.denied_actions = set()
 
     def decide(self, credential, **kwargs):
         self.calls.append((credential, kwargs))
-        return SimpleNamespace(allowed=self.allowed, active_person_id=42)
+        return SimpleNamespace(allowed=self.allowed and kwargs.get("action") not in self.denied_actions, active_person_id=42)
 
 
 class ContactPort:
@@ -24,6 +25,19 @@ class ContactPort:
         self.created = []
         self.transitions = []
         self.corrections = []
+        self.reads = []
+        self.queue_reads = []
+
+    def read_contact(self, contact_id, **payload):
+        self.reads.append((contact_id, payload))
+        return {"contact_id": contact_id, "channel_code": "emergency_telephone",
+                "caller_claim": "sensitive caller claim", "body_text": "private text",
+                "current_state": "received"}
+
+    def list_contact_queue(self, **payload):
+        self.queue_reads.append(payload)
+        return [{"contact_id": uuid4(), "channel_code": "emergency_telephone",
+                 "caller_claim": "sensitive caller claim", "current_state": "queued"}]
 
     def create_contact(self, **payload):
         self.created.append(payload)
@@ -254,6 +268,46 @@ class BP11ContactIntakeTests(unittest.TestCase):
         self.assertEqual(
             self.port.transitions[0][1]["expected_state"], "assessed"
         )
+
+
+    def test_contact_read_redacts_sensitive_fields(self):
+        self.authorization.denied_actions.add("bp11.contact.read_sensitive_field")
+        contact_id = uuid4()
+        result = self.service.read_contact(
+            "operator-token", contact_id, effective_tick=21,
+            idempotency_key="contact-read:1",
+        )
+        self.assertEqual(result["channel_code"], "emergency_telephone")
+        self.assertNotIn("caller_claim", result)
+        self.assertNotIn("body_text", result)
+        self.assertEqual(self.port.reads[0][1]["actor_ref"], "officer-person:42")
+
+    def test_queue_read_is_bounded_and_redacted(self):
+        self.authorization.denied_actions.add("bp11.contact.read_sensitive_field")
+        result = self.service.list_queue(
+            "operator-token", effective_tick=22,
+            idempotency_key="queue-read:1", limit=10,
+        )
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["current_state"], "queued")
+        self.assertNotIn("caller_claim", result[0])
+        self.assertEqual(self.port.queue_reads[0]["limit"], 10)
+
+    def test_contact_read_denial_prevents_database_read(self):
+        self.authorization.allowed = False
+        with self.assertRaises(PermissionError):
+            self.service.read_contact(
+                "operator-token", uuid4(), effective_tick=22,
+                idempotency_key="contact-read:2",
+            )
+        self.assertEqual(self.port.reads, [])
+
+    def test_queue_limit_is_bounded(self):
+        with self.assertRaises(ContactIntakeError):
+            self.service.list_queue(
+                "operator-token", effective_tick=22,
+                idempotency_key="queue-read:2", limit=101,
+            )
 
 
 if __name__ == "__main__":
