@@ -57,6 +57,10 @@ class OperatorCapacity:
         self.calls.append((console_ref, {"console_ref": console_ref, **payload}))
         return self.available
 
+    def assert_operator_can_sign_off(self, actor_ref, **payload):
+        self.calls.append((actor_ref, {"sign_off": True, **payload}))
+        return True
+
 
 class BP11TextRecordsTests(unittest.TestCase):
     def setUp(self):
