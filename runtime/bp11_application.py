@@ -19,6 +19,8 @@ from runtime.bp11_message_port import PostgresMessagePort
 from runtime.bp11_message_transport import PostgresMessageTransport
 from runtime.bp11_text_record_port import PostgresTextRecordPort
 from runtime.bp11_text_records import PostgresTextRecords
+from runtime.bp11_operator_console import PostgresOperatorConsoleSessions
+from runtime.bp11_operator_console_port import PostgresOperatorConsoleSessionPort
 
 
 def create_postgres_communications_console(
@@ -51,7 +53,12 @@ def create_postgres_communications_console(
         authorization, principal_id, PostgresCadPort(connect),
         operator_capacity=operator_capacity,
     )
+    operator_sessions = PostgresOperatorConsoleSessions(
+        authorization, principal_id, PostgresOperatorConsoleSessionPort(connect),
+        operator_capacity=operator_capacity,
+    )
     return PostgresCommunicationsConsole(
         credential, contact_intake=contact, message_transport=messages,
         text_records=text_records, cad_lifecycle=cad,
+        operator_sessions=operator_sessions,
     )
