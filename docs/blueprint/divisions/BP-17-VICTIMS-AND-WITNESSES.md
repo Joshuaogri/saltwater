@@ -2,10 +2,10 @@
 
 **Project:** Saltwater  
 **Division:** BP-17 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT  
-**Implementation:** NOT_STARTED  
-**Test execution:** NOT_STARTED  
-**Verification:** NOT_STARTED  
+**Specification:** IMPLEMENTED_BASELINE  
+**Implementation:** IMPLEMENTED  
+**Test execution:** AUTOMATED_CHECK_PENDING  
+**Verification:** PENDING_WORKFLOW  
 **Authority:** Derived from the unchanged 52-division source blueprint and 52→44 crosswalk. This draft does not approve canon or structural changes.
 
 ## 1. Purpose
@@ -592,3 +592,21 @@ This is a full division design draft, not user-approved design or implementation
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-18 — Suspects and Offenders**. It must own suspect/offender role and status semantics without collapsing allegation, suspicion, charge, finding or conviction, and must preserve BP-17's independent victim/witness records.
+
+
+---
+
+## 25. Compact executable baseline (2026-12-07)
+
+Implemented in `runtime/bp17_victims_witnesses.py`:
+- Victim/witness and related participant-role episodes reference BP03 person IDs and BP15 case IDs; no duplicate identities or cases are created.
+- Separate roles can coexist for the same person and case, with guarded, historised status transitions.
+- Participant source records are linked by reference, not copied or promoted into evidence.
+- Contact preferences store restricted contact-point references and permitted methods, not raw phone numbers, email addresses or addresses.
+- Contact outcomes and needs-assessment states are separately recorded; refusal and declined assessment are not treated as adverse findings.
+- Immutable event history enforces unique event IDs and monotonic in-world ticks.
+- Player and NPC Director attribution is supported.
+
+This is a deliberately small first implementation, not a claim that all VIC-AT-001–090 are complete. Provider referrals, detailed safeguarding, fine-grained BP42 permissions, atomic BP03 promotion and persistent BP38/BP39 storage remain owned by their respective blueprints and require later integration. No database migration or Neon write is included.
+
+Focused tests: `tests/pkg001/test_bp17_victims_witnesses.py`; included in the Saltwater fast-feedback workflow. Test execution is pending workflow evidence.
