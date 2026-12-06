@@ -26,6 +26,7 @@ on:
       - "db/proposals/0191_bp10_contacts_traffic_checkpoints.sql"
       - "db/proposals/0193_bp10_authoritative_access_node_connector.sql"
       - "db/proposals/0143_bp10_accepted_field_activity_handover.sql"
+      - "db/proposals/0144_bp12_bp10_handover_timeline_projection.sql"
       - "db/proposals/0152_bp10_director_handover.sql"
       - "db/proposals/0187_bp11_dispatch_time_vehicle_readiness.sql"
       - "db/proposals/0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql"
@@ -456,6 +457,33 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_field_activity_acceptance.sql
       - name: Verify BP10 authorised current field-activity read model and table ACLs
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_field_activity_read_acceptance.sql
+      - name: Install BP10 two-sided accepted field-activity handover
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0143_bp10_accepted_field_activity_handover.sql
+      - name: Verify BP10 accepted handover writer
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_accepted_field_activity_handover_acceptance.sql
+      - name: Install BP10 Director-managed handover
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0152_bp10_director_handover.sql
+      - name: Verify BP10 Director-managed handover
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_director_handover_acceptance.sql
+      - name: Install BP10 terminal outcomes, explicit handover offers and pause/resume
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0175_bp10_field_activity_terminal_outcomes.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0176_bp10_field_activity_handover.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0177_bp10_field_activity_pause_resume.sql
+      - name: Verify BP10 terminal, handover and pause/resume lifecycle
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_patrol_lifecycle_acceptance.sql
+      - name: Install BP10 patrol beats, coverage plans, contacts, traffic and checkpoint evidence
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0178_bp10_patrol_beats_and_coverage_plans.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0190_bp10_patrol_coverage_lifecycle_readers.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0191_bp10_contacts_traffic_checkpoints.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0192_bp10_patrol_coverage_evidence.sql
+      - name: Verify BP10 evidence-based patrol coverage
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_patrol_coverage_evidence_acceptance.sql
+      - name: Install evidence-gated BP10 access-point to BP02 road-node connector
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0193_bp10_authoritative_access_node_connector.sql
+      - name: Verify BP10 access-node connector fails closed for unresolved locations
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_access_node_connector_acceptance.sql
       - name: Install evidence-gated BP10 access-point to BP02 road-node connector
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0193_bp10_authoritative_access_node_connector.sql
       - name: Verify BP10 access-node connector fails closed for unresolved locations
@@ -497,6 +525,10 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp09_crime_occurrence_service -v
       - name: Verify BP12 incident schema and runtime boundary
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/incident_management_acceptance.sql
+      - name: Install BP12 timeline projection for accepted BP10 handovers
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0144_bp12_bp10_handover_timeline_projection.sql
+      - name: Verify BP12 operational timeline includes accepted BP10 handovers
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql
       - name: Verify BP09 atomic occurrence writer and BP12 integration
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_occurrence_writer_acceptance.sql
       - name: Run persisted officer-session and trusted ChatGPT tool PostgreSQL integration
