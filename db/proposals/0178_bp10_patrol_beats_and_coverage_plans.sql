@@ -264,7 +264,7 @@ BEGIN
  OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
   RAISE EXCEPTION 'invalid patrol coverage activation request';
  END IF;
- SELECT * INTO v_plan FROM sw_police.patrol_coverage_plan WHERE plan_id=p_plan_id FOR UPDATE;
+ SELECT * INTO v_plan FROM sw_police.patrol_coverage_plan cp WHERE cp.plan_id=p_plan_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'patrol coverage plan not found'; END IF;
  IF v_plan.plan_state='active' AND EXISTS(
   SELECT 1 FROM sw_core.simulation_event se
@@ -291,7 +291,7 @@ BEGIN
            WHERE deployment_id=v_plan.deployment_id AND plan_state='active') THEN
   RAISE EXCEPTION 'deployment already has an active patrol coverage plan';
  END IF;
- IF NOT EXISTS(SELECT 1 FROM sw_police.patrol_coverage_plan_beat WHERE plan_id=p_plan_id) THEN
+ IF NOT EXISTS(SELECT 1 FROM sw_police.patrol_coverage_plan_beat pb WHERE pb.plan_id=p_plan_id) THEN
   RAISE EXCEPTION 'coverage plan has no beat targets';
  END IF;
  v_event_id:=sw_runtime.submit_event_work(
