@@ -10,6 +10,7 @@ from runtime.bp10_field_activity_port import (
 class Cursor:
     def __init__(self, row):
         self.row = row
+        self.rows = []
         self.sql = None
         self.params = None
 
@@ -24,6 +25,9 @@ class Cursor:
 
     def fetchone(self):
         return self.row
+
+    def fetchall(self):
+        return self.rows
 
 
 class Connection:
@@ -321,6 +325,44 @@ class PortTests(unittest.TestCase):
             )
         self.assertNotIn("secret database password", str(caught.exception))
 
+
+    def test_field_report_submission_calls_canonical_writer(self):
+        report_id = uuid4()
+        self.connection.cursor_value.row = (report_id, 1, 30, 31, 201)
+        result = self.port.submit_field_activity_report(
+            report_id=report_id, field_activity_id=self.activity_id,
+            report_version=1, supersedes_report_id=None,
+            narrative="Officer attended and recorded the observed circumstances.",
+            actor_ref="officer-person:41", reason="Initial field report",
+            source_ref="field-report:1", idempotency_key="report-submit:1",
+            effective_tick=31,
+        )
+        self.assertEqual(result["event_id"], 201)
+        self.assertIn("sw_police.submit_field_activity_report", self.connection.cursor_value.sql)
+
+    def test_field_report_review_calls_canonical_writer(self):
+        report_id, review_id = uuid4(), uuid4()
+        self.connection.cursor_value.row = (review_id, report_id, "accepted", 32, 202)
+        result = self.port.review_field_activity_report(
+            review_id=review_id, report_id=report_id, decision="accepted",
+            reviewer_actor_ref="officer-person:42", reason="Report is clear and attributable",
+            source_ref="field-report-review:1", idempotency_key="report-review:1",
+            effective_tick=32,
+        )
+        self.assertEqual(result["decision"], "accepted")
+        self.assertIn("sw_police.review_field_activity_report", self.connection.cursor_value.sql)
+
+    def test_field_report_history_maps_review_state(self):
+        report_id = uuid4()
+        self.connection.cursor_value.rows = [(
+            report_id, 1, None, "Officer attended and recorded the observed circumstances.",
+            30, 31, "officer-person:41", "accepted", "officer-person:42", 32,
+            "Report is clear and attributable",
+        )]
+        result = self.port.field_activity_report_history(self.activity_id, 10)
+        self.assertEqual(result[0]["report_id"], report_id)
+        self.assertEqual(result[0]["review_state"], "accepted")
+        self.assertIn("sw_police.field_activity_report_history", self.connection.cursor_value.sql)
 
 if __name__ == "__main__":
     unittest.main()
