@@ -122,7 +122,7 @@ BEGIN
  SELECT * INTO v_prior FROM sw_core.simulation_event
  WHERE idempotency_key='BP09:FACILITY:'||p_idempotency_key;
  IF FOUND THEN
-  IF v_prior.subject_kind<>'facility_use' OR v_prior.attributes->>'facility_use_id' <> p_facility_use_id
+  IF v_prior.subject_kind<>'facility_use' OR v_prior.subject_ref <> p_facility_use_id
    OR v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attributes THEN
    RAISE EXCEPTION 'facility-use idempotency conflict';
   END IF;
@@ -152,8 +152,8 @@ BEGIN
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='POLICE_FACILITY_USE_RECORDED';
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'facility_use',NULL,
+  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'facility_use',NULL,p_facility_use_id,
   p_source_ref,v_attributes,'BP09:FACILITY:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  IF v_kind='registered' THEN
