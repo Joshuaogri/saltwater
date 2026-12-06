@@ -874,6 +874,8 @@ BP10-PAT-TRACEABILITY.md now contains all 90 source scenarios, exact required ou
 - External handoff service/port tests cover owner-kind validation, source-reference bounds, durable queued state and history.
 - Coverage reader tests enforce reached + missed + unverified = planned and planned-minus-reached gap consistency.
 - The fast-feedback workflow passed all seven jobs on commit 5a542d9fc5a6a95a9ba077b208392b5845d492fd, including the 90-scenario structural reconciliation.
-- The disposable PostgreSQL workflow now includes the consolidated BP10 gate, report/review migration, evidence-gated access connector and external handoff outbox. Its result is not claimed until the workflow completes.
+- Fast feedback passed all seven jobs on commit f9777f93502670667b6e9633942845527c6937e0.
+- Disposable PostgreSQL run 47650876102 passed all 74 steps, including the consolidated BP10 gate, field-report lifecycle, coverage variance, evidence-gated access connector and external handoff outbox.
+- The Director handover writer and two-sided offer/acceptance contracts pass disposable schema acceptance. A fully data-driven shift handover with separate active incoming/outgoing crews remains an end-to-end acceptance gap; it is not counted as passed.
 
 **BP10 remains PARTIAL.** Production Neon remains untouched.
