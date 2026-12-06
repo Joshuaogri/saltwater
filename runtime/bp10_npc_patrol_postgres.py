@@ -112,7 +112,7 @@ class PostgresNPCPatrolInputReader:
                             "officer_qualified": False, "unit_available": False,
                             "resources_ready": False, "known_information_refs": (),
                         }
-                    deployment_id, unit_id, location_ref, authority_ref, personnel_id, person_id, qualified, resources_ready = officer
+                    deployment_id, unit_id, location_ref, authority_ref, personnel_id, person_id, qualified, resources_ready, unit_type_code = officer
                     if not location_ref:
                         return {
                             "opportunities": [], "officer_present": True,
@@ -126,14 +126,14 @@ class PostgresNPCPatrolInputReader:
             for plan_id, beat_id, beat_code, priority_band, checkpoint_refs, objective in beat_rows:
                 checkpoints = tuple(checkpoint_refs or ())
                 feasible = bool(checkpoints) and self._route_feasibility(
-                    location_ref, checkpoints, world_tick, officer[8]
+                    location_ref, checkpoints, world_tick, unit_type_code
                 )
                 beat_ref = str(beat_id)
                 if feasible:
                     self.last_context[beat_ref] = {
                         "deployment_id": deployment_id,
                         "unit_id": unit_id,
-                        "unit_type_code": officer[8],
+                        "unit_type_code": unit_type_code,
                         "location_ref": location_ref,
                         "authority_ref": authority_ref,
                         "personnel_id": personnel_id,
