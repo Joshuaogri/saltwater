@@ -313,7 +313,8 @@ BEGIN
   WHERE ae.idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_existing.text_record_id<>p_text_record_id OR v_existing.action_code<>'retention_read'
-      OR v_existing.actor_ref<>p_actor_ref OR v_existing.purpose<>p_purpose THEN
+      OR v_existing.actor_ref<>p_actor_ref OR v_existing.purpose<>p_purpose
+      OR v_existing.effective_tick<>p_effective_tick THEN
       RAISE EXCEPTION 'BP11 retention read idempotency conflict';
     END IF;
   ELSE
