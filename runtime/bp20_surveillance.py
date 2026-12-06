@@ -1,0 +1,198 @@
+"""BP20 compact, text-first surveillance records for fictional Saltwater.
+
+This is a record-keeping game mechanic, not real-world surveillance guidance.
+It links existing BP15 cases and BP16 investigations; it does not reveal
+BP14 hidden truth, identify people automatically, or store audio/video.
+Durable persistence belongs to BP38/BP39.
+"""
+from __future__ import annotations
+from dataclasses import dataclass, replace
+
+METHODS = frozenset({"PHYSICAL", "FIXED_SOURCE", "MOBILE_SOURCE"})
+STATES = frozenset({"PLANNED", "ACTIVE", "PAUSED", "COMPLETED", "CANCELLED"})
+SOURCE_STATES = frozenset({"AVAILABLE", "DEGRADED", "UNAVAILABLE", "RETIRED"})
+
+
+class SurveillanceError(ValueError):
+    """Invalid fictional surveillance record or action."""
+
+
+def _required(value: str, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise SurveillanceError(f"{field} is required")
+    return value.strip()
+
+
+def _actor(value: str) -> str:
+    value = _required(value, "actor_ref")
+    if value == "player" or (value.startswith("npc-director:") and value[13:].strip()):
+        return value
+    raise PermissionError("actor must be the player or an NPC Director actor")
+
+
+def _tick(value: int, minimum: int = 0) -> int:
+    if type(value) is not int or value < minimum:
+        raise SurveillanceError("tick must be a valid non-negative, monotonic integer")
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class SurveillanceSource:
+    source_id: str
+    source_type: str
+    description: str
+    location_ref: str
+    limitations: str
+    status: str = "AVAILABLE"
+
+
+@dataclass(frozen=True, slots=True)
+class Observation:
+    observation_id: str
+    source_id: str
+    observer_ref: str
+    tick: int
+    description: str
+    certainty: str
+    limitation: str
+
+
+@dataclass(frozen=True, slots=True)
+class SurveillanceEvent:
+    event_id: str
+    kind: str
+    actor_ref: str
+    tick: int
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class SurveillanceOperation:
+    operation_id: str
+    case_id: str
+    investigation_id: str
+    purpose: str
+    authority_ref: str
+    scope: str
+    start_tick: int
+    end_tick: int | None
+    status: str
+    sources: tuple[SurveillanceSource, ...]
+    observations: tuple[Observation, ...]
+    events: tuple[SurveillanceEvent, ...]
+
+
+def _event(op: SurveillanceOperation, *, event_id: str, kind: str,
+           actor_ref: str, tick: int, reason: str) -> tuple[SurveillanceEvent, ...]:
+    event_id = _required(event_id, "event_id")
+    _tick(tick, op.start_tick)
+    if op.events and tick < op.events[-1].tick:
+        raise SurveillanceError("event ticks must be monotonic")
+    if any(e.event_id == event_id for e in op.events):
+        raise SurveillanceError("event IDs must be unique")
+    return op.events + (SurveillanceEvent(event_id, kind, _actor(actor_ref),
+                                          tick, _required(reason, "reason")),)
+
+
+def create_operation(*, operation_id: str, case_id: str, investigation_id: str,
+                     purpose: str, authority_ref: str, scope: str,
+                     actor_ref: str, tick: int, event_id: str) -> SurveillanceOperation:
+    """Create a planned operation with an explicit fictional authority reference."""
+    tick = _tick(tick)
+    actor = _actor(actor_ref)
+    op = SurveillanceOperation(
+        _required(operation_id, "operation_id"),
+        _required(case_id, "case_id"),
+        _required(investigation_id, "investigation_id"),
+        _required(purpose, "purpose"),
+        _required(authority_ref, "authority_ref"),
+        _required(scope, "scope"),
+        tick, None, "PLANNED", (), (), (),
+    )
+    return replace(op, events=_event(op, event_id=event_id,
+        kind="OPERATION_CREATED", actor_ref=actor, tick=tick, reason="Planned"))
+
+
+def register_source(op: SurveillanceOperation, *, source_id: str, source_type: str,
+                    description: str, location_ref: str, limitations: str,
+                    actor_ref: str, tick: int, event_id: str) -> SurveillanceOperation:
+    if op.status not in {"PLANNED", "ACTIVE", "PAUSED"}:
+        raise SurveillanceError("sources can only be registered on an open operation")
+    if source_type not in METHODS:
+        raise SurveillanceError("unknown source type")
+    source_id = _required(source_id, "source_id")
+    if any(s.source_id == source_id for s in op.sources):
+        raise SurveillanceError("source IDs must be unique within an operation")
+    source = SurveillanceSource(source_id, source_type,
+        _required(description, "description"), _required(location_ref, "location_ref"),
+        _required(limitations, "limitations"))
+    events = _event(op, event_id=event_id, kind="SOURCE_REGISTERED",
+                    actor_ref=actor_ref, tick=tick, reason=f"Registered {source_id}")
+    return replace(op, sources=op.sources + (source,), events=events)
+
+
+def set_source_status(op: SurveillanceOperation, *, source_id: str, status: str,
+                      actor_ref: str, tick: int, event_id: str,
+                      reason: str) -> SurveillanceOperation:
+    if status not in SOURCE_STATES:
+        raise SurveillanceError("unknown source status")
+    if not any(s.source_id == source_id for s in op.sources):
+        raise SurveillanceError("source not registered")
+    events = _event(op, event_id=event_id, kind="SOURCE_" + status,
+                    actor_ref=actor_ref, tick=tick, reason=reason)
+    sources = tuple(replace(s, status=status) if s.source_id == source_id else s
+                    for s in op.sources)
+    return replace(op, sources=sources, events=events)
+
+
+def set_operation_state(op: SurveillanceOperation, *, state: str, actor_ref: str,
+                        tick: int, event_id: str, reason: str) -> SurveillanceOperation:
+    allowed = {
+        "PLANNED": {"ACTIVE", "CANCELLED"},
+        "ACTIVE": {"PAUSED", "COMPLETED", "CANCELLED"},
+        "PAUSED": {"ACTIVE", "COMPLETED", "CANCELLED"},
+        "COMPLETED": set(), "CANCELLED": set(),
+    }
+    if state not in allowed.get(op.status, set()):
+        raise SurveillanceError(f"invalid operation transition: {op.status} -> {state}")
+    events = _event(op, event_id=event_id, kind="OPERATION_" + state,
+                    actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(op, status=state,
+                   end_tick=tick if state in {"COMPLETED", "CANCELLED"} else None,
+                   events=events)
+
+
+def record_observation(op: SurveillanceOperation, *, observation_id: str,
+                       source_id: str, observer_ref: str, tick: int,
+                       description: str, certainty: str, limitation: str,
+                       event_id: str) -> SurveillanceOperation:
+    if op.status != "ACTIVE":
+        raise SurveillanceError("observations require an active operation")
+    source = next((s for s in op.sources if s.source_id == source_id), None)
+    if source is None or source.status != "AVAILABLE":
+        raise SurveillanceError("an available registered source is required")
+    oid = _required(observation_id, "observation_id")
+    if any(o.observation_id == oid for o in op.observations):
+        raise SurveillanceError("observation IDs must be unique")
+    tick = _tick(tick, op.start_tick)
+    if op.events and tick < op.events[-1].tick:
+        raise SurveillanceError("observation tick must be monotonic")
+    observation = Observation(oid, source_id, _actor(observer_ref), tick,
+        _required(description, "description"), _required(certainty, "certainty"),
+        _required(limitation, "limitation"))
+    events = _event(op, event_id=event_id, kind="OBSERVATION_RECORDED",
+                    actor_ref=observer_ref, tick=tick, reason=f"Observation {oid}")
+    return replace(op, observations=op.observations + (observation,), events=events)
+
+
+def link_source_record(op: SurveillanceOperation, *, source_ref: str,
+                       actor_ref: str, tick: int, event_id: str,
+                       reason: str) -> SurveillanceOperation:
+    """Append a reference to an external source record without copying its content."""
+    source_ref = _required(source_ref, "source_ref")
+    if source_ref in op.external_source_refs:
+        raise SurveillanceError("external source reference already linked")
+    events = _event(op, event_id=event_id, kind="EXTERNAL_SOURCE_LINKED",
+                    actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(op, external_source_refs=op.external_source_refs + (source_ref,),
+                   events=events)
