@@ -8,7 +8,7 @@ BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_game_readonly') THEN CREATE ROLE sw_game_readonly; END IF;
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_game_command') THEN CREATE ROLE sw_game_command; END IF;
 END $roles$;
-CREATE TABLE sw_police.resource_asset(asset_id uuid PRIMARY KEY,lifecycle_state text NOT NULL,serviceability_state text NOT NULL);
+CREATE TABLE sw_police.resource_asset(asset_id text PRIMARY KEY,lifecycle_state text NOT NULL,serviceability_state text NOT NULL);
 CREATE TABLE sw_police.digital_resource_catalog(resource_code text PRIMARY KEY);
 CREATE TABLE sw_police.duty_roster_assignment(shift_instance_id bigint NOT NULL,coverage_slot_id bigint NOT NULL,personnel_id bigint NOT NULL,assignment_state text NOT NULL,assigned_tick bigint,released_tick bigint);
 CREATE TABLE sw_police.duty_shift_instance(shift_instance_id bigint PRIMARY KEY,start_tick bigint NOT NULL,end_tick bigint NOT NULL);
