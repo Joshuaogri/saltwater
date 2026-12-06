@@ -209,8 +209,8 @@ BEGIN
   RAISE EXCEPTION 'invalid field activity handover resolution';
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('BP10:HANDOVER:RESOLVE:'||p_idempotency_key,0));
- SELECT * INTO v_handover FROM sw_police.field_activity_handover_offer
- WHERE handover_id=p_handover_id FOR UPDATE;
+ SELECT * INTO v_handover FROM sw_police.field_activity_handover_offer ho
+ WHERE ho.handover_id=p_handover_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'handover not found'; END IF;
  IF v_handover.handover_state<>'offered' THEN
   IF v_handover.handover_state=p_decision
@@ -287,12 +287,12 @@ BEGIN
    p_source_ref,NULL,p_handover_id,'police_operational',5
   );
  END IF;
- UPDATE sw_police.field_activity_handover_offer
+ UPDATE sw_police.field_activity_handover_offer AS ho
  SET handover_state=p_decision,resolved_tick=p_effective_tick,
      resolution_reason=p_reason,resolution_actor_ref=p_actor_ref,
      resolution_source_ref=p_source_ref,resolution_event_id=v_event_id,
      resolution_idempotency_key=p_idempotency_key
- WHERE handover_id=p_handover_id;
+ WHERE ho.handover_id=p_handover_id;
  INSERT INTO sw_police.field_activity_handover_offer_event(
   handover_id,source_event_id,event_kind,prior_state,resulting_state,effective_tick,actor_ref,reason,source_ref
  ) VALUES (
