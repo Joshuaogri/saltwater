@@ -210,3 +210,13 @@ Updated proposal 0094 so same-unit deployment transitions are serialised and uni
 - PAT-001–PAT-090 are reconciled as 34 BP10-owned passes and 56 BP10-side interface passes. The latter do not certify receiving divisions' downstream work. No unsupported access mapping is invented; unresolved access points remain unusable.
 - Disposable PostgreSQL run 47660113216 passed all 72 executed steps, including the consolidated BP10 SQL gate. Corrected fast-feedback confirmation for the PAT matrix is pending.
 - Production Neon remains untouched.
+
+
+## BP10 final acceptance evidence refresh — 2026-12-06
+
+- Disposable PostgreSQL run 47660550621 passed all 74 steps, including the consolidated BP10 SQL acceptance and stateful activity/handover/coverage/report tests.
+- The PAT matrix is reconciled as 34 BP10-owned passes and 56 BP10-side interface passes. Interface-pass status does not claim that receiving divisions have completed downstream work.
+- The PAT structural regression's stale status assertion was corrected; fresh fast-feedback confirmation remains pending.
+- BP10 implementation is substantial and the consolidated SQL gate is passing, but the division remains PARTIAL until the fast-feedback gate and final owner-scoped review are confirmed.
+- No reviewed physical-entry/legal-access evidence pair is present in the accepted operational package. No access connector rows were invented; unresolved access-point endpoints remain fail-closed. Direct canonical road-node routing remains available.
+- Production Neon remains untouched.
