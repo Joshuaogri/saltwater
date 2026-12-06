@@ -149,6 +149,7 @@ class BP11DispatchLifecycleTests(unittest.TestCase):
         service, audit = make_service(port, principal_kind=PrincipalKind.SERVICE)
         result = self.invoke(service, "acknowledge", "issued")
         self.assertEqual(result["status"], "acknowledged")
+        self.assertEqual(port.commands[0]["actor_ref"], "npc-director:" + str(service._principal_id))
         self.assertTrue(audit.records[-1].allowed)
 
     def test_default_deny_prevents_deployment_access(self):
