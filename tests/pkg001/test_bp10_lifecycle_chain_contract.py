@@ -71,6 +71,10 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
         self.assertIn("sw_runtime.resolve_bp02_location", sql)
         self.assertIn("reject_bp10_contact_history_mutation", sql)
         self.assertIn("field_activity_open_contact_terminal_guard", sql)
+        self.assertIn("field_activity_assistance_request", sql)
+        self.assertIn("request_field_activity_assistance", sql)
+        self.assertIn("FIELD_ACTIVITY_ASSISTANCE_REQUESTED", sql)
+        self.assertIn("p_request_kind='distress' AND p_urgency<>'emergency'", sql)
         self.assertIn("traffic contact must be closed through its traffic-event writer", sql)
 
     def test_director_handover_routes_through_the_recipient_offer_and_accept_workflow(self):

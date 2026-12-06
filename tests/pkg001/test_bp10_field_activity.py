@@ -99,6 +99,11 @@ class FieldActivityPort:
         return {"checkpoint_event_id":kwargs["checkpoint_event_id"],
                 "checkpoint_result":kwargs["result"],"event_id":998}
 
+    def request_field_activity_assistance(self, **kwargs):
+        self.calls.append(("assistance",kwargs))
+        if self.fail: raise self.fail
+        return {"assistance_request_id":kwargs["assistance_request_id"],"request_state":"requested","event_id":999}
+
     def record_field_activity_attendance(self, **kwargs):
         self.calls.append(("attendance", kwargs))
         if self.fail:
@@ -222,6 +227,14 @@ class BP10FieldActivityServiceTests(unittest.TestCase):
         )
         self.assertEqual(checkpoint["checkpoint_result"],"reached")
         self.assertEqual(self.port.calls[-1][0],"checkpoint")
+        assistance=self.service.request_assistance(
+            "officer-session",assistance_request_id=uuid4(),field_activity_id=self.activity_id,
+            request_kind="distress",urgency="emergency",reason="Officer distress call",
+            location_ref="bp02:bp02_access_point:AP-1",source_ref="patrol:1",
+            idempotency_key="assistance:1",effective_tick=56,
+        )
+        self.assertEqual(assistance["request_state"],"requested")
+        self.assertEqual(self.port.calls[-1][0],"assistance")
 
     def test_start_records_verified_actor_and_deployment_scope(self):
         result = self.service.start(

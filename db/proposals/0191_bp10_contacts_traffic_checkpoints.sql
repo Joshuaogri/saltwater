@@ -9,7 +9,8 @@ INSERT INTO sw_core.event_type(event_code,description) VALUES
  ('FIELD_ACTIVITY_TRAFFIC_STARTED','BP10 traffic activity started'),
  ('FIELD_ACTIVITY_TRAFFIC_ENDED','BP10 traffic activity ended'),
  ('PATROL_CHECKPOINT_REACHED','BP10 planned patrol checkpoint reached'),
- ('PATROL_CHECKPOINT_MISSED','BP10 planned patrol checkpoint missed')
+ ('PATROL_CHECKPOINT_MISSED','BP10 planned patrol checkpoint missed'),
+ ('FIELD_ACTIVITY_ASSISTANCE_REQUESTED','BP10 assistance or distress request emitted for BP11/BP30 handling')
 ON CONFLICT(event_code) DO NOTHING;
 
 CREATE FUNCTION sw_police.bp10_actor_is_assigned_to_activity(
@@ -449,6 +450,107 @@ FOR EACH ROW EXECUTE FUNCTION sw_police.guard_field_activity_open_contacts();
 REVOKE ALL ON FUNCTION sw_police.guard_field_activity_open_contacts()
  FROM PUBLIC,sw_game_readonly,sw_game_command;
 
+
+CREATE TABLE sw_police.field_activity_assistance_request (
+ assistance_request_id uuid PRIMARY KEY,
+ field_activity_id uuid NOT NULL REFERENCES sw_police.field_activity(field_activity_id),
+ request_kind text NOT NULL CHECK(request_kind IN ('backup','medical','supervisor','specialist','distress','interagency')),
+ urgency text NOT NULL CHECK(urgency IN ('routine','urgent','emergency')),
+ request_reason text NOT NULL CHECK(length(btrim(request_reason)) BETWEEN 3 AND 1000),
+ location_ref text NOT NULL CHECK(length(btrim(location_ref)) BETWEEN 1 AND 200),
+ requested_tick bigint NOT NULL CHECK(requested_tick>=0),
+ actor_ref text NOT NULL,
+ source_ref text NOT NULL,
+ idempotency_key text NOT NULL UNIQUE,
+ source_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
+ CHECK(request_kind<>'distress' OR urgency='emergency')
+);
+CREATE INDEX field_activity_assistance_history_idx
+ ON sw_police.field_activity_assistance_request(field_activity_id,requested_tick,assistance_request_id);
+CREATE TRIGGER field_activity_assistance_immutable
+BEFORE UPDATE OR DELETE ON sw_police.field_activity_assistance_request
+FOR EACH ROW EXECUTE FUNCTION sw_police.reject_bp10_contact_history_mutation();
+
+CREATE FUNCTION sw_police.request_field_activity_assistance(
+ p_assistance_request_id uuid,p_field_activity_id uuid,p_request_kind text,p_urgency text,
+ p_reason text,p_location_ref text,p_actor_ref text,p_source_ref text,
+ p_idempotency_key text,p_effective_tick bigint
+) RETURNS TABLE(assistance_request_id uuid,request_state text,event_id bigint)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_core,sw_runtime
+AS $bp10$
+DECLARE v_activity sw_police.field_activity%ROWTYPE; v_runtime sw_runtime.state%ROWTYPE;
+ v_existing sw_police.field_activity_assistance_request%ROWTYPE; v_event_id bigint;
+BEGIN
+ IF p_assistance_request_id IS NULL OR p_field_activity_id IS NULL
+ OR p_request_kind IS NULL OR p_request_kind NOT IN ('backup','medical','supervisor','specialist','distress','interagency')
+ OR p_urgency IS NULL OR p_urgency NOT IN ('routine','urgent','emergency')
+ OR (p_request_kind='distress' AND p_urgency<>'emergency')
+ OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000
+ OR p_location_ref IS NULL OR length(btrim(p_location_ref)) NOT BETWEEN 1 AND 200
+ OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
+ OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
+ OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
+ OR p_effective_tick IS NULL OR p_effective_tick<0 THEN
+  RAISE EXCEPTION 'invalid BP10 assistance request';
+ END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('BP10:ASSISTANCE:'||p_idempotency_key,0));
+ SELECT * INTO v_existing FROM sw_police.field_activity_assistance_request
+ WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+ IF FOUND THEN
+  IF v_existing.assistance_request_id<>p_assistance_request_id
+  OR v_existing.field_activity_id<>p_field_activity_id OR v_existing.request_kind<>p_request_kind
+  OR v_existing.urgency<>p_urgency OR v_existing.request_reason<>p_reason
+  OR v_existing.location_ref<>p_location_ref OR v_existing.actor_ref<>p_actor_ref
+  OR v_existing.source_ref<>p_source_ref OR v_existing.requested_tick<>p_effective_tick THEN
+   RAISE EXCEPTION 'assistance idempotency key conflicts with prior request';
+  END IF;
+  RETURN QUERY SELECT v_existing.assistance_request_id,'requested'::text,v_existing.source_event_id;
+  RETURN;
+ END IF;
+ SELECT * INTO v_activity FROM sw_police.field_activity
+ WHERE field_activity_id=p_field_activity_id FOR UPDATE;
+ IF NOT FOUND OR v_activity.status NOT IN ('en_route','on_scene') THEN
+  RAISE EXCEPTION 'assistance request requires an active field activity';
+ END IF;
+ PERFORM sw_runtime.resolve_bp02_location(p_location_ref);
+ SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+ IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
+ OR p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_activity.started_tick THEN
+  RAISE EXCEPTION 'assistance request requires running simulation and valid chronology';
+ END IF;
+ IF NOT sw_police.bp10_actor_is_assigned_to_activity(p_field_activity_id,p_actor_ref,p_effective_tick) THEN
+  RAISE EXCEPTION 'assistance requester is not eligible in the linked deployment';
+ END IF;
+ v_event_id:=sw_runtime.submit_event_work(
+  'FIELD_ACTIVITY_ASSISTANCE_REQUESTED','police','bp10:assistance:request',1,1,
+  p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
+  p_source_ref,NULL,p_assistance_request_id,'police_operational',5
+ );
+ INSERT INTO sw_police.field_activity_assistance_request(
+  assistance_request_id,field_activity_id,request_kind,urgency,request_reason,
+  location_ref,requested_tick,actor_ref,source_ref,idempotency_key,source_event_id
+ ) VALUES(
+  p_assistance_request_id,p_field_activity_id,p_request_kind,p_urgency,p_reason,
+  p_location_ref,p_effective_tick,p_actor_ref,p_source_ref,p_idempotency_key,v_event_id
+ );
+ RETURN QUERY SELECT p_assistance_request_id,'requested'::text,v_event_id;
+END
+$bp10$;
+
+CREATE FUNCTION sw_police.field_activity_assistance_history(p_field_activity_id uuid,p_limit integer DEFAULT 50)
+RETURNS TABLE(assistance_request_id uuid,request_kind text,urgency text,request_reason text,
+ location_ref text,requested_tick bigint,actor_ref text)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp10$
+ SELECT assistance_request_id,request_kind,urgency,request_reason,location_ref,requested_tick,actor_ref
+ FROM sw_police.field_activity_assistance_request
+ WHERE field_activity_id=p_field_activity_id
+ ORDER BY requested_tick,assistance_request_id
+ LIMIT CASE WHEN p_limit BETWEEN 1 AND 200 THEN p_limit ELSE 50 END;
+$bp10$;
+
 CREATE TABLE sw_police.patrol_checkpoint_event (
  checkpoint_event_id uuid PRIMARY KEY,
  plan_id uuid NOT NULL REFERENCES sw_police.patrol_coverage_plan(plan_id),
@@ -598,7 +700,7 @@ $bp10$;
 
 REVOKE ALL ON TABLE sw_police.field_activity_contact,sw_police.field_activity_contact_event,
  sw_police.field_activity_traffic_event,sw_police.field_activity_traffic_event_history,
- sw_police.patrol_checkpoint_event
+ sw_police.field_activity_assistance_request,sw_police.patrol_checkpoint_event
  FROM PUBLIC,sw_game_readonly,sw_game_command;
 
 
@@ -607,7 +709,9 @@ REVOKE ALL ON FUNCTION sw_police.start_field_activity_contact(uuid,uuid,text,tex
  sw_police.start_field_activity_traffic_event(uuid,uuid,text,text,text,text,text,text,text,text,text,bigint),
  sw_police.end_field_activity_traffic_event(uuid,text,text,text,text,text,bigint),
  sw_police.record_patrol_checkpoint(uuid,uuid,uuid,uuid,text,text,text,text,text,text,bigint),
+ sw_police.request_field_activity_assistance(uuid,uuid,text,text,text,text,text,text,text,bigint),
  sw_police.patrol_checkpoint_history(uuid,integer),
+ sw_police.field_activity_assistance_history(uuid,integer),
  sw_police.field_activity_contact_history(uuid,integer),
  sw_police.field_activity_traffic_history(uuid,integer)
  FROM PUBLIC,sw_game_readonly,sw_game_command;
@@ -615,11 +719,13 @@ GRANT EXECUTE ON FUNCTION sw_police.start_field_activity_contact(uuid,uuid,text,
  sw_police.end_field_activity_contact(uuid,text,text,text,text,text,bigint),
  sw_police.start_field_activity_traffic_event(uuid,uuid,text,text,text,text,text,text,text,text,text,bigint),
  sw_police.end_field_activity_traffic_event(uuid,text,text,text,text,text,bigint),
- sw_police.record_patrol_checkpoint(uuid,uuid,uuid,uuid,text,text,text,text,text,text,bigint)
+ sw_police.record_patrol_checkpoint(uuid,uuid,uuid,uuid,text,text,text,text,text,text,bigint),
+ sw_police.request_field_activity_assistance(uuid,uuid,text,text,text,text,text,text,text,bigint)
  TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.patrol_checkpoint_history(uuid,integer),
  sw_police.field_activity_contact_history(uuid,integer),
- sw_police.field_activity_traffic_history(uuid,integer)
+ sw_police.field_activity_traffic_history(uuid,integer),
+ sw_police.field_activity_assistance_history(uuid,integer)
  TO sw_game_readonly,sw_game_command;
 
 COMMIT;

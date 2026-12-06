@@ -18,6 +18,7 @@ _TRAFFIC_FIELDS = (
     "registration_check_ref","stop_reason","safe_location_ref","traffic_state",
     "started_tick","ended_tick","outcome","incident_ref",
 )
+_ASSISTANCE_FIELDS = ("assistance_request_id","request_kind","urgency","request_reason","location_ref","requested_tick","actor_ref")
 _CHECKPOINT_FIELDS = (
     "checkpoint_event_id","beat_id","field_activity_id","checkpoint_ref",
     "checkpoint_result","effective_tick","reason",
@@ -107,6 +108,28 @@ class PostgresFieldActivityOperationsReadPort:
             raise FieldActivityOperationsReadError("BP10 traffic history is not in canonical order")
         return rows
 
+    def read_assistance(self, field_activity_id: UUID, *, limit: int = 50) -> list[dict]:
+        if not isinstance(field_activity_id,UUID):
+            raise ValueError("field_activity_id must be a UUID")
+        if type(limit) is not int or not 1<=limit<=200:
+            raise ValueError("Assistance history limit must be between 1 and 200")
+        rows=self._read(
+            "SELECT assistance_request_id,request_kind,urgency,request_reason,location_ref,requested_tick,actor_ref "
+            "FROM sw_police.field_activity_assistance_history(%s,%s)",
+            (field_activity_id,limit),_ASSISTANCE_FIELDS,
+        )
+        for row in rows:
+            if (not isinstance(row["assistance_request_id"],UUID)
+                or row["request_kind"] not in {"backup","medical","supervisor","specialist","distress","interagency"}
+                or row["urgency"] not in {"routine","urgent","emergency"}
+                or (row["request_kind"]=="distress" and row["urgency"]!="emergency")
+                or type(row["requested_tick"]) is not int or row["requested_tick"]<0):
+                raise FieldActivityOperationsReadError("BP10 assistance history returned invalid identity or state")
+        order=[(r["requested_tick"],str(r["assistance_request_id"])) for r in rows]
+        if order!=sorted(order):
+            raise FieldActivityOperationsReadError("BP10 assistance history is not in canonical order")
+        return rows
+
     def read_checkpoints(self, plan_id: UUID, *, limit: int = 100) -> list[dict]:
         if not isinstance(plan_id,UUID):
             raise ValueError("plan_id must be a UUID")
@@ -137,7 +160,7 @@ class PostgresAuthorisedFieldActivityOperationsReader:
 
     def __init__(self, reader: Any, authorization: AuthorizationService, principal_id: UUID,
                  *, purpose: str = "police_workflow"):
-        if not all(callable(getattr(reader,name,None)) for name in ("read_contacts","read_traffic","read_checkpoints")):
+        if not all(callable(getattr(reader,name,None)) for name in ("read_contacts","read_traffic","read_checkpoints","read_assistance")):
             raise TypeError("reader must implement contact, traffic and checkpoint history")
         if not isinstance(authorization,AuthorizationService):
             raise TypeError("authorization must be an AuthorizationService")
@@ -148,14 +171,13 @@ class PostgresAuthorisedFieldActivityOperationsReader:
         self._reader,self._authorization=reader,authorization
         self._principal_id,self._purpose=principal_id,purpose
 
-    def _read(self,credential:str,*,action:str,resource:str,read_call:Callable[[],list[dict]],identity_key:str,field_action:str)->list[dict]:
+    def _read(self,credential:str,*,action:str,resource:str,rows:list[dict],identity_key:str,field_action:str)->list[dict]:
         decision=self._authorization.decide(
             credential,action=action,resource=resource,purpose=self._purpose,
             expected_principal_id=self._principal_id,expected_principal_kind=PrincipalKind.OFFICER,
         )
         if not decision.allowed:
             raise PermissionError("Access denied.")
-        rows=read_call()
         rules={name:FieldAccessRule(action=field_action) for name in rows[0]} if rows else {}
         output=[]
         for row in rows:
@@ -170,21 +192,28 @@ class PostgresAuthorisedFieldActivityOperationsReader:
 
     def read_contacts(self,credential:str,field_activity_id:UUID,*,limit:int=50)->list[dict]:
         if not isinstance(field_activity_id,UUID): raise ValueError("field_activity_id must be a UUID")
+        rows=self._reader.read_contacts(field_activity_id,limit=limit)
         return self._read(credential,action="bp10.field_activity.contact.read",
-            resource=f"field-activity:{field_activity_id}/contacts",
-            read_call=lambda:self._reader.read_contacts(field_activity_id,limit=limit),
+            resource=f"field-activity:{field_activity_id}/contacts",rows=rows,
             identity_key="contact_id",field_action="bp10.field_activity.contact.read_field")
 
     def read_traffic(self,credential:str,field_activity_id:UUID,*,limit:int=50)->list[dict]:
         if not isinstance(field_activity_id,UUID): raise ValueError("field_activity_id must be a UUID")
+        rows=self._reader.read_traffic(field_activity_id,limit=limit)
         return self._read(credential,action="bp10.field_activity.traffic.read",
-            resource=f"field-activity:{field_activity_id}/traffic",
-            read_call=lambda:self._reader.read_traffic(field_activity_id,limit=limit),
+            resource=f"field-activity:{field_activity_id}/traffic",rows=rows,
             identity_key="traffic_event_id",field_action="bp10.field_activity.traffic.read_field")
+
+    def read_assistance(self,credential:str,field_activity_id:UUID,*,limit:int=50)->list[dict]:
+        if not isinstance(field_activity_id,UUID): raise ValueError("field_activity_id must be a UUID")
+        return self._read(credential,action="bp10.field_activity.assistance.read",
+            resource=f"field-activity:{field_activity_id}/assistance",
+            read_call=lambda:self._reader.read_assistance(field_activity_id,limit=limit),
+            identity_key="assistance_request_id",field_action="bp10.field_activity.assistance.read_field")
 
     def read_checkpoints(self,credential:str,plan_id:UUID,*,limit:int=100)->list[dict]:
         if not isinstance(plan_id,UUID): raise ValueError("plan_id must be a UUID")
+        rows=self._reader.read_checkpoints(plan_id,limit=limit)
         return self._read(credential,action="bp10.patrol.checkpoint.read",
-            resource=f"coverage-plan:{plan_id}/checkpoints",
-            read_call=lambda:self._reader.read_checkpoints(plan_id,limit=limit),
+            resource=f"coverage-plan:{plan_id}/checkpoints",rows=rows,
             identity_key="checkpoint_event_id",field_action="bp10.patrol.checkpoint.read_field")

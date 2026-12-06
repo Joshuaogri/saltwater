@@ -488,3 +488,25 @@ class PostgresFieldActivityPort:
             command["checkpoint_event_id"],command["result"],"checkpoint",
         )
         return {"checkpoint_event_id":result["checkpoint_id"],"checkpoint_result":result["state"],"event_id":result["event_id"]}
+
+
+    def request_field_activity_assistance(self, **command: Any) -> dict:
+        required={"assistance_request_id","field_activity_id","request_kind","urgency","reason",
+                  "location_ref","actor_ref","source_ref","idempotency_key","effective_tick"}
+        if set(command)!=required or not isinstance(command["assistance_request_id"],UUID) or not isinstance(command["field_activity_id"],UUID):
+            raise ValueError("Invalid BP10 assistance request command.")
+        if command["request_kind"] not in {"backup","medical","supervisor","specialist","distress","interagency"}:
+            raise ValueError("Invalid BP10 assistance request kind.")
+        if command["urgency"] not in {"routine","urgent","emergency"}:
+            raise ValueError("Invalid BP10 assistance urgency.")
+        if command["request_kind"]=="distress" and command["urgency"]!="emergency":
+            raise ValueError("Officer distress requests must be emergency priority.")
+        result=self._execute_record(
+            """SELECT assistance_request_id,request_state,event_id
+               FROM sw_police.request_field_activity_assistance(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            tuple(command[k] for k in ("assistance_request_id","field_activity_id","request_kind","urgency",
+             "reason","location_ref","actor_ref","source_ref","idempotency_key","effective_tick")),
+            command["assistance_request_id"],"requested","assistance_request",
+        )
+        return {"assistance_request_id":result["assistance_request_id"],
+                "request_state":result["state"],"event_id":result["event_id"]}

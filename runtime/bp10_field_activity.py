@@ -586,3 +586,33 @@ class PostgresFieldActivityService:
             return record
         except (PermissionError,ValueError,FieldActivityError): raise
         except Exception as exc: raise FieldActivityError("Patrol checkpoint could not be recorded") from exc
+
+
+    def request_assistance(
+        self, credential: str, *, assistance_request_id: UUID, field_activity_id: UUID,
+        request_kind: str, urgency: str, reason: str, location_ref: str,
+        source_ref: str, idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        request_id=self._uuid(assistance_request_id,"assistance_request_id")
+        activity_id=self._uuid(field_activity_id,"field_activity_id")
+        if request_kind not in {"backup","medical","supervisor","specialist","distress","interagency"}:
+            raise ValueError("Unsupported assistance request kind")
+        if urgency not in {"routine","urgent","emergency"}:
+            raise ValueError("Unsupported assistance urgency")
+        if request_kind=="distress" and urgency!="emergency":
+            raise ValueError("Officer distress requests must be emergency priority")
+        reason=self._text(reason,"reason",1000);location=self._text(location_ref,"location_ref",200)
+        source_ref=self._text(source_ref,"source_ref",200);idempotency_key=self._text(idempotency_key,"idempotency_key",128)
+        tick=self._tick(effective_tick)
+        actor_ref=self._actor(credential,"bp10.field_activity.assistance.request",f"field-activity:{activity_id}")
+        try:
+            result=self._port.request_field_activity_assistance(
+                assistance_request_id=request_id,field_activity_id=activity_id,
+                request_kind=request_kind,urgency=urgency,reason=reason,location_ref=location,
+                actor_ref=actor_ref,source_ref=source_ref,idempotency_key=idempotency_key,effective_tick=tick,
+            )
+            if not isinstance(result,dict) or result.get("request_state")!="requested":
+                raise FieldActivityError("BP10 assistance writer returned an invalid result")
+            return result
+        except (PermissionError,ValueError,FieldActivityError): raise
+        except Exception as exc: raise FieldActivityError("Field assistance request could not be recorded") from exc

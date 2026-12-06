@@ -27,8 +27,8 @@ class Connection:
 
 
 class Reader:
-    def __init__(self,contacts=(),traffic=(),checkpoints=()):
-        self.contacts,self.traffic,self.checkpoints=contacts,traffic,checkpoints
+    def __init__(self,contacts=(),traffic=(),checkpoints=(),assistance=()):
+        self.contacts,self.traffic,self.checkpoints,self.assistance=contacts,traffic,checkpoints,assistance
         self.calls=[]
     def read_contacts(self,activity_id,*,limit=50):
         self.calls.append(("contacts",activity_id,limit));return self.contacts
@@ -36,6 +36,8 @@ class Reader:
         self.calls.append(("traffic",activity_id,limit));return self.traffic
     def read_checkpoints(self,plan_id,*,limit=100):
         self.calls.append(("checkpoints",plan_id,limit));return self.checkpoints
+    def read_assistance(self,activity_id,*,limit=50):
+        self.calls.append(("assistance",activity_id,limit));return self.assistance
 
 
 class Verifier:
@@ -63,6 +65,14 @@ def traffic_row(activity_id):
     }
 
 
+def assistance_row():
+    return {
+        "assistance_request_id":uuid4(),"request_kind":"distress","urgency":"emergency",
+        "request_reason":"Officer distress call","location_ref":"bp02:bp02_access_point:AP-1",
+        "requested_tick":49,"actor_ref":"officer-person:27",
+    }
+
+
 def checkpoint_row():
     return {
         "checkpoint_event_id":uuid4(),"beat_id":uuid4(),"field_activity_id":uuid4(),
@@ -86,6 +96,8 @@ def build_authorised(reader,grants=None):
         Grant("bp10.field_activity.traffic.read_field","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.patrol.checkpoint.read","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.patrol.checkpoint.read_field","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.field_activity.assistance.read","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.field_activity.assistance.read_field","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
     ]
     auth=AuthorizationService(Verifier(session),InMemoryAuditSink(),defaults if grants is None else grants)
     return PostgresAuthorisedFieldActivityOperationsReader(reader,auth,principal_id),auth
@@ -94,11 +106,12 @@ def build_authorised(reader,grants=None):
 class BP10FieldActivityOperationsReadTests(unittest.TestCase):
     def test_contact_traffic_and_checkpoint_ports_use_bounded_sql_readers(self):
         activity_id,plan_id=uuid4(),uuid4()
-        c=contact_row(activity_id);t=traffic_row(activity_id);p=checkpoint_row()
+        c=contact_row(activity_id);t=traffic_row(activity_id);p=checkpoint_row();a=assistance_row()
         ports=[
             (c,"field_activity_contact_history"),
             (t,"field_activity_traffic_history"),
             (p,"patrol_checkpoint_history"),
+            (a,"field_activity_assistance_history"),
         ]
         for row,function in ports:
             conn=Connection([tuple(row.values())])
@@ -107,8 +120,10 @@ class BP10FieldActivityOperationsReadTests(unittest.TestCase):
                 result=port.read_contacts(activity_id)
             elif function=="field_activity_traffic_history":
                 result=port.read_traffic(activity_id)
-            else:
+            elif function=="patrol_checkpoint_history":
                 result=port.read_checkpoints(plan_id)
+            else:
+                result=port.read_assistance(activity_id)
             self.assertEqual(len(result),1)
             self.assertIn(function,conn.cursor_value.query)
 
@@ -135,7 +150,8 @@ class BP10FieldActivityOperationsReadTests(unittest.TestCase):
         self.assertEqual(len(service.read_contacts("officer-session",activity_id)),1)
         self.assertEqual(len(service.read_traffic("officer-session",activity_id)),1)
         self.assertEqual(len(service.read_checkpoints("officer-session",plan_id)),1)
-        self.assertEqual([x[0] for x in reader.calls],["contacts","traffic","checkpoints"])
+        self.assertEqual(len(service.read_assistance("officer-session",activity_id)),1)
+        self.assertEqual([x[0] for x in reader.calls],["contacts","traffic","checkpoints","assistance"])
 
 
 if __name__=="__main__":

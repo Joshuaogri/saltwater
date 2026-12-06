@@ -253,6 +253,18 @@ class PortTests(unittest.TestCase):
         self.assertEqual(result["checkpoint_result"],"reached")
         self.assertIn("sw_police.record_patrol_checkpoint",self.connection.cursor_value.sql)
 
+    def test_assistance_request_is_a_separate_bp11_handoff_record(self):
+        request_id=uuid4()
+        self.connection.cursor_value.row=(request_id,"requested",206)
+        result=self.port.request_field_activity_assistance(
+            assistance_request_id=request_id,field_activity_id=self.activity_id,
+            request_kind="distress",urgency="emergency",reason="Officer distress call",
+            location_ref="bp02:bp02_access_point:AP-1",actor_ref="officer-person:41",
+            source_ref="patrol:1",idempotency_key="assistance:1",effective_tick=36,
+        )
+        self.assertEqual(result["request_state"],"requested")
+        self.assertIn("sw_police.request_field_activity_assistance",self.connection.cursor_value.sql)
+
     def test_rejects_wrong_identity_and_malformed_event(self):
         self.connection.cursor_value.row = (uuid4(), "en_route", 101)
         with self.assertRaises(PostgresFieldActivityPortError):
