@@ -51,6 +51,7 @@ from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityRea
 from runtime.bp10_field_activity import PostgresFieldActivityService
 from runtime.bp10_field_activity_port import PostgresFieldActivityPort
 from runtime.bp10_patrol_routing import DeterministicPatrolRoutePlanner
+from runtime.bp10_access_node_connector import PostgresPatrolAccessNodeResolver
 from runtime.bp10_patrol_route_execution import PostgresPatrolRouteExecutor
 from runtime.bp10_npc_patrol import NPCPatrolDecisionEngine
 from runtime.bp10_npc_patrol_scheduler import register_npc_patrol_decision_schedule
@@ -131,6 +132,13 @@ class PostgresDispatcherApplication:
     patrol_route_planner: DeterministicPatrolRoutePlanner
     patrol_route_executor: PostgresPatrolRouteExecutor
     npc_patrol_decision_engine: NPCPatrolDecisionEngine
+    patrol_access_node_resolver: PostgresPatrolAccessNodeResolver
+
+    def resolve_patrol_access_node(self, access_point_source_id: str, *, effective_tick: int) -> dict:
+        \"\"\"Resolve an explicitly approved BP02 access point to its road node.\"\"\"
+        return self.patrol_access_node_resolver.resolve(
+            access_point_source_id, effective_tick=effective_tick
+        )
 
     def register_npc_patrol_schedule(
         self,
@@ -495,4 +503,5 @@ def create_postgres_dispatcher_application(
         patrol_route_planner=DeterministicPatrolRoutePlanner(),
         patrol_route_executor=route_executor,
         npc_patrol_decision_engine=NPCPatrolDecisionEngine(),
+        patrol_access_node_resolver=PostgresPatrolAccessNodeResolver(connect),
     )
