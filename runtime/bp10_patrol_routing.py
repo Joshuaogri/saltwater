@@ -138,7 +138,9 @@ class DeterministicPatrolRoutePlanner:
                 raise PatrolRouteError("road travel_ticks must be a positive integer")
             if type(edge.open_for_travel) is not bool:
                 raise PatrolRouteError("open_for_travel must be boolean")
-            if (not isinstance(edge.congestion_factor, (int, float)) or not isfinite(edge.congestion_factor)\n                or not isinstance(edge.weather_factor, (int, float)) or not isfinite(edge.weather_factor)\n                or edge.congestion_factor < 1 or edge.weather_factor < 1):
+            if (not isinstance(edge.congestion_factor, (int, float)) or not isfinite(edge.congestion_factor)
+                or not isinstance(edge.weather_factor, (int, float)) or not isfinite(edge.weather_factor)
+                or edge.congestion_factor < 1 or edge.weather_factor < 1):
                 raise PatrolRouteError("congestion and weather factors cannot reduce travel time")
             if not edge.open_for_travel or not edge.capability_tags.issubset(capabilities):
                 continue
