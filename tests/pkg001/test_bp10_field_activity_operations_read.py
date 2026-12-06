@@ -27,8 +27,8 @@ class Connection:
 
 
 class Reader:
-    def __init__(self,contacts=(),traffic=(),checkpoints=(),assistance=()):
-        self.contacts,self.traffic,self.checkpoints,self.assistance=contacts,traffic,checkpoints,assistance
+    def __init__(self,contacts=(),traffic=(),checkpoints=(),assistance=(),coverage=()):
+        self.contacts,self.traffic,self.checkpoints,self.assistance,self.coverage=contacts,traffic,checkpoints,assistance,coverage
         self.calls=[]
     def read_contacts(self,activity_id,*,limit=50):
         self.calls.append(("contacts",activity_id,limit));return self.contacts
@@ -38,6 +38,8 @@ class Reader:
         self.calls.append(("checkpoints",plan_id,limit));return self.checkpoints
     def read_assistance(self,activity_id,*,limit=50):
         self.calls.append(("assistance",activity_id,limit));return self.assistance
+    def read_coverage_evidence(self,plan_id):
+        self.calls.append(("coverage",plan_id));return self.coverage
 
 
 class Verifier:
@@ -96,6 +98,8 @@ def build_authorised(reader,grants=None):
         Grant("bp10.field_activity.traffic.read_field","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.patrol.checkpoint.read","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.patrol.checkpoint.read_field","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.patrol.coverage.read","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
+        Grant("bp10.patrol.coverage.read_field","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.patrol.coverage.read","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.patrol.coverage.read_field","coverage-plan:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
         Grant("bp10.field_activity.assistance.read","field-activity:*","police_workflow",Effect.ALLOW,principal_kind=PrincipalKind.OFFICER),
