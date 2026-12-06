@@ -63,6 +63,9 @@ class BP13ClassificationTests(unittest.TestCase):
             classify(decision_id="D7", source_ref="incident:7",
                      actor_ref="unknown-person:1", reason="Test",
                      category_code="THEFT")
+        with self.assertRaises(PermissionError):
+            classify(decision_id="D7A", source_ref="incident:7A",
+                     actor_ref="npc-director:", reason="Test", category_code="THEFT")
 
     def test_invalid_status_and_missing_reason_are_rejected(self):
         with self.assertRaises(ValueError):
