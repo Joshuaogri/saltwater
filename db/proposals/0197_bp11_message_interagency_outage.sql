@@ -1,5 +1,6 @@
 -- BP11 text radio/message, interagency request and service outage ledgers.
 -- No audio/bodycam media. Apply in disposable PostgreSQL for acceptance only.
+-- Delivery, acknowledgement, interagency acceptance and outage recovery are distinct audited events.
 BEGIN;
 
 CREATE TABLE sw_comms.message (
