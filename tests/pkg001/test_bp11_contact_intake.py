@@ -16,7 +16,7 @@ class Authorization:
 
     def decide(self, credential, **kwargs):
         self.calls.append((credential, kwargs))
-        return SimpleNamespace(allowed=self.allowed)
+        return SimpleNamespace(allowed=self.allowed, active_person_id=42)
 
 
 class ContactPort:
@@ -52,6 +52,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
             "source_ref": "gateway:contact:1",
             "received_tick": 12,
             "idempotency_key": "contact:1",
+            "actor_ref": "officer-person:42",
             "caller_claim": "Caller says they heard shouting",
             "anonymous": True,
             "raw_location": "near the east entrance",
@@ -141,7 +142,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
     def test_queue_and_answer_are_separate_transitions(self):
         contact_id = uuid4()
         self.service.queue(
-            "operator-token", contact_id, actor_ref="staff:1",
+            "operator-token", contact_id, actor_ref="officer-person:42",
             effective_tick=13, reason="operator unavailable at receipt",
             idempotency_key="queue:1",
         )
@@ -171,7 +172,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
 
     def test_transfer_acknowledgement_requires_pending_state(self):
         self.service.acknowledge_transfer(
-            "operator-token", uuid4(), actor_ref="staff:2",
+            "operator-token", uuid4(), actor_ref="officer-person:42",
             effective_tick=16, idempotency_key="transfer-ack:1",
         )
         self.assertEqual(
