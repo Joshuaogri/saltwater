@@ -74,7 +74,9 @@ class BP10PATScenarioMatrixTests(unittest.TestCase):
         for row in interface_rows:
             with self.subTest(scenario=row[0]):
                 self.assertIn("BP10", row[3])
-                self.assertIn("interface", row[3].lower())
+                owners = row[3].split(";")[0].strip()
+                self.assertIn("BP10", row[3])
+                self.assertNotEqual(owners, "BP10")
 
 
 if __name__ == "__main__":
