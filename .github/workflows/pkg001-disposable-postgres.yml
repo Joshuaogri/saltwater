@@ -46,6 +46,8 @@ on:
       - "db/proposals/0205_bp11_console_session_resume.sql"
       - "db/proposals/0206_bp11_dispatch_route_evidence.sql"
       - "db/proposals/0207_bp11_privacy_thresholded_aggregate_reporting.sql"
+      - "db/proposals/0208_bp11_cross_blueprint_readiness.sql"
+      - "tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql"
       - "tests/pkg001/bp11_operator_console_session_acceptance.sql"
       - "tests/pkg001/bp11_pause_boundary_acceptance.sql"
       - "tests/pkg001/bp11_callback_attempt_acceptance.sql"
@@ -586,3 +588,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_consolidated_acceptance.sql
       - name: Verify BP11 contact-to-BP12 incident bridge
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_contact_incident_bridge_acceptance.sql
+      # Apply BP11 readiness only after the real BP04/BP08/BP09/BP10/BP12 schemas and owners exist.
+      - name: Apply BP11 cross-blueprint readiness against canonical upstream schemas
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0208_bp11_cross_blueprint_readiness.sql
+      - name: Verify BP11 cross-blueprint readiness against canonical upstream schemas
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql
