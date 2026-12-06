@@ -52,6 +52,8 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
         self.assertIn("CREATE TABLE sw_police.resource_category", sql)
         self.assertIn("FOREIGN KEY(category_code) REFERENCES sw_police.resource_category", sql)
         self.assertIn("DROP CONSTRAINT resource_model_category_code_check", sql)
+        self.assertIn("source_ref text NOT NULL,", sql)
+        self.assertNotIn("source_ref text NOT NULL UNIQUE", sql)
 
     def test_category_catalogue_migration_is_in_disposable_chain(self):
         workflow = WORKFLOW.read_text()
