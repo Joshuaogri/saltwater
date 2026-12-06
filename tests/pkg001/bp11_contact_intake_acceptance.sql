@@ -1,0 +1,156 @@
+\set ON_ERROR_STOP on
+DO $bp11_contact$
+DECLARE
+  v_contact uuid;
+  v_replay uuid;
+  v_state text;
+  v_replayed boolean;
+  v_event_id bigint;
+  v_count integer;
+  v_blocked boolean;
+  v_fingerprint text:=repeat('a',64);
+BEGIN
+  SELECT contact_id,current_state,replayed
+    INTO v_contact,v_state,v_replayed
+  FROM sw_comms.create_contact(
+    'emergency_telephone','gateway:call:1',10,'contact:test:1',
+    'officer-person:42',NULL,'Caller reports shouting',true,
+    NULL,'near the east entrance','approximate',NULL,
+    'Please send help',NULL,NULL,false,v_fingerprint
+  );
+  IF v_contact IS NULL OR v_state<>'received' OR v_replayed THEN
+    RAISE EXCEPTION 'BP11 contact creation did not create a new received contact';
+  END IF;
+
+  SELECT contact_id,current_state,replayed
+    INTO v_replay,v_state,v_replayed
+  FROM sw_comms.create_contact(
+    'emergency_telephone','gateway:call:1',10,'contact:test:1',
+    'officer-person:42',NULL,'Caller reports shouting',true,
+    NULL,'near the east entrance','approximate',NULL,
+    'Please send help',NULL,NULL,false,v_fingerprint
+  );
+  IF v_replay<>v_contact OR NOT v_replayed THEN
+    RAISE EXCEPTION 'BP11 exact contact replay did not return canonical contact';
+  END IF;
+
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.create_contact(
+      'emergency_telephone','gateway:call:1',10,'contact:test:1',
+      'officer-person:42',NULL,'different content',true,
+      NULL,'near the east entrance','approximate',NULL,
+      'Please send help',NULL,NULL,false,repeat('b',64)
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'BP11 conflicting contact replay was accepted'; END IF;
+
+  SELECT current_state,event_id,replayed INTO v_state,v_event_id,v_replayed
+  FROM sw_comms.transition_contact(
+    v_contact,'received','ContactQueued','queued','officer-person:42',
+    11,'waiting for operator','queue:test:1','{}'::jsonb
+  );
+  IF v_state<>'queued' OR v_replayed THEN
+    RAISE EXCEPTION 'BP11 queue transition failed';
+  END IF;
+
+  SELECT current_state INTO v_state
+  FROM sw_comms.transition_contact(
+    v_contact,'queued','ContactAnswered','answered','officer-person:42',
+    12,'operator answered','answer:test:1',
+    jsonb_build_object('console_ref','console:test:1')
+  );
+  IF v_state<>'answered' THEN RAISE EXCEPTION 'BP11 answer transition failed'; END IF;
+
+  SELECT current_state INTO v_state
+  FROM sw_comms.transition_contact(
+    v_contact,'answered','CallAssessed','assessed','officer-person:42',
+    13,'immediate danger reported','assess:test:1',
+    jsonb_build_object('priority',1,'category_code','life_safety',
+                       'policy_version','triage-v1')
+  );
+  IF v_state<>'assessed' THEN RAISE EXCEPTION 'BP11 assessment transition failed'; END IF;
+
+  SELECT current_state INTO v_state
+  FROM sw_comms.transition_contact(
+    v_contact,'assessed','ContactTransferRequested','transfer_pending',
+    'officer-person:42',14,'language support','transfer:test:1',
+    jsonb_build_object('recipient_ref','operator:2',
+                       'responsibility_retained_until_acknowledged',true)
+  );
+  IF v_state<>'transfer_pending' THEN RAISE EXCEPTION 'BP11 transfer request failed'; END IF;
+
+  SELECT current_state INTO v_state
+  FROM sw_comms.transition_contact(
+    v_contact,'transfer_pending','ContactTransferAcknowledged','transferred',
+    'officer-person:42',15,'recipient acknowledged','transfer-ack:test:1','{}'::jsonb
+  );
+  IF v_state<>'transferred' THEN RAISE EXCEPTION 'BP11 transfer acknowledgement failed'; END IF;
+
+  PERFORM * FROM sw_comms.correct_contact_location(
+    v_contact,'officer-person:42','caller now says north gate',
+    'supported_candidate','bp02:access:4','caller clarified',16,
+    'location:test:1'
+  );
+
+  SELECT count(*) INTO v_count FROM sw_comms.contact_event
+  WHERE contact_id=v_contact;
+  IF v_count<>7 THEN
+    RAISE EXCEPTION 'BP11 append-only event chronology expected 7 rows, got %',v_count;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_comms.contact
+    WHERE contact_id=v_contact AND priority=1 AND category_code='life_safety'
+      AND raw_location='caller now says north gate'
+      AND canonical_location_ref='bp02:access:4'
+      AND content_mode='text_only'
+  ) THEN
+    RAISE EXCEPTION 'BP11 contact projection did not retain assessment/location/text-only state';
+  END IF;
+
+  v_blocked:=false;
+  BEGIN
+    UPDATE sw_comms.contact SET current_state='closed' WHERE contact_id=v_contact;
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'BP11 direct contact update bypassed controlled writer'; END IF;
+
+  v_blocked:=false;
+  BEGIN
+    UPDATE sw_comms.contact_event SET reason='rewritten'
+    WHERE contact_id=v_contact AND event_type='ContactReceived';
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'BP11 event history mutation was accepted'; END IF;
+
+  IF has_table_privilege('sw_game_command','sw_comms.contact','INSERT')
+     OR has_table_privilege('sw_game_command','sw_comms.contact','UPDATE')
+     OR has_table_privilege('sw_game_command','sw_comms.contact_event','INSERT') THEN
+    RAISE EXCEPTION 'BP11 game role has direct table mutation privileges';
+  END IF;
+  IF NOT has_function_privilege(
+    'sw_game_command',
+    'sw_comms.create_contact(text,text,bigint,text,text,text,text,boolean,text,text,text,text,text,text,text,boolean,text)',
+    'EXECUTE'
+  ) THEN RAISE EXCEPTION 'BP11 game role cannot execute controlled contact writer'; END IF;
+
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.create_contact(
+      'unconfigured_channel','gateway:call:2',10,'contact:test:2',
+      'officer-person:42',NULL,'invalid channel',true,NULL,NULL,
+      'unresolved',NULL,NULL,NULL,NULL,false,repeat('c',64)
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'BP11 unknown channel was accepted'; END IF;
+END
+$bp11_contact$;
+
+SELECT 'BP11 durable contact intake acceptance passed' AS result;
