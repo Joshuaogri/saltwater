@@ -172,7 +172,25 @@ class PostgresDispatcherApplication:
         gated access-node resolver. A missing or false route check prevents
         the NPC from selecting that beat.
         """
-        reader = PostgresNPCPatrolInputReader(self.connect, route_feasibility)
+        def canonical_route_feasibility(origin_ref, checkpoint_refs, world_tick):
+            try:
+                origin_node = self.patrol_access_node_resolver.resolve_location_node(
+                    origin_ref, effective_tick=world_tick
+                )
+                checkpoint_nodes = tuple(
+                    self.patrol_access_node_resolver.resolve_location_node(
+                        checkpoint_ref, effective_tick=world_tick
+                    )
+                    for checkpoint_ref in checkpoint_refs
+                )
+                return all(
+                    route_feasibility(origin_node, (checkpoint_node,), world_tick)
+                    for checkpoint_node in checkpoint_nodes
+                )
+            except (LookupError, PermissionError, ValueError, RuntimeError):
+                return False
+
+        reader = PostgresNPCPatrolInputReader(self.connect, canonical_route_feasibility)
         executor = PostgresNPCPatrolActivityExecutor(self.connect, reader)
         schedule_id, handler = self.register_npc_patrol_schedule(
             scheduler, reader, executor, interval_ticks=interval_ticks
