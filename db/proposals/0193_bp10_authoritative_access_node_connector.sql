@@ -54,6 +54,7 @@ DECLARE
   v_tick bigint;
   v_release text;
   v_event_id bigint;
+  v_approver_ref text;
   v_existing sw_police.patrol_access_node_connector%ROWTYPE;
 BEGIN
   IF p_connector_id IS NULL
@@ -82,25 +83,37 @@ BEGIN
      OR NOT EXISTS(SELECT 1 FROM sw_geo.bp02_node WHERE source_id=p_road_node_source_id) THEN
     RAISE EXCEPTION 'access connector endpoints must both exist in the accepted BP02 release';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1
-    FROM sw_governance.governance_decision gd
-    JOIN sw_governance.authority_grant ag USING(authority_grant_id)
-    WHERE gd.decision_id=p_approval_ref
-      AND gd.decision_class='patrol_access_node_connector'
-      AND gd.decision_status='approved'
-      AND gd.scope_kind='access_point'
-      AND gd.scope_ref=p_access_point_source_id
-      AND gd.effective_tick<=v_tick
-      AND (gd.expires_tick IS NULL OR gd.expires_tick>v_tick)
-      AND gd.conditions->>'evidence_ref'=p_evidence_ref
-      AND gd.conditions->>'physical_access_state'='verified_pass'
-      AND gd.conditions->>'legal_access_state'='authorised'
-      AND ag.authority_code='BP30-ACCESS-NODE-REVIEW'
-      AND ag.permitted_action='approve_patrol_access_node_connector'
-      AND ag.scope_kind='access_point'
-      AND ag.scope_ref=p_access_point_source_id
-  ) THEN
+  SELECT gd.approver_ref INTO v_approver_ref
+  FROM sw_governance.governance_decision gd
+  JOIN sw_governance.authority_grant ag USING(authority_grant_id)
+  WHERE gd.decision_id=p_approval_ref
+    AND gd.decision_class='patrol_access_node_connector'
+    AND gd.decision_status='approved'
+    AND gd.scope_kind='access_point'
+    AND gd.scope_ref=p_access_point_source_id
+    AND gd.effective_tick<=v_tick
+    AND (gd.expires_tick IS NULL OR gd.expires_tick>v_tick)
+    AND gd.conditions->>'evidence_ref'=p_evidence_ref
+    AND gd.conditions->>'physical_access_state'='verified_pass'
+    AND gd.conditions->>'legal_access_state'='authorised'
+    AND gd.approver_ref=ag.recipient_ref
+    AND ag.permitted_action='approve_patrol_access_node_connector'
+    AND ag.scope_kind='access_point'
+    AND ag.scope_ref=p_access_point_source_id
+    AND ag.effective_from_tick<=v_tick
+    AND (ag.effective_to_tick IS NULL OR ag.effective_to_tick>v_tick)
+    AND NOT EXISTS (
+      SELECT 1 FROM (
+        SELECT age.event_kind
+        FROM sw_governance.authority_grant_event age
+        WHERE age.authority_grant_id=ag.authority_grant_id
+          AND age.effective_tick<=v_tick
+        ORDER BY age.effective_tick DESC,age.authority_grant_event_id DESC
+        LIMIT 1
+      ) latest_event
+      WHERE latest_event.event_kind IN ('suspended','revoked')
+    );
+  IF v_approver_ref IS NULL THEN
     RAISE EXCEPTION 'connector requires a current BP30 approval backed by verified physical and authorised legal access evidence';
   END IF;
   SELECT * INTO v_existing FROM sw_police.patrol_access_node_connector
@@ -120,7 +133,7 @@ BEGIN
   END IF;
   v_event_id:=sw_runtime.submit_event_work(
     'PATROL_ACCESS_NODE_CONNECTOR_REGISTERED','police','bp10:access-node-connector',1,1,
-    v_tick,0,p_idempotency_key,'BP30-APPROVED-ACCESS-REVIEW','bp10',
+    v_tick,0,p_idempotency_key,v_approver_ref,'bp10',
     p_source_ref,NULL,p_connector_id,'police_operational',5
   );
   INSERT INTO sw_police.patrol_access_node_connector(
