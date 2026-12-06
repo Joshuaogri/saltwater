@@ -27,6 +27,7 @@ MESSAGES = (
     "reject_interagency", "record_outage", "recover_outage",
 )
 TEXT = ("create", "correct", "read", "export", "retention_status")
+CAD = ("create_incident_from_contact", "link_contact_to_incident")
 
 
 class BP11CommunicationsConsoleTests(unittest.TestCase):
@@ -34,9 +35,11 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
         self.contact = Service(CONTACT)
         self.messages = Service(MESSAGES)
         self.text = Service(TEXT)
+        self.cad = Service(CAD)
         self.console = PostgresCommunicationsConsole(
             "trusted-host-credential", contact_intake=self.contact,
             message_transport=self.messages, text_records=self.text,
+            cad_lifecycle=self.cad,
         )
 
     def test_receive_contact_uses_host_credential(self):
@@ -89,6 +92,7 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
             PostgresCommunicationsConsole(
                 "token", contact_intake=object(),
                 message_transport=self.messages, text_records=self.text,
+                cad_lifecycle=self.cad,
             )
 
 
@@ -100,6 +104,25 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
             [x[0] for x in self.contact.calls], ["read_contact", "list_queue"]
         )
         self.assertEqual(self.contact.calls[0][1][0], "trusted-host-credential")
+
+
+    def test_cad_conversion_and_duplicate_link_use_host_credential(self):
+        contact_id = uuid4()
+        self.console.create_incident_from_contact(
+            contact_id, category_code="medical", priority=2,
+            severity_code="moderate", operator_summary=None,
+            reason="player authorised", effective_tick=7,
+            idempotency_key="cad-create:1",
+        )
+        self.console.link_contact_to_incident(
+            contact_id, 123, link_type="duplicate", reason="duplicate candidate",
+            effective_tick=8, idempotency_key="cad-link:1",
+        )
+        self.assertEqual(
+            [x[0] for x in self.cad.calls],
+            ["create_incident_from_contact", "link_contact_to_incident"],
+        )
+        self.assertEqual(self.cad.calls[0][1][0], "trusted-host-credential")
 
 
 if __name__ == "__main__":
