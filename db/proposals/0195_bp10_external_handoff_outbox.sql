@@ -121,8 +121,11 @@ BEGIN
         SELECT o.source_ref FROM sw_police.field_activity_observation o
           WHERE o.field_activity_id=p_field_activity_id
         UNION
-        SELECT c.source_ref FROM sw_police.field_activity_contact c
+        SELECT c.start_source_ref FROM sw_police.field_activity_contact c
           WHERE c.field_activity_id=p_field_activity_id
+        UNION
+        SELECT c.end_source_ref FROM sw_police.field_activity_contact c
+          WHERE c.field_activity_id=p_field_activity_id AND c.end_source_ref IS NOT NULL
         UNION
         SELECT t.source_ref FROM sw_police.field_activity_traffic_event t
           WHERE t.field_activity_id=p_field_activity_id
