@@ -42,7 +42,7 @@ class PostgresMessageTransport:
         required = (
             "send_message", "record_message_delivery", "acknowledge_message",
             "relay_message", "create_interagency_request",
-            "transition_interagency_request", "record_outage", "recover_outage",
+            "transition_interagency_request", "record_outage", "record_recovery_provisional", "recover_outage",
         )
         if any(not callable(getattr(transport_port, name, None)) for name in required):
             raise TypeError("transport_port does not implement the BP11 durable contract")
@@ -316,6 +316,28 @@ class PostgresMessageTransport:
         payload["actor_ref"] = self._actor_ref(decision)
         self._assert_capacity(payload["actor_ref"], "outage.record", payload["effective_tick"])
         return self._port.record_outage(**payload)
+
+    def record_recovery_provisional(
+        self, credential: str, outage_id: UUID, *, source_ref: str,
+        reason: str, effective_tick: int, idempotency_key: str,
+    ) -> dict:
+        outage_id = self._uuid(outage_id, "outage_id")
+        payload = {
+            "actor_ref": None,
+            "source_ref": self._text(source_ref, "source_ref", 200),
+            "reason": self._text(reason, "reason", 500),
+            "effective_tick": self._tick(effective_tick),
+            "idempotency_key": self._key(idempotency_key),
+        }
+        decision = self._require(
+            credential, "bp11.outage.recovery.provisional", f"outage:{outage_id}"
+        )
+        payload["actor_ref"] = self._actor_ref(decision)
+        self._assert_capacity(
+            payload["actor_ref"], "outage.recovery.provisional",
+            payload["effective_tick"],
+        )
+        return self._port.record_recovery_provisional(outage_id, **payload)
 
     def recover_outage(
         self, credential: str, outage_id: UUID, *, confirmer_ref: str,
