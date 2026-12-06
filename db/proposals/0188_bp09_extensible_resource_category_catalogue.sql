@@ -10,7 +10,7 @@ CREATE TABLE sw_police.resource_category (
  category_name text NOT NULL UNIQUE,
  description text NOT NULL CHECK(length(btrim(description)) BETWEEN 10 AND 1000),
  active boolean NOT NULL DEFAULT true,
- source_ref text NOT NULL UNIQUE,
+ source_ref text NOT NULL,
  created_at timestamptz NOT NULL DEFAULT transaction_timestamp()
 );
 
