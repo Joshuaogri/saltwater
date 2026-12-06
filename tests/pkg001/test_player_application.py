@@ -24,6 +24,7 @@ from runtime.bp07_retirement import PostgresMandatoryRetirementService
 from runtime.bp05_chief_term_scheduler import PostgresChiefTermScheduleRegistrar
 from runtime.bp05_chief_renewal_decision import PostgresPlayerChiefRenewalService
 from runtime.bp07_retirement_scheduler import RetirementTickCoordinator
+from runtime.bp11_readiness_adapters import PostgresBP11Readiness
 from runtime.simulation_director import SimulationDirector
 from runtime.event_engine import HandlerSpec, HandlerReceipt
 
@@ -436,15 +437,14 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
 
     def test_dispatcher_factory_wires_live_bp11_readiness_without_opening_database(self):
         authorization = Mock(spec=AuthorizationService)
-        with patch("runtime.application.PostgresBP11Readiness") as readiness:
-            result = create_postgres_dispatcher_application(
-                lambda: self.fail("composition must remain lazy"),
-                authorization, uuid4(), "trusted-officer-session",
-            )
-        readiness.assert_called_once()
-        self.assertIs(result.communications_console._messages._channel_readiness, readiness.return_value)
-        self.assertIs(result.communications_console._messages._service_registry, readiness.return_value)
-        self.assertIs(result.communications_console._operator_sessions._operator_capacity, readiness.return_value)
+        result = create_postgres_dispatcher_application(
+            lambda: self.fail("composition must remain lazy"),
+            authorization, uuid4(), "trusted-officer-session",
+        )
+        provider = result.communications_console._messages._channel_readiness
+        self.assertIsInstance(provider, PostgresBP11Readiness)
+        self.assertIs(result.communications_console._messages._service_registry, provider)
+        self.assertIs(result.communications_console._operator_sessions._operator_capacity, provider)
 
 
     def test_dispatcher_factory_composes_bp11_communications_when_owner_providers_exist(self):
