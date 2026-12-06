@@ -14,7 +14,7 @@ class Authorization:
 
     def decide(self, credential, **payload):
         self.calls.append((credential, payload))
-        return SimpleNamespace(allowed=self.allowed, active_person_id=42)
+        return SimpleNamespace(allowed=self.allowed, active_person_id=None)
 
 
 class Capacity:
@@ -75,12 +75,13 @@ class OperatorConsoleSessionTests(unittest.TestCase):
         result = self.service.open_console(
             "trusted-session", console_ref="bp09-console:dispatch-1",
             role_code="dispatcher", reason="begin dispatch shift",
-            effective_tick=10, idempotency_key="console-open:1",
+            effective_tick=10, idempotency_key="console-open:1", operator_person_id=42,
         )
         self.assertEqual(result["state"], "open")
         self.assertEqual(self.capacity.console_calls[0][0], "bp09-console:dispatch-1")
         self.assertEqual(self.capacity.action_calls[0][1]["action_code"], "console.open:dispatcher")
         self.assertEqual(self.port.opened[0]["actor_ref"], "officer-person:42")
+        self.assertEqual(self.auth.calls[0][1]["expected_principal_kind"].value, "service")
 
     def test_unconfigured_or_unavailable_console_fails_closed(self):
         self.capacity.console_ready = False
@@ -88,7 +89,7 @@ class OperatorConsoleSessionTests(unittest.TestCase):
             self.service.open_console(
                 "trusted-session", console_ref="unknown-console",
                 role_code="dispatcher", reason="attempt open",
-                effective_tick=10, idempotency_key="console-open:2",
+                effective_tick=10, idempotency_key="console-open:2", operator_person_id=42,
             )
         self.assertEqual(self.port.opened, [])
 
@@ -98,7 +99,7 @@ class OperatorConsoleSessionTests(unittest.TestCase):
             self.service.open_console(
                 "trusted-session", console_ref="bp09-console:dispatch-1",
                 role_code="combined_operator", reason="attempt combined duty",
-                effective_tick=10, idempotency_key="console-open:3",
+                effective_tick=10, idempotency_key="console-open:3", operator_person_id=42,
             )
         self.assertEqual(self.port.opened, [])
 
@@ -108,7 +109,7 @@ class OperatorConsoleSessionTests(unittest.TestCase):
             self.service.open_console(
                 "untrusted", console_ref="bp09-console:dispatch-1",
                 role_code="dispatcher", reason="attempt open",
-                effective_tick=10, idempotency_key="console-open:4",
+                effective_tick=10, idempotency_key="console-open:4", operator_person_id=42,
             )
         self.assertEqual(self.capacity.console_calls, [])
         self.assertEqual(self.port.opened, [])
@@ -118,7 +119,7 @@ class OperatorConsoleSessionTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.service.close_console(
                 "trusted-session", uuid4(), reason="active dispatch still assigned",
-                effective_tick=11, idempotency_key="console-close:blocked",
+                effective_tick=11, idempotency_key="console-close:blocked", operator_person_id=42,
             )
         self.assertEqual(self.port.closed, [])
 
@@ -126,7 +127,7 @@ class OperatorConsoleSessionTests(unittest.TestCase):
         result = self.service.resume_console(
             "trusted-session", console_ref="bp09-console:dispatch-1",
             role_code="dispatcher", reason="restore after host restart",
-            effective_tick=12, idempotency_key="console-resume:1",
+            effective_tick=12, idempotency_key="console-resume:1", operator_person_id=42,
         )
         self.assertEqual(result["session_id"], self.port.session_id)
         self.assertEqual(result["state"], "open")
@@ -137,7 +138,7 @@ class OperatorConsoleSessionTests(unittest.TestCase):
         session_id = uuid4()
         result = self.service.close_console(
             "trusted-session", session_id, reason="handover completed",
-            effective_tick=11, idempotency_key="console-close:1",
+            effective_tick=11, idempotency_key="console-close:1", operator_person_id=42,
         )
         self.assertEqual(result["state"], "closed")
         self.assertEqual(self.port.closed[0][0], session_id)
@@ -145,12 +146,22 @@ class OperatorConsoleSessionTests(unittest.TestCase):
         self.assertEqual(self.capacity.action_calls[-1][1]["action_code"], "console.sign_off")
         self.assertEqual(self.capacity.signoff_calls[-1][1]["session_id"], session_id)
 
+    def test_invalid_npc_operator_reference_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.service.open_console(
+                "trusted-session", console_ref="bp09-console:dispatch-1",
+                role_code="dispatcher", reason="missing NPC assignment",
+                effective_tick=10, idempotency_key="console-open:invalid",
+                operator_person_id=0,
+            )
+        self.assertEqual(self.port.opened, [])
+
     def test_unknown_operator_role_rejected(self):
         with self.assertRaises(ValueError):
             self.service.open_console(
                 "trusted-session", console_ref="bp09-console:dispatch-1",
                 role_code="chief", reason="invalid role",
-                effective_tick=10, idempotency_key="console-open:5",
+                effective_tick=10, idempotency_key="console-open:5", operator_person_id=42,
             )
         self.assertEqual(self.port.opened, [])
 
