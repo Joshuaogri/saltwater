@@ -41,7 +41,7 @@ jobs:
             tests: "tests.pkg001.test_bp09_resource_service tests.pkg001.test_bp09_stock_substitute_sql_contract tests.pkg001.test_bp09_lifecycle_chain_contract"
           - name: patrol-operations
             # BP10 route planning, coverage evidence, and field operations regressions.
-            tests: "tests.pkg001.test_bp10_field_activity tests.pkg001.test_bp10_field_activity_port tests.pkg001.test_bp10_field_activity_read tests.pkg001.test_bp10_field_activity_handover_handler tests.pkg001.test_bp10_field_activity_operations_read tests.pkg001.test_bp10_lifecycle_chain_contract tests.pkg001.test_bp11_dispatcher_console tests.pkg001.test_bp10_patrol_routing tests.pkg001.test_bp10_coverage_evidence_contract tests.pkg001.test_bp10_npc_patrol_scheduler tests.pkg001.test_bp10_npc_patrol_postgres tests.pkg001.test_bp10_patrol_route_execution tests.pkg001.test_bp10_patrol_route_policy tests.pkg001.test_bp10_pat_scenario_matrix"
+            tests: "tests.pkg001.test_bp10_field_activity tests.pkg001.test_bp10_field_activity_port tests.pkg001.test_bp10_field_activity_read tests.pkg001.test_bp10_field_activity_handover_handler tests.pkg001.test_bp10_field_activity_operations_read tests.pkg001.test_bp10_lifecycle_chain_contract tests.pkg001.test_bp11_dispatcher_console tests.pkg001.test_bp10_patrol_routing tests.pkg001.test_bp10_coverage_evidence_contract tests.pkg001.test_bp10_npc_patrol_scheduler tests.pkg001.test_bp10_npc_patrol_postgres tests.pkg001.test_bp10_patrol_route_execution tests.pkg001.test_bp10_patrol_route_policy tests.pkg001.test_bp10_pat_scenario_matrix tests.pkg001.test_bp10_operational_policy"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
