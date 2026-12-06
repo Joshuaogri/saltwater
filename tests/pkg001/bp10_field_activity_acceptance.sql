@@ -932,7 +932,7 @@ BEGIN
        WHERE observation_id=v_observation_id
          AND field_activity_id=v_activity_id
          AND observation_type='road_hazard'
-         AND location_ref='SW-POI-005'
+         AND location_ref='bp02:bp02_node:SWN-01-02'
          AND actor_ref=v_actor_ref
          AND subject_ref='asset:SW-TEST-SIGNAL-01'
      ) THEN
@@ -945,7 +945,7 @@ BEGIN
     AND field_activity_id=v_activity_id
     AND observation_type='road_hazard'
     AND actor_ref=v_actor_ref
-    AND location_ref='SW-POI-005';
+    AND location_ref='bp02:bp02_node:SWN-01-02';
   IF v_observation_history_count<>1 THEN
     RAISE EXCEPTION 'BP10 bounded observation history projection failed';
   END IF;
