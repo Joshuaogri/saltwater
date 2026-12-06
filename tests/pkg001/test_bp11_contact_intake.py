@@ -71,8 +71,10 @@ class BP11ContactIntakeTests(unittest.TestCase):
     def setUp(self):
         self.authorization = Authorization()
         self.port = ContactPort()
+        self.capacity = OperatorCapacity()
         self.service = PostgresContactIntake(
-            self.authorization, uuid4(), self.port
+            self.authorization, uuid4(), self.port,
+            operator_capacity=self.capacity,
         )
 
     def receive(self, **overrides):
