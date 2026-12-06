@@ -178,6 +178,51 @@ BEGIN
     NULL,NULL,'unresolved',NULL,'Need assistance',NULL,NULL,false,repeat('d',64)
   );
 
+  FOR v_loop IN 1..5 LOOP
+    SELECT contact_id INTO STRICT v_report_contact
+    FROM sw_comms.create_contact(
+      'front_desk','report:contact:'||v_loop,v_tick,
+      'report-contact:'||v_loop,'officer-person:42',NULL,
+      'Aggregate reporting fixture',false,NULL,NULL,'unresolved',NULL,
+      'Aggregate reporting fixture',NULL,NULL,false,repeat('e',64)
+    );
+    PERFORM * FROM sw_comms.transition_contact(
+      v_report_contact,'received','ContactQueued','queued',v_actor,v_tick,
+      'queue aggregate fixture','report-queue:'||v_loop,'{}'::jsonb
+    );
+    PERFORM * FROM sw_comms.transition_contact(
+      v_report_contact,'queued','ContactAnswered','answered',v_actor,v_tick,
+      'answer aggregate fixture','report-answer:'||v_loop,
+      jsonb_build_object('console_ref','console:test:1')
+    );
+    PERFORM * FROM sw_comms.transition_contact(
+      v_report_contact,'answered','CallAssessed','assessed',v_actor,v_tick,
+      'assess aggregate fixture','report-assess:'||v_loop,
+      jsonb_build_object('priority',3,'category_code','test_reporting',
+                         'policy_version','triage-v1')
+    );
+  END LOOP;
+
+  SELECT count(*),max(contact_count)
+  INTO v_report_rows,v_report_total
+  FROM sw_comms.read_contact_aggregate_report(
+    v_actor,'operational_quality_review',v_tick,v_tick,v_tick,
+    'contact-aggregate:test:1'
+  );
+  IF v_report_rows<>1 OR v_report_total<>5 THEN
+    RAISE EXCEPTION 'BP11 aggregate report failed minimum-cohort suppression or count reconciliation';
+  END IF;
+
+  -- Replaying an aggregate read does not create a second audit entry.
+  PERFORM * FROM sw_comms.read_contact_aggregate_report(
+    v_actor,'operational_quality_review',v_tick,v_tick,v_tick,
+    'contact-aggregate:test:1'
+  );
+  IF (SELECT count(*) FROM sw_comms.contact_access_event
+      WHERE action_code='aggregate_read')<>1 THEN
+    RAISE EXCEPTION 'BP11 aggregate report replay duplicated its audit record';
+  END IF;
+
   SELECT count(*) INTO v_count
   FROM sw_comms.read_contact_queue(
     'officer-person:42','police_workflow' ,v_tick,'contact-queue-read:test:1',25
