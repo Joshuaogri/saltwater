@@ -18,6 +18,7 @@ on:
       - "db/proposals/0186_bp10_mobile_patrol_vehicle_readiness.sql"
       - "db/proposals/0187_bp11_dispatch_time_vehicle_readiness.sql"
       - "tests/pkg001/bp09_*.sql"
+      - "tests/pkg001/test_bp09_lifecycle_chain_contract.py"
       - "tests/pkg001/resource_readiness_acceptance.sql"
       - "tests/pkg001/test_bp09_*.py"
   schedule:
@@ -425,6 +426,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_field_activity_read_acceptance.sql
       - name: Verify BP09 resource inventory and dispatch readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/resource_readiness_acceptance.sql
+      - name: Verify BP09 consolidated resource lifecycle schema
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_resource_lifecycle_acceptance.sql
       - name: Exercise NPC dispatch against canonical BP05 and BP08 records
         run: python -m unittest discover -s tests/pkg001 -p "test_postgres_npc_dispatch_integration.py" -v
       # These BP07/BP08 lifecycle checks share one disposable NPC fixture and must remain sequential.
