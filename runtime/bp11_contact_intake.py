@@ -65,7 +65,7 @@ class PostgresContactIntake:
         self._principal_id = principal_id
         self._port = contact_port
 
-    def _require(self, credential: str, action: str, resource: str) -> None:
+    def _require(self, credential: str, action: str, resource: str) -> Any:
         if not isinstance(credential, str) or not credential.strip():
             raise ContactIntakeError("an authenticated operator credential is required")
         decision = self._authorization.decide(
@@ -78,6 +78,16 @@ class PostgresContactIntake:
         )
         if not getattr(decision, "allowed", False):
             raise PermissionError(f"not authorised for {action}")
+        return decision
+
+    @staticmethod
+    def _actor_ref(value: str, decision: Any) -> str:
+        actor = PostgresContactIntake._text(value, "actor_ref", 200)
+        match = re.fullmatch(r"officer-person:([1-9][0-9]*)", actor)
+        active_person_id = getattr(decision, "active_person_id", None)
+        if match is None or active_person_id is None or int(match.group(1)) != active_person_id:
+            raise ContactIntakeError("actor_ref must match the authenticated active officer")
+        return actor
 
     @staticmethod
     def _text(value: str, field: str, maximum: int = 1000) -> str:
@@ -116,6 +126,7 @@ class PostgresContactIntake:
         source_ref: str,
         received_tick: int,
         idempotency_key: str,
+        actor_ref: str,
         caller_ref: str | None = None,
         caller_claim: str | None = None,
         anonymous: bool = False,
@@ -164,6 +175,7 @@ class PostgresContactIntake:
             "source_ref": source_ref,
             "received_tick": tick,
             "idempotency_key": key,
+            "actor_ref": self._text(actor_ref, "actor_ref", 200),
             "caller_ref": caller_ref,
             "caller_claim": caller_claim,
             "anonymous": anonymous,
@@ -177,8 +189,9 @@ class PostgresContactIntake:
             "test_contact": test_contact,
             "content_mode": "text_only",
         }
+        decision = self._require(credential, "bp11.contact.receive", f"contact-source:{source_ref}")
+        payload["actor_ref"] = self._actor_ref(actor_ref, decision)
         payload["command_fingerprint"] = self._fingerprint(payload)
-        self._require(credential, "bp11.contact.receive", f"contact-source:{source_ref}")
         result = self._port.create_contact(**payload)
         if not isinstance(result, dict) or not result.get("contact_id"):
             raise ContactIntakeError("durable contact port returned no canonical contact identity")
@@ -274,7 +287,8 @@ class PostgresContactIntake:
             "effective_tick": self._tick(effective_tick),
             "idempotency_key": self._key(idempotency_key),
         }
-        self._require(credential, "bp11.contact.location.correct", f"contact:{contact_id}")
+        decision = self._require(credential, "bp11.contact.location.correct", f"contact:{contact_id}")
+        payload["actor_ref"] = self._actor_ref(actor_ref, decision)
         return self._port.correct_contact_location(contact_id, **payload)
 
     def _transition(
@@ -293,5 +307,6 @@ class PostgresContactIntake:
             "idempotency_key": self._key(idempotency_key),
             "attributes": attributes or {},
         }
-        self._require(credential, action, f"contact:{contact_id}")
+        decision = self._require(credential, action, f"contact:{contact_id}")
+        payload["actor_ref"] = self._actor_ref(actor_ref, decision)
         return self._port.transition_contact(contact_id, **payload)
