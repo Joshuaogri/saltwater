@@ -197,8 +197,8 @@ BEGIN
       v_existing.decision,v_existing.reviewed_tick,v_existing.source_event_id;
     RETURN;
   END IF;
-  SELECT * INTO STRICT v_report FROM sw_police.field_activity_report
-  WHERE report_id=p_report_id FOR UPDATE;
+  SELECT r.* INTO STRICT v_report FROM sw_police.field_activity_report r
+  WHERE r.report_id=p_report_id FOR UPDATE;
   SELECT * INTO STRICT v_activity FROM sw_police.field_activity
   WHERE field_activity_id=v_report.field_activity_id;
   IF p_reviewer_actor_ref=v_report.author_actor_ref THEN
@@ -212,7 +212,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'field report reviewer must be an active officer with BP42 review authority';
   END IF;
-  IF EXISTS(SELECT 1 FROM sw_police.field_activity_report_review WHERE report_id=p_report_id) THEN
+  IF EXISTS(SELECT 1 FROM sw_police.field_activity_report_review rv WHERE rv.report_id=p_report_id) THEN
     RAISE EXCEPTION 'field report already has a final review; amendments require a new report version';
   END IF;
   v_event_code:=CASE p_decision
