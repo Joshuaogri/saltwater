@@ -1,0 +1,96 @@
+import unittest
+from types import SimpleNamespace
+from uuid import uuid4
+
+from runtime.bp11_application import create_postgres_communications_console
+from runtime.bp11_communications_console import CommunicationsConsoleError
+
+
+class Authorization:
+    def decide(self, credential, **kwargs):
+        return SimpleNamespace(allowed=True, active_person_id=42)
+
+
+class Cursor:
+    def __init__(self, connection):
+        self.connection = connection
+        self.row = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, sql, params):
+        self.connection.calls.append((sql, params))
+        if "create_incident_from_contact" in sql:
+            self.row = (params[0], 777, False)
+        else:
+            raise AssertionError("unexpected database command")
+
+    def fetchone(self):
+        return self.row
+
+
+class Connection:
+    def __init__(self):
+        self.calls = []
+        self.committed = 0
+        self.rolled_back = 0
+        self.closed = 0
+
+    def cursor(self):
+        return Cursor(self)
+
+    def commit(self):
+        self.committed += 1
+
+    def rollback(self):
+        self.rolled_back += 1
+
+    def close(self):
+        self.closed += 1
+
+
+class BP11ApplicationCompositionTests(unittest.TestCase):
+    def test_composition_is_side_effect_free(self):
+        calls = []
+        def connect():
+            calls.append("connect")
+            return Connection()
+        console = create_postgres_communications_console(
+            "trusted-host-credential", Authorization(), uuid4(), connect
+        )
+        self.assertIsNotNone(console)
+        self.assertEqual(calls, [])
+
+    def test_player_command_reaches_canonical_cad_port(self):
+        connection = Connection()
+        console = create_postgres_communications_console(
+            "trusted-host-credential", Authorization(), uuid4(),
+            lambda: connection,
+        )
+        contact_id = uuid4()
+        result = console.create_incident_from_contact(
+            contact_id, category_code="medical", priority=2,
+            severity_code="moderate", operator_summary=None,
+            reason="player authorised conversion", effective_tick=10,
+            idempotency_key="composition-cad:1",
+        )
+        self.assertEqual(result["incident_id"], 777)
+        self.assertEqual(len(connection.calls), 1)
+        self.assertEqual(connection.committed, 1)
+        self.assertEqual(connection.closed, 1)
+
+    def test_player_cannot_override_host_credential(self):
+        console = create_postgres_communications_console(
+            "trusted-host-credential", Authorization(), uuid4(),
+            lambda: Connection(),
+        )
+        with self.assertRaises(CommunicationsConsoleError):
+            console.receive_contact(credential="player-supplied")
+        
+
+if __name__ == "__main__":
+    unittest.main()
