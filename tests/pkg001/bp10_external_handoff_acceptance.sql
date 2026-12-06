@@ -18,6 +18,8 @@ BEGIN
      OR position('BP25' IN writer_def)=0
      OR position('BP26' IN writer_def)=0
      OR position('field_activity_observation' IN writer_def)=0
+     OR position('start_source_ref' IN writer_def)=0
+     OR position('end_source_ref' IN writer_def)=0
      OR position('field_activity_traffic_event' IN writer_def)=0
      OR position('field_activity_assistance_request' IN writer_def)=0
      OR position('v_activity.actor_ref<>p_actor_ref' IN writer_def)=0
