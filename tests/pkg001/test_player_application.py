@@ -446,6 +446,9 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             def assert_action_available(self, actor_ref, **kwargs):
                 return True
 
+            def assert_console_available(self, console_ref, **kwargs):
+                return True
+
         result = create_postgres_dispatcher_application(
             lambda: self.fail("composition must not open a database connection"),
             Mock(spec=AuthorizationService), uuid4(), "trusted-officer-session",
