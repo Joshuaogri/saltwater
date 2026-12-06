@@ -104,6 +104,24 @@ class FieldActivityPort:
         if self.fail: raise self.fail
         return {"assistance_request_id":kwargs["assistance_request_id"],"request_state":"requested","event_id":999}
 
+    def request_field_activity_external_handoff(self, **kwargs):
+        self.calls.append(("external_handoff", kwargs))
+        if self.fail:
+            raise self.fail
+        return {
+            "handoff_id": kwargs["handoff_id"],
+            "target_division": kwargs["target_division"],
+            "handoff_state": "queued",
+            "requested_tick": kwargs["effective_tick"],
+            "event_id": 1003,
+        }
+
+    def field_activity_external_handoff_history(self, field_activity_id, limit=20):
+        self.calls.append(("external_handoff_history", {
+            "field_activity_id": field_activity_id, "limit": limit,
+        }))
+        return [{"target_division": "BP22", "handoff_state": "queued"}]
+
     def submit_field_activity_report(self, **kwargs):
         self.calls.append(("report_submit", kwargs))
         if self.fail:
@@ -148,7 +166,7 @@ def make_service(port=None, *, principal_kind=PrincipalKind.OFFICER, grants=None
         expires_at=now+timedelta(hours=1), active_person_id=27,
         roles=frozenset({"officer"}),
     )
-    actions = ("start", "arrive", "complete", "attendance", "move", "observe", "terminate", "pause", "resume", "handover", "contact_start", "contact_end", "traffic_start", "traffic_end", "checkpoint", "report.submit", "report.review", "report.read")
+    actions = ("start", "arrive", "complete", "attendance", "move", "observe", "terminate", "pause", "resume", "handover", "contact_start", "contact_end", "traffic_start", "traffic_end", "checkpoint", "report.submit", "report.review", "report.read", "external_handoff.request", "external_handoff.read")
     allowed = [
         Grant(f"bp10.field_activity.{action}", "*", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER)
@@ -420,6 +438,37 @@ class BP10FieldActivityServiceTests(unittest.TestCase):
             )
         self.assertNotIn("private database details", str(raised.exception))
 
+
+    def test_external_referral_is_owner_typed_source_bounded_and_queued(self):
+        handoff_id = uuid4()
+        result = self.service.refer_external_work(
+            "officer-session", handoff_id=handoff_id,
+            field_activity_id=self.activity_id, target_division="BP22",
+            handoff_kind="scene_protection", source_refs=("observation:44",),
+            authority_ref="authority:patrol", reason="Request BP22 scene protection review",
+            source_ref="patrol:external:1", idempotency_key="external-handoff-001",
+            effective_tick=60,
+        )
+        self.assertEqual(result["handoff_state"], "queued")
+        self.assertEqual(self.port.calls[-1][0], "external_handoff")
+        self.assertEqual(self.port.calls[-1][1]["actor_ref"], "officer-person:27")
+        self.assertEqual(self.audit.records[-1].action, "bp10.field_activity.external_handoff.request")
+
+    def test_external_referral_rejects_owner_kind_mismatch_and_reads_queue_history(self):
+        with self.assertRaises(ValueError):
+            self.service.refer_external_work(
+                "officer-session", handoff_id=uuid4(), field_activity_id=self.activity_id,
+                target_division="BP22", handoff_kind="exhibit_referral",
+                source_refs=("observation:44",), authority_ref="authority:patrol",
+                reason="Request an invalid owner-kind pair", source_ref="patrol:external:2",
+                idempotency_key="external-handoff-002", effective_tick=61,
+            )
+        history = self.service.external_handoff_history(
+            "officer-session", field_activity_id=self.activity_id, limit=10
+        )
+        self.assertEqual(history[0]["target_division"], "BP22")
+        self.assertEqual(self.port.calls[-1][0], "external_handoff_history")
+        self.assertEqual(self.audit.records[-1].action, "bp10.field_activity.external_handoff.read")
 
     def test_field_report_submission_is_authorised_and_uses_accountable_officer(self):
         report_id = uuid4()
