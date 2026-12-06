@@ -80,4 +80,38 @@ COMMENT ON FUNCTION sw_comms.record_service_recovery_provisional(
   uuid,text,text,bigint,text,text
 ) IS 'Append a provisional recovery observation without changing the outage state; a separate authoritative confirmation is required to mark the service recovered.';
 
+
+CREATE FUNCTION sw_comms.guard_outage_recovery_chronology()
+RETURNS trigger LANGUAGE plpgsql
+SET search_path=pg_catalog,sw_comms
+AS $chronology$
+DECLARE
+  v_outage_tick bigint;
+  v_provisional_tick bigint;
+BEGIN
+  IF NEW.event_type IN ('ServiceRecoveryProvisional','ServiceOutageRecovered') THEN
+    SELECT effective_tick INTO STRICT v_outage_tick
+    FROM sw_comms.service_outage
+    WHERE outage_id=NEW.outage_id;
+    IF NEW.effective_tick<v_outage_tick THEN
+      RAISE EXCEPTION 'BP11 recovery event cannot predate the outage';
+    END IF;
+    IF NEW.event_type='ServiceOutageRecovered' THEN
+      SELECT max(effective_tick) INTO v_provisional_tick
+      FROM sw_comms.service_outage_event
+      WHERE outage_id=NEW.outage_id
+        AND event_type='ServiceRecoveryProvisional';
+      IF v_provisional_tick IS NOT NULL AND NEW.effective_tick<v_provisional_tick THEN
+        RAISE EXCEPTION 'BP11 confirmed recovery cannot predate provisional recovery';
+      END IF;
+    END IF;
+  END IF;
+  RETURN NEW;
+END
+$chronology$;
+
+CREATE TRIGGER service_outage_recovery_chronology
+BEFORE INSERT ON sw_comms.service_outage_event
+FOR EACH ROW EXECUTE FUNCTION sw_comms.guard_outage_recovery_chronology();
+
 COMMIT;
