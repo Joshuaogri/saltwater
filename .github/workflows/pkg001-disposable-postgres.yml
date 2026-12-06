@@ -25,6 +25,7 @@ on:
       - "tests/pkg001/test_bp09_lifecycle_chain_contract.py"
       - "tests/pkg001/resource_readiness_acceptance.sql"
       - "tests/pkg001/test_bp09_*.py"
+      - "tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql"
   schedule:
     - cron: "0 5 * * 0"
   workflow_dispatch:
