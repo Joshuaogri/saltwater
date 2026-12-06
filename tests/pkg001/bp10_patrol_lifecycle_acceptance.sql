@@ -89,8 +89,9 @@ BEGIN
  SELECT pg_get_functiondef(
   'sw_police.retire_patrol_beat(uuid,text,text,text,text,bigint)'::regprocedure
  ) INTO v_def;
- IF position('b.beat_id=p_beat_id' IN v_def)=0 THEN
-  RAISE EXCEPTION 'BP10 beat retirement must qualify its beat identifier';
+ IF position('b.beat_id=p_beat_id' IN v_def)=0
+    OR position('UPDATE sw_police.patrol_beat AS b' IN v_def)=0 THEN
+  RAISE EXCEPTION 'BP10 beat retirement must qualify its beat identifier and update target';
  END IF;
  IF NOT EXISTS(
   SELECT 1 FROM pg_trigger
