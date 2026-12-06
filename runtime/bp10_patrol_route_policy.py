@@ -225,6 +225,7 @@ class PostgresBP02PatrolRouteFeasibility:
                 total_ticks += route.total_ticks
                 current = destination
             self.last_route_evidence = {
+                "feasible": True,
                 "release_id": graph.release_id,
                 "graph_version": graph.graph_version,
                 "policy_ref": policy.policy_ref,
