@@ -27,6 +27,12 @@ BEGIN
        WHERE tgname='patrol_access_node_connector_immutable' AND NOT tgisinternal) THEN
     RAISE EXCEPTION 'BP10 connector registration does not enforce BP30 evidence approval, immutability and command-only writes';
   END IF;
+  IF has_table_privilege('sw_game_command','sw_police.patrol_access_node_connector','INSERT')
+     OR has_table_privilege('sw_game_readonly','sw_police.patrol_access_node_connector','SELECT')
+     OR NOT has_function_privilege('sw_game_readonly',
+       'sw_police.resolve_patrol_access_node(text,bigint)','EXECUTE') THEN
+    RAISE EXCEPTION 'BP10 access connector direct table access or resolver grants are incorrect';
+  END IF;
   BEGIN
     PERFORM * FROM sw_police.resolve_patrol_access_node(
       'SW-TEST-UNRESOLVED-ACCESS-POINT',0
