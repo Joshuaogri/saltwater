@@ -42,11 +42,20 @@ class Capacity:
 class SessionPort:
     def __init__(self):
         self.opened = []
+        self.resumed = []
         self.closed = []
+        self.session_id = uuid4()
 
     def open_session(self, **payload):
         self.opened.append(payload)
-        return {"session_id": uuid4(), "state": "open", "replayed": False}
+        return {"session_id": self.session_id, "state": "open", "replayed": False}
+
+    def resume_session(self, **payload):
+        self.resumed.append(payload)
+        return {
+            "session_id": self.session_id, "console_ref": payload["console_ref"],
+            "role_code": payload["role_code"], "state": "open", "replayed": False,
+        }
 
     def close_session(self, session_id, **payload):
         self.closed.append((session_id, payload))
@@ -112,6 +121,17 @@ class OperatorConsoleSessionTests(unittest.TestCase):
                 effective_tick=11, idempotency_key="console-close:blocked",
             )
         self.assertEqual(self.port.closed, [])
+
+    def test_resume_rebinds_existing_session_after_host_restart(self):
+        result = self.service.resume_console(
+            "trusted-session", console_ref="bp09-console:dispatch-1",
+            role_code="dispatcher", reason="restore after host restart",
+            effective_tick=12, idempotency_key="console-resume:1",
+        )
+        self.assertEqual(result["session_id"], self.port.session_id)
+        self.assertEqual(result["state"], "open")
+        self.assertEqual(self.port.resumed[0]["actor_ref"], "officer-person:42")
+        self.assertEqual(self.capacity.console_calls[-1][0], "bp09-console:dispatch-1")
 
     def test_close_is_actor_bound_and_records_reason(self):
         session_id = uuid4()
