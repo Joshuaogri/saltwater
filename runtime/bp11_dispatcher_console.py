@@ -387,7 +387,8 @@ class PostgresDispatcherConsole:
         movement = review.get("movement_history")
         observations = review.get("observations")
         reports = review.get("reports", [])
-        if not isinstance(activity, dict) or not isinstance(movement, list) or not isinstance(observations, list) or not isinstance(reports, list):
+        external_handoffs = review.get("external_handoffs", [])
+        if not isinstance(activity, dict) or not isinstance(movement, list) or not isinstance(observations, list) or not isinstance(reports, list) or not isinstance(external_handoffs, list):
             raise DispatcherConsoleError("Field activity review is malformed.")
         lines = [
             "SALTWATER FIELD ACTIVITY REVIEW",
@@ -429,6 +430,16 @@ class PostgresDispatcherConsole:
                 f"{report.get('review_state', 'pending')} | "
                 f"submitted tick {report.get('submitted_tick', 'unknown')} | "
                 f"{report.get('narrative') or 'Report narrative withheld'}"
+            )
+        lines.extend(("", "CROSS-DIVISION REFERRALS"))
+        if not external_handoffs:
+            lines.append("No external operational referrals queued.")
+        for handoff in external_handoffs:
+            lines.append(
+                f"{handoff.get('target_division', 'Owner withheld')} | "
+                f"{handoff.get('handoff_kind', 'Type withheld')} | "
+                f"{handoff.get('handoff_state', 'unknown')} | "
+                f"tick {handoff.get('requested_tick', 'unknown')}"
             )
         return "\n".join(lines)
 
