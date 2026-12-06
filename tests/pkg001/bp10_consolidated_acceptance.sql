@@ -7,4 +7,5 @@
 \ir bp10_patrol_coverage_evidence_acceptance.sql
 \ir bp10_access_node_connector_acceptance.sql
 \ir bp10_field_reports_acceptance.sql
+\ir bp10_external_handoff_acceptance.sql
 \echo 'BP10 consolidated SQL acceptance completed'
