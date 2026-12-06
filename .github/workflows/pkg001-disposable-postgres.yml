@@ -27,6 +27,7 @@ on:
       - "db/proposals/0193_bp10_authoritative_access_node_connector.sql"
       - "db/proposals/0194_bp10_field_reports_and_review.sql"
       - "tests/pkg001/bp10_field_reports_acceptance.sql"
+      - "tests/pkg001/bp10_consolidated_acceptance.sql"
       - "db/proposals/0143_bp10_accepted_field_activity_handover.sql"
       - "db/proposals/0144_bp12_bp10_handover_timeline_projection.sql"
       - "db/proposals/0152_bp10_director_handover.sql"
@@ -536,3 +537,5 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -c "SELECT count(*) AS people FROM sw_people.person;"
           psql -v ON_ERROR_STOP=1 -c "SELECT to_regclass('sw_runtime.state') IS NOT NULL AS runtime_present, to_regclass('sw_names.name_reservation') IS NOT NULL AS naming_registry_present, to_regclass('sw_people.population_counter') IS NOT NULL AS population_counter_present;"
+      - name: Run consolidated BP10 patrol acceptance after all owning schemas are installed
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_consolidated_acceptance.sql
