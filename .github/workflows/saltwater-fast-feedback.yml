@@ -48,6 +48,9 @@ jobs:
           - name: incident-command
             # BP12 canonical incident lifecycle, authorised reads, command handover and timeline.
             tests: "tests.pkg001.test_bp12_incident_service tests.pkg001.test_bp12_authorised_command_handover tests.pkg001.test_bp12_authorised_location_history tests.pkg001.test_bp12_authorised_operational_timeline tests.pkg001.test_bp12_command_handover_postgres"
+          - name: crime-classification
+            # BP13 simple crime/non-crime catalogue and NPC Director classification.
+            tests: "tests.pkg001.test_bp13_crime_classification tests.pkg001.test_crime_scenario_catalogue tests.pkg001.test_crime_occurrence tests.pkg001.test_hidden_truth_firewall"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
