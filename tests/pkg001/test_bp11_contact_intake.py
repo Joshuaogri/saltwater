@@ -230,5 +230,19 @@ class BP11ContactIntakeTests(unittest.TestCase):
             )
 
 
+    def test_actor_reference_must_match_authenticated_officer(self):
+        with self.assertRaises(ContactIntakeError):
+            self.receive(actor_ref="officer-person:99")
+
+    def test_transition_actor_must_match_authenticated_officer(self):
+        with self.assertRaises(ContactIntakeError):
+            self.service.queue(
+                "operator-token", uuid4(), actor_ref="officer-person:99",
+                effective_tick=13, reason="queue",
+                idempotency_key="queue:actor-mismatch",
+            )
+        self.assertEqual(self.port.transitions, [])
+
+
 if __name__ == "__main__":
     unittest.main()
