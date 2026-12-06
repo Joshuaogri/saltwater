@@ -71,6 +71,28 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
         )
         self.assertEqual(apply_workflow.count("0188_bp09_extensible_resource_category_catalogue.sql"), 1)
 
+
+    def test_bp09_non_person_event_subjects_use_text_attributes_not_integer_subject_id(self):
+        import re
+        for path in sorted(PROPOSALS.glob("01*_bp09_*.sql")):
+            sql = path.read_text()
+            if "INSERT INTO sw_core.simulation_event" not in sql:
+                continue
+            values = re.findall(
+                r"INSERT INTO sw_core\\.simulation_event[\\s\\S]*?VALUES\\s*\\(\\s*"
+                r"[^,]+,\\s*[^,]+,\\s*[^,]+,\\s*[^,]+,\\s*([^,\\s]+)",
+                sql,
+                re.IGNORECASE,
+            )
+            self.assertTrue(values, path.name)
+            self.assertTrue(all(value.upper() == "NULL" for value in values), path.name)
+            self.assertNotRegex(sql, r"\\.subject_id\\s*(?:<>|=)\\s*[pv]_", path.name)
+
+    def test_bp11_vehicle_inspection_fixture_uses_non_person_event_subject(self):
+        sql = (ROOT / "tests" / "pkg001" / "bp11_deployment_vehicle_reservation_acceptance.sql").read_text()
+        self.assertIn("'resource_asset',NULL", sql)
+        self.assertIn("'asset_id',v_asset_id", sql)
+
     def test_bp11_vehicle_reservation_fixture_satisfies_bp09_readiness(self):
         sql = (ROOT / "tests" / "pkg001" / "bp11_deployment_vehicle_reservation_acceptance.sql").read_text()
         self.assertIn("INSERT INTO sw_police.vehicle_profile", sql)
