@@ -186,7 +186,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         lifecycle_type.assert_called_once_with(authorization, officer_id, port_type.return_value)
         creation_type.assert_called_once_with(authorization, officer_id, port_type.return_value)
         assignment_type.assert_called_once_with(
-            connect, authorization, officer_id, creation_type.return_value
+            connect, authorization, officer_id, creation_type.return_value,
+            route_feasibility=ANY,
         )
         scheduler = assignment_register.call_args.args[0]
         self.assertIs(scheduler.kernel, kernel_type.return_value)
