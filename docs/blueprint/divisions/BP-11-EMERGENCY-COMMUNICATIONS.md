@@ -6,7 +6,7 @@
 
 ## 1. Purpose
 
-BP-11 specifies police emergency communications: public call intake, emergency and non-emergency contact, call assessment, location resolution, call recording, communication-centre operations, computer-aided dispatch (CAD), task allocation, radio and operational messaging, unit status coordination, escalation, service continuity and communication records.
+BP-11 specifies police emergency communications: public call intake, emergency and non-emergency contact, call assessment, location resolution, call records, communication-centre operations, computer-aided dispatch (CAD), task allocation, radio and operational messaging, unit status coordination, escalation, service continuity and communication records.
 
 It connects the public, police field units, supervisors, incident command and supporting emergency services. Calls arrive from identifiable or anonymous sources; information may be incomplete or mistaken; call-takers clarify what they can; dispatchers allocate actual available resources; messages may be delayed or lost; field units report what they know at the time.
 
@@ -27,7 +27,7 @@ Preserve the distinction between what a caller reports, what a call-taker record
 - Dispatcher-to-unit, unit-to-dispatch, supervisor and interagency communications.
 - Emergency-service coordination and transfer of requests.
 - Communication-centre staffing, roles, supervision and workload.
-- Recorded calls, radio recordings, transcripts, metadata and retention interfaces.
+- Structured call text, radio/message text, transcripts supplied by a source, metadata and retention interfaces.
 - Communications outages, degraded modes, backup channels and recovery.
 - Dispatch chronology, audit, reporting and operational performance.
 - NPC call-taker/dispatcher behaviour and player-facing radio interaction.
@@ -48,7 +48,7 @@ Preserve the distinction between what a caller reports, what a call-taker record
 | Offence taxonomy and crime generation | BP-13/BP-14 | Preserve caller allegations; do not decide criminal truth |
 | Case and investigative ownership | BP-15/BP-16 | Link or route authorised requests |
 | Victim/witness/suspect roles | BP-17/BP-18 | Preserve reported roles as unverified until assessed |
-| Formal interviews/interrogations | BP-19 | Call recording is not automatically an interview |
+| Formal interviews/interrogations | BP-19 | A call text record is not automatically an interview |
 | Surveillance/intelligence | BP-20/BP-21 | Route authorised communications; do not expose restricted content |
 | Scenes/evidence/forensics | BP-22/BP-23/BP-24 | Communicate hazards and handoffs; no evidence ownership |
 | Arrest/search/warrants/custody | BP-25/BP-26 | Relay authorised instructions/status only |
@@ -74,14 +74,14 @@ BP-11 owns communications-centre intake, CAD tasking and message transport recor
 2. Total living population is capped at 10,000, including police, callers, staff, responders, residents and bystanders. Count each person once.
 3. At least 10,000 businesses exist in the city; business callers and premises reference BP-04 rather than duplicate records.
 4. Police is the deepest simulation; other emergency services are modelled sufficiently to support credible coordination.
-5. Text is the complete primary interface. Maps, audio and waveform/transcript displays are optional representations.
+5. Text is the complete primary interface. Maps are optional representations; audio and bodycam media are excluded.
 6. Simulation time does not advance while the player is outside the game. Calls, queues, ring timers, dispatch, radio traffic, NPC decisions and deadlines freeze.
 7. A call report is an allegation/source account, not verified fact. Dispatch priority is an operational assessment, not a finding of guilt.
 8. NPCs know only information received, observed, briefed or legitimately accessed at that time.
 9. Preserve exact chronology and distinguish event occurrence, call arrival, answer, report, dispatch, acknowledgement, departure, arrival and later correction.
 10. Never reveal perpetrator/accomplice/culprit identity unless the player types exactly bingo. No unsolicited solution hints or investigation directions.
 11. Player consequential actions, including answering, dispatching, authorising exceptional actions and making operational decisions, require player input when the player is acting in that role.
-12. No invented callers, staff, responders, units, devices, recordings, addresses or successful message delivery.
+12. No invented callers, staff, responders, units, devices, fabricated text records, addresses or successful message delivery.
 13. BP-08 owns unit assignment; BP-09 owns resource readiness; BP-10 owns patrol execution; BP-12 owns incident lifecycle/command.
 14. All communications are attributable, access-controlled, durable and auditable.
 15. Corrections append history; original call/radio content is never silently overwritten.
@@ -112,10 +112,10 @@ A console session references authenticated staff, role, workstation/device, star
 All IDs are stable, non-semantic and globally unique within their entity type. Physical schema is deferred to implementation.
 
 ### 5.1 Communications contact
-Fields: contact_id, channel, received_time, queue_time, answer_time, caller_reference (nullable), caller display/claim, anonymity/withheld state, callback reference and confidence, language/accessibility needs, location claim, contact purpose, call-taker, console, status, linked call/event/incident, recording references, outcome, source provenance and access class.
+Fields: contact_id, channel, received_time, queue_time, answer_time, caller_reference (nullable), caller display/claim, anonymity/withheld state, callback reference and confidence, language/accessibility needs, location claim, contact purpose, call-taker, console, status, linked call/event/incident, text-record references, outcome, source provenance and access class.
 
 ### 5.2 Call record
-Fields: call_id, contact_id(s), received/answered/ended times, call category, caller relationship to event, reported occurrence time, location as stated, location resolution, urgency, immediate hazards, persons/vehicles involved as reported, caller's words/claims, call-taker questions/answers, uncertainty, priority assessment, CAD link, transfer/referral, disposition, follow-up, recording/transcript links and amendment history.
+Fields: call_id, contact_id(s), received/answered/ended times, call category, caller relationship to event, reported occurrence time, location as stated, location resolution, urgency, immediate hazards, persons/vehicles involved as reported, caller's words/claims, call-taker questions/answers, uncertainty, priority assessment, CAD link, transfer/referral, disposition, follow-up, text-record/transcript links and amendment history.
 
 A caller may contact the centre more than once; preserve each contact and link to a common reported event only when justified.
 
@@ -128,7 +128,7 @@ CAD is a communications coordination record. BP-12 owns the authoritative incide
 Fields: dispatch_id, CAD event, unit/officer references, selecting dispatcher, selection rationale, task details, priority, required capability, sent/received/acknowledged times, acceptance/rejection, unit status snapshots, estimated response, reassignment, cancellation, completion and message references.
 
 ### 5.5 Radio channel/message
-Fields: channel_id, type, permitted roles/units, coverage, encryption/restriction class, operational purpose and effective dates. Message fields: message_id, channel, sender, intended recipient(s), transmission/receipt times, content or coded message, priority, acknowledgement, recording reference, delivery state, retry/relay and correction link.
+Fields: channel_id, type, permitted roles/units, coverage, encryption/restriction class, operational purpose and effective dates. Message fields: message_id, channel, sender, intended recipient(s), transmission/receipt times, content or coded message, priority, acknowledgement, text-capture reference, delivery state, retry/relay and correction link.
 
 ### 5.6 Status report
 Fields: status_event_id, unit/officer, status value, effective/received times, location, source (radio/CAD/device/officer/supervisor), confidence, task link, reason and superseded event. Last-known status must not be presented as current without freshness metadata.
@@ -159,7 +159,7 @@ Support configurable channels:
 9. Supervisor/command instruction.
 10. System-generated operational alert.
 
-Each channel has source identity, delivery characteristics, expected latency, failure modes, authentication limits and recording capability. An automated alarm is a signal, not proof of an offence. Digital messages may be delayed, duplicated or incomplete. An in-person contact has no telephone call recording unless a separate recording system is active.
+Each channel has source identity, delivery characteristics, expected latency, failure modes, authentication limits and text-capture capability. An automated alarm is a signal, not proof of an offence. Digital messages may be delayed, duplicated or incomplete. An in-person contact contains only the text actually captured by the operator; no audio is implied.
 
 ### 6.1 Queue and answer
 Record arrival, queue entry, answer, transfer, abandonment and end times separately. If no operator is available, the contact remains queued, is routed to a valid fallback or is abandoned according to configured policy. Never create an instant answer when no operator is staffed.
@@ -299,7 +299,7 @@ Degraded mode may use manual logs, alternate channel, direct supervisor relay or
 
 ## 16. Security, confidentiality and privacy boundaries
 
-BP-42 owns permissions. Apply role- and purpose-based access to caller identity, contact details, sensitive locations, protected persons, call audio, transcripts, intelligence references, case-linked information and operational channels.
+BP-42 owns permissions. Apply role- and purpose-based access to caller identity, contact details, sensitive locations, protected persons, call text content, transcripts, intelligence references, case-linked information and operational channels.
 
 - Call-takers access only information needed for intake and immediate safety.
 - Dispatchers access location, priority, hazard and task details needed for allocation.
@@ -307,7 +307,7 @@ BP-42 owns permissions. Apply role- and purpose-based access to caller identity,
 - Supervisors access records within their remit.
 - Investigators receive authorised referrals/case access, not unrestricted centre data.
 - Technical administrators do not automatically gain content access.
-- Exports, playback, transcript correction, disclosure, override and lookup are audited.
+- Exports, text viewing, transcript correction, disclosure, override and lookup are audited.
 - Emergency override requires reason, scope, actor, time and post-event review.
 - Access denial must not destroy the source record.
 - Player-facing views must not reveal hidden culprit truth or NPC-only knowledge.
@@ -341,12 +341,12 @@ The player sees only information legitimately available at their console/radio/r
 - BP-38/BP-39/BP-42: records, persistence and access control.
 
 ### Outputs
-Contact/call records; location resolutions; call assessments and priority decisions; CAD events; dispatch assignments; radio messages and acknowledgements; unit-status updates; resource requests; interagency requests; escalation alerts; recordings/transcripts and access logs; outage/degraded-mode events; handovers; communications reports; incident update requests and acknowledgements.
+Contact/call records; location resolutions; call assessments and priority decisions; CAD events; dispatch assignments; radio messages and acknowledgements; unit-status updates; resource requests; interagency requests; escalation alerts; text records/transcripts and access logs; outage/degraded-mode events; handovers; communications reports; incident update requests and acknowledgements.
 
 ### Event envelope
 Every event carries event_id/type/schema_version, source/actor, subject/reference IDs, effective simulation time, recorded/received time, location where relevant, console/channel, provenance, access class, idempotency key and record version.
 
-Core events: ContactReceived/Queued/Answered/Transferred/Abandoned/Ended; CallCreated/Updated/Assessed/Closed/Reopened; LocationResolved/Corrected; PriorityAssigned/Changed/Overridden; CADEventCreated/Updated/Linked/DuplicateMarked/Closed/Reopened; DispatchProposed/Sent/Acknowledged/Accepted/Rejected/Reassigned/Cancelled; UnitStatusReceived; RadioMessageSent/Received/Acknowledged/Relayed/Failed; AssistanceRequested/Accepted/Refused; InteragencyRequestSent/Acknowledged/Rejected; RecordingStarted/Stopped/Failed/Accessed/Exported; TranscriptCreated/Corrected; CentreCapacityChanged; ServiceOutageDetected/Updated/Recovered; ManualLogCreated/Reconciled; HandoverRequested/Acknowledged.
+Core events: ContactReceived/Queued/Answered/Transferred/Abandoned/Ended; CallCreated/Updated/Assessed/Closed/Reopened; LocationResolved/Corrected; PriorityAssigned/Changed/Overridden; CADEventCreated/Updated/Linked/DuplicateMarked/Closed/Reopened; DispatchProposed/Sent/Acknowledged/Accepted/Rejected/Reassigned/Cancelled; UnitStatusReceived; RadioMessageSent/Received/Acknowledged/Relayed/Failed; AssistanceRequested/Accepted/Refused; InteragencyRequestSent/Acknowledged/Rejected; TextRecordCreated/Failed/Accessed/Exported; TranscriptCreated/Corrected; CentreCapacityChanged; ServiceOutageDetected/Updated/Recovered; ManualLogCreated/Reconciled; HandoverRequested/Acknowledged.
 
 Cross-system ownership changes require explicit recipient acknowledgement. Event replay must be idempotent.
 
@@ -403,11 +403,11 @@ Access is least-privilege. Read does not imply amend, dispatch, export or disclo
 30. Caller reports injury without medical detail: do not invent diagnosis.
 31. Caller cannot safely continue: preserve communication constraint and approved procedure.
 32. Call-taker misses question: mark unknown; no inferred answer.
-33. Call audio unintelligible: preserve audio/gap and uncertain transcript.
-34. Recording device failed: record failure; never fabricate recording.
-35. Recording starts late: preserve missing opening interval.
-36. Recording stops early: preserve gap and stop reason.
-37. Transcript disagrees with audio: audio remains source; correction versioned.
+33. Caller-supplied text is incomplete or unclear: preserve the actual text and mark uncertainty; do not invent missing words.
+34. Text capture failed: record the failure and gap; never fabricate content.
+35. Text capture begins late: preserve the missing opening interval.
+36. Text capture ends early: preserve the gap and stop reason.
+37. Corrected transcript differs from supplied text: preserve source text and version the correction.
 38. Speaker attribution uncertain: retain uncertainty.
 39. Caller asks for confidentiality: explain only configured policy; restrict access appropriately.
 40. Sensitive location reported: apply restricted dissemination.
@@ -492,8 +492,8 @@ Access is least-privilege. Read does not imply amend, dispatch, export or disclo
 119. Caller gives wrong address then corrects: preserve both and update field unit immediately.
 120. Dispatcher hears ambiguous instruction: clarify; do not infer authorisation.
 121. Operator accidentally broadcasts protected data: record incident and access/security referral.
-122. Transcript export requested: permission, purpose and export history required.
-123. Recording submitted as evidence: BP-23 chain-of-custody handoff acknowledged.
+122. Text record export requested: permission, purpose and export history required.
+123. Text record submitted as evidence: BP-23 chain-of-custody handoff acknowledged.
 124. Retention deadline reached while legal hold exists: BP-38 policy/hold controls disposition.
 125. A call record is corrected after case linkage: notify authorised linked owners without overwriting.
 126. Unit sends field update with unverified claim: label as report/source, not fact.
@@ -514,7 +514,7 @@ Access is least-privilege. Read does not imply amend, dispatch, export or disclo
 141. Radio message is relayed by another unit: relay chain retained.
 142. Automatic location update is inaccurate: preserve source and confidence; do not treat as ground truth.
 143. Centre capacity display is stale: show timestamp and unknown state.
-144. A call is answered but not recorded: recording gap explicit; call record still exists.
+144. A call is answered but text capture is unavailable: capture gap explicit; contact record still exists.
 145. System-generated alert has no responsible owner: route to configured queue, not a fabricated operator.
 146. Request conflicts with command order: follow configured authority precedence and audit.
 147. Incident priority changes after field arrival: notify units and preserve prior tasking.
@@ -525,7 +525,7 @@ Access is least-privilege. Read does not imply amend, dispatch, export or disclo
 152. Population cap would be exceeded by new caller: use anonymous/unknown source unless verified creation is permitted within cap.
 153. Police personnel counted twice as residents: reconcile one person identity/count.
 154. Service outage occurs while player is absent: time remains frozen; no hidden outage progression.
-155. Communications recording has no integrity metadata: flag evidential limitation; do not claim verified integrity.
+155. Communications text record has no integrity metadata: flag evidential limitation; do not claim verified integrity.
 156. A call-taker summarises instead of verbatim quote: label as summary and preserve distinction.
 157. A caller's statement is translated: preserve original where available, translation source and uncertainty.
 158. Emergency call is transferred between operators: preserve full transfer chronology and responsibility.
@@ -554,8 +554,8 @@ Access is least-privilege. Read does not imply amend, dispatch, export or disclo
 181. A task is cancelled but safety update arrives: route update and reassess; do not discard.
 182. An officer sends a personal message over operational channel: retain according to configured policy; do not treat as dispatch task automatically.
 183. A radio channel is accidentally left open: record exposure and security incident.
-184. A supervisor requests call recording playback: purpose/permission and audit required.
-185. A recording is corrupt: preserve source metadata and corruption status.
+184. A supervisor requests restricted call-text access: purpose/permission and audit required.
+185. A text record is corrupt: preserve source metadata and corruption status.
 186. A transcript has machine-generated speaker labels: mark confidence and avoid asserting identity.
 187. A caller's account is internally inconsistent: record inconsistency without automatic falsehood finding.
 188. A call concerns an event outside police remit: route/referral and caller advice, not forced police incident.
@@ -647,14 +647,14 @@ All tests use fictional fixtures and controlled simulation time. Each test recor
 | COM-057 | Agency unavailable | No invented response |
 | COM-058 | Interagency transfer | Recipient acknowledgement |
 | COM-059 | Sensitive detail requested | Minimum authorised disclosure |
-| COM-060 | Call recording active | Device/source/start/end linked |
-| COM-061 | Recording failure | Gap recorded; no fabricated audio |
-| COM-062 | Recording starts late | Missing interval retained |
-| COM-063 | Transcript corrected | Version and editor; original retained |
+| COM-060 | Call text capture active | Source/channel/capture times linked |
+| COM-061 | Text capture failure | Gap recorded; no fabricated content |
+| COM-062 | Text capture starts late | Missing interval retained |
+| COM-063 | Text transcript corrected | Version and editor; original retained |
 | COM-064 | Speaker uncertain | Attribution confidence shown |
-| COM-065 | Recording exported | Permission/purpose/access audit |
-| COM-066 | Recording submitted as evidence | BP-23 handover acknowledgement |
-| COM-067 | Retention/legal hold | BP-38 policy governs disposition |
+| COM-065 | Text record exported | Permission/purpose/access audit |
+| COM-066 | Text record submitted as evidence | BP-23 handover acknowledgement |
+| COM-067 | Retention/legal hold | BP-38 policy governs text-record disposition |
 | COM-068 | Call volume exceeds staffing | Queue/workload reflects capacity |
 | COM-069 | Operator absent | BP-33/BP-08 availability enforced |
 | COM-070 | Unqualified operator | Restricted function blocked |
@@ -711,7 +711,7 @@ All tests use fictional fixtures and controlled simulation time. Each test recor
 
 ## 22. Reporting and performance
 
-Reports may include contact volume by channel/time/category, queue and answer intervals, abandonment, location resolution quality, call-to-dispatch intervals, dispatch acknowledgement, unit availability, resource shortfall, repeat contacts, transfer success, radio delivery/coverage, recording gaps, outage duration, staffing and workload, escalation, handover and audit exceptions.
+Reports may include contact volume by channel/time/category, queue and answer intervals, abandonment, location resolution quality, call-to-dispatch intervals, dispatch acknowledgement, unit availability, resource shortfall, repeat contacts, transfer success, radio delivery/coverage, text-capture gaps, outage duration, staffing and workload, escalation, handover and audit exceptions.
 
 Metrics must define clock endpoints, inclusion/exclusion, priority, time window and missing data. A short answer time is not proof of good triage; dispatch speed is not proof of correct allocation; call volume is not crime prevalence; repeat calls are not proof of caller dishonesty. Never rank operators solely by volume, closure rate or response time without workload and case-mix context. Performance review does not itself establish misconduct; BP-31 owns formal processes.
 
@@ -770,7 +770,7 @@ The user's instruction on 2026-12-06 to make all BP11 decisions is the approval 
 BP-11 may move from DESIGNED_DRAFT only after:
 - every mapped source requirement/test is semantically checked against the unchanged 52-division source;
 - all interfaces with BP-02/BP-03/BP-04/BP-05/BP-08/BP-09/BP-10/BP-12/BP-32/BP-33/BP-37/BP-38/BP-39/BP-42 are reconciled;
-- call, CAD, dispatch, radio, recording, outage and handover lifecycles have unambiguous states and owners;
+- call, CAD, dispatch, radio, text-record, outage and handover lifecycles have unambiguous states and owners;
 - location, priority, message delivery, identity, population and time invariants are validated;
 - permission and hidden-truth boundaries are tested;
 - all acceptance tests have explicit fixtures, actions, expected outcomes and evidence;
