@@ -9,9 +9,12 @@ def require_operator_capacity(provider: Any) -> None:
         raise TypeError(
             "operator_capacity must delegate action availability to BP08/BP32/BP33"
         )
+
+
+def require_console_readiness(provider: Any) -> None:
     if not callable(getattr(provider, "assert_console_available", None)):
         raise TypeError(
-            "operator_capacity must validate real BP09 console device readiness"
+            "console_readiness must validate real BP09 console device readiness"
         )
 
 
