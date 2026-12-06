@@ -34,7 +34,7 @@ class PostgresCommunicationsConsole:
             ),
             "text_records": ("create", "correct", "read", "export", "retention_status"),
             "cad_lifecycle": ("create_incident_from_contact", "link_contact_to_incident"),
-            "operator_sessions": ("open_console", "close_console"),
+            "operator_sessions": ("open_console", "close_console", "resume_console"),
         }
         for name, methods in contracts.items():
             service = {
@@ -70,6 +70,18 @@ class PostgresCommunicationsConsole:
         session_id = result.get("session_id") if isinstance(result, dict) else None
         if session_id is None:
             raise CommunicationsConsoleError("Operator console session could not be established.")
+        self._active_session_id = session_id
+        return result
+
+    def resume_operator_console(self, **command: Any) -> dict:
+        if self._active_session_id is not None:
+            raise CommunicationsConsoleError("A communications console session is already active.")
+        if "credential" in command:
+            raise CommunicationsConsoleError("credentials are supplied only by the trusted host")
+        result = self._operator_sessions.resume_console(self._credential, **command)
+        session_id = result.get("session_id") if isinstance(result, dict) else None
+        if session_id is None:
+            raise CommunicationsConsoleError("Operator console session could not be resumed.")
         self._active_session_id = session_id
         return result
 
