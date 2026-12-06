@@ -47,6 +47,8 @@ AS $digital_entitlement_allows$
     AND e.subject_ref=p_subject_ref
     AND e.scope_ref=p_scope_ref
     AND e.effective_status='active'
+    AND p_at_tick=(SELECT s.world_tick FROM sw_runtime.state s
+      WHERE s.singleton=1 AND s.state=2 AND s.player_present)
     AND e.valid_from_tick<=p_at_tick
     AND (e.valid_until_tick IS NULL OR e.valid_until_tick>p_at_tick)
   )
@@ -54,7 +56,7 @@ AS $digital_entitlement_allows$
 $digital_entitlement_allows$;
 
 COMMENT ON FUNCTION sw_police.digital_entitlement_allows(text,text,text,text,bigint) IS
- 'BP09 shared entitlement check for consuming systems. Requires exact resource, subject and scope match at the supplied simulation tick; no wildcard inheritance or credential disclosure. A true result is not a substitute for BP30 authority, authentication, device security or operational task approval.';
+ 'BP09 shared entitlement check for consuming systems. Requires exact resource, subject and scope match at the current BP37 tick while the simulation is running and the player is present; a caller-supplied tick that differs from trusted world time returns false. No wildcard inheritance or credential disclosure. A true result is not a substitute for BP30 authority, authentication, device security or operational task approval.';
 COMMENT ON VIEW sw_police.digital_resource_capacity_status IS
  'Tick-aware digital entitlement seat/capacity projection. Suspended entitlements continue to consume capacity until revoked or expired; future grants reserve capacity.';
 
