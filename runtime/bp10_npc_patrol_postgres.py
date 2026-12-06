@@ -25,7 +25,8 @@ class PostgresNPCPatrolInputReader:
         SELECT
           d.deployment_id, d.unit_id, d.location_ref, d.authority_ref,
           m.personnel_id, p.person_id,
-          u.dispatch_eligible, r.resources_ready, u.unit_type_code
+          u.dispatch_eligible, r.resources_ready, u.unit_type_code,
+          up.capability_codes
         FROM sw_police.unit_deployment d
         JOIN sw_police.unit_deployment_member dm
           ON dm.deployment_id=d.deployment_id
@@ -43,6 +44,7 @@ class PostgresNPCPatrolInputReader:
           ON ce.personnel_id=m.personnel_id
          AND ce.player_id IS NULL AND ce.career_status='active'
         JOIN sw_police.unit_readiness u ON u.unit_id=d.unit_id
+        JOIN sw_police.unit_profile up ON up.unit_id=d.unit_id
         JOIN sw_police.unit_resource_readiness r ON r.unit_id=d.unit_id
         JOIN LATERAL sw_police.roster_assignment_attendance_at_tick(%s) att
           ON att.personnel_id=m.personnel_id
@@ -61,6 +63,25 @@ class PostgresNPCPatrolInputReader:
           AND player_binding.person_id IS NULL
           AND u.dispatch_eligible IS TRUE
           AND r.resources_ready IS TRUE
+          AND NOT EXISTS (
+            SELECT 1
+            FROM sw_police.unit_capability_qualification_requirement req
+            WHERE req.unit_id=d.unit_id
+              AND req.capability_code=CASE d.unit_type_code
+                WHEN 'general_patrol' THEN 'patrol'
+                WHEN 'traffic_road_policing' THEN 'traffic'
+                WHEN 'public_order_events' THEN 'public_order'
+                ELSE NULL END
+              AND req.effective_from_tick<=%s
+              AND (req.effective_to_tick IS NULL OR req.effective_to_tick>=%s)
+              AND NOT EXISTS (
+                SELECT 1 FROM sw_police.personnel_qualification_current pq
+                WHERE pq.personnel_id=m.personnel_id
+                  AND pq.qualification_ref=req.qualification_ref
+                  AND pq.verification_status='verified'
+                  AND pq.currently_valid
+              )
+          )
           AND NOT EXISTS (
             SELECT 1 FROM sw_police.field_activity fa
             WHERE fa.deployment_id=d.deployment_id
@@ -104,7 +125,7 @@ class PostgresNPCPatrolInputReader:
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
-                    cur.execute(self._ELIGIBLE_SQL, (world_tick,)*10)
+                    cur.execute(self._ELIGIBLE_SQL, (world_tick,)*12)
                     officer = cur.fetchone()
                     if officer is None:
                         return {
@@ -112,7 +133,7 @@ class PostgresNPCPatrolInputReader:
                             "officer_qualified": False, "unit_available": False,
                             "resources_ready": False, "known_information_refs": (),
                         }
-                    deployment_id, unit_id, location_ref, authority_ref, personnel_id, person_id, qualified, resources_ready, unit_type_code = officer
+                    deployment_id, unit_id, location_ref, authority_ref, personnel_id, person_id, qualified, resources_ready, unit_type_code, capability_codes = officer
                     if not location_ref:
                         return {
                             "opportunities": [], "officer_present": True,
@@ -122,6 +143,17 @@ class PostgresNPCPatrolInputReader:
                     cur.execute(self._BEATS_SQL, (deployment_id, world_tick, world_tick, world_tick, world_tick))
                     beat_rows = cur.fetchall()
             opportunities = []
+            patrol_capability = {
+                "general_patrol": "patrol",
+                "traffic_road_policing": "traffic",
+                "public_order_events": "public_order",
+            }.get(unit_type_code)
+            if patrol_capability is None or patrol_capability not in (capability_codes or ()):
+                return {
+                    "opportunities": [], "officer_present": True,
+                    "officer_qualified": False, "unit_available": False,
+                    "resources_ready": bool(resources_ready), "known_information_refs": (),
+                }
             priority_values = {"routine": 1, "elevated": 2, "high": 3, "time_limited": 4}
             for plan_id, beat_id, beat_code, priority_band, checkpoint_refs, objective in beat_rows:
                 checkpoints = tuple(checkpoint_refs or ())
@@ -151,6 +183,7 @@ class PostgresNPCPatrolInputReader:
                     estimated_workload=0.0,
                     route_feasible=feasible,
                     active_commitment=False,
+                    required_capabilities=frozenset({patrol_capability}),
                 ))
             return {
                 "opportunities": opportunities,
@@ -159,7 +192,7 @@ class PostgresNPCPatrolInputReader:
                 "unit_available": True,
                 "resources_ready": bool(resources_ready),
                 "known_information_refs": (),
-                "available_capabilities": ("patrol",),
+                "available_capabilities": (patrol_capability,),
                 "workload_limit": 1.0,
             }
         except Exception as exc:
@@ -199,7 +232,7 @@ class PostgresNPCPatrolActivityExecutor:
                 with conn.cursor() as cur:
                     # Re-read the complete BP08/BP09/BP33/BP37 eligibility
                     # snapshot in the same transaction as the durable writer.
-                    cur.execute(self._reader._ELIGIBLE_SQL, (world_tick,)*10)
+                    cur.execute(self._reader._ELIGIBLE_SQL, (world_tick,)*12)
                     current = cur.fetchone()
                     if (
                         current is None
