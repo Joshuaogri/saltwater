@@ -234,8 +234,8 @@ BEGIN
         AND pd.position_type IN ('sworn','mixed')
         AND ((pd.position_id<>'SWPS-POS-UNITSUP'
               AND pd.minimum_rank_order<=1 AND pd.maximum_rank_order>=1)
-          OR pd.position_id='SWPS-POS-UNITSUP'))<3 THEN
-    RAISE EXCEPTION 'BP10 Patrol acceptance requires two outgoing crew posts and one separate incoming officer post';
+          OR pd.position_id='SWPS-POS-UNITSUP'))<2 THEN
+    RAISE EXCEPTION 'BP10 Patrol acceptance requires one vacant Constable post and one vacant Unit Supervisor post';
   END IF;
 
   FOR v_i IN 1..3 LOOP
@@ -279,6 +279,7 @@ BEGIN
       'BP10-ACCEPTANCE:RANK:'||v_i
     );
 
+    IF v_i<=v_minimum_crew THEN
     SELECT ap.post_id,ap.position_id INTO STRICT v_post_id,v_position_id
     FROM sw_police.authorised_post ap
     JOIN sw_police.position_definition pd ON pd.position_id=ap.position_id
@@ -306,6 +307,7 @@ BEGIN
       'substantive',v_tick,v_source_event_id,'BP10-ACCEPTANCE-AUTHORITY',
       'BP10-ACCEPTANCE:POST:'||v_i
     );
+    END IF;
   END LOOP;
 
   SELECT p.person_id INTO STRICT v_actor_person_id
@@ -1154,7 +1156,7 @@ BEGIN
   SELECT ap.position_id INTO STRICT v_handover_receiver_position_id
   FROM sw_police.unit_membership m
   JOIN sw_police.authorised_post ap USING(post_id)
-  WHERE m.personnel_id=v_personnel_ids[3]
+  WHERE m.personnel_id=v_personnel_ids[1]
     AND m.unit_id=v_unit_id
     AND m.membership_type='primary'
   ORDER BY m.effective_from_tick DESC LIMIT 1;
