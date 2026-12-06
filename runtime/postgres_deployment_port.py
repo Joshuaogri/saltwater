@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Callable
 from uuid import UUID
 import hashlib
+import json
 import re
 
 
@@ -93,8 +94,10 @@ class PostgresDeploymentPort:
             "unit_id", "capability_code", "incident_id", "membership_ids", "objective", "priority",
             "actor_ref", "authority_ref", "source_ref", "idempotency_key", "effective_tick",
         }
-        if set(command) != required:
+        if set(command) not in (required, required | {"route_evidence"}):
             raise ValueError("Invalid BP08 deployment creation command.")
+        if "route_evidence" in command and not isinstance(command["route_evidence"], dict):
+            raise ValueError("route_evidence must be a verified route evidence object.")
         if not isinstance(command["membership_ids"], (list, tuple)) or not all(
             isinstance(value, UUID) for value in command["membership_ids"]
         ):
@@ -191,8 +194,35 @@ class PostgresDeploymentPort:
                                     raise PostgresDeploymentPortError(
                                         "Vehicle reservation writer returned no result."
                                     )
-            return {"deployment_id": row[0], "status": row[1], "unit_id": row[2],
-                    "assigned_members": row[3], "event_id": row[4]}
+                    route_assessment = None
+                    if "route_evidence" in command:
+                        route_digest = hashlib.sha256(
+                            command["idempotency_key"].encode("utf-8")
+                        ).hexdigest()[:40]
+                        cur.execute(
+                            """SELECT assessment_id,total_ticks,replayed
+                               FROM sw_police.record_dispatch_route_assessment(
+                                 %s,%s,%s,%s,%s::bigint,%s::jsonb,%s
+                               )""",
+                            (
+                                row[0], command["incident_id"], command["unit_id"],
+                                command["actor_ref"], command["effective_tick"],
+                                json.dumps(command["route_evidence"], separators=(",", ":")),
+                                f"dispatch-route:{route_digest}",
+                            ),
+                        )
+                        route_assessment = cur.fetchone()
+                        if route_assessment is None:
+                            raise PostgresDeploymentPortError(
+                                "BP11 route evidence writer returned no result."
+                            )
+            result = {"deployment_id": row[0], "status": row[1], "unit_id": row[2],
+                      "assigned_members": row[3], "event_id": row[4]}
+            if route_assessment is not None:
+                result["route_assessment_id"] = route_assessment[0]
+                result["route_total_ticks"] = route_assessment[1]
+                result["route_assessment_replayed"] = bool(route_assessment[2])
+            return result
         except PostgresDeploymentPortError:
             raise
         except Exception as exc:
