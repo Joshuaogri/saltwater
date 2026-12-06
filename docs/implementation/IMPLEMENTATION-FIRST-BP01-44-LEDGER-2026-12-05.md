@@ -177,3 +177,13 @@ Updated proposal 0094 so same-unit deployment transitions are serialised and uni
 - Latest fast-feedback run [47634945420](https://github.com/Joshuaogri/saltwater/actions/runs/47634945420) passed all 7 jobs, including compile, runtime orchestration, patrol operations, route execution and NPC scheduler tests.
 - BP10 remains **PARTIAL** pending concrete NPC snapshot/executor composition, authoritative access-point-to-road-node connector, PAT-001–090 criterion-to-evidence reconciliation and consolidated division acceptance.
 - No production Neon writes.
+
+
+## BP10 follow-on implementation — 2026-12-06
+
+- Added proposal 0193, a BP10-owned, evidence-gated access-point-to-road-node connector. It resolves only a BP02 access point and BP02 road node within the canonical operational geography release and only when the mapping is approved, physically verified, legally authorised and effective at the requested tick. Ambiguous, missing, stale or unverified mappings fail closed.
+- Added runtime resolver runtime/bp10_access_node_connector.py, composed it into the dispatcher application, and added focused runtime tests plus disposable PostgreSQL fail-closed acceptance.
+- Added the PAT-001–PAT-090 ownership/evidence matrix at docs/blueprint/divisions/BP-10-PAT-TRACEABILITY.md. All 90 scenarios now have explicit owner/interface mapping. This is traceability, not acceptance pass evidence.
+- Updated the BP10 specification and project dashboard. BP10 remains PARTIAL.
+- No production Neon write, migration, seed or import was performed. Proposal 0193 is applied only in the disposable PostgreSQL workflow.
+- Remaining: concrete NPC authoritative input reader and durable activity executor using NPC-specific authority; reviewed connector mapping records and route-connectivity evidence; end-to-end shift handover, coverage variance and report/review acceptance; consolidated PAT execution.
