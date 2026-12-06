@@ -57,7 +57,8 @@ BEGIN
   'sw_police.activate_patrol_coverage_plan(uuid,text,text,text,text,bigint)'::regprocedure
  ) INTO v_def;
  IF position('cp.plan_id=p_plan_id' IN v_def)=0
-    OR position('cp.plan_state=''active''' IN v_def)=0 THEN
+    OR position('cp.plan_state=''active''' IN v_def)=0
+    OR position('UPDATE sw_police.patrol_coverage_plan AS cp' IN v_def)=0 THEN
   RAISE EXCEPTION 'BP10 coverage activation must qualify plan identifiers and state against its output contract';
  END IF;
  IF to_regprocedure('sw_police.register_patrol_beat(uuid,text,text,text,text,text,text,bigint,text,text,text,text)') IS NULL
