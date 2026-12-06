@@ -6,6 +6,7 @@ from uuid import UUID
 
 from runtime.bp11_readiness_contracts import (
     assert_operator_action_available,
+    assert_operator_console_available,
     require_operator_capacity,
 )
 from runtime.security import PrincipalKind
@@ -53,7 +54,7 @@ class PostgresOperatorConsoleSessions:
     @staticmethod
     def _key(value: str) -> str:
         value = PostgresOperatorConsoleSessions._text(value, "idempotency_key", 128)
-        if not value[0].isalnum() or any(
+        if not value.isascii() or not value[0].isalnum() or any(
             not (ch.isalnum() or ch in ":._/-") for ch in value
         ):
             raise ValueError("invalid idempotency_key")
@@ -93,11 +94,10 @@ class PostgresOperatorConsoleSessions:
             credential, "bp11.console.open", f"console:{console_ref}"
         )
         actor_ref = f"officer-person:{decision.active_person_id}"
-        available = self._operator_capacity.assert_console_available(
-            console_ref, actor_ref=actor_ref, effective_tick=tick
+        assert_operator_console_available(
+            self._operator_capacity, console_ref=console_ref,
+            actor_ref=actor_ref, effective_tick=tick,
         )
-        if available is False:
-            raise PermissionError("BP09 console device is not configured or available")
         assert_operator_action_available(
             self._operator_capacity, actor_ref=actor_ref,
             action_code=f"console.open:{role_code}", effective_tick=tick,
