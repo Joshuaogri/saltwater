@@ -39,6 +39,8 @@ on:
       - "db/proposals/0198_bp11_contact_read_models.sql"
       - "db/proposals/0199_bp11_text_record_lifecycle.sql"
       - "db/proposals/0200_bp11_bp12_contact_incident_bridge.sql"
+      - "db/proposals/0201_bp11_callback_attempt_ledger.sql"
+      - "tests/pkg001/bp11_callback_attempt_acceptance.sql"
       - "tests/pkg001/bp11_contact_incident_bridge_acceptance.sql"
       - "tests/pkg001/bp11_text_record_acceptance.sql"
       - "tests/pkg001/bp11_contact_intake_acceptance.sql"
@@ -232,6 +234,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0198_bp11_contact_read_models.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0199_bp11_text_record_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0200_bp11_bp12_contact_incident_bridge.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0201_bp11_callback_attempt_ledger.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0094_bp11_deployment_unit_state_synchronisation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0095_bp11_deployment_vehicle_reservation.sql
           # Generic non-person event subject reference must exist before BP09 writers.
@@ -509,6 +512,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_text_record_acceptance.sql
       - name: Verify BP11 contact-to-BP12 incident bridge
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_contact_incident_bridge_acceptance.sql
+      - name: Verify BP11 callback attempt ledger
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_callback_attempt_acceptance.sql
       - name: Verify BP11 task-specific crew qualification gate
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_task_capability_qualification_acceptance.sql
       - name: Verify BP11 deployment and unit state synchronisation
