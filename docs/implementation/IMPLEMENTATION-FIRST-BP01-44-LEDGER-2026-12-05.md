@@ -187,3 +187,16 @@ Updated proposal 0094 so same-unit deployment transitions are serialised and uni
 - Updated the BP10 specification and project dashboard. BP10 remains PARTIAL.
 - No production Neon write, migration, seed or import was performed. Proposal 0193 is applied only in the disposable PostgreSQL workflow.
 - Remaining: concrete NPC authoritative input reader and durable activity executor using NPC-specific authority; reviewed connector mapping records and route-connectivity evidence; end-to-end shift handover, coverage variance and report/review acceptance; consolidated PAT execution.
+
+
+## BP10 concrete NPC and canonical node integration — 2026-12-06
+
+- Added runtime/bp10_npc_patrol_postgres.py. Its input reader consumes BP08 active deployment/membership and roster-assignment attendance evidence, BP33 verified presence, NPC-only active career/service identity, BP08 dispatch/qualification readiness, BP09 unit resource readiness and BP37 effective tick. It excludes player-bound identities.
+- Added the durable NPC activity executor. It revalidates the eligibility snapshot in the same database transaction as the BP10 start_field_activity writer, uses the NPC person identity and a deterministic UUID/idempotency key, and never borrows the player credential.
+- Composed register_authoritative_npc_patrol_schedule into the dispatcher application. It routes origins/checkpoints through the canonical BP02 node/access resolver before the deterministic route-feasibility provider.
+- Extended the BP02 resolver to accept direct canonical road-node references or an approved, physically verified and legally authorised access-point mapping.
+- Fast-feedback run 47637991605 passed all 7 jobs, including the authoritative NPC patrol tests. Follow-on run 47638048412 passed all 7 jobs, including canonical-node resolver tests.
+- Disposable PostgreSQL run 47637924035 passed the BP10 connector installation and fail-closed acceptance steps, but the overall run later failed at the separate persisted officer-session integration step. Do not claim the entire PKG-001 run passed.
+- PAT-001–PAT-090 ownership/evidence reconciliation remains in docs/blueprint/divisions/BP-10-PAT-TRACEABILITY.md.
+- Remaining: supply the approved BP02 graph snapshot and travel-policy inputs to route feasibility; populate approved connector mappings from reviewed evidence; complete end-to-end shift handover, coverage variance and report/review; run consolidated PAT acceptance.
+- Production Neon remains untouched.
