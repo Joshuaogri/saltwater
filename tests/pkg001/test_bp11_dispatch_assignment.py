@@ -216,7 +216,7 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         existing = (
             "SWPS-UNIT-PATROL", "patrol",
             "Respond to traffic incident SWI-0000005",
-            1, "officer-authority:42", "BP12:SWI-0000005", 12,
+            1, "officer-authority:42", "BP12:SWI-0000005", 12, 12,
         )
         cursor = Cursor(existing=existing, tick=80, crews={
             "existing": [(supervisor,), (officer,)]
@@ -234,8 +234,8 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
     def test_unit_without_explicit_required_capability_is_not_selected(self):
         cursor = Cursor(incident=("SWI-0000007", "ASSESSED", "vehicle_collision", 2, "LOC-INCIDENT"))
         cursor.units = [
-            ("SWPS-UNIT-TRAFFIC", "traffic", ["traffic"], 2, 3),
-            ("SWPS-UNIT-PATROL", "general_patrol", ["patrol"], 2, 3),
+            ("SWPS-UNIT-TRAFFIC", "traffic_road_policing", "traffic", ["traffic"], 2, 3, "LOC-TRAFFIC"),
+            ("SWPS-UNIT-PATROL", "general_patrol", "general_patrol", ["patrol"], 2, 3, "LOC-PATROL"),
         ]
         cursor.crews = {
             "SWPS-UNIT-TRAFFIC": [
