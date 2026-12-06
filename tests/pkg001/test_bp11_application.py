@@ -75,6 +75,9 @@ class OperatorCapacity:
     def assert_console_available(self, console_ref, **kwargs):
         return True
 
+    def assert_operator_can_sign_off(self, actor_ref, **kwargs):
+        return True
+
 
 class BP11ApplicationCompositionTests(unittest.TestCase):
     def test_composition_is_side_effect_free(self):
