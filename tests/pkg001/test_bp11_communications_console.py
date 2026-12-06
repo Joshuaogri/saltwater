@@ -13,7 +13,9 @@ class Service:
     def _method(self, name):
         def call(*args, **kwargs):
             self.calls.append((name, args, kwargs))
-            return {"command": name}
+            if name == "open_console":
+                return {"session_id": uuid4(), "state": "open", "replayed": False}
+            return {"command": name, "state": "closed"}
         return call
 
 
@@ -28,6 +30,7 @@ MESSAGES = (
 )
 TEXT = ("create", "correct", "read", "export", "retention_status")
 CAD = ("create_incident_from_contact", "link_contact_to_incident")
+SESSIONS = ("open_console", "close_console")
 
 
 class BP11CommunicationsConsoleTests(unittest.TestCase):
@@ -36,11 +39,46 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
         self.messages = Service(MESSAGES)
         self.text = Service(TEXT)
         self.cad = Service(CAD)
+        self.sessions = Service(SESSIONS)
         self.console = PostgresCommunicationsConsole(
             "trusted-host-credential", contact_intake=self.contact,
             message_transport=self.messages, text_records=self.text,
-            cad_lifecycle=self.cad,
+            cad_lifecycle=self.cad, operator_sessions=self.sessions,
         )
+        self.console.open_operator_console(
+            console_ref="bp09-console:dispatch-1", role_code="dispatcher",
+            reason="begin dispatch shift", effective_tick=1,
+            idempotency_key="console-open:1",
+        )
+
+    def test_console_commands_require_an_explicit_open_session(self):
+        session_id = self.console._active_session_id
+        self.assertIsNotNone(session_id)
+        with self.assertRaises(CommunicationsConsoleError):
+            self.console.open_operator_console(
+                console_ref="bp09-console:dispatch-2", role_code="dispatcher",
+                reason="second console", effective_tick=1,
+                idempotency_key="console-open:2",
+            )
+        result = self.console.close_operator_console(
+            reason="shift handover completed", effective_tick=2,
+            idempotency_key="console-close:1",
+        )
+        self.assertEqual(result["state"], "closed")
+        self.assertEqual(self.sessions.calls[-1][0], "close_console")
+        self.assertEqual(self.sessions.calls[-1][1][1], session_id)
+        with self.assertRaises(CommunicationsConsoleError):
+            self.console.receive_contact(channel="emergency_telephone")
+
+    def test_unopened_console_cannot_send_messages(self):
+        unopened = PostgresCommunicationsConsole(
+            "trusted-host-credential", contact_intake=self.contact,
+            message_transport=self.messages, text_records=self.text,
+            cad_lifecycle=self.cad, operator_sessions=self.sessions,
+        )
+        with self.assertRaises(CommunicationsConsoleError):
+            unopened.send_message(body_text="must not send")
+        self.assertEqual(self.messages.calls, [])
 
     def test_receive_contact_uses_host_credential(self):
         result = self.console.receive_contact(channel="emergency_telephone")
@@ -109,7 +147,7 @@ class BP11CommunicationsConsoleTests(unittest.TestCase):
             PostgresCommunicationsConsole(
                 "token", contact_intake=object(),
                 message_transport=self.messages, text_records=self.text,
-                cad_lifecycle=self.cad,
+                cad_lifecycle=self.cad, operator_sessions=self.sessions,
             )
 
 
