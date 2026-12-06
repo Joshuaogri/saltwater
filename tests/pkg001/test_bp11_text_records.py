@@ -44,11 +44,24 @@ class RecordsPort:
         return {"policy_owner": "BP38/BP39", "automatic_expiry": False}
 
 
+class OperatorCapacity:
+    def __init__(self, available=True):
+        self.available = available
+        self.calls = []
+
+    def assert_action_available(self, actor_ref, **payload):
+        self.calls.append((actor_ref, payload))
+        return self.available
+
+
 class BP11TextRecordsTests(unittest.TestCase):
     def setUp(self):
         self.auth = Authorization()
         self.port = RecordsPort()
-        self.service = PostgresTextRecords(self.auth, uuid4(), self.port)
+        self.capacity = OperatorCapacity()
+        self.service = PostgresTextRecords(
+            self.auth, uuid4(), self.port, operator_capacity=self.capacity
+        )
 
     def create(self, **overrides):
         values = {
@@ -64,6 +77,12 @@ class BP11TextRecordsTests(unittest.TestCase):
         }
         values.update(overrides)
         return self.service.create("token", **values)
+
+    def test_operator_capacity_blocks_text_record_creation(self):
+        self.capacity.available = False
+        with self.assertRaises(PermissionError):
+            self.create()
+        self.assertEqual(self.port.created, [])
 
     def test_creates_text_only_record(self):
         self.create()
