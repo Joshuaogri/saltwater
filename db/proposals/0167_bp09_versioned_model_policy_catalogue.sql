@@ -144,7 +144,7 @@ BEGIN
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,
   subject_kind,subject_id,source_ref,attributes,idempotency_key)
  VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_model',
-  p_resource_model_id,p_source_ref,v_attrs,'BP09:MODEL_POLICY:'||p_idempotency_key)
+  NULL,p_source_ref,v_attrs,'BP09:MODEL_POLICY:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  IF v_current.policy_id IS NOT NULL THEN
   UPDATE sw_police.resource_model_operating_policy
