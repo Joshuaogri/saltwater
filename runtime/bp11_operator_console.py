@@ -6,9 +6,11 @@ from uuid import UUID
 
 from runtime.bp11_readiness_contracts import (
     assert_operator_action_available,
+    assert_operator_can_sign_off,
     assert_operator_console_available,
     require_console_readiness,
     require_operator_capacity,
+    require_operator_signoff_readiness,
 )
 from runtime.security import PrincipalKind
 
@@ -36,6 +38,7 @@ class PostgresOperatorConsoleSessions:
             raise TypeError("session_port must implement open_session and close_session")
         require_operator_capacity(operator_capacity)
         require_console_readiness(operator_capacity)
+        require_operator_signoff_readiness(operator_capacity)
         self._authorization = authorization
         self._principal_id = principal_id
         self._port = session_port
@@ -121,6 +124,10 @@ class PostgresOperatorConsoleSessions:
             credential, "bp11.console.close", f"console-session:{session_id}"
         )
         actor_ref = f"officer-person:{decision.active_person_id}"
+        assert_operator_can_sign_off(
+            self._operator_capacity, actor_ref=actor_ref,
+            session_id=session_id, effective_tick=tick,
+        )
         return self._port.close_session(
             session_id, actor_ref=actor_ref, effective_tick=tick,
             reason=reason, idempotency_key=key,
