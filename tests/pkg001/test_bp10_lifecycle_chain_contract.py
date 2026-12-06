@@ -119,6 +119,18 @@ class BP10LifecycleChainContractTests(unittest.TestCase):
             workflow.count("psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_accepted_field_activity_handover_acceptance.sql"),
             1,
         )
+        self.assertEqual(
+            workflow.count("psql -v ON_ERROR_STOP=1 -f db/migrations/0096_bp10_accepted_field_activity_handover.sql"),
+            1,
+        )
+        self.assertEqual(
+            workflow.count("psql -v ON_ERROR_STOP=1 -f db/migrations/0097_bp12_bp10_handover_timeline_projection.sql"),
+            1,
+        )
+        self.assertLess(
+            workflow.index("psql -v ON_ERROR_STOP=1 -f db/migrations/0096_bp10_accepted_field_activity_handover.sql"),
+            workflow.index("psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_accepted_field_activity_handover_acceptance.sql"),
+        )
         apply = workflow[workflow.index("# BP10 terminal, two-sided handover"):]
         self.assertLess(
             apply.index("0178_bp10_patrol_beats_and_coverage_plans.sql"),
