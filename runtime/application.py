@@ -79,6 +79,19 @@ from runtime.npc_deployment_progression_scheduler import register_npc_deployment
 from runtime.bp08_roster_scheduler import register_bp08_roster_plan_schedule
 
 
+def _compose_authoritative_npc_patrol_services(connect, access_resolver=None):
+    """Compose BP08/BP09/BP32/BP33/BP37 eligibility with BP02 routing and BP10 writes."""
+    resolver = access_resolver or PostgresPatrolAccessNodeResolver(connect)
+    graph_reader = PostgresBP02RoadGraphReader(connect)
+    travel_policy = BP10PatrolTravelPolicyProvider()
+    route_feasibility = PostgresBP02PatrolRouteFeasibility(
+        graph_reader, resolver, travel_policy, DeterministicPatrolRoutePlanner()
+    )
+    input_reader = PostgresNPCPatrolInputReader(connect, route_feasibility)
+    activity_executor = PostgresNPCPatrolActivityExecutor(connect, input_reader)
+    return resolver, route_feasibility, input_reader, activity_executor
+
+
 @dataclass(frozen=True, slots=True)
 class PostgresPlayerApplication:
     """One player's command surface over shared durable PostgreSQL services."""
@@ -162,40 +175,17 @@ class PostgresDispatcherApplication:
     def register_authoritative_npc_patrol_schedule(
         self,
         scheduler: Any,
-        route_feasibility: Callable[[str, tuple[str, ...], int], bool],
         *,
         interval_ticks: int = 1,
     ):
-        """Compose BP08/BP09/BP32/BP33/BP37 reads and the durable BP10 NPC writer.
-
-        The route predicate must use the current BP02 graph and the evidence-
-        gated access-node resolver. A missing or false route check prevents
-        the NPC from selecting that beat.
-        """
-        def canonical_route_feasibility(origin_ref, checkpoint_refs, world_tick):
-            try:
-                origin_node = self.patrol_access_node_resolver.resolve_location_node(
-                    origin_ref, effective_tick=world_tick
-                )
-                checkpoint_nodes = tuple(
-                    self.patrol_access_node_resolver.resolve_location_node(
-                        checkpoint_ref, effective_tick=world_tick
-                    )
-                    for checkpoint_ref in checkpoint_refs
-                )
-                return all(
-                    route_feasibility(origin_node, (checkpoint_node,), world_tick)
-                    for checkpoint_node in checkpoint_nodes
-                )
-            except (LookupError, PermissionError, ValueError, RuntimeError):
-                return False
-
-        reader = PostgresNPCPatrolInputReader(self.connect, canonical_route_feasibility)
-        executor = PostgresNPCPatrolActivityExecutor(self.connect, reader)
+        """Register NPC patrol against the live BP02 graph and versioned BP10 travel policy."""
+        resolver, route_feasibility, reader, executor = _compose_authoritative_npc_patrol_services(
+            self.connect, self.patrol_access_node_resolver
+        )
         schedule_id, handler = self.register_npc_patrol_schedule(
             scheduler, reader, executor, interval_ticks=interval_ticks
         )
-        return schedule_id, handler, reader, executor
+        return schedule_id, handler, reader, executor, route_feasibility
 
 
 @dataclass(frozen=True, slots=True)
@@ -363,6 +353,19 @@ def create_postgres_player_application(
     # BP08 NPC roster planning is always driven by the shared Simulation Director.
     bp08_roster_schedule_id, bp08_roster_schedule_handler = register_bp08_roster_plan_schedule(
         scheduler, connect,
+    )
+
+    # BP10 NPC patrol is registered on the same BP37 scheduler. Every tick
+    # re-reads authoritative BP08/BP09/BP32/BP33 state and plans against BP02.
+    (
+        npc_patrol_access_resolver,
+        npc_patrol_route_feasibility,
+        npc_patrol_input_reader,
+        npc_patrol_activity_executor,
+    ) = _compose_authoritative_npc_patrol_services(connect)
+    npc_patrol_schedule_id, npc_patrol_schedule_handler = register_npc_patrol_decision_schedule(
+        scheduler, npc_patrol_input_reader, npc_patrol_activity_executor,
+        interval_ticks=1,
     )
 
     # Register each existing durable BP11 schedule exactly once, regardless
