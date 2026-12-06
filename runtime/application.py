@@ -458,6 +458,7 @@ def create_postgres_dispatcher_application(
         field_activity_movement_reader=movement_reader,
         field_activity_observation_reader=observation_reader,
         field_activity_reader=field_reader,
+        field_activity_operations_reader=operations_reader,
         assignment_service=assignment_service,
         deployment_port=deployment_port,
         tick_reader=deployment_port.current_tick,
