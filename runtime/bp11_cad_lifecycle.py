@@ -11,6 +11,7 @@ from typing import Any
 from uuid import UUID
 
 from runtime.security import PrincipalKind
+from runtime.bp11_readiness_contracts import assert_operator_action_available, require_operator_capacity
 
 
 _KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$")
@@ -23,7 +24,7 @@ class CadLifecycleError(RuntimeError):
 
 
 class PostgresCadLifecycle:
-    def __init__(self, authorization: Any, principal_id: UUID, cad_port: Any):
+    def __init__(self, authorization: Any, principal_id: UUID, cad_port: Any, *, operator_capacity: Any):
         if not callable(getattr(authorization, "decide", None)):
             raise TypeError("authorization must provide decide")
         if not isinstance(principal_id, UUID):
@@ -32,9 +33,11 @@ class PostgresCadLifecycle:
             "create_incident_from_contact", "link_contact_to_incident"
         )):
             raise TypeError("cad_port does not implement the BP11/BP12 bridge contract")
+        require_operator_capacity(operator_capacity)
         self._authorization = authorization
         self._principal_id = principal_id
         self._port = cad_port
+        self._operator_capacity = operator_capacity
 
     def _require(self, credential: str, action: str, resource: str) -> Any:
         if not isinstance(credential, str) or not credential.strip():
@@ -96,12 +99,18 @@ class PostgresCadLifecycle:
         decision = self._require(
             credential, "bp11.cad.create_incident", f"contact:{contact_id}"
         )
+        actor_ref = self._actor_ref(decision)
+        tick = self._tick(effective_tick)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=actor_ref,
+            action_code="cad.create_incident", effective_tick=tick,
+        )
         result = self._port.create_incident_from_contact(
-            contact_id, actor_ref=self._actor_ref(decision),
+            contact_id, actor_ref=actor_ref,
             category_code=self._text(category_code, "category_code", 80),
             priority=priority, severity_code=severity_code,
             operator_summary=operator_summary, reason=reason,
-            effective_tick=self._tick(effective_tick),
+            effective_tick=tick,
             idempotency_key=self._key(idempotency_key),
         )
         if not isinstance(result, dict) or not result.get("incident_id"):
@@ -122,11 +131,16 @@ class PostgresCadLifecycle:
         decision = self._require(
             credential, "bp11.cad.link_incident", f"incident:{incident_id}"
         )
+        actor_ref = self._actor_ref(decision)
+        tick = self._tick(effective_tick)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=actor_ref,
+            action_code="cad.link_incident", effective_tick=tick,
+        )
         result = self._port.link_contact_to_incident(
             contact_id, incident_id, link_type=link_type,
-            actor_ref=self._actor_ref(decision), reason=reason,
-            effective_tick=self._tick(effective_tick),
-            idempotency_key=self._key(idempotency_key),
+            actor_ref=actor_ref, reason=reason,
+            effective_tick=tick, idempotency_key=self._key(idempotency_key),
         )
         if not isinstance(result, dict) or result.get("incident_id") != incident_id:
             raise CadLifecycleError("BP12 incident link returned an invalid identity")
