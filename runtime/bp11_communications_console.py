@@ -112,11 +112,11 @@ class PostgresCommunicationsConsole:
     def correct_text_record(self, record_id: UUID, **command: Any) -> dict:
         return self._text.correct(self._credential, record_id, **self._trusted(command))
 
-    def read_text_record(self, record_id: UUID) -> dict:
-        return self._text.read(self._credential, record_id)
+    def read_text_record(self, record_id: UUID, **command: Any) -> dict:
+        return self._text.read(self._credential, record_id, **self._trusted(command))
 
     def export_text_record(self, record_id: UUID, **command: Any) -> dict:
         return self._text.export(self._credential, record_id, **self._trusted(command))
 
-    def read_text_retention_status(self, record_id: UUID) -> dict:
-        return self._text.retention_status(self._credential, record_id)
+    def read_text_retention_status(self, record_id: UUID, **command: Any) -> dict:
+        return self._text.retention_status(self._credential, record_id, **self._trusted(command))
