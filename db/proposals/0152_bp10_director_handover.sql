@@ -41,9 +41,9 @@ BEGIN
    RETURN;
  END IF;
 
- SELECT deployment_id INTO STRICT v_source_deployment_id
- FROM sw_police.field_activity
- WHERE field_activity_id=p_field_activity_id AND status='on_scene';
+ SELECT fa.deployment_id INTO STRICT v_source_deployment_id
+ FROM sw_police.field_activity fa
+ WHERE fa.field_activity_id=p_field_activity_id AND fa.status='on_scene';
 
  SELECT 'officer-person:'||p.person_id::text INTO v_releasing_actor_ref
  FROM sw_police.unit_deployment_member dm
