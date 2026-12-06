@@ -46,7 +46,7 @@ class PostgresMessageTransport:
         self._principal_id = principal_id
         self._port = transport_port
 
-    def _require(self, credential: str, action: str, resource: str) -> None:
+    def _require(self, credential: str, action: str, resource: str) -> Any:
         if not isinstance(credential, str) or not credential.strip():
             raise MessageTransportError("an authenticated operator credential is required")
         decision = self._authorization.decide(
@@ -55,6 +55,14 @@ class PostgresMessageTransport:
         )
         if not getattr(decision, "allowed", False):
             raise PermissionError(f"not authorised for {action}")
+        return decision
+
+    @staticmethod
+    def _actor_ref(decision: Any) -> str:
+        person_id = getattr(decision, "active_person_id", None)
+        if type(person_id) is not int or person_id < 1:
+            raise MessageTransportError("authenticated officer identity is unavailable")
+        return f"officer-person:{person_id}"
 
     @staticmethod
     def _text(value: str, name: str, maximum: int = 1000) -> str:
@@ -103,7 +111,8 @@ class PostgresMessageTransport:
             "access_class": access_class, "effective_tick": self._tick(effective_tick),
             "idempotency_key": self._key(idempotency_key),
         }
-        self._require(credential, "bp11.message.send", f"channel:{channel_ref}")
+        decision = self._require(credential, "bp11.message.send", f"channel:{channel_ref}")
+        payload["actor_ref"] = self._actor_ref(decision)
         result = self._port.send_message(**payload)
         if not isinstance(result, dict) or result.get("delivery_state") != "sent":
             raise MessageTransportError("send must not claim receipt or acknowledgement")
@@ -124,7 +133,8 @@ class PostgresMessageTransport:
             "source_ref": self._text(source_ref, "source_ref", 200),
             "idempotency_key": self._key(idempotency_key),
         }
-        self._require(credential, "bp11.message.delivery.record", f"message:{message_id}")
+        decision = self._require(credential, "bp11.message.delivery.record", f"message:{message_id}")
+        payload["actor_ref"] = self._actor_ref(decision)
         return self._port.record_message_delivery(message_id, **payload)
 
     def acknowledge(
@@ -143,7 +153,8 @@ class PostgresMessageTransport:
             "expected_delivery_state": "received",
             "idempotency_key": self._key(idempotency_key),
         }
-        self._require(credential, "bp11.message.acknowledge", f"message:{message_id}")
+        decision = self._require(credential, "bp11.message.acknowledge", f"message:{message_id}")
+        payload["actor_ref"] = self._actor_ref(decision)
         return self._port.acknowledge_message(message_id, **payload)
 
     def relay(
@@ -163,7 +174,8 @@ class PostgresMessageTransport:
             "idempotency_key": self._key(idempotency_key),
             "preserve_parent_message": True,
         }
-        self._require(credential, "bp11.message.relay", f"message:{message_id}")
+        decision = self._require(credential, "bp11.message.relay", f"message:{message_id}")
+        payload["actor_ref"] = self._actor_ref(decision)
         return self._port.relay_message(message_id, **payload)
 
     def request_interagency(
@@ -187,7 +199,8 @@ class PostgresMessageTransport:
             "initial_state": "requested",
             "eta": None,
         }
-        self._require(credential, "bp11.interagency.request", f"service:{payload['service_ref']}")
+        decision = self._require(credential, "bp11.interagency.request", f"service:{payload['service_ref']}")
+        payload["actor_ref"] = self._actor_ref(decision)
         result = self._port.create_interagency_request(**payload)
         if not isinstance(result, dict) or result.get("state") != "requested":
             raise MessageTransportError("interagency request must remain pending until recipient response")
@@ -227,7 +240,8 @@ class PostgresMessageTransport:
             "idempotency_key": self._key(idempotency_key),
             "responsibility_transfers": event_type == "InteragencyRequestAcknowledged",
         }
-        self._require(credential, action, f"interagency-request:{request_id}")
+        decision = self._require(credential, action, f"interagency-request:{request_id}")
+        payload["actor_ref"] = self._actor_ref(decision)
         return self._port.transition_interagency_request(request_id, **payload)
 
     def record_outage(
@@ -243,7 +257,8 @@ class PostgresMessageTransport:
             "effective_tick": self._tick(effective_tick),
             "idempotency_key": self._key(idempotency_key),
         }
-        self._require(credential, "bp11.outage.record", f"service:{payload['service_code']}")
+        decision = self._require(credential, "bp11.outage.record", f"service:{payload['service_code']}")
+        payload["actor_ref"] = self._actor_ref(decision)
         return self._port.record_outage(**payload)
 
     def recover_outage(
@@ -261,5 +276,6 @@ class PostgresMessageTransport:
             "idempotency_key": self._key(idempotency_key),
             "recovery_state": "confirmed",
         }
-        self._require(credential, "bp11.outage.recover", f"outage:{outage_id}")
+        decision = self._require(credential, "bp11.outage.recover", f"outage:{outage_id}")
+        payload["actor_ref"] = self._actor_ref(decision)
         return self._port.recover_outage(outage_id, **payload)
