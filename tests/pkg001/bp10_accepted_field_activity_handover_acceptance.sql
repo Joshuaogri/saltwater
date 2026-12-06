@@ -13,7 +13,9 @@ BEGIN
   SELECT pg_get_functiondef(
     'sw_police.accept_field_activity_handover(uuid,uuid,text,text,text,text,text,bigint)'::regprocedure
   ) INTO v_def;
-  IF position('v_activity.status<>''on_scene''' IN v_def)=0
+  IF position('fa.field_activity_id=p_field_activity_id' IN v_def)=0
+     OR position('UPDATE sw_police.field_activity AS fa' IN v_def)=0
+     OR position('v_activity.status<>''on_scene''' IN v_def)=0
      OR position('v_from.status<>''active''' IN v_def)=0
      OR position('v_to.status<>''active''' IN v_def)=0
      OR position('v_from.deployment_id=v_to.deployment_id' IN v_def)=0
