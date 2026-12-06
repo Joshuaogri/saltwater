@@ -31,6 +31,42 @@ BEGIN
     AND a.serviceability_state='serviceable' AND rm.category_code='vehicle'
   ORDER BY a.asset_id LIMIT 1;
 
+  -- BP09 vehicle reservation gate now requires a complete, current fleet profile
+  -- and passing inspection. Establish only this disposable fixture vehicle.
+  INSERT INTO sw_police.vehicle_profile(
+    vehicle_asset_id,fleet_number,registration_mark,vehicle_type,make_model,
+    ownership_kind,ownership_ref,home_base_ref,assigned_unit_id,energy_kind,
+    energy_capacity,minimum_dispatch_energy,odometer_value,current_energy,
+    roadworthiness_state,source_ref
+  ) VALUES (
+    v_asset_id,'TEST-FLEET-BP11-001','TEST-REG-BP11-001','patrol',
+    'Disposable BP11 readiness fixture','owned','test:bp11:vehicle-owner',
+    'SWPS-UNIT-POOL:SWPS-UNIT-PATROL','SWPS-UNIT-PATROL','petrol',
+    60,15,0,30,'roadworthy','test:bp11:vehicle-profile'
+  );
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+    source_ref,attributes,idempotency_key
+  )
+  SELECT event_type_id,transaction_timestamp(),v_tick,'resource_asset',v_asset_id,
+    'test:bp11:vehicle-inspection-event',
+    jsonb_build_object('fixture','BP11 vehicle reservation acceptance'),
+    'test:bp11:vehicle-inspection-event'
+  FROM sw_core.event_type WHERE event_code='RESOURCE_ASSET_INSPECTED'
+  RETURNING event_id INTO v_source_event;
+
+  INSERT INTO sw_police.resource_asset_inspection(
+    inspection_id,asset_id,inspection_kind,outcome,checklist_version,findings,
+    inspected_tick,next_due_tick,actor_ref,decision_id,reason,source_ref,source_event_id
+  ) VALUES (
+    'TEST-BP11-VEHICLE-INSPECTION',v_asset_id,'pre_use','passed',
+    'BP11-VEHICLE-FIXTURE-V1','Disposable fixture vehicle inspection passed.',
+    v_tick,v_tick+1000,v_actor,'bp11-vehicle-test-authority',
+    'Create a valid vehicle-readiness fixture for the deployment reservation test.',
+    'test:bp11:vehicle-inspection',v_source_event
+  );
+
   v_source_event:=sw_runtime.submit_event_work(
     'UNIT_DEPLOYMENT_AUTHORISED','police','bp08:deployment:create',1,1,
     v_tick,0,'BP11-VEHICLE-FIRST-SOURCE',v_actor,'bp08',
