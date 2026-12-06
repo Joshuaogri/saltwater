@@ -201,8 +201,7 @@ BEGIN
  END IF;
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='POLICE_STOCK_RECEIPT_STAGED';
- INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_type,transaction_timestamp(),v_tick,'resource_stock_receipt',NULL,p_receipt_id,
   p_source_ref,v_attrs,'BP09:STOCK:RECEIPT:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
@@ -269,8 +268,7 @@ BEGIN
  END IF;
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='POLICE_STOCK_RECEIPT_DISCREPANCY_RESOLVED';
- INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_type,transaction_timestamp(),v_tick,'resource_stock_receipt',NULL,p_receipt_id,
   p_source_ref,v_attrs,'BP09:STOCK:INSPECT:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
@@ -327,8 +325,7 @@ BEGIN
  END IF;
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='POLICE_STOCK_RECEIPT_INSPECTED';
- INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_type,transaction_timestamp(),v_tick,'resource_stock_receipt',NULL,p_receipt_id,
   p_source_ref,v_attrs,'BP09:STOCK:RESOLVE:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
@@ -397,8 +394,7 @@ BEGIN
  END IF;
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='POLICE_STOCK_RECEIPT_ACCEPTED';
- INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_type,transaction_timestamp(),v_tick,'resource_stock_receipt',NULL,p_receipt_id,
   p_source_ref,v_attrs,'BP09:STOCK:ACCEPT:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
@@ -461,8 +457,7 @@ BEGIN
  END IF;
  SELECT event_type_id INTO STRICT v_type FROM sw_core.event_type
  WHERE event_code='POLICE_STOCK_RECEIPT_REJECTED';
- INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_type,transaction_timestamp(),v_tick,'resource_stock_receipt',NULL,p_receipt_id,
   p_source_ref,v_attrs,'BP09:STOCK:REJECT:'||p_idempotency_key)
  RETURNING event_id INTO v_event;
