@@ -287,8 +287,8 @@ BEGIN
  IF NOT FOUND OR v_deployment.status<>'active' THEN
   RAISE EXCEPTION 'coverage activation requires active BP08 deployment';
  END IF;
- IF EXISTS(SELECT 1 FROM sw_police.patrol_coverage_plan
-           WHERE deployment_id=v_plan.deployment_id AND plan_state='active') THEN
+ IF EXISTS(SELECT 1 FROM sw_police.patrol_coverage_plan cp
+           WHERE cp.deployment_id=v_plan.deployment_id AND cp.plan_state='active') THEN
   RAISE EXCEPTION 'deployment already has an active patrol coverage plan';
  END IF;
  IF NOT EXISTS(SELECT 1 FROM sw_police.patrol_coverage_plan_beat pb WHERE pb.plan_id=p_plan_id) THEN
