@@ -46,71 +46,77 @@ class PostgresCommunicationsConsole:
         self._messages = message_transport
         self._text = text_records
 
+    @staticmethod
+    def _trusted(command: dict[str, Any]) -> dict[str, Any]:
+        if "credential" in command:
+            raise CommunicationsConsoleError("credentials are supplied only by the trusted host")
+        return command
+
     def receive_contact(self, **command: Any) -> dict:
-        return self._contact.receive(self._credential, **command)
+        return self._contact.receive(self._credential, **self._trusted(command))
 
     def read_contact(self, contact_id: UUID, **command: Any) -> dict:
-        return self._contact.read_contact(self._credential, contact_id, **command)
+        return self._contact.read_contact(self._credential, contact_id, **self._trusted(command))
 
     def list_contact_queue(self, **command: Any) -> list[dict]:
-        return self._contact.list_queue(self._credential, **command)
+        return self._contact.list_queue(self._credential, **self._trusted(command))
 
     def queue_contact(self, contact_id: UUID, **command: Any) -> dict:
-        return self._contact.queue(self._credential, contact_id, **command)
+        return self._contact.queue(self._credential, contact_id, **self._trusted(command))
 
     def answer_contact(self, contact_id: UUID, **command: Any) -> dict:
-        return self._contact.answer(self._credential, contact_id, **command)
+        return self._contact.answer(self._credential, contact_id, **self._trusted(command))
 
     def assess_contact(self, contact_id: UUID, **command: Any) -> dict:
-        return self._contact.assess(self._credential, contact_id, **command)
+        return self._contact.assess(self._credential, contact_id, **self._trusted(command))
 
     def transfer_contact(self, contact_id: UUID, **command: Any) -> dict:
-        return self._contact.transfer(self._credential, contact_id, **command)
+        return self._contact.transfer(self._credential, contact_id, **self._trusted(command))
 
     def acknowledge_contact_transfer(self, contact_id: UUID, **command: Any) -> dict:
-        return self._contact.acknowledge_transfer(self._credential, contact_id, **command)
+        return self._contact.acknowledge_transfer(self._credential, contact_id, **self._trusted(command))
 
     def correct_contact_location(self, contact_id: UUID, **command: Any) -> dict:
-        return self._contact.correct_location(self._credential, contact_id, **command)
+        return self._contact.correct_location(self._credential, contact_id, **self._trusted(command))
 
     def send_message(self, **command: Any) -> dict:
-        return self._messages.send(self._credential, **command)
+        return self._messages.send(self._credential, **self._trusted(command))
 
     def record_message_delivery(self, message_id: UUID, **command: Any) -> dict:
-        return self._messages.record_delivery(self._credential, message_id, **command)
+        return self._messages.record_delivery(self._credential, message_id, **self._trusted(command))
 
     def acknowledge_message(self, message_id: UUID, **command: Any) -> dict:
-        return self._messages.acknowledge(self._credential, message_id, **command)
+        return self._messages.acknowledge(self._credential, message_id, **self._trusted(command))
 
     def relay_message(self, message_id: UUID, **command: Any) -> dict:
-        return self._messages.relay(self._credential, message_id, **command)
+        return self._messages.relay(self._credential, message_id, **self._trusted(command))
 
     def request_interagency(self, **command: Any) -> dict:
-        return self._messages.request_interagency(self._credential, **command)
+        return self._messages.request_interagency(self._credential, **self._trusted(command))
 
     def acknowledge_interagency(self, request_id: UUID, **command: Any) -> dict:
-        return self._messages.acknowledge_interagency(self._credential, request_id, **command)
+        return self._messages.acknowledge_interagency(self._credential, request_id, **self._trusted(command))
 
     def reject_interagency(self, request_id: UUID, **command: Any) -> dict:
-        return self._messages.reject_interagency(self._credential, request_id, **command)
+        return self._messages.reject_interagency(self._credential, request_id, **self._trusted(command))
 
     def record_service_outage(self, **command: Any) -> dict:
-        return self._messages.record_outage(self._credential, **command)
+        return self._messages.record_outage(self._credential, **self._trusted(command))
 
     def confirm_service_recovery(self, outage_id: UUID, **command: Any) -> dict:
-        return self._messages.recover_outage(self._credential, outage_id, **command)
+        return self._messages.recover_outage(self._credential, outage_id, **self._trusted(command))
 
     def create_text_record(self, **command: Any) -> dict:
-        return self._text.create(self._credential, **command)
+        return self._text.create(self._credential, **self._trusted(command))
 
     def correct_text_record(self, record_id: UUID, **command: Any) -> dict:
-        return self._text.correct(self._credential, record_id, **command)
+        return self._text.correct(self._credential, record_id, **self._trusted(command))
 
     def read_text_record(self, record_id: UUID) -> dict:
         return self._text.read(self._credential, record_id)
 
     def export_text_record(self, record_id: UUID, **command: Any) -> dict:
-        return self._text.export(self._credential, record_id, **command)
+        return self._text.export(self._credential, record_id, **self._trusted(command))
 
     def read_text_retention_status(self, record_id: UUID) -> dict:
         return self._text.retention_status(self._credential, record_id)
