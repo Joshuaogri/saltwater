@@ -34,6 +34,7 @@ class PatrolRoute:
     location_refs: tuple[str, ...]
     total_ticks: int
     graph_version: str
+    edge_travel_ticks: tuple[int, ...]
 
 
 def build_bp02_road_edges(
@@ -145,13 +146,13 @@ class DeterministicPatrolRoutePlanner:
                 continue
             adjacency.setdefault(edge.from_ref, []).append((edge.to_ref, cost, edge.edge_ref))
         if origin_ref == destination_ref:
-            return PatrolRoute(origin_ref, destination_ref, (), (origin_ref,), 0, graph_version)
+            return PatrolRoute(origin_ref, destination_ref, (), (origin_ref,), 0, graph_version, ())
         queue: list[tuple[int, tuple[str, ...], str, tuple[str, ...]]] = [
             (0, (), origin_ref, (origin_ref,))
         ]
         best: dict[str, tuple[int, tuple[str, ...]]] = {origin_ref: (0, ())}
         while queue:
-            cost, path_edges, node, path_locations = heappop(queue)
+            cost, path_edges, node, path_locations, path_costs = heappop(queue)
             if best.get(node) != (cost, path_edges):
                 continue
             if node == destination_ref:
@@ -164,3 +165,42 @@ class DeterministicPatrolRoutePlanner:
                     heappush(queue, (candidate[0], candidate[1], nxt,
                                      path_locations + (nxt,)))
         raise PatrolRouteError("no feasible route exists in the supplied canonical road graph")
+
+
+@dataclass(frozen=True, slots=True)
+class PatrolRouteLeg:
+    edge_ref: str
+    from_location_ref: str
+    to_location_ref: str
+    departure_tick: int
+    arrival_tick: int
+
+
+def next_patrol_route_leg(
+    route: PatrolRoute,
+    *,
+    completed_edge_count: int,
+    current_location_ref: str,
+    current_tick: int,
+) -> PatrolRouteLeg | None:
+    """Return exactly the next feasible movement leg; never skip intermediate nodes."""
+    if not isinstance(route, PatrolRoute):
+        raise PatrolRouteError("route must be a PatrolRoute")
+    if type(completed_edge_count) is not int or not 0 <= completed_edge_count <= len(route.edge_refs):
+        raise PatrolRouteError("completed_edge_count is outside the route")
+    if type(current_tick) is not int or current_tick < 0:
+        raise PatrolRouteError("current_tick must be non-negative")
+    if current_location_ref != route.location_refs[completed_edge_count]:
+        raise PatrolRouteError("current location does not match route progress")
+    if completed_edge_count == len(route.edge_refs):
+        return None
+    travel_ticks = route.edge_travel_ticks[completed_edge_count]
+    if type(travel_ticks) is not int or travel_ticks < 1:
+        raise PatrolRouteError("route leg has invalid travel duration")
+    return PatrolRouteLeg(
+        route.edge_refs[completed_edge_count],
+        route.location_refs[completed_edge_count],
+        route.location_refs[completed_edge_count + 1],
+        current_tick,
+        current_tick + travel_ticks,
+    )
