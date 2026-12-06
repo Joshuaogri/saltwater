@@ -74,10 +74,14 @@ BEGIN
     OR p_route_evidence->>'graph_version' IS NULL
     OR p_route_evidence->>'policy_ref' IS NULL
     OR p_route_evidence->>'policy_version' IS NULL
+    OR p_route_evidence->>'mode' IS NULL
     OR p_route_evidence->>'mode' NOT IN ('foot','motor_vehicle','bicycle')
     OR p_route_evidence->>'origin_node_ref' IS NULL
     OR p_route_evidence->>'destination_node_ref' IS NULL
+    OR p_route_evidence->>'feasible' IS DISTINCT FROM 'true'
+    OR p_route_evidence->'route_edge_refs' IS NULL
     OR jsonb_typeof(p_route_evidence->'route_edge_refs')<>'array'
+    OR p_route_evidence->'route_leg_ticks' IS NULL
     OR jsonb_typeof(p_route_evidence->'route_leg_ticks')<>'array'
     OR p_route_evidence->>'world_tick' IS NULL
     OR (p_route_evidence->>'world_tick')::bigint<>p_effective_tick
