@@ -244,5 +244,17 @@ class BP11ContactIntakeTests(unittest.TestCase):
         self.assertEqual(self.port.transitions, [])
 
 
+    def test_assessed_contact_can_be_transferred(self):
+        self.service.transfer(
+            "operator-token", uuid4(), actor_ref="officer-person:42",
+            recipient_ref="operator:2", effective_tick=15,
+            reason="specialist support", idempotency_key="transfer:assessed",
+            expected_state="assessed",
+        )
+        self.assertEqual(
+            self.port.transitions[0][1]["expected_state"], "assessed"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
