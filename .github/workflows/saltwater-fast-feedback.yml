@@ -66,6 +66,9 @@ jobs:
           - name: interviews
             # BP19 text-first interview episodes, attributed turns and append-only corrections.
             tests: "tests.pkg001.test_bp19_interviews"
+          - name: surveillance
+            # BP20 fictional surveillance records, source limits and observation history.
+            tests: "tests.pkg001.test_bp20_surveillance"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
