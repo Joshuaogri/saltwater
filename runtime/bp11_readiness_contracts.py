@@ -9,6 +9,10 @@ def require_operator_capacity(provider: Any) -> None:
         raise TypeError(
             "operator_capacity must delegate action availability to BP08/BP32/BP33"
         )
+    if not callable(getattr(provider, "assert_console_available", None)):
+        raise TypeError(
+            "operator_capacity must validate real BP09 console device readiness"
+        )
 
 
 def assert_operator_action_available(
@@ -21,3 +25,12 @@ def assert_operator_action_available(
         raise PermissionError(
             f"operator capacity, duty state or fatigue policy blocks {action_code}"
         )
+
+def assert_operator_console_available(
+    provider: Any, *, console_ref: str, actor_ref: str, effective_tick: int
+) -> None:
+    result = provider.assert_console_available(
+        console_ref, actor_ref=actor_ref, effective_tick=effective_tick
+    )
+    if result is False:
+        raise PermissionError("BP09 console device is not configured or operationally ready")
