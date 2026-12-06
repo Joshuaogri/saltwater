@@ -1,0 +1,63 @@
+import unittest
+from runtime.bp19_interviews import (
+    InterviewError, create_interview, change_state, add_turn, append_correction
+)
+
+
+class BP19InterviewTests(unittest.TestCase):
+    def planned(self):
+        return create_interview(interview_id="int-1", case_id="case-1",
+            participants=("person-1", "officer-2"), purpose="Establish timeline",
+            actor="npc-director:director-1", tick=1, event_id="evt-1")
+
+    def active(self):
+        return change_state(self.planned(), state="ACTIVE", actor="player",
+                            tick=2, event_id="evt-2")
+
+    def test_interview_references_case_and_participants(self):
+        r = self.planned()
+        self.assertEqual((r.case_id, r.participants), ("case-1", ("person-1", "officer-2")))
+
+    def test_planned_interview_starts_without_assuming_outcome(self):
+        self.assertEqual(self.planned().state, "PLANNED")
+
+    def test_unique_participants_and_purpose_required(self):
+        with self.assertRaises(InterviewError):
+            create_interview(interview_id="i", case_id="c", participants=("p", "p"),
+                purpose="x", actor="player", tick=0, event_id="e")
+
+    def test_turn_sequence_preserves_exact_words_and_speaker(self):
+        r = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
+                     kind="ANSWER", content="I arrived shortly after noon.",
+                     tick=3, source_ref="note-1")
+        self.assertEqual((r.turns[0].content, r.turns[0].speaker_ref),
+                         ("I arrived shortly after noon.", "person-1"))
+
+    def test_non_answer_is_explicit_not_inferred(self):
+        r = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
+                     kind="NON_ANSWER", content="No response recorded.", tick=3)
+        self.assertEqual(r.turns[0].kind, "NON_ANSWER")
+
+    def test_unregistered_speaker_rejected(self):
+        with self.assertRaises(InterviewError):
+            add_turn(self.active(), turn_id="t1", speaker_ref="unknown",
+                     kind="ANSWER", content="words", tick=3)
+
+    def test_correction_appends_and_preserves_original(self):
+        r = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
+                     kind="ANSWER", content="At ten.", tick=3)
+        corrected = append_correction(r, turn_id="t1", speaker_ref="person-1",
+                                      content="Correction: closer to eleven.", tick=4)
+        self.assertEqual(r.turns[0].content, "At ten.")
+        self.assertEqual(corrected.turns[1].content, "Correction: closer to eleven.")
+
+    def test_closed_interview_cannot_receive_turns(self):
+        r = change_state(self.active(), state="COMPLETED", actor="player",
+                         tick=3, event_id="evt-3")
+        with self.assertRaises(InterviewError):
+            add_turn(r, turn_id="t1", speaker_ref="person-1",
+                     kind="ANSWER", content="words", tick=4)
+
+
+if __name__ == "__main__":
+    unittest.main()
