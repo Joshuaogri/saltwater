@@ -165,3 +165,15 @@ Updated proposal 0094 so same-unit deployment transitions are serialised and uni
 - **Validation:** disposable PostgreSQL run 47589673737 passed all 69 steps; fast-feedback run 47589673755 passed all 6 jobs. BP09 inventory/readiness, lifecycle schema, and BP11 vehicle-readiness integration checks passed.
 - **Test reduction:** RES-001–058 remain traceability scenarios covered by consolidated schema, service, SQL-contract and connected integration checks; no duplicated 58-test suite was added.
 - **Production boundary:** no Neon production migration or data import was performed. Production installation is a separate release requiring exact MB sizing and explicit production-write approval.
+
+
+## BP10 — Patrol Operations implementation increment (2026-12-06)
+
+- Added deterministic BP02 road-graph route planning with mode access, closures, congestion/weather factors, sequential tick-based route legs and an authorised movement executor.
+- Added NPC patrol opportunity scoring bounded by attendance, qualification, availability, resources, workload, commitments and known-information provenance; added a BP37 recurring schedule adapter with a durable BP10 executor contract.
+- Added BP10 verified checkpoint coverage evidence SQL and BP42-authorised read integration; planned minutes are explicitly separate from verified checkpoint presence.
+- Added focused tests for route planning, route progress/execution, NPC decisions/scheduling and coverage reader access.
+- Disposable PostgreSQL run [47634224839](https://github.com/Joshuaogri/saltwater/actions/runs/47634224839) passed; fast-feedback run [47634224844](https://github.com/Joshuaogri/saltwater/actions/runs/47634224844) passed for the earlier route planner/coverage/NPC-decision increment.
+- Latest route-executor/NPC-scheduler runtime integration is still awaiting its final fast-feedback result; do not count it verified until that run passes.
+- BP10 remains **PARTIAL** pending concrete NPC snapshot/executor composition, authoritative access-point-to-road-node connector, PAT-001–090 criterion-to-evidence reconciliation and consolidated division acceptance.
+- No production Neon writes.
