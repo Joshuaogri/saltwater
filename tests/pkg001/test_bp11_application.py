@@ -24,7 +24,9 @@ class Cursor:
 
     def execute(self, sql, params):
         self.connection.calls.append((sql, params))
-        if "create_incident_from_contact" in sql:
+        if "open_operator_console_session" in sql:
+            self.row = (uuid4(), "open", False)
+        elif "create_incident_from_contact" in sql:
             self.row = (params[0], 777, False)
         else:
             raise AssertionError("unexpected database command")
@@ -96,6 +98,11 @@ class BP11ApplicationCompositionTests(unittest.TestCase):
             service_registry=ServiceRegistry(),
             operator_capacity=OperatorCapacity(),
         )
+        console.open_operator_console(
+            console_ref="bp09-console:dispatch-1", role_code="dispatcher",
+            reason="begin dispatch shift", effective_tick=10,
+            idempotency_key="composition-console:1",
+        )
         contact_id = uuid4()
         result = console.create_incident_from_contact(
             contact_id, category_code="medical", priority=2,
@@ -104,9 +111,11 @@ class BP11ApplicationCompositionTests(unittest.TestCase):
             idempotency_key="composition-cad:1",
         )
         self.assertEqual(result["incident_id"], 777)
-        self.assertEqual(len(connection.calls), 1)
-        self.assertEqual(connection.committed, 1)
-        self.assertEqual(connection.closed, 1)
+        self.assertEqual(len(connection.calls), 2)
+        self.assertIn("open_operator_console_session", connection.calls[0][0])
+        self.assertIn("create_incident_from_contact", connection.calls[1][0])
+        self.assertEqual(connection.committed, 2)
+        self.assertEqual(connection.closed, 2)
 
     def test_player_cannot_override_host_credential(self):
         console = create_postgres_communications_console(
