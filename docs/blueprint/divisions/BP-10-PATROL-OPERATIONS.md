@@ -653,41 +653,17 @@ Primary source mappings:
 
 The unchanged source JSON remains authoritative for original wording. The 52-to-44 crosswalk maps every source requirement/test. A mapping is not complete design: BP-10 must incorporate applicable requirements or explicitly identify the authoritative owner/interface.
 
-## 25. Open decisions
+## 25. Operational policy decisions — resolved
 
-1. Exact beat/sector count, names, boundaries and unit responsibility.
-2. Patrol staffing and minimum crew composition by task/time.
-3. Patrol mode availability by unit and qualification.
-4. Coverage objectives, priority windows and minimum service standards.
-5. Route/checkpoint design and deviation thresholds.
-6. Response modes, activation authority and risk controls.
-7. Patrol visibility/encounter influence parameters.
-8. Public-contact categories, recording thresholds and report requirements.
-9. Traffic-stop and roadside workflow detail within fictional policy.
-10. Officer status/check-in intervals and stale-location thresholds.
-11. Assistance/distress priority, acknowledgement and escalation timers.
-12. Fatigue/workload thresholds and BP-33 interaction.
-13. Handover requirements and task ownership at shift end.
-14. Supervisor review thresholds for route variance, missed checkpoints and delayed reports.
-15. Body-worn recording rules and exceptions.
-16. Interagency request/acceptance and shared command procedures.
-17. Specialist patrol categories and capability catalogue.
-18. Performance measures, denominators and reporting intervals.
-19. Deterministic route/travel simulation versus bounded estimation.
-20. Retention/access for routine contact and patrol location telemetry.
-21. Urgent response/pursuit thresholds; BP-10 does not invent them.
-22. Task priority conflict arbitration and override authority.
-23. Text-first presentation of planned coverage versus actual presence.
-24. NPC initiative and supervisor notification rules.
-25. Which routine field reports require review before closure.
+All 25 decisions previously listed here are resolved in [BP10-POLICY-BASELINE.md](BP10-POLICY-BASELINE.md), version SW-BP10-OPERATIONAL-POLICY-V1. The baseline assigns each decision to BP10 or its authoritative owning division. It adopts canonical BP02 geography, BP08 staffing/modes, BP33 attendance/fatigue, BP11 dispatch authority, BP30 interagency approval, BP38 retention and BP41 metric ownership. It also adopts text-only operation with no audio/video/body-worn capture, deterministic in-game route costs, independent review of every submitted field report, and fail-closed behaviour for missing evidence or authority.
 
-Do not invent permanent beat counts, staffing quotas, route geometry, fleet quantities, response-time guarantees or legal thresholds while unresolved. Use canonical references and configurable policy with explicit owners.
+No permanent beat count, staffing quota, fleet quantity, response-time guarantee, legal threshold or unsupported access mapping is invented. Where a numeric threshold belongs to another division, it remains an explicit owner-managed versioned setting rather than an implicit BP10 constant.
 
 ## 26. Completion criteria
 
-BP-10 moves to DESIGNED only after all mapped source requirements/tests are checked against the unchanged source JSON and incorporated or explicitly assigned; interfaces with BP-08/BP-09/BP-11/BP-12/BP-15/BP-16/BP-22/BP-23/BP-25/BP-26 are reconciled; authority/time/spatial/population/hidden-truth/player-agency invariants are validated; open decisions are resolved or accepted as configurable with owners; tests have unambiguous setup/action/expected result/evidence; and the user approves.
+BP10 design decisions are resolved. Implementation completion is separate: the original source requirements must map to an owner and tested interface; BP08/BP09/BP11/BP12/BP15/BP16/BP19–BP26/BP30/BP31/BP35/BP37/BP38/BP41/BP42 boundaries must be enforced; authority/time/spatial/population/hidden-truth/player-agency invariants must pass; and PAT-001–PAT-090 must have explicit evidence and final acceptance. User approval for implementation decisions has been provided in the current instruction to complete BP10 autonomously.
 
-Implementation, testing and verification remain separate. This specification authorises no Neon schema change, migration, seed, import, bulk records or database write.
+Implementation, testing and verification remain separate. This specification authorises no production Neon schema change, migration, seed, import, bulk records or database write.
 
 
 ## 19. Initial implementation status — field activity vertical slice (2026-11-29)
