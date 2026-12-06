@@ -26,6 +26,8 @@ on:
       - "db/proposals/0191_bp10_contacts_traffic_checkpoints.sql"
       - "db/proposals/0193_bp10_authoritative_access_node_connector.sql"
       - "db/proposals/0194_bp10_field_reports_and_review.sql"
+      - "db/proposals/0195_bp10_external_handoff_outbox.sql"
+      - "tests/pkg001/bp10_external_handoff_acceptance.sql"
       - "tests/pkg001/bp10_field_reports_acceptance.sql"
       - "tests/pkg001/bp10_consolidated_acceptance.sql"
       - "db/proposals/0143_bp10_accepted_field_activity_handover.sql"
@@ -365,6 +367,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_access_node_connector_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0194_bp10_field_reports_and_review.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_field_reports_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0195_bp10_external_handoff_outbox.sql
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_external_handoff_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0152_bp10_director_handover.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_director_handover_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_vacancy_qualification_candidates_acceptance.sql
