@@ -11,6 +11,8 @@ from uuid import UUID
 
 from runtime.security import PrincipalKind
 
+from runtime.security import PrincipalKind
+
 
 _KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$")
 _DELIVERY = frozenset({"received", "failed", "delayed", "partial"})
@@ -52,6 +54,7 @@ class PostgresMessageTransport:
         decision = self._authorization.decide(
             credential, action=action, resource=resource,
             purpose="police_workflow", expected_principal_id=self._principal_id,
+            expected_principal_kind=PrincipalKind.OFFICER,
         )
         if not getattr(decision, "allowed", False):
             raise PermissionError(f"not authorised for {action}")
