@@ -14,7 +14,7 @@ from runtime.application import (
     PostgresDispatcherApplication,
 )
 from runtime.player_interface import CommandResult, PlayerProfile
-from runtime.security import AuthorizationService
+from runtime.security import AuthorizationService, PrincipalKind
 from runtime.temporal import PostgresRuntimeTemporalClock
 from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
@@ -151,12 +151,12 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.simulation_director.scheduler, scheduler)
         self.assertIs(result.retirement_tick_coordinator.director, result.simulation_director)
 
-    def test_factory_composes_both_npc_dispatch_schedules_from_one_trusted_officer(self):
+    def test_factory_composes_both_npc_dispatch_schedules_from_npc_director_service_identity(self):
         connect = lambda: None
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
         authorization = Mock(spec=AuthorizationService)
         officer_id = uuid4()
-        credential = "trusted-npc-officer-session"
+        credential = "trusted-npc-director-session"
         with patch("runtime.application.PostgresRuntimeStore"), patch(
             "runtime.application.PostgresRecruitmentService"
         ), patch("runtime.application.RuntimeKernel") as kernel_type, patch(
@@ -183,11 +183,11 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                 npc_dispatch_principal_credential=credential,
             )
         port_type.assert_called_once_with(connect)
-        lifecycle_type.assert_called_once_with(authorization, officer_id, port_type.return_value)
-        creation_type.assert_called_once_with(authorization, officer_id, port_type.return_value)
+        lifecycle_type.assert_called_once_with(authorization, officer_id, port_type.return_value, principal_kind=PrincipalKind.SERVICE)
+        creation_type.assert_called_once_with(authorization, officer_id, port_type.return_value, principal_kind=PrincipalKind.SERVICE)
         assignment_type.assert_called_once_with(
             connect, authorization, officer_id, creation_type.return_value,
-            route_feasibility=ANY,
+            route_feasibility=ANY, principal_kind=PrincipalKind.SERVICE,
         )
         scheduler = assignment_register.call_args.args[0]
         self.assertIs(scheduler.kernel, kernel_type.return_value)
@@ -203,7 +203,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIs(result.npc_dispatch_lifecycle, lifecycle_type.return_value)
         self.assertIs(result.simulation_director.scheduler, scheduler)
 
-    def test_factory_requires_complete_trusted_npc_officer_binding(self):
+    def test_factory_requires_complete_trusted_npc_service_binding(self):
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
         with self.assertRaises(ValueError):
             create_postgres_player_application(
