@@ -352,7 +352,7 @@ class PortTests(unittest.TestCase):
         result = self.port.field_activity_external_handoff_history(self.activity_id, 10)
         self.assertEqual(result[0]["target_division"], "BP22")
         self.assertEqual(result[0]["handoff_state"], "queued")
-        self.assertIn("field_activity_external_handoff_history", self.connection.cursor_value.query)
+        self.assertIn("field_activity_external_handoff_history", self.connection.cursor_value.sql)
 
     def test_field_report_submission_calls_canonical_writer(self):
         report_id = uuid4()
