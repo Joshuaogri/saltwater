@@ -13,7 +13,7 @@ class DispatchCreationError(RuntimeError):
 
 
 class PostgresDispatchCreationService:
-    def __init__(self, authorization: AuthorizationService, principal_id: UUID, deployment_port: Any):
+    def __init__(self, authorization: AuthorizationService, principal_id: UUID, deployment_port: Any, *, principal_kind: PrincipalKind = PrincipalKind.OFFICER):
         if not callable(getattr(authorization, "decide", None)):
             raise TypeError("authorization must provide a decide method")
         if not isinstance(principal_id, UUID):
@@ -22,6 +22,9 @@ class PostgresDispatchCreationService:
             raise TypeError("deployment port must implement create_deployment")
         self._authorization = authorization
         self._principal_id = principal_id
+        if principal_kind not in {PrincipalKind.OFFICER, PrincipalKind.SERVICE}:
+            raise ValueError("dispatch principal must be an officer or trusted service")
+        self._principal_kind = principal_kind
         self._port = deployment_port
 
     def create(
@@ -69,15 +72,23 @@ class PostgresDispatchCreationService:
             credential,action="bp11.dispatch.create",
             resource=f"dispatch-incident:{incident_id}",
             purpose="police_workflow",expected_principal_id=self._principal_id,
-            expected_principal_kind=PrincipalKind.OFFICER,
+            expected_principal_kind=self._principal_kind,
         )
-        if not decision.allowed or type(decision.active_person_id) is not int or decision.active_person_id<1:
+        if not decision.allowed:
+            raise PermissionError("Access denied.")
+        if self._principal_kind == PrincipalKind.OFFICER and (
+            type(decision.active_person_id) is not int or decision.active_person_id < 1
+        ):
             raise PermissionError("Access denied.")
         try:
             result=self._port.create_deployment(
                 unit_id=unit_id.strip(),capability_code=capability_code,incident_id=incident_id,
                 membership_ids=membership_ids,objective=objective.strip(),
-                priority=priority,actor_ref=f"officer-person:{decision.active_person_id}",
+                priority=priority,actor_ref=(
+                    f"officer-person:{decision.active_person_id}"
+                    if self._principal_kind == PrincipalKind.OFFICER
+                    else f"npc-director:{self._principal_id}"
+                ),
                 authority_ref=authority_ref.strip(),source_ref=source_ref.strip(),
                 idempotency_key=idempotency_key.strip(),effective_tick=effective_tick,
                 route_evidence=route_evidence,
