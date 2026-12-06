@@ -3,6 +3,9 @@ DO $bp11_transport$
 DECLARE
   v_message uuid;
   v_parent uuid;
+  v_child uuid;
+  v_recovered uuid;
+  v_eta text;
   v_state text;
   v_replayed boolean;
   v_event bigint;
@@ -71,23 +74,22 @@ BEGIN
   IF v_state<>'acknowledged' THEN RAISE EXCEPTION 'BP11 message acknowledgement failed'; END IF;
 
   SELECT message_id,parent_message_id,delivery_state,replayed
-    INTO v_parent,v_message,v_state,v_replayed
+    INTO v_child,v_parent,v_state,v_replayed
   FROM sw_comms.relay_message(
     v_parent,'unit:patrol-2','radio:backup',ARRAY['dispatch:1'],
     24,'message-relay:1','officer-person:42'
   );
-  IF v_message IS DISTINCT FROM (SELECT parent_message_id FROM sw_comms.message WHERE message_id=v_parent)
-     OR v_state<>'sent' OR v_replayed THEN
+  IF v_parent<>v_message OR v_state<>'sent' OR v_replayed THEN
     RAISE EXCEPTION 'BP11 radio relay did not preserve parent chronology';
   END IF;
 
   SELECT request_id,state,eta,replayed
-    INTO v_request,v_state,v_parent,v_replayed
+    INTO v_request,v_state,v_eta,v_replayed
   FROM sw_comms.create_interagency_request(
     'dispatcher:1','medical:1','Request medical support','bp02:node:8',
     1,'["hazard:1"]'::jsonb,25,'agency:test:1','officer-person:42'
   );
-  IF v_state<>'requested' OR v_parent IS NOT NULL OR v_replayed THEN
+  IF v_state<>'requested' OR v_eta IS NOT NULL OR v_replayed THEN
     RAISE EXCEPTION 'BP11 interagency request invented acceptance or ETA';
   END IF;
 
@@ -121,7 +123,7 @@ BEGIN
   );
   IF v_state<>'open' OR v_replayed THEN RAISE EXCEPTION 'BP11 outage not opened'; END IF;
 
-  SELECT outage_id,state,replayed INTO v_parent,v_state,v_replayed
+  SELECT outage_id,state,replayed INTO v_recovered,v_state,v_replayed
   FROM sw_comms.confirm_service_recovery(
     v_outage,'supervisor:1','radio-check:passed',30,
     'outage-recovery:1','officer-person:42'
@@ -132,10 +134,10 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM sw_comms.message_recipient
-    WHERE message_id=v_parent AND recipient_ref='dispatch:1'
+    WHERE message_id=v_message AND recipient_ref='dispatch:1'
+      AND delivery_state='received' AND acknowledgement_state='acknowledged'
   ) THEN
-    -- v_parent now contains the outage UUID; check the original message separately below.
-    NULL;
+    RAISE EXCEPTION 'BP11 message recipient delivery/ack state not preserved';
   END IF;
 
   IF has_table_privilege('sw_game_command','sw_comms.message','INSERT')
@@ -152,7 +154,7 @@ BEGIN
   v_blocked:=false;
   BEGIN
     UPDATE sw_comms.message_event SET reason='rewritten'
-    WHERE message_id=v_parent;
+    WHERE message_id=v_message;
   EXCEPTION WHEN OTHERS THEN v_blocked:=true;
   END;
   IF NOT v_blocked THEN RAISE EXCEPTION 'BP11 message event history mutation accepted'; END IF;
