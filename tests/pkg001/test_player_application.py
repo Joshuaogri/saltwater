@@ -464,6 +464,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertTrue(callable(result.communications_console.send_message))
         self.assertTrue(callable(result.communications_console.record_callback_attempt))
         self.assertTrue(callable(result.communications_console.open_operator_console))
+        self.assertTrue(callable(result.communications_console.resume_operator_console))
         self.assertTrue(callable(result.communications_console.close_operator_console))
 
     def test_dispatcher_factory_rejects_partial_bp11_provider_composition(self):
