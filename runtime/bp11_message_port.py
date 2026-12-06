@@ -127,6 +127,17 @@ class PostgresMessagePort:
         )
         return {"outage_id": row[0], "state": row[1], "replayed": bool(row[2])}
 
+    def record_recovery_provisional(self, outage_id: UUID, **payload: Any) -> dict:
+        row = self._execute(
+            "SELECT * FROM sw_comms.record_service_recovery_provisional(%s,%s,%s,%s::bigint,%s,%s)",
+            (
+                outage_id, payload["actor_ref"], payload["source_ref"],
+                payload["effective_tick"], payload["reason"],
+                payload["idempotency_key"],
+            ),
+        )
+        return {"outage_id": row[0], "state": row[1], "replayed": bool(row[2])}
+
     def recover_outage(self, outage_id: UUID, **payload: Any) -> dict:
         row = self._execute(
             "SELECT * FROM sw_comms.confirm_service_recovery(%s,%s,%s,%s::bigint,%s,%s)",
