@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-10 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** CONSOLIDATED SQL COVERAGE ACCEPTANCE PASSED; FAST RUNTIME REGRESSION PASS; CONSOLIDATED DIVISION ACCEPTANCE PENDING | **Verification:** PARTIAL — lifecycle, coverage, contacts, movement and patrol decision components implemented; full division acceptance remains open
+**Specification:** DESIGNED_DRAFT | **Implementation:** SUBSTANTIAL IMPLEMENTATION COMPLETE; FINAL VERIFICATION IN PROGRESS | **Test:** DISPOSABLE POSTGRESQL 74/74 STEPS PASS; FAST PAT-RECONCILIATION CONFIRMATION PENDING | **Verification:** PARTIAL — operational integrations and consolidated SQL acceptance pass; final fast-feedback confirmation and owner-scoped acceptance review remain
 
 ## 1. Purpose
 
@@ -858,4 +858,4 @@ BP10-PAT-TRACEABILITY.md contains all 90 source scenarios, exact required outcom
 - The stateful BP10 activity acceptance exercises Director-managed handover between distinct active outgoing/incoming deployments and separate NPC crew members, including accepted and declined outcomes; the outgoing deployment retains responsibility on decline.
 - Disposable PostgreSQL run 47660113216 passed all 72 executed steps, including the BP10 stateful activity/handover/coverage test and consolidated BP10 SQL acceptance.
 
-**BP10 remains PARTIAL.** Production Neon remains untouched.
+**BP10 remains PARTIAL pending final fast-feedback confirmation and owner-scoped acceptance review.** No access-point mapping was invented: the current operational package contains no reviewed physical-entry plus legal-access approval pair, so those specific endpoints remain fail-closed. Direct canonical BP02 road-node routes remain usable. Production Neon remains untouched.
