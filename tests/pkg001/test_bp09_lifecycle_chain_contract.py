@@ -52,6 +52,15 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
         self.assertIn("p_at_tick=(SELECT s.world_tick FROM sw_runtime.state s", sql)
         self.assertIn("s.state=2 AND s.player_present", sql)
 
+    def test_event_subject_reference_migration_precedes_bp09_writers(self):
+        migration = (ROOT / "db" / "migrations" / "0098_bp38_simulation_event_subject_reference.sql").read_text()
+        self.assertIn("ADD COLUMN subject_ref text", migration)
+        workflow = WORKFLOW.read_text()
+        self.assertLess(
+            workflow.index("db/migrations/0098_bp38_simulation_event_subject_reference.sql"),
+            workflow.index("# BP09 complete resource-lifecycle proposal chain"),
+        )
+
     def test_resource_categories_are_governed_and_extensible(self):
         sql = (PROPOSALS / "0188_bp09_extensible_resource_category_catalogue.sql").read_text()
         self.assertIn("CREATE TABLE sw_police.resource_category", sql)
@@ -86,6 +95,22 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
             )
             self.assertTrue(values, path.name)
             self.assertTrue(all(value.upper() == "NULL" for value in values), path.name)
+            columns = re.findall(
+                r"INSERT INTO sw_core\.simulation_event\s*\(([^)]*)\)",
+                sql,
+                re.IGNORECASE,
+            )
+            self.assertTrue(columns, path.name)
+            self.assertTrue(all(cols.count("subject_ref") == 1 for cols in columns), path.name)
+            subject_refs = re.findall(
+                r"INSERT INTO sw_core\.simulation_event[\s\S]*?VALUES\s*\(\s*"
+                r"[^,]+,\s*[^,]+,\s*[^,]+,\s*[^,]+,\s*NULL,\s*([^,\s]+)",
+                sql,
+                re.IGNORECASE,
+            )
+            self.assertEqual(len(subject_refs), len(columns), path.name)
+            self.assertTrue(all(value.upper() != "NULL" for value in subject_refs), path.name)
+            self.assertFalse(any(value.startswith(("p_source_ref", "v_source_ref")) for value in subject_refs), path.name)
             self.assertNotRegex(sql, r"\.subject_id\s*(?:<>|=)\s*[pv]_", path.name)
 
     def test_bp11_vehicle_inspection_fixture_uses_non_person_event_subject(self):

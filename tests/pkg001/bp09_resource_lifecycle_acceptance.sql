@@ -139,6 +139,21 @@ BEGIN
       RAISE EXCEPTION 'BP09 lifecycle functions missing: %', missing_functions;
     END IF;
 
+    IF NOT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema='sw_core' AND table_name='simulation_event'
+        AND column_name='subject_ref'
+    ) THEN
+      RAISE EXCEPTION 'typed text event subject reference is missing';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_indexes
+      WHERE schemaname='sw_core' AND indexname='simulation_event_subject_ref_idx'
+    ) THEN
+      RAISE EXCEPTION 'typed text event subject index is missing';
+    END IF;
+
     IF (SELECT count(*) FROM sw_police.resource_category WHERE active) < 20 THEN
       RAISE EXCEPTION 'BP09 resource category catalogue is incomplete';
     END IF;
