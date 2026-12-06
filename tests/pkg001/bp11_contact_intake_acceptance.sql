@@ -138,6 +138,16 @@ BEGIN
     RAISE EXCEPTION 'BP11 contact access audit expected 2 rows, got %',v_count;
   END IF;
 
+  -- Exact replay of an access request must not duplicate the access ledger.
+  PERFORM * FROM sw_comms.read_contact(
+    v_contact,'officer-person:42','police_workflow',17,'contact-read:test:1'
+  );
+  SELECT count(*) INTO v_count FROM sw_comms.contact_access_event
+  WHERE actor_ref='officer-person:42';
+  IF v_count<>2 THEN
+    RAISE EXCEPTION 'BP11 access replay duplicated audit rows';
+  END IF;
+
   IF has_table_privilege('sw_game_command','sw_comms.contact','SELECT')
      OR has_table_privilege('sw_game_command','sw_comms.contact_access_event','INSERT')
      OR NOT has_function_privilege(
