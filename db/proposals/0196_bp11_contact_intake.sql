@@ -367,4 +367,5 @@ COMMENT ON SCHEMA sw_comms IS 'BP11 emergency communications records. Text-only;
 COMMENT ON TABLE sw_comms.contact IS 'Canonical BP11 public contact record. Updates are restricted to controlled functions; no person identity is created by this table.';
 COMMENT ON TABLE sw_comms.contact_event IS 'Append-only BP11 contact chronology. Original source, correction, state and actor history is retained.';
 
+-- BP11 contact intake is text-only; audio/bodycam objects and player-created identities are excluded.
 COMMIT;
