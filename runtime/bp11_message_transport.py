@@ -296,6 +296,7 @@ class PostgresMessageTransport:
         }
         decision = self._require(credential, action, f"interagency-request:{request_id}")
         payload["actor_ref"] = self._actor_ref(decision)
+        self._assert_capacity(payload["actor_ref"], action, payload["effective_tick"])
         return self._port.transition_interagency_request(request_id, **payload)
 
     def record_outage(
@@ -313,6 +314,7 @@ class PostgresMessageTransport:
         }
         decision = self._require(credential, "bp11.outage.record", f"service:{payload['service_code']}")
         payload["actor_ref"] = self._actor_ref(decision)
+        self._assert_capacity(payload["actor_ref"], "outage.record", payload["effective_tick"])
         return self._port.record_outage(**payload)
 
     def recover_outage(
@@ -332,4 +334,5 @@ class PostgresMessageTransport:
         }
         decision = self._require(credential, "bp11.outage.recover", f"outage:{outage_id}")
         payload["actor_ref"] = self._actor_ref(decision)
+        self._assert_capacity(payload["actor_ref"], "outage.recover", payload["effective_tick"])
         return self._port.recover_outage(outage_id, **payload)
