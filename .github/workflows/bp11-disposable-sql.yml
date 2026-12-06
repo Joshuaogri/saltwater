@@ -1,0 +1,49 @@
+name: BP11 disposable PostgreSQL SQL acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/proposals/0208_bp11_cross_blueprint_readiness.sql"
+      - "tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql"
+      - "tests/pkg001/bp11_readiness_upstream_contract_fixture.sql"
+      - ".github/workflows/bp11-disposable-sql.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bp11-sql-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: saltwater_test
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: saltwater_test
+      PGPASSWORD: test-only
+      PGDATABASE: saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create disposable upstream interface contracts
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_readiness_upstream_contract_fixture.sql
+      - name: Apply BP11 cross-blueprint readiness proposal
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0208_bp11_cross_blueprint_readiness.sql
+      - name: Run BP11 cross-blueprint SQL acceptance
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql
