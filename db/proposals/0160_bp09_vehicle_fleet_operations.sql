@@ -130,7 +130,7 @@ BEGIN
  SELECT * INTO v_prior FROM sw_core.simulation_event
  WHERE idempotency_key='BP09:VEHICLE:'||p_idempotency_key;
  IF FOUND THEN
-  IF v_prior.subject_kind<>'resource_asset' OR v_prior.attributes->>'vehicle_asset_id' <> p_vehicle_asset_id
+  IF v_prior.subject_kind<>'resource_asset' OR v_prior.subject_ref <> p_vehicle_asset_id
    OR v_prior.source_ref<>p_source_ref OR v_prior.attributes<>v_attributes THEN
    RAISE EXCEPTION 'vehicle operation idempotency conflict';
   END IF;
@@ -197,8 +197,8 @@ BEGIN
   WHERE event_code='POLICE_VEHICLE_ROADWORTHINESS_RECORDED';
  END IF;
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,source_ref,attributes,idempotency_key)
- VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,
+  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ VALUES(v_event_type,transaction_timestamp(),v_tick,'resource_asset',NULL,p_vehicle_asset_id,
   p_source_ref,v_attributes,'BP09:VEHICLE:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
  UPDATE sw_police.vehicle_profile SET odometer_value=v_new_odo,
