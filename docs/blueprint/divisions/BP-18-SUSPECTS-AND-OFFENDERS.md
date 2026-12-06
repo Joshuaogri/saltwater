@@ -3,9 +3,9 @@
 **Project:** Saltwater  
 **Division:** BP-18 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT  
-**Implementation:** NOT_STARTED  
-**Test execution:** NOT_STARTED  
-**Verification:** NOT_STARTED  
+**Implementation:** IMPLEMENTED_BASELINE  
+**Test execution:** AUTOMATED_PENDING  
+**Verification:** PENDING_WORKFLOW  
 **Authority:** Derived from the unchanged 52-division source blueprint and 52→44 crosswalk. This draft does not approve canon or structural changes.
 
 ## 1. Purpose
@@ -578,3 +578,21 @@ This is a full division design draft, not user-approved design or implementation
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-19 — Interviews and Interrogations**. BP-19 must own interview planning, procedural status, questions, answers, recordings and statement versions while preserving source integrity, player agency and the hidden-truth rule.
+
+
+---
+
+## Compact executable baseline (2026-12-07)
+
+Implemented in `runtime/bp18_suspects_offenders.py`:
+- Suspect/offender role episodes reference BP03 person IDs and BP15 case IDs; no people or cases are created.
+- Compact role vocabulary: PERSON_OF_INTEREST, SUSPECT, ACCUSED_PERSON and ADJUDICATED_OFFENDER. Each role requires a documented basis and source references.
+- Role lifecycle is separate from arrest, custody, charge and court outcomes. Status begins PROPOSED; transitions are validated and historised.
+- Source references are linked, never copied. Event history is immutable, uniquely identified and uses increasing in-world ticks.
+- Player and NPC Director attribution are supported.
+- BP17 victim/witness records remain independent; no hidden-truth data is read or exposed.
+- No persistence, database migration, Neon write, legal decision or automatic suspect generation.
+
+This is a compact executable baseline, not completion of all 125 SUS-AT criteria. Identity confidence, detailed procedural interfaces, permission enforcement, pause integration and durable BP38/BP39 storage remain for their owning blueprints/integration stage.
+
+Focused tests: `tests/pkg001/test_bp18_suspects_offenders.py`; included in fast feedback. Execution is pending GitHub Actions evidence.
