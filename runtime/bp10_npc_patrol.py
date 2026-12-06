@@ -19,6 +19,8 @@ class PatrolOpportunity:
     required_capabilities: frozenset[str] = frozenset()
     route_feasible: bool = True
     active_commitment: bool = False
+    coverage_source_ref: str | None = None
+    demand_source_ref: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,7 +81,9 @@ class NPCPatrolDecisionEngine:
             # known_demand contributes to the decision.
             if item.estimated_workload >= workload_limit:
                 continue
-            score = (item.priority * 10.0) + (item.coverage_deficit * 5.0) + (item.known_demand * 2.0) - (item.estimated_workload * 8.0)
+            coverage = item.coverage_deficit if item.coverage_source_ref in known else 0.0
+            demand = item.known_demand if item.demand_source_ref in known else 0.0
+            score = (item.priority * 10.0) + (coverage * 5.0) + (demand * 2.0) - (item.estimated_workload * 8.0)
             candidates.append((score, item.beat_ref))
         if not candidates:
             return NPCPatrolDecision("remain_available", None,
