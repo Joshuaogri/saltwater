@@ -1039,6 +1039,11 @@ BEGIN
     'BP10-HANDOVER-SOURCE-DEPLOYMENT-001',v_tick
   ) d;
   PERFORM * FROM sw_police.transition_unit_deployment(
+    v_handover_source_deployment_id,'authorised','issued','issued',
+    v_actor_ref,'Source Patrol deployment order issued','BP10-HANDOVER-SOURCE-ISSUED',
+    'BP10-HANDOVER-SOURCE-ISSUED-001',v_tick
+  );
+  PERFORM * FROM sw_police.transition_unit_deployment(
     v_handover_source_deployment_id,'issued','acknowledged','acknowledged',
     v_actor_ref,'Source Patrol crew acknowledged','BP10-HANDOVER-SOURCE-ACK',
     'BP10-HANDOVER-SOURCE-ACK-001',v_tick
