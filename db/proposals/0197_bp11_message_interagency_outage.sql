@@ -268,7 +268,7 @@ BEGIN
   VALUES(p_message_id,'MessageDeliveryUpdated',p_recipient_ref,p_actor_ref,
     p_effective_tick,p_source_ref,'delivery state updated',p_idempotency_key,
     jsonb_build_object('delivery_state',p_delivery_state))
-  RETURNING event_id INTO v_id;
+  RETURNING sw_comms.message_event.event_id INTO v_id;
   RETURN QUERY SELECT p_message_id,p_delivery_state,v_id,false;
 END
 $f$;
@@ -309,7 +309,7 @@ BEGIN
   VALUES(p_message_id,'MessageAcknowledged',p_recipient_ref,p_actor_ref,
     p_effective_tick,'recipient acknowledged',p_idempotency_key,
     jsonb_build_object('acknowledgement_text',p_acknowledgement_text))
-  RETURNING event_id INTO v_id;
+  RETURNING sw_comms.message_event.event_id INTO v_id;
   RETURN QUERY SELECT p_message_id,'acknowledged'::text,v_id,false;
 END
 $f$;
