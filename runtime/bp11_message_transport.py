@@ -11,8 +11,6 @@ from uuid import UUID
 
 from runtime.security import PrincipalKind
 
-from runtime.security import PrincipalKind
-
 
 _KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$")
 _DELIVERY = frozenset({"received", "failed", "delayed", "partial"})
@@ -32,7 +30,10 @@ class PostgresMessageTransport:
       record_outage(**payload), recover_outage(outage_id, **payload).
     """
 
-    def __init__(self, authorization: Any, principal_id: UUID, transport_port: Any):
+    def __init__(
+        self, authorization: Any, principal_id: UUID, transport_port: Any, *,
+        channel_readiness: Any, service_registry: Any,
+    ):
         if not callable(getattr(authorization, "decide", None)):
             raise TypeError("authorization must provide decide")
         if not isinstance(principal_id, UUID):
@@ -44,9 +45,15 @@ class PostgresMessageTransport:
         )
         if any(not callable(getattr(transport_port, name, None)) for name in required):
             raise TypeError("transport_port does not implement the BP11 durable contract")
+        if not callable(getattr(channel_readiness, "assert_channel_ready", None)) or not callable(getattr(channel_readiness, "assert_recipient_configured", None)):
+            raise TypeError("channel_readiness must validate configured channel and recipient readiness")
+        if not callable(getattr(service_registry, "assert_service_available", None)):
+            raise TypeError("service_registry must validate registered interagency service capacity")
         self._authorization = authorization
         self._principal_id = principal_id
         self._port = transport_port
+        self._channel_readiness = channel_readiness
+        self._service_registry = service_registry
 
     def _require(self, credential: str, action: str, resource: str) -> Any:
         if not isinstance(credential, str) or not credential.strip():
@@ -91,6 +98,27 @@ class PostgresMessageTransport:
             raise MessageTransportError(f"{name} must be a UUID")
         return value
 
+    def _assert_channel_ready(self, channel_ref: str, actor_ref: str, effective_tick: int) -> None:
+        result = self._channel_readiness.assert_channel_ready(
+            channel_ref, actor_ref=actor_ref, effective_tick=effective_tick
+        )
+        if result is False:
+            raise MessageTransportError("channel is not configured, permitted or operationally ready")
+
+    def _assert_recipient_configured(self, recipient_ref: str, actor_ref: str, effective_tick: int) -> None:
+        result = self._channel_readiness.assert_recipient_configured(
+            recipient_ref, actor_ref=actor_ref, effective_tick=effective_tick
+        )
+        if result is False:
+            raise MessageTransportError("recipient is not configured for this communications network")
+
+    def _assert_service_available(self, service_ref: str, actor_ref: str, effective_tick: int) -> None:
+        result = self._service_registry.assert_service_available(
+            service_ref, actor_ref=actor_ref, effective_tick=effective_tick
+        )
+        if result is False:
+            raise MessageTransportError("interagency service is unregistered or unavailable")
+
     def send(
         self, credential: str, *, channel_ref: str, sender_ref: str,
         recipient_refs: list[str], body_text: str, priority: int,
@@ -115,7 +143,11 @@ class PostgresMessageTransport:
             "idempotency_key": self._key(idempotency_key),
         }
         decision = self._require(credential, "bp11.message.send", f"channel:{channel_ref}")
-        payload["actor_ref"] = self._actor_ref(decision)
+        actor_ref = self._actor_ref(decision)
+        self._assert_channel_ready(channel_ref, actor_ref, payload["effective_tick"])
+        for recipient in recipients:
+            self._assert_recipient_configured(recipient, actor_ref, payload["effective_tick"])
+        payload["actor_ref"] = actor_ref
         result = self._port.send_message(**payload)
         if not isinstance(result, dict) or result.get("delivery_state") != "sent":
             raise MessageTransportError("send must not claim receipt or acknowledgement")
@@ -178,7 +210,11 @@ class PostgresMessageTransport:
             "preserve_parent_message": True,
         }
         decision = self._require(credential, "bp11.message.relay", f"message:{message_id}")
-        payload["actor_ref"] = self._actor_ref(decision)
+        actor_ref = self._actor_ref(decision)
+        self._assert_channel_ready(payload["channel_ref"], actor_ref, payload["effective_tick"])
+        for recipient in recipients:
+            self._assert_recipient_configured(recipient, actor_ref, payload["effective_tick"])
+        payload["actor_ref"] = actor_ref
         return self._port.relay_message(message_id, **payload)
 
     def request_interagency(
@@ -203,7 +239,9 @@ class PostgresMessageTransport:
             "eta": None,
         }
         decision = self._require(credential, "bp11.interagency.request", f"service:{payload['service_ref']}")
-        payload["actor_ref"] = self._actor_ref(decision)
+        actor_ref = self._actor_ref(decision)
+        self._assert_service_available(payload["service_ref"], actor_ref, payload["effective_tick"])
+        payload["actor_ref"] = actor_ref
         result = self._port.create_interagency_request(**payload)
         if not isinstance(result, dict) or result.get("state") != "requested":
             raise MessageTransportError("interagency request must remain pending until recipient response")
