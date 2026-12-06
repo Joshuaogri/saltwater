@@ -28,7 +28,9 @@ class BP09LifecycleChainContractTests(unittest.TestCase):
             "db/proposals/0186_bp10_mobile_patrol_vehicle_readiness.sql",
             "db/proposals/0187_bp11_dispatch_time_vehicle_readiness.sql",
         ]
-        positions = [workflow.index(item) for item in order]
+        apply_start = workflow.index("# BP09 complete resource-lifecycle proposal chain")
+        apply_workflow = workflow[apply_start:]
+        positions = [apply_workflow.index(item) for item in order]
         self.assertEqual(positions, sorted(positions))
 
     def test_complete_bp09_lifecycle_chain_is_applied_once(self):
