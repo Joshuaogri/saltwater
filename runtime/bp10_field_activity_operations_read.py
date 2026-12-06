@@ -19,6 +19,12 @@ _TRAFFIC_FIELDS = (
     "started_tick","ended_tick","outcome","incident_ref",
 )
 _ASSISTANCE_FIELDS = ("assistance_request_id","request_kind","urgency","request_reason","location_ref","requested_tick","actor_ref")
+_COVERAGE_FIELDS = (
+    "plan_id","beat_id","beat_code","target_presence_minutes",
+    "planned_checkpoint_count","reached_checkpoint_count","missed_checkpoint_count",
+    "distinct_activities_with_presence","first_verified_tick","last_verified_tick",
+    "checkpoint_coverage_percent","evidence_state",
+)
 _CHECKPOINT_FIELDS = (
     "checkpoint_event_id","beat_id","field_activity_id","checkpoint_ref",
     "checkpoint_result","effective_tick","reason",
