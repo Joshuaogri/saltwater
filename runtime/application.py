@@ -563,8 +563,10 @@ def create_postgres_dispatcher_application(
     creation_service = PostgresDispatchCreationService(
         authorization, principal_id, deployment_port
     )
+    _, dispatch_route_feasibility, _, _ = _compose_authoritative_npc_patrol_services(connect)
     assignment_service = PostgresAutomaticDispatchAssignmentService(
-        connect, authorization, principal_id, creation_service
+        connect, authorization, principal_id, creation_service,
+        route_feasibility=dispatch_route_feasibility,
     )
     route_executor = PostgresPatrolRouteExecutor(field_activity_service, credential)
     console = PostgresDispatcherConsole(
