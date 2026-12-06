@@ -61,7 +61,7 @@ class NPCPatrolPostgresTests(unittest.TestCase):
     def test_executor_rechecks_authority_and_writes_durable_activity(self):
         deployment_id, personnel_id, person_id = uuid4(), uuid4(), 7001
         beat_id = uuid4()
-        reader = MagicMock()
+        reader = PostgresNPCPatrolInputReader(lambda: None, lambda *args: True)
         reader.last_context = {str(beat_id): {
             "deployment_id": deployment_id, "personnel_id": personnel_id,
             "person_id": person_id, "location_ref": "NODE-01",
