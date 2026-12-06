@@ -266,7 +266,7 @@ BEGIN
   RAISE EXCEPTION 'invalid patrol coverage cancellation request';
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('BP10:COVERAGE:CANCEL:'||p_idempotency_key,0));
- SELECT * INTO v_plan FROM sw_police.patrol_coverage_plan WHERE plan_id=p_plan_id FOR UPDATE;
+ SELECT * INTO v_plan FROM sw_police.patrol_coverage_plan cp WHERE cp.plan_id=p_plan_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'patrol coverage plan not found'; END IF;
  SELECT se.event_id INTO v_event_id
  FROM sw_core.simulation_event se
@@ -361,7 +361,7 @@ BEGIN
   RAISE EXCEPTION 'invalid patrol beat retirement request';
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('BP10:BEAT:RETIRE:'||p_idempotency_key,0));
- SELECT * INTO v_beat FROM sw_police.patrol_beat WHERE beat_id=p_beat_id FOR UPDATE;
+ SELECT * INTO v_beat FROM sw_police.patrol_beat b WHERE b.beat_id=p_beat_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'patrol beat not found'; END IF;
  SELECT se.event_id INTO v_event_id FROM sw_core.simulation_event se
  WHERE se.idempotency_key=p_idempotency_key;
