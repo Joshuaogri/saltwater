@@ -121,7 +121,7 @@ DECLARE
   v_existing sw_comms.contact%ROWTYPE;
   v_contact_id uuid;
 BEGIN
-  IF session_user NOT IN ('postgres','saltwater_test','sw_game_command','sw_game_npc') THEN
+  IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN
     RAISE EXCEPTION 'BP11 contact creation requires an authorised game role';
   END IF;
   IF p_channel_code NOT IN (
@@ -208,7 +208,7 @@ DECLARE
   v_event sw_comms.contact_event%ROWTYPE;
   v_event_id bigint;
 BEGIN
-  IF session_user NOT IN ('postgres','sw_game_command','sw_game_npc') THEN
+  IF session_user NOT IN ('postgres','sw_game_command') THEN
     RAISE EXCEPTION 'BP11 contact transition requires an authorised game role';
   END IF;
   IF p_contact_id IS NULL OR p_expected_state IS NULL OR p_event_type IS NULL
@@ -303,7 +303,7 @@ DECLARE
   v_event sw_comms.contact_event%ROWTYPE;
   v_event_id bigint;
 BEGIN
-  IF session_user NOT IN ('postgres','sw_game_command','sw_game_npc') THEN
+  IF session_user NOT IN ('postgres','sw_game_command') THEN
     RAISE EXCEPTION 'BP11 location correction requires an authorised game role';
   END IF;
   IF p_contact_id IS NULL OR p_actor_ref IS NULL
@@ -356,12 +356,12 @@ BEGIN
 END
 $location$;
 
-REVOKE ALL ON ALL TABLES IN SCHEMA sw_comms FROM PUBLIC,sw_game_readonly,sw_game_command,sw_game_npc;
+REVOKE ALL ON ALL TABLES IN SCHEMA sw_comms FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA sw_comms FROM PUBLIC;
-GRANT USAGE ON SCHEMA sw_comms TO sw_game_command,sw_game_npc;
-GRANT EXECUTE ON FUNCTION sw_comms.create_contact(text,text,bigint,text,text,text,text,boolean,text,text,text,text,text,text,text,boolean,text) TO sw_game_command,sw_game_npc;
-GRANT EXECUTE ON FUNCTION sw_comms.transition_contact(uuid,text,text,text,text,bigint,text,text,jsonb) TO sw_game_command,sw_game_npc;
-GRANT EXECUTE ON FUNCTION sw_comms.correct_contact_location(uuid,text,text,text,text,text,bigint,text) TO sw_game_command,sw_game_npc;
+GRANT USAGE ON SCHEMA sw_comms TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_comms.create_contact(text,text,bigint,text,text,text,text,boolean,text,text,text,text,text,text,text,boolean,text) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_comms.transition_contact(uuid,text,text,text,text,bigint,text,text,jsonb) TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_comms.correct_contact_location(uuid,text,text,text,text,text,bigint,text) TO sw_game_command;
 
 COMMENT ON SCHEMA sw_comms IS 'BP11 emergency communications records. Text-only; no audio/bodycam payloads. BP11 command functions own contact chronology; BP38/BP39 own retention and recovery.';
 COMMENT ON TABLE sw_comms.contact IS 'Canonical BP11 public contact record. Updates are restricted to controlled functions; no person identity is created by this table.';
