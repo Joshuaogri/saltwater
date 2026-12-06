@@ -1,0 +1,294 @@
+"""BP11 text-first public contact intake command boundary.
+
+The port owns durable append-only persistence, idempotency and concurrency.
+This module never creates people, invents caller identity, answers a call,
+or treats an operator's note as an audio recording.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from typing import Any
+from uuid import UUID
+
+
+CONTACT_CHANNELS = frozenset({
+    "emergency_telephone",
+    "non_emergency_telephone",
+    "front_desk",
+    "police_radio",
+    "registered_alarm",
+    "approved_digital_text",
+    "interagency",
+    "officer_request",
+    "supervisor_instruction",
+    "system_alert",
+})
+LOCATION_CONFIDENCE = frozenset({
+    "canonical_exact", "supported_candidate", "approximate",
+    "unresolved", "conflicting",
+})
+PRIORITIES = frozenset({1, 2, 3, 4, 5})
+_IDEMPOTENCY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$")
+
+
+class ContactIntakeError(RuntimeError):
+    """A BP11 contact command was invalid, unauthorised or conflicted."""
+
+
+class PostgresContactIntake:
+    """Authorised BP11 contact commands over a durable append-only port.
+
+    Required port methods:
+      create_contact(**payload)
+      transition_contact(contact_id, **command)
+      correct_contact_location(contact_id, **command)
+
+    Each port method must commit its record and event atomically, enforce
+    unique idempotency keys, reject conflicting replays and preserve history.
+    """
+
+    def __init__(self, authorization: Any, principal_id: UUID, contact_port: Any):
+        if not callable(getattr(authorization, "decide", None)):
+            raise TypeError("authorization must provide decide")
+        if not isinstance(principal_id, UUID):
+            raise TypeError("principal_id must be a UUID")
+        required = (
+            "create_contact", "transition_contact", "correct_contact_location"
+        )
+        if any(not callable(getattr(contact_port, name, None)) for name in required):
+            raise TypeError("contact_port does not implement the BP11 durable contract")
+        self._authorization = authorization
+        self._principal_id = principal_id
+        self._port = contact_port
+
+    def _require(self, credential: str, action: str, resource: str) -> None:
+        if not isinstance(credential, str) or not credential.strip():
+            raise ContactIntakeError("an authenticated operator credential is required")
+        decision = self._authorization.decide(
+            credential,
+            action=action,
+            resource=resource,
+            purpose="police_workflow",
+            expected_principal_id=self._principal_id,
+        )
+        if not getattr(decision, "allowed", False):
+            raise PermissionError(f"not authorised for {action}")
+
+    @staticmethod
+    def _text(value: str, field: str, maximum: int = 1000) -> str:
+        if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+            raise ContactIntakeError(f"{field} must be non-empty text of at most {maximum} characters")
+        return value.strip()
+
+    @staticmethod
+    def _tick(value: int) -> int:
+        if type(value) is not int or value < 0:
+            raise ContactIntakeError("effective simulation tick must be a non-negative integer")
+        return value
+
+    @staticmethod
+    def _key(value: str) -> str:
+        if not isinstance(value, str) or not _IDEMPOTENCY.fullmatch(value):
+            raise ContactIntakeError("a valid idempotency key is required")
+        return value
+
+    @staticmethod
+    def _contact_id(value: UUID) -> UUID:
+        if not isinstance(value, UUID):
+            raise ContactIntakeError("a contact UUID is required")
+        return value
+
+    @staticmethod
+    def _fingerprint(payload: dict[str, Any]) -> str:
+        encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+    def receive(
+        self,
+        credential: str,
+        *,
+        channel: str,
+        source_ref: str,
+        received_tick: int,
+        idempotency_key: str,
+        caller_ref: str | None = None,
+        caller_claim: str | None = None,
+        anonymous: bool = False,
+        callback_ref: str | None = None,
+        raw_location: str | None = None,
+        location_confidence: str = "unresolved",
+        canonical_location_ref: str | None = None,
+        body_text: str | None = None,
+        language_code: str | None = None,
+        accessibility_need: str | None = None,
+        test_contact: bool = False,
+    ) -> dict:
+        """Record receipt only; answering, triage and dispatch are separate."""
+        if channel not in CONTACT_CHANNELS:
+            raise ContactIntakeError("contact channel is not configured in the BP11 channel catalogue")
+        source_ref = self._text(source_ref, "source_ref", 200)
+        tick = self._tick(received_tick)
+        key = self._key(idempotency_key)
+        if type(anonymous) is not bool or type(test_contact) is not bool:
+            raise ContactIntakeError("anonymous and test_contact must be booleans")
+        if anonymous and caller_ref is not None:
+            raise ContactIntakeError("an anonymous contact cannot assert a verified caller reference")
+        if caller_ref is not None:
+            caller_ref = self._text(caller_ref, "caller_ref", 200)
+        if caller_claim is not None:
+            caller_claim = self._text(caller_claim, "caller_claim", 300)
+        if callback_ref is not None:
+            callback_ref = self._text(callback_ref, "callback_ref", 200)
+        if raw_location is not None:
+            raw_location = self._text(raw_location, "raw_location", 1000)
+        if location_confidence not in LOCATION_CONFIDENCE:
+            raise ContactIntakeError("unknown location confidence")
+        if location_confidence == "canonical_exact" and not canonical_location_ref:
+            raise ContactIntakeError("canonical_exact requires an existing canonical location reference")
+        if canonical_location_ref is not None:
+            canonical_location_ref = self._text(canonical_location_ref, "canonical_location_ref", 200)
+        if body_text is not None:
+            body_text = self._text(body_text, "body_text", 4000)
+        if language_code is not None:
+            language_code = self._text(language_code, "language_code", 35)
+        if accessibility_need is not None:
+            accessibility_need = self._text(accessibility_need, "accessibility_need", 300)
+
+        payload = {
+            "channel": channel,
+            "source_ref": source_ref,
+            "received_tick": tick,
+            "idempotency_key": key,
+            "caller_ref": caller_ref,
+            "caller_claim": caller_claim,
+            "anonymous": anonymous,
+            "callback_ref": callback_ref,
+            "raw_location": raw_location,
+            "location_confidence": location_confidence,
+            "canonical_location_ref": canonical_location_ref,
+            "body_text": body_text,
+            "language_code": language_code,
+            "accessibility_need": accessibility_need,
+            "test_contact": test_contact,
+            "content_mode": "text_only",
+        }
+        payload["command_fingerprint"] = self._fingerprint(payload)
+        self._require(credential, "bp11.contact.receive", f"contact-source:{source_ref}")
+        result = self._port.create_contact(**payload)
+        if not isinstance(result, dict) or not result.get("contact_id"):
+            raise ContactIntakeError("durable contact port returned no canonical contact identity")
+        return result
+
+    def queue(
+        self, credential: str, contact_id: UUID, *, actor_ref: str,
+        effective_tick: int, reason: str, idempotency_key: str,
+    ) -> dict:
+        return self._transition(
+            credential, contact_id, action="bp11.contact.queue",
+            event_type="ContactQueued", expected_state="received",
+            actor_ref=actor_ref, effective_tick=effective_tick, reason=reason,
+            idempotency_key=idempotency_key,
+        )
+
+    def answer(
+        self, credential: str, contact_id: UUID, *, actor_ref: str,
+        console_ref: str, effective_tick: int, idempotency_key: str,
+    ) -> dict:
+        return self._transition(
+            credential, contact_id, action="bp11.contact.answer",
+            event_type="ContactAnswered", expected_state="queued",
+            actor_ref=actor_ref, effective_tick=effective_tick,
+            reason="operator_answered", idempotency_key=idempotency_key,
+            attributes={"console_ref": self._text(console_ref, "console_ref", 200)},
+        )
+
+    def transfer(
+        self, credential: str, contact_id: UUID, *, actor_ref: str,
+        recipient_ref: str, effective_tick: int, reason: str,
+        idempotency_key: str,
+    ) -> dict:
+        return self._transition(
+            credential, contact_id, action="bp11.contact.transfer",
+            event_type="ContactTransferRequested", expected_state="answered",
+            actor_ref=actor_ref, effective_tick=effective_tick, reason=reason,
+            idempotency_key=idempotency_key,
+            attributes={"recipient_ref": self._text(recipient_ref, "recipient_ref", 200),
+                        "responsibility_retained_until_acknowledged": True},
+        )
+
+    def acknowledge_transfer(
+        self, credential: str, contact_id: UUID, *, actor_ref: str,
+        effective_tick: int, idempotency_key: str,
+    ) -> dict:
+        return self._transition(
+            credential, contact_id, action="bp11.contact.transfer.acknowledge",
+            event_type="ContactTransferAcknowledged", expected_state="transfer_pending",
+            actor_ref=actor_ref, effective_tick=effective_tick,
+            reason="recipient_acknowledged", idempotency_key=idempotency_key,
+        )
+
+    def assess(
+        self, credential: str, contact_id: UUID, *, actor_ref: str,
+        priority: int, category_code: str, rationale: str,
+        policy_version: str, effective_tick: int, idempotency_key: str,
+    ) -> dict:
+        if type(priority) is not int or priority not in PRIORITIES:
+            raise ContactIntakeError("priority must be configured P1–P5")
+        return self._transition(
+            credential, contact_id, action="bp11.contact.assess",
+            event_type="CallAssessed", expected_state="answered",
+            actor_ref=actor_ref, effective_tick=effective_tick,
+            reason=rationale, idempotency_key=idempotency_key,
+            attributes={
+                "priority": priority,
+                "category_code": self._text(category_code, "category_code", 80),
+                "policy_version": self._text(policy_version, "policy_version", 80),
+                "assessment_is_provisional": True,
+            },
+        )
+
+    def correct_location(
+        self, credential: str, contact_id: UUID, *, actor_ref: str,
+        raw_location: str, confidence: str, canonical_location_ref: str | None,
+        reason: str, effective_tick: int, idempotency_key: str,
+    ) -> dict:
+        contact_id = self._contact_id(contact_id)
+        if confidence not in LOCATION_CONFIDENCE:
+            raise ContactIntakeError("unknown location confidence")
+        if confidence == "canonical_exact" and not canonical_location_ref:
+            raise ContactIntakeError("canonical_exact requires a canonical location reference")
+        payload = {
+            "actor_ref": self._text(actor_ref, "actor_ref", 200),
+            "raw_location": self._text(raw_location, "raw_location", 1000),
+            "confidence": confidence,
+            "canonical_location_ref": (
+                self._text(canonical_location_ref, "canonical_location_ref", 200)
+                if canonical_location_ref else None
+            ),
+            "reason": self._text(reason, "reason", 500),
+            "effective_tick": self._tick(effective_tick),
+            "idempotency_key": self._key(idempotency_key),
+        }
+        self._require(credential, "bp11.contact.location.correct", f"contact:{contact_id}")
+        return self._port.correct_contact_location(contact_id, **payload)
+
+    def _transition(
+        self, credential: str, contact_id: UUID, *, action: str,
+        event_type: str, expected_state: str, actor_ref: str,
+        effective_tick: int, reason: str, idempotency_key: str,
+        attributes: dict[str, Any] | None = None,
+    ) -> dict:
+        contact_id = self._contact_id(contact_id)
+        payload = {
+            "event_type": event_type,
+            "expected_state": expected_state,
+            "actor_ref": self._text(actor_ref, "actor_ref", 200),
+            "effective_tick": self._tick(effective_tick),
+            "reason": self._text(reason, "reason", 500),
+            "idempotency_key": self._key(idempotency_key),
+            "attributes": attributes or {},
+        }
+        self._require(credential, action, f"contact:{contact_id}")
+        return self._port.transition_contact(contact_id, **payload)
