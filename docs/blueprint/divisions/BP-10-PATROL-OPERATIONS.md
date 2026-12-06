@@ -793,13 +793,14 @@ The following BP10 implementation has been added on `main` without changing prod
 
 ### Remaining before BP10 can be declared 100%
 
-1. Complete and pass the final runtime regression after route-executor and NPC-scheduler integration.
-2. Connect the NPC schedule's injected input reader and activity executor to authoritative BP08/BP09/BP37 records in the production application composition; the decision engine and scheduler interface alone do not constitute autonomous NPC patrol execution.
-3. Reconcile access-point origins/destinations to canonical BP02 network nodes through an authoritative connector; unresolved locations must fail closed.
-4. Normalize the original 90 PAT scenarios into owned BP10 criteria versus cross-division interface checks, map each criterion to its exact test/evidence, and run the consolidated final acceptance.
-5. Reconcile shift-end handover, patrol coverage variance, report/review and all BP08/BP11/BP12/BP33/BP42 interfaces in that final acceptance.
+The concrete NPC/BP02 route provider and report/review implementation are now recorded in section 30 below. The remaining gates are:
+1. Run the consolidated disposable PostgreSQL acceptance after the report/review migration and functional scenario tests.
+2. Populate only access-point connectors backed by reviewed physical-entry and legal-access evidence. The current BP02 package does not authorise inferred entrance or legal-access mappings; unresolved access points remain unusable as route endpoints.
+3. Complete shift-end handover and coverage-variance end-to-end acceptance across outgoing/incoming deployments, planned/reached/missed checkpoints, attendance and BP09 custody.
+4. Complete the cross-division interface cases still marked CROSS_DIVISION_PENDING in BP10-PAT-TRACEABILITY.md; those include BP15/BP16, BP19–BP23, BP25/BP26, BP30/BP35 and BP41 ownership boundaries.
+5. Run the full PAT-001–PAT-090 functional gate and resolve every failure.
 
-**Status remains PARTIAL, not 100%.** The new SQL was tested only in disposable PostgreSQL. No production Neon migration, seed, import or other production write was performed.
+**Status remains PARTIAL, not 100%.** All SQL additions are disposable-test-only. No production Neon migration, seed, import or other production write was performed.
 
 
 ## 28. Evidence-gated access connector and PAT ownership reconciliation (2026-12-06)
@@ -822,3 +823,47 @@ The executor re-reads the authoritative eligibility snapshot in the same databas
 Focused database-free tests cover eligibility inputs, route rejection, no-candidate behaviour, durable writer identity/idempotency and changed-readiness rejection. Fast-feedback run 47637991605 passed all seven jobs; the follow-on canonical-node resolver regression run 47638048412 also passed all seven jobs. Disposable SQL acceptance for proposal 0193 passed its connector install and fail-closed test steps in run 47637924035; that overall run later failed in the separate persisted officer-session integration step, so no whole-workflow pass is claimed.
 
 The route-feasibility boundary still requires the trusted host to supply the current BP02 graph snapshot and approved travel-policy inputs. No candidate connector mapping is inferred from BP04 geometric proximity. No production Neon change was made.
+
+
+## 30. Authoritative NPC routing, reports and PAT acceptance gate (2026-12-06)
+
+The earlier sections 27–29 remaining lists are superseded by this implementation update.
+
+### NPC patrol now uses the approved BP02 road graph
+
+- runtime/bp10_patrol_route_policy.py adds PostgresBP02RoadGraphReader. It reads only the canonical gameplay-accepted BP02 operational release, checks the road-segment count against the release manifest, rejects mixed graph versions and builds the route payload from BP02 source records.
+- BP10PatrolTravelPolicyProvider supplies versioned fictional simulation movement calibration. The current policy is SW-BP10-PATROL-TRAVEL-POLICY-V1: general patrol and public-order patrol use pedestrian movement (80 metres per simulation tick); traffic road policing uses motor-vehicle movement (500 metres per simulation tick). These are in-game tick costs, not civil-time conversions or real-world ETAs. Unknown unit types fail closed.
+- The provider accepts tick-specific congestion, weather and closure factors only from an injected conditions reader. The default does not invent live traffic, weather or road closures. BP11/BP35 must supply authoritative dynamic conditions before those effects can be represented as current world facts.
+- PostgresBP02PatrolRouteFeasibility resolves the deployment origin and each beat checkpoint through the evidence-gated BP02 access-node resolver, then plans every leg against the accepted BP02 graph. Missing or unverified access mappings, unknown unit modes, closed routes and disconnected paths reject the beat.
+- PostgresNPCPatrolInputReader now passes the authoritative unit type into route feasibility and excludes paused as well as en-route/on-scene active commitments. The player application automatically registers the concrete NPC patrol reader and durable activity executor on the shared BP37 scheduler. The executor rechecks current NPC/deployment/readiness eligibility in the same transaction as the BP10 activity writer and uses NPC identity—not the player's credential.
+
+### Access-point evidence rule
+
+The connector can resolve approved BP02 access-point-to-road-node records, but no mapping is fabricated from geometric proximity. BP02 access-point locators are not proof of a physical entrance or legal right of access. Until a reviewed source record proves both physical and legal access, the endpoint remains unresolved and patrol routing fails closed. Road-node-to-road-node patrol legs remain usable.
+
+### Field reports and review
+
+Proposal 0194_bp10_field_reports_and_review.sql adds append-only field report versions and independent review decisions. A report:
+- can be submitted only after a terminal field-activity outcome and by the accountable activity officer;
+- records the actual activity end tick separately from the current submission tick;
+- uses deterministic idempotency and immutable versions;
+- can be amended only after the previous version is returned by review;
+- must be reviewed by a different active officer from the originating deployment;
+- records accepted/returned outcomes as immutable events; and
+- is exposed through the authorised field-activity service and officer console review.
+
+The disposable field-activity acceptance now exercises report submission, exact replay, return, amended version, independent acceptance, history and append-only protection.
+
+### PAT-001–PAT-090 reconciliation
+
+BP10-PAT-TRACEABILITY.md now contains all 90 source scenarios, exact required outcomes, owner/interface assignment, evidence paths and explicit status. The structural test confirms 90/90 unique scenario IDs and exact source-text matching. This is traceability, not a false 90/90 functional pass. Twelve cross-division scenarios remain explicitly pending their owning division's interface acceptance: PAT-046–054, PAT-075, PAT-080 and PAT-081. The other 78 have relevant evidence paths but remain partial until the consolidated end-to-end gate passes.
+
+### Current verification
+
+- The new BP02 route-policy unit tests cover accepted-release verification, manifest completeness, versioned unit modes, access-node resolution, closed/no-path rejection and tick-specific injected conditions.
+- The NPC reader tests now exercise the unit-type handoff and deterministic durable activity identity.
+- Field report service/port tests cover authorised submission, review, history and typed PostgreSQL results.
+- The fast-feedback workflow passed all seven jobs on commit 5a542d9fc5a6a95a9ba077b208392b5845d492fd, including the 90-scenario structural reconciliation.
+- The disposable PostgreSQL workflow is rerunning after correction of the report immutability trigger delimiter. Its result is not claimed until the workflow completes.
+
+**BP10 remains PARTIAL.** Production Neon remains untouched.
