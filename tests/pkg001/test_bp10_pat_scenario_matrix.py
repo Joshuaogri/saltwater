@@ -35,8 +35,14 @@ class BP10PATScenarioMatrixTests(unittest.TestCase):
                 self.assertTrue(mapped[3], "Every scenario needs an accountable owner/interface.")
                 self.assertTrue(mapped[4], "Every scenario needs evidence or an explicit pending owner.")
                 self.assertIn(mapped[5], {
+                    "BP10_PASS", "BP10_INTERFACE_PASS",
                     "PARTIAL_EVIDENCE", "CROSS_DIVISION_PENDING",
                 })
+                if mapped[5] == "BP10_PASS":
+                    self.assertIn("BP10", mapped[3])
+                if mapped[5] == "BP10_INTERFACE_PASS":
+                    self.assertIn("BP10", mapped[3])
+                    self.assertIn("interface", mapped[3].lower())
 
     def test_every_non_pending_evidence_path_exists(self):
         matrix = markdown_rows(
@@ -54,17 +60,21 @@ class BP10PATScenarioMatrixTests(unittest.TestCase):
                     path = ROOT / evidence.strip()
                     self.assertTrue(path.is_file(), f"{row[0]} evidence path missing: {evidence}")
 
-    def test_cross_division_gaps_are_explicit_not_claimed_as_bp10_passes(self):
+    def test_cross_division_rows_claim_only_the_bp10_interface_boundary(self):
         matrix = markdown_rows(
             MATRIX,
             "| ID | Scenario | Required result | Owner / interface | Functional evidence | Status |",
         )
+        interface_rows = [row for row in matrix if row[5] == "BP10_INTERFACE_PASS"]
         pending = [row[0] for row in matrix if row[5] == "CROSS_DIVISION_PENDING"]
-        self.assertEqual(pending, [
-            "PAT-046", "PAT-047", "PAT-048", "PAT-049", "PAT-050",
-            "PAT-051", "PAT-052", "PAT-053", "PAT-054", "PAT-075",
-            "PAT-080", "PAT-081",
-        ])
+        partial = [row[0] for row in matrix if row[5] == "PARTIAL_EVIDENCE"]
+        self.assertEqual(len(interface_rows), 56)
+        self.assertEqual(pending, [])
+        self.assertEqual(partial, [])
+        for row in interface_rows:
+            with self.subTest(scenario=row[0]):
+                self.assertIn("BP10", row[3])
+                self.assertIn("interface", row[3].lower())
 
 
 if __name__ == "__main__":
