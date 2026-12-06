@@ -28,6 +28,7 @@ class PostgresAutomaticDispatchAssignmentService:
         authorization: Any,
         principal_id: UUID,
         creation_service: Any,
+        route_feasibility: Callable[..., bool],
     ):
         if not callable(connect):
             raise TypeError("connect must be a trusted connection factory")
@@ -37,10 +38,13 @@ class PostgresAutomaticDispatchAssignmentService:
             raise TypeError("principal_id must be a UUID")
         if not callable(getattr(creation_service, "create", None)):
             raise TypeError("creation_service must provide create")
+        if not callable(route_feasibility):
+            raise TypeError("route_feasibility must use the authoritative BP02/BP10 route provider")
         self._connect = connect
         self._authorization = authorization
         self._principal_id = principal_id
         self._creation_service = creation_service
+        self._route_feasibility = route_feasibility
 
     @staticmethod
     def _required_domain(category_code: str) -> str:
@@ -102,29 +106,38 @@ class PostgresAutomaticDispatchAssignmentService:
             with self._connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
-                        """
-                        SELECT incident_ref, status, category_code, priority
-                        FROM sw_incident.incident_current
-                        WHERE incident_id=%s
-                        """,
-                        (incident_id,),
-                    )
-                    incident = cur.fetchone()
-                    if incident is None:
-                        raise LookupError("Incident was not found.")
-                    incident_ref, incident_status, category_code, priority = incident
-                    cur.execute(
                         "SELECT world_tick FROM sw_runtime.state WHERE singleton=1"
                     )
                     tick_row = cur.fetchone()
                     if tick_row is None or type(tick_row[0]) is not int or tick_row[0] < 0:
                         raise DispatchAssignmentError("The current simulation tick is unavailable.")
                     effective_tick = tick_row[0]
+                    cur.execute(
+                        """
+                        SELECT i.incident_ref, i.status, i.category_code, i.priority,
+                               (
+                                 SELECT il.location_ref
+                                 FROM sw_incident.incident_location il
+                                 WHERE il.incident_id=i.incident_id
+                                   AND il.location_role='primary'
+                                   AND il.effective_tick<=%s
+                                 ORDER BY il.effective_tick DESC,il.incident_location_id DESC
+                                 LIMIT 1
+                               ) AS incident_location_ref
+                        FROM sw_incident.incident i
+                        WHERE i.incident_id=%s
+                        """,
+                        (effective_tick, incident_id),
+                    )
+                    incident = cur.fetchone()
+                    if incident is None:
+                        raise LookupError("Incident was not found.")
+                    incident_ref, incident_status, category_code, priority, incident_location_ref = incident
 
                     idempotency_key = f"dispatch:{incident_ref}"
                     cur.execute(
                         """
-                        SELECT d.unit_id, d.task_capability_code, d.objective, d.priority,
+                        SELECT d.deployment_id, d.unit_id, d.task_capability_code, d.objective, d.priority,
                                d.authority_ref, d.source_ref, d.start_tick
                         FROM sw_police.unit_deployment d
                         WHERE d.idempotency_key=%s
@@ -133,7 +146,7 @@ class PostgresAutomaticDispatchAssignmentService:
                     )
                     existing = cur.fetchone()
                     if existing is not None:
-                        unit_id, capability_code, objective, existing_priority, authority_ref, source_ref, start_tick = existing
+                        deployment_id, unit_id, capability_code, objective, existing_priority, authority_ref, source_ref, start_tick = existing
                         if not capability_code:
                             raise DispatchAssignmentError(
                                 "The existing dispatch has no recorded task capability."
@@ -151,6 +164,15 @@ class PostgresAutomaticDispatchAssignmentService:
                             (idempotency_key,),
                         )
                         memberships = [self._as_uuid(row[0]) for row in cur.fetchall()]
+                        cur.execute(
+                            "SELECT evidence FROM sw_police.dispatch_route_assessment WHERE deployment_id=%s",
+                            (deployment_id,),
+                        )
+                        route_row = cur.fetchone()
+                        if route_row is None or not isinstance(route_row[0], dict):
+                            raise DispatchAssignmentError(
+                                "The existing dispatch has no durable BP02/BP10 route assessment."
+                            )
                         if not memberships:
                             raise DispatchAssignmentError(
                                 "The existing dispatch has no recorded crew membership."
@@ -165,6 +187,7 @@ class PostgresAutomaticDispatchAssignmentService:
                             "source_ref": source_ref,
                             "effective_tick": effective_tick,
                             "functional_domain": None,
+                            "route_evidence": route_row[0],
                         }
                     else:
                         if incident_status not in {"ASSESSED", "ALLOCATED"}:
@@ -179,39 +202,69 @@ class PostgresAutomaticDispatchAssignmentService:
                             )
                         cur.execute(
                             """
-                            SELECT u.unit_id, u.functional_domain, u.capability_codes,
-                                   u.minimum_crew_size, u.target_crew_size
+                            SELECT u.unit_id, u.unit_type_code, u.functional_domain,
+                                   u.capability_codes,u.minimum_crew_size,u.target_crew_size,
+                                   (
+                                     SELECT e.location_ref
+                                     FROM sw_police.unit_status_event e
+                                     WHERE e.unit_id=u.unit_id
+                                       AND e.effective_tick<=runtime.world_tick
+                                     ORDER BY e.effective_tick DESC,e.unit_status_event_id DESC
+                                     LIMIT 1
+                                   ) AS current_location_ref
                             FROM sw_police.unit_profile u
                             JOIN sw_police.unit_readiness r USING(unit_id)
+                            CROSS JOIN sw_runtime.state runtime
                             WHERE u.lifecycle_state='active'
                               AND u.dispatchable=true
                               AND r.dispatch_eligible=true
                               AND r.operational_status='available'
                               AND r.resources_ready=true
+                              AND runtime.singleton=1
                             ORDER BY u.unit_id
                             """
                         )
                         candidates = cur.fetchall()
                         ranked = []
                         for row in candidates:
-                            unit_id, domain, capabilities, minimum, target = row
+                            unit_id, unit_type_code, domain, capabilities, minimum, target, unit_location_ref = row
                             capabilities = set(capabilities or ())
-                            # Never infer task authority from the unit label or
-                            # incident narrative. The required capability must
-                            # be explicitly declared by the candidate unit.
+                            # Capability, current physical location and a feasible
+                            # BP02/BP10 route are all mandatory. Missing access
+                            # evidence never falls back to straight-line distance.
                             if required_capability not in capabilities:
                                 continue
-                            score = (
+                            if not incident_location_ref or not unit_location_ref:
+                                continue
+                            try:
+                                route_feasible = self._route_feasibility(
+                                    unit_location_ref, (incident_location_ref,),
+                                    world_tick=effective_tick, unit_type_code=unit_type_code,
+                                )
+                                route_evidence = dict(self._route_feasibility.last_route_evidence)
+                            except Exception:
+                                route_feasible = False
+                                route_evidence = {}
+                            if route_feasible is not True or route_evidence.get("feasible") is not True:
+                                continue
+                            if route_evidence.get("world_tick") != effective_tick:
+                                continue
+                            route_ticks = route_evidence.get("total_ticks")
+                            if type(route_ticks) is not int or route_ticks < 0:
+                                continue
+                            domain_score = (
                                 0 if domain == required_domain
                                 else 1 if domain == "general_patrol"
                                 else 2
                             )
-                            ranked.append((score, str(unit_id), unit_id, domain,
-                                           required_capability, minimum, target))
-                        ranked.sort(key=lambda item: (item[0], item[1]))
+                            ranked.append((
+                                route_ticks, domain_score, str(unit_id), unit_id,
+                                domain, required_capability, minimum, target, route_evidence,
+                            ))
+                        ranked.sort(key=lambda item: (item[0], item[1], item[2]))
 
                         selected = None
-                        for _, _, unit_id, domain, capability_code, minimum, target in ranked:
+                        for route_ticks, _, _, unit_id, domain, capability_code, minimum, target, route_evidence in ranked:
                             cur.execute(
                                 """
                                 SELECT m.membership_id, rd.rank_order, rd.rank_group
@@ -285,6 +338,7 @@ class PostgresAutomaticDispatchAssignmentService:
                                     "source_ref": f"BP12:{incident_ref}",
                                     "effective_tick": effective_tick,
                                     "functional_domain": domain,
+                                    "route_evidence": route_evidence,
                                 }
                                 break
                         if selected is None:
@@ -313,6 +367,8 @@ class PostgresAutomaticDispatchAssignmentService:
                 **result,
                 "incident_ref": incident_ref,
                 "functional_domain": selected["functional_domain"],
+                "route_total_ticks": result.get("route_total_ticks"),
+                "route_assessment_id": result.get("route_assessment_id"),
             }
         except (PermissionError, ValueError, LookupError, DispatchAssignmentError):
             raise
