@@ -107,10 +107,13 @@ class PostgresOperatorConsoleSessions:
             self._operator_capacity, actor_ref=actor_ref,
             action_code=f"console.open:{role_code}", effective_tick=tick,
         )
-        return self._port.open_session(
+        result = self._port.open_session(
             console_ref=console_ref, actor_ref=actor_ref, role_code=role_code,
             effective_tick=tick, reason=reason, idempotency_key=key,
         )
+        if not isinstance(result, dict) or result.get("state") != "open":
+            raise OperatorConsoleError("The requested console session is no longer open.")
+        return result
 
     def resume_console(
         self, credential: str, *, console_ref: str, role_code: str,
@@ -135,10 +138,13 @@ class PostgresOperatorConsoleSessions:
             self._operator_capacity, actor_ref=actor_ref,
             action_code=f"console.resume:{role_code}", effective_tick=tick,
         )
-        return self._port.resume_session(
+        result = self._port.resume_session(
             actor_ref=actor_ref, console_ref=console_ref, role_code=role_code,
             effective_tick=tick, reason=reason, idempotency_key=key,
         )
+        if not isinstance(result, dict) or result.get("state") != "open":
+            raise OperatorConsoleError("The existing console session is no longer open.")
+        return result
 
     def close_console(
         self, credential: str, session_id: UUID, *, reason: str,
