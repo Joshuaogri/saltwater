@@ -12,7 +12,11 @@ class BP10CoverageEvidenceContractTests(unittest.TestCase):
         self.assertIn("verified_checkpoint_presence", sql)
         self.assertIn("no_verified_presence", sql)
         self.assertIn("target_presence_minutes", sql)
-        self.assertIn("count(DISTINCT c.checkpoint_ref)", sql)
+        self.assertIn("DISTINCT ON (c.plan_id,c.beat_id,c.checkpoint_ref)", sql)
+        self.assertIn("c.effective_tick DESC,c.checkpoint_event_id DESC", sql)
+        self.assertIn("unverified_checkpoint_count", sql)
+        self.assertIn("checkpoint_gap_count", sql)
+        self.assertIn("checkpoint_gap_percent", sql)
         self.assertIn("GRANT EXECUTE ON FUNCTION sw_police.patrol_coverage_evidence(uuid)", sql)
 
     def test_disposable_workflow_applies_and_accepts_coverage_evidence(self):
