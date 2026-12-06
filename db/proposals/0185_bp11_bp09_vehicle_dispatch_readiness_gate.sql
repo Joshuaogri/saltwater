@@ -37,6 +37,6 @@ REVOKE ALL ON FUNCTION sw_police.guard_deployment_vehicle_bp09_readiness()
  FROM PUBLIC,sw_game_readonly,sw_game_command;
 
 COMMENT ON FUNCTION sw_police.guard_deployment_vehicle_bp09_readiness()
- IS 'BP11 reservation-boundary guard: requires the canonical BP09 vehicle_dispatch_readiness projection to be resource_eligible before a deployment vehicle reservation can be inserted. Does not duplicate fleet policy or grant deployment authority. Readiness must be re-evaluated at operational dispatch if the vehicle's condition can change after reservation.';
+ IS 'BP11 reservation-boundary guard: requires the canonical BP09 vehicle_dispatch_readiness projection to be resource_eligible before a deployment vehicle reservation can be inserted. Does not duplicate fleet policy or grant deployment authority. Readiness must be re-evaluated at operational dispatch if the vehicle''s condition can change after reservation.';
 
 COMMIT;
