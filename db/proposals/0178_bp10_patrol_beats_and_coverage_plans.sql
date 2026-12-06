@@ -210,12 +210,19 @@ BEGIN
       AND v_target ? 'target_presence_minutes' AND v_target ? 'coverage_objective')
   OR (v_target->>'target_order') !~ '^[1-9][0-9]*$'
   OR (v_target->>'target_presence_minutes') !~ '^[1-9][0-9]*$'
-  OR length(btrim(v_target->>'coverage_objective')) NOT BETWEEN 3 AND 500
-  OR CASE WHEN jsonb_typeof(coalesce(v_target->'checkpoint_refs','[]'::jsonb))='array'
-       THEN jsonb_array_length(coalesce(v_target->'checkpoint_refs','[]'::jsonb))>20
-       ELSE true END THEN
+  OR length(btrim(v_target->>'coverage_objective')) NOT BETWEEN 3 AND 500 THEN
    RAISE EXCEPTION 'invalid patrol coverage target structure';
   END IF;
+  IF jsonb_typeof(coalesce(v_target->'checkpoint_refs','[]'::jsonb))<>'array' THEN
+   RAISE EXCEPTION 'checkpoint references must be an array';
+  END IF;
+  IF jsonb_array_length(coalesce(v_target->'checkpoint_refs','[]'::jsonb))>20 THEN
+   RAISE EXCEPTION 'checkpoint references may contain at most 20 entries';
+  END IF;
+  IF EXISTS(
+   SELECT 1 FROM jsonb_array_elements_text(coalesce(v_target->'checkpoint_refs','[]'::jsonb)) x
+   WHERE length(btrim(x)) NOT BETWEEN 1 AND 200
+  ) THEN RAISE EXCEPTION 'checkpoint reference is invalid'; END IF;
   SELECT * INTO v_beat FROM sw_police.patrol_beat
   WHERE beat_id=(v_target->>'beat_id')::uuid AND beat_state='active'
     AND effective_from_tick<=p_effective_from_tick

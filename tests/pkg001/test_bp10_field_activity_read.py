@@ -184,7 +184,7 @@ class BP10FieldActivityReadTests(unittest.TestCase):
         source = activity_row()
         keys = ("field_activity_id","deployment_id","unit_id","activity_type","status",
                 "started_tick","arrived_tick","start_location_ref","arrival_location_ref",
-                "actor_ref","authority_ref")
+                "actor_ref","authority_ref","paused_tick")
         conn = Connection([tuple(source[key] for key in keys)])
         result = PostgresFieldActivityReadPort(lambda: conn).read_current(limit=9)
         self.assertEqual(result[0]["field_activity_id"], source["field_activity_id"])
