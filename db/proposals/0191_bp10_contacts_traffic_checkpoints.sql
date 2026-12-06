@@ -65,7 +65,6 @@ CREATE TABLE sw_police.field_activity_contact (
  ended_by_actor_ref text,
  end_source_ref text,
  end_idempotency_key text UNIQUE,
- ended_by_actor_ref text,
  end_event_id bigint UNIQUE REFERENCES sw_core.simulation_event(event_id),
  CHECK((person_ref IS NULL AND identity_status='unknown')
     OR (person_ref IS NOT NULL AND length(btrim(person_ref)) BETWEEN 1 AND 200)),
@@ -260,6 +259,7 @@ CREATE TABLE sw_police.field_activity_traffic_event (
  incident_ref text,
  end_source_ref text,
  end_idempotency_key text UNIQUE,
+ ended_by_actor_ref text,
  end_event_id bigint UNIQUE REFERENCES sw_core.simulation_event(event_id),
  CHECK((traffic_state='active' AND ended_tick IS NULL AND end_event_id IS NULL)
     OR (traffic_state<>'active' AND ended_tick IS NOT NULL AND end_event_id IS NOT NULL
