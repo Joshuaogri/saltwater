@@ -397,6 +397,124 @@ class PostgresFieldActivityPort:
             raise PostgresFieldActivityPortError("BP10 automatic handover database command failed.") from exc
 
 
+    def submit_field_activity_report(self, **command: Any) -> dict:
+        required = {
+            "report_id", "field_activity_id", "report_version", "supersedes_report_id",
+            "narrative", "actor_ref", "reason", "source_ref", "idempotency_key",
+            "effective_tick",
+        }
+        if set(command) != required:
+            raise ValueError("Invalid BP10 field-report submission command.")
+        if not isinstance(command["report_id"], UUID) or not isinstance(command["field_activity_id"], UUID):
+            raise ValueError("BP10 report and activity identities must be UUID values.")
+        if command["supersedes_report_id"] is not None and not isinstance(command["supersedes_report_id"], UUID):
+            raise ValueError("supersedes_report_id must be a UUID or None.")
+        if type(command["report_version"]) is not int or command["report_version"] < 1:
+            raise ValueError("report_version must be a positive integer.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT report_id,report_version,activity_end_tick,submitted_tick,event_id
+                           FROM sw_police.submit_field_activity_report(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        tuple(command[k] for k in (
+                            "report_id", "field_activity_id", "report_version",
+                            "supersedes_report_id", "narrative", "actor_ref", "reason",
+                            "source_ref", "idempotency_key", "effective_tick",
+                        )),
+                    )
+                    row = cur.fetchone()
+            if not isinstance(row, (tuple, list)) or len(row) != 5:
+                raise PostgresFieldActivityPortError("BP10 report writer returned a malformed result.")
+            self._identity(row[0], command["report_id"], "field report")
+            if row[1] != command["report_version"]:
+                raise PostgresFieldActivityPortError("BP10 report writer returned a conflicting version.")
+            if any(type(row[i]) is not int or row[i] < 0 for i in (2, 3)):
+                raise PostgresFieldActivityPortError("BP10 report writer returned invalid tick values.")
+            self._event_id(row[4])
+            return {
+                "report_id": row[0], "report_version": row[1],
+                "activity_end_tick": row[2], "submitted_tick": row[3], "event_id": row[4],
+            }
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError("BP10 report submission database command failed.") from exc
+
+    def review_field_activity_report(self, **command: Any) -> dict:
+        required = {
+            "review_id", "report_id", "decision", "reviewer_actor_ref", "reason",
+            "source_ref", "idempotency_key", "effective_tick",
+        }
+        if set(command) != required:
+            raise ValueError("Invalid BP10 report-review command.")
+        if not isinstance(command["review_id"], UUID) or not isinstance(command["report_id"], UUID):
+            raise ValueError("BP10 report-review identities must be UUID values.")
+        if command["decision"] not in {"accepted", "returned"}:
+            raise ValueError("Unsupported BP10 report-review decision.")
+        if type(command["effective_tick"]) is not int or command["effective_tick"] < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT review_id,report_id,decision,reviewed_tick,event_id
+                           FROM sw_police.review_field_activity_report(%s,%s,%s,%s,%s,%s,%s,%s)""",
+                        tuple(command[k] for k in (
+                            "review_id", "report_id", "decision", "reviewer_actor_ref",
+                            "reason", "source_ref", "idempotency_key", "effective_tick",
+                        )),
+                    )
+                    row = cur.fetchone()
+            if not isinstance(row, (tuple, list)) or len(row) != 5:
+                raise PostgresFieldActivityPortError("BP10 report-review writer returned a malformed result.")
+            self._identity(row[0], command["review_id"], "report review")
+            self._identity(row[1], command["report_id"], "reviewed report")
+            if row[2] != command["decision"] or type(row[3]) is not int or row[3] < 0:
+                raise PostgresFieldActivityPortError("BP10 report-review writer returned conflicting state or tick.")
+            self._event_id(row[4])
+            return {
+                "review_id": row[0], "report_id": row[1],
+                "decision": row[2], "reviewed_tick": row[3], "event_id": row[4],
+            }
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError("BP10 report-review database command failed.") from exc
+
+    def field_activity_report_history(self, field_activity_id: UUID, limit: int = 20) -> list[dict]:
+        if not isinstance(field_activity_id, UUID):
+            raise ValueError("field_activity_id must be a UUID.")
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("report history limit must be between 1 and 100.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT report_id,report_version,supersedes_report_id,narrative,
+                                  activity_end_tick,submitted_tick,author_actor_ref,
+                                  review_state,reviewer_actor_ref,reviewed_tick,review_reason
+                           FROM sw_police.field_activity_report_history(%s,%s)""",
+                        (field_activity_id, limit),
+                    )
+                    rows = cur.fetchall()
+            result = []
+            for row in rows:
+                if not isinstance(row, (tuple, list)) or len(row) != 11:
+                    raise PostgresFieldActivityPortError("BP10 report history returned a malformed row.")
+                result.append(dict(zip((
+                    "report_id", "report_version", "supersedes_report_id", "narrative",
+                    "activity_end_tick", "submitted_tick", "author_actor_ref",
+                    "review_state", "reviewer_actor_ref", "reviewed_tick", "review_reason",
+                ), row, strict=True)))
+            return result
+        except PostgresFieldActivityPortError:
+            raise
+        except Exception as exc:
+            raise PostgresFieldActivityPortError("BP10 report history query failed.") from exc
+
     def _execute_record(self, query: str, params: tuple, expected_id: UUID,
                         expected_state: str, label: str) -> dict:
         try:
