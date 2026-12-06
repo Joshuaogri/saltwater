@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from heapq import heappop, heappush
-from typing import Iterable
+from typing import Iterable, Mapping
 
 
 class PatrolRouteError(ValueError):
@@ -34,6 +34,71 @@ class PatrolRoute:
     location_refs: tuple[str, ...]
     total_ticks: int
     graph_version: str
+
+
+def build_bp02_road_edges(
+    geography_payload: Mapping[str, object],
+    *,
+    mode: str,
+    speed_metres_per_tick: float,
+    closed_segment_refs: Iterable[str] = (),
+    segment_congestion: Mapping[str, float] | None = None,
+    segment_weather: Mapping[str, float] | None = None,
+) -> tuple[RoadEdge, ...]:
+    """Translate the released BP02 network into a tick-cost graph snapshot.
+
+    Speed and live closures/congestion/weather are explicit simulation inputs;
+    no real-world traffic or travel-time claim is inferred from geometry.
+    """
+    if not isinstance(geography_payload, Mapping):
+        raise PatrolRouteError("BP02 geography payload must be a mapping")
+    network = geography_payload.get("network")
+    if not isinstance(network, Mapping) or not isinstance(network.get("segments"), list):
+        raise PatrolRouteError("BP02 road network segments are unavailable")
+    if mode not in {"motor_vehicle", "pedestrian", "cycle", "emergency"}:
+        raise PatrolRouteError("unsupported patrol travel mode")
+    if not isinstance(speed_metres_per_tick, (int, float)) or speed_metres_per_tick <= 0:
+        raise PatrolRouteError("speed_metres_per_tick must be positive")
+    closed = frozenset(closed_segment_refs)
+    congestion = segment_congestion or {}
+    weather = segment_weather or {}
+    output = []
+    for segment in network["segments"]:
+        if not isinstance(segment, Mapping):
+            raise PatrolRouteError("BP02 segment record is malformed")
+        segment_id = segment.get("id")
+        start, end = segment.get("from_node_id"), segment.get("to_node_id")
+        length = segment.get("length_m")
+        modes = segment.get("modes")
+        if (not all(isinstance(v, str) and v.strip() for v in (segment_id, start, end))
+            or type(length) not in (int, float) or length <= 0
+            or not isinstance(modes, list)):
+            raise PatrolRouteError("BP02 segment identity, length or mode list is invalid")
+        if mode not in modes:
+            continue
+        access = segment.get("access", "public")
+        if access not in {"public", "emergency_only"}:
+            continue
+        if access == "emergency_only" and mode != "emergency":
+            continue
+        direction = segment.get("direction", "both")
+        ticks = max(1, int((length / speed_metres_per_tick) + 0.999999))
+        congestion_factor = congestion.get(segment_id, 1.0)
+        weather_factor = weather.get(segment_id, 1.0)
+        if direction in {"both", "bidirectional"}:
+            output.append(RoadEdge(segment_id, start, end, ticks,
+                segment_id not in closed, congestion_factor, weather_factor))
+            output.append(RoadEdge(segment_id + ":reverse", end, start, ticks,
+                segment_id not in closed, congestion_factor, weather_factor))
+        elif direction in {"forward", "one_way_forward"}:
+            output.append(RoadEdge(segment_id, start, end, ticks,
+                segment_id not in closed, congestion_factor, weather_factor))
+        elif direction in {"reverse", "one_way_reverse"}:
+            output.append(RoadEdge(segment_id, end, start, ticks,
+                segment_id not in closed, congestion_factor, weather_factor))
+        else:
+            raise PatrolRouteError(f"unsupported BP02 road direction: {direction}")
+    return tuple(output)
 
 
 class DeterministicPatrolRoutePlanner:
