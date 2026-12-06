@@ -111,6 +111,37 @@ BEGIN
     RAISE EXCEPTION 'BP11 contact projection did not retain assessment/location/text-only state';
   END IF;
 
+  -- The player-facing read functions write an append-only access audit.
+  SELECT contact_id,current_state INTO v_replay,v_state
+  FROM sw_comms.read_contact(
+    v_contact,'officer-person:42','police_workflow',17,'contact-read:test:1'
+  );
+  IF v_replay<>v_contact OR v_state<>'transferred' THEN
+    RAISE EXCEPTION 'BP11 authorised contact read returned the wrong record';
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM sw_comms.read_contact_queue(
+    'officer-person:42','police_workflow',18,'contact-queue-read:test:1',25
+  );
+  IF v_count<1 THEN RAISE EXCEPTION 'BP11 contact queue did not return the active contact'; END IF;
+
+  SELECT count(*) INTO v_count FROM sw_comms.contact_access_event
+  WHERE actor_ref='officer-person:42';
+  IF v_count<>2 THEN
+    RAISE EXCEPTION 'BP11 contact access audit expected 2 rows, got %',v_count;
+  END IF;
+
+  IF has_table_privilege('sw_game_command','sw_comms.contact','SELECT')
+     OR has_table_privilege('sw_game_command','sw_comms.contact_access_event','INSERT')
+     OR NOT has_function_privilege(
+       'sw_game_command',
+       'sw_comms.read_contact(uuid,text,text,bigint,text)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'BP11 contact read access is not restricted to controlled functions';
+  END IF;
+
   v_blocked:=false;
   BEGIN
     UPDATE sw_comms.contact SET current_state='closed' WHERE contact_id=v_contact;
