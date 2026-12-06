@@ -346,7 +346,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_coverage_shortfall_reader_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0142_bp08_assignment_attendance_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_assignment_attendance_reconciliation_acceptance.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0143_bp10_accepted_field_activity_handover.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_accepted_field_activity_handover_acceptance.sql
           # BP10 terminal, two-sided handover, pause/resume and patrol coverage lifecycle.
           psql -v ON_ERROR_STOP=1 -f db/proposals/0175_bp10_field_activity_terminal_outcomes.sql
@@ -362,7 +361,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_access_node_connector_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0152_bp10_director_handover.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_director_handover_acceptance.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0144_bp12_bp10_handover_timeline_projection.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_vacancy_qualification_candidates_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0090_bp07_immutable_npc_rank_transition.sql
