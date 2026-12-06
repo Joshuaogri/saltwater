@@ -130,6 +130,34 @@ class PostgresFieldActivityOperationsReadPort:
             raise FieldActivityOperationsReadError("BP10 assistance history is not in canonical order")
         return rows
 
+    def read_coverage_evidence(self, plan_id: UUID) -> list[dict]:
+        if not isinstance(plan_id, UUID):
+            raise ValueError("plan_id must be a UUID")
+        rows = self._read(
+            "SELECT plan_id,beat_id,beat_code,target_presence_minutes,"
+            "planned_checkpoint_count,reached_checkpoint_count,missed_checkpoint_count,"
+            "distinct_activities_with_presence,first_verified_tick,last_verified_tick,"
+            "checkpoint_coverage_percent,evidence_state "
+            "FROM sw_police.patrol_coverage_evidence(%s)",
+            (plan_id,), _COVERAGE_FIELDS,
+        )
+        for row in rows:
+            if (row["plan_id"] != plan_id or not isinstance(row["beat_id"], UUID)
+                or not isinstance(row["beat_code"], str) or not row["beat_code"].strip()
+                or any(type(row[k]) is not int or row[k] < 0 for k in (
+                    "target_presence_minutes","planned_checkpoint_count",
+                    "reached_checkpoint_count","missed_checkpoint_count",
+                    "distinct_activities_with_presence"))
+                or row["evidence_state"] not in {
+                    "no_checkpoints_configured","no_verified_presence","verified_checkpoint_presence"
+                }
+                or (row["checkpoint_coverage_percent"] is not None and
+                    not 0 <= float(row["checkpoint_coverage_percent"]) <= 100)):
+                raise FieldActivityOperationsReadError("BP10 coverage evidence returned invalid data")
+            if row["evidence_state"] == "verified_checkpoint_presence" and row["first_verified_tick"] is None:
+                raise FieldActivityOperationsReadError("BP10 coverage evidence lacks a verified tick")
+        return rows
+
     def read_checkpoints(self, plan_id: UUID, *, limit: int = 100) -> list[dict]:
         if not isinstance(plan_id,UUID):
             raise ValueError("plan_id must be a UUID")
@@ -160,7 +188,7 @@ class PostgresAuthorisedFieldActivityOperationsReader:
 
     def __init__(self, reader: Any, authorization: AuthorizationService, principal_id: UUID,
                  *, purpose: str = "police_workflow"):
-        if not all(callable(getattr(reader,name,None)) for name in ("read_contacts","read_traffic","read_checkpoints","read_assistance")):
+        if not all(callable(getattr(reader,name,None)) for name in ("read_contacts","read_traffic","read_checkpoints","read_assistance","read_coverage_evidence")):
             raise TypeError("reader must implement contact, traffic and checkpoint history")
         if not isinstance(authorization,AuthorizationService):
             raise TypeError("authorization must be an AuthorizationService")
@@ -211,6 +239,13 @@ class PostgresAuthorisedFieldActivityOperationsReader:
             resource=f"field-activity:{field_activity_id}/assistance",
             read_call=lambda:self._reader.read_assistance(field_activity_id,limit=limit),
             identity_key="assistance_request_id",field_action="bp10.field_activity.assistance.read_field")
+
+    def read_coverage_evidence(self,credential:str,plan_id:UUID)->list[dict]:
+        if not isinstance(plan_id,UUID): raise ValueError("plan_id must be a UUID")
+        return self._read(credential,action="bp10.patrol.coverage.read",
+            resource=f"coverage-plan:{plan_id}/evidence",
+            read_call=lambda:self._reader.read_coverage_evidence(plan_id),
+            identity_key="beat_id",field_action="bp10.patrol.coverage.read_field")
 
     def read_checkpoints(self,credential:str,plan_id:UUID,*,limit:int=100)->list[dict]:
         if not isinstance(plan_id,UUID): raise ValueError("plan_id must be a UUID")
