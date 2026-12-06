@@ -178,9 +178,9 @@ BEGIN
   END IF;
 
   PERFORM set_config('sw_comms.console_session_writer','on',true);
-  UPDATE sw_comms.operator_console_session
+  UPDATE sw_comms.operator_console_session s
   SET state='closed',closed_tick=p_effective_tick
-  WHERE session_id=p_session_id;
+  WHERE s.session_id=p_session_id;
   PERFORM set_config('sw_comms.console_session_writer','off',true);
 
   INSERT INTO sw_comms.operator_console_session_event(
