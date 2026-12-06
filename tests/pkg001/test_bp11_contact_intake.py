@@ -57,6 +57,16 @@ class ContactPort:
         return {"contact_id": str(contact_id), "versioned": True}
 
 
+class OperatorCapacity:
+    def __init__(self, available=True):
+        self.available = available
+        self.calls = []
+
+    def assert_action_available(self, actor_ref, **payload):
+        self.calls.append((actor_ref, payload))
+        return self.available
+
+
 class BP11ContactIntakeTests(unittest.TestCase):
     def setUp(self):
         self.authorization = Authorization()
@@ -335,6 +345,17 @@ class BP11ContactIntakeTests(unittest.TestCase):
                 idempotency_key="callback:attempt:2",
             )
         self.assertEqual(self.port.callback_attempts, [])
+
+
+    def test_operator_capacity_blocks_contact_action_before_database_write(self):
+        self.capacity.available = False
+        with self.assertRaises(PermissionError):
+            self.service.answer(
+                "operator-token", uuid4(), actor_ref="officer-person:42",
+                console_ref="console:1", effective_tick=24,
+                idempotency_key="contact-answer:capacity",
+            )
+        self.assertEqual(self.port.transitions, [])
 
 
 if __name__ == "__main__":
