@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 class BP10CoverageEvidenceContractTests(unittest.TestCase):
     def test_coverage_reader_measures_verified_checkpoint_presence_not_planned_minutes(self):
         sql = (ROOT / "db/proposals/0192_bp10_patrol_coverage_evidence.sql").read_text()
-        self.assertIn("CREATE FUNCTION sw_police.patrol_coverage_evidence", sql)
+        self.assertIn("CREATE OR REPLACE FUNCTION sw_police.patrol_coverage_evidence", sql)
         self.assertIn("verified_checkpoint_presence", sql)
         self.assertIn("no_verified_presence", sql)
         self.assertIn("target_presence_minutes", sql)
