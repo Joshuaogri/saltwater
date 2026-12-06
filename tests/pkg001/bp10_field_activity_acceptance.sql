@@ -714,7 +714,9 @@ BEGIN
        'beat_id',v_coverage_beat_id,'target_order',1,
        'target_presence_minutes',60,
        'coverage_objective','Verify patrol coverage against two checkpoints',
-       'checkpoint_refs',jsonb_build_array('SW-POI-005','SWN-01-02')
+       'checkpoint_refs',jsonb_build_array(
+         'bp02:bp02_node:SWN-01-02','bp02:bp02_node:SWN-01-03'
+       )
      )),v_tick
    );
    PERFORM * FROM sw_police.activate_patrol_coverage_plan(
@@ -737,17 +739,22 @@ BEGIN
      RAISE EXCEPTION 'BP10 planned coverage was incorrectly reported as verified presence';
    END IF;
 
+   PERFORM * FROM sw_police.record_field_activity_movement(
+     v_activity_id,'SW-POI-005','bp02:bp02_node:SWN-01-02',v_actor_ref,
+     'Movement to the first canonical BP02 patrol checkpoint',
+     'test:bp10:coverage:movement','BP10-COVERAGE-MOVEMENT-001',v_tick
+   );
    SELECT checkpoint_result INTO v_status
    FROM sw_police.record_patrol_checkpoint(
      v_checkpoint_missed_id,v_coverage_plan_id,v_coverage_beat_id,v_activity_id,
-     'SW-POI-005','missed',v_actor_ref,
+     'bp02:bp02_node:SWN-01-02','missed',v_actor_ref,
      'First checkpoint observation was missed before correction',
      'BP10:COVERAGE:POI-005:MISSED','BP10-COVERAGE-POI-005-MISSED-001',v_tick
    );
    SELECT checkpoint_event_id INTO v_checkpoint_event_id
    FROM sw_police.record_patrol_checkpoint(
      v_checkpoint_reached_id,v_coverage_plan_id,v_coverage_beat_id,v_activity_id,
-     'SW-POI-005','reached',v_actor_ref,
+     'bp02:bp02_node:SWN-01-02','reached',v_actor_ref,
      'Recorded movement confirms the checkpoint was reached',
      'BP10:COVERAGE:POI-005:REACHED','BP10-COVERAGE-POI-005-REACHED-001',v_tick
    );
@@ -760,9 +767,9 @@ BEGIN
    );
    PERFORM * FROM sw_police.record_patrol_checkpoint(
      v_checkpoint_second_missed_id,v_coverage_plan_id,v_coverage_beat_id,v_activity_id,
-     'SWN-01-02','missed',v_actor_ref,
+     'bp02:bp02_node:SWN-01-03','missed',v_actor_ref,
      'Second checkpoint was not reached during this patrol',
-     'BP10:COVERAGE:SWN-01-02:MISSED','BP10-COVERAGE-SWN-01-02-MISSED-001',v_tick
+     'BP10:COVERAGE:SWN-01-03:MISSED','BP10-COVERAGE-SWN-01-03-MISSED-001',v_tick
    );
    SELECT reached_checkpoint_count,missed_checkpoint_count,
           unverified_checkpoint_count,checkpoint_gap_count,
