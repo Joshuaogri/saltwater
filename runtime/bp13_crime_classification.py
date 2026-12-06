@@ -49,14 +49,18 @@ def classify(
                         ("actor_ref", actor_ref), ("reason", reason)):
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{name} is required")
-    if status not in STATUSES:
+    if not isinstance(status, str) or status not in STATUSES:
         raise ValueError("unsupported classification status")
     if supersedes_decision_id is not None and (
         not isinstance(supersedes_decision_id, str) or not supersedes_decision_id.strip()
     ):
         raise ValueError("superseded decision reference must be non-empty")
-    if actor_ref != "player" and not actor_ref.startswith("npc-director:"):
+    if actor_ref != "player" and not (
+        actor_ref.startswith("npc-director:") and actor_ref.removeprefix("npc-director:").strip()
+    ):
         raise PermissionError("classification actor must be the player or NPC Director")
+    if category_code is not None and not isinstance(category_code, str):
+        raise ValueError("classification category must be a catalogue code")
     if category_code is None:
         return ClassificationDecision(
             decision_id, source_ref, None, "Unclassified", None,
