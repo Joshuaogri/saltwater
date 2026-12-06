@@ -14,6 +14,14 @@ BEGIN
 
   SELECT pg_get_functiondef('sw_police.create_authorised_unit_deployment(text,text,integer,uuid[],text,smallint,text,text,text,text,bigint)'::regprocedure)
     INTO v_definition;
+  IF position('npc-director:' IN v_definition)=0
+     OR position('officer-person:' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'deployment creation must support separately attributed officer and NPC Director actors';
+  END IF;
+  IF position('issuing_personnel_id' IN v_definition)=0
+     OR position('ELSE NULL END' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'NPC Director deployments must not be impersonated as personnel';
+  END IF;
   IF position('task_capability_code' IN v_definition)=0 THEN
     RAISE EXCEPTION 'deployment creation must persist the explicit task capability';
   END IF;
