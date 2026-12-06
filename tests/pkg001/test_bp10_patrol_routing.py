@@ -1,7 +1,7 @@
 import unittest
 
 from runtime.bp10_patrol_routing import (
-    DeterministicPatrolRoutePlanner, PatrolRouteError, RoadEdge,
+    DeterministicPatrolRoutePlanner, PatrolRouteError, RoadEdge, build_bp02_road_edges,
 )
 from runtime.bp10_npc_patrol import (
     NPCPatrolDecisionEngine, PatrolOpportunity,
@@ -40,6 +40,31 @@ class PatrolRoutePlannerTests(unittest.TestCase):
             self.planner.plan([RoadEdge("x", "A", "B", 1)],
                               origin_ref="A", destination_ref="C",
                               graph_version="bp02:v1")
+
+    def test_bp02_network_snapshot_generates_bidirectional_mode_specific_edges(self):
+        payload = {"network":{"segments":[
+            {"id":"S1","from_node_id":"N1","to_node_id":"N2","length_m":100,
+             "modes":["motor_vehicle","pedestrian"],"access":"public","direction":"both"},
+            {"id":"S2","from_node_id":"N2","to_node_id":"N3","length_m":100,
+             "modes":["emergency"],"access":"emergency_only","direction":"both"},
+        ]}}
+        edges = build_bp02_road_edges(payload,mode="motor_vehicle",speed_metres_per_tick=50)
+        self.assertEqual(len(edges),2)
+        route = self.planner.plan(edges,origin_ref="N1",destination_ref="N2",
+                                  graph_version="SW-GEO-V1",available_capabilities={"motor_vehicle"})
+        self.assertEqual(route.edge_refs,("S1",))
+        self.assertEqual(route.total_ticks,2)
+
+    def test_bp02_closure_overlay_removes_canonical_segment(self):
+        payload = {"network":{"segments":[
+            {"id":"S1","from_node_id":"N1","to_node_id":"N2","length_m":100,
+             "modes":["pedestrian"],"access":"public","direction":"both"},
+        ]}}
+        edges = build_bp02_road_edges(payload,mode="pedestrian",speed_metres_per_tick=50,
+                                      closed_segment_refs={"S1"})
+        with self.assertRaises(PatrolRouteError):
+            self.planner.plan(edges,origin_ref="N1",destination_ref="N2",
+                              graph_version="SW-GEO-V1",available_capabilities={"pedestrian"})
 
     def test_same_location_has_zero_cost(self):
         route = self.planner.plan([], origin_ref="A", destination_ref="A",
