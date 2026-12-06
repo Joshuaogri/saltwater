@@ -77,6 +77,16 @@ class ChannelReadiness:
         return self.ready
 
 
+class OperatorCapacity:
+    def __init__(self, available=True):
+        self.available = available
+        self.calls = []
+
+    def assert_action_available(self, actor_ref, **payload):
+        self.calls.append((actor_ref, payload))
+        return self.available
+
+
 class ServiceRegistry:
     def __init__(self, available=True):
         self.available = available
@@ -93,9 +103,11 @@ class BP11MessageTransportTests(unittest.TestCase):
         self.port = TransportPort()
         self.channels = ChannelReadiness()
         self.services = ServiceRegistry()
+        self.capacity = OperatorCapacity()
         self.service = PostgresMessageTransport(
             self.auth, uuid4(), self.port,
             channel_readiness=self.channels, service_registry=self.services,
+            operator_capacity=self.capacity,
         )
 
     def test_send_records_text_and_only_claims_sent(self):
@@ -296,6 +308,18 @@ class BP11MessageTransportTests(unittest.TestCase):
                 disclosed_refs=[], effective_tick=32, idempotency_key="agency:unready:1",
             )
         self.assertEqual(self.port.requests, [])
+
+
+    def test_operator_capacity_blocks_message_send_before_write(self):
+        self.capacity.available = False
+        with self.assertRaises(PermissionError):
+            self.service.send(
+                "token", channel_ref="radio:patrol", sender_ref="unit:1",
+                recipient_refs=["dispatch:1"], body_text="Status", priority=2,
+                access_class="operational", effective_tick=33,
+                idempotency_key="message:capacity:1",
+            )
+        self.assertEqual(self.port.sent, [])
 
 
 if __name__ == "__main__":
