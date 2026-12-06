@@ -357,6 +357,7 @@ class PostgresAutomaticDispatchAssignmentService:
                 source_ref=selected["source_ref"],
                 idempotency_key=idempotency_key,
                 effective_tick=selected["effective_tick"],
+                route_evidence=selected["route_evidence"],
             )
             if not isinstance(result, dict) or result.get("status") not in {
                 "authorised", "issued", "acknowledged", "mobilising", "active",
