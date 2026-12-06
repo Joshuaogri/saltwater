@@ -72,6 +72,9 @@ jobs:
           - name: intelligence
             # BP21 sourced intelligence, separate evaluations and cautious analysis.
             tests: "tests.pkg001.test_bp21_intelligence"
+          - name: crime-scenes
+            # BP22 fictional scene lifecycle, access log, search areas and source-linked notes.
+            tests: "tests.pkg001.test_bp22_crime_scenes"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
