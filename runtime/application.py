@@ -139,7 +139,7 @@ class PostgresDispatcherApplication:
     connect: Callable[[], Any]
 
     def resolve_patrol_access_node(self, access_point_source_id: str, *, effective_tick: int) -> dict:
-        \"\"\"Resolve an explicitly approved BP02 access point to its road node.\"\"\"
+        """Resolve an explicitly approved BP02 access point to its road node."""
         return self.patrol_access_node_resolver.resolve(
             access_point_source_id, effective_tick=effective_tick
         )
