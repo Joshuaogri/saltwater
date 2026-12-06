@@ -161,7 +161,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
             idempotency_key="queue:1",
         )
         self.service.answer(
-            "operator-token", contact_id, actor_ref="staff:1",
+            "operator-token", contact_id, actor_ref="officer-person:42",
             console_ref="console:1", effective_tick=14,
             idempotency_key="answer:1",
         )
@@ -174,7 +174,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
     def test_transfer_keeps_origin_responsibility_until_acknowledged(self):
         contact_id = uuid4()
         self.service.transfer(
-            "operator-token", contact_id, actor_ref="staff:1",
+            "operator-token", contact_id, actor_ref="officer-person:42",
             recipient_ref="operator:2", effective_tick=15,
             reason="language support", idempotency_key="transfer:1",
         )
@@ -196,7 +196,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
     def test_priority_is_configured_p1_to_p5(self):
         with self.assertRaises(ContactIntakeError):
             self.service.assess(
-                "operator-token", uuid4(), actor_ref="staff:1", priority=0,
+                "operator-token", uuid4(), actor_ref="officer-person:42", priority=0,
                 category_code="unclassified", rationale="uncertain report",
                 policy_version="triage-v1", effective_tick=17,
                 idempotency_key="assessment:1",
@@ -204,7 +204,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
 
     def test_assessment_records_policy_and_is_provisional(self):
         self.service.assess(
-            "operator-token", uuid4(), actor_ref="staff:1", priority=1,
+            "operator-token", uuid4(), actor_ref="officer-person:42", priority=1,
             category_code="life_safety", rationale="immediate danger reported",
             policy_version="triage-v1", effective_tick=18,
             idempotency_key="assessment:2",
@@ -216,7 +216,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
     def test_location_correction_is_versioned_port_command(self):
         contact_id = uuid4()
         self.service.correct_location(
-            "operator-token", contact_id, actor_ref="staff:1",
+            "operator-token", contact_id, actor_ref="officer-person:42",
             raw_location="now at the north gate", confidence="supported_candidate",
             canonical_location_ref="bp02:access:4", reason="caller clarified",
             effective_tick=19, idempotency_key="location:2",
@@ -230,7 +230,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
     def test_location_correction_requires_reason(self):
         with self.assertRaises(ContactIntakeError):
             self.service.correct_location(
-                "operator-token", uuid4(), actor_ref="staff:1",
+                "operator-token", uuid4(), actor_ref="officer-person:42",
                 raw_location="north gate", confidence="approximate",
                 canonical_location_ref=None, reason=" ", effective_tick=19,
                 idempotency_key="location:3",
@@ -239,7 +239,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
     def test_contact_identity_must_be_uuid_for_lifecycle_commands(self):
         with self.assertRaises(ContactIntakeError):
             self.service.queue(
-                "operator-token", "not-a-uuid", actor_ref="staff:1",
+                "operator-token", "not-a-uuid", actor_ref="officer-person:42",
                 effective_tick=20, reason="queue", idempotency_key="queue:2",
             )
 
