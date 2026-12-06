@@ -151,8 +151,7 @@ BEGIN
  END IF;
  SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
  WHERE event_code='POLICE_FACILITY_USE_RECORDED';
- INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,
-  subject_id,subject_ref,source_ref,attributes,idempotency_key)
+ INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,subject_ref,source_ref,attributes,idempotency_key)
  VALUES(v_event_type,transaction_timestamp(),v_tick,'facility_use',NULL,p_facility_use_id,
   p_source_ref,v_attributes,'BP09:FACILITY:'||p_idempotency_key)
  RETURNING event_id INTO v_event_id;
