@@ -358,6 +358,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_patrol_lifecycle_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0192_bp10_patrol_coverage_evidence.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_patrol_coverage_evidence_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0193_bp10_authoritative_access_node_connector.sql
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_access_node_connector_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0152_bp10_director_handover.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_director_handover_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0144_bp12_bp10_handover_timeline_projection.sql
@@ -457,31 +459,6 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_field_activity_acceptance.sql
       - name: Verify BP10 authorised current field-activity read model and table ACLs
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_field_activity_read_acceptance.sql
-      - name: Verify existing BP10 accepted handover migration
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_accepted_field_activity_handover_acceptance.sql
-      - name: Install BP10 Director-managed handover
-        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0152_bp10_director_handover.sql
-      - name: Verify BP10 Director-managed handover
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_director_handover_acceptance.sql
-      - name: Install BP10 terminal outcomes, explicit handover offers and pause/resume
-        run: |
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0175_bp10_field_activity_terminal_outcomes.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0176_bp10_field_activity_handover.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0177_bp10_field_activity_pause_resume.sql
-      - name: Verify BP10 terminal, handover and pause/resume lifecycle
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_patrol_lifecycle_acceptance.sql
-      - name: Install BP10 patrol beats, coverage plans, contacts, traffic and checkpoint evidence
-        run: |
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0178_bp10_patrol_beats_and_coverage_plans.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0190_bp10_patrol_coverage_lifecycle_readers.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0191_bp10_contacts_traffic_checkpoints.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0192_bp10_patrol_coverage_evidence.sql
-      - name: Verify BP10 evidence-based patrol coverage
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_patrol_coverage_evidence_acceptance.sql
-      - name: Install evidence-gated BP10 access-point to BP02 road-node connector
-        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0193_bp10_authoritative_access_node_connector.sql
-      - name: Verify BP10 access-node connector fails closed for unresolved locations
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_access_node_connector_acceptance.sql
       - name: Verify BP09 resource inventory and dispatch readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/resource_readiness_acceptance.sql
       - name: Verify BP09 consolidated resource lifecycle schema
