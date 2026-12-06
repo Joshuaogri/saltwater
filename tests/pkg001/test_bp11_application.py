@@ -26,6 +26,8 @@ class Cursor:
         self.connection.calls.append((sql, params))
         if "open_operator_console_session" in sql:
             self.row = (uuid4(), "open", False)
+        elif "resume_operator_console_session" in sql:
+            self.row = (uuid4(), "bp09-console:dispatch-1", "dispatcher", "open", False)
         elif "create_incident_from_contact" in sql:
             self.row = (params[0], 777, False)
         else:
@@ -91,7 +93,26 @@ class BP11ApplicationCompositionTests(unittest.TestCase):
             operator_capacity=OperatorCapacity(),
         )
         self.assertIsNotNone(console)
+        self.assertTrue(callable(console.open_operator_console))
+        self.assertTrue(callable(console.resume_operator_console))
+        self.assertTrue(callable(console.close_operator_console))
         self.assertEqual(calls, [])
+
+    def test_host_restart_can_resume_existing_operator_session(self):
+        connection = Connection()
+        console = create_postgres_communications_console(
+            "trusted-host-credential", Authorization(), uuid4(),
+            lambda: connection, channel_readiness=ChannelReadiness(),
+            service_registry=ServiceRegistry(), operator_capacity=OperatorCapacity(),
+        )
+        result = console.resume_operator_console(
+            console_ref="bp09-console:dispatch-1", role_code="dispatcher",
+            reason="restore after host restart", effective_tick=10,
+            idempotency_key="composition-resume:1",
+        )
+        self.assertEqual(result["state"], "open")
+        self.assertIsNotNone(console._active_session_id)
+        self.assertIn("resume_operator_console_session", connection.calls[0][0])
 
     def test_player_command_reaches_canonical_cad_port(self):
         connection = Connection()
