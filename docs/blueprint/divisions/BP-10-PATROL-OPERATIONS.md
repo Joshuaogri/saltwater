@@ -779,8 +779,8 @@ The following BP10 implementation has been added on `main` without changing prod
 ### Verification evidence
 
 - Disposable PostgreSQL run [47634224839](https://github.com/Joshuaogri/saltwater/actions/runs/47634224839): **PASS**. This run applied and accepted the BP10 lifecycle, coverage-plan, contact/traffic/checkpoint, and verified-coverage SQL chain in disposable PostgreSQL.
-- Fast-feedback run [47634224844](https://github.com/Joshuaogri/saltwater/actions/runs/47634224844): **PASS** for the route planner, NPC decision engine, coverage reader and the then-current integration suite.
-- The later sequential route executor, NPC scheduler and their additional integration tests are included in the latest fast-feedback workflow run; that run must pass before those latest additions can be marked verified.
+- Fast-feedback run [47634224844](https://github.com/Joshuaogri/saltwater/actions/runs/47634224844): **PASS** for the route planner, NPC decision engine and coverage reader.
+- Latest fast-feedback run [47634945420](https://github.com/Joshuaogri/saltwater/actions/runs/47634945420): **all 7 jobs PASS**, including compilation, runtime orchestration, patrol operations, sequential route execution and NPC patrol scheduler regressions.
 
 ### Operating decisions
 
