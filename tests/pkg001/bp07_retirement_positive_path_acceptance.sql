@@ -297,8 +297,8 @@ BEGIN
   v_age_only_rejected:=false;
   BEGIN
     PERFORM sw_police.retire_career_at_tick(
-      v_personnel_id,0,v_config_id,v_config_version,
-      'bp07-fixture:age-only-retirement','Age 35 alone must not trigger mandatory retirement'
+      v_personnel_id,35,v_config_id,v_config_version,
+      'bp07-fixture:age-only-retirement','Age 35 alone must not trigger mandatory retirement; BP37 resolves the 35th service anniversary to tick 35'
     );
     RAISE EXCEPTION 'CAREER-020 retired an officer aged 35 with less than 35 years of service';
   EXCEPTION WHEN OTHERS THEN
