@@ -57,6 +57,16 @@ class ContactPort:
         return {"contact_id": str(contact_id), "versioned": True}
 
 
+class ChannelReadiness:
+    def __init__(self, available=True):
+        self.available = available
+        self.calls = []
+
+    def assert_channel_ready(self, channel_ref, *, actor_ref, effective_tick):
+        self.calls.append((channel_ref, actor_ref, effective_tick))
+        return self.available
+
+
 class OperatorCapacity:
     def __init__(self, available=True):
         self.available = available
@@ -80,9 +90,10 @@ class BP11ContactIntakeTests(unittest.TestCase):
         self.authorization = Authorization()
         self.port = ContactPort()
         self.capacity = OperatorCapacity()
+        self.channel_readiness = ChannelReadiness()
         self.service = PostgresContactIntake(
             self.authorization, uuid4(), self.port,
-            operator_capacity=self.capacity,
+            operator_capacity=self.capacity, channel_readiness=self.channel_readiness,
         )
 
     def receive(self, **overrides):
@@ -105,6 +116,19 @@ class BP11ContactIntakeTests(unittest.TestCase):
         self.assertIn("emergency_telephone", CONTACT_CHANNELS)
         with self.assertRaises(ContactIntakeError):
             self.receive(channel="unconfigured_social_media")
+
+    def test_bp09_channel_owner_readiness_is_checked_before_contact_creation(self):
+        self.receive(channel="emergency_telephone", received_tick=27)
+        self.assertEqual(
+            self.channel_readiness.calls,
+            [("emergency_telephone", "officer-person:42", 27)],
+        )
+
+    def test_unavailable_bp09_public_channel_blocks_contact_creation(self):
+        self.channel_readiness.available = False
+        with self.assertRaises(ContactIntakeError):
+            self.receive()
+        self.assertEqual(self.port.created, [])
 
     def test_receipt_does_not_answer_or_dispatch(self):
         result = self.receive()
