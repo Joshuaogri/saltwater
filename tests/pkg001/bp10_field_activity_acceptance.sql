@@ -156,6 +156,9 @@ DECLARE
   v_traffic_event_id_result bigint;
   v_traffic_replay_event_id bigint;
   v_traffic_completion_event_id bigint;
+  v_refusal_incident_id integer;
+  v_refusal_deployment_id uuid:=gen_random_uuid();
+  v_refusal_event_id bigint;
 BEGIN
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin_principal_id,'saltwater-test','bp10-fixture-recruitment-approver','administrator','active');
@@ -1331,6 +1334,67 @@ BEGIN
     RAISE EXCEPTION 'BP11 complete deployment/acknowledgement/return lifecycle failed: status %, unit %, released %',
       (SELECT status FROM sw_police.unit_deployment
        WHERE deployment_id=v_second_deployment_id),v_unit_status,v_released_count;
+  END IF;
+
+  -- Real database refusal path: a dispatched unit rejects the task, the
+  -- deployment is closed as rejected, and the incident remains queued for a
+  -- later NPC Director replacement attempt.
+  v_refusal_incident_id:=sw_incident.create_incident(
+    'police_call','BP11-REFUSAL-RETRY-INCIDENT-001',
+    'Fictional call for BP11 refusal and replacement acceptance.',
+    'test:bp11:refusal-call-taker','BP11-REFUSAL-INCIDENT-CREATE-001',
+    NULL,'anonymous','unclassified',2::smallint,'moderate',
+    'Central General Hospital, Civic Core','SW-POI-005','raw','high',NULL
+  );
+  PERFORM sw_incident.transition_incident(
+    v_refusal_incident_id,'AWAITING_TRIAGE','test:bp11','test-authority',
+    'Queue the refusal-retry test call','BP11-REFUSAL-INCIDENT-TRIAGE-001'
+  );
+  PERFORM sw_incident.transition_incident(
+    v_refusal_incident_id,'ASSESSED','test:bp11','test-authority',
+    'Assess the refusal-retry test call','BP11-REFUSAL-INCIDENT-ASSESS-001'
+  );
+  SELECT deployment_id INTO STRICT v_refusal_deployment_id
+  FROM sw_police.create_authorised_unit_deployment(
+    v_unit_id,'patrol',v_refusal_incident_id,v_membership_ids,
+    'Patrol deployment reserved for refusal/retry acceptance',2::smallint,
+    v_actor_ref,'bp11-test-authority','test:bp11:refusal:source',
+    'BP11-REFUSAL-SOURCE-DEPLOYMENT-001',v_tick
+  );
+  PERFORM sw_incident.transition_incident(
+    v_refusal_incident_id,'ALLOCATED','test:bp11','test-authority',
+    'Allocate the refusal-retry test call to Patrol','BP11-REFUSAL-INCIDENT-ALLOCATED-001'
+  );
+  PERFORM * FROM sw_police.transition_unit_deployment(
+    v_refusal_deployment_id,'authorised','issued','issued',v_actor_ref,
+    'Issue the refusal-retry test dispatch','test:bp11:refusal:issued',
+    'BP11-REFUSAL-ISSUED-001',v_tick
+  );
+  SELECT event_id INTO STRICT v_refusal_event_id
+  FROM sw_police.transition_unit_deployment(
+    v_refusal_deployment_id,'issued','rejected','rejected',v_actor_ref,
+    'Crew explicitly refuses the assigned incident','test:bp11:refusal:rejected',
+    'BP11-REFUSAL-REJECTED-001',v_tick
+  );
+  IF (SELECT status FROM sw_police.unit_deployment
+      WHERE deployment_id=v_refusal_deployment_id)<>'rejected'
+     OR (SELECT actual_end_tick FROM sw_police.unit_deployment
+         WHERE deployment_id=v_refusal_deployment_id)<>v_tick
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.unit_deployment_event
+       WHERE deployment_id=v_refusal_deployment_id
+         AND event_kind='rejected' AND prior_status='issued'
+         AND resulting_status='rejected' AND effective_tick=v_tick
+         AND source_ref='test:bp11:refusal:rejected'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_core.simulation_event
+       WHERE event_id=v_refusal_event_id
+         AND idempotency_key='BP11-REFUSAL-REJECTED-001'
+     )
+     OR (SELECT status FROM sw_incident.incident
+         WHERE incident_id=v_refusal_incident_id)<>'ALLOCATED' THEN
+    RAISE EXCEPTION 'BP11 refusal was not durably recorded or incident was not left available for retry';
   END IF;
 
   -- End-to-end two-sided Director handover: active Patrol source, distinct
