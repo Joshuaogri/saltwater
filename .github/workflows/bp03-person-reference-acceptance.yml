@@ -51,6 +51,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
+      - name: Verify canonical population counter and ledger reconciliation
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/population_union_acceptance.sql
       - name: Apply BP03 sourced person attribute references
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0039_bp03_person_attribute_claims.sql
       - name: Verify education, health and care reference-only contracts
