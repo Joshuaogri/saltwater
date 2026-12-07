@@ -29,6 +29,7 @@ class ContactPort:
         self.queue_reads = []
         self.callback_attempts = []
         self.business_links = []
+        self.person_links = []
 
     def read_contact(self, contact_id, **payload):
         self.reads.append((contact_id, payload))
@@ -48,6 +49,10 @@ class ContactPort:
     def link_business_caller(self, contact_id, **payload):
         self.business_links.append((contact_id, payload))
         return {"contact_id": contact_id, "business_id": payload["business_id"], "replayed": False}
+
+    def link_person_caller(self, contact_id, **payload):
+        self.person_links.append((contact_id, payload))
+        return {"contact_id": contact_id, "person_id": payload["person_id"], "replayed": False}
 
     def create_contact(self, **payload):
         self.created.append(payload)
@@ -150,6 +155,40 @@ class BP11ContactIntakeTests(unittest.TestCase):
         with self.assertRaises(ContactIntakeError):
             self.receive()
         self.assertEqual(self.port.created, [])
+
+    def test_materially_connected_person_links_existing_bp03_identity_without_creation(self):
+        contact_id = uuid4()
+        result = self.service.link_person_caller(
+            "operator-token", contact_id, person_id=317,
+            effective_tick=12, reason="Caller is materially connected to the incident",
+            idempotency_key="person-caller:1",
+        )
+        self.assertEqual(result["person_id"], 317)
+        self.assertEqual(self.port.person_links[0][1]["actor_ref"], "officer-person:42")
+        self.assertEqual(self.port.person_links[0][1]["effective_tick"], 12)
+        self.assertEqual(self.capacity.calls[-1][1]["action_code"], "contact.link_person_caller")
+        self.assertEqual(self.authorization.calls[-1][1]["action"], "bp11.contact.link_person_caller")
+
+    def test_person_caller_link_is_denied_without_authorisation(self):
+        self.authorization.denied_actions.add("bp11.contact.link_person_caller")
+        with self.assertRaises(PermissionError):
+            self.service.link_person_caller(
+                "operator-token", uuid4(), person_id=317, effective_tick=12,
+                reason="Caller is materially connected",
+                idempotency_key="person-caller:denied",
+            )
+        self.assertEqual(self.port.person_links, [])
+
+    def test_person_caller_requires_existing_positive_id(self):
+        for person_id in (0, -1, True, "317"):
+            with self.subTest(person_id=person_id):
+                with self.assertRaises(ContactIntakeError):
+                    self.service.link_person_caller(
+                        "operator-token", uuid4(), person_id=person_id,
+                        effective_tick=12, reason="Caller is materially connected",
+                        idempotency_key="person-caller:invalid",
+                    )
+        self.assertEqual(self.port.person_links, [])
 
     def test_business_caller_links_existing_bp04_reference_without_person_creation(self):
         contact_id = uuid4()
