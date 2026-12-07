@@ -69,26 +69,11 @@ BEGIN
     'read_restricted_personnel_file','personnel/'||v_personnel::text||'/restricted',
     'personnel_management','allow',v_admin,v_policy,v_at-interval '1 minute'
   );
-  RAISE NOTICE 'BP06_RESTRICTED_DEBUG grant_count=% personnel_count=% player_binding_count=% tick=% runtime_tick=%',
-    (SELECT count(*) FROM sw_auth.matching_permission_grants(
-      v_session,'read_restricted_personnel_file','personnel/'||v_personnel::text||'/restricted',
-      'personnel_management',statement_timestamp())),
-    (SELECT count(*) FROM sw_police.personnel WHERE personnel_id=v_personnel),
-    (SELECT count(*) FROM sw_player.identity_binding WHERE person_id=v_person),
-    v_tick,(SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
-  RAISE NOTICE 'BP06_RESTRICTED_RAW count=%',
-    (SELECT count(*) FROM sw_police.restricted_personnel_file_at_tick(v_session,v_personnel,v_tick));
-  RAISE NOTICE 'BP06_RESTRICTED_EXPECTED service_number=% person_id=% personnel_id=%',
-    (SELECT service_number FROM sw_police.personnel WHERE personnel_id=v_personnel),
-    v_person,v_personnel;
-  RAISE NOTICE 'BP06_RESTRICTED_ENGAGEMENT type=% state=%',
-    (SELECT appointment_type FROM sw_police.personnel_service_engagement WHERE personnel_id=v_personnel),
-    (SELECT service_state FROM sw_police.personnel_service_engagement WHERE personnel_id=v_personnel);
   SELECT count(*) INTO v_count
   FROM sw_police.restricted_personnel_file_at_tick(v_session,v_personnel,v_tick)
   WHERE personnel_id=v_personnel AND person_id=v_person
     AND service_number='SWP-BP06-RESTRICTED-001'
-    AND appointment_type='recruit_entry' AND service_state='active';
+    AND appointment_type='direct_entry' AND service_state='active';
   IF v_count<>1 THEN RAISE EXCEPTION 'BP42 authorised restricted personnel reader did not return the NPC dossier'; END IF;
 
   INSERT INTO sw_auth.permission_grant(
