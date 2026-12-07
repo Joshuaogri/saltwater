@@ -19,7 +19,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 |---|---|---|---|
 | CAREER-001 | Start recruit from valid BP-06 identity | **Verified** | `bp06_npc_recruit_progression_acceptance.sql`: recruit dossier, shared career episode and supervisor link; disposable workflow [47405336649](https://github.com/Joshuaogri/saltwater/actions/runs/47405336649), step 17. |
 | CAREER-002 | Start without personnel identity | **Verified** | Extended `bp06_npc_recruit_progression_acceptance.sql` to call the controlled BP06 NPC recruitment writer with a non-existent BP03 person identity and valid supervisor/authorising NPC context. It proves the writer rejects the request before creating any personnel dossier, career episode or simulation event. Full PKG-001 run [47793108077](https://github.com/Joshuaogri/saltwater/actions/runs/47793108077) passed.
-| CAREER-003 | Appointment without authorised establishment | Not evidenced | Prove BP-05 establishment/post dependency blocks appointment atomically. |
+| CAREER-003 | Appointment without authorised establishment | **Verified** | Extended `bp06_npc_recruit_progression_acceptance.sql` to attempt a substantive appointment for a fully eligible NPC against a post ID absent from BP05's authorised establishment. The controlled BP07 writer rejects with `unknown authorised post` before creating a career-post appointment, BP08 unit membership or simulation event. Full PKG-001 run [47793636618](https://github.com/Joshuaogri/saltwater/actions/runs/47793636618) passed.
 | CAREER-004 | Recruit access/powers | **Partial** | `career_history_acceptance.sql` proves recruit has no invented rank/post; full BP42 power/access denial remains to be tested. |
 | CAREER-005 | Probation while simulation paused | Not evidenced | Prove probation duration does not advance while BP37 clock is paused. |
 | CAREER-006 | Complete probation with required reviews | **Partial** | Recruit-to-probationary-to-established path and replay pass; required review evidence/authority gates are not yet demonstrated. |
@@ -64,14 +64,17 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 ## Reconciliation summary
 
+- PKG-001 disposable PostgreSQL workflow [47793636618](https://github.com/Joshuaogri/saltwater/actions/runs/47793636618): full workflow passed; CAREER-003 unauthorised-establishment rejection and no-partial-appointment assertions passed.
+
+
 - PKG-001 disposable PostgreSQL workflow [47793108077](https://github.com/Joshuaogri/saltwater/actions/runs/47793108077): full workflow passed; CAREER-002 missing-canonical-person rejection and no-partial-record assertions passed.
 
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 9 |
+| Verified | 10 |
 | Partial | 11 |
-| Not evidenced | 24 |
+| Not evidenced | 23 |
 | Total | 44 |
 
 **No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
@@ -232,3 +235,8 @@ BP07 section 44 records the release boundary and operational handover requiremen
 ### CAREER-002 closeout — 2026-12-07
 
 CAREER-002 is **Verified** at the BP06/BP07 recruit-intake boundary. The controlled NPC recruitment writer is given a non-existent BP03 person identity while the simulation, supervisor and NPC authorising context are valid. It rejects with the missing canonical identity error before creating any personnel, career or appointment-event record. Full PKG-001 disposable PostgreSQL run [47793108077](https://github.com/Joshuaogri/saltwater/actions/runs/47793108077) passed. No Neon writes were made.
+
+
+### CAREER-003 closeout — 2026-12-07
+
+CAREER-003 is **Verified** at the BP05/BP07/BP08 appointment boundary. A fully eligible NPC with an established career and substantive rank is deliberately offered a post ID that is absent from BP05's authorised establishment. The controlled BP07 writer rejects before writing the appointment event; the test confirms no career-post appointment or BP08 unit membership is created. Full PKG-001 disposable PostgreSQL run [47793636618](https://github.com/Joshuaogri/saltwater/actions/runs/47793636618) passed. No Neon writes were made.
