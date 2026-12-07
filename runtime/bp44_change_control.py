@@ -127,7 +127,7 @@ class BP44ControlRegister:
         return self._transition(change_id, ChangeStatus.IMPACT_ASSESSED, "impact_assessed")
 
     def submit_for_approval(self, change_id: str) -> ChangeRequest:
-        return self._transition(change_id, ChangeStatus.PENDING_APPROVAL, "pending_approval")
+        return self._transition(change_id, ChangeStatus.PENDING_APPROVAL, "pending_approval",\n                                required=ChangeStatus.IMPACT_ASSESSED)
 
     def approve(self, change_id: str, approver: str, approved_hash: str,
                 *, explicit_user_approval: bool = False) -> ChangeRequest:
