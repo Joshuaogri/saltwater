@@ -6,47 +6,8 @@
 -- agencies are pre-seeded; an absent registration always fails closed.
 BEGIN;
 
-CREATE TABLE sw_police.bp09_communications_console (
-  console_ref text PRIMARY KEY CHECK(length(btrim(console_ref)) BETWEEN 3 AND 200),
-  asset_id text NOT NULL UNIQUE,
-  operational_state text NOT NULL CHECK(operational_state IN ('operational','restricted','maintenance','unavailable')),
-  source_ref text NOT NULL UNIQUE,
-  updated_tick bigint NOT NULL CHECK(updated_tick>=0)
-);
-
-CREATE TABLE sw_police.bp09_communications_channel (
-  channel_ref text PRIMARY KEY CHECK(length(btrim(channel_ref)) BETWEEN 1 AND 200),
-  digital_resource_code text NOT NULL REFERENCES sw_police.digital_resource_catalog(resource_code),
-  entitlement_subject_ref text NOT NULL,
-  operational_state text NOT NULL CHECK(operational_state IN ('operational','restricted','maintenance','unavailable')),
-  source_ref text NOT NULL UNIQUE,
-  updated_tick bigint NOT NULL CHECK(updated_tick>=0)
-);
-
-CREATE TABLE sw_police.bp09_communications_recipient (
-  recipient_ref text PRIMARY KEY CHECK(length(btrim(recipient_ref)) BETWEEN 1 AND 200),
-  recipient_kind text NOT NULL CHECK(recipient_kind IN ('unit','service','role','person')),
-  operational_state text NOT NULL CHECK(operational_state IN ('enabled','disabled')),
-  valid_from_tick bigint NOT NULL CHECK(valid_from_tick>=0),
-  valid_until_tick bigint,
-  source_ref text NOT NULL UNIQUE,
-  CHECK(valid_until_tick IS NULL OR valid_until_tick>valid_from_tick)
-);
-
-CREATE TABLE sw_police.bp04_interagency_service_registry (
-  service_ref text PRIMARY KEY CHECK(length(btrim(service_ref)) BETWEEN 1 AND 200),
-  service_code text NOT NULL UNIQUE CHECK(length(btrim(service_code)) BETWEEN 1 AND 100),
-  organisation_ref text NOT NULL CHECK(length(btrim(organisation_ref)) BETWEEN 1 AND 200),
-  service_name text NOT NULL CHECK(length(btrim(service_name)) BETWEEN 1 AND 200),
-  operational_state text NOT NULL CHECK(operational_state IN ('available','restricted','unavailable','suspended')),
-  valid_from_tick bigint NOT NULL CHECK(valid_from_tick>=0),
-  valid_until_tick bigint,
-  source_ref text NOT NULL UNIQUE,
-  CHECK(valid_until_tick IS NULL OR valid_until_tick>valid_from_tick)
-);
-
-CREATE INDEX bp04_interagency_service_state_idx
- ON sw_police.bp04_interagency_service_registry(operational_state,valid_from_tick,valid_until_tick);
+-- BP04 and BP09 registries are created by their owning proposals 0219 and 0220.
+-- BP11 reads these canonical owner records; it does not create shadow registries.
 
 CREATE FUNCTION sw_police.bp11_operator_action_ready(
  p_person_id integer,p_tick bigint,p_action_code text
