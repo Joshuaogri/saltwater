@@ -61,10 +61,16 @@ class ChannelReadiness:
     def __init__(self, available=True):
         self.available = available
         self.calls = []
+        self.recipient_available = True
+        self.recipient_calls = []
 
     def assert_channel_ready(self, channel_ref, *, actor_ref, effective_tick):
         self.calls.append((channel_ref, actor_ref, effective_tick))
         return self.available
+
+    def assert_recipient_configured(self, recipient_ref, *, actor_ref, effective_tick):
+        self.recipient_calls.append((recipient_ref, actor_ref, effective_tick))
+        return self.recipient_available
 
 
 class OperatorCapacity:
@@ -224,13 +230,27 @@ class BP11ContactIntakeTests(unittest.TestCase):
         contact_id = uuid4()
         self.service.transfer(
             "operator-token", contact_id, actor_ref="officer-person:42",
-            recipient_ref="operator:2", effective_tick=15,
+            recipient_ref="officer-person:43", effective_tick=15,
             reason="language support", idempotency_key="transfer:1",
         )
         attrs = self.port.transitions[0][1]["attributes"]
         self.assertTrue(attrs["responsibility_retained_until_acknowledged"])
         self.assertEqual(
             self.port.transitions[0][1]["event_type"], "ContactTransferRequested"
+        )
+
+    def test_transfer_requires_bp09_registered_recipient(self):
+        self.channel_readiness.recipient_available = False
+        with self.assertRaises(ContactIntakeError):
+            self.service.transfer(
+                "operator-token", uuid4(), actor_ref="officer-person:42",
+                recipient_ref="officer-person:43", effective_tick=15,
+                reason="language support", idempotency_key="transfer:unconfigured",
+            )
+        self.assertEqual(self.port.transitions, [])
+        self.assertEqual(
+            self.channel_readiness.recipient_calls,
+            [("officer-person:43", "officer-person:42", 15)],
         )
 
     def test_transfer_acknowledgement_requires_pending_state(self):
