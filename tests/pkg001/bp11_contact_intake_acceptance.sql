@@ -387,7 +387,7 @@ BEGIN
     'emergency_telephone','gateway:referral:1',v_tick,'contact:referral:1',
     'officer-person:42',NULL,'request outside police remit',true,NULL,
     'unknown','unresolved',NULL,'Request for non-police support',NULL,NULL,
-    false,v_fingerprint
+    false,repeat('e',64)
   );
   PERFORM * FROM sw_comms.transition_contact(
     v_referral_contact,'received','ContactQueued','queued','officer-person:42',
