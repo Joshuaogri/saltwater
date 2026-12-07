@@ -242,6 +242,28 @@ class PostgresAutomaticDispatchAssignmentService:
                               AND r.operational_status='available'
                               AND r.resources_ready=true
                               AND runtime.singleton=1
+                              -- Never select a unit already committed to a deployment,
+                              -- even if its latest unit-status projection is stale.
+                              AND NOT EXISTS (
+                                SELECT 1
+                                FROM sw_police.unit_deployment active_deployment
+                                WHERE active_deployment.unit_id=u.unit_id
+                                  AND active_deployment.status IN
+                                    ('authorised','issued','acknowledged','mobilising','active','paused')
+                              )
+                              -- An active BP10 coverage plan is an operational commitment;
+                              -- dispatch must not silently remove its unit from planned patrol coverage.
+                              AND NOT EXISTS (
+                                SELECT 1
+                                FROM sw_police.patrol_coverage_plan active_coverage
+                                JOIN sw_police.unit_deployment coverage_deployment
+                                  ON coverage_deployment.deployment_id=active_coverage.deployment_id
+                                WHERE coverage_deployment.unit_id=u.unit_id
+                                  AND active_coverage.plan_state='active'
+                                  AND active_coverage.effective_from_tick<=runtime.world_tick
+                                  AND (active_coverage.effective_to_tick IS NULL
+                                       OR active_coverage.effective_to_tick>=runtime.world_tick)
+                              )
                               AND NOT (u.unit_id = ANY(%s::text[]))
                             ORDER BY u.unit_id
                             """,
