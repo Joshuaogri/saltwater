@@ -218,6 +218,45 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertEqual(creation.calls[0][1]["capability_code"], "patrol")
         self.assertEqual(creation.calls[0][1]["priority"], 1)
 
+    def test_officer_distress_uses_last_known_location_and_preserves_low_confidence(self):
+        cursor = Cursor(
+            incident=(
+                "SWI-0000010", "ASSESSED", "officer_distress", 1,
+                "LOC-LAST-KNOWN", "low", "last_known", "road",
+                "BP12:LOCATION:LAST-KNOWN",
+            )
+        )
+        cursor.units = [
+            ("SWPS-UNIT-PATROL", "general_patrol", "general_patrol", ["patrol"], 2, 3, "LOC-PATROL")
+        ]
+        supervisor, officer = uuid4(), uuid4()
+        cursor.crews = {
+            "SWPS-UNIT-PATROL": [
+                (supervisor, 3, "supervisory"), (officer, 1, "operational")
+            ]
+        }
+        service, _, creation = make_service(cursor)
+        result = service.assign("trusted-session", 10)
+        self.assertEqual(result["incident_location_role"], "last_known")
+        self.assertEqual(result["incident_location_confidence"], "low")
+        route = creation.calls[0][1]["route_evidence"]
+        self.assertEqual(route["incident_location_role"], "last_known")
+        self.assertEqual(route["incident_location_confidence"], "low")
+        self.assertEqual(route["incident_location_source_ref"], "BP12:LOCATION:LAST-KNOWN")
+
+    def test_unverified_distress_location_blocks_dispatch(self):
+        cursor = Cursor(
+            incident=(
+                "SWI-0000011", "ASSESSED", "officer_distress", 1,
+                "LOC-UNVERIFIED", "unverified", "primary", "raw",
+                "BP12:LOCATION:UNVERIFIED",
+            )
+        )
+        service, _, creation = make_service(cursor)
+        with self.assertRaisesRegex(DispatchAssignmentError, "No available"):
+            service.assign("trusted-session", 11)
+        self.assertEqual(creation.calls, [])
+
     def test_unknown_incident_category_fails_closed(self):
         cursor = Cursor(incident=("SWI-0000008", "ASSESSED", "unmapped_category", 2, "LOC-INCIDENT"))
         service, _, creation = make_service(cursor)
