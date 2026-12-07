@@ -384,7 +384,7 @@ BEGIN
 
   IF (SELECT count(*) FROM sw_professional_standards.bp31_downstream_finding_reference
       WHERE matter_id='PS-TEST-001' AND allegation_id='PS-TEST-ALLEG-001'
-        AND outcome='inconclusive')<>1 THEN
+        AND outcome='not_substantiated')<>1 THEN
     RAISE EXCEPTION 'BP31 downstream read-only finding reference is missing or incorrect';
   END IF;
 
