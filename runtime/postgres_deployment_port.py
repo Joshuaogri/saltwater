@@ -228,6 +228,57 @@ class PostgresDeploymentPort:
         except Exception as exc:
             raise PostgresDeploymentPortError("Deployment creation failed.") from exc
 
+    def record_route_assessment(
+        self, *, deployment_id: UUID, incident_id: int, unit_id: str,
+        actor_ref: str, effective_tick: int, route_evidence: dict,
+        idempotency_key: str,
+    ) -> dict:
+        if not isinstance(deployment_id, UUID):
+            raise ValueError("deployment_id must be a UUID")
+        if type(incident_id) is not int or incident_id < 1:
+            raise ValueError("incident_id must be a positive integer")
+        for name, value, maximum in (
+            ("unit_id", unit_id, 100), ("actor_ref", actor_ref, 200),
+            ("idempotency_key", idempotency_key, 128),
+        ):
+            if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+                raise ValueError(f"{name} is required")
+        if type(effective_tick) is not int or effective_tick < 0:
+            raise ValueError("effective_tick must be a non-negative integer")
+        if not isinstance(route_evidence, dict):
+            raise ValueError("route_evidence must be a verified object")
+        if route_evidence.get("world_tick") != effective_tick or route_evidence.get("feasible") is not True:
+            raise ValueError("route_evidence must be feasible at the current effective tick")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT assessment_id,total_ticks,replayed
+                        FROM sw_police.record_dispatch_route_assessment(
+                          %s,%s,%s,%s,%s::bigint,%s::jsonb,%s
+                        )
+                        """,
+                        (
+                            deployment_id, incident_id, unit_id, actor_ref,
+                            effective_tick,
+                            json.dumps(route_evidence, separators=(",", ":")),
+                            idempotency_key,
+                        ),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                raise PostgresDeploymentPortError("BP11 route assessment writer returned no result.")
+            return {
+                "assessment_id": row[0],
+                "total_ticks": row[1],
+                "replayed": bool(row[2]),
+            }
+        except PostgresDeploymentPortError:
+            raise
+        except Exception as exc:
+            raise PostgresDeploymentPortError("Route reassessment failed.") from exc
+
     def record_reassignment_handover(
         self, *, prior_deployment_id: UUID, replacement_deployment_id: UUID,
         actor_ref: str, reason: str, source_ref: str, idempotency_key: str,
