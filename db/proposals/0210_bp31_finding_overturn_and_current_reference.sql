@@ -156,6 +156,7 @@ SELECT m.matter_id,a.allegation_id,a.subject_person_id,
   COALESCE(o.replacement_outcome,f.outcome) AS outcome,
   COALESCE(o.effective_tick,f.effective_tick) AS effective_tick,
   COALESCE(o.authority_ref,f.authority_ref) AS authority_ref,
+  f.standard_ref,
   COALESCE(o.source_ref,f.source_ref) AS source_ref
 FROM sw_professional_standards.final_finding f
 JOIN sw_professional_standards.allegation a USING(allegation_id)
@@ -203,7 +204,7 @@ AS $bp06_conduct$
     SELECT world_tick FROM sw_runtime.state WHERE singleton=1
   )
   SELECT a.subject_person_id,a.allegation_id,f.finding_id,f.outcome,
-         f.effective_tick,f.authority_ref,a.allegation_code,f.source_ref
+         f.effective_tick,f.authority_ref,f.standard_ref,f.source_ref
   FROM sw_professional_standards.bp31_current_finding_reference f
   JOIN sw_professional_standards.allegation a USING(allegation_id)
   CROSS JOIN decision d
