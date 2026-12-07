@@ -137,9 +137,10 @@ BEGIN
   IF NOT EXISTS(
     SELECT 1 FROM sw_police.unit_deployment_event e
     WHERE e.deployment_id=p_deployment_id AND e.event_kind='authorised'
-      AND e.actor_ref=p_actor_ref AND e.effective_tick=p_effective_tick
+      AND e.resulting_status='authorised'
+      AND e.effective_tick=v_deployment.start_tick
   ) THEN
-    RAISE EXCEPTION 'BP11 route assessment actor is not the deployment authoriser';
+    RAISE EXCEPTION 'BP11 route assessment has no canonical deployment authorisation event';
   END IF;
 
   INSERT INTO sw_police.dispatch_route_assessment(
