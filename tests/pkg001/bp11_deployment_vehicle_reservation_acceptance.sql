@@ -186,6 +186,26 @@ BEGIN
     'test:bp11:route-update:crew'
   );
 
+  SELECT deployment_resource_id,event_id
+  INTO STRICT v_assignment_id,v_assignment_event
+  FROM sw_police.assign_unit_deployment_vehicle(
+    v_first_deployment,v_asset_id,'primary_vehicle',v_actor,
+    'bp11-vehicle-test-authority','Reserve the Patrol vehicle for this deployment',
+    'test:bp11:vehicle:first-assignment','BP11-VEHICLE-FIRST-ASSIGNMENT',v_tick
+  );
+  SELECT deployment_resource_id,event_id
+  INTO STRICT v_replay_assignment_id,v_replay_event
+  FROM sw_police.assign_unit_deployment_vehicle(
+    v_first_deployment,v_asset_id,'primary_vehicle',v_actor,
+    'bp11-vehicle-test-authority','Reserve the Patrol vehicle for this deployment',
+    'test:bp11:vehicle:first-assignment','BP11-VEHICLE-FIRST-ASSIGNMENT',v_tick
+  );
+  IF v_assignment_id<>v_replay_assignment_id OR v_assignment_event<>v_replay_event
+     OR (SELECT count(*) FROM sw_police.unit_deployment_resource_event
+         WHERE deployment_resource_id=v_assignment_id AND event_kind='assigned')<>1 THEN
+    RAISE EXCEPTION 'BP11 vehicle assignment exact replay/provenance failed';
+  END IF;
+
   v_route_evidence:=jsonb_build_object(
     'release_id','bp02-release:test-v1',
     'graph_version','bp02-graph:test-v1',
@@ -312,26 +332,6 @@ BEGIN
   );
   IF v_route_ack_replay_id<>v_route_ack_id OR NOT v_route_ack_replayed THEN
     RAISE EXCEPTION 'BP11 route update acknowledgement exact replay failed';
-  END IF;
-
-  SELECT deployment_resource_id,event_id
-  INTO STRICT v_assignment_id,v_assignment_event
-  FROM sw_police.assign_unit_deployment_vehicle(
-    v_first_deployment,v_asset_id,'primary_vehicle',v_actor,
-    'bp11-vehicle-test-authority','Reserve the Patrol vehicle for this deployment',
-    'test:bp11:vehicle:first-assignment','BP11-VEHICLE-FIRST-ASSIGNMENT',v_tick
-  );
-  SELECT deployment_resource_id,event_id
-  INTO STRICT v_replay_assignment_id,v_replay_event
-  FROM sw_police.assign_unit_deployment_vehicle(
-    v_first_deployment,v_asset_id,'primary_vehicle',v_actor,
-    'bp11-vehicle-test-authority','Reserve the Patrol vehicle for this deployment',
-    'test:bp11:vehicle:first-assignment','BP11-VEHICLE-FIRST-ASSIGNMENT',v_tick
-  );
-  IF v_assignment_id<>v_replay_assignment_id OR v_assignment_event<>v_replay_event
-     OR (SELECT count(*) FROM sw_police.unit_deployment_resource_event
-         WHERE deployment_resource_id=v_assignment_id AND event_kind='assigned')<>1 THEN
-    RAISE EXCEPTION 'BP11 vehicle assignment exact replay/provenance failed';
   END IF;
 
   -- Demonstrate that dispatch sent and unit acknowledgement are separate
