@@ -63,3 +63,5 @@ This decision record resolves design defaults but does not claim BP11 implementa
 
 
 36. **Communications fallback simplicity:** Saltwater has one primary communications centre, not multiple physical centres. BP09 may register an alternate console inside the same centre. BP11 may use it only when the primary console is unavailable and the fallback console's actual asset, serviceability and digital entitlement are ready. The NPC Director must transfer each live contact/task with acknowledged responsibility; no automatic transfer or invented fallback capacity is allowed.
+
+37. **Post-departure reassignment:** Keep the prior BP08 deployment as an immutable reassigned history; create a distinct replacement deployment for the same incident; require the replacement crew to acknowledge it; then record an immutable, idempotent BP11 handover link between both deployment IDs and unit IDs. The NPC Director may be the trusted actor and must be attributed as such, never as an invented officer. A link cannot be recorded until both source transitions exist.
