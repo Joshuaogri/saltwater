@@ -156,8 +156,17 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0069_bp05_coordinated_reporting_graph.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0070_bp08_temporal_post_ownership_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0124_bp08_unit_post_staffing_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0127_bp08_roster_planning_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0128_bp08_roster_slot_npc_candidate_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0130_bp08_bp33_roster_attendance_evidence.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0133_bp08_bp33_full_shift_work_rest_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0135_bp08_exact_work_rest_policy_binding.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0136_bp08_full_shift_leave_coverage.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0137_bp08_consolidated_roster_eligibility.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0142_bp08_assignment_attendance_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0153_bp08_roster_coverage_shortfall_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0071_bp06_temporal_personnel_reporting_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
