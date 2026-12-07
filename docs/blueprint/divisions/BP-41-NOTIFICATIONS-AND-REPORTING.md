@@ -2,8 +2,8 @@
 
 **Project:** Saltwater  
 **Division:** BP-41 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT — review/approval pending  
-**Implementation / test execution / verification:** NOT_STARTED  
+**Specification:** IMPLEMENTED_COMPACT_BASELINE — extended channels and dashboard features deferred  
+**Implementation / test execution / verification:** Compact text-first runtime and focused regression tests committed; CI pending.  
 **Primary responsibility:** Authoritative notification and reporting workflows, rules, queues, generation and delivery state.  
 **Write restriction:** No Neon write, migration, seed, import, bulk operation or production configuration change is authorised by this specification.
 
@@ -360,3 +360,31 @@ The following are the exact source requirements assigned to BP-41 by the authori
 - Verification: NOT_STARTED.
 - Neon writes, migrations, seeds, imports and production configuration changes: none performed or authorised.
 - Next division: BP-42 — Security and Permissions.
+
+## 22. Compact implementation baseline
+
+BP41 now has a small text-first reference implementation in `runtime/bp41_notifications_reporting.py`.
+
+**Notifications**
+- Stable notification ID, source reference, rule, recipient, priority, title/body, channel, actor, tick and idempotency key.
+- Duplicate requests with the same idempotency key return the original notification; conflicting replays are rejected.
+- Delivery status is separate from recipient interaction (read, acknowledged, dismissed or archived).
+- Delivery is only marked delivered when an explicit provider receipt is supplied. Unknown outcomes remain unknown and cannot be blindly overwritten as success.
+- Recipient interactions are restricted to the notification's named recipient.
+
+**Reports**
+- Reports require explicit scope, period and unique source references.
+- An injected authorisation check runs before report content is assembled; an injected redaction function supplies the presentation-safe text.
+- Issued and partial reports are distinguished; limitations are retained.
+- Regeneration creates a new immutable report snapshot linked to the prior version; earlier snapshots remain unchanged.
+- Reports are derived outputs and do not mutate source records or create domain actions.
+
+The service is an in-memory reference adapter, not a durable queue or external delivery integration. No email, SMS, push or other provider connectivity is assumed. It does not invent source data, claim delivery without acknowledgement, or independently infer hidden offender truth. The caller must supply authorised source references and a redaction adapter; BP-42 remains the policy owner.
+
+Focused tests are in `tests/pkg001/test_bp41_notifications_reporting.py` and are included in the main-branch fast-feedback workflow.
+
+**Deferred:** scheduled/escalating rule engine, external provider adapters, persistent queues/dead-letter replay, full dashboard/metric catalogue, public-accountability publication and BP-40 presentation wiring. These are not claimed complete by this compact baseline.
+
+**Explicitly not performed:** no Neon connection, migration, write, configuration change, export or upload.
+
+**BP41 compact baseline status:** IMPLEMENTED. Automated CI verification remains pending until the workflow run completes successfully.
