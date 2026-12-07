@@ -10,6 +10,7 @@ DECLARE
   v_tick bigint;
   v_original uuid;
   v_correction uuid;
+  v_bad_correction uuid;
   v_misdirection uuid;
   v_returned uuid;
   v_flagged boolean;
@@ -101,10 +102,27 @@ BEGIN
     RAISE EXCEPTION 'BP11 corrective message was not linked to the disclosure incident';
   END IF;
 
+  SELECT replayed INTO v_replayed
+  FROM sw_comms.record_message_misdirection_correction(
+    v_misdirection,v_correction,'officer-person:42',v_tick,
+    'Corrective message sent to the intended recipient only',
+    'review:misdelivery:correction:1','misdirection:correction:1'
+  );
+  IF NOT v_replayed THEN
+    RAISE EXCEPTION 'BP11 corrective message exact replay failed';
+  END IF;
+
+  SELECT message_id INTO v_bad_correction
+  FROM sw_comms.send_message(
+    'radio:patrol','unit:sender',ARRAY['unit:intended','unit:wrong'],
+    'Incorrect correction includes the misdirected recipient',
+    2::smallint,'operational',v_tick,'misdirection:bad-correction-message:1',
+    'officer-person:42'
+  );
   v_blocked:=false;
   BEGIN
     PERFORM * FROM sw_comms.record_message_misdirection_correction(
-      v_misdirection,v_original,'officer-person:42',v_tick,
+      v_misdirection,v_bad_correction,'officer-person:42',v_tick,
       'Incorrect correction target','review:misdelivery:bad-correction',
       'misdirection:correction:bad'
     );
