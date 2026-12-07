@@ -4,11 +4,21 @@ DO $bp03_atomic_admission$
 DECLARE
  v_before_people bigint;
  v_before_events bigint;
+ v_before_population_state bigint;
+ v_before_qualification_history bigint;
+ v_before_tier_state bigint;
+ v_before_tier_history bigint;
+ v_before_names bigint;
  v_person integer;
  v_rejected boolean:=false;
 BEGIN
  SELECT count(*) INTO v_before_people FROM sw_people.person;
  SELECT count(*) INTO v_before_events FROM sw_core.simulation_event;
+ SELECT count(*) INTO v_before_population_state FROM sw_people.population_state;
+ SELECT count(*) INTO v_before_qualification_history FROM sw_people.population_qualification_history;
+ SELECT count(*) INTO v_before_tier_state FROM sw_people.person_simulation_state;
+ SELECT count(*) INTO v_before_tier_history FROM sw_people.person_simulation_history;
+ SELECT count(*) INTO v_before_names FROM sw_names.name_reservation;
  IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10000
   OR NOT (SELECT reconciled FROM sw_people.population_reconciliation) THEN
   RAISE EXCEPTION 'atomic admission fixture requires a reconciled full 10,000-person population';
@@ -34,6 +44,11 @@ BEGIN
  IF NOT v_rejected
   OR (SELECT count(*) FROM sw_people.person)<>v_before_people
   OR (SELECT count(*) FROM sw_core.simulation_event)<>v_before_events
+  OR (SELECT count(*) FROM sw_people.population_state)<>v_before_population_state
+  OR (SELECT count(*) FROM sw_people.population_qualification_history)<>v_before_qualification_history
+  OR (SELECT count(*) FROM sw_people.person_simulation_state)<>v_before_tier_state
+  OR (SELECT count(*) FROM sw_people.person_simulation_history)<>v_before_tier_history
+  OR (SELECT count(*) FROM sw_names.name_reservation)<>v_before_names
   OR EXISTS(SELECT 1 FROM sw_people.person WHERE source_ref='BP03-ATOMIC-ARRIVAL:PERSON')
   OR EXISTS(SELECT 1 FROM sw_core.simulation_event
     WHERE source_ref IN ('BP03-ATOMIC-ARRIVAL:PERSON','BP03-ATOMIC-ARRIVAL:QUALIFICATION'))
