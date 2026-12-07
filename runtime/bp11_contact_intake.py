@@ -76,7 +76,7 @@ class PostgresContactIntake:
     unique idempotency keys, reject conflicting replays and preserve history.
     """
 
-    def __init__(self, authorization: Any, principal_id: UUID, contact_port: Any, *, operator_capacity: Any):
+    def __init__(self, authorization: Any, principal_id: UUID, contact_port: Any, *, operator_capacity: Any, channel_readiness: Any):
         if not callable(getattr(authorization, "decide", None)):
             raise TypeError("authorization must provide decide")
         if not isinstance(principal_id, UUID):
@@ -88,6 +88,9 @@ class PostgresContactIntake:
         if any(not callable(getattr(contact_port, name, None)) for name in required):
             raise TypeError("contact_port does not implement the BP11 durable contract")
         require_operator_capacity(operator_capacity)
+        if not callable(getattr(channel_readiness, "assert_channel_ready", None)):
+            raise TypeError("channel_readiness must implement assert_channel_ready")
+        self._channel_readiness = channel_readiness
         self._authorization = authorization
         self._principal_id = principal_id
         self._port = contact_port
@@ -276,6 +279,10 @@ class PostgresContactIntake:
             self._operator_capacity, actor_ref=payload["actor_ref"],
             action_code="contact.receive", effective_tick=tick,
         )
+        if not self._channel_readiness.assert_channel_ready(
+            channel, actor_ref=payload["actor_ref"], effective_tick=tick
+        ):
+            raise ContactIntakeError("BP09 has no operational public channel for this contact")
         payload["command_fingerprint"] = self._fingerprint(payload)
         result = self._port.create_contact(**payload)
         if not isinstance(result, dict) or not result.get("contact_id"):
