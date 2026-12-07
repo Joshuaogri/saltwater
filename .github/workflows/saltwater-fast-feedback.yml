@@ -111,6 +111,9 @@ jobs:
           - name: time-and-scheduling
             # BP37 canonical tick clock, pause freeze, configurable calendar and deterministic due scheduling.
             tests: "tests.pkg001.test_temporal tests.pkg001.test_scheduling tests.pkg001.test_runtime_kernel"
+          - name: game-security
+            # BP42 single-player/NPC Director access separation, default deny and exact reveal gate.
+            tests: "tests.pkg001.test_bp42_game_access tests.pkg001.test_authorization tests.pkg001.test_hidden_truth_firewall tests.pkg001.test_redaction"
           - name: notifications-reporting
             # BP41 source-linked notifications, delivery/interaction separation and redacted versioned reports.
             tests: "tests.pkg001.test_bp41_notifications_reporting"
