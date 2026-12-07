@@ -40,10 +40,11 @@ BEGIN
       'PERS025:POPULATION','{"life_status":1,"scope_status":1}'::jsonb,'PERS025:POPULATION'
     FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'
     RETURNING event_id INTO v_event;
-  INSERT INTO sw_people.population_state(
-    person_id,life_status,scope_status,effective_tick,last_event_id,
-    usual_resident,physically_present,active_police_service
-  ) VALUES(v_person,1,1,v_tick,v_event,true,false,false);
+  UPDATE sw_people.population_state
+     SET life_status=1,scope_status=1,effective_tick=v_tick,last_event_id=v_event,
+         usual_resident=true,physically_present=false,active_police_service=false
+   WHERE person_id=v_person;
+  IF NOT FOUND THEN RAISE EXCEPTION 'NPC canonical population projection was not created'; END IF;
 
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
