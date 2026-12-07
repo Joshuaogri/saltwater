@@ -203,6 +203,39 @@ class PostgresContactIntake:
             for record in records if isinstance(record, dict)
         ]
 
+    def link_person_caller(
+        self, credential: str, contact_id: UUID, *, person_id: int,
+        effective_tick: int, reason: str, idempotency_key: str,
+    ) -> dict:
+        """Attach an existing BP03 person identity without creating/promoting anyone."""
+        contact_id = self._contact_id(contact_id)
+        if type(person_id) is not int or person_id < 1:
+            raise ContactIntakeError("person_id must be an existing positive BP03 identity")
+        reason = self._text(reason, "reason", 500)
+        decision = self._require(
+            credential, "bp11.contact.link_person_caller", f"contact:{contact_id}"
+        )
+        actor_ref = self._actor_ref(
+            f"officer-person:{getattr(decision, 'active_person_id', '')}", decision
+        )
+        tick = self._tick(effective_tick)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=actor_ref,
+            action_code="contact.link_person_caller", effective_tick=tick,
+        )
+        writer = getattr(self._port, "link_person_caller", None)
+        if not callable(writer):
+            raise ContactIntakeError("BP11 contact port does not support BP03 person references")
+        result = writer(
+            contact_id, person_id=person_id, actor_ref=actor_ref,
+            effective_tick=tick, reason=reason, idempotency_key=self._key(idempotency_key),
+        )
+        if not isinstance(result, dict) or result.get("contact_id") != contact_id:
+            raise ContactIntakeError("BP03 person caller link returned an invalid contact")
+        if result.get("person_id") != person_id:
+            raise ContactIntakeError("BP03 person caller link returned an invalid person")
+        return result
+
     def link_business_caller(
         self, credential: str, contact_id: UUID, *, business_id: str,
         effective_tick: int, reason: str, idempotency_key: str,
