@@ -54,8 +54,10 @@ BEGIN
      OR position('message_recipient' IN v_definition)=0
      OR position('acknowledgement_state' IN v_definition)=0
      OR position('interagency_request' IN v_definition)=0
-     OR position('responsibility_transferred' IN v_definition)=0 THEN
-    RAISE EXCEPTION 'BP10 deployment handover, active contact or BP11 session sign-off check is missing';
+     OR position('responsibility_transferred' IN v_definition)=0
+     OR position('ContactTransferAcknowledged' IN v_definition)=0
+     OR position('transferred' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP10 deployment handover, acknowledged recipient workload, active contact or BP11 session sign-off check is missing';
   END IF;
 
   SELECT pg_get_functiondef(
