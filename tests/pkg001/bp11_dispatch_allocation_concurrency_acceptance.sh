@@ -38,11 +38,11 @@ invoke() {
     SELECT pg_sleep(1);
     SELECT deployment_id
     FROM sw_police.create_authorised_unit_deployment(
-      '$UNIT_ID',$INCIDENT_ID,$MEMBERS_SQL,
+      '$UNIT_ID',$INCIDENT_ID::integer,$MEMBERS_SQL,
       'Concurrent BP11 dispatch allocation acceptance',2::smallint,
       'npc-director:00000000-0000-0000-0000-000000000001',
       'bp11-dispatch-concurrency-test',
-      '$source','$key',$EFFECTIVE_TICK
+      '$source','$key',$EFFECTIVE_TICK::bigint
     );
     COMMIT;
   "
