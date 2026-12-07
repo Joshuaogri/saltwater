@@ -313,5 +313,23 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertEqual(creation.calls, [])
 
 
+    def test_stale_unit_location_is_excluded_at_source_query(self):
+        cursor = Cursor(crews={
+            "SWPS-UNIT-TRAFFIC": [
+                (uuid4(), 3, "supervisory"), (uuid4(), 1, "operational")
+            ],
+        })
+        service, _, creation = make_service(cursor)
+        with self.assertRaises(DispatchAssignmentError):
+            service.assign("trusted-session", 5)
+        unit_query = next(
+            query for query, _ in cursor.calls
+            if "FROM sw_police.unit_profile u" in query
+        )
+        self.assertIn("e.effective_tick=runtime.world_tick", unit_query)
+        self.assertNotIn("e.effective_tick<=runtime.world_tick", unit_query)
+        self.assertEqual(creation.calls, [])
+
+
 if __name__ == "__main__":
     unittest.main()
