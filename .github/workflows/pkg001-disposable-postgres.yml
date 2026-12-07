@@ -52,6 +52,7 @@ on:
       - "db/proposals/0220_bp09_communications_configuration.sql"
       - "db/proposals/0221_bp11_restart_reconciliation.sql"
       - "db/proposals/0222_bp11_bp04_referral_owner_gate.sql"
+      - "db/proposals/0223_bp11_dispatch_reassignment_handover.sql"
       - "db/proposals/0028_bp12_incident_management.sql"
       - "db/proposals/0029_bp12_command_handover.sql"
       - "db/proposals/0144_bp12_bp10_handover_timeline_projection.sql"
@@ -105,6 +106,7 @@ on:
       - "tests/pkg001/test_bp09_lifecycle_chain_contract.py"
       - "tests/pkg001/resource_readiness_acceptance.sql"
       - "tests/pkg001/test_bp09_*.py"
+      - "tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql"
       - "tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql"
       - "tests/pkg001/bp10_*_acceptance.sql"
       - "tests/pkg001/test_bp10_*.py"
@@ -294,6 +296,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0205_bp11_console_session_resume.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0094_bp11_deployment_unit_state_synchronisation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0095_bp11_deployment_vehicle_reservation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0223_bp11_dispatch_reassignment_handover.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0206_bp11_dispatch_route_evidence.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0207_bp11_privacy_thresholded_aggregate_reporting.sql
           # Generic non-person event subject reference must exist before BP09 writers.
