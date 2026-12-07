@@ -11,6 +11,8 @@ DECLARE
   stage_event bigint; stage_replay bigint; rank_id uuid; rank_replay uuid;
   replay_pid uuid; replay_cid uuid; replay_svc text;
   v_post_id text; v_position_id text; post_appointment uuid; ev bigint;
+  v_invalid_post_id text:='SWPS-POST-NOT-AUTHORISED'; v_rejected boolean;
+  v_post_count bigint; v_membership_count bigint; v_event_count bigint;
   v_personnel_count bigint; v_career_count bigint; v_event_count bigint; v_rejected boolean;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
@@ -229,6 +231,36 @@ BEGIN
     AND ap.authorised_tick<=t
     AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,t,NULL)='vacant'
   ORDER BY ap.post_id LIMIT 1;
+
+  -- CAREER-003: a rank-qualified NPC still cannot be appointed to a post
+  -- absent from BP05's authorised establishment.
+  SELECT count(*) INTO v_post_count FROM sw_police.career_post_appointment
+  WHERE career_id=cid;
+  SELECT count(*) INTO v_membership_count FROM sw_police.unit_membership
+  WHERE personnel_id=pid;
+  SELECT count(*) INTO v_event_count FROM sw_core.simulation_event
+  WHERE idempotency_key='bp07-career-003-no-establishment-0001';
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      pid,v_invalid_post_id,'substantive',t,'simulation:npc-career',
+      'simulation:npc-post-authority','Reject appointment without authorised establishment',
+      'BP07-CAREER-003:NO-ESTABLISHMENT','bp07-career-003-no-establishment-0001'
+    );
+    RAISE EXCEPTION 'CAREER-003 accepted appointment without an authorised establishment post';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='CAREER-003 accepted appointment without an authorised establishment post' THEN RAISE; END IF;
+    IF SQLERRM<>'unknown authorised post' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR (SELECT count(*) FROM sw_police.career_post_appointment WHERE career_id=cid)<>v_post_count
+     OR (SELECT count(*) FROM sw_police.unit_membership WHERE personnel_id=pid)<>v_membership_count
+     OR EXISTS (SELECT 1 FROM sw_core.simulation_event
+                WHERE idempotency_key='bp07-career-003-no-establishment-0001')
+     OR EXISTS (SELECT 1 FROM sw_police.career_current_post WHERE career_id=cid) THEN
+    RAISE EXCEPTION 'CAREER-003 unauthorised establishment rejection left a partial appointment, membership or event';
+  END IF;
   post_appointment:=sw_police.appoint_npc_to_authorised_post(
     pid,v_post_id,'substantive',t,'simulation:npc-career','simulation:npc-post-authority',
     'Appoint established NPC Constable to Patrol','BP06-AT01:POST','bp06-at01-post-0001'
