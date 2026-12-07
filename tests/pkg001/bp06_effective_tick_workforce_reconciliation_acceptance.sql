@@ -416,6 +416,9 @@ BEGIN
     jsonb_build_object('fixture',true,'actor_ref','npc:director','reason','PERS-005 canonical name change acceptance'),
     'C05:PERSON:A:NAME-CHANGE'
   ) RETURNING event_id INTO v_event;
+  PERFORM set_config('sw_names.actor_ref','npc:director',true);
+  PERFORM set_config('sw_names.source_ref','C05:PERSON:A:NAME-CHANGE',true);
+  PERFORM set_config('sw_names.reason','PERS-005 canonical name change acceptance',true);
   UPDATE sw_people.person
   SET given_name='NPC',family_name='C05 Renamed A',last_event_id=v_event
   WHERE person_id=v_person_a;
