@@ -8,8 +8,8 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 18 |
-| Partial implementation/evidence | 3 |
+| Verified at the stated test boundary | 19 |
+| Partial implementation/evidence | 2 |
 | Not evidenced | 9 |
 | Total | 30 |
 
@@ -26,6 +26,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 - PKG-001 disposable PostgreSQL workflow [47730188280](https://github.com/Joshuaogri/saltwater/actions/runs/47730188280): full workflow passed; BP06 BP42-authorised final conduct outcome reader acceptance step 74 passed.
 - PKG-001 disposable PostgreSQL workflow [47730739597](https://github.com/Joshuaogri/saltwater/actions/runs/47730739597): full workflow passed; BP31 append-only finding overturn and BP06 current-outcome projection acceptance step 74 passed.
 - PKG-001 disposable PostgreSQL workflow [47731125961](https://github.com/Joshuaogri/saltwater/actions/runs/47731125961): full workflow passed; BP06/BP03 coordinated death, service termination and population reconciliation acceptance step 27 passed.
+- PKG-001 disposable PostgreSQL workflow [47731479989](https://github.com/Joshuaogri/saltwater/actions/runs/47731479989): full workflow passed; BP06 controlled rehire, same-person/same-dossier continuity and service/population reconciliation acceptance step 27 passed.
 
 ## Test-by-test disposition
 
@@ -49,7 +50,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 | PERS-016 | Record final authorised conduct outcome | **Verified** | BP06 `personnel_conduct_outcome_at_tick` exposes only final BP31 findings through a BP42 session-scoped allow/deny decision for the exact person and purpose. PKG-001 proves pending allegations are excluded, authorised final outcomes are returned, unknown sessions fail closed and direct underlying-table access is denied; full workflow run 47730188280 passed, including step 74. |
 | PERS-017 | Overturn prior conduct outcome | **Verified** | BP31 append-only finding-overturn writer and BP06 BP42-authorised current-outcome reader prove the displayed outcome changes while the original final finding and overturn event remain immutable and available; full PKG-001 workflow run 47730739597 passed, including step 74. |
 | PERS-018 | Record death | **Verified** | PKG-001 BP06 continuity acceptance proves the existing service engagement transitions to terminal deceased, BP03 records death and clears living/service qualifications, canonical person and personnel history remain intact, living population decreases once, death replay is idempotent and service reactivation is rejected; full workflow run 47731125961 passed, including step 27. |
-| PERS-019 | Rehire former employee | **Partial** | The appointment type vocabulary includes rehire, but a controlled same-person/same-dossier new-appointment lifecycle and acceptance are not located. |
+| PERS-019 | Rehire former employee | **Verified** | Controlled `rehire_personnel_service` creates a new primary `rehire` appointment only after completed separation, reuses the canonical person/personnel dossier and existing service number, preserves the old engagement, rejects overlapping rehire and replays idempotently; full PKG-001 workflow run 47731479989 passed, including step 27. |
 | PERS-020 | Backdate a correction | **Partial** | Effective-tick history exists; a correction writer/acceptance preserving both effective time and recorded time with projection reconciliation is not located. |
 | PERS-021 | Count personnel | **Verified** | BP06 current/headcount views and the effective-tick BP06/BP08/BP33 distinct-person reconciliation are tested; overlapping memberships are not added as extra people. |
 | PERS-022 | Reach 10,000 population ceiling | **Partial** | BP03 owns the global cap and BP06 consumes canonical person IDs. A BP06 admission/provisioning boundary test proving no bypass at the ceiling is not located in the current BP06 acceptance set. |
