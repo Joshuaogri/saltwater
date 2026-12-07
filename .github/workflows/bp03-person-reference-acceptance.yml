@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'db/proposals/0037_bp03_person_routines_and_movement.sql'
+      - 'tests/pkg001/bp03_person_routines_movement_acceptance.sql'
       - 'db/proposals/0039_bp03_person_attribute_claims.sql'
       - 'tests/pkg001/bp03_person_attribute_claims_acceptance.sql'
       - 'tests/pkg001/test_bp42_game_access.py'
@@ -53,6 +55,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
       - name: Verify canonical population counter and ledger reconciliation
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/population_union_acceptance.sql
+      - name: Apply BP03 routine and movement reference service
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0037_bp03_person_routines_and_movement.sql
+      - name: Verify overlapping routine locations are rejected
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp03_person_routines_movement_acceptance.sql
       - name: Apply BP03 sourced person attribute references
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0039_bp03_person_attribute_claims.sql
       - name: Verify education, health and care reference-only contracts
