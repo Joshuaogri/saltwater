@@ -74,6 +74,7 @@ on:
       - "db/proposals/0215_bp06_upstream_status_conflict_reader.sql"
       - "db/proposals/0216_bp06_personnel_completeness_reader.sql"
       - "db/proposals/0217_bp06_bp30_qualification_approval_reference_support.sql"
+      - "db/proposals/0218_bp07_npc_probation_review_gate.sql"
       - "db/proposals/0145_bp32_qualification_award_authority_gate.sql"
       - "db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql"
       - "db/proposals/0147_bp32_exact_award_to_bp06_binding.sql"
@@ -337,6 +338,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0096_bp06_controlled_npc_substantive_rank_assignment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0097_bp06_npc_recruit_and_career_progression.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0218_bp07_npc_probation_review_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0113_bp37_world_date_at_tick_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0145_bp32_qualification_award_authority_gate.sql
