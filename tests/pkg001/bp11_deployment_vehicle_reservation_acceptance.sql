@@ -186,37 +186,6 @@ BEGIN
     'test:bp11:route-update:crew'
   );
 
-  -- Demonstrate that dispatch sent and unit acknowledgement are separate
-  -- durable lifecycle events; do not mutate the deployment status directly.
-  SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
-  FROM sw_police.transition_unit_deployment(
-    v_first_deployment,'authorised','issued','issued',v_actor,
-    'Dispatch order sent to assigned unit','test:bp11:dispatch:issued',
-    'BP11-VEHICLE-FIRST-ISSUED',v_tick
-  );
-  IF v_transition_status<>'issued' OR NOT EXISTS (
-    SELECT 1 FROM sw_police.unit_deployment_event
-    WHERE deployment_id=v_first_deployment
-      AND event_kind='issued' AND resulting_status='issued'
-  ) THEN
-    RAISE EXCEPTION 'BP11 dispatch sent event was not recorded separately';
-  END IF;
-  SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
-  FROM sw_police.transition_unit_deployment(
-    v_first_deployment,'issued','acknowledged','acknowledged',
-    'officer-person:'||v_crew_person_id::text,
-    'Assigned unit acknowledged receipt','test:bp11:dispatch:acknowledged',
-    'BP11-VEHICLE-FIRST-ACKNOWLEDGED',v_tick
-  );
-  IF v_transition_status<>'acknowledged' OR NOT EXISTS (
-    SELECT 1 FROM sw_police.unit_deployment_event
-    WHERE deployment_id=v_first_deployment
-      AND event_kind='acknowledged' AND resulting_status='acknowledged'
-      AND actor_ref='officer-person:'||v_crew_person_id::text
-  ) THEN
-    RAISE EXCEPTION 'BP11 unit acknowledgement event was not recorded';
-  END IF;
-
   v_route_evidence:=jsonb_build_object(
     'release_id','bp02-release:test-v1',
     'graph_version','bp02-graph:test-v1',
@@ -363,6 +332,37 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.unit_deployment_resource_event
          WHERE deployment_resource_id=v_assignment_id AND event_kind='assigned')<>1 THEN
     RAISE EXCEPTION 'BP11 vehicle assignment exact replay/provenance failed';
+  END IF;
+
+  -- Demonstrate that dispatch sent and unit acknowledgement are separate
+  -- durable lifecycle events; do not mutate the deployment status directly.
+  SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
+  FROM sw_police.transition_unit_deployment(
+    v_first_deployment,'authorised','issued','issued',v_actor,
+    'Dispatch order sent to assigned unit','test:bp11:dispatch:issued',
+    'BP11-VEHICLE-FIRST-ISSUED',v_tick
+  );
+  IF v_transition_status<>'issued' OR NOT EXISTS (
+    SELECT 1 FROM sw_police.unit_deployment_event
+    WHERE deployment_id=v_first_deployment
+      AND event_kind='issued' AND resulting_status='issued'
+  ) THEN
+    RAISE EXCEPTION 'BP11 dispatch sent event was not recorded separately';
+  END IF;
+  SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
+  FROM sw_police.transition_unit_deployment(
+    v_first_deployment,'issued','acknowledged','acknowledged',
+    'officer-person:'||v_crew_person_id::text,
+    'Assigned unit acknowledged receipt','test:bp11:dispatch:acknowledged',
+    'BP11-VEHICLE-FIRST-ACKNOWLEDGED',v_tick
+  );
+  IF v_transition_status<>'acknowledged' OR NOT EXISTS (
+    SELECT 1 FROM sw_police.unit_deployment_event
+    WHERE deployment_id=v_first_deployment
+      AND event_kind='acknowledged' AND resulting_status='acknowledged'
+      AND actor_ref='officer-person:'||v_crew_person_id::text
+  ) THEN
+    RAISE EXCEPTION 'BP11 unit acknowledgement event was not recorded';
   END IF;
 
   v_source_event:=sw_runtime.submit_event_work(
