@@ -402,6 +402,45 @@ BEGIN
     RAISE EXCEPTION 'PERS-027 report is not available to the NPC Director read-only role';
   END IF;
 
+  -- PERS-005: BP03 changes the canonical name; BP06 keeps the same person,
+  -- personnel dossier, service number and appointment history.
+  INSERT INTO sw_core.event_type(event_code,description)
+  VALUES('PERSON_PROFILE_CHANGED','Canonical person profile changed')
+  ON CONFLICT(event_code) DO NOTHING;
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='PERSON_PROFILE_CHANGED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+  ) VALUES(
+    v_event_type,clock_timestamp(),v_tick+6,'person',v_person_a,'C05:PERSON:A:NAME-CHANGE',
+    jsonb_build_object('fixture',true,'actor_ref','npc:director','reason','PERS-005 canonical name change acceptance'),
+    'C05:PERSON:A:NAME-CHANGE'
+  ) RETURNING event_id INTO v_event;
+  UPDATE sw_people.person
+  SET given_name='NPC',family_name='C05 Renamed A',last_event_id=v_event
+  WHERE person_id=v_person_a;
+  IF (SELECT count(*) FROM sw_people.profile_history
+      WHERE event_id=v_event AND person_id=v_person_a
+        AND old_family_name='C05 Overlap A' AND new_family_name='C05 Renamed A')<>1
+     OR (SELECT count(*) FROM sw_people.person WHERE source_ref='C05:PERSON:A')<>1
+     OR (SELECT count(*) FROM sw_police.personnel WHERE person_id=v_person_a)<>1
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.personnel p
+       JOIN sw_people.person canonical ON canonical.person_id=p.person_id
+       WHERE p.personnel_id=v_personnel_a
+         AND canonical.given_name='NPC' AND canonical.family_name='C05 Renamed A'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_names.search_name('NPC C05 Renamed A')
+       WHERE entity_type='PERSON' AND entity_id=v_person_a AND status='active'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_names.search_name('NPC C05 Overlap A')
+       WHERE entity_type='PERSON' AND entity_id=v_person_a AND status='active'
+     ) THEN
+    RAISE EXCEPTION 'PERS-005 canonical name change did not preserve one BP03 identity and one BP06 dossier with correct name history';
+  END IF;
+
   -- PERS-030: clean dossiers pass; deliberately damaged disposable references
   -- must be reported, never silently completed or repaired.
   IF EXISTS (
