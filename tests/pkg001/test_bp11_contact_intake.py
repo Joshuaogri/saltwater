@@ -30,6 +30,7 @@ class ContactPort:
         self.callback_attempts = []
         self.business_links = []
         self.person_links = []
+        self.test_dispositions = []
 
     def read_contact(self, contact_id, **payload):
         self.reads.append((contact_id, payload))
@@ -53,6 +54,10 @@ class ContactPort:
     def link_person_caller(self, contact_id, **payload):
         self.person_links.append((contact_id, payload))
         return {"contact_id": contact_id, "person_id": payload["person_id"], "replayed": False}
+
+    def record_test_traffic_disposition(self, contact_id, **payload):
+        self.test_dispositions.append((contact_id, payload))
+        return {"contact_id": contact_id, "disposition_code": "confirmed_test_traffic", "replayed": False}
 
     def create_contact(self, **payload):
         self.created.append(payload)
@@ -155,6 +160,31 @@ class BP11ContactIntakeTests(unittest.TestCase):
         with self.assertRaises(ContactIntakeError):
             self.receive()
         self.assertEqual(self.port.created, [])
+
+    def test_misclassified_test_traffic_can_be_corrected_without_erasing_contact(self):
+        contact_id = uuid4()
+        result = self.service.record_test_traffic_disposition(
+            "operator-token", contact_id, source_ref="review:traffic:1",
+            reason="Supervisor confirmed this was a scheduled test call",
+            effective_tick=12, idempotency_key="test-traffic:1",
+        )
+        self.assertEqual(result["disposition_code"], "confirmed_test_traffic")
+        self.assertEqual(self.port.test_dispositions[0][1]["actor_ref"], "officer-person:42")
+        self.assertEqual(self.capacity.calls[-1][1]["action_code"], "contact.test_traffic.disposition")
+        self.assertEqual(
+            self.authorization.calls[-1][1]["action"],
+            "bp11.contact.test_traffic.disposition",
+        )
+
+    def test_test_traffic_correction_is_denied_without_authorisation(self):
+        self.authorization.denied_actions.add("bp11.contact.test_traffic.disposition")
+        with self.assertRaises(PermissionError):
+            self.service.record_test_traffic_disposition(
+                "operator-token", uuid4(), source_ref="review:traffic:2",
+                reason="Confirmed scheduled test", effective_tick=12,
+                idempotency_key="test-traffic:denied",
+            )
+        self.assertEqual(self.port.test_dispositions, [])
 
     def test_materially_connected_person_links_existing_bp03_identity_without_creation(self):
         contact_id = uuid4()
