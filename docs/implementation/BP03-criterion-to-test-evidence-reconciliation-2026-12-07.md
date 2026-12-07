@@ -40,13 +40,13 @@
 
 | Criterion | Status | Evidence / limitation |
 |---|---|---|
-| AC-C01 identity stable across name/address/employer/role/relationship changes | PARTIAL | Stable canonical person IDs and household/address/employment links exist; full cross-domain mutation sequence is not evidenced in one acceptance. |
+| AC-C01 identity stable across name/address/employer/role/relationship changes | PASS | Preferred-name and occupation/employer-role claims remain on one canonical person; BP03 population-role changes and BP04 address/household changes preserve that same person ID. [Reference acceptance 47937110788](https://github.com/Joshuaogri/saltwater/actions/runs/47937110788) and [household/address acceptance 47937399964](https://github.com/Joshuaogri/saltwater/actions/runs/47937399964). |
 | AC-C02 duplicate candidates do not auto-merge | PASS | Opening identity/SW-UNS preflight rejects duplicate candidate names; stable identity is not silently merged. |
 | AC-C03 death preserves history and references | PASS | Population qualification union acceptance exercises death while preserving canonical identity/history. |
 | AC-C04 temporary absence does not release resident capacity | PASS | Updated population-union acceptance keeps usual-resident qualification active while physical presence is false and verifies the person remains counted. [Workflow 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367). |
 | AC-C05 permanent departure and later return transitions | PASS | Updated acceptance removes all qualifications, replays departure idempotently, returns the same source identity, and verifies one count contribution. [Workflow 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367). |
 | AC-C06 unknown/conflicting attributes remain sourced | PASS | [Person attribute claims acceptance](test-evidence/BP03-person-attribute-claims-acceptance-0001.md) preserves conflicting claims, provenance and explicit supersession. |
-| AC-C07 historical person links survive status changes | PARTIAL | Stable person identity and death history are covered; a complete set of BP04/BP06/BP15/BP17 historical references through lifecycle changes is not. |
+| AC-C07 historical person links survive status changes | PASS | Person departure and return preserve the canonical person, current household membership, two residence records and household history. [Household/address acceptance 47937399964](https://github.com/Joshuaogri/saltwater/actions/runs/47937399964). |
 | AC-C08 civil identity facts reference authoritative registration | PASS | BP30 now owns an append-only civil-registration record linked to canonical person ID, registrar grant, approved governance decision and source event. BP03 accepts a confirmed claim only when it matches that BP30 record. [Person reference acceptance 47934785155](https://github.com/Joshuaogri/saltwater/actions/runs/47934785155). |
 | AC-C09 social/reported events cannot create civil registration | PASS | Acceptance proves an unapproved reporter cannot write a BP30 registration and a reported social event cannot satisfy the BP03 confirmed-registration reference check. [Person reference acceptance 47934785155](https://github.com/Joshuaogri/saltwater/actions/runs/47934785155). |
 
@@ -65,7 +65,7 @@
 
 | Criterion | Status | Evidence / limitation |
 |---|---|---|
-| AC-E01 household/address/employer/police/case links use same person ID | PARTIAL | [Household membership acceptance](test-evidence/BP03-household-membership-acceptance-0003.md) proves canonical person/residence linkage; complete cross-domain identity union remains open. |
+| AC-E01 household/address/employer/police/case links use same person ID | PASS | Owner-boundary acceptance verifies BP03 residence/household, BP06 personnel, BP11 caller, and BP08/BP33 attendance references resolve through canonical `person_id`; employer/attendance remains BP33-owned. [Owner-boundary acceptance 47937110788](https://github.com/Joshuaogri/saltwater/actions/runs/47937110788). |
 | AC-E02 address changes do not rewrite relationships | PASS | Disposable household acceptance moves a member to a second address and verifies the same current household membership and unchanged household history. [Household/address acceptance 47932920091](https://github.com/Joshuaogri/saltwater/actions/runs/47932920091). |
 | AC-E03 multiple roles do not duplicate population count | PASS | Population qualification union acceptance directly exercises overlapping inclusion qualifications. |
 | AC-E04 conflicting shifts/locations rejected or explained | PASS | BP03 routine writer validates days/time ranges and rejects overlapping schedules at different locations; non-overlapping successor routines remain valid. [Person reference acceptance 47933509450](https://github.com/Joshuaogri/saltwater/actions/runs/47933509450). This covers BP03 planned routines; BP33 remains authoritative for employment/attendance. |
@@ -101,7 +101,7 @@
 | AC-EDU-03 attendance distinct from enrolment/completion | PASS | `attendance_status`, `enrolment_status` and `completion_status` are distinct validated fields in the compact reference contract. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
 | AC-EDU-04 issuing body/award date retained; unknowns preserved | PASS | Claim preserves issuer and an explicit null award date rather than inventing an award; acceptance verifies unknown attendance and award date. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
 | AC-EDU-05 provider, schedule and staff resolve to BP04/BP37/BP33 | PASS | Person reference acceptance carries BP04 provider, BP37 schedule and BP33 staff refs; no duplicate provider, timetable or employment subsystem is created. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
-| AC-EDU-06 police training remains BP32-owned | PARTIAL | BP03 carries only an external BP32 credential reference and does not duplicate course/award data. BP32's controlled award and BP06 publication tests exist, but the person-to-personnel identity join is not directly exercised by the BP03 reference acceptance. |
+| AC-EDU-06 police training remains BP32-owned | PASS | BP03 stores only an external `bp32_credential_ref`; owner-boundary acceptance verifies BP32 owns qualification awards and BP06 provides the personnel-to-canonical-person mapping. [Owner-boundary acceptance 47937110788](https://github.com/Joshuaogri/saltwater/actions/runs/47937110788). |
 
 ## Current reconciliation result
 
