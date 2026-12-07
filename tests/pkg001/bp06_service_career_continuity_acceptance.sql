@@ -35,6 +35,9 @@ DECLARE
   v_rehire_appointment uuid:=gen_random_uuid();
   v_rehire_replay uuid;
   v_service_number_before text;
+  v_separation_event_id bigint;
+  v_correction_id uuid;
+  v_correction_replay uuid;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
@@ -486,6 +489,60 @@ BEGIN
      v_service_appointment,'separated','BP06-AT03:SEPARATION',
      'simulation:personnel-authority','Complete prior service separation before rehire'
    );
+
+   SELECT service_event_id INTO STRICT v_separation_event_id
+   FROM sw_police.personnel_service_event
+   WHERE source_ref='BP06-AT03:SEPARATION';
+   v_correction_id:=sw_police.correct_personnel_service_event_effective_tick(
+     v_separation_event_id,v_tick+2,
+     'BP05:AUTHORITY:PERSONNEL-RECORD-CORRECTION','simulation:personnel-authority',
+     'Correct the separation effective date to the earlier approved service end tick.',
+     'BP06-AT03:SEPARATION-CORRECTION'
+   );
+   v_correction_replay:=sw_police.correct_personnel_service_event_effective_tick(
+     v_separation_event_id,v_tick+2,
+     'BP05:AUTHORITY:PERSONNEL-RECORD-CORRECTION','simulation:personnel-authority',
+     'Correct the separation effective date to the earlier approved service end tick.',
+     'BP06-AT03:SEPARATION-CORRECTION'
+   );
+   IF v_correction_replay<>v_correction_id
+      OR NOT EXISTS(
+        SELECT 1 FROM sw_police.personnel_service_event original
+        JOIN sw_police.personnel_service_event_correction correction
+          ON correction.target_service_event_id=original.service_event_id
+        JOIN sw_police.personnel_service_event_current current_event
+          ON current_event.service_event_id=original.service_event_id
+        JOIN sw_police.personnel_service_engagement engagement
+          ON engagement.appointment_id=original.appointment_id
+        WHERE original.service_event_id=v_separation_event_id
+          AND original.effective_tick=v_tick+3
+          AND original.created_at IS NOT NULL
+          AND correction.prior_effective_tick=v_tick+3
+          AND correction.corrected_effective_tick=v_tick+2
+          AND correction.recorded_tick=v_tick+3
+          AND current_event.effective_tick=v_tick+2
+          AND current_event.correction_recorded_tick=v_tick+3
+          AND engagement.effective_to_tick=v_tick+2
+          AND engagement.service_state='separated'
+      )
+      OR (SELECT count(*) FROM sw_police.personnel_service_event
+          WHERE appointment_id=v_service_appointment AND event_kind='record_corrected')<>1 THEN
+     RAISE EXCEPTION 'backdated correction did not preserve original recorded time and reconcile the effective-time projection';
+   END IF;
+   v_rejected:=false;
+   BEGIN
+     PERFORM sw_police.correct_personnel_service_event_effective_tick(
+       v_separation_event_id,v_tick+1,
+       'BP05:AUTHORITY:PERSONNEL-RECORD-CORRECTION','simulation:personnel-authority',
+       'Conflicting second correction must not replace the approved correction.',
+       'BP06-AT03:SEPARATION-CORRECTION-CONFLICT'
+     );
+     RAISE EXCEPTION 'conflicting second backdated correction was accepted';
+   EXCEPTION WHEN raise_exception THEN
+     IF SQLERRM='conflicting second backdated correction was accepted' THEN RAISE; END IF;
+     v_rejected:=true;
+   END;
+   IF NOT v_rejected THEN RAISE EXCEPTION 'conflicting second backdated correction was accepted'; END IF;
    UPDATE sw_runtime.state SET world_tick=v_tick+4
    WHERE singleton=1 AND world_tick=v_tick+3;
    IF NOT FOUND THEN RAISE EXCEPTION 'could not advance to the rehire effective tick'; END IF;
