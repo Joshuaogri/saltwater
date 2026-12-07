@@ -365,7 +365,7 @@ BEGIN
     SELECT 1 FROM sw_police.personnel_upstream_status_conflicts()
     WHERE person_id IN (v_person_a,v_person_b,v_person_c)
   ) THEN
-    RAISE EXCEPTION 'PERS-027 false conflict rows: %', (SELECT jsonb_agg(to_jsonb(conflict_row)) FROM sw_police.personnel_upstream_status_conflicts() conflict_row WHERE person_id IN (v_person_a,v_person_b,v_person_c));
+    RAISE EXCEPTION 'PERS-027 falsely flags consistent sources or legitimate separate source scope';
   END IF;
 
   -- Deliberately corrupt only B's disposable snapshot. The reader must expose
