@@ -56,10 +56,16 @@ DECLARE
   v_employment_c text:='C05-EMPLOYMENT-C';
   v_org text:='C05-TEST-EMPLOYER';
   v_summary record;
+  v_baseline record;
   v_rejected boolean;
 BEGIN
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state
     WHERE singleton=1 AND state=2 AND player_present;
+
+  -- Preserve any opening-cohort NPCs already present in this disposable world.
+  -- C05 assertions compare fixture deltas against this baseline, not an assumed empty city.
+  SELECT * INTO STRICT v_baseline
+  FROM sw_police.workforce_reconciliation_at_tick(v_tick);
 
   INSERT INTO sw_property.organisation(
     organisation_id,display_name,organisation_type,registered_city,status,source_dataset,source_record
@@ -264,8 +270,17 @@ BEGIN
       v_summary.police_and_unit_overlap,v_summary.police_and_employment_overlap,
       v_summary.unit_and_employment_overlap,v_summary.all_three_overlap,
       v_summary.unique_people_union)
-     IS DISTINCT FROM (2::bigint,1::bigint,2::bigint,1::bigint,
-       1::bigint,1::bigint,1::bigint,1::bigint,3::bigint) THEN
+     IS DISTINCT FROM (
+       v_baseline.serving_police_people+2,
+       v_baseline.assigned_unit_members+1,
+       v_baseline.bp33_employed_people+2,
+       v_baseline.non_police_bp33_employed_people+1,
+       v_baseline.police_and_unit_overlap+1,
+       v_baseline.police_and_employment_overlap+1,
+       v_baseline.unit_and_employment_overlap+1,
+       v_baseline.all_three_overlap+1,
+       v_baseline.unique_people_union+3
+     ) THEN
     RAISE EXCEPTION 'C05 historical tick +4 reconciliation is incorrect: %',row_to_json(v_summary);
   END IF;
 
@@ -289,7 +304,14 @@ BEGIN
   IF (v_summary.serving_police_people,v_summary.assigned_unit_members,
       v_summary.bp33_employed_people,v_summary.non_police_bp33_employed_people,
       v_summary.all_three_overlap,v_summary.unique_people_union)
-     IS DISTINCT FROM (0::bigint,1::bigint,1::bigint,1::bigint,0::bigint,1::bigint) THEN
+     IS DISTINCT FROM (
+       v_baseline.serving_police_people,
+       v_baseline.assigned_unit_members+1,
+       v_baseline.bp33_employed_people+1,
+       v_baseline.non_police_bp33_employed_people+1,
+       v_baseline.all_three_overlap,
+       v_baseline.unique_people_union+1
+     ) THEN
     RAISE EXCEPTION 'C05 tick +5 terminal-event/rescission boundary is incorrect: %',row_to_json(v_summary);
   END IF;
 
@@ -299,7 +321,15 @@ BEGIN
       v_summary.bp33_employed_people,v_summary.police_and_unit_overlap,
       v_summary.police_and_employment_overlap,v_summary.all_three_overlap,
       v_summary.unique_people_union)
-     IS DISTINCT FROM (0::bigint,0::bigint,1::bigint,0::bigint,0::bigint,0::bigint,1::bigint) THEN
+     IS DISTINCT FROM (
+       v_baseline.serving_police_people,
+       v_baseline.assigned_unit_members,
+       v_baseline.bp33_employed_people+1,
+       v_baseline.police_and_unit_overlap,
+       v_baseline.police_and_employment_overlap,
+       v_baseline.all_three_overlap,
+       v_baseline.unique_people_union+1
+     ) THEN
     RAISE EXCEPTION 'C05 BP08 planned membership end after rescission boundary is incorrect: %',row_to_json(v_summary);
   END IF;
 
