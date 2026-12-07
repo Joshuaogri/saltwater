@@ -177,12 +177,12 @@ class PostgresTextRecords:
     def _redact(self, record: dict, *, credential: str, record_id: UUID) -> dict:
         access_class = record.get("access_class")
         content_action = (
-            "bp11.text_record.read_content"
+            "bp11.text_record.read"
             if access_class == "operational"
             else "bp11.text_record.read_sensitive"
         )
         rules = {
-            field: FieldAccessRule(action="bp11.text_record.read_metadata")
+            field: FieldAccessRule(action="bp11.text_record.read")
             for field in _TEXT_RECORD_METADATA_FIELDS
         }
         rules.update({
