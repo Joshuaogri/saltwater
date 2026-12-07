@@ -111,6 +111,9 @@ jobs:
           - name: time-and-scheduling
             # BP37 canonical tick clock, pause freeze, configurable calendar and deterministic due scheduling.
             tests: "tests.pkg001.test_temporal tests.pkg001.test_scheduling tests.pkg001.test_runtime_kernel"
+          - name: configuration-change-control
+            # BP44 immutable decisions, snapshots, impact assessment and evidence-gated change lifecycle.
+            tests: "tests.pkg001.test_bp44_change_control"
           - name: quality-assurance
             # BP43 traceable definitions, evidence-backed results and honest release gates.
             tests: "tests.pkg001.test_bp43_quality_assurance"
