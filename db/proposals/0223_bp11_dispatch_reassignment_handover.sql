@@ -1,5 +1,6 @@
 -- BP11: explicit old/new deployment linkage for a reasoned post-departure reassignment.
 -- BP08 remains authoritative for each deployment; this table records only the handover link.
+-- Actor attribution supports an authorised officer or the trusted NPC Director service principal.
 BEGIN;
 
 INSERT INTO sw_core.event_type(event_code,description)
