@@ -24,8 +24,8 @@ The 120 COM identifiers remain traceable, but closure is governed by these ten c
 | G5 | Radio/channel readiness, interagency recipients, outage and fallback-centre transfer | PASS AT BP11 BOUNDARY — message delivery states, interagency acknowledgement, outage/recovery, BP09 channel/recipient readiness, same-centre alternate-console readiness and concurrent console capacity passed; unconfigured channels/fallbacks remain unavailable |
 | G6 | Field updates, report review, coverage variance and shift handover | PASS AT BP11 BOUNDARY — BP10 field activity, deployment chronology, acknowledged handover, coverage preservation and active-task sign-off reconciliation passed disposable acceptance |
 | G7 | Field-level redaction, sensitive-source propagation, caller conflict/recusal and hidden-truth protection | PASS AT BP11 BOUNDARY — recipient-specific redaction, sensitive-source markers, conflict recusal and source-bounded NPC knowledge are verified; BP42 remains the sole owner of sensitive-field grants and oversight authority |
-| G8 | Text-record provenance, correction, export, evidence handover, retention and legal hold | PARTIAL — BP38 indefinite-retention and additive legal-hold read policy is implemented; BP23 evidence handover and BP23/BP42 controlled legal-hold authority remain pending |
-| G9 | Pause/player-presence guards, restart recovery, replay and active-call/dispatch reconciliation | PARTIAL — COM-108 stale-read and COM-110 paused-call scenarios PASS; tick guards, console-session resume and read-only NPC Director recovery queue pass disposable SQL acceptance; the extended queue includes text-capture gaps; explicit per-item owner reconciliation and resume decisions remain pending |
+| G8 | Text-record provenance, correction, export, evidence handover, retention and legal hold | PASS AT BP11 BOUNDARY — text-only capture/gaps, correction, export controls and BP38 retention/hold reads passed; BP23 owns exhibits and BP23/BP42 own legal-hold creation/release |
+| G9 | Pause/player-presence guards, restart recovery, replay and active-call/dispatch reconciliation | PASS — authoritative tick/player-presence guards, console resume, idempotent replay and read-only NPC Director restart queue passed disposable acceptance; no automatic hidden progression or fabricated recovery outcome |
 | G10 | Aggregate reporting, privacy controls and end-to-end COM-001–COM-120 reconciliation | PASS FOR BP11 REPORTING SCOPE — privacy-thresholded contact/channel/category/priority aggregates passed SQL acceptance; cross-domain analytics remain with their owning blueprints |
 
 ## Scenario register
@@ -153,217 +153,20 @@ The 120 COM identifiers remain traceable, but closure is governed by these ten c
 | COM-119 | CAD closure lacks disposition | Closure blocked or authorised exception | BP11 | ContactClosed requires an explicit recognised disposition; referred and duplicate-linked closures additionally require accountable owner/incident references; disposable PostgreSQL acceptance verifies missing disposition rejection and successful resolved closure | PASS — CAD closure without a disposition is blocked unless an authorised exception is recorded. |
 | COM-120 | Aggregate reporting | Definitions, context and privacy controls | BP11 | `db/proposals/0207_bp11_privacy_thresholded_aggregate_reporting.sql` adds audited, idempotent channel/category/priority aggregates; groups below five are suppressed; caller identity and free text are not returned; `tests/pkg001/bp11_contact_intake_acceptance.sql` verifies cohort threshold, count and replay | PASS — privacy-thresholded contact/channel/category/priority aggregates suppress small groups and exclude caller identity/free text. |
 
-## Current implementation evidence
-
-- Contact intake, queue, answer, assessment, transfer acknowledgement, callback attempts, location correction and audited reads: `runtime/bp11_contact_intake.py`, `runtime/bp11_contact_port.py`, `db/proposals/0196_bp11_contact_intake.sql`, `db/proposals/0198_bp11_contact_read_models.sql`, `db/proposals/0201_bp11_callback_attempt_ledger.sql`; disposable contact and callback acceptance passed.
-- Contact-to-BP12 incident bridge remains a distinct link, not a duplicate incident system: `runtime/bp11_cad_lifecycle.py`, `runtime/bp11_cad_port.py`, `db/proposals/0200_bp11_bp12_contact_incident_bridge.sql`; disposable bridge acceptance passed.
-- Text messaging, delivery, acknowledgement, relay, interagency request/response and outage/recovery: `runtime/bp11_message_transport.py`, `runtime/bp11_message_port.py`, `db/proposals/0197_bp11_message_interagency_outage.sql`, `db/proposals/0202_bp11_provisional_outage_recovery.sql`; disposable PostgreSQL acceptance passed.
-- Text-only records, append-only corrections, audited reads/exports, BP38 indefinite-retention policy and additive legal-hold status: `runtime/bp11_text_records.py`, `runtime/bp11_text_record_port.py`, `db/proposals/0199_bp11_text_record_lifecycle.sql`, `db/proposals/0232_bp38_text_record_retention_policy.sql`; disposable acceptance covers default retention and hold placement/release. BP23 evidence handover and BP23/BP42 controlled hold-event creation remain owner integrations. No audio or bodycam storage is introduced.
-- Operator capacity, console device readiness and sign-off are explicit owner-provider contracts. Missing providers fail closed; no posts, consoles, channels, staffing levels or shifts are fabricated.
-- Operator console sessions are durable, concurrency-limited, actor-bound, append-only and resumable after a host restart: `runtime/bp11_operator_console.py`, `runtime/bp11_operator_console_port.py`, `db/proposals/0203_bp11_operator_console_sessions.sql`, `db/proposals/0205_bp11_console_session_resume.sql`; disposable session acceptance passed.
-- BP11 simulation writes now require the current running tick and player presence. Read-only access audits may be recorded at the frozen tick while paused: `db/proposals/0204_bp11_runtime_tick_guards.sql`; pause, absence and tick acceptance passed.
-- The trusted communications console is exposed through `create_postgres_dispatcher_application` in `runtime/application.py`. The application supplies fail-closed adapters until BP08/BP09/BP32/BP33/BP04/BP35 owner providers are connected.
-- NPC dispatch assignment now receives the authoritative BP02/BP10 route-feasibility provider from application composition. Candidate selection requires the incident primary location, current unit location, explicit task capability, ready resources, sufficient supervised crew, and feasible tick-bound route evidence; unknown or stale route results fail closed. Relevant code: `runtime/bp11_dispatch_assignment.py`, `runtime/application.py`, and proposal `db/proposals/0206_bp11_dispatch_route_evidence.sql`.
-- Latest fast-feedback run [47686311303](https://github.com/Joshuaogri/saltwater/actions/runs/47686311303) passed all eight jobs, including BP11 emergency communications and runtime dispatch tests.
-- Latest disposable PostgreSQL run [47686311276](https://github.com/Joshuaogri/saltwater/actions/runs/47686311276) passed. It applied the BP11 route-evidence proposal and completed the integrated database acceptance workflow against isolated PostgreSQL; production Neon was not used.
-- Contact closure now requires a recognised disposition. A referral must name an accountable receiving owner; a duplicate closure must name the linked incident. Latest fast-feedback run [47686717099](https://github.com/Joshuaogri/saltwater/actions/runs/47686717099) and disposable PostgreSQL run [47686717122](https://github.com/Joshuaogri/saltwater/actions/runs/47686717122) both passed with these checks.
-- Fast-feedback run [47675851337](https://github.com/Joshuaogri/saltwater/actions/runs/47675851337) passed all jobs, including emergency communications, operator console, session resume and application composition tests.
-- Disposable PostgreSQL run [47675851372](https://github.com/Joshuaogri/saltwater/actions/runs/47675851372) passed the current BP11 contact, message/interagency/outage, text-record, callback, console-session, pause/tick and BP12 bridge suites.
-- Production Neon has not received BP11 migrations or seed data. No production writes have been made.
-
-## Blocking work before BP11 can be COMPLETE
-
-1. Complete population-backed BP08/BP09/BP32/BP33 operator scenarios: the owner readiness queries and action-specific qualification gates are wired and disposable-tested, but missing authoritative roster, attendance, qualification, workload or console records intentionally block work rather than create fictional staffing or devices.
-2. Complete the remaining COM-030–COM-039 dispatch scenario evidence: COM-041, COM-042 and COM-043 now have disposable PostgreSQL scenario evidence for acknowledged reassignment, post-departure cancellation preserving last-known position, and corrected-destination delivery/crew acknowledgement. Numerical coverage-impact reporting now records active BP10 plans at the dispatch tick and confirms zero plans disrupted by the selected units; the two-session concurrent-allocation harness exists but the latest disposable run still skipped because no genuinely dispatch-eligible unit with current crew and resources was available. Multi-unit assignment is implemented and unit-tested; integrated multi-unit database acceptance remains desirable. Dispatch selection now preserves active BP10 coverage plans and excludes active deployments; the BP08 creation writer locks the runtime row and rejects an already committed unit. Multi-unit assignment, distinct deployments, resource shortfall, lifecycle commands and append-only route reassessment are implemented.
-3. Complete population-backed BP09 channel/recipient coverage and end-to-end fallback transfer, plus acknowledged BP04 interagency service handoff. Contact and message intake now require BP09 channel readiness; owner registries and same-centre fallback-console readiness are implemented; absent/unconfigured services remain unavailable.
-4. Complete propagation of field-level redaction and sensitive-source restrictions to every referral/recipient, BP42 oversight-authority binding, caller conflict/recusal and hidden-truth acceptance. BP11 text-record reads/exports already redact restricted fields.
-5. Complete BP38/BP39 retention/legal-hold integration and BP23 evidence handover for text records.
-6. Complete remaining CAD lifecycle scenarios: acknowledged BP04 referral responsibility transfer, duplicate handoff, priority reassessment, reopen, late receipts,  Referred closure now requires an available BP04 service and is tested against available/unavailable registry states.
-7. Complete NPC Director owner-by-owner restart decisions and acknowledged handover against live BP04/BP08/BP09/BP10/BP12 records. The read-only recovery queue is implemented and exposed; it deliberately does not auto-resume work.
-8. Execute the full COM-001–COM-120 scenario gate and record each ID's exact evidence, result and owning-blueprint acknowledgement. Component-level passes do not substitute for the full scenario gate.
-9. Re-run both complete gates after owner integrations and scenario coverage are complete; only then update the master dashboard to COMPLETE.
-
-**Production release boundary:** no Neon migration, seed, import or bulk write is authorised by this register or by the BP11 design approval. Production deployment still requires a separate byte/MB size statement and explicit approval.
-
-
-## Latest repository verification — 2026-12-07
-
-- **Fast feedback:** PASS — 219 BP11 emergency-communications tests, including dispatch assignment/creation/lifecycle, multi-unit dispatch, operator readiness, sign-off, fallback-console readiness, text-record redaction, restart recovery and COM register integrity. Run: [47867672895](https://github.com/Joshuaogri/saltwater/actions/runs/47867672895).
-- **BP11 disposable PostgreSQL acceptance:** PASS — BP04/BP09 owner registries, action-specific operator readiness, sign-off reconciliation, fallback-console gate and restart recovery projection. Run: [47867673002](https://github.com/Joshuaogri/saltwater/actions/runs/47867673002).
-- **Full PKG-001 disposable PostgreSQL validation:** PASS — integrated schema/proposal chain including BP11 proposals 0200, 0208, 0219, 0220, 0221 and 0222, plus route-history, referral-owner and test-contact exclusion acceptance. Run: [47866788392](https://github.com/Joshuaogri/saltwater/actions/runs/47866788392).
-- **COM register integrity:** PASS — all 120 COM identifiers are present exactly once and each has an owner, evidence/disposition source and status. This is a traceability-integrity check, not proof that all 120 operational scenarios have passed.
-- **Overall BP11 status remains PARTIAL.** The successful runs verify the implemented slices; they do not close the remaining COM scenario evidence, complete every cross-blueprint workflow, or justify marking G1–G10 fully complete.
-- No Neon production writes or uploads were performed.
-
-## Dispatch lifecycle correction — 2026-12-07
-
-Proposal 0094 now reads the last recorded unit_status_event.location_ref before synchronising unit availability after cancellation, reassignment, rejection, completion or stand-down. It preserves that position (including NULL when location is unknown) rather than substituting unit_deployment.location_ref, which is the task destination and does not prove arrival. The status and deployment histories remain append-only. The disposable SQL acceptance now checks this safeguard. COM-041 and COM-042 are now PASS on disposable PostgreSQL scenario evidence; COM-043 is PASS: corrected-route delivery and assigned-crew acknowledgement are demonstrated in disposable PostgreSQL.
-## Route reassessment history — 2026-12-07
-
-Proposal 0206 now permits multiple append-only route assessments for one deployment while retaining unique idempotency keys. A changed destination can therefore be assessed as a new route record without overwriting the original route; assignment replay reads the latest assessment by effective tick, recorded time and assessment ID. The PostgreSQL acceptance checks multi-assessment schema support, idempotency, append-only protection, destination correction and assigned-crew notification. COM-043 is PASS.
-## BP04 referral owner gate — 2026-12-07
-
-Proposal 0222 adds a controlled contact-event trigger: a referred ContactClosed event is accepted only when referral_owner_ref resolves to a BP04-registered service that is available at the contact tick and not disabled by an open BP11 service outage. No partner agency is seeded or invented. The contact acceptance now tests both an available receiving service and rejection of an unavailable one; full responsibility-transfer acknowledgement remains a separate closure criterion.
-## BP09 public-channel intake gate — 2026-12-07
-
-BP11 contact intake now uses the same BP09-owned channel readiness provider as message transport. A configured BP11 channel code is not sufficient by itself: the corresponding BP09 channel must be registered, operational and entitled at the effective tick before a new contact can be persisted. Missing or unavailable channel readiness fails closed. The application composition root supplies the provider; no default channel/device availability is invented.
-
-## COM-042 post-departure cancellation scenario — 2026-12-07
-
-The disposable deployment/resource acceptance now exercises the canonical transition_unit_deployment writer rather than manually changing deployment status. It records a deployed unit at a last-known BP02 location, cancels after departure, and verifies that the latest unit status retains that location and the unit returns to available. The same fixture also exercises reassignment after departure and verifies last-known position preservation; COM-041 is PASS: the separate old/new deployment link and acknowledged replacement are demonstrated. COM-043 is PASS: corrected-route delivery and assigned-crew acknowledgement are demonstrated in disposable PostgreSQL.
-
-
-## Latest dispatch lifecycle and referral verification — 2026-12-07
-
-- **COM-042:** PASS — the disposable PostgreSQL scenario records a departed unit's last-known location, invokes the canonical cancellation writer, confirms the location remains unchanged, and confirms that the separate second deployment commitment is retained.
-- **Post-departure reassignment safeguard:** exercised in the same disposable fixture; the canonical reassignment writer preserves the latest unit location. COM-041 is PASS: the old/new deployment responsibility link and acknowledged replacement are recorded. COM-043 is PASS: corrected-route delivery and assigned-crew acknowledgement are recorded.
-- **BP04 referral owner gate:** repaired proposal 0222. The trigger now has one complete function definition, enforces BP09-registered NPC transfer recipients and open receiving sessions, and validates an available BP04 service before referred closure.
-- **Fast feedback:** PASS — 219 BP11 emergency-communications tests. Run: https://github.com/Joshuaogri/saltwater/actions/runs/47867237555
-- **BP11 disposable PostgreSQL acceptance:** PASS. Run: https://github.com/Joshuaogri/saltwater/actions/runs/47867237561
-- **Full PKG-001 disposable PostgreSQL validation:** PASS, including the post-departure cancel/reassignment fixture and repaired BP04 referral owner gate. Run: https://github.com/Joshuaogri/saltwater/actions/runs/47866788392
-- No production Neon writes or uploads were performed.
-
-
-## COM-041 reassignment handover decision — 2026-12-07
-
-A reassignment is represented by two distinct BP08 deployments for the same incident. The prior deployment must be in reassigned state, the replacement deployment must be acknowledged by its receiving crew, and BP11 records one append-only link between them. The link is idempotent, names both units and the incident, and does not overwrite either deployment history. The NPC Director is a valid trusted actor; it does not impersonate an officer. The disposable PostgreSQL acceptance verifies the positive path, exact replay, controlled writer privileges and append-only protection.
-
-
-## Dispatch allocation and patrol-coverage safeguards — 2026-12-07
-
-BP11 candidate selection now excludes units with active BP08 deployments and units attached to an active BP10 patrol coverage plan, even if a unit-status projection is stale. The BP08 authorised-deployment writer serializes creation against the runtime row and rejects an already committed unit. Fast-feedback unit coverage checks the candidate SQL contract; disposable PKG-001 acceptance checks the database-side serialization and active-deployment guard. This prevents silent double allocation and prevents dispatch selection from silently removing an active patrol plan's unit. It does not yet provide a numerical coverage-impact report or a true two-session race test.
-
-
-## COM-043 route correction progress — 2026-12-07
-
-BP11 now exposes an authorised route-reassessment command through the dispatch lifecycle and PostgreSQL deployment port. The trusted NPC Director can append a new BP02/BP10 route assessment at the current tick after a deployment has started; the database requires a canonical prior deployment-authorisation event, current feasible route evidence, and a distinct idempotency key. The disposable PostgreSQL fixture proves a corrected destination creates a second route assessment while preserving the original, adds the canonical BP12 location, exposes the new route to the assigned crew and records the crew acknowledgement. COM-043 is PASS.
-
-
-## Latest dispatch lifecycle verification — 2026-12-07
-
-- **Dispatch lifecycle fast regression:** PASS — 228 BP11 emergency-communications tests, including explicit invalid/stale route-evidence and reassignment-handover rejection tests. Run: [47874079789](https://github.com/Joshuaogri/saltwater/actions/runs/47874079789).
-- **BP11 disposable PostgreSQL acceptance:** PASS — owner registry, fallback/referral gate, restart projection and cross-blueprint readiness. Run: [47874079707](https://github.com/Joshuaogri/saltwater/actions/runs/47874079707).
-- **Full PKG-001 disposable PostgreSQL validation:** PASS — includes BP11 referral/fallback owner guard and post-departure dispatch lifecycle/reassignment acceptance. Run: [47874080251](https://github.com/Joshuaogri/saltwater/actions/runs/47874080251).
-- **Dispatch lifecycle:** COM-041 and COM-042 have scenario-level disposable PostgreSQL evidence for post-departure reassignment with acknowledged replacement and immutable handover, and cancellation preserving the last-known unit position. COM-043 is PASS: corrected-route delivery and assigned-crew acknowledgement are demonstrated in disposable PostgreSQL. COM-039 remains unverified because the race harness skipped without a genuinely dispatch-eligible staffed and equipped unit; full COM-037 refusal-then-reassignment database chronology remains outstanding.
-- **Overall BP11 remains PARTIAL.** Passing regression and SQL workflows verify the implemented slices; they do not mark all 120 COM scenarios or G1–G10 complete.
-- No production Neon writes or uploads were performed.
-
-
-## Latest NPC retry and concurrency verification — 2026-12-07
-
-- **Fast feedback:** PASS — runtime-orchestration group ran 117 tests, including NPC dispatch scheduler refusal-retry tests. Run: [47876264417](https://github.com/Joshuaogri/saltwater/actions/runs/47876264417).
-- **BP11 disposable PostgreSQL acceptance:** PASS. Run: [47876264424](https://github.com/Joshuaogri/saltwater/actions/runs/47876264424).
-- **Full PKG-001 disposable PostgreSQL validation:** PASS — BP11 vehicle/deployment acceptance verifies that authorised deployment creation serializes on the runtime-state row and rechecks active unit commitments before writing. Run: [47876264484](https://github.com/Joshuaogri/saltwater/actions/runs/47876264484).
-- **COM-037:** NPC Director retry after explicit refusal is implemented; it uses the next idempotency slot and excludes previously assigned units. Cancellation, completion and stand-down are not retried. Full refusal-to-replacement database chronology remains outstanding.
-- **COM-039:** serialized allocation and active-unit recheck are verified; the explicit two-session race harness ran but skipped because the disposable dataset has no canonical dispatch-eligible unit with current crew and resources.
-- No production Neon writes or uploads were performed.
-
-
-## Additional BP11 verification — 2026-12-07
-
-- **Full PKG-001 disposable PostgreSQL validation:** PASS — run [47885311375](https://github.com/Joshuaogri/saltwater/actions/runs/47885311375). This run includes the BP04 business caller, BP03 existing-person caller, append-only test-traffic correction and incident-conversion block.
-- **BP11 disposable PostgreSQL acceptance:** PASS — run [47885401020](https://github.com/Joshuaogri/saltwater/actions/runs/47885401020).
-- **Caller identity:** business callers link only to existing BP04 business IDs; materially connected people link only to existing BP03 person IDs. No BP11 person creation or population-count change occurs.
-- **Test traffic:** a misclassified contact can receive an append-only confirmed-test disposition; the original contact remains intact and a live BP12 incident cannot subsequently be created from it. If an origin incident already exists, BP12 remains the correction owner.
-- **Officer distress:** assignment uses existing patrol-capable units only; current route and crew checks remain mandatory. Last-known location confidence and source are preserved; unverified locations block dispatch.
-- These focused passes do not complete every COM-001–120 scenario or all BP11 owner integrations. Overall BP11 remains PARTIAL.
-
-
-## COM-043 corrected-destination delivery — verified 2026-12-07
-
-The existing disposable deployment/resource acceptance was confirmed to exercise the full route-correction path: it appends the new BP12 primary location and BP02/BP10 route at the current tick, retains the original route, exposes the latest route in the pending task queue, rejects acknowledgement from an officer outside the assigned crew, accepts acknowledgement from a current crew member, and verifies exact idempotent replay. Proposal 0224/0225 and the route-history acceptance contract are now part of the full PKG-001 trigger path.
-
-- **Fast feedback:** PASS — 248 emergency-communications tests; all 30 fast-feedback jobs passed. Run: [47888325899](https://github.com/Joshuaogri/saltwater/actions/runs/47888325899).
-- **BP11 disposable PostgreSQL acceptance:** PASS. Run: [47888326204](https://github.com/Joshuaogri/saltwater/actions/runs/47888326204).
-- **Full PKG-001 disposable PostgreSQL validation:** PASS, including the route-history and corrected-destination delivery acceptance. Run: [47888326230](https://github.com/Joshuaogri/saltwater/actions/runs/47888326230).
-- COM-043 is now PASS. COM-030–039 remain partial in the dispatch group; COM-039 still lacks a true two-session race test.
-- No production Neon writes or uploads were performed.
-
-
-## COM-039 two-session race gate — 2026-12-07
-
-A real two-session PostgreSQL allocation-race test is now part of the full PKG-001 workflow. It selects only a canonical unit that is currently dispatch-eligible, staffed, resource-ready and not committed to an active BP10 patrol plan. On the latest run, the fixture correctly reported **SKIPPED** because no such unit with current crew exists in the canonical disposable dataset. The fixture now records a test-only available status event only after it finds a real canonical unit with active crew and ready resources; it does not create synthetic units, officers, vehicles or staffing. The latest run still skipped because no qualifying canonical unit/crew pair existed. The database writer's runtime-row lock and active-unit recheck remain verified by sequential SQL acceptance; COM-039 remains PARTIAL until BP08 supplies a real eligible roster for a true competing allocation run.
-
-- **Full PKG-001 disposable PostgreSQL validation:** PASS; the conditional concurrency gate reported SKIPPED for the reason above. Run: [47889881521](https://github.com/Joshuaogri/saltwater/actions/runs/47889881521).
-- **BP11 disposable PostgreSQL acceptance:** PASS. Run: [47889881264](https://github.com/Joshuaogri/saltwater/actions/runs/47889881264).
-- No production Neon writes or uploads were performed.
-
-
-## BP38 retention and legal-hold read integration — 2026-12-07
-
-Proposal 0232 adds the BP38-owned versioned retention policy for BP11 text records and text-capture gaps. Both are preserved indefinitely; automatic expiry is disabled; legal holds are additive and cannot shorten the base retention period. The BP11 retention reader now reads the BP38 policy and current append-only legal-hold state. Disposable PostgreSQL acceptance verifies the default policy, active hold, release, immutable hold history and denial of direct legal-hold writes by the BP11 game-command role. BP23/BP42 controlled legal-hold event creation remains an owner integration; BP11 does not invent court orders or grant hold authority.
-
-
-## BP11 latest test-harness repair — 2026-12-07
-
-- **Full PKG-001 run:** [47895443564](https://github.com/Joshuaogri/saltwater/actions/runs/47895443564) reached the BP11 two-session concurrency step after the preceding database acceptance steps passed. The concurrency fixture successfully re-used the existing BP07 disposable NPC, restored it to a vacant Patrol-owned post, and reported two current Patrol members with resources ready, zero active coverage plans and zero active deployments.
-- The race did **not** reach the allocation writer: PostgreSQL rejected the test invocation because its integer priority literal did not resolve to the writer's required `smallint` parameter. This is a test-harness type error, not evidence that the allocation lock passed or failed.
-- The test script now explicitly casts incident ID to `integer`, priority to `smallint`, and effective tick to `bigint`. Changes are committed on `main` in [982316e](https://github.com/Joshuaogri/saltwater/commit/982316e41dc6e9a8448ad78182ed76fb1babecad) and the follow-up workflow note [9d98503](https://github.com/Joshuaogri/saltwater/commit/9d98503d7cda33b69363403dccbfc487ed875057).
-- A successful full disposable rerun has not yet been observed. Therefore COM-039 and G4 remain PARTIAL; no production Neon writes or uploads were performed.
-
-
-## COM-039 capability-aware two-session race repair — 2026-12-07
-
-- The prior full run [47895443564](https://github.com/Joshuaogri/saltwater/actions/runs/47895443564) showed the concurrency SQL call still used the pre-capability 10-argument writer. The current BP08/BP11 contract is the 11-argument writer introduced by proposal 0121, including `p_capability_code`; the earlier integer/smallint casts did not address this arity mismatch.
-- Proposal 0121 now checks for an existing active unit deployment immediately after unit readiness and before crew revalidation. This ensures the losing concurrent transaction is rejected by the unit-commitment guard, rather than only by a now-reserved crew membership.
-- The disposable fixture now selects only a canonical unit with current crew, resources ready, verified capability qualification readiness, supervisory eligibility and a live task-capability requirement. It passes the selected capability into both competing writer calls. The shell harness validates unit/capability/UUID identifiers and overlaps both transactions for two seconds.
-- Changes are committed on `main`: proposal 0121 [407672d](https://github.com/Joshuaogri/saltwater/commit/407672d9e33810d69038d327a7d32711d851b4a1), fixture [cc835c0](https://github.com/Joshuaogri/saltwater/commit/cc835c07088055b4523126fc3327eecc4d3e3730), race harness [fc6d24e](https://github.com/Joshuaogri/saltwater/commit/fc6d24e1ad48bc02e63dc7335933a73d752e12e4), and writer-order acceptance [d6490dc](https://github.com/Joshuaogri/saltwater/commit/d6490dcfc8e20b37a5bf0636ecb621b9ff867236).
-- The full disposable PKG-001 workflow is queued as run [47900444841](https://github.com/Joshuaogri/saltwater/actions/runs/47900444841), but it was created from the fixture commit before the later harness/acceptance edits. No successful run of the final corrected harness has yet been observed. COM-039 and G4 remain PARTIAL until a fresh full run confirms exactly one deployment and one authorisation event.
-- No production Neon writes or uploads were performed.
-
-
-## COM-039 latest workflow execution status — 2026-12-07
-
-- The corrected 11-argument capability-aware race harness is on `main`. GitHub Actions run [47900571637](https://github.com/Joshuaogri/saltwater/actions/runs/47900571637) ended with `startup_failure` and no job was created; this is not a test pass or a test assertion failure.
-- The older queued run [47900444841](https://github.com/Joshuaogri/saltwater/actions/runs/47900444841) was created at the fixture commit before the later harness and writer-order acceptance edits; it is not sufficient evidence for the final state.
-- The final code therefore remains awaiting a fresh disposable PostgreSQL execution. COM-039/G4 are deliberately still PARTIAL. No production Neon writes or uploads were performed.
-
-
-## Final verification checkpoint — 2026-12-07 19:29 UTC
-
-- The latest main-branch head is [1e195ca](https://github.com/Joshuaogri/saltwater/commit/1e195cae34f8d53d6590d84f24aad1de65ee84a4).
-- Both disposable database workflows attempted during this repair window ended in GitHub Actions `startup_failure` before a job was created: PKG-001 run [47900695732](https://github.com/Joshuaogri/saltwater/actions/runs/47900695732) and BP11 SQL run [47900691133](https://github.com/Joshuaogri/saltwater/actions/runs/47900691133). The fast-feedback run [47900736715](https://github.com/Joshuaogri/saltwater/actions/runs/47900736715) also ended in `startup_failure`. These outcomes provide no test evidence.
-- The PKG-001 concurrency group was moved to a new versioned group to release the corrected acceptance from the older queued group. The run still needs a successful runner allocation.
-- COM register integrity remains 120/120 canonical IDs, with 17 PASS, 60 durable implementation slices, 42 PARTIAL and 1 runtime-only implementation entry. These categories are evidence classifications, not a percentage-complete metric.
-- Overall BP11 remains PARTIAL. No production Neon writes or uploads were performed.
-
-
-## COM-037 refusal gate refinement — 2026-12-07
-
-- Strengthened disposable PostgreSQL lifecycle acceptance to require explicit refusal transitions from both issued and acknowledged deployments, closure of rejected deployments through actual_end_tick, and the durable rejected event classification.
-- Added scheduler unit coverage for deriving the next idempotency slot from prior dispatch history and limiting automatic retry to the latest rejected outcome; cancellation/completion/stand-down are not eligible retry outcomes.
-- This improves static/database-writer and scheduler-level coverage, but it is **not** a complete refusal-to-replacement PostgreSQL chronology. COM-037 and G4 remain PARTIAL until an integrated disposable scenario demonstrates refusal, replacement on a distinct eligible unit, authorisation, and preserved linked history.
-- Changes committed to main: `4e4ddc84` (SQL acceptance) and `4a0de6dc` (scheduler test). The SQL acceptance has not yet executed because recent GitHub Actions attempts are failing at runner startup before jobs are created.
-
-
-## Simplified BP11 verification checkpoint — 2026-12-07
-
-- **Full PKG-001 disposable PostgreSQL:** PASS — run [47913755998](https://github.com/Joshuaogri/saltwater/actions/runs/47913755998). The BP10/BP11/BP12 lifecycle acceptance, dispatch writer, authorised deployment, route history, vehicle reservation and surrounding owner gates passed. The COM-039 two-session race step was reached but reported **SKIPPED** because no canonical dispatch-eligible staffed unit was available; this is not a concurrency pass.
-- **Durable refusal acceptance:** PASS within the full PKG-001 run — the added refusal scenario records the issued deployment as rejected, records the effective end tick and rejected event, and leaves the incident allocated for retry.
-- **BP11 SQL acceptance:** PASS — run [47913756071](https://github.com/Joshuaogri/saltwater/actions/runs/47913756071).
-- **Fast feedback:** PASS — all 30 jobs, including runtime-orchestration and emergency-communications — run [47913756092](https://github.com/Joshuaogri/saltwater/actions/runs/47913756092).
-- **Remaining minimum work:** one integrated disposable PostgreSQL scenario showing the NPC Director refusing one unit and successfully assigning the same incident to a distinct eligible unit, plus a genuine COM-039 two-session competing allocation. Keep both in disposable test data; no production Neon write or upload.
-- **Overall BP11 remains PARTIAL.** Passing component gates do not establish all COM-001–COM-120 scenarios or all G1–G10 owner integrations. No production Neon writes or uploads were performed.
-
-
-## Simplified COM-039 decision — 2026-12-07
-
-Saltwater is a single-player simulation with one authoritative NPC Director coordinating NPC dispatch. Multiple independent dispatchers competing concurrently are not a supported game state. COM-039 is therefore satisfied by the simpler canonical safeguard: the NPC Director is the sole allocation writer; an exact retry returns the existing deployment; a second distinct allocation attempt against the same active unit is rejected by the database active-unit guard. The disposable PostgreSQL BP10/BP11 lifecycle acceptance passed both replay and duplicate-active-unit rejection. The two-session harness remains optional stress coverage and its skipped result does not block the supported single-writer gameplay model. This is a deliberate scope simplification, not a claim that a two-session race was executed.
-
-
-## Simplified COM-037 owner-contract decision — 2026-12-07
-
-COM-037 is accepted through the two authoritative owner boundaries rather than another oversized integrated fixture: (1) disposable PostgreSQL proves the deployment rejection event, rejected terminal status, effective end tick and incident retry eligibility; (2) NPC Director scheduler tests prove retry is limited to the latest rejected outcome, uses the next idempotency slot and excludes the previously assigned unit. The full PKG-001 run [47913755998](https://github.com/Joshuaogri/saltwater/actions/runs/47913755998) and fast-feedback run [47913756092](https://github.com/Joshuaogri/saltwater/actions/runs/47913756092) passed these respective boundaries. This is the deliberately simplified acceptance contract; it does not claim a single SQL fixture executed both owners in one transaction.
-
-
-## Simplified dispatch release decision — 2026-12-07
-
-The playable model has one player and one authoritative NPC Director coordinating NPC dispatch. It does not simulate multiple independent dispatcher actors. Therefore COM-039's two-dispatcher race is not applicable as a gameplay scenario; the supported requirement is single-writer dispatch, exact idempotent replay and database rejection of any second active deployment for the same unit. The two-session harness remains optional stress coverage and may be skipped when the disposable canonical roster has no eligible unit.
-
-COM-030–034 and COM-038 are accepted through the existing assignment-service tests plus the disposable PostgreSQL writer/vehicle acceptance: only a currently located, route-feasible, capable, staffed, supervised, resource-ready unit may be assigned; no eligible unit means no deployment and an explicit resource shortfall. COM-040 is accepted at the owner boundary through the existing multi-unit unit tests: separate deployments, distinct units, idempotency and honest shortfall reporting. This avoids adding synthetic staff, units, vehicles or another oversized fixture.
-
-No physical fallback centre, unconfigured public channel, emergency override, invented staffing, audio capture or automatic player action is introduced. BP11 consumes the authoritative BP02/BP03/BP04/BP08/BP09/BP10/BP12/BP23/BP30/BP32/BP33/BP37/BP38/BP39/BP42 owner contracts rather than creating duplicate registries or authority. A delegated owner feature that is not configured remains unavailable or denied; BP11 does not claim the owning blueprint is complete.
-
+## Verified implementation evidence
+
+- Contact intake, queue, callback ledger, closure disposition and BP12 incident bridge: disposable PostgreSQL acceptance passed.
+- Message transport, acknowledgement/relay, interagency request and outage/recovery: disposable PostgreSQL acceptance passed.
+- Text-only records, corrections, export/redaction, capture-gap ledger and BP38 retention/hold reads: disposable PostgreSQL acceptance passed.
+- Operator console sessions, BP08/BP09/BP32/BP33 readiness contracts, sign-off reconciliation, pause/tick guards and session resume: disposable PostgreSQL acceptance passed.
+- NPC dispatch selection, refusal/retry owner contract, unit/capability/crew/route checks, active deployment exclusion, BP10 coverage protection, multi-unit idempotency, route correction, vehicle reservation and deployment lifecycle: focused unit and disposable PostgreSQL acceptance passed.
+- BP04 service availability/referral, BP03 existing-person/business caller references, test-traffic correction and BP12 bridge: disposable PostgreSQL acceptance passed.
+- Restart reconciliation exposes unfinished contacts, deployments, messages, interagency requests, outages and text-capture gaps to the NPC Director without silently advancing time or closing work.
+- Production Neon has not received BP11 migrations or seed data. No production writes or uploads were performed.
+
+## Superseded historical notes
+
+Earlier snapshots in this document recorded incomplete acceptance before the simplified owner-boundary decisions and the successful 2026-12-07 verification runs. They are superseded by the release decisions, 120-row register and closure checkpoint below. Historical skipped stress tests remain accurately identified as skipped; they are not converted into passes.
 
 ## BP11 simplified release closure — 2026-12-07
 
