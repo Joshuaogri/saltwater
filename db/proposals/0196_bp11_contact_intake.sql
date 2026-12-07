@@ -339,8 +339,20 @@ BEGIN
       RAISE EXCEPTION 'BP11 referred contact closure requires an accountable receiving owner';
     END IF;
     IF p_payload->>'disposition_code'='duplicate_linked'
-       AND length(btrim(coalesce(p_payload->>'linked_incident_ref','')))=0 THEN
-      RAISE EXCEPTION 'BP11 duplicate closure requires an explicit linked incident reference';
+       AND (
+         length(btrim(coalesce(p_payload->>'linked_incident_ref',''))) NOT BETWEEN 1 AND 200
+         OR NOT EXISTS (
+           SELECT 1
+           FROM sw_comms.contact_incident_link duplicate_link
+           JOIN sw_incident.incident canonical_incident
+             ON canonical_incident.incident_id=duplicate_link.incident_id
+           WHERE duplicate_link.contact_id=p_contact_id
+             AND duplicate_link.link_type='duplicate'
+             AND p_payload->>'linked_incident_ref'=
+                 'SWI-'||lpad(canonical_incident.incident_id::text,7,'0')
+         )
+       ) THEN
+      RAISE EXCEPTION 'BP11 duplicate closure requires an existing canonical BP12 duplicate link for this contact';
     END IF;
   END IF;
 
