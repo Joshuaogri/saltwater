@@ -86,5 +86,5 @@ BEGIN
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM='BP03 accepted duplicated clinical details' THEN RAISE; END IF;
  END;
-END $;
+END $$;
 ROLLBACK;
