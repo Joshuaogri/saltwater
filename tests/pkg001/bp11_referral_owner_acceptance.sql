@@ -13,7 +13,16 @@ DECLARE
   v_recipient_person_id integer;
   v_recipient_ref text;
   v_signoff_allowed boolean;
+  v_definition text;
 BEGIN
+  SELECT pg_get_functiondef('sw_comms.guard_bp11_referral_owner()'::regprocedure)
+  INTO v_definition;
+  IF position('bp11_fallback_console_mapping_ready' IN v_definition)=0
+     OR position('session.console_ref=v_fallback_console_ref' IN v_definition)=0
+     OR position('bp11_console_ready(v_fallback_console_ref' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP11 fallback transfer must be acknowledged on the exact still-ready BP09 alternate console';
+  END IF;
+
   SELECT state,bootstrap_open,world_tick
   INTO STRICT v_runtime_state,v_bootstrap_open,v_tick
   FROM sw_runtime.state WHERE singleton=1;
