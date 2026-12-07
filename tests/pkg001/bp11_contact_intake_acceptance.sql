@@ -258,6 +258,29 @@ BEGIN
     RAISE EXCEPTION 'BP11 operator conflict/recusal chronology was not retained';
   END IF;
 
+  -- Stale/future read snapshots are denied before an access-audit event is written.
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.read_contact(
+      v_contact,'officer-person:42','police_workflow',v_tick+1,'contact-read:future:1'
+    );
+  EXCEPTION WHEN OTHERS THEN v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 contact detail read accepted a non-current simulation tick';
+  END IF;
+
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.read_contact_queue(
+      'officer-person:42','police_workflow',v_tick+1,'contact-queue-read:future:1',25
+    );
+  EXCEPTION WHEN OTHERS THEN v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 contact queue read accepted a non-current simulation tick';
+  END IF;
+
   -- The player-facing read functions write an append-only access audit.
   SELECT contact_id,current_state INTO v_replay,v_state
   FROM sw_comms.read_contact(
