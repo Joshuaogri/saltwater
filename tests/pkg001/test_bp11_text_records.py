@@ -22,10 +22,15 @@ class RecordsPort:
         self.reads = []
         self.exports = []
         self.retention = []
+        self.gaps = []
 
     def create_text_record(self, **payload):
         self.created.append(payload)
         return {"text_record_id": str(uuid4()), "version": 1}
+
+    def record_text_capture_gap(self, **payload):
+        self.gaps.append(payload)
+        return {"gap_id": str(uuid4()), "gap_kind": payload["gap_kind"], "replayed": False}
 
     def correct_text_record(self, record_id, **payload):
         self.corrections.append((record_id, payload))
@@ -134,6 +139,42 @@ class BP11TextRecordsTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.create()
         self.assertEqual(self.port.created, [])
+
+    def test_capture_gap_is_recorded_without_inventing_missing_text(self):
+        result = self.service.record_capture_gap(
+            "token", source_ref="contact:source:77", source_type="public_contact",
+            gap_kind="missing_interval", start_tick=7, end_tick=9,
+            actor_ref="officer-person:42",
+            reason="Text capture unavailable for the stated interval",
+            effective_tick=10, idempotency_key="text-gap:1",
+        )
+        self.assertEqual(result["gap_kind"], "missing_interval")
+        self.assertEqual(self.port.gaps[0]["start_tick"], 7)
+        self.assertEqual(self.port.gaps[0]["end_tick"], 9)
+        self.assertEqual(self.port.gaps[0]["actor_ref"], "officer-person:42")
+        self.assertEqual(self.port.gaps[0]["effective_tick"], 10)
+        self.assertEqual(self.auth.calls[-1][1]["action"], "bp11.text_record.gap.record")
+        self.assertFalse(any("content_text" in item for item in self.port.gaps))
+
+    def test_missing_interval_requires_end_tick(self):
+        with self.assertRaises(TextRecordError):
+            self.service.record_capture_gap(
+                "token", source_ref="contact:source:78", source_type="public_contact",
+                gap_kind="missing_interval", start_tick=7, end_tick=None,
+                actor_ref="officer-person:42", reason="Missing interval",
+                effective_tick=10, idempotency_key="text-gap:missing-end",
+            )
+        self.assertEqual(self.port.gaps, [])
+
+    def test_capture_gap_cannot_extend_into_future(self):
+        with self.assertRaises(TextRecordError):
+            self.service.record_capture_gap(
+                "token", source_ref="contact:source:79", source_type="public_contact",
+                gap_kind="capture_failed", start_tick=11, end_tick=None,
+                actor_ref="officer-person:42", reason="Future gap is invalid",
+                effective_tick=10, idempotency_key="text-gap:future",
+            )
+        self.assertEqual(self.port.gaps, [])
 
     def test_correction_preserves_prior_version(self):
         record_id = uuid4()
