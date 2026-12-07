@@ -1,0 +1,244 @@
+"""Compact BP38 canonical record contract and append-only reference store.
+
+The in-memory adapter is for deterministic tests and previews only. It is not
+presented as durable production persistence; BP39 owns durable persistence and
+recovery. Domain modules retain ownership of their business rules.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import re
+from threading import RLock
+from typing import Any
+from uuid import UUID, uuid4
+
+
+class RecordStoreError(ValueError):
+    """A record violates the shared BP38 structural contract."""
+
+
+_DOMAIN = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
+_TYPE = re.compile(r"^[a-z][a-z0-9_.-]{1,63}$")
+_REF = re.compile(r"^[a-z][a-z0-9_-]{1,31}:[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$")
+_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$")
+_MAX_PAYLOAD_BYTES = 64 * 1024
+
+
+@dataclass(frozen=True, slots=True)
+class CanonicalRecord:
+    record_id: UUID
+    owner_domain: str
+    record_type: str
+    schema_version: int
+    version: int
+    payload_json: str
+    references: tuple[str, ...]
+    source_ref: str
+    actor_ref: str
+    recorded_tick: int
+    idempotency_key: str
+    supersedes_record_id: UUID | None = None
+
+    def payload(self) -> dict[str, Any]:
+        """Return a fresh decoded value; callers cannot mutate the stored record."""
+        return json.loads(self.payload_json)
+
+
+@dataclass(frozen=True, slots=True)
+class RecordEvent:
+    event_id: UUID
+    record_id: UUID
+    event_type: str
+    actor_ref: str
+    tick: int
+    reason: str
+    idempotency_key: str
+
+
+class InMemoryRecordStore:
+    """Thread-safe append-only BP38 reference adapter; test/demo use only."""
+
+    def __init__(self) -> None:
+        self._records: dict[UUID, CanonicalRecord] = {}
+        self._events: list[RecordEvent] = []
+        self._idempotency: dict[str, tuple[str, UUID]] = {}
+        self._latest: dict[UUID, UUID] = {}
+        self._lock = RLock()
+
+    @staticmethod
+    def _text(value: str, field: str, pattern: re.Pattern[str] | None = None,
+              maximum: int = 200) -> str:
+        if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+            raise RecordStoreError(f"{field} must be non-empty text of at most {maximum} characters")
+        value = value.strip()
+        if pattern is not None and pattern.fullmatch(value) is None:
+            raise RecordStoreError(f"{field} has an invalid format")
+        return value
+
+    @classmethod
+    def _payload(cls, value: dict[str, Any]) -> str:
+        if not isinstance(value, dict):
+            raise RecordStoreError("record payload must be an object")
+        try:
+            encoded = json.dumps(value, ensure_ascii=False, sort_keys=True,
+                                 separators=(",", ":"), allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise RecordStoreError("payload must contain finite JSON-compatible values") from exc
+        if len(encoded.encode("utf-8")) > _MAX_PAYLOAD_BYTES:
+            raise RecordStoreError("record payload exceeds the 64 KiB compact limit")
+        return encoded
+
+    @staticmethod
+    def _actor(actor_ref: str) -> str:
+        if actor_ref == "player" or (
+            isinstance(actor_ref, str) and actor_ref.startswith("npc-director:")
+            and 1 <= len(actor_ref) <= 128
+        ):
+            return actor_ref
+        raise RecordStoreError("actor must be player or an NPC Director reference")
+
+    @staticmethod
+    def _tick(tick: int) -> int:
+        if type(tick) is not int or tick < 0:
+            raise RecordStoreError("recorded tick must be a non-negative integer")
+        return tick
+
+    @staticmethod
+    def _refs(references: tuple[str, ...] | list[str]) -> tuple[str, ...]:
+        if not isinstance(references, (tuple, list)):
+            raise RecordStoreError("references must be a list or tuple")
+        refs = tuple(references)
+        if len(refs) != len(set(refs)):
+            raise RecordStoreError("duplicate typed references are not allowed")
+        for ref in refs:
+            if not isinstance(ref, str) or _REF.fullmatch(ref) is None:
+                raise RecordStoreError("each reference must use a typed namespace")
+        return refs
+
+    def create_record(
+        self, *, owner_domain: str, record_type: str, schema_version: int,
+        payload: dict[str, Any], references: tuple[str, ...] | list[str],
+        source_ref: str, actor_ref: str, recorded_tick: int,
+        idempotency_key: str,
+    ) -> CanonicalRecord:
+        owner = self._text(owner_domain, "owner_domain", _DOMAIN, 48)
+        kind = self._text(record_type, "record_type", _TYPE, 64)
+        if type(schema_version) is not int or schema_version < 1:
+            raise RecordStoreError("schema_version must be a positive integer")
+        encoded = self._payload(payload)
+        refs = self._refs(references)
+        source = self._text(source_ref, "source_ref", _REF, 160)
+        actor = self._actor(actor_ref)
+        tick = self._tick(recorded_tick)
+        key = self._text(idempotency_key, "idempotency_key", _KEY, 128)
+        with self._lock:
+            prior = self._idempotency.get(key)
+            if prior is not None:
+                signature, record_id = prior
+                candidate = json.dumps([owner, kind, schema_version, encoded, refs,
+                                        source, actor, tick], separators=(",", ":"))
+                if signature != candidate:
+                    raise RecordStoreError("idempotency key conflicts with a different record")
+                return self._records[record_id]
+            record = CanonicalRecord(
+                uuid4(), owner, kind, schema_version, 1, encoded, refs,
+                source, actor, tick, key,
+            )
+            self._records[record.record_id] = record
+            self._latest[record.record_id] = record.record_id
+            signature = json.dumps([owner, kind, schema_version, encoded, refs,
+                                    source, actor, tick], separators=(",", ":"))
+            self._idempotency[key] = (signature, record.record_id)
+            self._events.append(RecordEvent(
+                uuid4(), record.record_id, "RECORD_CREATED", actor, tick,
+                "initial record", key,
+            ))
+            return record
+
+    def correct_record(
+        self, record_id: UUID, *, payload: dict[str, Any],
+        references: tuple[str, ...] | list[str] | None = None,
+        source_ref: str, actor_ref: str, recorded_tick: int,
+        reason: str, idempotency_key: str,
+    ) -> CanonicalRecord:
+        if not isinstance(record_id, UUID):
+            raise RecordStoreError("record_id must be a UUID")
+        encoded = self._payload(payload)
+        source = self._text(source_ref, "source_ref", _REF, 160)
+        actor = self._actor(actor_ref)
+        tick = self._tick(recorded_tick)
+        why = self._text(reason, "reason", maximum=500)
+        key = self._text(idempotency_key, "idempotency_key", _KEY, 128)
+        with self._lock:
+            prior_event = self._idempotency.get(key)
+            if prior_event is not None:
+                signature, event_record_id = prior_event
+                if not signature.startswith("correction:"):
+                    raise RecordStoreError("idempotency key was already used for record creation")
+                existing = self._records[event_record_id]
+                if (existing.supersedes_record_id == record_id
+                        and existing.payload_json == encoded):
+                    return existing
+                raise RecordStoreError("idempotency key conflicts with a different correction")
+            current_id = self._latest.get(record_id)
+            if current_id is None:
+                raise RecordStoreError("record does not exist")
+            current = self._records[current_id]
+            if tick < current.recorded_tick:
+                raise RecordStoreError("correction tick cannot precede the latest record version")
+            refs = current.references if references is None else self._refs(references)
+            corrected = CanonicalRecord(
+                uuid4(), current.owner_domain, current.record_type,
+                current.schema_version, current.version + 1, encoded, refs,
+                source, actor, tick, key, current.record_id,
+            )
+            self._records[corrected.record_id] = corrected
+            self._latest[record_id] = corrected.record_id
+            signature = "correction:" + json.dumps(
+                [record_id.hex, encoded, refs, source, actor, tick, why],
+                separators=(",", ":"),
+            )
+            self._idempotency[key] = (signature, corrected.record_id)
+            self._events.append(RecordEvent(
+                uuid4(), corrected.record_id, "RECORD_CORRECTED",
+                actor, tick, why, key,
+            ))
+            return corrected
+
+    def get_record(self, record_id: UUID, *, latest: bool = True) -> CanonicalRecord:
+        with self._lock:
+            target = self._latest.get(record_id, record_id) if latest else record_id
+            try:
+                return self._records[target]
+            except KeyError as exc:
+                raise RecordStoreError("record does not exist") from exc
+
+    def get_history(self, record_id: UUID) -> tuple[CanonicalRecord, ...]:
+        with self._lock:
+            if record_id not in self._latest:
+                raise RecordStoreError("record does not exist")
+            chain: list[CanonicalRecord] = []
+            current_id = self._latest[record_id]
+            while current_id is not None:
+                current = self._records[current_id]
+                chain.append(current)
+                current_id = current.supersedes_record_id
+            return tuple(reversed(chain))
+
+    def events_for(self, record_id: UUID) -> tuple[RecordEvent, ...]:
+        history_ids = {item.record_id for item in self.get_history(record_id)}
+        with self._lock:
+            return tuple(event for event in self._events if event.record_id in history_ids)
+
+    def find_by_reference(self, typed_ref: str) -> tuple[CanonicalRecord, ...]:
+        ref = self._text(typed_ref, "typed_ref", _REF, 160)
+        with self._lock:
+            latest = (
+                self._records[record_id]
+                for record_id in self._latest.values()
+            )
+            return tuple(sorted(
+                (record for record in latest if ref in record.references),
+                key=lambda record: (record.recorded_tick, str(record.record_id)),
+            ))
