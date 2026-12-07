@@ -332,10 +332,10 @@ BEGIN
     ON CONFLICT(idempotency_key) DO NOTHING;
   END IF;
 
-  SELECT retention_mode,automatic_expiry
+  SELECT policy.retention_mode,policy.automatic_expiry
   INTO v_retention_mode,v_automatic_expiry
-  FROM sw_core.current_record_retention_policy
-  WHERE policy_code='BP11_TEXT_RECORD';
+  FROM sw_core.current_record_retention_policy AS policy
+  WHERE policy.policy_code='BP11_TEXT_RECORD';
   IF NOT FOUND THEN
     RETURN QUERY SELECT p_text_record_id,'BP38'::text,false,'policy_unavailable'::text;
     RETURN;
