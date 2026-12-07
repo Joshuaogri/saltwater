@@ -236,7 +236,7 @@ class PostgresDispatchBoard:
         """Read corrected routes awaiting acknowledgement by their assigned unit crew."""
         limit = self._limit(limit)
         self._require(
-            credential, "bp11.dispatch.board.read", "dispatch-board:route-updates"
+            credential, "bp11.dispatch.board.read", "dispatch-board:incidents"
         )
         try:
             with self._connect() as conn:
@@ -257,7 +257,7 @@ class PostgresDispatchBoard:
                 redact_record(
                     dict(zip(_ROUTE_UPDATE_FIELDS, row, strict=True)),
                     credential=credential,
-                    resource=f"dispatch-route-update:{row[0]}",
+                    resource=f"dispatch-board:incident:{row[3]}",
                     purpose=self._purpose,
                     authorization=self._authorization,
                     field_rules=_ROUTE_UPDATE_FIELD_RULES,
