@@ -35,7 +35,7 @@ invoke() {
   local key="$1" source="$2"
   psql -X -qAt -v ON_ERROR_STOP=1 -c "
     BEGIN;
-    SELECT pg_sleep(1);
+    SELECT pg_sleep(2);
     SELECT deployment_id
     FROM sw_police.create_authorised_unit_deployment(
       '$UNIT_ID',$INCIDENT_ID::integer,$MEMBERS_SQL,
