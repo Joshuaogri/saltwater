@@ -126,6 +126,7 @@ on:
       - "tests/pkg001/bp11_route_assessment_history_acceptance.sql"
       - "tests/pkg001/bp11_dispatch_allocation_concurrency_fixture.sql"
       - "tests/pkg001/bp11_dispatch_allocation_concurrency_acceptance.sh"
+      - "tests/pkg001/test_bp11_com_traceability.py"
       - "tests/pkg001/bp11_deployment_creation_acceptance.sql"
       - "tests/pkg001/test_bp11_dispatch_assignment.py"
       - "tests/pkg001/test_bp11_dispatch_lifecycle.py"
