@@ -8,8 +8,8 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 15 |
-| Partial implementation/evidence | 6 |
+| Verified at the stated test boundary | 16 |
+| Partial implementation/evidence | 5 |
 | Not evidenced | 9 |
 | Total | 30 |
 
@@ -23,6 +23,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 - PKG-001 disposable PostgreSQL workflow [47728976017](https://github.com/Joshuaogri/saltwater/actions/runs/47728976017): full workflow passed; BP06 service/career continuity step 27 passed with secondment-out, single-person headcount, canonical identity continuity and return-to-active assertions.
 - PKG-001 disposable PostgreSQL workflow [47729185651](https://github.com/Joshuaogri/saltwater/actions/runs/47729185651): full workflow passed; BP06 service/career continuity step 27 passed with secondment-in, one-person headcount, no duplicate person/dossier and return-to-active assertions.
 - PKG-001 disposable PostgreSQL workflow [47729862870](https://github.com/Joshuaogri/saltwater/actions/runs/47729862870): full workflow passed; BP31 pending complaint and BP06 personnel noninterference acceptance step 74 passed.
+- PKG-001 disposable PostgreSQL workflow [47730188280](https://github.com/Joshuaogri/saltwater/actions/runs/47730188280): full workflow passed; BP06 BP42-authorised final conduct outcome reader acceptance step 74 passed.
 
 ## Test-by-test disposition
 
@@ -43,7 +44,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 | PERS-013 | Change supervisor | **Verified** | `change_personnel_supervisor` enforces active NPC supervisor eligibility, effective-tick ordering, provenance and idempotent replay. Integrated acceptance proves old-link closure and new-link history; PKG-001 run [47728051479](https://github.com/Joshuaogri/saltwater/actions/runs/47728051479), step 20 passed. |
 | PERS-014 | Record temporary acting supervisor | **Verified** | `appoint_temporary_acting_supervisor` records a finite effective interval, preserves substantive supervision, rejects overlaps and supports exact replay. Integrated acceptance verifies expiry and overlap rejection; PKG-001 run [47728051479](https://github.com/Joshuaogri/saltwater/actions/runs/47728051479), step 20 passed. |
 | PERS-015 | Record pending complaint | **Verified** | BP31 matter/allegation intake and PKG-001 acceptance prove a pending allegation has no final finding or downstream finding reference and causes no BP06 service, career, rank or post history change; full workflow run 47729862870 passed, including step 74. |
-| PERS-016 | Record final authorised conduct outcome | **Not evidenced** | BP31 owns findings and BP42 access. A BP06 authorised minimal-outcome reference/read interface is not evidenced. |
+| PERS-016 | Record final authorised conduct outcome | **Verified** | BP06 `personnel_conduct_outcome_at_tick` exposes only final BP31 findings through a BP42 session-scoped allow/deny decision for the exact person and purpose. PKG-001 proves pending allegations are excluded, authorised final outcomes are returned, unknown sessions fail closed and direct underlying-table access is denied; full workflow run 47730188280 passed, including step 74. |
 | PERS-017 | Overturn prior conduct outcome | **Not evidenced** | No BP06 correction/overturn projection test proves current display changes while the immutable conduct history remains available. |
 | PERS-018 | Record death | **Partial** | BP03 owns life status and BP06 has a deceased service-state value; a coordinated BP03/BP06 death transition and population/service reconciliation test is not located. |
 | PERS-019 | Rehire former employee | **Partial** | The appointment type vocabulary includes rehire, but a controlled same-person/same-dossier new-appointment lifecycle and acceptance are not located. |
