@@ -29,9 +29,9 @@
 
 | Criterion | Status | Evidence / limitation |
 |---|---|---|
-| AC-B01 arrival/birth at capacity rejected without partial records | PARTIAL | Capacity rejection and disposable transaction rollback are evidenced; the complete cross-record birth/arrival side-effect matrix is not shown in the retained test summary. |
+| AC-B01 arrival/birth at capacity rejected without partial records | PASS | The disposable 9,999-person fixture runs both arrival and birth admission attempts at capacity. `population_atomic_admission_acceptance.sql` verifies both are rejected and that person, event, population-state, qualification-history, simulation-tier state/history, name reservations and population counter remain unchanged. [BP03 individual simulation acceptance run 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367). |
 | AC-B02 competing admissions for one remaining slot | PASS | 10,000-person concurrency acceptance proves one success and one rejection at 9,999. |
-| AC-B03 failed transaction leaves all linked records unchanged | PARTIAL | Acceptance fixtures use rolled-back transactions and cap rejection, but no single retained assertion matrix proves every listed person/membership/employment/residence/event projection unchanged for all failure modes. |
+| AC-B03 failed transaction leaves all linked records unchanged | PASS | The same atomic admission acceptance snapshots and rechecks every person-creation side effect (person, event, population state, qualification history, simulation-tier state/history, name reservation and counter) after both failed arrival and birth attempts. The test runs in [BP03 acceptance run 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367). This is scoped to the records created by the admission transaction; household membership, employment and residence remain separately owned interfaces. |
 | AC-B04 death/permanent departure releases capacity once | PASS | Population qualification union acceptance exercises death, qualification removal and identity preservation. |
 | AC-B05 duplicate exit/retry cannot release capacity twice | PASS | Updated population-union acceptance replays permanent departure and death, verifies no second capacity release, and confirms same-person return. Full BP03 workflow [47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367) passed. |
 | AC-B06 ledger/projection reconcile after commit, rollback and recovery | PARTIAL | Read-only summary and rollback/concurrency evidence exist; complete recovery/replay reconciliation is not demonstrated. |
@@ -107,13 +107,13 @@
 
 | State | Criteria |
 |---|---:|
-| PASS — bounded criterion | 43 |
-| PARTIAL | 8 |
+| PASS — bounded criterion | 45 |
+| PARTIAL | 6 |
 | UNVERIFIED | 0 |
 | **Total** | **51** |
 
-This updated evidence map records 43 PASS, 8 PARTIAL and 0 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. All 51 criteria now have an evidence disposition; the 8 PARTIAL criteria are not treated as complete. Partial items still include atomic cross-record rollback, recovery reconciliation, complete cross-domain identity continuity, roster/presence integration, full NPC knowledge propagation, complete material-change coverage and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
+This updated evidence map records 45 PASS, 6 PARTIAL and 0 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. All 51 criteria now have an evidence disposition; the 6 PARTIAL criteria are not treated as complete. Partial items still include recovery reconciliation, complete cross-domain identity continuity, historical cross-owner links, roster/presence integration and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
 
-**Next BP03 closeout targets:** complete AC-B01/B03/B06 atomicity and recovery; finish the 8 partial areas: atomic rollback/recovery, complete cross-domain identity continuity, roster/presence integration and the BP32 person-to-personnel identity join. Health and general education are now reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Any further scope change remains subject to BP44 and user approval.
+**Next BP03 closeout targets:** complete AC-B06 recovery/replay reconciliation; finish the 8 partial areas: atomic rollback/recovery, complete cross-domain identity continuity, roster/presence integration and the BP32 person-to-personnel identity join. Health and general education are now reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Any further scope change remains subject to BP44 and user approval.
 
 No production Neon connection, migration, seed, import or write was performed.
