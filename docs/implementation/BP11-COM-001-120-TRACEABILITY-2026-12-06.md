@@ -257,3 +257,13 @@ BP11 now exposes an authorised route-reassessment command through the dispatch l
 - **COM-037:** NPC Director retry after explicit refusal is implemented; it uses the next idempotency slot and excludes previously assigned units. Cancellation, completion and stand-down are not retried. Full refusal-to-replacement database chronology remains outstanding.
 - **COM-039:** serialized allocation and active-unit recheck are verified; an explicit two-session race test remains outstanding.
 - No production Neon writes or uploads were performed.
+
+
+## Additional BP11 verification — 2026-12-07
+
+- **Full PKG-001 disposable PostgreSQL validation:** PASS — run [47885311375](https://github.com/Joshuaogri/saltwater/actions/runs/47885311375). This run includes the BP04 business caller, BP03 existing-person caller, append-only test-traffic correction and incident-conversion block.
+- **BP11 disposable PostgreSQL acceptance:** PASS — run [47885401020](https://github.com/Joshuaogri/saltwater/actions/runs/47885401020).
+- **Caller identity:** business callers link only to existing BP04 business IDs; materially connected people link only to existing BP03 person IDs. No BP11 person creation or population-count change occurs.
+- **Test traffic:** a misclassified contact can receive an append-only confirmed-test disposition; the original contact remains intact and a live BP12 incident cannot subsequently be created from it. If an origin incident already exists, BP12 remains the correction owner.
+- **Officer distress:** assignment uses existing patrol-capable units only; current route and crew checks remain mandatory. Last-known location confidence and source are preserved; unverified locations block dispatch.
+- These focused passes do not complete every COM-001–120 scenario or all BP11 owner integrations. Overall BP11 remains PARTIAL.
