@@ -44,3 +44,18 @@ Purpose: close BP06 against the original 52→44 source requirements without reb
 | Formal BP06 closure | All original requirements mapped to passing BP06 or owner acceptance; stale summaries reconciled | **NOT YET AUTHORISED** — do not mark complete until above gates pass. |
 
 No production Neon migration, import, seed or write is authorised by this crosswalk.
+
+## Refined residual-edge evidence mapping
+
+The following owner acceptance files were inspected on `main` and are the correct evidence sources; BP06 should not duplicate their owner logic:
+
+| Edge case | Existing owner evidence | What it establishes | Residual BP06 action |
+|---|---|---|---|
+| Leave and availability must block new operational assignment | `bp06_qualification_eligibility_acceptance.sql`; `bp08_bp33_roster_availability_acceptance.sql`; `bp08_full_shift_leave_coverage_acceptance.sql` | BP06 qualification/appointment gate rejects an appointment while on leave; BP08 roster candidate reader consumes BP33 employment availability and approved-leave state. | Confirm PKG-001 executes these tests in the same accepted chain; do not add a BP06 leave ledger. |
+| Actual attendance versus planned assignment | `bp08_assignment_attendance_reconciliation_acceptance.sql`; `bp08_bp33_roster_attendance_evidence_acceptance.sql` | BP08 matches actual attendance by employment reference and knowledge-time; does not mutate BP33 attendance. | No BP06 feature gap. |
+| Qualification award authority / unverified source | `bp06_qualification_eligibility_acceptance.sql`; `bp32_qualification_award_authority_acceptance.sql` | BP06 rejects missing, unverified, unbacked and expired qualification for specialist appointment; BP32 owns controlled award authority and the verified-award guard. | Check exact source-revocation behavior separately if source revocation is part of the active spec; current evidence proves unverified/expired, not necessarily later revocation. |
+| Personnel state across restore and recovery | `bp06_bp39_personnel_restore_acceptance.sql`; `bp39_recovery_acceptance.sql` | BP06 leave/return history and active engagement survive recovery without duplicate identity, service engagement or transition events; BP39 rejects mismatched restored tick/calendar and quarantines indeterminate work. | No duplicate recovery subsystem. Confirm the specific mismatched personnel restore-position scenario is covered by the restore acceptance before marking that row closed. |
+| Revoked access/session | `bp42_decision_scoped_permission_reader_acceptance.sql`; `bp06_restricted_personnel_file_acceptance.sql`; new `bp06_personnel_file_index_acceptance.sql` | BP42 removes revoked role/session grants from matching results; BP06 restricted readers require scoped permission and explicit deny overrides allow. | New file-index test must pass before the metadata index is accepted. |
+| Overlapping acting / temporary appointments | `bp06_npc_recruit_progression_acceptance.sql` | Existing test rejects overlapping acting-supervisor appointments and verifies expiry/replay. | No additional overlap subsystem; verify workflow completion. |
+
+The source files above establish substantial coverage for the previously listed residual cases. They do **not** yet prove the complete category × appointment-type × service-state × authority matrix, nor do they independently prove that every possible later qualification-source revocation invalidates an already-issued reference. Those are kept as explicit, bounded closure questions rather than assumed passes.
