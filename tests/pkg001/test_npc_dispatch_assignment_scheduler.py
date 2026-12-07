@@ -46,8 +46,8 @@ class Assignment:
         self.calls = []
         self.failures = set(failures)
 
-    def assign(self, credential, incident_id):
-        self.calls.append((credential, incident_id))
+    def assign(self, credential, incident_id, *, assignment_slot=1, excluded_unit_ids=()):
+        self.calls.append((credential, incident_id, assignment_slot, excluded_unit_ids))
         if incident_id in self.failures:
             from runtime.bp11_dispatch_assignment import DispatchAssignmentError
             raise DispatchAssignmentError(
@@ -58,7 +58,7 @@ class Assignment:
 
 class NPCDispatchAssignmentScheduleTests(unittest.TestCase):
     def test_reads_assessed_queue_and_creates_durable_assignments(self):
-        cursor = Cursor([(12,), (13,)])
+        cursor = Cursor([(12, 1, []), (13, 2, ["SWPS-UNIT-A"])])
         assignment = Assignment()
         handler = NPCDispatchAssignmentScheduleHandler(
             lambda: Connection(cursor), assignment, "trusted-npc-dispatcher"
@@ -69,15 +69,18 @@ class NPCDispatchAssignmentScheduleTests(unittest.TestCase):
         )
         self.assertTrue(result.success)
         self.assertEqual(assignment.calls, [
-            ("trusted-npc-dispatcher", 12), ("trusted-npc-dispatcher", 13)
+            ("trusted-npc-dispatcher", 12, 1, ()),
+            ("trusted-npc-dispatcher", 13, 2, ("SWPS-UNIT-A",))
         ])
         self.assertIn("sw_incident.incident_current", cursor.query)
         self.assertIn("sw_police.unit_deployment", cursor.query)
+        self.assertIn("history.latest_status='rejected'", cursor.query)
+        self.assertIn("history.excluded_unit_ids", cursor.query)
         self.assertEqual(cursor.params, (["burglary", "traffic"], 10))
         self.assertEqual(len(handler.last_assigned), 2)
 
     def test_unavailable_unit_leaves_incident_queued_without_blocking_other_work(self):
-        cursor = Cursor([(12,), (13,)])
+        cursor = Cursor([(12, 2, ["SWPS-UNIT-A"]), (13, 1, [])])
         assignment = Assignment(failures=(12,))
         handler = NPCDispatchAssignmentScheduleHandler(
             lambda: Connection(cursor), assignment, "trusted-npc-dispatcher"
@@ -89,6 +92,10 @@ class NPCDispatchAssignmentScheduleTests(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(len(handler.last_assigned), 1)
         self.assertEqual(handler.last_assigned[0]["incident_id"], 13)
+        self.assertEqual(assignment.calls, [
+            ("trusted-npc-dispatcher", 12, 2, ("SWPS-UNIT-A",)),
+            ("trusted-npc-dispatcher", 13, 1, ()),
+        ])
 
     def test_wrong_schedule_subject_fails_without_database_access(self):
         cursor = Cursor([])
