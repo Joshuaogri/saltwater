@@ -50,25 +50,66 @@ class NPCDispatchAssignmentScheduleHandler:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        SELECT i.incident_id
+                        SELECT i.incident_id,
+                               history.next_slot,
+                               history.excluded_unit_ids
                         FROM sw_incident.incident_current i
+                        CROSS JOIN LATERAL (
+                          SELECT
+                            COALESCE(max(
+                              CASE
+                                WHEN d.idempotency_key='dispatch:'||i.incident_ref THEN 1
+                                ELSE substring(
+                                  d.idempotency_key
+                                  FROM length('dispatch:'||i.incident_ref||':additional:')+1
+                                )::integer
+                              END
+                            ),0)+1 AS next_slot,
+                            COALESCE(array_agg(DISTINCT d.unit_id),
+                                     ARRAY[]::text[]) AS excluded_unit_ids,
+                            (array_agg(
+                              d.status ORDER BY
+                              CASE
+                                WHEN d.idempotency_key='dispatch:'||i.incident_ref THEN 1
+                                ELSE substring(
+                                  d.idempotency_key
+                                  FROM length('dispatch:'||i.incident_ref||':additional:')+1
+                                )::integer
+                              END DESC
+                            ))[1] AS latest_status
+                          FROM sw_police.unit_deployment d
+                          WHERE d.deployment_type='incident'
+                            AND d.task_ref=i.incident_ref
+                            AND (
+                              d.idempotency_key='dispatch:'||i.incident_ref
+                              OR left(
+                                d.idempotency_key,
+                                length('dispatch:'||i.incident_ref||':additional:')
+                              )='dispatch:'||i.incident_ref||':additional:'
+                            )
+                        ) history
                         WHERE i.status IN ('ASSESSED', 'ALLOCATED')
                           AND i.category_code = ANY(%s)
-                          AND NOT EXISTS (
-                            SELECT 1 FROM sw_police.unit_deployment d
-                            WHERE d.idempotency_key = 'dispatch:' || i.incident_ref
-                          )
+                          -- A rejected unit is eligible for a fresh assignment
+                          -- slot; cancellation/closure is not silently retried.
+                          AND (history.latest_status IS NULL
+                               OR history.latest_status='rejected')
+                          AND history.next_slot<=10
                         ORDER BY i.priority ASC NULLS LAST, i.received_tick,
                                  i.incident_id
                         LIMIT %s
                         """,
                         (list(categories), self._limit),
                     )
-                    incident_ids = [row[0] for row in cur.fetchall()]
+                    assignments = cur.fetchall()
             assigned = []
-            for incident_id in incident_ids:
+            for incident_id, assignment_slot, excluded_unit_ids in assignments:
                 try:
-                    assigned.append(self._assignment.assign(self._credential, incident_id))
+                    assigned.append(self._assignment.assign(
+                        self._credential, incident_id,
+                        assignment_slot=assignment_slot,
+                        excluded_unit_ids=tuple(excluded_unit_ids or ()),
+                    ))
                 except DispatchAssignmentError as exc:
                     # A temporarily unstaffed/unready incident stays queued for a later tick.
                     if "No available, staffed, supervised and equipped unit" in str(exc):
