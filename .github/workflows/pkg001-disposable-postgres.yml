@@ -56,6 +56,8 @@ on:
       - "tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql"
       - "tests/pkg001/test_bp12_*.py"
       - "tests/pkg001/bp06_service_career_continuity_acceptance.sql"
+      - "tests/pkg001/bp06_population_cap_acceptance.sql"
+      - "tests/pkg001/population_cap_fixture.sql"
       - "db/proposals/0024_bp06_personnel_service_records.sql"
       - "tests/pkg001/bp06_npc_recruit_progression_acceptance.sql"
       - "tests/pkg001/bp06_qualification_eligibility_acceptance.sql"
@@ -496,6 +498,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp32_academy_admission_age_guard_acceptance.sql
       - name: Verify BP06 service and career continuity/history
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_service_career_continuity_acceptance.sql
+      - name: Verify BP06 admission cannot bypass the BP03 10,000-person ceiling
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_population_cap_acceptance.sql
       - name: Verify BP05 NPC Police Chief selection rules
         run: python -m unittest tests.pkg001.test_police_chief_selection -v
       - name: Verify BP05 empty-establishment command succession controls
