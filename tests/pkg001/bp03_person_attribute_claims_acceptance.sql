@@ -151,5 +151,5 @@ BEGIN
  IF (SELECT count(*) FROM sw_governance.civil_registration_record WHERE person_id=v_person)<>1 THEN
   RAISE EXCEPTION 'unauthorised civil registration attempts created extra records';
  END IF;
-END $;
+END $$;
 ROLLBACK;
