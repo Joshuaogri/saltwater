@@ -13,7 +13,7 @@ CREATE TABLE sw_police.digital_resource_catalog(resource_code text PRIMARY KEY);
 CREATE TABLE sw_police.duty_roster_assignment(shift_instance_id bigint NOT NULL,coverage_slot_id bigint NOT NULL,personnel_id uuid NOT NULL,assignment_state text NOT NULL,assigned_tick bigint,released_tick bigint);
 CREATE TABLE sw_police.duty_shift_instance(shift_instance_id bigint PRIMARY KEY,start_tick bigint NOT NULL,end_tick bigint NOT NULL);
 CREATE TABLE sw_police.personnel_service_current(personnel_id uuid PRIMARY KEY,person_id integer NOT NULL,service_state text NOT NULL DEFAULT 'active');
-CREATE TABLE sw_police.unit_profile(unit_id text PRIMARY KEY,capability_codes text[] NOT NULL);
+CREATE TABLE sw_police.unit_profile(unit_id text PRIMARY KEY,capability_codes text[] NOT NULL,lifecycle_state text NOT NULL DEFAULT 'active');
 CREATE TABLE sw_police.unit_membership(membership_id uuid PRIMARY KEY,personnel_id uuid NOT NULL,unit_id text NOT NULL,effective_from_tick bigint NOT NULL DEFAULT 0,actual_end_tick bigint);
 CREATE TABLE sw_police.career_episode(career_id uuid PRIMARY KEY,personnel_id uuid NOT NULL,career_status text NOT NULL);
 CREATE TABLE sw_police.career_current_rank(career_id uuid NOT NULL,personnel_id uuid NOT NULL,rank_code text NOT NULL);
