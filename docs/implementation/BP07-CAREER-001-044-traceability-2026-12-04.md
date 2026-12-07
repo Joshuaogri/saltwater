@@ -1,6 +1,6 @@
 # BP-07 Career System — CAREER-001–044 Traceability
 
-**Snapshot:** 2026-12-04  
+**Snapshot:** 2026-12-08  
 **Authority:** Original active BP-07 Career System specification.  
 **Branch:** `main`  
 **Scope:** Evidence reconciliation only. No production Neon write, migration or import.
