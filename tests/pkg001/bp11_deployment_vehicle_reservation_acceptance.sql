@@ -32,6 +32,11 @@ DECLARE
   v_actor text:='officer-person:1';
   v_error text;
   v_creation_writer text;
+  v_crew_membership_id uuid;
+  v_crew_person_id integer;
+  v_route_ack_id uuid;
+  v_route_ack_replay_id uuid;
+  v_route_ack_replayed boolean;
 BEGIN
   SELECT pg_get_functiondef(p.oid) INTO v_creation_writer
   FROM pg_proc p
@@ -236,6 +241,70 @@ BEGIN
      OR (SELECT destination_node_ref FROM sw_police.dispatch_route_assessment
          WHERE assessment_id=v_route_assessment_id)<>'bp02:node:incident' THEN
     RAISE EXCEPTION 'BP11 corrected destination did not append a new route while preserving the original';
+  END IF;
+
+  -- The corrected route is a pending dispatch-board task update until a
+  -- current member of the assigned NPC crew acknowledges receipt.
+  SELECT m.membership_id,person.person_id
+  INTO STRICT v_crew_membership_id,v_crew_person_id
+  FROM sw_police.unit_membership m
+  JOIN sw_police.personnel_service_current ps USING(personnel_id)
+  JOIN sw_police.personnel personnel USING(personnel_id)
+  JOIN sw_people.person person ON person.person_id=personnel.person_id
+  WHERE m.unit_id='SWPS-UNIT-PATROL'
+    AND m.effective_from_tick<=v_tick
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=v_tick)
+    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=v_tick)
+    AND ps.service_state IN ('active','probationary')
+  ORDER BY m.membership_id
+  LIMIT 1;
+  INSERT INTO sw_police.unit_deployment_member(
+    deployment_id,membership_id,assigned_tick,role_code,source_ref
+  ) VALUES (
+    v_first_deployment,v_crew_membership_id,v_tick,'incident_response',
+    'test:bp11:route-update:crew'
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.dispatch_route_update_queue
+    WHERE assessment_id=v_route_replay_id
+      AND deployment_id=v_first_deployment
+      AND destination_node_ref='bp02:node:incident-corrected'
+  ) THEN
+    RAISE EXCEPTION 'BP11 corrected route was not exposed as a pending crew task update';
+  END IF;
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_police.acknowledge_dispatch_route_update(
+      v_route_replay_id,'officer-person:999999',
+      'test:bp11:route-update:not-assigned','BP11-ROUTE-UPDATE-ACK-INVALID',v_tick
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 allowed a non-crew officer to acknowledge the corrected route';
+  END IF;
+  SELECT acknowledgement_id,replayed
+  INTO STRICT v_route_ack_id,v_route_ack_replayed
+  FROM sw_police.acknowledge_dispatch_route_update(
+    v_route_replay_id,'officer-person:'||v_crew_person_id::text,
+    'test:bp11:route-update:crew','BP11-ROUTE-UPDATE-ACK-VALID',v_tick
+  );
+  IF v_route_ack_replayed
+     OR EXISTS (
+       SELECT 1 FROM sw_police.dispatch_route_update_queue
+       WHERE assessment_id=v_route_replay_id
+     ) THEN
+    RAISE EXCEPTION 'BP11 crew acknowledgement did not clear the pending route update';
+  END IF;
+  SELECT acknowledgement_id,replayed
+  INTO STRICT v_route_ack_replay_id,v_route_ack_replayed
+  FROM sw_police.acknowledge_dispatch_route_update(
+    v_route_replay_id,'officer-person:'||v_crew_person_id::text,
+    'test:bp11:route-update:crew','BP11-ROUTE-UPDATE-ACK-VALID',v_tick
+  );
+  IF v_route_ack_replay_id<>v_route_ack_id OR NOT v_route_ack_replayed THEN
+    RAISE EXCEPTION 'BP11 route update acknowledgement exact replay failed';
   END IF;
 
   SELECT deployment_resource_id,event_id
