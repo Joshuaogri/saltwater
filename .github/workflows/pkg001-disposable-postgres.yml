@@ -141,7 +141,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: pkg001-disposable-postgres-main
+  # v2 releases the corrected BP11 acceptance from a legacy queued run held in the prior group.
+  group: pkg001-disposable-postgres-main-v2
   cancel-in-progress: true
 
 permissions:
