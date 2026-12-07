@@ -37,6 +37,14 @@ BEGIN
     RAISE EXCEPTION 'BP11 route reassessment must replay by idempotency key without blocking a later destination correction';
   END IF;
   IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint c
+    WHERE c.conrelid='sw_police.dispatch_route_assessment'::regclass
+      AND pg_get_constraintdef(c.oid) LIKE '%npc-director:%'
+  ) OR position('npc-director:' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP11 route evidence must attribute the trusted NPC Director without impersonating an officer';
+  END IF;
+
+  IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgrelid='sw_police.dispatch_route_assessment'::regclass
       AND tgname='dispatch_route_assessment_append_only'
