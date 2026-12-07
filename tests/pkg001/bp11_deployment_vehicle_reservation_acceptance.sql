@@ -160,6 +160,32 @@ BEGIN
     'test:bp11:route:deployment-authorised'
   );
 
+  -- Bind one real current NPC crew membership to the deployment before
+  -- acknowledgement; the crew member, not the dispatcher, records receipt.
+  SELECT m.membership_id,person.person_id
+  INTO STRICT v_crew_membership_id,v_crew_person_id
+  FROM sw_police.unit_membership m
+  JOIN sw_police.personnel_service_current ps USING(personnel_id)
+  JOIN sw_police.personnel personnel USING(personnel_id)
+  JOIN sw_people.person person ON person.person_id=personnel.person_id
+  WHERE m.unit_id='SWPS-UNIT-PATROL'
+    AND m.effective_from_tick<=v_tick
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=v_tick)
+    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=v_tick)
+    AND ps.service_state IN ('active','probationary')
+    AND NOT EXISTS (
+      SELECT 1 FROM sw_player.identity_binding b
+      WHERE b.person_id=person.person_id
+    )
+  ORDER BY m.membership_id
+  LIMIT 1;
+  INSERT INTO sw_police.unit_deployment_member(
+    deployment_id,membership_id,assigned_tick,role_code,source_ref
+  ) VALUES (
+    v_first_deployment,v_crew_membership_id,v_tick,'incident_response',
+    'test:bp11:route-update:crew'
+  );
+
   -- Demonstrate that dispatch sent and unit acknowledgement are separate
   -- durable lifecycle events; do not mutate the deployment status directly.
   SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
@@ -177,7 +203,8 @@ BEGIN
   END IF;
   SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
   FROM sw_police.transition_unit_deployment(
-    v_first_deployment,'issued','acknowledged','acknowledged',v_actor,
+    v_first_deployment,'issued','acknowledged','acknowledged',
+    'officer-person:'||v_crew_person_id::text,
     'Assigned unit acknowledged receipt','test:bp11:dispatch:acknowledged',
     'BP11-VEHICLE-FIRST-ACKNOWLEDGED',v_tick
   );
@@ -274,25 +301,6 @@ BEGIN
 
   -- The corrected route is a pending dispatch-board task update until a
   -- current member of the assigned NPC crew acknowledges receipt.
-  SELECT m.membership_id,person.person_id
-  INTO STRICT v_crew_membership_id,v_crew_person_id
-  FROM sw_police.unit_membership m
-  JOIN sw_police.personnel_service_current ps USING(personnel_id)
-  JOIN sw_police.personnel personnel USING(personnel_id)
-  JOIN sw_people.person person ON person.person_id=personnel.person_id
-  WHERE m.unit_id='SWPS-UNIT-PATROL'
-    AND m.effective_from_tick<=v_tick
-    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=v_tick)
-    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=v_tick)
-    AND ps.service_state IN ('active','probationary')
-  ORDER BY m.membership_id
-  LIMIT 1;
-  INSERT INTO sw_police.unit_deployment_member(
-    deployment_id,membership_id,assigned_tick,role_code,source_ref
-  ) VALUES (
-    v_first_deployment,v_crew_membership_id,v_tick,'incident_response',
-    'test:bp11:route-update:crew'
-  );
   IF NOT EXISTS (
     SELECT 1 FROM sw_police.dispatch_route_update_queue
     WHERE assessment_id=v_route_replay_id
