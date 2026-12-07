@@ -1,6 +1,6 @@
 # BP11 COM-001–COM-120 traceability and acceptance register
 
-**As of:** 2026-12-07 (latest verification: GitHub Actions 47867672895, 47867673002 and 47866788392)  
+**As of:** 2026-12-07 (latest successful full PKG-001 run: GitHub Actions 47888326230; latest attempted full run: 47895443564, stopped at the COM-039 test-harness type error; explicit casts committed on main)  
 **Specification:** approved operating defaults; text-first/no audio  
 **Implementation:** partial  
 **Verification:** focused component gates pass; full COM-001–COM-120 gate not complete
