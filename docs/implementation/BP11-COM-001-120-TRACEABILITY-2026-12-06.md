@@ -184,3 +184,13 @@ The 120 COM identifiers remain traceable, but closure is governed by these ten c
 9. Re-run both complete gates after owner integrations and scenario coverage are complete; only then update the master dashboard to COMPLETE.
 
 **Production release boundary:** no Neon migration, seed, import or bulk write is authorised by this register or by the BP11 design approval. Production deployment still requires a separate byte/MB size statement and explicit approval.
+
+
+## Latest repository verification — 2026-12-07
+
+- **Fast feedback:** PASS — 215 BP11 emergency-communications tests, including dispatch assignment/creation/lifecycle, multi-unit dispatch, operator readiness, sign-off, fallback-console readiness, text-record redaction, restart recovery and COM register integrity. Run: [47830186571](https://github.com/Joshuaogri/saltwater/actions/runs/47830186571).
+- **BP11 disposable PostgreSQL acceptance:** PASS — BP04/BP09 owner registries, action-specific operator readiness, sign-off reconciliation, fallback-console gate and restart recovery projection. Run: [47830186501](https://github.com/Joshuaogri/saltwater/actions/runs/47830186501).
+- **Full PKG-001 disposable PostgreSQL validation:** PASS — integrated schema/proposal chain including BP11 proposals 0208, 0219, 0220 and 0221. Run: [47830186366](https://github.com/Joshuaogri/saltwater/actions/runs/47830186366).
+- **COM register integrity:** PASS — all 120 COM identifiers are present exactly once and each has an owner, evidence/disposition source and status. This is a traceability-integrity check, not proof that all 120 operational scenarios have passed.
+- **Overall BP11 status remains PARTIAL.** The successful runs verify the implemented slices; they do not close the remaining COM scenario evidence, complete every cross-blueprint workflow, or justify marking G1–G10 fully complete.
+- No Neon production writes or uploads were performed.
