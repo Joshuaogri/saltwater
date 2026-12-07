@@ -3,8 +3,8 @@
 **Project:** Saltwater  
 **Division:** BP-39 of the fixed 44-division master structure  
 **Version:** 1.0  
-**Specification status:** DESIGNED_DRAFT — review/approval pending  
-**Implementation / test execution / verification:** NOT_STARTED  
+**Specification status:** IMPLEMENTED_COMPACT_BASELINE — operational backup execution intentionally deferred  
+**Implementation / test execution / verification:** Existing checkpoint/recovery adapter and contract tests wired into fast-feedback; CI pending. No production backup or restore executed.  
 **Authority:** Fixed Saltwater BP-01–BP-44 blueprint, unchanged 52-division source and current 52→44 crosswalk.  
 **Database:** Neon PostgreSQL is the intended persistent database; GitHub holds source-control, specifications and migration history.  
 **Write restriction:** This specification authorises no Neon write, migration, backup configuration change, export, restore, seed, import or bulk operation.
@@ -465,3 +465,26 @@ The user approved BP39-01 on 2026-11-24. The following slice is implemented dire
 Verification: [full Python + disposable PostgreSQL workflow 45376633160](https://github.com/Joshuaogri/saltwater/actions/runs/45376633160) and [database migration validation 45376633013](https://github.com/Joshuaogri/saltwater/actions/runs/45376633013) passed.
 
 This slice does not select RPO/RTO, backup cadence/retention, encryption/key policy, provider topology or recovery SLA. It does not create a physical backup, change Neon configuration, prove Neon PITR, authorise production restore, or promote a restored database.
+
+
+## 22. Compact implementation baseline
+
+BP39's compact baseline reuses the existing checkpoint and recovery contract in `runtime/recovery.py`; it does not create a second event engine, persistence layer or database schema.
+
+Implemented contract:
+- Checkpoint source requires explicit environment, project, branch, database, actor and approval references. The target is never inferred.
+- Checkpoint capture requests a repeatable-read consistency boundary and records a manifest through the injected persistence connection.
+- Checkpoint validation returns separate integrity gates; a technically readable checkpoint is not automatically declared a valid simulation.
+- Event-claim recovery is explicit and owner-led. A domain owner must state whether the side effect committed, is absent or remains indeterminate.
+- A committed side effect requires a durable outcome reference. An absent or indeterminate side effect cannot claim one.
+- Quarantined claims can be resolved only after a conclusive owner decision. Indeterminate work stays quarantined.
+- Recovery completion is tied to a specific checkpoint ID.
+- The adapter accepts an injected connection and has no default connection target. Tests use fake connections; no production database is contacted.
+
+The existing contract tests in `tests/pkg001/test_recovery.py` cover checkpoint provenance, repeatable-read capture, validation gates, explicit owner reconciliation, quarantine protection, completion identity and rejection of invalid decisions. They are now included in the main-branch fast-feedback workflow.
+
+**Operational boundary:** This implementation is the tested contract/interface layer, not an executed backup service. It does not schedule backups, create provider snapshots, copy secrets, perform a live restore, claim an RPO/RTO, or prove disaster-recovery readiness. Those require an explicitly approved provider/environment and measured policy. No numeric RPO/RTO is invented.
+
+**Explicitly not performed:** no Neon connection, migration, schema application, backup, export, restore, seed, import, upload or production database write. Existing SQL proposal `db/proposals/0008_bp39_checkpoint_recovery.sql` remains a proposal only and was not applied.
+
+**BP39 compact baseline status:** IMPLEMENTED at contract level. Automated CI verification remains pending until the workflow run completes successfully; live backup/restore readiness is not claimed.
