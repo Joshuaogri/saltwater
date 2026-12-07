@@ -169,8 +169,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0135_bp08_exact_work_rest_policy_binding.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0136_bp08_full_shift_leave_coverage.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0137_bp08_consolidated_roster_eligibility.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0139_bp08_controlled_npc_roster_assignment.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0140_bp08_roster_assignment_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0142_bp08_assignment_attendance_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0153_bp08_roster_coverage_shortfall_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0073_bp10_field_activity_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0071_bp06_temporal_personnel_reporting_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0110_bp31_minimum_professional_standards_interface.sql
