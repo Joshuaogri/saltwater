@@ -71,6 +71,32 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
         self.assertIn("sw_police.transition_unit_deployment", cursor.calls[0][0])
         self.assertEqual(cursor.calls[0][1][0], deployment_id)
 
+    def test_route_update_acknowledgement_calls_controlled_database_writer(self):
+        assessment_id = uuid4()
+        acknowledgement_id = uuid4()
+        deployment_id = uuid4()
+        cursor = Cursor((
+            acknowledgement_id, assessment_id, deployment_id,
+            "SWPS-UNIT-PATROL", False,
+        ))
+        port = PostgresDeploymentPort(lambda: Connection(cursor))
+
+        result = port.record_route_update_acknowledgement(
+            assessment_id=assessment_id,
+            actor_ref="officer-person:19",
+            source_ref="CAD:CALL-1:route-correction",
+            idempotency_key="route-update-ack:call-1:19",
+            effective_tick=54,
+        )
+
+        self.assertEqual(result["acknowledgement_id"], acknowledgement_id)
+        self.assertEqual(result["assessment_id"], assessment_id)
+        self.assertIn("acknowledge_dispatch_route_update", cursor.calls[0][0])
+        self.assertEqual(cursor.calls[0][1], (
+            assessment_id, "officer-person:19",
+            "CAD:CALL-1:route-correction", "route-update-ack:call-1:19", 54,
+        ))
+
     def test_create_calls_authorised_deployment_function(self):
         deployment_id = uuid4()
         membership_id = uuid4()
