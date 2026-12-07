@@ -10,6 +10,22 @@ BEGIN
   FROM sw_runtime.state
   WHERE singleton=1 AND state=2 AND player_present;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='sw_comms.message_event'::regclass
+      AND tgname='message_event_runtime_tick' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='sw_comms.interagency_request_event'::regclass
+      AND tgname='interagency_event_runtime_tick' AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='sw_comms.service_outage_event'::regclass
+      AND tgname='outage_event_runtime_tick' AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'BP11 message, interagency and outage writers must share the pause boundary';
+  END IF;
+
   SELECT contact_id INTO v_contact
   FROM sw_comms.create_contact(
     'emergency_telephone','pause-boundary:source',v_tick,
