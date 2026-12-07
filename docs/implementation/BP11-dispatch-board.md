@@ -1,6 +1,6 @@
 # BP11 Dispatch Board
 
-**Status:** Officer dispatch board, authorised deployment creation/lifecycle, and NPC dispatch source implemented on `main`; integration acceptance in progress  
+**Status:** Dispatch board, multi-unit assignment, lifecycle transitions, append-only route reassessment and NPC restart-reconciliation reader implemented on `main`; scenario-level COM closure remains partial  
 **Dependencies:** BP08 unit readiness; BP12 incident master  
 **Production Neon:** unchanged
 
@@ -30,7 +30,7 @@ BP11 deployment creation and lifecycle commands operate against canonical BP08 d
 
 The NPC dispatch simulator remains a read-only simulation layer. Persistent deployment issue/acknowledgement/reassignment/completion continues through BP11/BP08's authorised command path. The BP11 lifecycle writer now atomically mirrors an incident deployment's acknowledgement into BP12 as `DISPATCH_ACKNOWLEDGED`, carrying deployment, unit, officer, authority and source references. A mirror failure rolls back the acknowledgement transaction; BP08 remains the deployment source of truth and BP12 the incident chronology. Disposable SQL acceptance checks this bridge and idempotent replay.
 
-BP10 field-activity lifecycle and accepted two-sided handover are implemented in proposals 0073, 0143–0144 and the corresponding runtime handlers. A dispatch acknowledgement is not proof of departure or arrival: those transitions require BP10 field-activity events and source references. Remaining BP11 integration work is to ensure every dispatch lifecycle transition is coupled to its BP10 field activity and BP12 incident timeline, with replay, cancellation-after-movement, reassignment and concurrent-writer acceptance.
+BP10 field-activity lifecycle and accepted two-sided handover are implemented in proposals 0073, 0143–0144 and the corresponding runtime handlers. A dispatch acknowledgement is not proof of departure or arrival: those transitions require BP10 field-activity events and source references. Remaining BP11 integration work is scenario-level acceptance for every dispatch lifecycle transition and the complete BP10 field-activity handover/arrival timeline. Cancellation/reassignment now preserve the latest recorded unit location; route reassessments are append-only so corrected destinations do not overwrite prior route evidence. Concurrent-writer and complete post-departure handover scenarios remain to be demonstrated.
 
 
 ## Multi-unit dispatch and freshness
@@ -45,3 +45,12 @@ BP04 owns the interagency service register (proposal 0219); BP09 owns console, c
 ## Restart reconciliation
 
 Proposal 0221 exposes a read-only recovery queue for unfinished contacts, active deployments, unacknowledged messages, untransferred interagency requests, open outages and open operator-console sessions. The queue contains references and state only; it never auto-closes or replays work. The trusted dispatcher application exposes this queue through `npc_recovery_reader.snapshot()`. On restart, the NPC Director reads it and reconciles each item against its owning BP04/BP08/BP09/BP10/BP12 record before resuming it. Missing or contradictory owner evidence remains unresolved and is not guessed.
+
+## Movement preservation and corrected destinations
+
+BP08 proposal 0094 preserves the last recorded unit_status_event.location_ref when a deployment ends, is cancelled or is reassigned. The task destination is never treated as proof that a unit arrived there; an unknown location remains unknown. BP11 proposal 0206 now retains multiple append-only route assessments per deployment, keyed idempotently, and the assignment replay path reads the latest assessment. This supports a new route decision after a destination correction without overwriting the original assessment. COM-041/042/043 remain partial until the complete old/new task, field activity and delivery chronology is scenario-verified.
+
+## Latest disposable validation
+
+- BP11 dispatch state synchronisation and route-history acceptance are included in the full PKG-001 disposable PostgreSQL workflow.
+- No production Neon schema or data has been changed.
