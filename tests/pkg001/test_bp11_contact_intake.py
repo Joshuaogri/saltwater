@@ -63,6 +63,8 @@ class ChannelReadiness:
         self.calls = []
         self.recipient_available = True
         self.recipient_calls = []
+        self.fallback_available = True
+        self.fallback_calls = []
 
     def assert_channel_ready(self, channel_ref, *, actor_ref, effective_tick):
         self.calls.append((channel_ref, actor_ref, effective_tick))
@@ -71,6 +73,14 @@ class ChannelReadiness:
     def assert_recipient_configured(self, recipient_ref, *, actor_ref, effective_tick):
         self.recipient_calls.append((recipient_ref, actor_ref, effective_tick))
         return self.recipient_available
+
+    def assert_fallback_console_mapping_ready(
+        self, primary_console_ref, fallback_console_ref, *, actor_ref, effective_tick
+    ):
+        self.fallback_calls.append((
+            primary_console_ref, fallback_console_ref, actor_ref, effective_tick
+        ))
+        return self.fallback_available
 
 
 class OperatorCapacity:
@@ -341,6 +351,40 @@ class BP11ContactIntakeTests(unittest.TestCase):
             self.channel_readiness.recipient_calls[0][0], "officer-person:43"
         )
 
+
+    def test_fallback_transfer_requires_exact_ready_bp09_console(self):
+        contact_id = uuid4()
+        self.service.transfer(
+            "operator-token", contact_id, actor_ref="officer-person:42",
+            recipient_ref="officer-person:2", effective_tick=22,
+            reason="Primary console unavailable", idempotency_key="transfer:fallback:1",
+            expected_state="assessed",
+            fallback_primary_console_ref="console:primary",
+            fallback_console_ref="console:alternate",
+        )
+        self.assertEqual(
+            self.channel_readiness.fallback_calls[0],
+            ("console:primary", "console:alternate", "officer-person:42", 22),
+        )
+        self.assertEqual(
+            self.port.transitions[0][1]["attributes"]["fallback_console_ref"],
+            "console:alternate",
+        )
+        self.assertTrue(
+            self.port.transitions[0][1]["attributes"]["responsibility_retained_until_acknowledged"]
+        )
+
+    def test_fallback_transfer_fails_closed_when_exact_console_is_unavailable(self):
+        self.channel_readiness.fallback_available = False
+        with self.assertRaises(ContactIntakeError):
+            self.service.transfer(
+                "operator-token", uuid4(), actor_ref="officer-person:42",
+                recipient_ref="officer-person:2", effective_tick=23,
+                reason="Primary console unavailable", idempotency_key="transfer:fallback:2",
+                fallback_primary_console_ref="console:primary",
+                fallback_console_ref="console:alternate",
+            )
+        self.assertEqual(self.port.transitions, [])
 
     def test_contact_read_redacts_sensitive_fields(self):
         self.authorization.denied_actions.add("bp11.contact.read_sensitive_field")
