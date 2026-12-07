@@ -266,5 +266,52 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertEqual(creation.calls, [])
 
 
+    def test_equal_route_candidates_use_stable_unit_id_tiebreak(self):
+        cursor = Cursor()
+        cursor.units = [
+            ("SWPS-UNIT-TRAFFIC-Z", "traffic_road_policing", "traffic", ["traffic"], 2, 3, "LOC-Z"),
+            ("SWPS-UNIT-TRAFFIC-A", "traffic_road_policing", "traffic", ["traffic"], 2, 3, "LOC-A"),
+        ]
+        crew = [(uuid4(), 3, "supervisory"), (uuid4(), 1, "operational")]
+        cursor.crews = {
+            "SWPS-UNIT-TRAFFIC-Z": crew,
+            "SWPS-UNIT-TRAFFIC-A": crew,
+        }
+        service, _, creation = make_service(cursor)
+
+        result = service.assign("trusted-session", 5)
+
+        self.assertEqual(result["unit_id"], "SWPS-UNIT-TRAFFIC-A")
+        self.assertEqual(len(creation.calls), 1)
+
+    def test_stale_route_evidence_blocks_dispatch(self):
+        cursor = Cursor(crews={
+            "SWPS-UNIT-TRAFFIC": [
+                (uuid4(), 3, "supervisory"), (uuid4(), 1, "operational")
+            ],
+        })
+        service, _, creation = make_service(cursor)
+
+        class StaleRoute:
+            last_route_evidence = {}
+
+            def __call__(self, origin_ref, checkpoint_refs, *, world_tick, unit_type_code):
+                self.last_route_evidence = {
+                    "feasible": True,
+                    "world_tick": world_tick - 1,
+                    "total_ticks": 1,
+                    "origin_node_ref": origin_ref,
+                    "destination_node_ref": checkpoint_refs[-1],
+                }
+                return True
+
+        service._route_feasibility = StaleRoute()
+        with self.assertRaisesRegex(
+            DispatchAssignmentError, "No available, staffed, supervised and equipped unit"
+        ):
+            service.assign("trusted-session", 5)
+        self.assertEqual(creation.calls, [])
+
+
 if __name__ == "__main__":
     unittest.main()
