@@ -44,6 +44,8 @@ on:
       - "db/proposals/0227_bp11_bp03_person_caller_reference.sql"
       - "db/proposals/0228_bp11_test_traffic_disposition.sql"
       - "db/proposals/0230_bp11_message_misdirection_correction.sql"
+      - "db/proposals/0231_bp11_text_capture_gap_recovery.sql"
+      - "tests/pkg001/bp11_text_capture_gap_acceptance.sql"
       - "tests/pkg001/bp11_message_misdirection_acceptance.sql"
       - "tests/pkg001/bp11_test_traffic_disposition_acceptance.sql"
       - "tests/pkg001/bp11_person_caller_acceptance.sql"
@@ -309,6 +311,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0227_bp11_bp03_person_caller_reference.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0228_bp11_test_traffic_disposition.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0230_bp11_message_misdirection_correction.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0231_bp11_text_capture_gap_recovery.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0201_bp11_callback_attempt_ledger.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0202_bp11_provisional_outage_recovery.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0203_bp11_operator_console_sessions.sql
@@ -615,6 +618,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_message_misdirection_acceptance.sql
       - name: Verify BP11 versioned text-record lifecycle
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_text_record_acceptance.sql
+      - name: Verify BP11 text capture gap and restart queue
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_text_capture_gap_acceptance.sql
       - name: Verify BP11 callback attempt ledger
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_callback_attempt_acceptance.sql
       - name: Verify BP11 operator console sessions
