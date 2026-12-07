@@ -8,6 +8,8 @@ DECLARE
   v_unavailable_contact uuid;
   v_state text;
   v_blocked boolean;
+  v_recipient_session uuid;
+  v_signoff_allowed boolean;
 BEGIN
   SELECT state,bootstrap_open,world_tick
   INTO STRICT v_runtime_state,v_bootstrap_open,v_tick
@@ -116,6 +118,45 @@ BEGIN
   END;
   IF NOT v_blocked THEN
     RAISE EXCEPTION 'BP11 referral to unavailable BP04 service was accepted';
+  END IF;
+
+  -- A transferred contact belongs to the acknowledged recipient for
+  -- sign-off purposes until that recipient closes or hands it over.
+  SELECT session_id INTO v_recipient_session
+  FROM sw_comms.open_operator_console_session(
+    'bp09-console:recipient-test','officer-person:99998','call_taker',
+    v_tick,'accept transferred contact','referral-recipient-console:1'
+  );
+  PERFORM * FROM sw_comms.transition_contact(
+    v_unavailable_contact,'assessed','ContactTransferRequested','transfer_pending',
+    'officer-person:42',v_tick,'handover to receiving operator','referral-transfer:1',
+    jsonb_build_object(
+      'recipient_ref','officer-person:99998',
+      'responsibility_retained_until_acknowledged',true
+    )
+  );
+  PERFORM * FROM sw_comms.transition_contact(
+    v_unavailable_contact,'transfer_pending','ContactTransferAcknowledged','transferred',
+    'officer-person:99998',v_tick,'receiving operator accepted','referral-transfer-ack:1',
+    '{}'::jsonb
+  );
+  SELECT sw_police.bp11_operator_can_sign_off(
+    99998,v_recipient_session,v_tick
+  ) INTO v_signoff_allowed;
+  IF v_signoff_allowed IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'BP11 receiving operator signed off with an active transferred contact';
+  END IF;
+
+  PERFORM * FROM sw_comms.transition_contact(
+    v_unavailable_contact,'transferred','ContactClosed','closed',
+    'officer-person:99998',v_tick,'recipient completed the contact','referral-recipient-close:1',
+    jsonb_build_object('disposition_code','resolved')
+  );
+  SELECT sw_police.bp11_operator_can_sign_off(
+    99998,v_recipient_session,v_tick
+  ) INTO v_signoff_allowed;
+  IF v_signoff_allowed IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'BP11 recipient could not sign off after closing transferred contact';
   END IF;
 
 END
