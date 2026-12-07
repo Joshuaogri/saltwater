@@ -40,3 +40,8 @@ The durable console supports an explicit `assign_multiple <incident-id> <unit-co
 Automatic selection requires a unit-location event effective at the current simulation tick. An older last-known location is not treated as current. Route evidence must independently be feasible and current at that same tick.
 
 BP04 owns the interagency service register (proposal 0219); BP09 owns console, channel and recipient configuration (proposal 0220). BP11 reads those owner records and applies only its outage overlay. No duplicate BP11-owned shadow registry or pre-seeded partner/device/channel is created.
+
+
+## Restart reconciliation
+
+Proposal 0221 exposes a read-only recovery queue for unfinished contacts, active deployments, unacknowledged messages, untransferred interagency requests, open outages and open operator-console sessions. The queue contains references and state only; it never auto-closes or replays work. On restart, the NPC Director must reconcile each item against its owning BP04/BP08/BP09/BP10/BP12 record before resuming it. Missing or contradictory owner evidence remains unresolved and is not guessed.
