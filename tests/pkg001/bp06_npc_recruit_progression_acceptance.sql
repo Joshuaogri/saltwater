@@ -198,7 +198,44 @@ BEGIN
     RAISE EXCEPTION 'CAREER-005 probation elapsed ticks did not resume with the running BP37 clock';
   END IF;
 
-  PERFORM sw_police.advance_npc_career_stage(cid,'probationary','established','simulation:npc-career','simulation:npc-career-authority','Passed probation','BP06-AT01:CONFIRM','bp06-at01-confirm-0001');
+  -- CAREER-006/007: elapsed simulation time alone cannot confirm probation.
+  -- A current, evidence-referenced NPC Director review is mandatory.
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.advance_npc_career_stage(
+      cid,'probationary','established','simulation:npc-career',
+      'simulation:npc-career-authority','Attempt confirmation without required review',
+      'BP06-AT01:CONFIRM-WITHOUT-REVIEW','bp06-at01-confirm-no-review-0001'
+    );
+    RAISE EXCEPTION 'CAREER-006 confirmed probation without a required review';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='CAREER-006 confirmed probation without a required review' THEN RAISE; END IF;
+    IF SQLERRM<>'NPC probation confirmation requires an authorised, evidence-referenced probation review' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.npc_career_episode
+       WHERE career_id=cid AND career_stage='probationary'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.career_event
+       WHERE career_id=cid AND event_kind='probation_confirmed'
+     ) THEN
+    RAISE EXCEPTION 'CAREER-007 elapsed time alone automatically confirmed probation';
+  END IF;
+
+  PERFORM sw_police.record_npc_probation_review(
+    cid,t,'BP07:AT01:PROBATION:ASSESSMENT',
+    'NPC Director reviewed the required probation evidence and approved confirmation.',
+    'BP07:PROBATION-REVIEW:AT01:CONFIRM',
+    'bp07-at01-probation-review-0001'
+  );
+  PERFORM sw_police.advance_npc_career_stage(
+    cid,'probationary','established','simulation:npc-career',
+    'simulation:npc-career-authority','Passed probation after required NPC Director review',
+    'BP06-AT01:CONFIRM','bp06-at01-confirm-0001'
+  );
   IF NOT EXISTS(SELECT 1 FROM sw_police.personnel_service_current WHERE personnel_id=pid AND service_state='active' AND service_standing='established')
      OR NOT EXISTS(SELECT 1 FROM sw_police.npc_career_episode WHERE career_id=cid AND career_stage='established') THEN
     RAISE EXCEPTION 'probation confirmation did not synchronise personnel and career stage';
