@@ -8,8 +8,8 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 13 |
-| Partial implementation/evidence | 8 |
+| Verified at the stated test boundary | 14 |
+| Partial implementation/evidence | 7 |
 | Not evidenced | 9 |
 | Total | 30 |
 
@@ -21,6 +21,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 - BP05 disposable PostgreSQL workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088): BP06 temporal personnel reporting and effective-tick workforce reconciliation steps completed successfully; the overall workflow passed.
 - Python regression workflow [47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080): BP06 personnel-reference verifier tests completed successfully.
 - PKG-001 disposable PostgreSQL workflow [47728976017](https://github.com/Joshuaogri/saltwater/actions/runs/47728976017): full workflow passed; BP06 service/career continuity step 27 passed with secondment-out, single-person headcount, canonical identity continuity and return-to-active assertions.
+- PKG-001 disposable PostgreSQL workflow [47729185651](https://github.com/Joshuaogri/saltwater/actions/runs/47729185651): full workflow passed; BP06 service/career continuity step 27 passed with secondment-in, one-person headcount, no duplicate person/dossier and return-to-active assertions.
 
 ## Test-by-test disposition
 
@@ -37,7 +38,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 | PERS-009 | Place employee on leave | **Verified** | BP06 service leave boundary rejects a new operational appointment while on leave; BP33 owns the general employment leave/availability record. |
 | PERS-010 | Suspend officer | **Verified** | BP06-AT-03 verifies NPC service transition to suspended, current projection, rejection of operational appointment while suspended, reinstatement to active and preservation of suspension/reinstatement history. PKG-001 run [47728533844](https://github.com/Joshuaogri/saltwater/actions/runs/47728533844), step 20 passed. |
 | PERS-011 | Record secondment out | **Verified** | Existing controlled service-state transition writer and PKG-001 acceptance prove secondment-out current state, one-person headcount, canonical identity continuity and return to active service; full workflow run 47728976017 passed, including step 27. |
-| PERS-012 | Record secondment in | **Partial** | The service-state vocabulary includes `secondment_in`; no canonical-person-only admission writer and acceptance are located. |
+| PERS-012 | Record secondment in | **Verified** | Existing controlled service-state transition writer and PKG-001 acceptance prove inward-secondment state, one-person headcount, no duplicate canonical person/personnel dossier, and return to the same active service engagement; full workflow run 47729185651 passed, including step 27. |
 | PERS-013 | Change supervisor | **Verified** | `change_personnel_supervisor` enforces active NPC supervisor eligibility, effective-tick ordering, provenance and idempotent replay. Integrated acceptance proves old-link closure and new-link history; PKG-001 run [47728051479](https://github.com/Joshuaogri/saltwater/actions/runs/47728051479), step 20 passed. |
 | PERS-014 | Record temporary acting supervisor | **Verified** | `appoint_temporary_acting_supervisor` records a finite effective interval, preserves substantive supervision, rejects overlaps and supports exact replay. Integrated acceptance verifies expiry and overlap rejection; PKG-001 run [47728051479](https://github.com/Joshuaogri/saltwater/actions/runs/47728051479), step 20 passed. |
 | PERS-015 | Record pending complaint | **Not evidenced** | BP31 owns complaint/allegation records. No BP06 personnel-summary acceptance proves a pending allegation is excluded from findings. |
