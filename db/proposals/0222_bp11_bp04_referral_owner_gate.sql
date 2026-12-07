@@ -39,7 +39,10 @@ BEGIN
       RAISE EXCEPTION 'BP11 fallback transfer requires the exact BP09 same-centre fallback console to be ready';
     END IF;
   ELSIF NEW.event_type='ContactTransferAcknowledged' THEN
-    SELECT e.payload->>'recipient_ref' INTO v_recipient_ref
+    SELECT e.payload->>'recipient_ref',
+           e.payload->>'primary_console_ref',
+           e.payload->>'fallback_console_ref'
+    INTO v_recipient_ref,v_primary_console_ref,v_fallback_console_ref
     FROM sw_comms.contact_event e
     WHERE e.contact_id=NEW.contact_id
       AND e.event_type='ContactTransferRequested'
@@ -50,8 +53,23 @@ BEGIN
        OR NOT EXISTS (
          SELECT 1 FROM sw_comms.operator_console_session session
          WHERE session.actor_ref=NEW.actor_ref AND session.state='open'
+           AND (v_fallback_console_ref IS NULL OR session.console_ref=v_fallback_console_ref)
        )
-       OR NOT sw_police.bp11_channel_recipient_configured(v_recipient_ref,NEW.effective_tick) THEN
+       OR NOT sw_police.bp11_channel_recipient_configured(v_recipient_ref,NEW.effective_tick)
+       OR (
+         v_fallback_console_ref IS NOT NULL
+         AND (
+           NOT EXISTS (
+             SELECT 1 FROM sw_police.bp09_communications_fallback f
+             WHERE f.primary_console_ref=v_primary_console_ref
+               AND f.fallback_console_ref=v_fallback_console_ref
+               AND f.operational_state='enabled'
+               AND f.valid_from_tick<=NEW.effective_tick
+               AND (f.valid_until_tick IS NULL OR f.valid_until_tick>NEW.effective_tick)
+           )
+           OR NOT sw_police.bp11_console_ready(v_fallback_console_ref,NEW.effective_tick)
+         )
+       ) THEN
       RAISE EXCEPTION 'BP11 contact transfer acknowledgement must come from the registered receiving NPC with an open operator session';
     END IF;
   END IF;
