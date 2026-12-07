@@ -4,6 +4,8 @@ DO $bp06_at01$
 DECLARE
   t bigint; v_admin uuid:=gen_random_uuid();
   sup_person integer; sup_personnel uuid:=gen_random_uuid();
+  sup2_person integer; sup2_personnel uuid:=gen_random_uuid();
+  supervisor_link_id text; supervisor_link_replay text;
   recruit_person integer; pid uuid; cid uuid; svc text;
   stage_event bigint; stage_replay bigint; rank_id uuid; rank_replay uuid;
   replay_pid uuid; replay_cid uuid; replay_svc text;
@@ -36,6 +38,22 @@ BEGIN
   VALUES (sup_personnel,sup_person,'SWP-BP06-AT01-S','established','active','sworn_officer',NULL,t,'BP06 test supervisor',ev);
   INSERT INTO sw_police.recruit_supervisor_authorisation(person_id,authorised_by_principal_id,authority_source,effective_tick)
   VALUES (sup_person,v_admin,'BP06 disposable test supervisor authority',t);
+
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'),clock_timestamp(),t,'person','BP06-AT01:SUP2:PERSON','{"fixture":true}'::jsonb,'BP06-AT01:SUP2:PERSON')
+  RETURNING event_id INTO ev;
+  INSERT INTO sw_people.person(given_name,family_name,created_tick,source_ref,last_event_id)
+  VALUES ('BP06','SupervisorTwo',t,'BP06-AT01:SUP2:PERSON',ev) RETURNING person_id INTO sup2_person;
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='POPULATION_STATE_CHANGED'),clock_timestamp(),t,'person',sup2_person,'BP06-AT01:SUP2:POP','{"life_status":1,"scope_status":1}'::jsonb,'BP06-AT01:SUP2:POP')
+  RETURNING event_id INTO ev;
+  INSERT INTO sw_people.population_state(person_id,life_status,scope_status,effective_tick,last_event_id,usual_resident,physically_present,active_police_service)
+  VALUES (sup2_person,1,1,t,ev,true,false,false);
+  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key)
+  VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'),clock_timestamp(),t,'person',sup2_person,'BP06-AT01:SUP2:APPOINT',jsonb_build_object('personnel_category','sworn_officer','service_standing','established','authorised_by_principal_id',v_admin),'BP06-AT01:SUP2:APPOINT')
+  RETURNING event_id INTO ev;
+  INSERT INTO sw_police.personnel(personnel_id,person_id,service_number,service_standing,service_status,personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id)
+  VALUES (sup2_personnel,sup2_person,'SWP-BP06-AT01-S2','established','active','sworn_officer',NULL,t,'BP06 test second supervisor',ev);
 
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key)
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'),clock_timestamp(),t,'person','BP06-AT01:RECRUIT:PERSON','{"fixture":true}'::jsonb,'BP06-AT01:RECRUIT:PERSON')
@@ -81,6 +99,33 @@ BEGIN
   IF NOT EXISTS(SELECT 1 FROM sw_police.personnel_service_current WHERE personnel_id=pid AND service_state='active' AND service_standing='established')
      OR NOT EXISTS(SELECT 1 FROM sw_police.npc_career_episode WHERE career_id=cid AND career_stage='established') THEN
     RAISE EXCEPTION 'probation confirmation did not synchronise personnel and career stage';
+  END IF;
+
+  supervisor_link_id:=sw_police.change_personnel_supervisor(
+    pid,sup2_personnel,'recruit_supervisor',t+1,
+    'simulation:npc-personnel-authority',v_admin,'BP06-AT01:SUPERVISOR-CHANGE'
+  );
+  supervisor_link_replay:=sw_police.change_personnel_supervisor(
+    pid,sup2_personnel,'recruit_supervisor',t+1,
+    'simulation:npc-personnel-authority',v_admin,'BP06-AT01:SUPERVISOR-CHANGE'
+  );
+  IF supervisor_link_replay<>supervisor_link_id
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.personnel_supervision_links_at_tick(t)
+       WHERE supervisee_personnel_id=pid AND supervisor_personnel_id=sup_personnel
+         AND relationship_type='recruit_supervisor'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.personnel_supervision_links_at_tick(t+1)
+       WHERE supervisee_personnel_id=pid AND supervisor_personnel_id=sup2_personnel
+         AND relationship_type='recruit_supervisor'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.personnel_supervision_link
+       WHERE supervisee_personnel_id=pid AND supervisor_personnel_id=sup_personnel
+         AND relationship_type='recruit_supervisor' AND effective_to_tick=t
+     ) THEN
+    RAISE EXCEPTION 'BP06 supervisor change did not preserve old link, create new effective link or replay exactly';
   END IF;
 
   SELECT personnel_id,career_id,service_number INTO STRICT replay_pid,replay_cid,replay_svc
