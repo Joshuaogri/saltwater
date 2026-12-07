@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-01 — Game Identity, Foundations and Governing Rules  
 **Initial audit base:** 73a0faf4abbc19fe38295648c51367e8cc58a6ae; implementation changes are committed on the current `main` branch.  
-**Updated:** 2026-11-26  
+**Updated:** 2026-12-07  
 **Branch:** main only  
 **Production Neon:** unchanged
 
@@ -92,3 +92,43 @@ The dedicated disposable PostgreSQL workflow [46060309607](https://github.com/Jo
 The active-blueprint engineering review [run 46061236478](https://github.com/Joshuaogri/saltwater/actions/runs/46061236478) completed successfully and produced the artifact `gemini-saltwater-project-review-46061236478`. Gemini was explicitly assigned **BP03 — Population and Individual Simulation**. It reviewed 27 changed files across 13 focused slices, including population accounting and cap enforcement, SW-UNS identity registry, residence and household linkage, individual simulation tiers, routines/movement, knowledge and sourced attributes, candidate identity/dwelling allocation, and the disposable resident materialiser.
 
 The report found **no confirmed defects** in the reviewed BP03 scope. It supports the architectural review of the candidate data and runtime code, but explicitly states that it is independent review evidence—not proof of test execution or live production inspection. Its recommendations include continued disposable integration verification of candidate-to-canonical identity foreign keys and downstream BP06 links. The integrated SW-DB-001 run [46060435097](https://github.com/Joshuaogri/saltwater/actions/runs/46060435097) has passed 25 of 33 PostgreSQL steps; the 9,000-resident materialisation and tampered-dwelling replay rejection are currently running. Resident idempotency, latency, backup/restore, population-cap concurrency and final reconciliation remain pending. No BP03 completion is claimed, and production Neon remains untouched.
+
+
+## 7. BP-01 current-main verification update — 2026-12-07
+
+The focused BP-01 workflow was made push-triggered for relevant BP-01 runtime, security, simulation, test and specification changes. It now includes the previously separate central hidden-truth firewall and Simulation Director/NPC dispatch scheduler regression suites, so changes to these foundations cannot silently bypass the dedicated contract gate.
+
+**Current-main run:** [GitHub Actions 47925399996](https://github.com/Joshuaogri/saltwater/actions/runs/47925399996)  
+**Source commit:** `7e5fd5663a8270a1a9314726ca6e788bdcc7cbd6`  
+**Result:** SUCCESS — all 20 workflow test steps passed, including the four added regression groups:
+- central hidden-truth firewall across ordinary information surfaces;
+- shared Simulation Director lifecycle and player-presence boundary;
+- NPC deployment progression and paused-runtime boundary;
+- NPC dispatch assignment schedule integration.
+
+### Confirmed owner integrations
+
+- The trusted PostgreSQL player-application composition creates one shared `SimulationDirector` over the canonical runtime kernel, durable scheduler and optional event engine.
+- BP08 roster planning and BP10 NPC patrol schedules are registered on the shared scheduler. BP11 NPC assignment and deployment-progression schedules are registered when the trusted NPC service credentials/services are supplied.
+- The Simulation Director refuses to dispatch work when the runtime is paused or the player is absent; it does not advance the canonical clock itself.
+- BP03 has a separate passing disposable PostgreSQL knowledge-provenance acceptance ([run 46039675633](https://github.com/Joshuaogri/saltwater/actions/runs/46039675633)). It proves sourced, append-only, time-valid knowledge references and idempotent replay. It is not a complete NPC reasoning/dialogue or hidden-truth isolation proof.
+- The central hidden-truth policy gate passes the current BP-01 workflow, but the owner security checklist explicitly classifies full application-route integration as incomplete. A passing policy-unit test is not evidence that every case query, report, notification, search, export, cache, log and AI-context path is physically isolated and gated.
+
+### Remaining blockers — do not mark BP-01 VERIFIED
+
+1. **Case-owned reveal service and route-level isolation:** `hidden_truth_revealer` is an optional injected dependency in the player application. BP15/BP16 still need to supply and test the case-owned provider, with one authorization decision applied to all outward channels and no hidden payload in ordinary projections, telemetry or AI context. The central firewall remains partial.
+2. **NPC knowledge use:** BP03 records provenance; BP21/BP35/BP42 must prove that NPC reasoning, dialogue, event handling and access use only acquired knowledge and cannot read global hidden truth. The current BP03 acceptance is not that end-to-end proof.
+3. **Opening police lifecycle:** the 500-person candidate cohort and BP06 personnel-dossier provisioner exist, but the canonical person IDs/service records and BP07 career/post appointments/BP08 unit memberships are not yet a fully evidenced, reconciled opening cohort. No production seed is authorised.
+4. **Full player agency:** current player-interface and gateway tests cover important read-only and authenticated boundaries. A single end-to-end acceptance across all consequential workflows is still needed to prove no material decision, investigative direction or successful outcome is silently selected or asserted.
+5. **Persistent NPC restoration:** scheduler and deployment transitions are integrated into the shared host, and recovery primitives exist. The full restart/restore path for all NPC deployment, crew and schedule state still needs one reproducible integrated acceptance.
+6. **47-criterion cross-division traceability:** the BP-01 specification enumerates A01–A08, B01–B08, AC-C01–C07, AC-D01–D06, AC-E01–E08 and AC-F01–F10. Each must map to its actual owner implementation, executed test and evidence, with dependency status. The 20-step BP-01 workflow is focused regression evidence, not a substitute denominator or proof that all 47 criteria pass.
+
+### Current disposition
+
+- Design: **DESIGNED**.
+- Foundational implementation: **SUBSTANTIAL; NOT COMPLETE**.
+- Focused current-main contract tests: **PASS** (20 workflow steps in run 47925399996).
+- Whole BP-01 acceptance: **BLOCKED** by the cross-division items above.
+- Production Neon: **unchanged**; no migrations, seeds, imports, grants or writes were made.
+
+This update corrects the earlier register's host-composition wording: the shared Director and recurring owner schedules are already composed in the trusted player application. The remaining issue is end-to-end durable acceptance and the explicitly conditional BP11 credential/service composition, not absence of a Simulation Director.
