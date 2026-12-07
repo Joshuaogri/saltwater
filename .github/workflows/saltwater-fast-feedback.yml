@@ -111,6 +111,9 @@ jobs:
           - name: time-and-scheduling
             # BP37 canonical tick clock, pause freeze, configurable calendar and deterministic due scheduling.
             tests: "tests.pkg001.test_temporal tests.pkg001.test_scheduling tests.pkg001.test_runtime_kernel"
+          - name: player-interface
+            # BP40 player command parser, workspace navigation and text-first interface contracts.
+            tests: "tests.pkg001.test_player_commands tests.pkg001.test_player_workspace tests.pkg001.test_player_interface"
           - name: recovery-and-checkpoints
             # BP39 checkpoint provenance, recovery gates and explicit event-claim reconciliation contracts.
             tests: "tests.pkg001.test_recovery"
