@@ -19,6 +19,11 @@ on:
       - 'tests/pkg001/test_bp10_patrol_route_execution.py'
       - 'tests/pkg001/test_bp03_owner_boundary_contracts.py'
       - 'tests/pkg001/test_bp11_case_caller_reference.py'
+      - 'db/proposals/0006_bp37_tick_scheduling.sql'
+      - 'db/proposals/0007_bp35_event_dispatch.sql'
+      - 'db/proposals/0008_bp39_checkpoint_recovery.sql'
+      - 'db/proposals/0051_bp37_temporal_configuration_persistence.sql'
+      - 'tests/pkg001/bp39_recovery_acceptance.sql'
       - 'tests/pkg001/bp03_person_attribute_claims_acceptance.sql'
       - 'tests/pkg001/test_bp42_game_access.py'
       - 'tests/pkg001/population_union_acceptance.sql'
@@ -78,6 +83,14 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0234_bp30_civil_registration_reference.sql
       - name: Verify BP30 governance authority boundaries
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
+      - name: Apply BP37, BP35 and BP39 checkpoint recovery contracts
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0006_bp37_tick_scheduling.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0051_bp37_temporal_configuration_persistence.sql
+      - name: Verify population reconciliation across rollback and checkpoint recovery
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp39_recovery_acceptance.sql
       - name: Verify education, health and care reference-only contracts
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp03_person_attribute_claims_acceptance.sql
       - name: Verify BP42 private person-record default-deny boundary
