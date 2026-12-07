@@ -8,8 +8,8 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 20 |
-| Partial implementation/evidence | 4 |
+| Verified at the stated test boundary | 21 |
+| Partial implementation/evidence | 3 |
 | Not evidenced | 6 |
 | Total | 30 |
 
@@ -28,6 +28,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 - PKG-001 disposable PostgreSQL workflow [47731125961](https://github.com/Joshuaogri/saltwater/actions/runs/47731125961): full workflow passed; BP06/BP03 coordinated death, service termination and population reconciliation acceptance step 27 passed.
 - PKG-001 disposable PostgreSQL workflow [47731479989](https://github.com/Joshuaogri/saltwater/actions/runs/47731479989): full workflow passed; BP06 controlled rehire, same-person/same-dossier continuity and service/population reconciliation acceptance step 27 passed.
 - PKG-001 disposable PostgreSQL workflow [47731937100](https://github.com/Joshuaogri/saltwater/actions/runs/47731937100): full workflow passed; BP06 backdated service-event correction, immutable history and effective/recorded-time projection acceptance step 27 passed.
+- PKG-001 disposable PostgreSQL workflow [47732299328](https://github.com/Joshuaogri/saltwater/actions/runs/47732299328): full workflow passed; BP06 admission at the BP03 10,000-person ceiling acceptance step 28 passed.
 
 ## Test-by-test disposition
 
@@ -54,7 +55,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 | PERS-019 | Rehire former employee | **Verified** | Controlled `rehire_personnel_service` creates a new primary `rehire` appointment only after completed separation, reuses the canonical person/personnel dossier and existing service number, preserves the old engagement, rejects overlapping rehire and replays idempotently; full PKG-001 workflow run 47731479989 passed, including step 27. |
 | PERS-020 | Backdate a correction | **Verified** | Controlled `correct_personnel_service_event_effective_tick` appends an immutable correction record, preserves the original event and recorded timestamp, backdates the effective separation tick, reconciles the service engagement interval and exposes both times through the current event projection; exact replay and conflicting correction rejection passed in full PKG-001 workflow run 47731937100, including step 27. |
 | PERS-021 | Count personnel | **Verified** | BP06 current/headcount views and the effective-tick BP06/BP08/BP33 distinct-person reconciliation are tested; overlapping memberships are not added as extra people. |
-| PERS-022 | Reach 10,000 population ceiling | **Partial** | BP03 owns the global cap and BP06 consumes canonical person IDs. A BP06 admission/provisioning boundary test proving no bypass at the ceiling is not located in the current BP06 acceptance set. |
+| PERS-022 | Reach 10,000 population ceiling | **Verified** | Disposable BP06/BP03 acceptance fills the canonical population to 9,999, proves one active NPC police appointment reaches exactly 10,000, then proves the next appointment is rejected atomically with no dossier, engagement or headcount bypass; full PKG-001 workflow run 47732299328 passed, including step 28. |
 | PERS-023 | Request restricted personnel file | **Not evidenced** | BP42 owns permission enforcement. A BP06 personnel-file reader with denied-access audit acceptance is not evidenced. |
 | PERS-024 | Export directory | **Not evidenced** | A purpose-filtered, field-redacted BP06 directory export and audit acceptance are not evidenced. |
 | PERS-025 | Restore personnel history | **Not evidenced** | BP39 owns recovery. A BP06-specific restore/replay acceptance proving no duplicate or lost personnel history is not located. |
