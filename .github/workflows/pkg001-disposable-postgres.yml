@@ -598,8 +598,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
         run: python -m unittest tests.pkg001.test_business_naming_postgres -v
       - name: Verify BP31 pending complaint and BP06 personnel noninterference
-         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp31_minimum_professional_standards_acceptance.sql
-       - name: Fast integrated database smoke check
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp31_minimum_professional_standards_acceptance.sql
+      - name: Fast integrated database smoke check
         run: |
           psql -v ON_ERROR_STOP=1 -c "SELECT count(*) AS people FROM sw_people.person;"
           psql -v ON_ERROR_STOP=1 -c "SELECT to_regclass('sw_runtime.state') IS NOT NULL AS runtime_present, to_regclass('sw_names.name_reservation') IS NOT NULL AS naming_registry_present, to_regclass('sw_people.population_counter') IS NOT NULL AS population_counter_present;"
