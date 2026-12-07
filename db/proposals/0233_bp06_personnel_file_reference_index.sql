@@ -158,7 +158,7 @@ BEGIN
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
   )
-  SELECT event_type_id,clock_timestamp(),v_tick,'personnel_file_reference',p_personnel_id::text,
+  SELECT event_type_id,clock_timestamp(),v_tick,'personnel_file_reference',p_personnel_id,
     p_source_ref,
     jsonb_build_object(
       'personnel_id',p_personnel_id,'section_code',p_section_code,
