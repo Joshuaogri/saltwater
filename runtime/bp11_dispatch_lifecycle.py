@@ -221,7 +221,8 @@ class PostgresDispatchLifecycle:
         effective_tick: int,
     ) -> dict:
         """Record receipt of the latest corrected route by a current assigned crew member."""
-        assessment_id = self._deployment_id(assessment_id)
+        if not isinstance(assessment_id, UUID):
+            raise ValueError("assessment_id must be a UUID")
         source_ref = self._required_text(source_ref, "source_ref", 200)
         idempotency_key = self._required_text(idempotency_key, "idempotency_key", 128)
         if type(effective_tick) is not int or effective_tick < 0:
