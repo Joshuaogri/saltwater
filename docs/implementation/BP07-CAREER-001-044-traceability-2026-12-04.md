@@ -38,7 +38,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-019 | Service reaches 35 years | **Verified** | Exact-boundary service projection and coordinated retirement writer; positive-path disposable acceptance [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012). |
 | CAREER-020 | Age 35, service below 35 years | **Verified** | Disposable acceptance creates a confirmed synthetic birth-date claim making the NPC age 35 at the test calendar year while service is below 35 years, attempts mandatory retirement, and proves the writer rejects without changing active service/career state or adding an event. Full BP05 disposable workflow [47817144090](https://github.com/Joshuaogri/saltwater/actions/runs/47817144090), step 36 passed. |
 | CAREER-021 | Formal Chief appointment before 35 service years | **Verified** | BP07 retirement positive-path acceptance explicitly anchors the formal Chief post and Chief term at the canonical service engagement's tick-zero commencement (zero completed service years), then exercises the same incumbent through the exact 35th service-year retirement boundary. Full BP05 disposable workflow [47817790760](https://github.com/Joshuaogri/saltwater/actions/runs/47817790760), step 36 passed. |
-| CAREER-022 | Acting Chief only | Not evidenced | Prove acting Chief status cannot create a formal Chief tenure exception. |
+| CAREER-022 | Acting Chief only | **Verified** | BP05 acting-command acceptance attempts an acting appointment against the canonical Chief post and proves the database rejects it with the dedicated formal Chief selection-procedure guard; no acting appointment row is created. Chief succession cannot be obtained through acting-only command. Full BP05 disposable workflow [47818355673](https://github.com/Joshuaogri/saltwater/actions/runs/47818355673), step 9 passed. |
 | CAREER-023 | Chief five-year term and one valid renewal | **Partial** | BP05 Chief renewal/offer path is exercised in the integrated retirement fixture; map the complete term rules to BP07 service/retirement acceptance. |
 | CAREER-024 | Chief attempts third term | **Partial** | BP05 renewal controls exist; retain a direct BP07 cross-boundary assertion for the service/tenure invariant. |
 | CAREER-025 | Chief tenure ends before 35 service years | **Partial** | Command succession/handover path exists; ordinary service continuation after tenure end needs direct BP07 evidence. |
@@ -63,6 +63,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-044 | Player views own career | Not evidenced | Authorised player-facing career read and confidentiality filter remain. |
 
 ## Reconciliation summary
+
+- BP05 disposable PostgreSQL workflow [47818355673](https://github.com/Joshuaogri/saltwater/actions/runs/47818355673): full workflow passed. CAREER-022 acting-only Chief appointment rejection passed in the positive-path NPC succession/acting-command acceptance, step 9.
+
 
 - BP05 disposable PostgreSQL workflow [47817790760](https://github.com/Joshuaogri/saltwater/actions/runs/47817790760): full workflow passed. CAREER-021 explicit formal-Chief-at-service-start assertion passed inside step 36; all subsequent BP05 runtime/database, post lifecycle, staffing and readiness steps also passed.
 
@@ -91,9 +94,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 20 |
-| Partial | 6 |
-| Not evidenced | 17 |
+| Verified | 21 |
+| Partial | 5 |
+| Not evidenced | 16 |
 | Total | 44 |
 
 **No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
@@ -289,3 +292,8 @@ CAREER-020 is **Verified**. A synthetic NPC has a confirmed 2000-01-01 birth-dat
 ### CAREER-021 formal Chief appointment before service threshold — 2026-12-07
 
 CAREER-021 is **Verified**. The BP07 retirement acceptance anchors the formal Chief appointment and Chief term to tick zero of the canonical police service engagement, proving appointment at service commencement rather than creating an exception after the 35-year limit. The same fixture then exercises the mandatory retirement boundary. Full BP05 disposable PostgreSQL workflow [47817790760](https://github.com/Joshuaogri/saltwater/actions/runs/47817790760) passed. No Neon writes were made.
+
+
+### CAREER-022 acting-only Chief boundary — 2026-12-07
+
+CAREER-022 is **Verified**. The BP05 acting-command validator rejects an acting appointment targeting the canonical Chief post and requires the dedicated formal Chief selection procedure. The disposable acceptance proves the attempt leaves no acting appointment row. Full BP05 disposable PostgreSQL workflow [47818355673](https://github.com/Joshuaogri/saltwater/actions/runs/47818355673), step 9 passed. No Neon writes were made.
