@@ -9,6 +9,11 @@ DECLARE
   v_replay_qualification_id bigint; v_post_appointment uuid;
   v_rejected boolean; v_service_appointment uuid;
   v_current_view text; v_post_guard text; v_bp32_guard text;
+  v_approver_ref text:='NPC-BP32-APPROVER';
+  v_qualification_ref text:='SWPS-QUAL-INVESTIGATIVE-PRACTICE';
+  v_award_ref text:='BP32:AT02:INVESTIGATIVE-PRACTICE';
+  v_qualification_valid boolean;
+  v_published_record_id bigint;
 BEGIN
   -- Expiry is inclusive through valid_to_tick, then invalid from the next tick.
   SELECT pg_get_viewdef('sw_police.personnel_qualification_current'::regclass,true)
@@ -173,6 +178,88 @@ BEGIN
   END;
   IF NOT v_rejected THEN
     RAISE EXCEPTION 'unbacked qualification did not block Investigator appointment';
+  END IF;
+
+  -- Real BP30 approvals -> BP32 definition/award -> BP06 publication.
+  -- The award is valid through t+1, then expires at t+2.
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES
+    ('BP06-AT02:QUAL-DEF-GRANT','NPC-DIRECTOR',v_approver_ref,'TRAINING-STANDARD-APPROVAL',
+     'qualification_definition','qualification',v_qualification_ref,t,
+     'BP30:AT02:ROOT','BP30:AT02:QUAL-DEF-GRANT'),
+    ('BP06-AT02:QUAL-AWARD-GRANT','NPC-DIRECTOR',v_approver_ref,'TRAINING-AWARD-APPROVAL',
+     'qualification_award','qualification',v_qualification_ref,t,
+     'BP30:AT02:ROOT','BP30:AT02:QUAL-AWARD-GRANT');
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES
+    ('BP06-AT02:QUAL-DEF-DECISION','qualification_definition','approved',
+     'NPC-DIRECTOR',v_approver_ref,'BP06-AT02:QUAL-DEF-GRANT',
+     'qualification',v_qualification_ref,t,'Approve fictional investigator qualification standard',
+     'BP30:AT02:QUAL-DEF-DECISION','bp06-at02-qual-def'),
+    ('BP06-AT02:QUAL-AWARD-DECISION','qualification_award','approved',
+     'NPC-DIRECTOR',v_approver_ref,'BP06-AT02:QUAL-AWARD-GRANT',
+     'qualification',v_qualification_ref,t,'Approve fictional NPC investigator qualification award',
+     'BP30:AT02:QUAL-AWARD-DECISION','bp06-at02-qual-award');
+
+  PERFORM sw_training.register_qualification_definition(
+    v_qualification_ref,'1.0','Investigative Practice','BP32:TRAINING-ISSUER',
+    '{"fixture":true,"standard":"fictional approved investigative practice"}'::jsonb,
+    'BP06-AT02:QUAL-DEF-DECISION',v_approver_ref,t,NULL,
+    'BP32:AT02:QUALIFICATION-DEFINITION'
+  );
+  PERFORM sw_training.record_qualification_award(
+    v_award_ref,v_personnel_id,v_qualification_ref,'1.0','BP32:TRAINING-ISSUER',
+    'BP06-AT02:QUAL-AWARD-DECISION',v_approver_ref,t,t+1,
+    'BP32:AT02:EVIDENCE:VERIFIED','BP32:AT02:AWARD-SOURCE','bp06-at02-qual-award-0001'
+  );
+  v_published_record_id:=sw_training.publish_qualification_award_to_bp06(
+    v_award_ref,'Publish approved fictional NPC qualification to BP06',
+    'bp06-at02-qual-publish-0001'
+  );
+
+  SELECT currently_valid INTO STRICT v_qualification_valid
+  FROM sw_police.personnel_qualification_current
+  WHERE personnel_id=v_personnel_id AND qualification_ref=v_qualification_ref;
+  IF NOT v_qualification_valid OR v_published_record_id IS NULL THEN
+    RAISE EXCEPTION 'BP06 did not recognise the approved BP32 award as currently valid';
+  END IF;
+
+  UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  SELECT currently_valid INTO STRICT v_qualification_valid
+  FROM sw_police.personnel_qualification_current
+  WHERE personnel_id=v_personnel_id AND qualification_ref=v_qualification_ref;
+  IF NOT v_qualification_valid THEN
+    RAISE EXCEPTION 'PERS-008 qualification must remain valid through its inclusive expiry tick';
+  END IF;
+
+  UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  SELECT currently_valid INTO STRICT v_qualification_valid
+  FROM sw_police.personnel_qualification_current
+  WHERE personnel_id=v_personnel_id AND qualification_ref=v_qualification_ref;
+  IF v_qualification_valid THEN
+    RAISE EXCEPTION 'PERS-008 qualification remained valid after its expiry tick';
+  END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_personnel_id,v_investigator_post,'substantive',t+2,'simulation:npc-career',
+      'simulation:npc-post-authority','Attempt Investigator appointment after qualification expiry',
+      'BP06-AT02:EXPIRED-QUAL','bp06-at02-expired-qualification'
+    );
+    RAISE EXCEPTION 'BP06 accepted Investigator appointment after specialist qualification expiry';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='BP06 accepted Investigator appointment after specialist qualification expiry' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'personnel lacks a current verified qualification%' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'PERS-008 expired specialist qualification did not block a new appointment';
   END IF;
 END
 $bp06_at02$;
