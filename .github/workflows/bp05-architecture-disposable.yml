@@ -90,7 +90,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0026_bp04_subletting_replay_end_serialization.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0030_bp33_npc_employment_population_integration.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0049_bp03_population_qualification_union.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0052_bp03_individual_simulation_promotion.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0053_bp03_person_routines_and_movement.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0054_bp03_person_knowledge_boundaries.sql
