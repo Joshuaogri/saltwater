@@ -114,6 +114,9 @@ AS $bp09_console$
      AND c.updated_tick<=p_tick
      AND a.lifecycle_state='allocated'
      AND a.serviceability_state='serviceable'
+     AND sw_police.digital_entitlement_allows(
+       c.digital_resource_code,'device',c.entitlement_subject_ref,c.console_ref,p_tick
+     )
  )
 $bp09_console$;
 
