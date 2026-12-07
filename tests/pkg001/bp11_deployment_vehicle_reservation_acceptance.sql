@@ -187,6 +187,11 @@ BEGIN
     RAISE EXCEPTION 'BP11 route assessment evidence was mutable';
   END IF;
 
+  -- Advance the disposable world clock: the replacement route must be
+  -- assessed after the deployment began, not artificially at its start tick.
+  UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+
   -- A destination correction appends a new feasible route assessment under the
   -- trusted NPC Director identity; the original route remains unchanged.
   v_route_evidence:=jsonb_build_object(
