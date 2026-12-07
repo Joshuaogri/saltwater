@@ -71,6 +71,42 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
         self.assertIn("sw_police.transition_unit_deployment", cursor.calls[0][0])
         self.assertEqual(cursor.calls[0][1][0], deployment_id)
 
+    def test_corrected_destination_calls_atomic_bp12_bp11_writer(self):
+        deployment_id = uuid4()
+        assessment_id = uuid4()
+        cursor = Cursor((901, assessment_id, 4, False))
+        port = PostgresDeploymentPort(lambda: Connection(cursor))
+        evidence = {
+            "feasible": True,
+            "world_tick": 54,
+            "destination_node_ref": "bp02:node:corrected",
+            "destination_location_ref": "bp02:location:corrected",
+            "destination_location_type": "road",
+            "destination_description": "Corrected destination from caller update",
+            "destination_confidence": "high",
+            "destination_source_ref": "CAD:CALL-1:location-correction",
+            "total_ticks": 4,
+            "route_leg_ticks": [4],
+        }
+
+        result = port.record_route_correction(
+            deployment_id=deployment_id,
+            incident_id=12,
+            unit_id="SWPS-UNIT-PATROL",
+            actor_ref="npc-director:00000000-0000-0000-0000-000000000001",
+            effective_tick=54,
+            route_evidence=evidence,
+            idempotency_key="route:corrected:call-1",
+        )
+
+        self.assertEqual(result["location_id"], 901)
+        self.assertEqual(result["assessment_id"], assessment_id)
+        self.assertIn("record_dispatch_route_correction", cursor.calls[0][0])
+        self.assertEqual(cursor.calls[0][1][0:5], (
+            deployment_id, 12, "SWPS-UNIT-PATROL",
+            "npc-director:00000000-0000-0000-0000-000000000001", 54,
+        ))
+
     def test_route_update_acknowledgement_calls_controlled_database_writer(self):
         assessment_id = uuid4()
         acknowledgement_id = uuid4()
