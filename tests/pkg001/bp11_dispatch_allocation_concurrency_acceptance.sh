@@ -39,7 +39,7 @@ invoke() {
     SELECT deployment_id
     FROM sw_police.create_authorised_unit_deployment(
       '$UNIT_ID',$INCIDENT_ID,$MEMBERS_SQL,
-      'Concurrent BP11 dispatch allocation acceptance',2,
+      'Concurrent BP11 dispatch allocation acceptance',2::smallint,
       'npc-director:00000000-0000-0000-0000-000000000001',
       'bp11-dispatch-concurrency-test',
       '$source','$key',$EFFECTIVE_TICK
