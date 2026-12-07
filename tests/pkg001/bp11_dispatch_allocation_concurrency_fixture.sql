@@ -15,6 +15,8 @@ DECLARE
   v_incident_event bigint;
   v_status_event bigint;
   v_status_event_type smallint;
+  v_bp07_fixture sw_test.bp07_npc_post_concurrency_fixture%ROWTYPE;
+  v_reappointment uuid;
   v_incident_id integer;
   v_unit_id text;
   v_membership_ids uuid[];
@@ -23,6 +25,29 @@ BEGIN
   SET state=2,player_present=true,bootstrap_open=false
   WHERE singleton=1 AND state IN (0,1,2,4,5);
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+
+  -- BP07's disposable lifecycle acceptance deliberately vacates the retry NPC
+  -- and transfers the competing winner. Reuse that same already-created NPC
+  -- and the now-vacant authorised post to restore a two-person Patrol crew for
+  -- BP11's separate concurrency test; do not create another person or post.
+  SELECT * INTO STRICT v_bp07_fixture
+  FROM sw_test.bp07_npc_post_concurrency_fixture
+  WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.career_current_post
+    WHERE career_id=(SELECT career_id FROM sw_police.personnel
+                     WHERE personnel_id=v_bp07_fixture.retry_personnel_id)
+  ) THEN
+    v_reappointment:=sw_police.appoint_npc_to_authorised_post(
+      v_bp07_fixture.retry_personnel_id,v_bp07_fixture.retry_post_id,
+      'substantive',v_tick,
+      'test:bp11-dispatch-concurrency-recrew',
+      'test:bp11-dispatch-concurrency-recrew-authority',
+      'Restore existing disposable NPC to the vacant Patrol post for BP11 race acceptance',
+      'BP11:DISPATCH-CONCURRENCY:RECREW',
+      'bp11-dispatch-concurrency-recrew-0001'
+    );
+  END IF;
 
   SELECT p.unit_id,
          array_agg(m.membership_id ORDER BY m.membership_id)
