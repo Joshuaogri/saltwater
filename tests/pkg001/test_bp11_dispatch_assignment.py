@@ -129,6 +129,7 @@ def make_service(cursor, *, allowed=True, creation=None, principal_kind=Principa
     return service, auth, creation
 
 
+# BP11 dispatch regressions include current-tick location and multi-unit idempotency.
 class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
     def test_selects_specialist_ready_unit_and_supervised_crew(self):
         supervisor, officer = uuid4(), uuid4()
