@@ -25,9 +25,14 @@ class DeploymentPort:
         self.commands = []
         self.replays = {}
         self.handovers = []
+        self.route_assessments = []
 
     def get_deployment(self, deployment_id):
         return {"deployment_id": deployment_id, "status": self.status}
+
+    def record_route_assessment(self, **command):
+        self.route_assessments.append(command)
+        return {"assessment_id": uuid4(), "total_ticks": command["route_evidence"]["total_ticks"], "replayed": False}
 
     def record_reassignment_handover(self, **command):
         self.handovers.append(command)
@@ -69,7 +74,7 @@ def make_service(port, *, grants=None, principal_kind=PrincipalKind.OFFICER):
         roles=frozenset({"dispatcher"}),
     )
     actions = ("issue", "acknowledge", "refuse", "cancel", "reassign",
-               "mobilise", "start", "complete", "stand_down")
+               "mobilise", "start", "complete", "stand_down", "route.reassess")
     allowed = [
         Grant(f"bp11.dispatch.{action}", "dispatch-deployment:*",
               "police_workflow", Effect.ALLOW, principal_kind=principal_kind)
@@ -134,6 +139,31 @@ class BP11DispatchLifecycleTests(unittest.TestCase):
                 port = DeploymentPort(status=current)
                 service, _ = make_service(port)
                 self.assertEqual(self.invoke(service, command, current)["status"], expected)
+
+    def test_route_reassessment_is_authorised_and_attributed_to_npc_director(self):
+        port = DeploymentPort()
+        service, _ = make_service(port, principal_kind=PrincipalKind.SERVICE)
+        deployment_id = uuid4()
+        evidence = {
+            "feasible": True,
+            "world_tick": 54,
+            "destination_node_ref": "bp02:node:corrected-incident",
+            "total_ticks": 4,
+            "route_leg_ticks": [4],
+        }
+
+        result = service.reassess_route(
+            "dispatcher-session", deployment_id,
+            incident_id=12, unit_id="SWPS-UNIT-TRAFFIC",
+            route_evidence=evidence,
+            idempotency_key="route:corrected:12",
+            effective_tick=54,
+        )
+
+        self.assertTrue(result["assessment_id"])
+        self.assertEqual(port.route_assessments[0]["actor_ref"], f"npc-director:{service._principal_id}")
+        self.assertEqual(port.route_assessments[0]["route_evidence"]["destination_node_ref"],
+                         "bp02:node:corrected-incident")
 
     def test_reassignment_handover_is_authorised_and_links_old_and_new_deployments(self):
         port = DeploymentPort()
