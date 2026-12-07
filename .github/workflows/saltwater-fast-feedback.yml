@@ -108,6 +108,9 @@ jobs:
           - name: human-resources
             # BP33 leave decisions, actual attendance and verified payroll inputs.
             tests: "tests.pkg001.test_bp33_human_resources"
+          - name: finance-and-accounting
+            # BP34 balanced ledger journals, budget limits and controlled commitments.
+            tests: "tests.pkg001.test_bp34_finance"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
