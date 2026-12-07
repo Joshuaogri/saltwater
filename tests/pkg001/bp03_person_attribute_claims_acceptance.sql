@@ -50,20 +50,16 @@ BEGIN
  END;
  -- Education remains a compact person-linked reference, not a duplicate education system.
  PERFORM sw_people.record_person_attribute_claim(v_person,'education_ref',
-  '{"provider_ref":"BP04:PROVIDER:COLLEGE-01","programme_ref":"EDU:PROGRAMME:GENERAL-01",'
-  ||'"enrolment_status":"unknown","attendance_status":"unknown","completion_status":"unknown",'
-  ||'"issuer_ref":null,"award_date":null,"bp37_schedule_ref":"BP37:SCHEDULE:01"}'::jsonb,
+  '{"provider_ref":"BP04:PROVIDER:COLLEGE-01","programme_ref":"EDU:PROGRAMME:GENERAL-01","enrolment_status":"unknown","attendance_status":"unknown","completion_status":"unknown","issuer_ref":null,"award_date":null,"bp37_schedule_ref":"BP37:SCHEDULE:01"}'::jsonb,
   'reported',0.500,0,v_source_event,NULL,'BP03-CLAIM:EDUCATION-REF','test:bp03',
   'Reference-only education history; unknowns intentionally preserved');
  -- Health/care data are references only; clinical detail remains with the owning evidence/health domain.
  PERFORM sw_people.record_person_attribute_claim(v_person,'health_event_ref',
-  '{"event_ref":"BP24:REPORT:INJURY-01","fact_kind":"clinical_finding",'
-  ||'"record_owner_ref":"BP24","bp42_resource_ref":"person/health/fixture-01"}'::jsonb,
+  '{"event_ref":"BP24:REPORT:INJURY-01","fact_kind":"clinical_finding","record_owner_ref":"BP24","bp42_resource_ref":"person/health/fixture-01"}'::jsonb,
   'reported',0.700,0,v_source_event,NULL,'BP03-CLAIM:HEALTH-REF','test:bp03',
   'Protected external clinical finding reference only');
  PERFORM sw_people.record_person_attribute_claim(v_person,'care_access_ref',
-  '{"event_ref":"BP04:SERVICE:CARE-01","service_ref":"BP04:HEALTH-SERVICE:01",'
-  ||'"record_owner_ref":"BP04","bp42_resource_ref":"person/care/fixture-01"}'::jsonb,
+  '{"event_ref":"BP04:SERVICE:CARE-01","service_ref":"BP04:HEALTH-SERVICE:01","record_owner_ref":"BP04","bp42_resource_ref":"person/care/fixture-01"}'::jsonb,
   'reported',0.700,0,v_source_event,NULL,'BP03-CLAIM:CARE-REF','test:bp03',
   'Protected external care-access reference only');
  IF (SELECT count(*) FROM sw_people.person_attribute_claim
@@ -78,8 +74,7 @@ BEGIN
  END IF;
  BEGIN
   PERFORM sw_people.record_person_attribute_claim(v_person,'health_event_ref',
-   '{"event_ref":"BP24:REPORT:BAD","fact_kind":"injury","record_owner_ref":"BP24",'
-   ||'"bp42_resource_ref":"person/health/bad","diagnosis":"invented clinical detail"}'::jsonb,
+   '{"event_ref":"BP24:REPORT:BAD","fact_kind":"injury","record_owner_ref":"BP24","bp42_resource_ref":"person/health/bad","diagnosis":"invented clinical detail"}'::jsonb,
    'reported',0.500,0,v_source_event,NULL,'BP03-CLAIM:HEALTH-DETAIL-BLOCK','test:bp03',
    'Must reject duplicated clinical details');
   RAISE EXCEPTION 'BP03 accepted duplicated clinical details';
