@@ -31,7 +31,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-012 | Acting appointment begins | **Verified** | Controlled finite NPC acting-rank writer records authority, decision, scope, delegated-authority reference and effective interval; substantive rank remains unchanged. Disposable acceptance passed in workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107). |
 | CAREER-013 | Acting appointment expires | **Verified** | Acting-rank projection expires at the committed end tick; explicit expiry event is append-only and replay-safe; substantive rank is restored in current projection. Workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107) passed. |
 | CAREER-014 | Acting extension lacks approval | **Verified** | A consecutive same-rank interval reusing the prior authority or decision reference is rejected; a conflicting replay is also rejected. Disposable acceptance passed in workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107). |
-| CAREER-015 | Mandatory qualification missing/expired | **Partial** | BP06 qualification eligibility integration exists; BP07 promotion/specialist pathway consumption needs direct acceptance. |
+| CAREER-015 | Mandatory qualification missing/expired | **Verified** | The BP06/BP32 live-tick acceptance directly exercises the BP07 authorised Investigator-post appointment writer: a published, verified specialist award is valid through its expiry tick and blocks a new Investigator appointment on the following tick. Full PKG-001 run [47792735846](https://github.com/Joshuaogri/saltwater/actions/runs/47792735846) passed.
 | CAREER-016 | Pending allegation | Not evidenced | Prove allegation is never treated as a final conduct finding. |
 | CAREER-017 | Final finding affects eligibility | Not evidenced | Policy-authorised final-outcome integration needs a career eligibility test. |
 | CAREER-018 | Finding overturned | Not evidenced | Reassessment and preserved decision history need direct acceptance. |
@@ -49,7 +49,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-030 | Re-entry after separation | Not evidenced | New episode/reactivation and explicit service-credit decision path remain. |
 | CAREER-031 | Death in service | Not evidenced | Career closure with retained identity/history needs direct acceptance. |
 | CAREER-032 | Player declines promotion | Not evidenced | Player agency and no-adverse-inference outcome remain. |
-| CAREER-033 | NPC career trigger while game paused | **Partial** | NPC career writer requires running/player-present runtime; a direct paused-state rejection/no-change test remains. |
+| CAREER-033 | NPC career trigger while game paused | **Verified** | The integrated probation test pauses BP37, attempts NPC career progression, and proves the writer rejects while paused with no stage change, no confirmation event and no elapsed-tick advance. Full PKG-001 run [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399) passed.
 | CAREER-034 | Policy changes during open promotion | Not evidenced | Versioned promotion decision basis and transition handling remain. |
 | CAREER-035 | Recruitment exceeds 10,000 living people | Not evidenced | Opening cohort was provisioned and verified; this specific over-cap rejection scenario has not been proven by the reviewed BP07 evidence. |
 | CAREER-036 | Rank differs from position | **Partial** | Rank and post are separate immutable records and rank-range guards exist; full independent rank/position lifecycle acceptance remains. |
@@ -63,6 +63,10 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-044 | Player views own career | Not evidenced | Authorised player-facing career read and confidentiality filter remain. |
 
 ## Reconciliation summary
+
+- PKG-001 disposable PostgreSQL workflow [47792735846](https://github.com/Joshuaogri/saltwater/actions/runs/47792735846): full workflow passed; CAREER-015 verified specialist-qualification expiry blocks BP07 Investigator-post appointment after the inclusive expiry tick.
+- PKG-001 disposable PostgreSQL workflow [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399): full workflow passed; CAREER-033 paused BP37 state rejects NPC career progression without side effects.
+
 
 - PKG-001 disposable PostgreSQL workflow [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399): full workflow passed; CAREER-006 evidence-referenced probation review gate and CAREER-007 no-automatic-confirmation-after-elapsed-ticks assertions passed.
 
@@ -81,8 +85,8 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 14 |
-| Partial | 9 |
+| Verified | 16 |
+| Partial | 7 |
 | Not evidenced | 21 |
 | Total | 44 |
 
@@ -264,3 +268,8 @@ CAREER-005 is **Verified** at the BP37/BP07 tick boundary. The acceptance derive
 ### CAREER-006/007 closeout — 2026-12-07
 
 CAREER-006 and CAREER-007 are **Verified** at the BP37/BP07 probation boundary. The new append-only NPC Director review record requires an evidence reference, reason, source reference and current simulation tick; a trigger blocks probationary-to-established transitions unless the latest review confirms completion. The acceptance also advances two active simulation ticks without recording a review and proves elapsed time alone does not confirm probation. Two ticks are used only as a test challenge, not as a policy-defined probation duration. Full PKG-001 disposable PostgreSQL run [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399) passed. No Neon writes were made.
+
+
+### CAREER-015 and CAREER-033 closeout — 2026-12-07
+
+CAREER-015 and CAREER-033 are **Verified** using existing integrated acceptance evidence. CAREER-015 reuses the BP32 approved award publication and BP06 effective-tick qualification reader, then proves the BP07 Investigator-post appointment writer rejects after expiry. CAREER-033 reuses the paused-clock probation acceptance, which rejects NPC career progression while paused and proves no career stage/event or elapsed tick changes. Full PKG-001 runs [47792735846](https://github.com/Joshuaogri/saltwater/actions/runs/47792735846) and [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399) passed. No Neon writes were made.
