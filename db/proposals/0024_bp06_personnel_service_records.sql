@@ -364,6 +364,7 @@ DECLARE
 BEGIN
   IF p_supervisee_personnel_id IS NULL OR p_supervisor_personnel_id IS NULL
      OR p_supervisee_personnel_id=p_supervisor_personnel_id
+     OR p_relationship_type IS NULL
      OR p_relationship_type NOT IN ('line_supervisor','recruit_supervisor')
      OR p_effective_tick IS NULL OR p_effective_tick<0
      OR length(btrim(coalesce(p_authority_source,''))) NOT BETWEEN 1 AND 200
