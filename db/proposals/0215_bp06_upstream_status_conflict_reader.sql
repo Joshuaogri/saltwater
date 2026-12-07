@@ -69,7 +69,7 @@ AS $conflicts$
     SELECT DISTINCT ON (ee.employment_id)
       ee.employment_id,ee.event_payload->>'employment_status' AS event_status
     FROM sw_hr.employment_event ee
-    ORDER BY ee.employment_id,ee.created_at DESC,ee.event_id DESC
+    ORDER BY ee.employment_id,ee.effective_tick DESC,ee.recorded_tick DESC,ee.created_at DESC,ee.event_id DESC
   ),
   employment_conflicts AS (
     SELECT 'BP33_SNAPSHOT_EVENT_DISAGREEMENT'::text,
