@@ -56,3 +56,7 @@ BP08 proposal 0094 preserves the last recorded unit_status_event.location_ref wh
 - No production Neon schema or data has been changed.
 
 The full disposable workflow now includes a two-session race acceptance for the BP08 allocation writer. It only runs when the canonical test database contains an actually dispatch-eligible unit with current crew and no active BP10 patrol commitment. If no such authoritative unit exists, the test reports SKIPPED rather than inventing a unit, officer, vehicle or staffing record; COM-039 remains partial until a real eligible roster is available for the race.
+
+## Numerical patrol-coverage impact
+
+Each successful single- or multi-unit assignment now returns a coverage_impact snapshot at the effective simulation tick: the number of active BP10 coverage plans in force, the number disrupted by the selected dispatch units, and the number preserved. Candidate selection excludes every unit committed to an active BP10 coverage plan, so a successful assignment reports zero disrupted plans. This is an auditable pre-dispatch impact check, not a forecast of geographic coverage quality or a substitute for BP10's coverage evidence.
