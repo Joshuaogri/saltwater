@@ -55,6 +55,10 @@ SELECT
 FROM sw_police.dispatch_route_assessment a
 JOIN sw_police.unit_deployment d USING(deployment_id)
 WHERE d.status IN ('authorised','issued','acknowledged','mobilising','active')
+  AND (
+    SELECT count(*) FROM sw_police.dispatch_route_assessment history
+    WHERE history.deployment_id=d.deployment_id
+  )>1
   AND NOT EXISTS (
     SELECT 1
     FROM sw_police.dispatch_route_update_acknowledgement ack
@@ -131,7 +135,10 @@ BEGIN
   FROM sw_police.dispatch_route_assessment a
   WHERE a.assessment_id=p_assessment_id
   FOR SHARE;
-  IF NOT FOUND OR NOT EXISTS (
+  IF NOT FOUND
+     OR (SELECT count(*) FROM sw_police.dispatch_route_assessment history
+         WHERE history.deployment_id=v_assessment.deployment_id)<2
+     OR NOT EXISTS (
     SELECT 1 FROM sw_police.dispatch_route_assessment latest
     WHERE latest.assessment_id=p_assessment_id
       AND latest.deployment_id=v_assessment.deployment_id
@@ -178,7 +185,7 @@ BEGIN
   v_event_id:=sw_runtime.submit_event_work(
     'DISPATCH_ROUTE_UPDATE_ACKNOWLEDGED','police','bp11:dispatch:route-update-ack',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp11',
-    p_source_ref,NULL,p_assessment_id,'police_operational',5
+    p_source_ref,NULL,p_assessment_id::text,'police_operational',5
   );
   INSERT INTO sw_police.dispatch_route_update_acknowledgement(
     assessment_id,deployment_id,unit_id,acknowledged_person_id,effective_tick,
@@ -198,8 +205,8 @@ REVOKE INSERT,UPDATE,DELETE ON TABLE sw_police.dispatch_route_update_acknowledge
   FROM sw_game_command,sw_game_readonly;
 GRANT SELECT ON TABLE sw_police.dispatch_route_update_acknowledgement
   TO sw_game_command,sw_game_readonly;
-REVOKE ALL ON sw_police.dispatch_route_update_queue FROM PUBLIC;
-GRANT SELECT ON sw_police.dispatch_route_update_queue TO sw_game_command,sw_game_readonly;
+REVOKE ALL ON TABLE sw_police.dispatch_route_update_queue FROM PUBLIC;
+GRANT SELECT ON TABLE sw_police.dispatch_route_update_queue TO sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,bigint)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,bigint)
