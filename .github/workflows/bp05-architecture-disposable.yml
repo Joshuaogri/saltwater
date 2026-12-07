@@ -161,6 +161,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0210_bp31_finding_overturn_and_current_reference.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0112_bp06_effective_tick_workforce_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0215_bp06_upstream_status_conflict_reader.sql
       - name: Verify the canonical 48-component establishment
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/police_architecture_acceptance.sql
       - name: Verify temporal links, function coverage and post reporting
