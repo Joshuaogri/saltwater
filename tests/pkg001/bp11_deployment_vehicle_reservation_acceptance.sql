@@ -160,6 +160,35 @@ BEGIN
     'test:bp11:route:deployment-authorised'
   );
 
+  -- Demonstrate that dispatch sent and unit acknowledgement are separate
+  -- durable lifecycle events; do not mutate the deployment status directly.
+  SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
+  FROM sw_police.transition_unit_deployment(
+    v_first_deployment,'authorised','issued','issued',v_actor,
+    'Dispatch order sent to assigned unit','test:bp11:dispatch:issued',
+    'BP11-VEHICLE-FIRST-ISSUED',v_tick
+  );
+  IF v_transition_status<>'issued' OR NOT EXISTS (
+    SELECT 1 FROM sw_police.unit_deployment_event
+    WHERE deployment_id=v_first_deployment
+      AND event_kind='issued' AND resulting_status='issued'
+  ) THEN
+    RAISE EXCEPTION 'BP11 dispatch sent event was not recorded separately';
+  END IF;
+  SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
+  FROM sw_police.transition_unit_deployment(
+    v_first_deployment,'issued','acknowledged','acknowledged',v_actor,
+    'Assigned unit acknowledged receipt','test:bp11:dispatch:acknowledged',
+    'BP11-VEHICLE-FIRST-ACKNOWLEDGED',v_tick
+  );
+  IF v_transition_status<>'acknowledged' OR NOT EXISTS (
+    SELECT 1 FROM sw_police.unit_deployment_event
+    WHERE deployment_id=v_first_deployment
+      AND event_kind='acknowledged' AND resulting_status='acknowledged'
+  ) THEN
+    RAISE EXCEPTION 'BP11 unit acknowledgement event was not recorded';
+  END IF;
+
   v_route_evidence:=jsonb_build_object(
     'release_id','bp02-release:test-v1',
     'graph_version','bp02-graph:test-v1',
@@ -361,10 +390,23 @@ BEGIN
     NULL;
   END;
 
-  -- Simulate a unit that has departed and reported a real last-known position.
-  -- Cancellation must retain that position, not replace it with the incident destination.
-  UPDATE sw_police.unit_deployment SET status='active'
-  WHERE deployment_id=v_first_deployment;
+  -- Progress through the canonical lifecycle writer to a departed unit,
+  -- then record the actual last-known position. Cancellation must retain it.
+  SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
+  FROM sw_police.transition_unit_deployment(
+    v_first_deployment,'acknowledged','mobilising','mobilising',v_actor,
+    'Assigned unit begins mobilisation','test:bp11:dispatch:mobilising',
+    'BP11-VEHICLE-FIRST-MOBILISING',v_tick
+  );
+  SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
+  FROM sw_police.transition_unit_deployment(
+    v_first_deployment,'mobilising','active','started',v_actor,
+    'Assigned unit reports departure','test:bp11:dispatch:started',
+    'BP11-VEHICLE-FIRST-STARTED',v_tick
+  );
+  IF v_transition_status<>'active' THEN
+    RAISE EXCEPTION 'BP11 canonical departure lifecycle did not activate the unit';
+  END IF;
   v_position_event:=sw_runtime.submit_event_work(
     'UNIT_STATUS_CHANGED','police','bp08:unit-status:fixture',1,1,
     v_tick,0,'BP11-FIRST-DEPARTED-LOCATION',v_actor,'bp08',
