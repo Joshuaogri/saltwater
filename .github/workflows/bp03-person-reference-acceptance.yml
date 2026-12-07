@@ -18,6 +18,7 @@ on:
       - 'tests/pkg001/test_bp10_patrol_route_policy.py'
       - 'tests/pkg001/test_bp10_patrol_route_execution.py'
       - 'tests/pkg001/test_bp03_owner_boundary_contracts.py'
+      - 'tests/pkg001/test_bp11_case_caller_reference.py'
       - 'tests/pkg001/bp03_person_attribute_claims_acceptance.sql'
       - 'tests/pkg001/test_bp42_game_access.py'
       - 'tests/pkg001/population_union_acceptance.sql'
