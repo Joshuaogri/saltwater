@@ -170,7 +170,7 @@ Earlier snapshots in this document recorded incomplete acceptance before the sim
 
 ## BP11 simplified release closure — 2026-12-07
 
-<badge>COMPLETE — accepted BP11 owner scope</badge>
+**Disposition: COMPLETE — accepted BP11 owner scope**
 
 The simplified BP11 release scope is implemented and verified. The latest code commit is [3c313052](https://github.com/Joshuaogri/saltwater/commit/3c3130523b2c5653fb4912e861e8e42391267114); the latest traceability cleanup is [4f2b98da](https://github.com/Joshuaogri/saltwater/commit/4f2b98da73089be7eb238210c4af78a74ff3367b).
 
