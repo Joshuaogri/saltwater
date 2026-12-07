@@ -95,6 +95,20 @@ BEGIN
     RAISE EXCEPTION 'BP11 readiness gates must fail closed for missing identity/session inputs';
   END IF;
 
+  IF to_regclass('sw_comms.bp11_recovery_work_item') IS NULL THEN
+    RAISE EXCEPTION 'BP11 restart reconciliation projection is missing';
+  END IF;
+  SELECT pg_get_viewdef('sw_comms.bp11_recovery_work_item'::regclass,true)
+    INTO v_definition;
+  IF position('contact' IN v_definition)=0
+     OR position('unit_deployment' IN v_definition)=0
+     OR position('message_recipient' IN v_definition)=0
+     OR position('interagency_request' IN v_definition)=0
+     OR position('service_outage' IN v_definition)=0
+     OR position('operator_console_session' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP11 restart projection does not cover all durable unfinished work';
+  END IF;
+
   IF to_regprocedure('sw_incident.operational_timeline(integer)') IS NULL THEN
     RAISE EXCEPTION 'BP12 operational timeline projection is missing';
   END IF;
