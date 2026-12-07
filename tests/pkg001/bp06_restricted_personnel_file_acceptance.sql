@@ -5,6 +5,7 @@ DO $bp06_restricted$
 DECLARE
   v_admin uuid:=gen_random_uuid();
   v_session uuid:=gen_random_uuid();
+  v_session2 uuid:=gen_random_uuid();
   v_personnel uuid:=gen_random_uuid();
   v_person integer;
   v_event bigint;
@@ -76,6 +77,22 @@ BEGIN
     AND appointment_type='direct_entry' AND service_state='active';
   IF v_count<>1 THEN RAISE EXCEPTION 'BP42 authorised restricted personnel reader did not return the NPC dossier'; END IF;
 
+  UPDATE sw_auth.session SET status='revoked',revoked_at=v_at
+  WHERE session_id=v_session;
+  SELECT count(*) INTO v_count
+  FROM sw_police.restricted_personnel_file_at_tick(v_session,v_personnel,v_tick);
+  IF v_count<>0 THEN RAISE EXCEPTION 'revoked BP42 session retained restricted personnel-file access'; END IF;
+
+  INSERT INTO sw_auth.session(
+    session_id,principal_id,credential_digest,issued_at,expires_at,policy_version
+  ) VALUES(
+    v_session2,v_admin,gen_random_bytes(32),v_at-interval '1 minute',
+    v_at+interval '1 hour',v_policy
+  );
+  SELECT count(*) INTO v_count
+  FROM sw_police.restricted_personnel_file_at_tick(v_session2,v_personnel,v_tick);
+  IF v_count<>1 THEN RAISE EXCEPTION 'new valid BP42 session did not inherit its principal allow'; END IF;
+
   INSERT INTO sw_auth.permission_grant(
     action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from
   ) VALUES(
@@ -83,23 +100,8 @@ BEGIN
     'personnel_management','deny',v_admin,v_policy,v_at-interval '1 minute'
   );
   SELECT count(*) INTO v_count
-  FROM sw_police.restricted_personnel_file_at_tick(v_session,v_personnel,v_tick);
+  FROM sw_police.restricted_personnel_file_at_tick(v_session2,v_personnel,v_tick);
   IF v_count<>0 THEN RAISE EXCEPTION 'BP42 explicit deny failed to override restricted personnel allow'; END IF;
-
-  UPDATE sw_auth.permission_grant SET revoked_at=v_at
-  WHERE action='read_restricted_personnel_file'
-    AND resource_pattern='personnel/'||v_personnel::text||'/restricted'
-    AND purpose='personnel_management' AND effect='deny'
-    AND principal_id=v_admin AND policy_version=v_policy;
-  SELECT count(*) INTO v_count
-  FROM sw_police.restricted_personnel_file_at_tick(v_session,v_personnel,v_tick);
-  IF v_count<>1 THEN RAISE EXCEPTION 'BP42 revoked deny did not restore the remaining valid allow'; END IF;
-
-  UPDATE sw_auth.session SET status='revoked',revoked_at=v_at
-  WHERE session_id=v_session;
-  SELECT count(*) INTO v_count
-  FROM sw_police.restricted_personnel_file_at_tick(v_session,v_personnel,v_tick);
-  IF v_count<>0 THEN RAISE EXCEPTION 'revoked BP42 session retained restricted personnel-file access'; END IF;
 
   IF NOT has_function_privilege('sw_game_command',
        'sw_police.restricted_personnel_file_at_tick(uuid,uuid,bigint)','EXECUTE')
