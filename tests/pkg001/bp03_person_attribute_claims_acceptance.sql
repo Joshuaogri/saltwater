@@ -53,6 +53,21 @@ BEGIN
   '{"provider_ref":"BP04:PROVIDER:COLLEGE-01","programme_ref":"EDU:PROGRAMME:GENERAL-01","enrolment_status":"unknown","attendance_status":"unknown","completion_status":"unknown","issuer_ref":null,"award_date":null,"bp37_schedule_ref":"BP37:SCHEDULE:01","bp33_staff_ref":"BP33:STAFF:01","bp32_credential_ref":"BP32:CREDENTIAL:01"}'::jsonb,
   'reported',0.500,0,v_source_event,NULL,'BP03-CLAIM:EDUCATION-REF','test:bp03',
   'Reference-only education history; unknowns intentionally preserved');
+ -- Employer and role changes are append-only BP33 references on the same canonical person.
+ PERFORM sw_people.record_person_attribute_claim(v_person,'occupation_ref',
+  '{"employer_ref":"BP33:EMPLOYER:01","role_ref":"BP33:ROLE:ANALYST","record_owner_ref":"BP33"}'::jsonb,
+  'reported',0.800,0,v_source_event,NULL,'BP03-CLAIM:OCCUPATION-01','test:bp03',
+  'Initial external employer and role reference');
+ PERFORM sw_people.record_person_attribute_claim(v_person,'occupation_ref',
+  '{"employer_ref":"BP33:EMPLOYER:02","role_ref":"BP33:ROLE:SUPERVISOR","record_owner_ref":"BP33"}'::jsonb,
+  'reported',0.800,0,v_source_event,NULL,'BP03-CLAIM:OCCUPATION-02','test:bp03',
+  'Changed external employer and role reference');
+ IF (SELECT count(*) FROM sw_people.person_attribute_claim
+  WHERE person_id=v_person AND attribute_code='occupation_ref')<>2
+  OR (SELECT count(DISTINCT person_id) FROM sw_people.person_attribute_claim
+   WHERE person_id=v_person AND attribute_code='occupation_ref')<>1 THEN
+  RAISE EXCEPTION 'employer or role change created a second canonical person identity';
+ END IF;
  -- Health/care data are references only; clinical detail remains with the owning evidence/health domain.
  PERFORM sw_people.record_person_attribute_claim(v_person,'health_event_ref',
   '{"event_ref":"BP24:REPORT:INJURY-01","fact_kind":"clinical_finding","record_owner_ref":"BP24","bp42_resource_ref":"person/health/fixture-01"}'::jsonb,
