@@ -45,6 +45,15 @@ class DeploymentPort:
             "replayed": False,
         }
 
+    def record_route_correction(self, **command):
+        self.route_assessments.append(command)
+        return {
+            "location_id": 901,
+            "assessment_id": uuid4(),
+            "total_ticks": command["route_evidence"]["total_ticks"],
+            "replayed": False,
+        }
+
     def record_reassignment_handover(self, **command):
         self.handovers.append(command)
         return {
@@ -160,6 +169,11 @@ class BP11DispatchLifecycleTests(unittest.TestCase):
             "feasible": True,
             "world_tick": 54,
             "destination_node_ref": "bp02:node:corrected-incident",
+            "destination_location_ref": "bp02:location:corrected-incident",
+            "destination_location_type": "road",
+            "destination_description": "Corrected incident destination reported by caller",
+            "destination_confidence": "high",
+            "destination_source_ref": "CAD:CALL-1001:destination-correction",
             "total_ticks": 4,
             "route_leg_ticks": [4],
         }
