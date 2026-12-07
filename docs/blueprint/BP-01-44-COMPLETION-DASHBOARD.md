@@ -112,7 +112,7 @@ The existing project-wide criterion counts above remain unchanged: only the five
 
 1. BP03 criterion acceptance is complete; normalize BP01's 47 criteria against its owner-level implementation and evidence.
 2. Preserve BP-05's 49/49 verified state at its stated criterion boundaries; only reopen a criterion if new evidence invalidates its existing acceptance.
-3. Create and maintain criterion-to-test matrices for BP-06 through BP-44. Consolidated BP01–BP15 tests may be mapped as supplementary evidence, but cannot replace the original acceptance catalogues.
+3. Maintain criterion-to-test matrices for BP-07 through BP-44. BP-06's original PERS catalogue and full-specification owner crosswalk are closed; consolidated BP01–BP15 tests remain supplementary and cannot replace the remaining original acceptance catalogues.
 4. Only after each division's full matrix is reconciled, publish its defensible completion percentage.
 
 **Current conclusion:** BP-02, BP-03, BP-04, BP-05 and BP-06 are fully verified at their recorded acceptance boundaries. BP-06's original PERS catalogue (30/30), owner-evidence crosswalk and final integrated acceptance run [47946803161](https://github.com/Joshuaogri/saltwater/actions/runs/47946803161) are reconciled. BP-03 has a current criterion-level evidence map (51 passed, 0 partial, 0 unverified); BP-01's 47 criteria remain unverified in this roll-up. BP-01 has an explicit denominator but is not counted complete without criterion-level evidence; BP-03 is complete. The remaining divisions retain N/A rather than invented percentages.
