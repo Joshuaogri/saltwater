@@ -121,9 +121,9 @@ BEGIN
     p_effective_tick,p_reason,p_source_ref,p_idempotency_key
   ) RETURNING message_misdirection.misdirection_id INTO v_id;
 
-  UPDATE sw_comms.message_recipient
+  UPDATE sw_comms.message_recipient mr
   SET disclosure_flagged=true
-  WHERE message_id=p_message_id AND recipient_ref=p_actual_recipient_ref;
+  WHERE mr.message_id=p_message_id AND mr.recipient_ref=p_actual_recipient_ref;
 
   INSERT INTO sw_comms.message_event(
     message_id,event_type,recipient_ref,actor_ref,effective_tick,
