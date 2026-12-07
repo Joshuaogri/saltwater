@@ -195,6 +195,29 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertEqual(result["unit_id"], "SWPS-UNIT-PATROL")
         self.assertEqual(creation.calls[0][1]["priority"], 2)
 
+    def test_officer_distress_uses_only_existing_patrol_capability(self):
+        cursor = Cursor(
+            incident=("SWI-0000009", "ASSESSED", "officer_distress", 1, "LOC-INCIDENT")
+        )
+        cursor.units = [
+            ("SWPS-UNIT-TRAFFIC", "traffic_road_policing", "traffic", ["traffic"], 2, 3, "LOC-TRAFFIC"),
+            ("SWPS-UNIT-PATROL", "general_patrol", "general_patrol", ["patrol"], 2, 3, "LOC-PATROL"),
+        ]
+        supervisor, officer = uuid4(), uuid4()
+        cursor.crews = {
+            "SWPS-UNIT-TRAFFIC": [
+                (uuid4(), 3, "supervisory"), (uuid4(), 1, "operational")
+            ],
+            "SWPS-UNIT-PATROL": [
+                (supervisor, 3, "supervisory"), (officer, 1, "operational")
+            ],
+        }
+        service, _, creation = make_service(cursor)
+        result = service.assign("trusted-session", 9)
+        self.assertEqual(result["unit_id"], "SWPS-UNIT-PATROL")
+        self.assertEqual(creation.calls[0][1]["capability_code"], "patrol")
+        self.assertEqual(creation.calls[0][1]["priority"], 1)
+
     def test_unknown_incident_category_fails_closed(self):
         cursor = Cursor(incident=("SWI-0000008", "ASSESSED", "unmapped_category", 2, "LOC-INCIDENT"))
         service, _, creation = make_service(cursor)
