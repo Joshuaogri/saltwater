@@ -639,6 +639,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql
       - name: Verify BP11 two-session concurrent unit allocation
         run: bash tests/pkg001/bp11_dispatch_allocation_concurrency_acceptance.sh
+      - name: Verify all 120 BP11 COM identifiers and dispositions
+        run: python -m unittest tests.pkg001.test_bp11_com_traceability -v
       - name: Verify BP09 deterministic crime scenario catalogue
         run: python -m unittest tests.pkg001.test_crime_scenario_catalogue -v
       - name: Verify BP09 crime occurrence, concealed truth and source-bounded knowledge
