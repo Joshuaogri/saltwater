@@ -83,7 +83,7 @@ class HiddenTruthFirewallTests(unittest.TestCase):
     def test_default_denies_all_ordinary_information_surfaces(self):
         service, audit = self.service()
         surfaces = (
-            "case_view", "investigation_lead", "suspect_record", "search_index",
+            "case_view", "person_profile", "person_demographic_profile", "investigation_lead", "suspect_record", "search_index",
             "map_layer", "notification", "report", "export", "analytics",
             "application_log", "npc_dialogue", "ai_context", "error_message",
         )
