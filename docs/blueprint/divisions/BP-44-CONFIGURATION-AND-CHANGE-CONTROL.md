@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-44 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — review/approval pending  
-**Implementation / test execution / verification:** NOT_STARTED  
+**Implementation / test execution / verification:** COMPACT IN-MEMORY GOVERNANCE BASELINE IMPLEMENTED; full 161-criterion programme remains PARTIAL  
 **Primary responsibility:** Canonical blueprint governance, configuration registry, decisions, versioning, change approval, impact assessment and controlled activation.  
 **Write restriction:** This specification authorises no Neon write, migration, seed/import, bulk operation, upload, credential change, provider substitution or production deployment.
 
@@ -349,3 +349,26 @@ SW-UNS-001 remains the adopted universal policy. Its only approved shared canoni
 - Verification: Bounded naming policy/manifest slice verified; BP-44 overall remains incomplete.
 - No Neon writes, migrations, seed/import, bulk operations, uploads, credential changes or production deployments have been performed or authorised by this work.
 - BP-44 is the final division in the fixed 44-division blueprint. The next work is whole-blueprint semantic audit, gap resolution, cross-division consistency review and then explicit implementation planning; no new division is implied.
+
+## 22. Compact configuration and change-control baseline (2026-12-07)
+
+Implemented `runtime/bp44_change_control.py` and focused tests in `tests/pkg001/test_bp44_change_control.py`.
+
+- Material changes receive a stable ID, requester, reason, class, exact scope and affected divisions.
+- Change progression is gated: proposed → impact assessed → pending approval → approved → implemented → verified → released. Invalid shortcuts are rejected.
+- Approval is bound to the exact change content hash. A stale hash cannot approve a changed request.
+- Canon, division structure, population cap, city boundary, player agency, pause semantics, hidden-truth policy, migrations, Neon writes, imports, uploads and credential changes require explicit user approval. This repository implementation itself does not grant that approval.
+- Decision IDs are immutable; conflicting reuse is rejected.
+- Configuration values have namespaced keys, owners, descriptions, optional allow-lists and numeric bounds. Snapshots require unique keys, mandatory-key completeness and explicit environment/schema/commit metadata. Snapshots are immutable and content-hashed.
+- Verification and release transitions require evidence references. A commit alone cannot mark a change verified or released.
+- The register is intentionally in-memory and compact. It is a contract and testable game/project governance baseline, not a durable enterprise configuration platform.
+
+The main-branch fast-feedback workflow now includes a dedicated `configuration-change-control` test group.
+
+**Retained boundaries:** BP-01 remains canon owner; BP-38 owns schema semantics and persistence; BP-42 owns permission policy; BP-43 owns test evidence; BP-44 coordinates approvals and traceability. Existing SW-UNS-001/SW-NAM-001 artefacts and their prior evidence are preserved, not reimplemented.
+
+**Not completed:** durable decision/change/configuration history; full machine-readable 52→44 crosswalk validation; canonical blueprint manifest and automated link/register checks; GitHub release/tag enforcement; configuration promotion/atomic activation; schema/API/event compatibility registry; complete dependency impact automation; migration rehearsal; backup/restore proof for governance artefacts; full 161 acceptance-criterion execution and cross-blueprint semantic audit.
+
+**Operational boundary:** no Neon connection, migration, schema application, seed/import, bulk write, upload, credential change, production deployment or external side effect was performed. In particular, this implementation does not override the user's standing instruction that Neon must not be touched.
+
+**BP44 compact baseline status:** IMPLEMENTED for the in-memory change-control, immutable decision, configuration snapshot and approval-evidence contracts. Overall BP44 and whole-blueprint verification remain PARTIAL. CI execution is pending and will only be reported from observed results.
