@@ -22,8 +22,8 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-003 | Appointment without authorised establishment | **Verified** | Extended `bp06_npc_recruit_progression_acceptance.sql` to attempt a substantive appointment for a fully eligible NPC against a post ID absent from BP05's authorised establishment. The controlled BP07 writer rejects with `unknown authorised post` before creating a career-post appointment, BP08 unit membership or simulation event. Full PKG-001 run [47793636618](https://github.com/Joshuaogri/saltwater/actions/runs/47793636618) passed.
 | CAREER-004 | Recruit access/powers | **Verified** | Extended `bp06_npc_recruit_progression_acceptance.sql` to prove a recruit NPC has no individual BP42 principal, active session or direct permission grant; a non-existent session returns no matching grants. This preserves the single-player/NPC Director model instead of inventing per-NPC login identities. Full PKG-001 run [47794055620](https://github.com/Joshuaogri/saltwater/actions/runs/47794055620) passed.
 | CAREER-005 | Probation while simulation paused | **Verified** | Extended `bp06_npc_recruit_progression_acceptance.sql` to derive probation elapsed ticks from the BP37 world tick and the probation-review event. Pausing the runtime freezes the tick and elapsed probation count, and the career-stage writer rejects confirmation while paused. After resume, elapsed ticks advance one tick at a time and progression can continue. Full PKG-001 run [47794928876](https://github.com/Joshuaogri/saltwater/actions/runs/47794928876) passed.
-| CAREER-006 | Complete probation with required reviews | **Partial** | Recruit-to-probationary-to-established path and replay pass; required review evidence/authority gates are not yet demonstrated. |
-| CAREER-007 | Probation duration passes without assessment | Not evidenced | Prove elapsed time alone cannot confirm probation. |
+| CAREER-006 | Complete probation with required reviews | **Verified** | Proposal `0218_bp07_npc_probation_review_gate.sql` adds an append-only, evidence-referenced probation review recorded by the NPC Director and a gate on probationary-to-established transition. Acceptance proves confirmation is rejected without a review and succeeds only after the review record is committed. Full PKG-001 run [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399) passed.
+| CAREER-007 | Probation duration passes without assessment | **Verified** | The integrated acceptance advances two active BP37 simulation ticks after probation begins, records no probation review, and proves the career remains probationary with no `probation_confirmed` event. Elapsed simulation time alone cannot confirm probation. This test duration is a temporal challenge, not a newly invented probation policy length. Full PKG-001 run [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399) passed.
 | CAREER-008 | Promotion without vacancy; bundled post appointment without vacancy | **Partial** | User-approved BP07 section 23 separates rank promotion from post appointment: rank-only promotion is not blocked by lack of a post vacancy; a bundled appointment still requires a vacant authorised post where BP05 establishment rules require it. Existing post-occupancy guards cover the post leg, but both promotion paths still need direct acceptance. |
 | CAREER-009 | Eligibility without selection | **Verified** | Proposal 0118 adds immutable policy-versioned NPC evidence snapshots. The existing disposable continuity acceptance proves create/exact replay, conflicting replay rejection, unchanged substantive rank/post/vacancy and no promotion-decision event. Targeted step 19 passed in workflow [47418718029](https://github.com/Joshuaogri/saltwater/actions/runs/47418718029); later workflow cancellation occurred at the unrelated BP04 20,000-name step. |
 | CAREER-010 | Approved promotion has future effective date | **Partial** | Immutable rank closure and next-rank interval are tested; a fully approved promotion decision and future-effective transition are not. |
@@ -64,6 +64,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 ## Reconciliation summary
 
+- PKG-001 disposable PostgreSQL workflow [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399): full workflow passed; CAREER-006 evidence-referenced probation review gate and CAREER-007 no-automatic-confirmation-after-elapsed-ticks assertions passed.
+
+
 - PKG-001 disposable PostgreSQL workflow [47794928876](https://github.com/Joshuaogri/saltwater/actions/runs/47794928876): full workflow passed; CAREER-005 BP37 paused-clock probation elapsed-time freeze and progression denial assertions passed.
 
 
@@ -78,9 +81,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 12 |
-| Partial | 10 |
-| Not evidenced | 22 |
+| Verified | 14 |
+| Partial | 9 |
+| Not evidenced | 21 |
 | Total | 44 |
 
 **No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
@@ -256,3 +259,8 @@ CAREER-004 is **Verified** at the NPC/BP42 access boundary. The recruit remains 
 ### CAREER-005 closeout — 2026-12-07
 
 CAREER-005 is **Verified** at the BP37/BP07 tick boundary. The acceptance derives elapsed probation ticks from the probation-review event and authoritative world tick, pauses the runtime using BP37's paused state, and proves the elapsed count and career stage do not advance. A confirmation attempt is rejected while paused; after resumption, one-tick-at-a-time clock advancement increases elapsed probation ticks and normal progression resumes. Full PKG-001 disposable PostgreSQL run [47794928876](https://github.com/Joshuaogri/saltwater/actions/runs/47794928876) passed. No Neon writes were made.
+
+
+### CAREER-006/007 closeout — 2026-12-07
+
+CAREER-006 and CAREER-007 are **Verified** at the BP37/BP07 probation boundary. The new append-only NPC Director review record requires an evidence reference, reason, source reference and current simulation tick; a trigger blocks probationary-to-established transitions unless the latest review confirms completion. The acceptance also advances two active simulation ticks without recording a review and proves elapsed time alone does not confirm probation. Two ticks are used only as a test challenge, not as a policy-defined probation duration. Full PKG-001 disposable PostgreSQL run [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399) passed. No Neon writes were made.
