@@ -36,6 +36,7 @@ class Connection:
         return False
 
 
+# Recovery is deliberately read-only; only the NPC Director chooses when to resume.
 class BP11RecoveryReaderTests(unittest.TestCase):
     def test_snapshot_lists_unfinished_work_without_automatic_resume(self):
         connection = Connection([
