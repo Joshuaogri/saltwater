@@ -33,6 +33,9 @@ DECLARE
   v_repeat_event bigint;
   v_tick integer;
   v_count integer;
+  v_birth_claim bigint;
+  v_age_years integer;
+  v_age_only_rejected boolean;
   v_chief_person_id integer;
   v_chief_personnel_id uuid := '70000000-0000-4000-8000-000000000008';
   v_chief_career_id uuid := '71000000-0000-4000-8000-000000000008';
@@ -123,6 +126,12 @@ BEGIN
     person_id,life_status,scope_status,effective_tick,last_event_id,
     usual_resident,physically_present,active_police_service
   ) VALUES(v_person_id,1,0,0,v_event_id,false,false,false);
+
+  v_birth_claim:=sw_people.record_person_attribute_claim(
+    v_person_id,'birth_date','"2000-01-01"'::jsonb,'confirmed',1.0,0,
+    v_event_id,NULL,'BP07:FIXTURE:BIRTH-DATE-AGE-ONLY','npc:director',
+    'Synthetic birth date proves age 35 is not a service-retirement threshold'
+  );
 
   SELECT event_type_id INTO STRICT v_event_type
   FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED';
@@ -250,7 +259,7 @@ BEGIN
     'calendar',jsonb_build_object(
       'calendar_id','bp07-fixture-calendar',
       'version',1,
-      'epoch_year',0,
+      'epoch_year',2035,
       'month_cycle',jsonb_build_array(jsonb_build_array(1)),
       'weekday_names',jsonb_build_array(),
       'weekday_epoch_index',NULL
@@ -272,6 +281,37 @@ BEGIN
     v_config_id,v_config_version,0,'bp07-fixture:activate',
     'test:bp07','test-only'
   );
+
+  -- CAREER-020: the synthetic calendar starts in 2035 and the
+  -- officer's confirmed birth date is 2000-01-01, so the officer is age 35
+  -- at tick 0 but has zero years of police service.
+  SELECT 2035-EXTRACT(YEAR FROM (attribute_value #>> '{}')::date)::integer
+  INTO STRICT v_age_years
+  FROM sw_people.person_attribute_claim_current
+  WHERE person_id=v_person_id AND attribute_code='birth_date';
+  IF v_birth_claim IS NULL OR v_age_years<>35 THEN
+    RAISE EXCEPTION 'CAREER-020 age-only fixture did not resolve to age 35';
+  END IF;
+  v_age_only_rejected:=false;
+  BEGIN
+    PERFORM sw_police.retire_career_at_tick(
+      v_personnel_id,0,v_config_id,v_config_version,
+      'bp07-fixture:age-only-retirement','Age 35 alone must not trigger mandatory retirement'
+    );
+    RAISE EXCEPTION 'CAREER-020 retired an officer aged 35 with less than 35 years of service';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='CAREER-020 retired an officer aged 35 with less than 35 years of service' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE '%35-year anniversary tick%' THEN RAISE; END IF;
+    v_age_only_rejected:=true;
+  END;
+  IF NOT v_age_only_rejected
+     OR (SELECT service_state FROM sw_police.personnel_service_engagement
+         WHERE personnel_id=v_personnel_id AND is_primary)<>'active'
+     OR (SELECT career_status FROM sw_police.career_episode WHERE career_id=v_career_id)<>'active'
+     OR EXISTS (SELECT 1 FROM sw_core.simulation_event
+                WHERE source_ref='bp07-fixture:age-only-retirement') THEN
+    RAISE EXCEPTION 'CAREER-020 age-only retirement attempt changed service, career or event history';
+  END IF;
 
   -- In this synthetic calendar, tick 35 is the 35-year anniversary.
   -- The Police Chief is not exempt: exercise the same writer against the canonical Chief post.
