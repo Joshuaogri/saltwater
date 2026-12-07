@@ -8,8 +8,8 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 12 |
-| Partial implementation/evidence | 9 |
+| Verified at the stated test boundary | 13 |
+| Partial implementation/evidence | 8 |
 | Not evidenced | 9 |
 | Total | 30 |
 
@@ -20,6 +20,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 - PKG-001 disposable PostgreSQL workflow [46638678346](https://github.com/Joshuaogri/saltwater/actions/runs/46638678346): the recruit-entry, personnel-service dossier, BP06 NPC recruit progression, BP06 qualification eligibility and BP06 service/career continuity steps all completed successfully. The overall workflow was later cancelled during unrelated downstream work; the named BP06 steps themselves were successful.
 - BP05 disposable PostgreSQL workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088): BP06 temporal personnel reporting and effective-tick workforce reconciliation steps completed successfully; the overall workflow passed.
 - Python regression workflow [47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080): BP06 personnel-reference verifier tests completed successfully.
+- PKG-001 disposable PostgreSQL workflow [47728976017](https://github.com/Joshuaogri/saltwater/actions/runs/47728976017): full workflow passed; BP06 service/career continuity step 27 passed with secondment-out, single-person headcount, canonical identity continuity and return-to-active assertions.
 
 ## Test-by-test disposition
 
