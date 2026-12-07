@@ -17,6 +17,11 @@ DECLARE
   v_status_event_type smallint;
   v_bp07_fixture sw_test.bp07_npc_post_concurrency_fixture%ROWTYPE;
   v_reappointment uuid;
+  v_patrol_members integer:=0;
+  v_resources_ready boolean:=false;
+  v_active_coverage integer:=0;
+  v_active_deployments integer:=0;
+  v_current_status text;
   v_incident_id integer;
   v_unit_id text;
   v_membership_ids uuid[];
@@ -48,6 +53,33 @@ BEGIN
       'bp11-dispatch-concurrency-recrew-0001'
     );
   END IF;
+
+  SELECT count(*)::integer INTO v_patrol_members
+  FROM sw_police.unit_membership m
+  JOIN sw_police.personnel_service_current ps USING(personnel_id)
+  WHERE m.unit_id='SWPS-UNIT-PATROL'
+    AND m.effective_from_tick<=v_tick
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=v_tick)
+    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=v_tick)
+    AND ps.service_state IN ('active','probationary')
+    AND sw_police.authorised_post_component_owner_at(m.post_id,v_tick)='SWPS-UNIT-PATROL';
+  SELECT resources_ready INTO v_resources_ready
+  FROM sw_police.unit_resource_readiness WHERE unit_id='SWPS-UNIT-PATROL';
+  SELECT count(*)::integer INTO v_active_coverage
+  FROM sw_police.patrol_coverage_plan p
+  JOIN sw_police.unit_deployment d USING(deployment_id)
+  WHERE d.unit_id='SWPS-UNIT-PATROL' AND p.plan_state='active'
+    AND p.effective_from_tick<=v_tick
+    AND (p.effective_to_tick IS NULL OR p.effective_to_tick>=v_tick);
+  SELECT count(*)::integer INTO v_active_deployments
+  FROM sw_police.unit_deployment
+  WHERE unit_id='SWPS-UNIT-PATROL'
+    AND status IN ('authorised','issued','acknowledged','mobilising','active','paused');
+  SELECT operational_status INTO v_current_status
+  FROM sw_police.unit_current_status WHERE unit_id='SWPS-UNIT-PATROL';
+  RAISE NOTICE 'BP11 race fixture diagnostics: patrol_members=%, resources_ready=%, active_coverage=%, active_deployments=%, current_status=%, reappointment_created=%',
+    v_patrol_members,v_resources_ready,v_active_coverage,v_active_deployments,
+    v_current_status,(v_reappointment IS NOT NULL);
 
   SELECT p.unit_id,
          array_agg(m.membership_id ORDER BY m.membership_id)
