@@ -311,17 +311,17 @@ BEGIN
   -- PERS-017: an independent authorised review supersedes the current outcome,
   -- while the original BP31 finding remains immutable and available in history.
   v_overturn:=sw_professional_standards.overturn_final_finding(
-    'PS-TEST-OVERTURN-001','PS-TEST-FINDING-001',v_screener,
-    'BP30:AUTHORITY:CONDUCT-APPEAL-REVIEW',
-    'Independent review re-examined the contemporaneous record and determined that the original inconclusive finding should be replaced by a not-substantiated finding.',
-    'not_substantiated','BP31:TEST:OVERTURN:001'
+    'PS-TEST-OVERTURN-001'::text,'PS-TEST-FINDING-001'::text,v_screener::integer,
+    'BP30:AUTHORITY:CONDUCT-APPEAL-REVIEW'::text,
+    'Independent review re-examined the contemporaneous record and determined that the original inconclusive finding should be replaced by a not-substantiated finding.'::text,
+    'not_substantiated'::text,'BP31:TEST:OVERTURN:001'::text
   );
   IF v_overturn<>'PS-TEST-OVERTURN-001'
      OR sw_professional_standards.overturn_final_finding(
-       'PS-TEST-OVERTURN-001','PS-TEST-FINDING-001',v_screener,
-       'BP30:AUTHORITY:CONDUCT-APPEAL-REVIEW',
-       'Independent review re-examined the contemporaneous record and determined that the original inconclusive finding should be replaced by a not-substantiated finding.',
-       'not_substantiated','BP31:TEST:OVERTURN:001'
+       'PS-TEST-OVERTURN-001'::text,'PS-TEST-FINDING-001'::text,v_screener::integer,
+       'BP30:AUTHORITY:CONDUCT-APPEAL-REVIEW'::text,
+       'Independent review re-examined the contemporaneous record and determined that the original inconclusive finding should be replaced by a not-substantiated finding.'::text,
+       'not_substantiated'::text,'BP31:TEST:OVERTURN:001'::text
      )<>'PS-TEST-OVERTURN-001' THEN
     RAISE EXCEPTION 'BP31 exact finding-overturn replay failed';
   END IF;
