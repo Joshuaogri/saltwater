@@ -11,6 +11,7 @@ DECLARE
   stage_event bigint; stage_replay bigint; rank_id uuid; rank_replay uuid;
   replay_pid uuid; replay_cid uuid; replay_svc text;
   v_post_id text; v_position_id text; post_appointment uuid; ev bigint;
+  v_personnel_count bigint; v_career_count bigint; v_event_count bigint; v_rejected boolean;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
@@ -39,6 +40,34 @@ BEGIN
   VALUES (sup_personnel,sup_person,'SWP-BP06-AT01-S','established','active','sworn_officer',NULL,t,'BP06 test supervisor',ev);
   INSERT INTO sw_police.recruit_supervisor_authorisation(person_id,authorised_by_principal_id,authority_source,effective_tick)
   VALUES (sup_person,v_admin,'BP06 disposable test supervisor authority',t);
+
+  -- CAREER-002: a missing canonical BP03 identity must fail before any
+  -- personnel dossier, career episode or appointment event is written.
+  SELECT count(*) INTO v_personnel_count FROM sw_police.personnel;
+  SELECT count(*) INTO v_career_count FROM sw_police.career_episode;
+  SELECT count(*) INTO v_event_count FROM sw_core.simulation_event
+  WHERE idempotency_key LIKE 'BP07-CAREER-002:%';
+  v_rejected:=false;
+  BEGIN
+    PERFORM * FROM sw_police.recruit_npc_officer(
+      999999999,sup_person,'simulation:npc-recruitment','simulation:npc-personnel-authority',
+      'Reject recruit without canonical BP03 identity','BP07-CAREER-002:REJECT',
+      'bp07-career-002-missing-person-0001',v_admin
+    );
+    RAISE EXCEPTION 'CAREER-002 accepted recruit intake without a canonical person identity';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='CAREER-002 accepted recruit intake without a canonical person identity' THEN RAISE; END IF;
+    IF SQLERRM<>'NPC recruit person identity does not exist' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR (SELECT count(*) FROM sw_police.personnel)<>v_personnel_count
+     OR (SELECT count(*) FROM sw_police.career_episode)<>v_career_count
+     OR (SELECT count(*) FROM sw_core.simulation_event
+         WHERE idempotency_key LIKE 'BP07-CAREER-002:%')<>v_event_count
+     OR EXISTS (SELECT 1 FROM sw_police.personnel WHERE person_id=999999999) THEN
+    RAISE EXCEPTION 'CAREER-002 missing-identity rejection left a partial personnel, career or event record';
+  END IF;
 
   INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key)
   VALUES ((SELECT event_type_id FROM sw_core.event_type WHERE event_code='PERSON_CREATED'),clock_timestamp(),t,'person','BP06-AT01:SUP2:PERSON','{"fixture":true}'::jsonb,'BP06-AT01:SUP2:PERSON')
