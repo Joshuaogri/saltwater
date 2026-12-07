@@ -123,7 +123,7 @@ BEGIN
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
   ) VALUES(v_event_type,clock_timestamp(),v_tick,'person',v_person_a,'C05:PERSONNEL:A',
-    '{"fixture":true}','C05:PERSONNEL:A') RETURNING event_id INTO v_event;
+    '{"fixture":true,"authorised_by_principal_id":"00000000-0000-4000-8000-000000000001"}','C05:PERSONNEL:A') RETURNING event_id INTO v_event;
   v_personnel_a:=gen_random_uuid();
   INSERT INTO sw_police.personnel(
     personnel_id,person_id,service_number,service_standing,service_status,
@@ -134,7 +134,7 @@ BEGIN
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
   ) VALUES(v_event_type,clock_timestamp(),v_tick,'person',v_person_b,'C05:PERSONNEL:B',
-    '{"fixture":true}','C05:PERSONNEL:B') RETURNING event_id INTO v_event;
+    '{"fixture":true,"authorised_by_principal_id":"00000000-0000-4000-8000-000000000001"}','C05:PERSONNEL:B') RETURNING event_id INTO v_event;
   v_personnel_b:=gen_random_uuid();
   INSERT INTO sw_police.personnel(
     personnel_id,person_id,service_number,service_standing,service_status,
