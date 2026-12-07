@@ -20,6 +20,14 @@ BEGIN
    WHERE routine_id=v_routine AND person_id=v_person) THEN
   RAISE EXCEPTION 'current routine view did not return the routine';
  END IF;
+ BEGIN
+  PERFORM sw_people.record_person_routine(v_person,'overlapping_second_job','SW-LOC:OTHER-WORKPLACE',
+   '{"days":["mon","tue","wed","thu","fri"],"start":"12:00","end":"14:00","timezone":"simulation"}'::jsonb,
+   0,NULL,NULL,'BP03-ROUTINE:CONFLICT','test:bp03','Overlapping location must be rejected');
+  RAISE EXCEPTION 'overlapping routine at a different location was accepted';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='overlapping routine at a different location was accepted' THEN RAISE; END IF;
+ END;
  v_successor:=sw_people.record_person_routine(v_person,'home_evening','SW-LOC:HOME-01',
   '{"days":["mon","tue","wed","thu","fri"],"start":"18:00","end":"22:00","timezone":"simulation"}'::jsonb,
   0,NULL,v_routine,'BP03-ROUTINE:HOME-EVENING','test:bp03','Routine successor fixture');
