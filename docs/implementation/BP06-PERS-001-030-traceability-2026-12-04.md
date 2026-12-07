@@ -8,9 +8,9 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 27 |
+| Verified at the stated test boundary | 28 |
 | Partial implementation/evidence | 1 |
-| Not evidenced | 2 |
+| Not evidenced | 1 |
 | Total | 30 |
 
 These are test-ID dispositions, not a percentage of the entire division. A partial item is not a pass. A source enum/table alone is not accepted as proof of a lifecycle transition.
@@ -35,6 +35,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 - PKG-001 disposable PostgreSQL workflow [47786823547](https://github.com/Joshuaogri/saltwater/actions/runs/47786823547): corrected full workflow passed; PERS-027 read-only BP03/BP06/BP33 upstream conflict reporting and acceptance assertions passed in disposable PostgreSQL.
 - PKG-001 disposable PostgreSQL workflow [47788747210](https://github.com/Joshuaogri/saltwater/actions/runs/47788747210): full workflow passed; PERS-028 vacancy/person separation assertions passed in the BP06 effective-tick workforce reconciliation acceptance.
 - PKG-001 disposable PostgreSQL workflow [47789558285](https://github.com/Joshuaogri/saltwater/actions/runs/47789558285): corrected full workflow passed; PERS-029 rescinded appointment, BP03 qualification removal, BP06 current-service exclusion and BP08 active-member/post-staffing reconciliation assertions passed.
+- PKG-001 disposable PostgreSQL workflow [47790849515](https://github.com/Joshuaogri/saltwater/actions/runs/47790849515): full workflow passed; PERS-030 clean-versus-defective dossier completeness assertions passed, and PERS-027 employment-event reconciliation was revalidated using effective/recorded-time ordering.
 
 ## Test-by-test disposition
 
@@ -69,7 +70,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 | PERS-027 | Conflicting upstream status | **Verified** | Proposal `0215_bp06_upstream_status_conflict_reader.sql` adds a read-only conflict report for BP06 snapshot/event disagreement, BP03/BP06 police-qualification disagreement and BP33 snapshot/event disagreement. Integrated acceptance verifies clean police-only and employment-only NPC cases are not false positives, deliberate contradictions are surfaced, source records are not silently repaired, and NPC Director read-only access works. Corrected full PKG-001 run [47786823547](https://github.com/Joshuaogri/saltwater/actions/runs/47786823547) passed.
 | PERS-028 | Vacancy count | **Verified** | Extended `bp06_effective_tick_workforce_reconciliation_acceptance.sql` to prove that at least one authorised post is vacant at the tested effective tick, yet every workforce row joins to a canonical BP03 person and the distinct-person union equals the canonical person-row count. Vacancies remain capacity, never living people. Full PKG-001 run [47788747210](https://github.com/Joshuaogri/saltwater/actions/runs/47788747210) passed.
 | PERS-029 | Appointment rescinded | **Verified** | Existing controlled `transition_personnel_service_engagement` writer records an append-only `appointment_rescinded` event and closes the service interval. Integrated C05 acceptance proves BP03 police-service qualification is cleared, BP06 current service excludes the NPC, BP08 active-member readiness drops while the membership interval is still effective, and the post-staffing reader flags the post as occupied without a verified active NPC holder for reconciliation. Corrected full PKG-001 run [47789558285](https://github.com/Joshuaogri/saltwater/actions/runs/47789558285) passed.
-| PERS-030 | Verify personnel completeness | **Not evidenced** | No BP06 completeness report/acceptance currently enumerates missing provenance, dates and required source references. |
+| PERS-030 | Verify personnel completeness | **Verified** | Proposal `0216_bp06_personnel_completeness_reader.sql` adds a read-only, effective-tick report for missing canonical identity, appointment provenance/event, primary service engagement, engagement provenance/date/event, service-event provenance and service-number history. C05 acceptance proves clean NPC dossiers return no findings and deliberately corrupted engagement provenance, effective date and appointment-event reference are each reported without repair. Full PKG-001 run [47790849515](https://github.com/Joshuaogri/saltwater/actions/runs/47790849515) passed.
 
 ## Closeout rule
 
@@ -106,3 +107,8 @@ PERS-028 is **Verified** at the BP06 effective-tick workforce reconciliation bou
 ### PERS-029 closeout — 2026-12-07
 
 PERS-029 is **Verified** at the integrated BP03/BP06/BP08 rescission boundary. The existing event-backed service transition is reused; no duplicate rescission ledger or permission system was introduced. The acceptance proves downstream current-service and readiness projections no longer treat the NPC as active, while BP08 explicitly flags the still-effective post for staffing reconciliation. The first CI attempt identified an uninitialised appointment fixture variable; it was corrected, and full PKG-001 disposable PostgreSQL run [47789558285](https://github.com/Joshuaogri/saltwater/actions/runs/47789558285) passed. No Neon writes were made.
+
+
+### PERS-030 closeout — 2026-12-07
+
+PERS-030 is **Verified** at the BP06 personnel completeness acceptance boundary. The new `personnel_completeness_at_tick(bigint)` report is read-only and reports missing or inconsistent required references and provenance without inventing values or repairing source records. The disposable C05 acceptance verifies both a clean baseline and three deliberate defects: blank engagement provenance, effective-date mismatch and invalid appointment-event reference. Full PKG-001 run [47790849515](https://github.com/Joshuaogri/saltwater/actions/runs/47790849515) passed. During integration, PERS-027 employment-event ordering was also made deterministic by effective/recorded time and revalidated in the same full run. No Neon writes were made.
