@@ -49,6 +49,16 @@ BEGIN
       WHERE d.unit_id=p.unit_id
         AND d.status IN ('authorised','issued','acknowledged','mobilising','active','paused')
     )
+    AND NOT EXISTS (
+      SELECT 1
+      FROM sw_police.patrol_coverage_plan active_coverage
+      JOIN sw_police.unit_deployment coverage_deployment
+        ON coverage_deployment.deployment_id=active_coverage.deployment_id
+      WHERE coverage_deployment.unit_id=p.unit_id
+        AND active_coverage.plan_state='active'
+        AND active_coverage.effective_from_tick<=v_tick
+        AND (active_coverage.effective_to_tick IS NULL OR active_coverage.effective_to_tick>=v_tick)
+    )
   GROUP BY p.unit_id,p.minimum_crew_size
   HAVING count(*)>=p.minimum_crew_size
   ORDER BY p.unit_id
