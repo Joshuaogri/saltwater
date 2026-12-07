@@ -26,6 +26,7 @@ class DeploymentPort:
         self.replays = {}
         self.handovers = []
         self.route_assessments = []
+        self.route_update_acks = []
 
     def get_deployment(self, deployment_id):
         return {"deployment_id": deployment_id, "status": self.status}
@@ -33,6 +34,16 @@ class DeploymentPort:
     def record_route_assessment(self, **command):
         self.route_assessments.append(command)
         return {"assessment_id": uuid4(), "total_ticks": command["route_evidence"]["total_ticks"], "replayed": False}
+
+    def record_route_update_acknowledgement(self, **command):
+        self.route_update_acks.append(command)
+        return {
+            "acknowledgement_id": uuid4(),
+            "assessment_id": command["assessment_id"],
+            "deployment_id": uuid4(),
+            "unit_id": "SWPS-UNIT-PATROL",
+            "replayed": False,
+        }
 
     def record_reassignment_handover(self, **command):
         self.handovers.append(command)
@@ -80,6 +91,10 @@ def make_service(port, *, grants=None, principal_kind=PrincipalKind.OFFICER):
               "police_workflow", Effect.ALLOW, principal_kind=principal_kind)
         for action in actions
     ]
+    allowed.append(
+        Grant("bp11.dispatch.route_update.acknowledge", "route-assessment:*",
+              "police_workflow", Effect.ALLOW, principal_kind=principal_kind)
+    )
     audit = InMemoryAuditSink()
     auth = AuthorizationService(Verifier(session), audit, allowed if grants is None else grants)
     service = PostgresDispatchLifecycle(auth, principal_id, port, principal_kind=principal_kind)
@@ -231,6 +246,36 @@ class BP11DispatchLifecycleTests(unittest.TestCase):
                 effective_tick=42,
             )
         self.assertEqual(port.handovers, [])
+        self.assertEqual(audit.records, [])
+
+    def test_assigned_crew_member_can_acknowledge_latest_route_update(self):
+        port = DeploymentPort()
+        service, audit = make_service(port)
+        assessment_id = uuid4()
+
+        result = service.acknowledge_route_update(
+            "dispatcher-session", assessment_id,
+            source_ref="CAD:CALL-1001:route-correction",
+            idempotency_key="route-update-ack:call-1001:19",
+            effective_tick=54,
+        )
+
+        self.assertEqual(result["assessment_id"], assessment_id)
+        self.assertEqual(port.route_update_acks[0]["actor_ref"], "officer-person:19")
+        self.assertEqual(port.route_update_acks[0]["effective_tick"], 54)
+        self.assertTrue(audit.records[-1].allowed)
+
+    def test_npc_director_service_cannot_acknowledge_on_behalf_of_crew(self):
+        port = DeploymentPort()
+        service, audit = make_service(port, principal_kind=PrincipalKind.SERVICE)
+        with self.assertRaises(PermissionError):
+            service.acknowledge_route_update(
+                "dispatcher-session", uuid4(),
+                source_ref="CAD:CALL-1001:route-correction",
+                idempotency_key="route-update-ack:service",
+                effective_tick=54,
+            )
+        self.assertEqual(port.route_update_acks, [])
         self.assertEqual(audit.records, [])
 
     def test_stale_status_rejected_before_write(self):
