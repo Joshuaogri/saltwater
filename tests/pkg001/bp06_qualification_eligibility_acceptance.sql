@@ -212,10 +212,18 @@ BEGIN
     'BP06-AT02:QUAL-DEF-DECISION',v_approver_ref,t,NULL,
     'BP32:AT02:QUALIFICATION-DEFINITION'
   );
+  PERFORM sw_training.record_qualification_assessment_outcome(
+    'BP32:ASSESS:AT02:INVESTIGATIVE-PRACTICE',v_personnel_id,
+    v_qualification_ref,'1.0','pass',t,'NPC-DIRECTOR',
+    'BP32:METHOD:SIMULATED-ASSESSMENT',
+    'BP32:EVIDENCE:AT02:INVESTIGATIVE-PRACTICE',
+    'Fictional NPC passed the approved investigative practice assessment.',
+    'BP32:AT02:ASSESSMENT-SOURCE','bp06-at02-assess-0001'
+  );
   PERFORM sw_training.record_qualification_award(
     v_award_ref,v_personnel_id,v_qualification_ref,'1.0','BP32:TRAINING-ISSUER',
     'BP06-AT02:QUAL-AWARD-DECISION',v_approver_ref,t,t+1,
-    'BP32:AT02:EVIDENCE:VERIFIED','BP32:AT02:AWARD-SOURCE','bp06-at02-qual-award-0001'
+    'BP32:ASSESS:AT02:INVESTIGATIVE-PRACTICE','BP32:AT02:AWARD-SOURCE','bp06-at02-qual-award-0001'
   );
   v_published_record_id:=sw_training.publish_qualification_award_to_bp06(
     v_award_ref,'Publish approved fictional NPC qualification to BP06',
