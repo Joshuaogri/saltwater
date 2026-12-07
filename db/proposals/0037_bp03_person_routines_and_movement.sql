@@ -80,10 +80,23 @@ BEGIN
   OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 240 THEN
   RAISE EXCEPTION 'person, routine, location, schedule, validity and provenance are required';
  END IF;
- IF jsonb_typeof(p_schedule_spec->'days') IS DISTINCT FROM 'array'
-  OR jsonb_array_length(CASE WHEN jsonb_typeof(p_schedule_spec->'days')='array'
-    THEN p_schedule_spec->'days' ELSE '[]'::jsonb END)=0
-  OR COALESCE(p_schedule_spec->>'start','') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]
+ IF jsonb_typeof(p_schedule_spec->'days') IS DISTINCT FROM 'array' THEN
+  RAISE EXCEPTION 'routine schedule days must be an array';
+ END IF;
+ IF jsonb_array_length(p_schedule_spec->'days')=0
+  OR COALESCE(p_schedule_spec->>'start','') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+  OR COALESCE(p_schedule_spec->>'end','') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+  OR COALESCE(p_schedule_spec->>'timezone','')='' THEN
+  RAISE EXCEPTION 'routine schedule requires days, valid start/end times and simulation timezone';
+ END IF;
+ IF EXISTS(
+  SELECT 1 FROM jsonb_array_elements_text(p_schedule_spec->'days') d(day)
+  WHERE d.day NOT IN ('mon','tue','wed','thu','fri','sat','sun')
+ ) THEN RAISE EXCEPTION 'routine schedule contains an unknown weekday'; END IF;
+ IF (p_schedule_spec->>'start')::time >= (p_schedule_spec->>'end')::time THEN
+  RAISE EXCEPTION 'routine schedule start must be earlier than end';
+ END IF;
+ PERFORM 1 FROM sw_people.person WHERE person_id=p_person_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'canonical person does not exist'; END IF;
  SELECT * INTO v_existing FROM sw_people.person_routine WHERE source_ref=p_source_ref;
  IF FOUND THEN
@@ -95,6 +108,9 @@ BEGIN
   END IF;
   RETURN v_existing.routine_id;
  END IF;
+ IF p_supersedes_routine_id IS NOT NULL AND NOT EXISTS(
+  SELECT 1 FROM sw_people.person_routine WHERE routine_id=p_supersedes_routine_id AND person_id=p_person_id
+ ) THEN RAISE EXCEPTION 'superseded routine must belong to the same canonical person'; END IF;
  IF EXISTS(
   SELECT 1
   FROM sw_people.person_routine r
@@ -105,7 +121,10 @@ BEGIN
    AND COALESCE(p_valid_to_tick,9223372036854775807)>r.valid_from_tick
    AND EXISTS(
     SELECT 1
-    FROM jsonb_array_elements_text(r.schedule_spec->'days') old_day(day)
+    FROM jsonb_array_elements_text(
+     CASE WHEN jsonb_typeof(r.schedule_spec->'days')='array'
+      THEN r.schedule_spec->'days' ELSE '[]'::jsonb END
+    ) old_day(day)
     JOIN jsonb_array_elements_text(p_schedule_spec->'days') new_day(day)
       ON old_day.day=new_day.day
    )
@@ -114,9 +133,6 @@ BEGIN
  ) THEN
   RAISE EXCEPTION 'person routine conflicts with an existing scheduled location for an overlapping time';
  END IF;
- IF p_supersedes_routine_id IS NOT NULL AND NOT EXISTS(
-  SELECT 1 FROM sw_people.person_routine WHERE routine_id=p_supersedes_routine_id AND person_id=p_person_id
- ) THEN RAISE EXCEPTION 'superseded routine must belong to the same canonical person'; END IF;
  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,
   source_ref,attributes,idempotency_key)
