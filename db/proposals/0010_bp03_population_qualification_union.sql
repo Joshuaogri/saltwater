@@ -111,6 +111,18 @@ SELECT
   NOT usual_resident AND NOT active_police_service)::integer AS nonresident_present_only
 FROM sw_people.population_state;
 
+CREATE OR REPLACE VIEW sw_people.population_reconciliation AS
+SELECT
+ pc.living_included::integer AS counter_total,
+ ps.total_living_countable::integer AS ledger_total,
+ (pc.living_included-ps.total_living_countable)::integer AS difference,
+ (pc.living_included BETWEEN 0 AND 10000) AS within_cap,
+ (pc.living_included=ps.total_living_countable
+  AND pc.living_included BETWEEN 0 AND 10000) AS reconciled
+FROM sw_people.population_counter pc
+CROSS JOIN sw_people.population_summary ps
+WHERE pc.singleton=1;
+
 CREATE FUNCTION sw_people.create_person(
  p_given_name text,p_family_name text,p_source_ref text,p_actor_ref text,p_reason text,
  p_middle_name text DEFAULT NULL
@@ -252,8 +264,8 @@ BEGIN
  RETURN (SELECT living_included FROM sw_people.population_counter WHERE singleton=1);
 END $$;
 
-REVOKE ALL ON sw_people.population_qualification_history,sw_people.population_summary FROM PUBLIC;
-GRANT SELECT ON sw_people.population_qualification_history,sw_people.population_summary TO sw_game_readonly;
+REVOKE ALL ON sw_people.population_qualification_history,sw_people.population_summary,sw_people.population_reconciliation FROM PUBLIC;
+GRANT SELECT ON sw_people.population_qualification_history,sw_people.population_summary,sw_people.population_reconciliation TO sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_people.reject_qualification_history_mutation() FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_people.record_qualification_history() FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_people.enforce_population_cap() FROM PUBLIC;
