@@ -264,6 +264,7 @@ class TickScheduler:
         self.subject_handlers: dict[tuple[str, str], OwnerScheduleHandler] = {}
         self.last_dispatch_succeeded: bool | None = None
         self.last_dispatch_schedule: DueSchedule | None = None
+        self.last_dispatch_result: ScheduleExecutionResult | None = None
 
     def register_owner_handler(
         self, owner_domain: str, handler: OwnerScheduleHandler
@@ -306,8 +307,10 @@ class TickScheduler:
         if schedule is None:
             self.last_dispatch_succeeded = None
             self.last_dispatch_schedule = None
+            self.last_dispatch_result = None
             return False
         self.last_dispatch_schedule = schedule
+        self.last_dispatch_result = None
         # Re-check immediately before handing work to its owner domain.
         state = self.kernel.status()
         if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
@@ -354,5 +357,6 @@ class TickScheduler:
         if final_state.lifecycle != Lifecycle.RUNNING or not final_state.player_present:
             return False
         finished = self.store.finish(schedule, result, final_state.world_tick)
+        self.last_dispatch_result = result
         self.last_dispatch_succeeded = bool(finished and result.success)
         return finished
