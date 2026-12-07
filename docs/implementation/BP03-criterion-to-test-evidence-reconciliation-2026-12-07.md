@@ -107,9 +107,9 @@
 
 | State | Criteria |
 |---|---:|
-| PASS — bounded criterion | 20 |
-| PARTIAL | 14 |
-| UNVERIFIED | 17 |
+| PASS — bounded criterion | 35 |
+| PARTIAL | 12 |
+| UNVERIFIED | 4 |
 | **Total** | **51** |
 
 This updated evidence map records 35 PASS, 12 PARTIAL and 4 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. The remaining unverified items are civil registration (AC-C08/C09), address/relationship immutability (AC-E02), and shift/location conflict handling (AC-E04). Partial items still include atomic cross-record rollback, recovery reconciliation, complete cross-domain identity continuity, roster/presence integration, full NPC knowledge propagation, complete material-change coverage and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
