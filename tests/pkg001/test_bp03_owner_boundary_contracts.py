@@ -28,6 +28,20 @@ class BP03OwnerBoundaryContracts(unittest.TestCase):
         self.assertNotIn("attendance_status", bp03_routines)
         self.assertNotIn("attendance_verification_status", bp03_routines)
 
+    def test_cross_domain_references_resolve_to_one_canonical_person_id(self):
+        residence = read("db/proposals/0034_bp03_person_residence.sql")
+        household = read("db/proposals/0035_bp03_household_membership.sql")
+        personnel = read("db/proposals/0024_bp06_personnel_service_records.sql")
+        case_caller = read("db/proposals/0227_bp11_bp03_person_caller_reference.sql")
+        attendance = read("db/proposals/0131_bp08_completed_shift_attendance_reconciliation.sql")
+
+        self.assertIn("REFERENCES sw_people.person(person_id)", residence)
+        self.assertIn("REFERENCES sw_people.person(person_id)", household)
+        self.assertIn("SELECT p.person_id INTO v_person_id", personnel)
+        self.assertIn("caller_person_id integer", case_caller)
+        self.assertIn("REFERENCES sw_people.person(person_id)", case_caller)
+        self.assertIn("attendance.person_id", attendance)
+
     def test_police_training_credential_remains_bp32_owned(self):
         bp03_claims = read("db/proposals/0039_bp03_person_attribute_claims.sql")
         bp03_test = read("tests/pkg001/bp03_person_attribute_claims_acceptance.sql")
