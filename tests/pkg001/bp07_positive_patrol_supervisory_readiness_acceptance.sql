@@ -92,11 +92,11 @@ BEGIN
      OR NOT v_patrol.staffing_eligible
      OR NOT v_patrol.supervision_eligible
      OR NOT v_patrol.resources_ready
-     OR NOT v_patrol.dispatch_eligible
-     OR v_patrol.readiness_reason<>'ready'
+     OR v_patrol.dispatch_eligible
+     OR v_patrol.readiness_reason<>'capability_qualification_unknown'
      OR v_patrol.operational_status<>'available'
      OR v_patrol.readiness_tick<>v_tick THEN
-    RAISE EXCEPTION 'Patrol must become positively dispatch-ready with two members, one Sergeant supervisor, verified availability and ready resources; got members %, supervisors %, staffing %, supervision %, resources %, dispatch %, reason %',
+    RAISE EXCEPTION 'Patrol must have positive staffing, Sergeant supervision, verified availability and ready resources while remaining non-dispatchable until approved capability qualifications exist; got members %, supervisors %, staffing %, supervision %, resources %, dispatch %, reason %',
       v_patrol.active_members,v_patrol.supervisory_members,v_patrol.staffing_eligible,
       v_patrol.supervision_eligible,v_patrol.resources_ready,v_patrol.dispatch_eligible,
       v_patrol.readiness_reason;
@@ -121,4 +121,4 @@ BEGIN
   END IF;
 END
 $bp07_positive_patrol$;
-SELECT 'BP07 positive Patrol staffing, Sergeant supervision, verified availability and effective resource readiness passed' AS result;
+SELECT 'BP07 Patrol staffing, Sergeant supervision, availability and resource readiness passed; dispatch correctly remains blocked pending approved qualification policy' AS result;
