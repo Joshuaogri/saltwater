@@ -186,7 +186,7 @@ class PostgresAutomaticDispatchAssignmentService:
                         )
                         memberships = [self._as_uuid(row[0]) for row in cur.fetchall()]
                         cur.execute(
-                            "SELECT evidence FROM sw_police.dispatch_route_assessment WHERE deployment_id=%s",
+                            "SELECT evidence FROM sw_police.dispatch_route_assessment WHERE deployment_id=%s ORDER BY effective_tick DESC,recorded_at DESC,assessment_id DESC LIMIT 1",
                             (deployment_id,),
                         )
                         route_row = cur.fetchone()
