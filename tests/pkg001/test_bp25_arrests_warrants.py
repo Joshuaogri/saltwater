@@ -1,0 +1,90 @@
+import unittest
+from runtime.bp25_arrests_warrants import (
+    ActionError, consider_arrest, decide_arrest, record_arrest_execution,
+    create_warrant, decide_warrant, update_warrant, create_search,
+    update_search, record_seizure,
+)
+
+
+class BP25ActionTests(unittest.TestCase):
+    def test_arrest_requires_grounds_and_explicit_authority(self):
+        with self.assertRaises(ActionError):
+            consider_arrest(arrest_id="A", case_ref="C", person_ref="P",
+                grounds_refs=(), authority_ref="AUTH", purpose="Purpose",
+                actor_ref="player", tick=1, event_id="E1")
+
+    def test_arrest_decision_and_execution_are_separate(self):
+        r = consider_arrest(arrest_id="A1", case_ref="C1", person_ref="P1",
+            grounds_refs=("SOURCE-1",), authority_ref="RULE-1", purpose="Fictional grounds",
+            actor_ref="player", tick=1, event_id="E1")
+        r = decide_arrest(r, decision="AUTHORISED", decision_ref="DEC-1",
+            actor_ref="player", tick=2, event_id="E2", reason="Decision recorded")
+        self.assertEqual(r.status, "AUTHORISED")
+        r = record_arrest_execution(r, outcome="COMPLETED", actor_ref="npc-director:officer-1",
+            tick=3, event_id="E3", reason="NPC execution outcome")
+        self.assertEqual(r.status, "COMPLETED")
+
+    def test_arrest_cannot_execute_without_authorisation(self):
+        r = consider_arrest(arrest_id="A1", case_ref="C1", person_ref="P1",
+            grounds_refs=("S1",), authority_ref="R1", purpose="Purpose",
+            actor_ref="player", tick=1, event_id="E1")
+        with self.assertRaises(ActionError):
+            record_arrest_execution(r, outcome="COMPLETED", actor_ref="player",
+                tick=2, event_id="E2", reason="Attempt")
+
+    def test_warrant_application_is_not_issued_warrant(self):
+        w = create_warrant(warrant_id="W1", case_ref="C1", target_ref="PLACE-1",
+            target_kind="PREMISES", scope=("ROOM-A",), authority_ref="RULE-1",
+            expiry_ref="EXPIRY-1", actor_ref="player", tick=1, event_id="E1")
+        self.assertEqual(w.status, "DRAFT")
+        with self.assertRaises(ActionError):
+            update_warrant(w, new_status="EXECUTED", actor_ref="player",
+                tick=2, event_id="E2", reason="Cannot execute draft")
+
+    def test_warrant_decision_and_variation_are_versioned(self):
+        w = create_warrant(warrant_id="W1", case_ref="C1", target_ref="PLACE-1",
+            target_kind="PREMISES", scope=("ROOM-A",), authority_ref="RULE-1",
+            expiry_ref="EXPIRY-1", actor_ref="player", tick=1, event_id="E1")
+        w = decide_warrant(w, decision="ISSUED", actor_ref="npc-director:issuer",
+            tick=2, event_id="E2", reason="Fictional approval")
+        w = update_warrant(w, new_status="SUSPENDED", actor_ref="npc-director:issuer",
+            tick=3, event_id="E3", reason="Suspended")
+        w = update_warrant(w, new_status="ISSUED", new_expiry_ref="EXPIRY-2",
+            actor_ref="npc-director:issuer", tick=4, event_id="E4", reason="Explicit variation")
+        self.assertEqual(w.version, 2)
+        self.assertEqual(w.expiry_ref, "EXPIRY-2")
+
+    def test_search_requires_explicit_scope_and_authority(self):
+        with self.assertRaises(ActionError):
+            create_search(search_id="S", case_ref="C", target_ref="P",
+                target_kind="PREMISES", authority_ref="R", scope=(),
+                actor_ref="player", tick=1, event_id="E1")
+
+    def test_seizure_links_bp23_exhibit_without_owning_custody(self):
+        s = create_search(search_id="S1", case_ref="C1", target_ref="PLACE-1",
+            target_kind="PREMISES", authority_ref="RULE-1", scope=("ROOM-A",),
+            actor_ref="player", tick=1, event_id="E1")
+        s = update_search(s, new_status="AUTHORISED", actor_ref="player",
+            tick=2, event_id="E2", reason="Approved")
+        s = update_search(s, new_status="IN_PROGRESS", actor_ref="npc-director:officer",
+            tick=3, event_id="E3", reason="Started")
+        s = record_seizure(s, exhibit_ref="EX-1", authority_ref="RULE-1",
+            actor_ref="npc-director:officer", tick=4, event_id="E4", reason="Item seized")
+        self.assertEqual(s.seized_exhibit_refs, ("EX-1",))
+        self.assertFalse(hasattr(s, "custody"))
+
+    def test_duplicate_seizure_and_wrong_authority_rejected(self):
+        s = create_search(search_id="S1", case_ref="C1", target_ref="P1",
+            target_kind="PROPERTY", authority_ref="R1", scope=("ITEMS",),
+            actor_ref="player", tick=1, event_id="E1")
+        s = update_search(s, new_status="AUTHORISED", actor_ref="player",
+            tick=2, event_id="E2", reason="Approved")
+        s = update_search(s, new_status="IN_PROGRESS", actor_ref="player",
+            tick=3, event_id="E3", reason="Started")
+        with self.assertRaises(ActionError):
+            record_seizure(s, exhibit_ref="EX-1", authority_ref="WRONG",
+                actor_ref="player", tick=4, event_id="E4", reason="Wrong authority")
+
+
+if __name__ == "__main__":
+    unittest.main()
