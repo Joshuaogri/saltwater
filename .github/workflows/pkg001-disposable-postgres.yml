@@ -54,6 +54,7 @@ on:
       - "db/proposals/0222_bp11_bp04_referral_owner_gate.sql"
       - "db/proposals/0223_bp11_dispatch_reassignment_handover.sql"
       - "db/proposals/0224_bp11_route_update_acknowledgement.sql"
+      - "db/proposals/0225_bp11_bp12_route_correction_bridge.sql"
       - "runtime/bp11_dispatch_assignment.py"
       - "runtime/bp11_dispatch_lifecycle.py"
       - "runtime/postgres_deployment_port.py"
@@ -306,6 +307,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0223_bp11_dispatch_reassignment_handover.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0206_bp11_dispatch_route_evidence.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0224_bp11_route_update_acknowledgement.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0225_bp11_bp12_route_correction_bridge.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0207_bp11_privacy_thresholded_aggregate_reporting.sql
           # Generic non-person event subject reference must exist before BP09 writers.
           psql -v ON_ERROR_STOP=1 -f db/migrations/0098_bp38_simulation_event_subject_reference.sql
