@@ -55,6 +55,8 @@ class PostgresDispatcherConsole:
         self._field_activity_operations_reader = field_activity_operations_reader
         if assignment_service is not None and not callable(getattr(assignment_service, "assign", None)):
             raise TypeError("assignment_service must provide assign")
+        if assignment_service is not None and not callable(getattr(assignment_service, "assign_multiple", None)):
+            raise TypeError("assignment_service must provide assign_multiple")
         if deployment_port is not None and not callable(getattr(deployment_port, "get_deployment", None)):
             raise TypeError("deployment_port must provide get_deployment")
         if tick_reader is not None and not callable(tick_reader):
@@ -114,9 +116,33 @@ class PostgresDispatcherConsole:
         """Run the small durable dispatcher command surface."""
         if not arguments:
             return self.render(self.snapshot())
+        if len(arguments) == 3 and arguments[0] == "assign_multiple":
+            if self._assignment_service is None:
+                raise DispatcherConsoleError("Automatic dispatch assignment is not configured.")
+            try:
+                incident_id = int(arguments[1])
+                unit_count = int(arguments[2])
+                result = self._assignment_service.assign_multiple(
+                    self._credential, incident_id, unit_count=unit_count
+                )
+                units = ", ".join(item["unit_id"] for item in result["assignments"])
+                suffix = (
+                    f" Resource shortfall: {result['resource_shortfall']}"
+                    if result["status"] != "assigned" else ""
+                )
+                return (
+                    f"Multi-unit dispatch {result['status']} for incident {incident_id}: "
+                    f"{result['assigned_units']}/{result['requested_units']} distinct units "
+                    f"({units}).{suffix}"
+                )
+            except Exception as exc:
+                if isinstance(exc, DispatcherConsoleError):
+                    raise
+                raise DispatcherConsoleError(str(exc) or "Multi-unit dispatch was not completed.") from exc
         if len(arguments) != 2:
             raise DispatcherConsoleError(
-                "Use dispatch assign <incident-id> or dispatch issue|acknowledge|mobilise|start|complete|stand_down|cancel|refuse|reassign <deployment-id>."
+                "Use dispatch assign <incident-id>, dispatch assign_multiple <incident-id> <unit-count>, "
+                "or dispatch issue|acknowledge|mobilise|start|complete|stand_down|cancel|refuse|reassign <deployment-id>."
             )
         action, reference = arguments
         if action == "assign":
