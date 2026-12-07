@@ -40,9 +40,58 @@ BEGIN
     personnel_id,person_id,service_number,service_standing,service_status,
     personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id
   ) VALUES(
-    v_first_personnel,v_first_personnel::text::uuid,v_first_personnel::text,'established','active',
+    v_first_personnel,v_first_person,'SWP-BP06-CAP-ONE','established','active',
     'sworn_officer',NULL,v_tick,'BP06-CAP:AUTHORITY',v_event
   );
+
+  IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10000
+     OR NOT EXISTS(
+       SELECT 1 FROM sw_people.population_state
+       WHERE person_id=v_first_person AND life_status=1 AND active_police_service
+     )
+     OR NOT EXISTS(
+       SELECT 1 FROM sw_police.personnel_service_current
+       WHERE personnel_id=v_first_personnel AND service_state='active'
+     ) THEN
+    RAISE EXCEPTION 'first BP06 service admission did not reach exactly 10,000 living persons';
+  END IF;
+
+  v_second_person:=sw_people.create_person(
+    'NPC','CapBlocked','BP06-CAP:PERSON:TWO','simulation:npc-director',
+    'Create canonical NPC whose police service must be blocked above the ceiling',NULL
+  );
+  v_rejected:=false;
+  BEGIN
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
+    ) SELECT event_type_id,clock_timestamp(),v_tick,'person',v_second_person,
+        'BP06-CAP:APPOINT:TWO',
+        jsonb_build_object('personnel_category','sworn_officer',
+          'service_standing','established','authorised_by_principal_id',v_admin),
+        'BP06-CAP:APPOINT:TWO'
+      FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'
+      RETURNING event_id INTO v_event;
+    INSERT INTO sw_police.personnel(
+      personnel_id,person_id,service_number,service_standing,service_status,
+      personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id
+    ) VALUES(
+      v_second_personnel,v_second_person,'SWP-BP06-CAP-TWO','established','active',
+      'sworn_officer',NULL,v_tick,'BP06-CAP:AUTHORITY',v_event
+    );
+    RAISE EXCEPTION 'BP06 admitted another active police appointment above the 10,000-person cap';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='BP06 admitted another active police appointment above the 10,000-person cap' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+
+  IF NOT v_rejected
+     OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10000
+     OR EXISTS(SELECT 1 FROM sw_police.personnel WHERE personnel_id=v_second_personnel)
+     OR EXISTS(SELECT 1 FROM sw_police.personnel_service_engagement WHERE personnel_id=v_second_personnel)
+     OR EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key='BP06-CAP:APPOINT:TWO')
+     OR (SELECT active_police_service_members FROM sw_people.population_summary)<>1 THEN
+    RAISE EXCEPTION 'BP06 population ceiling rejection did not roll back the appointment and preserve exact headcount';
+  END IF;
 END
 $bp06_cap$;
 ROLLBACK;
