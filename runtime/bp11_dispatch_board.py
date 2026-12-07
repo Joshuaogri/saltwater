@@ -37,6 +37,12 @@ def _field_rules(fields: tuple[str, ...]) -> dict[str, FieldAccessRule]:
 
 _INCIDENT_FIELD_RULES = _field_rules(_INCIDENT_FIELDS)
 _UNIT_FIELD_RULES = _field_rules(_UNIT_FIELDS)
+_ROUTE_UPDATE_FIELDS = (
+    "assessment_id", "deployment_id", "unit_id", "incident_ref",
+    "destination_node_ref", "effective_tick", "total_ticks",
+    "graph_version", "policy_ref",
+)
+_ROUTE_UPDATE_FIELD_RULES = _field_rules(_ROUTE_UPDATE_FIELDS)
 
 
 class DispatchBoardError(RuntimeError):
@@ -224,6 +230,45 @@ class PostgresDispatchBoard:
         except Exception as exc:
             raise DispatchBoardError("Dispatch unit readiness is unavailable.") from exc
 
+    def route_update_queue(
+        self, credential: str, *, limit: int = 25
+    ) -> list[dict]:
+        """Read corrected routes awaiting acknowledgement by their assigned unit crew."""
+        limit = self._limit(limit)
+        self._require(
+            credential, "bp11.dispatch.board.read", "dispatch-board:route-updates"
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT assessment_id,deployment_id,unit_id,incident_ref,
+                               destination_node_ref,effective_tick,total_ticks,
+                               graph_version,policy_ref
+                        FROM sw_police.dispatch_route_update_queue
+                        ORDER BY effective_tick,deployment_id,assessment_id
+                        LIMIT %s
+                        """,
+                        (limit,),
+                    )
+                    rows = cur.fetchall()
+            return [
+                redact_record(
+                    dict(zip(_ROUTE_UPDATE_FIELDS, row, strict=True)),
+                    credential=credential,
+                    resource=f"dispatch-route-update:{row[0]}",
+                    purpose=self._purpose,
+                    authorization=self._authorization,
+                    field_rules=_ROUTE_UPDATE_FIELD_RULES,
+                )
+                for row in rows
+            ]
+        except PermissionError:
+            raise
+        except Exception as exc:
+            raise DispatchBoardError("Pending route updates are unavailable.") from exc
+
     def snapshot(
         self, credential: str, *, incident_limit: int = 25
     ) -> dict:
@@ -234,13 +279,16 @@ class PostgresDispatchBoard:
             self._field_activity_reader.read_current(credential)
             if self._field_activity_reader is not None else []
         )
+        route_updates = self.route_update_queue(credential)
         return {
             "incidents": incidents,
             "dispatchable_unit_profiles": units,
             "field_activities": field_activities,
+            "pending_route_updates": route_updates,
             "field_activity_count": len(field_activities),
             "incident_count": len(incidents),
             "unit_profile_count": len(units),
+            "pending_route_update_count": len(route_updates),
             "eligible_unit_count": sum(
                 1 for unit in units if unit.get("dispatch_eligible") is True
             ),
