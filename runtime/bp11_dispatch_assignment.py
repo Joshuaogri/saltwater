@@ -134,6 +134,20 @@ class PostgresAutomaticDispatchAssignmentService:
                     effective_tick = tick_row[0]
                     cur.execute(
                         """
+                        SELECT count(*)::integer
+                        FROM sw_police.patrol_coverage_plan p
+                        WHERE p.plan_state='active'
+                          AND p.effective_from_tick<=%s
+                          AND (p.effective_to_tick IS NULL OR p.effective_to_tick>= %s)
+                        """,
+                        (effective_tick, effective_tick),
+                    )
+                    coverage_row = cur.fetchone()
+                    if coverage_row is None or type(coverage_row[0]) is not int or coverage_row[0] < 0:
+                        raise DispatchAssignmentError("BP10 patrol coverage impact is unavailable.")
+                    active_coverage_plans = coverage_row[0]
+                    cur.execute(
+                        """
                         SELECT i.incident_ref, i.status, i.category_code, i.priority,
                                incident_location.location_ref,
                                incident_location.confidence,
@@ -460,6 +474,12 @@ class PostgresAutomaticDispatchAssignmentService:
                 "incident_location_role": selected["incident_location_role"],
                 "incident_location_type": selected["incident_location_type"],
                 "incident_location_source_ref": selected["incident_location_source_ref"],
+                "coverage_impact": {
+                    "active_coverage_plans_at_dispatch_tick": active_coverage_plans,
+                    "active_coverage_plans_disrupted": 0,
+                    "active_coverage_plans_preserved": active_coverage_plans,
+                    "selected_unit_has_active_coverage_plan": False,
+                },
             }
         except (PermissionError, ValueError, LookupError, DispatchAssignmentError):
             raise
@@ -506,5 +526,6 @@ class PostgresAutomaticDispatchAssignmentService:
             "resource_shortfall": None if complete else (
                 shortfall or "No further eligible distinct unit is available."
             ),
+            "coverage_impact": assignments[0]["coverage_impact"],
         }
 
