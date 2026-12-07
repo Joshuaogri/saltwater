@@ -449,4 +449,108 @@ GRANT EXECUTE ON FUNCTION sw_police.change_personnel_supervisor(
   uuid,uuid,text,bigint,text,uuid,text
 ) TO sw_game_command;
 
+
+-- Temporary acting supervision is an effective-dated overlay. It does not
+-- replace the substantive/recruit supervisor link; it simply stops being
+-- current at the recorded expiry tick.
+CREATE FUNCTION sw_police.appoint_temporary_acting_supervisor(
+  p_supervisee_personnel_id uuid,
+  p_supervisor_personnel_id uuid,
+  p_effective_tick bigint,
+  p_expiry_tick bigint,
+  p_authority_source text,
+  p_authorised_by_principal_id uuid,
+  p_source_ref text
+) RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_player,sw_runtime
+AS $bp06$
+DECLARE
+  v_tick bigint;
+  v_supervisee sw_police.personnel%ROWTYPE;
+  v_supervisor sw_police.personnel%ROWTYPE;
+  v_existing sw_police.personnel_supervision_link%ROWTYPE;
+  v_link_id text;
+BEGIN
+  IF p_supervisee_personnel_id IS NULL OR p_supervisor_personnel_id IS NULL
+     OR p_supervisee_personnel_id=p_supervisor_personnel_id
+     OR p_effective_tick IS NULL OR p_expiry_tick IS NULL
+     OR p_effective_tick<0 OR p_expiry_tick<=p_effective_tick
+     OR length(btrim(coalesce(p_authority_source,''))) NOT BETWEEN 1 AND 200
+     OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 1 AND 160
+     OR p_authorised_by_principal_id IS NULL THEN
+    RAISE EXCEPTION 'Acting supervision requires distinct personnel, a valid start and expiry, authority and provenance';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+    'sw:bp06:supervisor:'||p_supervisee_personnel_id::text,0));
+
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+  IF p_effective_tick<v_tick THEN
+    RAISE EXCEPTION 'Acting supervision cannot be backdated';
+  END IF;
+
+  SELECT * INTO v_supervisee FROM sw_police.personnel
+  WHERE personnel_id=p_supervisee_personnel_id FOR UPDATE;
+  IF NOT FOUND OR v_supervisee.service_status<>'active' THEN
+    RAISE EXCEPTION 'Acting supervisee must have active personnel service';
+  END IF;
+
+  SELECT * INTO v_supervisor FROM sw_police.personnel
+  WHERE personnel_id=p_supervisor_personnel_id FOR SHARE;
+  IF NOT FOUND OR v_supervisor.service_status<>'active'
+     OR v_supervisor.service_standing<>'established'
+     OR v_supervisor.personnel_category<>'sworn_officer'
+     OR EXISTS (SELECT 1 FROM sw_player.identity_binding b
+                WHERE b.person_id=v_supervisor.person_id) THEN
+    RAISE EXCEPTION 'Acting supervisor must be an active established NPC sworn officer';
+  END IF;
+
+  SELECT * INTO v_existing FROM sw_police.personnel_supervision_link
+  WHERE source_ref=p_source_ref;
+  IF FOUND THEN
+    IF v_existing.supervisor_personnel_id=p_supervisor_personnel_id
+       AND v_existing.supervisee_personnel_id=p_supervisee_personnel_id
+       AND v_existing.relationship_type='acting_supervisor'
+       AND v_existing.effective_from_tick=p_effective_tick
+       AND v_existing.effective_to_tick=p_expiry_tick
+       AND v_existing.authority_source=p_authority_source
+       AND v_existing.authorised_by_principal_id=p_authorised_by_principal_id THEN
+      RETURN v_existing.supervision_link_id;
+    END IF;
+    RAISE EXCEPTION 'Acting supervision source reference conflicts with a different appointment';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM sw_police.personnel_supervision_link l
+    WHERE l.supervisee_personnel_id=p_supervisee_personnel_id
+      AND l.relationship_type='acting_supervisor'
+      AND l.effective_from_tick<p_expiry_tick
+      AND coalesce(l.effective_to_tick,9223372036854775807)>=p_effective_tick
+  ) THEN
+    RAISE EXCEPTION 'Acting supervisor appointment overlaps an existing acting appointment';
+  END IF;
+
+  v_link_id:='SWPS-ACTING-'||md5(p_source_ref);
+  INSERT INTO sw_police.personnel_supervision_link(
+    supervision_link_id,supervisor_personnel_id,supervisee_personnel_id,
+    relationship_type,effective_from_tick,effective_to_tick,authority_source,
+    authorised_by_principal_id,source_ref
+  ) VALUES (
+    v_link_id,p_supervisor_personnel_id,p_supervisee_personnel_id,
+    'acting_supervisor',p_effective_tick,p_expiry_tick,p_authority_source,
+    p_authorised_by_principal_id,p_source_ref
+  );
+  RETURN v_link_id;
+END
+$bp06$;
+
+REVOKE ALL ON FUNCTION sw_police.appoint_temporary_acting_supervisor(
+  uuid,uuid,bigint,bigint,text,uuid,text
+) FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.appoint_temporary_acting_supervisor(
+  uuid,uuid,bigint,bigint,text,uuid,text
+) TO sw_game_command;
+
 COMMIT;
