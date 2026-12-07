@@ -56,6 +56,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
+          # Apply the BP03 person-attribute claim proposal exactly once; later steps consume it.
           psql -v ON_ERROR_STOP=1 -f db/proposals/0039_bp03_person_attribute_claims.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0073_bp03_historical_population_state_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp02/0001_source_archive.sql
