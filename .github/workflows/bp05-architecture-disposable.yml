@@ -1,6 +1,12 @@
 name: BP05 police architecture disposable acceptance
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/bp05-architecture-disposable.yml"
+      - "tests/pkg001/bp07_retirement_positive_path_acceptance.sql"
   workflow_dispatch:
 
 permissions:
@@ -84,6 +90,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0026_bp04_subletting_replay_end_serialization.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0027_bp04_third_party_staff_finance_interfaces.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0030_bp33_npc_employment_population_integration.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0055_bp03_person_attribute_claims.sql
       - name: Apply BP05 structural architecture
         run: |
           psql -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
