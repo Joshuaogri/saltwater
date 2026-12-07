@@ -325,8 +325,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0148_bp32_publish_award_to_bp06.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0149_bp32_assessment_outcome_evidence_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0150_bp32_assessment_authority_gate.sql
-           psql -v ON_ERROR_STOP=1 -f db/proposals/0110_bp31_minimum_professional_standards_interface.sql
-           psql -v ON_ERROR_STOP=1 -f db/proposals/0209_bp06_bp31_authorised_conduct_outcome_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0110_bp31_minimum_professional_standards_interface.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0209_bp06_bp31_authorised_conduct_outcome_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0114_bp32_academy_admission_age_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0116_bp06_controlled_service_number_replacement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
