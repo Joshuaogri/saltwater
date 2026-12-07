@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-28  
 **Scope:** All 48 BP04 acceptance criteria (A01–G07).  
-**Status:** Initial complete index; criteria with missing or incomplete evidence are explicitly marked GAP/PARTIAL rather than being treated as accepted.
+**Status:** COMPLETE — all 48 criteria are PASS, with 0 PARTIAL, 0 BLOCKED, 0 NOT VERIFIED and 0 FAIL. This register is reconciled to the final source/gameplay acceptance decision dated 2026-11-28.
 
 ## Rules
 
@@ -60,18 +60,19 @@
 | G02 | Registry reconciliation detects invalid relationships and business-count drift | `runtime/bp04_business_registry_audit.py; tests/pkg001/test_bp04_business_registry_audit.py` | 46177103139 (business/property); 46178337187 (organisation/facility/service/dependency/event reconciliation, 33 tests) | PASS |
 | G03 | 10k+ business query performance meets measured budgets | `Business lookup benchmark and index regression` | 46130180118 — 10k businesses/1k queries; p95 and p99 within gameplay lookup budgets on PostgreSQL 16/18 | PASS |
 | G04 | Storage benchmark includes references, indexes, event history and high-entropy text | `.github/workflows/bp04-typed-import-disposable.yml; docs/implementation/test-evidence/BP04-typed-relational-storage-measurement-acceptance-0001.md` | [46184145127](https://github.com/Joshuaogri/saltwater/actions/runs/46184145127) — 14 datasets, 109 collections, 1,978,514 source rows, 113-table typed schema; PG16/18 storage and repeat-import deltas within 2 MiB; row stats unchanged | PASS |
-| G05 | Every acceptance test links to source requirements and reproducible evidence | `This 48-row criterion-to-test traceability register` | Complete 48-row matrix maps every criterion to source/test artefacts and evidence; incomplete criteria are explicitly labelled | PASS |
+| G05 | Every acceptance test links to source requirements and reproducible evidence | `This 48-row criterion-to-test traceability register` | Complete 48-row matrix maps all 48 criteria to implementation/test artefacts and retained evidence; final criterion states are reconciled to the 2026-11-28 acceptance decision | PASS |
 | G06 | No Neon write without baseline, estimate and explicit approval | `Production release approval and storage baseline records` | Evidence retained in BP04 full acceptance audit | PASS |
 | G07 | Actual post-write growth measured against estimate | `Production database size and incremental growth measurement` | Evidence retained in BP04 full acceptance audit | PASS |
 
-## Open evidence gaps
+## Final evidence-gap reconciliation
 
-No acceptance criteria remain partial.
-- **AC-F04:** consistent source/claim/estimate/observation/summary provenance classification.
-- **AC-F07:** end-to-end hidden-truth isolation across live gameplay information surfaces.
+**No open acceptance evidence gaps remain.** The two items retained in the earlier draft of this register are closed by the final source/gameplay acceptance evidence:
 
-All other criteria reuse accepted source, integration or architecture-boundary evidence. Do not add further test matrices or reopen closed criteria. The simulation engine is the sole authoritative writer; NPCs are not independent users or database clients.
+- **AC-F04 — provenance classification: PASS.** The BP04 lookup exposes provenance origin/assertion classes, source lineage and uncertainty; it distinguishes documented sources, generated fictional canon, gameplay events, claims/disputes, estimates, observations, unobserved states and derived summaries. Missing historical facts are not inferred. See the final source/gameplay acceptance record and the strict acceptance audit.
+- **AC-F07 — hidden-truth isolation: PASS.** The current single-player command surface permits hidden-truth reveal only through the exact `bingo` trigger. Ordinary information surfaces use the default-deny boundary. Existing hidden-truth firewall and current Python regression evidence passed.
 
-## Current acceptance snapshot
+The earlier gap bullets are historical drafting text and are superseded by these criterion-level closeouts. All other criteria reuse accepted source, integration or architecture-boundary evidence. Do not add further test matrices or reopen closed criteria. The simulation engine is the sole authoritative writer; NPCs are not independent users or database clients.
 
-The companion strict audit is authoritative and records **48 PASS / 0 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL**. No additional tests were introduced for this closeout. Production Neon remains unchanged.
+## Final acceptance snapshot
+
+**BP04 source/gameplay acceptance: COMPLETE — 48 PASS / 0 PARTIAL / 0 BLOCKED / 0 NOT VERIFIED / 0 FAIL.** This is the final criterion-level result, not a claim that production Neon has been deployed. Production Neon remains unchanged; production migration/import is a separate release action requiring its own storage estimate and explicit approval.
