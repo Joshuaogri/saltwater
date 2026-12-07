@@ -231,7 +231,7 @@ class PostgresDispatchLifecycle:
             raise PermissionError("Only an assigned NPC crew member can acknowledge a route update.")
         decision = self._require(
             credential, "bp11.dispatch.route_update.acknowledge",
-            f"route-assessment:{assessment_id}",
+            f"dispatch-deployment:route-update:{assessment_id}",
         )
         if type(decision.active_person_id) is not int or decision.active_person_id < 1:
             raise PermissionError("Access denied.")
