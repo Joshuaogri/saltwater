@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-11 of the fixed 44-division structure  
-**Specification:** DESIGNED_APPROVED (operating decisions resolved 2026-12-06) | **Implementation:** COMPLETE FOR ACCEPTED PLAYABLE SCOPE | **Test:** PASS (disposable PostgreSQL + fast feedback) | **Verification:** COM-001–COM-120 OWNER-BOUNDARY REGISTER CLOSED; original 52-source semantic crosswalk remains a separate formal audit item
+**Specification:** DESIGNED_APPROVED (operating decisions resolved 2026-12-06) | **Implementation:** COMPLETE FOR ACCEPTED PLAYABLE SCOPE | **Test:** PASS (disposable PostgreSQL + fast feedback) | **Verification:** COM-001–COM-120 OWNER-BOUNDARY REGISTER AND DIRECT BP-11 SOURCE MAPPINGS CLOSED; whole-blueprint semantic audit remains a separate project-wide activity
 
 ## 1. Purpose
 
@@ -735,27 +735,22 @@ Metrics must define clock endpoints, inclusion/exclusion, priority, time window 
 
 ## 24. Source traceability
 
-Primary source mappings to the original 52-division source:
-- S02: geography, address, road and location resolution.
-- S03/S04: population and individual identity references.
-- S08/S09: organisations and business premises/caller context.
-- S23: police governance and communications-centre authority.
-- S25: personnel, rosters, roles and deployed units.
-- S26: operational command and supervision.
-- S27: emergency call-taking, CAD, dispatch and radio.
-- S22.R01–R03; S22.T01: emergency-service/civil-protection coordination, resource requests, dispatch/acceptance, unit-status exchange and multi-agency chronology. BP-04 owns partner agency/unit capability profiles; BP-33 owns personnel availability; BP-11 owns communications and dispatch exchange; BP-12 owns incident command; BP-09 contributes police resource readiness only.
-- S28: field operations, status, response and task handoff.
-- S29/S30: incident/crime classification and case linkage.
-- S37: arrest/search/custody communication interfaces.
-- S38: courts/legal process records where disclosure/notice is relevant.
-- S41: authoritative time, schedule and pause.
-- S42: simulation engine, NPC behaviour and causal event handling.
-- S48: security, permissions and sensitive information.
-- S49/S50: persistence, recovery, backup and integrity.
-- S51: observability, outage and operational monitoring.
-- S52: canon/configuration/version control.
+Direct source mappings to BP-11 in the authoritative [52→44 crosswalk](../SALTWATER-52-TO-44-CROSSWALK.md) are S07.R03; S16.R02; S17.R01–R03 and T01; S22.R01–R03 and T01; S25.R01–R03 and T01; S27.R01–R03 and T01; S29.R01; and S41.R01. The source JSON remains authoritative for exact wording. BP-11 consumes, but does not take ownership of, related source requirements assigned to BP-02/BP-03/BP-04/BP-05/BP-08/BP-09/BP-10/BP-12/BP-13/BP-15/BP-23/BP-30/BP-32/BP-33/BP-35/BP-37/BP-38/BP-39/BP-42.
 
-The original source JSON remains authoritative for source wording. The 52-to-44 crosswalk maps all source requirements/tests, but structural mapping alone does not establish semantic completeness. Every applicable requirement must be checked against this division and its named owner/interface.
+The following direct BP-11 source mappings have been semantically reconciled against their source wording, owner boundaries, runtime behavior and acceptance evidence:
+
+| Source requirement/test | BP-11 responsibility and owner boundary | Acceptance evidence |
+|---|---|---|
+| S07.R03 — businesses create police-relevant activity; BP-11 must reference, not duplicate, businesses | BP-11 accepts an existing BP-04 business ID for caller affiliation; business registry, premises, employment and occupancy remain BP-04-owned | BP11 BP04 business-caller reference acceptance; full PKG-001 run 47916021207 |
+| S16.R02 — service dependencies/disruptions affect police | BP-11 consumes BP-04/BP-09/BP-35 outage and readiness state, records communications outages, and blocks unavailable channels/resources | bp11_message_transport_acceptance.sql; outage/recovery acceptance; cross-blueprint readiness acceptance |
+| S17.R01–R03 and T01 — spatial network, movement constraints and route feasibility | BP-02 owns geometry, BP-04 transport profiles, BP-10 field movement and BP-37 time; BP-11 consumes current feasible route evidence and never invents travel time or access | test_bp11_dispatch_assignment.py; bp11_deployment_vehicle_reservation_acceptance.sql; bp10_field_activity_acceptance.sql; route-history acceptance |
+| S22.R01–R03 and T01 — emergency-service profiles, units, staffing, dispatch and mutual aid | BP-04 owns non-police service/unit profiles, BP-33 owns their staff availability, BP-11 owns request/message/acknowledgement exchange, BP-12 owns incident command, and BP-09 owns police resources only | bp11_referral_owner_acceptance.sql; bp11_message_transport_acceptance.sql; BP04 service-registry and BP11 cross-blueprint readiness acceptance |
+| S25.R01–R03 and T01 — police roster, workload, fatigue, attendance and incompatible duties | BP-08 owns police roster/deployment, BP-33 attendance/leave, BP-32 qualifications and BP-37 schedules; BP-11 consumes current eligibility and prevents incompatible console/task sign-off | test_bp11_operator_console.py; test_bp11_dispatch_assignment.py; bp11_referral_owner_acceptance.sql; bp10_field_activity_acceptance.sql |
+| S27.R01–R03 and T01 — call intake, triage, CAD, dispatch, radio, provenance and chronology | BP-11 owns contact/CAD/message/dispatch chronology; BP-12 owns incident master; caller claims remain distinct from verified facts | bp11_contact_intake_acceptance.sql; bp11_contact_incident_bridge_acceptance.sql; bp11_message_transport_acceptance.sql; bp10_field_activity_acceptance.sql; bp11_deployment_vehicle_reservation_acceptance.sql |
+| S29.R01 — broad incident taxonomy and reporting routes | BP-13 owns taxonomy, BP-12 owns incident classification/lifecycle, and BP-11 preserves the received category/source and fails closed for unmapped categories | test_bp11_dispatch_assignment.py (unknown category rejected); bp11_contact_incident_bridge_acceptance.sql |
+| S41.R01 — one authoritative in-world clock and event ordering | BP-37 owns canonical time/calendar; BP-11 uses the current authoritative tick for intake, dispatch, message and console events | bp11_pause_boundary_acceptance.sql; bp11_operator_console_session_acceptance.sql; full PKG-001 run 47916021207 |
+
+S07.T01/T02, S16.T01 and S29.T01 are owned by BP-04/BP-35 and BP-12/BP-13 respectively, not duplicated by BP-11. Their BP-11-facing contract is to consume the canonical business/service/incident references and preserve their provenance. The source crosswalk remains the authoritative record of multi-owner assignment. This BP-11 audit closes its directly mapped source requirements/tests without claiming that any other owning blueprint is complete.
 
 ## 25. Open decisions — resolved by project direction
 
@@ -809,3 +804,8 @@ BP11's approved playable implementation scope is complete and its operational ac
 - No production Neon migration, seed, import, upload or write was performed.
 
 **Formal division-audit boundary:** this implementation closeout does not waive section 26's requirement to semantically reconcile every applicable requirement/test in the original 52-division source and the BP01–BP44 crosswalk. That remains a documentation/criterion-audit task for the active 44-division dashboard; it does not reopen the accepted BP11 playable implementation or its passing COM owner-boundary gates. No other blueprint is marked complete by this closeout.
+
+
+## 29. BP-11 source-mapping closeout — 2026-12-07
+
+The direct BP-11 mappings in the 52→44 crosswalk have been checked against the original source JSON and the current BP-11 specification. Each mapped item has an explicit BP-11 behavior, named upstream/downstream owner and acceptance evidence in section 24. Requirements assigned to other BPs remain their responsibility; BP-11 does not reproduce their registries, staffing, taxonomy, incident command, legal authority or evidence systems. This closes the BP-11 portion of the source semantic reconciliation. The whole-blueprint audit remains a separate project-wide activity.
