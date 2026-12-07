@@ -330,7 +330,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
     def test_assessed_contact_can_be_transferred(self):
         self.service.transfer(
             "operator-token", uuid4(), actor_ref="officer-person:42",
-            recipient_ref="officer-person:2", effective_tick=15,
+            recipient_ref="officer-person:43", effective_tick=15,
             reason="specialist support", idempotency_key="transfer:assessed",
             expected_state="assessed",
         )
