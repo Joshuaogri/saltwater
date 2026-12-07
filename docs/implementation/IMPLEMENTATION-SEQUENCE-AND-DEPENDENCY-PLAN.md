@@ -1,22 +1,11 @@
 # Saltwater implementation sequence and dependency plan
 
-**Status:** HISTORICAL IMPLEMENTATION PLAN — original 44-division sequence retained for implementation history. Its 44-division work queue is superseded by the active BP01–BP15 consolidation dated 2026-11-30. This document grants no Neon write permission. All repository development is performed directly on `main`.  
-**Authority at original preparation:** Former Saltwater BP01–BP44 master framework and 52→44 semantic audit. Current authority: [BP01–BP15 streamlined scope](../blueprint/SALTWATER-STREAMLINED-BP01-15-SCOPE.md) and [active BP01–BP15 acceptance dashboard](../blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md).  
-**Prepared:** 2026-11-23
+**Current status (2026-12-07):** The original plan below is retained as historical evidence. The current execution plan is the BP01–BP44 closeout sequence in section 10. The active structure is BP01–BP44 under [SW-CANON-003](../blueprint/decisions/SW-CANON-003-restore-44-blueprint-framework.md); the BP01–BP15 consolidation is historical only.  
+**Authority:** [Master Blueprint BP01–BP44](../blueprint/SALTWATER-MASTER-BLUEPRINT.md), [completion dashboard](../blueprint/BP-01-44-COMPLETION-DASHBOARD.md), [division register](../blueprint/DIVISION-SPECIFICATION-REGISTER.md), and [whole-blueprint semantic audit](../blueprint/SALTWATER-WHOLE-BLUEPRINT-SEMANTIC-AUDIT.md).  
+**Operating controls:** [SW-OPERATING-001](../PROJECT-OPERATING-RULES.md). GitHub `main` only. No feature expansion. No Neon access or writes under the user's standing instruction.
 
-## Current active delivery authority — BP01–BP15 (2026-11-30)
+> **Historical note:** The former BP01–BP15 consolidation section and original 2026-11-23 sequence below are preserved as historical records. They do not define current blueprint ownership or the current delivery queue.
 
-The original stage sequence below is retained as historical implementation planning and evidence. It is **not** the current 44-division work queue. The active programme is BP01–BP15 only:
-
-1. Retain BP01–BP05 unchanged; do not restart or reopen their accepted work solely because of consolidation.
-2. Consolidate former BP06–BP44 implementation responsibilities into BP06–BP15 according to the [approved scope map](../blueprint/SALTWATER-STREAMLINED-BP01-15-SCOPE.md).
-3. Use the [33-test consolidated acceptance baseline](../blueprint/BP06-15-CONSOLIDATED-REQUIREMENTS-AND-ACCEPTANCE.md): three essential tests for each of BP06–BP15 plus three shared whole-game tests.
-4. Current evidence is recorded in the [BP01–BP15 acceptance dashboard](../blueprint/BP01-15-GAMEPLAY-ACCEPTANCE-DASHBOARD.md). Do not derive a single project percentage from unlike denominators.
-5. Preserve useful legacy code, migrations, tests and evidence. Classify legacy requirements as retain, merge or defer/drop; do not implement superseded standalone divisions or duplicate domain owners.
-6. Keep the one-player/one-city/NPC-world canon, 10,000 total living-person ceiling, 10,000+ distinct-business requirement, single simulation clock, hidden-truth boundary and SW-UNS-001 naming standard.
-7. Keep all repository work on `main`. Production Neon migrations, seeds, imports and other writes remain subject to the explicit approval and storage-measurement gates. Disposable PostgreSQL testing remains the safe default.
-
-The active dependency sequence is: BP01–BP05 retained foundation → BP06 personnel/careers and BP07 units/deployment → BP08 patrol/communications/incident response → BP09 crime generation → BP10 investigations → BP11 evidence → BP12 arrest/custody → BP13 legal outcomes → BP14 runtime/NPC/time integration → BP15 player interface, records and continuity. This is an ownership/dependency guide, not permission to bypass the evidence gates.
 
 ---
 
@@ -551,3 +540,72 @@ BP05 proposal `db/proposals/0023_bp05_police_architecture.sql` passed full dispo
 ## 9. BP01–BP44 scope restoration — 2026-12-01
 
 The canonical programme is BP01–BP44 under [SW-CANON-003](../blueprint/decisions/SW-CANON-003-restore-44-blueprint-framework.md). The temporary BP01–BP15 scope and its 33-test baseline are historical. The staged implementation sequence below is to be read against the original 44-division owners; consolidated evidence must be mapped back to those owners and original acceptance catalogues. No division-level completion or production Neon write is implied by this restoration.
+
+
+## 10. Current BP01–BP44 closeout and implementation sequence — 2026-12-07
+
+### 10.1 Current starting point
+
+The specification-level whole-blueprint semantic audit is already complete. It confirmed the 52-source/44-target structure, 228/228 mapped source IDs, the canon and major ownership boundaries. Do not repeat that audit as though it were unfinished. Its completion does not mean the game is implemented or playable.
+
+The current execution problem is **implementation-to-original-criterion reconciliation and end-to-end integration**. The 2026-12-06 completion dashboard remains the last criterion-level roll-up and is not automatically updated by later code commits. The current repository contains new compact BP12–BP44 service slices and tests, but these are not substitutes for each division's original acceptance catalogue. Their latest test execution must be observed before marking them tested or verified.
+
+Known evidence baseline:
+- BP02: 37/37 criteria recorded passed.
+- BP04: 48/48 criteria recorded passed.
+- BP05: 38/49 criteria recorded passed in the latest recorded audit; remaining partial/blocked/interagency criteria still require their named owner integrations and evidence.
+- BP10: recorded complete at its stated acceptance scope in the dashboard; preserve its existing implementation and evidence.
+- BP11: remains partial in its original COM scope despite the newer compact dispatch integrations; the dashboard identifies remaining original acceptance work.
+- BP12–BP44: implementation slices exist in the repository, including the recent compact game-only services. Do not infer division-wide completion from those slices. Original acceptance catalogues and criterion-to-code-to-test evidence still need reconciliation.
+- BP01 and BP03 have explicit criterion inventories but need criterion-level evidence reconciliation. BP06–BP44 mostly lack defensible criterion denominators in the dashboard.
+- No production Neon work is part of this plan. Disposable tests and GitHub-only changes are the permitted validation route.
+
+### 10.2 Delivery rules
+
+1. Preserve the fixed 44 divisions and all original requirements. No new blueprint, feature or subsystem.
+2. Keep the user as the only human player. NPC Director handles all NPC activity; do not add NPC approval/admin chores for the player.
+3. Reuse the existing Simulation Director, kernel, event engine, clock, scheduler, record contracts, domain modules and accepted adapters. No parallel engines or duplicate sources of truth.
+4. Work only on GitHub `main`; no branches or PRs.
+5. Use disposable PostgreSQL only where database behaviour is required. Never connect to or write to Neon.
+6. For each work item, record: owning BP, original requirement/criterion, existing implementation, exact missing behaviour, test assertion, evidence run/commit and resulting status.
+7. Fix or integrate the smallest missing approved behaviour. Do not rewrite a working component to make the plan look cleaner.
+8. A code commit is implemented evidence, not a test pass. A focused test pass is not full-BP verification. Mark only the exact criterion supported by current reproducible evidence.
+
+### 10.3 Execution waves
+
+| Wave | Divisions | Required work | Exit condition |
+|---|---|---|---|
+| 0. Baseline and evidence reconciliation | BP01–BP44, BP43–BP44 governance | Bring the dashboard/register to the current main-branch state; map existing code/tests/workflows to original criteria; separate implemented, tested, verified, blocked and not-started. | Every current implementation slice has an owner and evidence status; no invented percentages or duplicated work. |
+| 1. Canonical world and player substrate | BP01–BP04, BP35, BP37–BP40, BP42 | Reconcile canon, opening population, identity, property/business registry, single clock/pause, shared runtime, record references, recovery boundary, player command path and hidden-truth access. Preserve BP02/BP04 passed evidence. | A disposable, text-only game session can load the approved world/player context, advance only while active, pause safely and keep hidden truth protected. No Neon. |
+| 2. Police service foundation | BP05–BP09, BP30–BP34 | Close BP05's named interface gaps; map personnel, career, unit/roster, qualification, resource, finance, training and HR work to their original BPs. Reuse existing source registries and NPC Director scheduling. | A valid player-officer career and NPC staffing/resource model can support an operational shift, with exact original acceptance evidence. |
+| 3. Live response loop | BP10–BP12, BP41 | Reconcile patrol, call intake, dispatch, NPC assignment, response, incident command, handover, report and notification links. Reuse the existing BP10 and BP11 implementations; do not duplicate dispatch or incident records. | A text 911 contact can progress through triage, dispatch, response and incident closure/handover with provenance and tested failure paths. |
+| 4. Crime-to-case investigation | BP13–BP24 | Reconcile crime taxonomy/generation, case creation, investigation tasks, victim/witness roles, suspect status, interviews, surveillance, intelligence, scene and evidence/forensics chain. Preserve BP14 hidden truth; evidence and reports must never leak the solution. | A generated fictional event can produce a case with discoverable evidence and investigative actions; the player can solve it without hidden-truth leakage. |
+| 5. Justice and accountability | BP25–BP34 | Reconcile arrest/search/warrant, custody, legal referral, court outcomes, corrections, governance, professional standards, training, HR and finance. Ensure downstream states depend on explicit upstream decisions/acknowledgements. | A case can proceed through lawful game-state transitions and explicit NPC legal/custody/court decisions without automatic guilt or skipped lifecycle gates. |
+| 6. Full-session integration and release evidence | BP35–BP44 | Connect the existing engine/time, social context, record store/recovery, player interface, reports, security, QA and change-control components. Run original acceptance catalogues in dependency order and record evidence in BP43. | The integrated single-player simulation can start, pause, resume, play a complete incident/case lifecycle and recover its state in disposable validation; all claimed statuses are evidence-backed. |
+
+### 10.4 Immediate work queue
+
+Do these in order; do not jump ahead to lower-priority polish:
+
+1. **Update the evidence dashboard/register** from the current main-branch source of truth. Correct stale BP labels and clearly distinguish recent compact baseline implementation from original-BP completion.
+2. **Normalize original criteria for BP01 and BP03**, then close only criteria with existing reproducible evidence.
+3. **Close BP05's remaining 11 criterion dispositions** through the named BP06/BP07/BP08/BP27/BP30/BP33/BP34 interfaces. Do not reopen its 38 verified criteria.
+4. **Reconcile BP06–BP12 original catalogues** against existing code, migrations/proposals, Python tests, disposable SQL suites and latest workflow runs. Start with BP06–BP09 dependencies, then BP10–BP12.
+5. **Reconcile BP13–BP29 in dependency order**, retaining the compact service contracts already added. Fill only demonstrated missing links and tests.
+6. **Reconcile BP30–BP44**, prioritising shared engine/time, persistence, interface, security, QA and change-control integration.
+7. Update the dashboard after each completed evidence batch, not after code presence alone.
+
+### 10.5 Definition of done
+
+A criterion is marked:
+- **Implemented** only when the owning runtime/schema/interface behaviour exists and is connected to its approved dependencies.
+- **Tested** only when its exact assertion has run successfully in a current reproducible environment.
+- **Verified** only when the evidence proves the complete criterion, including relevant negative/boundary cases and cross-division ownership.
+- **Blocked** only with a named dependency and exact missing input; remove the block when that dependency is delivered.
+- **Not started/unverified** when no sufficient implementation or evidence exists.
+
+A division is complete only when every required original criterion is implemented, tested and verified, with no unresolved blocking dependency. A test catalogue count is not a criterion denominator. The dashboard must retain N/A where criterion normalization has not been done.
+
+### 10.6 Immediate next deliverable
+
+The first concrete deliverable is the Wave 0 evidence reconciliation: refresh the dashboard and division register against current GitHub files and current workflow evidence, without touching Neon and without changing gameplay scope. This is the shortest path to avoiding duplicate work and knowing exactly which existing components need integration or correction.
