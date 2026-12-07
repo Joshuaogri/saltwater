@@ -6,11 +6,15 @@ DECLARE
   v_asset_id text;
   v_first_deployment uuid:=gen_random_uuid();
   v_second_deployment uuid:=gen_random_uuid();
+  v_third_deployment uuid:=gen_random_uuid();
   v_source_event bigint;
   v_transition_event bigint;
   v_position_event bigint;
   v_transition_status text;
   v_last_position text;
+  v_handover_id uuid;
+  v_handover_replayed boolean;
+  v_replacement_event bigint;
   v_assignment_id uuid;
   v_assignment_event bigint;
   v_replay_assignment_id uuid;
@@ -209,12 +213,21 @@ BEGIN
     'test:bp11:vehicle:second',NULL,v_second_deployment,'police_operational',5
   );
   INSERT INTO sw_police.unit_deployment(
-    deployment_id,unit_id,deployment_type,objective,authority_ref,start_tick,
+    deployment_id,unit_id,deployment_type,task_ref,objective,authority_ref,start_tick,
     status,priority,source_event_id,idempotency_key,source_ref
   ) VALUES (
-    v_second_deployment,'SWPS-UNIT-PATROL','incident','BP11 competing vehicle test',
-    'bp11-vehicle-test-authority',v_tick,'authorised',3,v_source_event,
-    'BP11-VEHICLE-SECOND-DEPLOYMENT','test:bp11:vehicle:second'
+    v_second_deployment,'SWPS-UNIT-PATROL','incident','SWI-TEST-BP11-ROUTE-001',
+    'BP11 competing vehicle test','bp11-vehicle-test-authority',v_tick,
+    'authorised',3,v_source_event,'BP11-VEHICLE-SECOND-DEPLOYMENT',
+    'test:bp11:vehicle:second'
+  );
+  INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES (
+    v_second_deployment,v_source_event,'authorised',NULL,'authorised',
+    v_tick,v_actor,'bp11-vehicle-test-authority','Authorise replacement candidate',
+    'test:bp11:vehicle:second-authorised'
   );
 
   BEGIN
@@ -317,6 +330,94 @@ BEGIN
   IF v_transition_status<>'reassigned'
      OR v_last_position IS DISTINCT FROM 'bp02:location:unit-last-known-before-reassignment' THEN
     RAISE EXCEPTION 'BP11 reassignment after departure failed to preserve last known unit position';
+  END IF;
+
+  -- Register a distinct replacement unit for the same incident and require its
+  -- acknowledgement before linking the old and new deployment histories.
+  v_source_event:=sw_runtime.submit_event_work(
+    'UNIT_DEPLOYMENT_AUTHORISED','police','bp08:deployment:create',1,1,
+    v_tick,0,'BP11-THIRD-DEPLOYMENT-AUTHORISED',v_actor,'bp08',
+    'test:bp11:vehicle:third-authorised',NULL,v_third_deployment,'police_operational',5
+  );
+  INSERT INTO sw_police.unit_deployment(
+    deployment_id,unit_id,deployment_type,task_ref,objective,authority_ref,start_tick,
+    status,priority,source_event_id,idempotency_key,source_ref
+  ) VALUES (
+    v_third_deployment,'SWPS-UNIT-TRAFFIC','incident','SWI-TEST-BP11-ROUTE-001',
+    'Replacement traffic unit for same incident','bp11-vehicle-test-authority',v_tick,
+    'acknowledged',3,v_source_event,'BP11-VEHICLE-THIRD-DEPLOYMENT',
+    'test:bp11:vehicle:third'
+  );
+  INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES (
+    v_third_deployment,v_source_event,'authorised',NULL,'authorised',
+    v_tick,v_actor,'bp11-vehicle-test-authority','Authorise replacement traffic unit',
+    'test:bp11:vehicle:third-authorised'
+  );
+  v_replacement_event:=sw_runtime.submit_event_work(
+    'UNIT_DEPLOYMENT_ISSUED','police','bp08:deployment:transition',1,1,
+    v_tick,0,'BP11-THIRD-DEPLOYMENT-ISSUED',v_actor,'bp08',
+    'test:bp11:vehicle:third-issued',NULL,v_third_deployment,'police_operational',5
+  );
+  INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES (
+    v_third_deployment,v_replacement_event,'issued','authorised','issued',
+    v_tick,v_actor,'bp11-vehicle-test-authority','Issue replacement assignment',
+    'test:bp11:vehicle:third-issued'
+  );
+  v_replacement_event:=sw_runtime.submit_event_work(
+    'UNIT_DEPLOYMENT_ACKNOWLEDGED','police','bp08:deployment:transition',1,1,
+    v_tick,0,'BP11-THIRD-DEPLOYMENT-ACKNOWLEDGED',v_actor,'bp08',
+    'test:bp11:vehicle:third-acknowledged',NULL,v_third_deployment,'police_operational',5
+  );
+  INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES (
+    v_third_deployment,v_replacement_event,'acknowledged','issued','acknowledged',
+    v_tick,v_actor,'bp11-vehicle-test-authority','Replacement NPC crew acknowledges assignment',
+    'test:bp11:vehicle:third-acknowledged'
+  );
+
+  SELECT handover_id,replayed INTO STRICT v_handover_id,v_handover_replayed
+  FROM sw_police.record_dispatch_reassignment_handover(
+    v_second_deployment,v_third_deployment,v_actor,
+    'Replacement unit acknowledged the same incident after prior unit reassignment',
+    'test:bp11:vehicle:handover','BP11-SECOND-TO-THIRD-HANDOVER',v_tick
+  );
+  IF v_handover_replayed OR NOT EXISTS (
+    SELECT 1 FROM sw_police.dispatch_reassignment_handover
+    WHERE handover_id=v_handover_id
+      AND prior_deployment_id=v_second_deployment
+      AND replacement_deployment_id=v_third_deployment
+      AND incident_ref='SWI-TEST-BP11-ROUTE-001'
+      AND prior_unit_id='SWPS-UNIT-PATROL'
+      AND replacement_unit_id='SWPS-UNIT-TRAFFIC'
+  ) THEN
+    RAISE EXCEPTION 'BP11 old/new reassignment handover link was not recorded';
+  END IF;
+  SELECT handover_id,replayed INTO STRICT v_reuse_assignment_id,v_handover_replayed
+  FROM sw_police.record_dispatch_reassignment_handover(
+    v_second_deployment,v_third_deployment,v_actor,
+    'Replacement unit acknowledged the same incident after prior unit reassignment',
+    'test:bp11:vehicle:handover','BP11-SECOND-TO-THIRD-HANDOVER',v_tick
+  );
+  IF v_reuse_assignment_id<>v_handover_id OR NOT v_handover_replayed THEN
+    RAISE EXCEPTION 'BP11 reassignment handover exact replay was not idempotent';
+  END IF;
+  v_blocked:=false;
+  BEGIN
+    UPDATE sw_police.dispatch_reassignment_handover
+    SET reason='mutated' WHERE handover_id=v_handover_id;
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 reassignment handover history was mutable';
   END IF;
 END
 $bp11_vehicle$;
