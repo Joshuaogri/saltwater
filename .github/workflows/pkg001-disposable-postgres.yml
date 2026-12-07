@@ -107,7 +107,6 @@ on:
       - "tests/pkg001/resource_readiness_acceptance.sql"
       - "tests/pkg001/test_bp09_*.py"
       - "tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql"
-      - "tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql"
       - "tests/pkg001/bp10_*_acceptance.sql"
       - "tests/pkg001/test_bp10_*.py"
       - "tests/pkg001/test_bp11_dispatcher_console.py"
