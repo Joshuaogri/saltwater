@@ -72,7 +72,10 @@ BEGIN
   OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>2 THEN
   RAISE EXCEPTION 'ending household membership must not silently remove resident population status';
  END IF;
- -- A person may change address without rewriting the household relationship history.
+ -- -- Population departure is a separate lifecycle action from ending household membership.
+  PERFORM sw_people.set_population_qualifications(v_p2,false,false,false,
+   'BP03-HH-TEST:MEMBER-2-DEPARTURE','bp03-household-ci','explicit population departure');
+  A person may change address without rewriting the household relationship history.
  PERFORM sw_people.set_person_residence(v_p1,'SWA-BP03-HH-TEST-2','temporary',
   'BP03-HH-TEST:RESIDENCE-MOVE','bp03-household-ci','temporary address change');
  IF NOT EXISTS(SELECT 1 FROM sw_people.household_member
