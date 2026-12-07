@@ -4,6 +4,13 @@ from uuid import uuid4
 from runtime.bp11_dispatch_creation import PostgresDispatchCreationService
 from runtime.security import PrincipalKind
 
+ROUTE_EVIDENCE = {
+    "feasible": True, "release_id": "BP02:ROUTE:1", "graph_version": "GEO-V1",
+    "policy_ref": "BP10:ROUTE-POLICY", "policy_version": "1", "mode": "vehicle",
+    "origin_node_ref": "LOC-UNIT", "destination_node_ref": "LOC-INCIDENT",
+    "route_edge_refs": [], "route_leg_ticks": [], "total_ticks": 0, "world_tick": 10,
+}
+
 class Auth:
     def decide(self,*a,**k):
         return Mock(allowed=True,active_person_id=42)
@@ -21,7 +28,7 @@ class DispatchCreationServiceTests(unittest.TestCase):
         member=uuid4()
         result=service.create("session",unit_id="SWPS-UNIT-PATROL",capability_code="patrol",incident_id=5,
             membership_ids=[member],objective="Respond",priority=2,authority_ref="AUTH:1",
-            source_ref="CAD:5",idempotency_key="create:5",effective_tick=10)
+            source_ref="CAD:5",idempotency_key="create:5",effective_tick=10,route_evidence=ROUTE_EVIDENCE)
         self.assertEqual(result["status"],"authorised")
         self.assertEqual(port.command["actor_ref"],"officer-person:42")
         self.assertEqual(port.command["capability_code"],"patrol")
@@ -60,13 +67,13 @@ class DispatchCreationServiceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 service.create("session",unit_id="u",capability_code=code,incident_id=1,
                     membership_ids=[uuid4()],objective="Respond",priority=2,authority_ref="a",
-                    source_ref="s",idempotency_key="k",effective_tick=0)
+                    source_ref="s",idempotency_key="k",effective_tick=10,route_evidence=ROUTE_EVIDENCE)
 
     def test_invalid_or_empty_crew_is_rejected(self):
         service=PostgresDispatchCreationService(Auth(),uuid4(),Port())
         with self.assertRaises(ValueError):
             service.create("session",unit_id="u",capability_code="patrol",incident_id=1,membership_ids=[],
                 objective="Respond",priority=2,authority_ref="a",source_ref="s",
-                idempotency_key="k",effective_tick=0)
+                idempotency_key="k",effective_tick=10,route_evidence=ROUTE_EVIDENCE)
 
 if __name__=="__main__": unittest.main()
