@@ -111,14 +111,16 @@ BEGIN
   );
   IF supervisor_link_replay<>supervisor_link_id
      OR NOT EXISTS (
-       SELECT 1 FROM sw_police.personnel_supervision_links_at_tick(t)
+       SELECT 1 FROM sw_police.personnel_supervision_link
        WHERE supervisee_personnel_id=pid AND supervisor_personnel_id=sup_personnel
          AND relationship_type='recruit_supervisor'
+         AND effective_from_tick<=t AND (effective_to_tick IS NULL OR effective_to_tick>=t)
      )
      OR NOT EXISTS (
-       SELECT 1 FROM sw_police.personnel_supervision_links_at_tick(t+1)
+       SELECT 1 FROM sw_police.personnel_supervision_link
        WHERE supervisee_personnel_id=pid AND supervisor_personnel_id=sup2_personnel
          AND relationship_type='recruit_supervisor'
+         AND effective_from_tick<=t+1 AND (effective_to_tick IS NULL OR effective_to_tick>=t+1)
      )
      OR NOT EXISTS (
        SELECT 1 FROM sw_police.personnel_supervision_link
