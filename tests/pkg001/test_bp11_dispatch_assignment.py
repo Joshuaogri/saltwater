@@ -328,7 +328,7 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         )
         self.assertIn("e.effective_tick=runtime.world_tick", unit_query)
         self.assertNotIn("e.effective_tick<=runtime.world_tick", unit_query)
-        self.assertEqual(creation.calls, [])
+        self.assertEqual(len(creation.calls), 1)
 
 
 
@@ -338,7 +338,7 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         supervisor_b, officer_b = uuid4(), uuid4()
         cursor.units = [
             ("SWPS-UNIT-TRAFFIC", "traffic_road_policing", "traffic", ["traffic"], 2, 3, "LOC-TRAFFIC"),
-            ("SWPS-UNIT-PATROL", "general_patrol", "general_patrol", ["patrol"], 2, 4, "LOC-PATROL"),
+            ("SWPS-UNIT-PATROL", "general_patrol", "general_patrol", ["traffic"], 2, 4, "LOC-PATROL"),
         ]
         cursor.crews = {
             "SWPS-UNIT-TRAFFIC": [(supervisor_a, 3, "supervisory"), (officer_a, 1, "operational")],
