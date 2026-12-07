@@ -110,6 +110,7 @@ on:
       - "db/proposals/0150_bp32_assessment_authority_gate.sql"
       - "tests/pkg001/bp06_restricted_personnel_file_acceptance.sql"
       - "tests/pkg001/bp06_personnel_file_index_acceptance.sql"
+      - "tests/pkg001/bp06_personnel_category_authority_acceptance.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
       - "db/proposals/0032_bp11_authorised_deployment_creation.sql"
       - "db/proposals/0121_bp11_task_capability_crew_qualification.sql"
@@ -577,6 +578,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_restricted_personnel_file_acceptance.sql
       - name: Verify BP06 metadata-only personnel file reference index
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_personnel_file_index_acceptance.sql
+      - name: Verify BP06 personnel category and authority boundaries
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_personnel_category_authority_acceptance.sql
       - name: Verify BP05 NPC Police Chief selection rules
         run: python -m unittest tests.pkg001.test_police_chief_selection -v
       - name: Verify BP05 empty-establishment command succession controls
