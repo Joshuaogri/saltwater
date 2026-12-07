@@ -102,6 +102,9 @@ jobs:
           - name: professional-standards
             # BP31 complaint matters, allegations, source-linked findings and outcomes.
             tests: "tests.pkg001.test_bp31_professional_standards"
+          - name: training-and-qualifications
+            # BP32 course enrolment, attendance, assessment and authorised qualification awards.
+            tests: "tests.pkg001.test_bp32_training"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
