@@ -37,7 +37,9 @@ DECLARE
   v_person_c integer;
   v_personnel_a uuid;
   v_personnel_b uuid;
+  v_appointment_a uuid;
   v_appointment_b uuid;
+  v_conflict_count integer;
   v_career_a uuid:=gen_random_uuid();
   v_rank_assignment uuid:=gen_random_uuid();
   v_post_appointment uuid:=gen_random_uuid();
@@ -299,6 +301,52 @@ BEGIN
      OR has_table_privilege('sw_game_command','sw_police.personnel_service_event','INSERT')
      OR has_table_privilege('sw_game_command','sw_police.unit_membership','UPDATE') THEN
     RAISE EXCEPTION 'C05 read-only reconciliation privilege boundary is incorrect';
+  END IF;
+
+  -- PERS-027: consistent source ledgers and legitimate single-source people are not conflicts.
+  IF EXISTS (
+    SELECT 1 FROM sw_police.personnel_upstream_status_conflicts()
+    WHERE person_id IN (v_person_a,v_person_b,v_person_c)
+  ) THEN
+    RAISE EXCEPTION 'PERS-027 falsely flags consistent sources or legitimate separate source scope';
+  END IF;
+
+  SELECT appointment_id INTO STRICT v_appointment_a
+  FROM sw_police.personnel_service_engagement
+  WHERE personnel_id=v_personnel_a AND is_primary;
+
+  -- Deliberately corrupt only the disposable snapshot. The reader must expose both
+  -- BP06 event disagreement and BP03 qualification disagreement without repairing either.
+  UPDATE sw_police.personnel_service_engagement
+  SET service_state='separated',effective_to_tick=v_tick+10
+  WHERE appointment_id=v_appointment_a;
+
+  SELECT count(*) INTO v_conflict_count
+  FROM sw_police.personnel_upstream_status_conflicts()
+  WHERE conflict_code='BP06_SNAPSHOT_EVENT_DISAGREEMENT'
+    AND person_id=v_person_a AND snapshot_status='separated' AND event_status='active';
+  IF v_conflict_count<>1 THEN
+    RAISE EXCEPTION 'PERS-027 did not surface BP06 snapshot/event disagreement';
+  END IF;
+
+  SELECT count(*) INTO v_conflict_count
+  FROM sw_police.personnel_upstream_status_conflicts()
+  WHERE conflict_code='BP03_BP06_POLICE_QUALIFICATION_DISAGREEMENT'
+    AND person_id=v_person_a;
+  IF v_conflict_count<>1 THEN
+    RAISE EXCEPTION 'PERS-027 did not surface BP03/BP06 qualification disagreement';
+  END IF;
+
+  IF NOT (SELECT active_police_service FROM sw_people.population_state WHERE person_id=v_person_a)
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.personnel_service_event
+       WHERE appointment_id=v_appointment_a AND new_state='active'
+     ) THEN
+    RAISE EXCEPTION 'PERS-027 reader silently changed an authoritative source ledger';
+  END IF;
+  IF NOT has_function_privilege('sw_game_readonly',
+      'sw_police.personnel_upstream_status_conflicts()','EXECUTE') THEN
+    RAISE EXCEPTION 'PERS-027 report is not available to the NPC Director read-only role';
   END IF;
 END
 $c05$;
