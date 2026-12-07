@@ -34,7 +34,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-015 | Mandatory qualification missing/expired | **Verified** | The BP06/BP32 live-tick acceptance directly exercises the BP07 authorised Investigator-post appointment writer: a published, verified specialist award is valid through its expiry tick and blocks a new Investigator appointment on the following tick. Full PKG-001 run [47792735846](https://github.com/Joshuaogri/saltwater/actions/runs/47792735846) passed.
 | CAREER-016 | Pending allegation | **Verified** | BP31 disposable acceptance records a pending complaint and allegation, proves no final finding or downstream finding reference exists, confirms BP06 conduct-outcome reader returns zero rows, and proves BP06 service plus BP07 career/rank/post histories remain unchanged. Full BP05 disposable workflow [47817144090](https://github.com/Joshuaogri/saltwater/actions/runs/47817144090), step 15 passed. |
 | CAREER-017 | Final finding affects eligibility | Not evidenced | Policy-authorised final-outcome integration needs a career eligibility test. |
-| CAREER-018 | Finding overturned | Not evidenced | Reassessment and preserved decision history need direct acceptance. |
+| CAREER-018 | Finding overturned | **Verified** | BP31 disposable acceptance records an independent authorised overturn, proves exact replay is idempotent, confirms the BP06 current conduct-outcome reader and downstream reference switch to the replacement outcome, preserves the original final finding unchanged, and rejects mutation of the overturn ledger. Full BP05 disposable workflow [47817144090](https://github.com/Joshuaogri/saltwater/actions/runs/47817144090), step 15 passed. |
 | CAREER-019 | Service reaches 35 years | **Verified** | Exact-boundary service projection and coordinated retirement writer; positive-path disposable acceptance [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012). |
 | CAREER-020 | Age 35, service below 35 years | **Verified** | Disposable acceptance creates a confirmed synthetic birth-date claim making the NPC age 35 at the test calendar year while service is below 35 years, attempts mandatory retirement, and proves the writer rejects without changing active service/career state or adding an event. Full BP05 disposable workflow [47817144090](https://github.com/Joshuaogri/saltwater/actions/runs/47817144090), step 36 passed. |
 | CAREER-021 | Formal Chief appointment before 35 service years | **Partial** | BP05 Chief appointment/selection is integrated; BP07-specific service/tenure eligibility linkage needs direct criterion evidence. |
@@ -88,9 +88,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 18 |
+| Verified | 19 |
 | Partial | 7 |
-| Not evidenced | 19 |
+| Not evidenced | 18 |
 | Total | 44 |
 
 **No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
