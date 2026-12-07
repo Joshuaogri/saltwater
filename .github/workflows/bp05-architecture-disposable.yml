@@ -93,6 +93,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0052_bp03_individual_simulation_promotion.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0053_bp03_person_routines_and_movement.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0054_bp03_person_knowledge_boundaries.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0039_bp03_person_attribute_claims.sql
       - name: Apply BP05 structural architecture
         run: |
           psql -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
@@ -180,6 +181,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp31_minimum_professional_standards_acceptance.sql
       - name: Verify BP33 NPC leave availability, actual attendance and owner boundaries
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp33_minimum_hr_leave_attendance_acceptance.sql
+      - name: Verify BP07 age-35 officer with short service is not retired
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_retirement_positive_path_acceptance.sql
       - name: Verify BP06 effective-tick workforce reconciliation, overlaps and deduplication
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql
       - name: Verify BP32 academy admission age 35/36 and canonical BP03 birth-date evidence
@@ -220,8 +223,6 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_structure_change_security_acceptance.sql
       - name: Verify coordinated BP06/BP07 mandatory retirement contract
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_retirement_contract_acceptance.sql
-      - name: Execute NPC retirement and BP05 Chief renewal offer scheduling and decision acceptance paths
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_retirement_positive_path_acceptance.sql
       - name: Install psycopg for BP05 runtime/database integration
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Run BP05 mandatory-retirement successor appointment E2E
