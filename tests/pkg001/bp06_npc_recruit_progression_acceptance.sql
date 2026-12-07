@@ -13,7 +13,7 @@ DECLARE
   v_post_id text; v_position_id text; post_appointment uuid; ev bigint;
   v_invalid_post_id text:='SWPS-POST-NOT-AUTHORISED'; v_rejected boolean;
   v_post_count bigint; v_membership_count bigint; v_event_count bigint;
-  v_personnel_count bigint; v_career_count bigint; v_event_count bigint; v_rejected boolean;
+  v_personnel_count bigint; v_career_count bigint;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
