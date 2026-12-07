@@ -30,7 +30,9 @@ BEGIN
      OR position('qualification_state' IN v_definition)=0
      OR position('p_action_code' IN v_definition)=0
      OR position('unit_profile' IN v_definition)=0
-     OR position('capability_codes' IN v_definition)=0 THEN
+     OR position('capability_codes' IN v_definition)=0
+     OR position('career_current_rank' IN v_definition)=0
+     OR position('rank_definition' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP08 eligibility, qualification or action-specific gate is missing';
   END IF;
 
@@ -66,7 +68,8 @@ BEGIN
     'sw_police.bp11_console_ready(text,bigint)'::regprocedure
   ) INTO v_definition;
   IF position('resource_asset' IN v_definition)=0
-     OR position('serviceable' IN v_definition)=0 THEN
+     OR position('serviceable' IN v_definition)=0
+     OR position('digital_entitlement_allows' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP09 console asset serviceability gate is missing';
   END IF;
 
@@ -75,6 +78,21 @@ BEGIN
   ) INTO v_definition;
   IF position('digital_entitlement_allows' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP09 channel entitlement gate is missing';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'sw_police.bp11_channel_recipient_configured(text,bigint)'::regprocedure
+  ) INTO v_definition;
+  IF position('bp04_interagency_service_registry' IN v_definition)=0
+     OR position('unit_profile' IN v_definition)=0
+     OR position('personnel_service_current' IN v_definition)=0
+     OR position('service_outage' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP09 recipient routing is not validated against BP04/BP06/BP08 owner records';
+  END IF;
+
+  IF sw_police.bp11_operator_action_ready(NULL,0,'contact.receive') IS DISTINCT FROM false
+     OR sw_police.bp11_operator_can_sign_off(NULL,NULL,0) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'BP11 readiness gates must fail closed for missing identity/session inputs';
   END IF;
 
   IF to_regprocedure('sw_incident.operational_timeline(integer)') IS NULL THEN
