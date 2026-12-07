@@ -25,6 +25,7 @@ from runtime.bp05_chief_term_scheduler import PostgresChiefTermScheduleRegistrar
 from runtime.bp05_chief_renewal_decision import PostgresPlayerChiefRenewalService
 from runtime.bp07_retirement_scheduler import RetirementTickCoordinator
 from runtime.bp11_readiness_adapters import PostgresBP11Readiness
+from runtime.bp11_recovery import PostgresBP11RecoveryReader
 from runtime.simulation_director import SimulationDirector
 from runtime.event_engine import HandlerSpec, HandlerReceipt
 
@@ -79,6 +80,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             result = create_postgres_player_application(connect, profile)
 
         self.assertIsInstance(result, PostgresPlayerApplication)
+        self.assertIsInstance(result.npc_recovery_reader, PostgresBP11RecoveryReader)
+        self.assertTrue(callable(result.restart_reconciliation_snapshot))
         store_type.assert_called_once_with(connect)
         kernel_type.assert_called_once_with(store)
         recruitment_type.assert_called_once_with(connect)
