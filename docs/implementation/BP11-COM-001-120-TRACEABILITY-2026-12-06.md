@@ -237,3 +237,13 @@ BP11 candidate selection now excludes units with active BP08 deployments and uni
 ## COM-043 route correction progress — 2026-12-07
 
 BP11 now exposes an authorised route-reassessment command through the dispatch lifecycle and PostgreSQL deployment port. The trusted NPC Director can append a new BP02/BP10 route assessment at the current tick after a deployment has started; the database requires a canonical prior deployment-authorisation event, current feasible route evidence, and a distinct idempotency key. The disposable PostgreSQL fixture proves a corrected destination creates a second route assessment while preserving the original. COM-043 remains PARTIAL until the corrected destination is delivered to and acknowledged by the assigned NPC crew, with the canonical BP12 location correction linked end-to-end.
+
+
+## Latest dispatch lifecycle verification — 2026-12-07
+
+- **Dispatch lifecycle fast regression:** PASS — 228 BP11 emergency-communications tests, including explicit invalid/stale route-evidence and reassignment-handover rejection tests. Run: [47874079789](https://github.com/Joshuaogri/saltwater/actions/runs/47874079789).
+- **BP11 disposable PostgreSQL acceptance:** PASS — owner registry, fallback/referral gate, restart projection and cross-blueprint readiness. Run: [47874079707](https://github.com/Joshuaogri/saltwater/actions/runs/47874079707).
+- **Full PKG-001 disposable PostgreSQL validation:** PASS — includes BP11 referral/fallback owner guard and post-departure dispatch lifecycle/reassignment acceptance. Run: [47874080251](https://github.com/Joshuaogri/saltwater/actions/runs/47874080251).
+- **Dispatch lifecycle:** COM-041 and COM-042 have scenario-level disposable PostgreSQL evidence for post-departure reassignment with acknowledged replacement and immutable handover, and cancellation preserving the last-known unit position. COM-043 remains partial because corrected-route delivery acknowledgement is not yet implemented/evidenced. COM-039 concurrent double-allocation acceptance and full COM-037 refusal-then-reassignment scenario remain outstanding.
+- **Overall BP11 remains PARTIAL.** Passing regression and SQL workflows verify the implemented slices; they do not mark all 120 COM scenarios or G1–G10 complete.
+- No production Neon writes or uploads were performed.
