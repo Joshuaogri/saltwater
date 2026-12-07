@@ -11,6 +11,7 @@ from typing import Any
 from uuid import UUID
 
 from runtime.security import PrincipalKind
+from runtime.redaction import FieldAccessRule, redact_record
 from runtime.bp11_readiness_contracts import assert_operator_action_available, require_operator_capacity
 
 
@@ -25,6 +26,13 @@ _KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$")
 
 class TextRecordError(RuntimeError):
     """A BP11 text-record command was invalid or unauthorised."""
+
+
+_TEXT_RECORD_METADATA_FIELDS = (
+    "text_record_id", "version", "source_ref", "source_type", "text_kind",
+    "speaker_confidence", "language_code", "access_class", "created_tick",
+    "content_mode", "exported", "export_format", "recipient_ref", "purpose",
+)
 
 
 class PostgresTextRecords:
@@ -166,6 +174,28 @@ class PostgresTextRecords:
         )
         return self._port.correct_text_record(record_id, **payload)
 
+    def _redact(self, record: dict, *, credential: str, record_id: UUID) -> dict:
+        access_class = record.get("access_class")
+        content_action = (
+            "bp11.text_record.read_content"
+            if access_class == "operational"
+            else "bp11.text_record.read_sensitive"
+        )
+        rules = {
+            field: FieldAccessRule(action="bp11.text_record.read_metadata")
+            for field in _TEXT_RECORD_METADATA_FIELDS
+        }
+        rules.update({
+            "content_text": FieldAccessRule(action=content_action),
+            "speaker_ref": FieldAccessRule(action="bp11.text_record.read_sensitive"),
+            "speaker_claim": FieldAccessRule(action="bp11.text_record.read_sensitive"),
+        })
+        return redact_record(
+            record, credential=credential, resource=f"text-record:{record_id}",
+            purpose="police_workflow", authorization=self._authorization,
+            field_rules=rules,
+        )
+
     def read(
         self, credential: str, record_id: UUID, *, effective_tick: int,
         idempotency_key: str,
@@ -179,9 +209,7 @@ class PostgresTextRecords:
         )
         if not isinstance(result, dict):
             raise TextRecordError("text-record reader returned an invalid result")
-        if "content_text" not in result:
-            raise TextRecordError("text-record reader omitted canonical text")
-        return result
+        return self._redact(result, credential=credential, record_id=record_id)
 
     def export(
         self, credential: str, record_id: UUID, *, purpose: str,
@@ -204,7 +232,10 @@ class PostgresTextRecords:
             self._operator_capacity, actor_ref=payload["actor_ref"],
             action_code="text_record.export", effective_tick=payload["effective_tick"],
         )
-        return self._port.export_text_record(record_id, **payload)
+        result = self._port.export_text_record(record_id, **payload)
+        if not isinstance(result, dict):
+            raise TextRecordError("text-record exporter returned an invalid result")
+        return self._redact(result, credential=credential, record_id=record_id)
 
     def retention_status(
         self, credential: str, record_id: UUID, *, effective_tick: int,
