@@ -55,6 +55,7 @@ DECLARE
   v_unit_operational_status text;
   v_controlled_appointment uuid;
   v_controlled_replay uuid;
+  v_chief_post text;
 BEGIN
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin,'saltwater-test','bp05-positive-fixture-approver','administrator','active');
@@ -689,6 +690,49 @@ BEGIN
      OR (SELECT post_id FROM sw_police.career_current_post
       WHERE personnel_id=v_candidate1)<>'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-001' THEN
     RAISE EXCEPTION 'acting command appointment must not alter substantive rank or post';
+  END IF;
+
+  -- CAREER-022: an acting-only Chief appointment is not a valid route.
+  -- Chief succession is exclusively the dedicated formal BP05 selection path.
+  SELECT post_id INTO STRICT v_chief_post
+  FROM sw_police.authorised_post
+  WHERE position_id='SWPS-POS-CHIEF'
+  ORDER BY post_id
+  LIMIT 1;
+  v_rejected:=false;
+  v_error:=NULL;
+  BEGIN
+    INSERT INTO sw_police.acting_command_appointment(
+      acting_command_appointment_id,command_post_id,acting_personnel_id,
+      substantive_post_id,source_career_appointment_id,authoriser_personnel_id,
+      authoriser_post_id,effective_from_tick,expected_end_tick,scope_ref,
+      delegated_authorities,limitations,handover_ref,actor_ref,authority_ref,
+      reason,source_ref,idempotency_key
+    )
+    SELECT
+      'BP05-CHIEF-ACTING-FORBIDDEN',v_chief_post,o.personnel_id,
+      o.post_id,o.position_appointment_id,v_director_personnel,
+      v_director_post,5,20,'BP05:CHIEF:ACTING-ONLY:FORBIDDEN',
+      ARRAY['temporary command coordination']::text[],
+      ARRAY['does not confer formal Chief appointment or tenure']::text[],
+      'BP05:CHIEF:ACTING-ONLY:HANDOVER','test:bp07-career-022',
+      'BP05:AUTHORITY:CHIEF-SELECTION-ONLY',
+      'Acting-only Chief status must not create a formal Chief tenure or service exception',
+      'BP05:CHIEF:ACTING-ONLY:FORBIDDEN',
+      'bp05-chief-acting-only-forbidden-0001'
+    FROM bp05_fixture_officer o
+    WHERE o.role_code='candidate1';
+  EXCEPTION WHEN OTHERS THEN
+    v_rejected:=true;
+    v_error:=SQLERRM;
+  END;
+  IF NOT v_rejected
+     OR v_error NOT LIKE '%Police Chief succession must use the dedicated BP05 Chief selection procedure%'
+     OR EXISTS(
+       SELECT 1 FROM sw_police.acting_command_appointment
+       WHERE acting_command_appointment_id='BP05-CHIEF-ACTING-FORBIDDEN'
+     ) THEN
+    RAISE EXCEPTION 'CAREER-022 acting-only Chief route was not rejected by the dedicated Chief succession boundary; error=%',v_error;
   END IF;
 
   -- A second overlapping appointment for the same command post/officer is blocked.
