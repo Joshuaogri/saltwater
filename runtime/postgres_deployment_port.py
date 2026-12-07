@@ -327,6 +327,74 @@ class PostgresDeploymentPort:
         except Exception as exc:
             raise PostgresDeploymentPortError("Reassignment handover failed.") from exc
 
+    def record_route_correction(
+        self, *, deployment_id: UUID, incident_id: int, unit_id: str,
+        actor_ref: str, effective_tick: int, route_evidence: dict,
+        idempotency_key: str,
+    ) -> dict:
+        if not isinstance(deployment_id, UUID):
+            raise ValueError("deployment_id must be a UUID")
+        if type(incident_id) is not int or incident_id < 1:
+            raise ValueError("incident_id must be a positive integer")
+        for name, value, maximum in (
+            ("unit_id", unit_id, 100), ("actor_ref", actor_ref, 200),
+            ("idempotency_key", idempotency_key, 128),
+        ):
+            if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+                raise ValueError(f"{name} is required")
+        if not isinstance(route_evidence, dict):
+            raise ValueError("route_evidence must be a verified object")
+        location_ref = route_evidence.get("destination_location_ref")
+        location_type = route_evidence.get("destination_location_type")
+        description = route_evidence.get("destination_description")
+        confidence = route_evidence.get("destination_confidence")
+        source_ref = route_evidence.get("destination_source_ref")
+        for name, value, maximum in (
+            ("destination_location_ref", location_ref, 200),
+            ("destination_location_type", location_type, 40),
+            ("destination_description", description, 500),
+            ("destination_confidence", confidence, 40),
+            ("destination_source_ref", source_ref, 200),
+        ):
+            if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+                raise ValueError(f"{name} is required")
+        if type(effective_tick) is not int or effective_tick < 0:
+            raise ValueError("effective_tick must be a non-negative integer")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT location_id,assessment_id,total_ticks,replayed
+                        FROM sw_police.record_dispatch_route_correction(
+                          %s,%s,%s,%s,%s::bigint,%s::jsonb,%s,%s,%s,%s,%s,%s
+                        )
+                        """,
+                        (
+                            deployment_id, incident_id, unit_id, actor_ref,
+                            effective_tick, json.dumps(route_evidence),
+                            location_ref, location_type, description,
+                            confidence, source_ref, idempotency_key,
+                        ),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                raise PostgresDeploymentPortError(
+                    "BP11 route correction writer returned no result."
+                )
+            return {
+                "location_id": row[0],
+                "assessment_id": row[1],
+                "total_ticks": row[2],
+                "replayed": bool(row[3]),
+            }
+        except PostgresDeploymentPortError:
+            raise
+        except Exception as exc:
+            raise PostgresDeploymentPortError(
+                "BP11 corrected destination and route could not be recorded."
+            ) from exc
+
     def record_route_update_acknowledgement(
         self, *, assessment_id: UUID, actor_ref: str, source_ref: str,
         idempotency_key: str, effective_tick: int,
