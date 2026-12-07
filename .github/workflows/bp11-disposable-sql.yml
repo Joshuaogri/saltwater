@@ -44,5 +44,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0220_bp09_communications_configuration.sql
       - name: Apply BP11 cross-blueprint readiness proposal
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0208_bp11_cross_blueprint_readiness.sql
+      - name: Apply restart reconciliation projection
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0221_bp11_restart_reconciliation.sql
       - name: Run BP11 cross-blueprint SQL acceptance
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql
