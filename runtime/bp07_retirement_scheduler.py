@@ -282,8 +282,8 @@ class RetirementTickCoordinator:
             cycle = self.director.run_cycle()
             attempts += cycle.schedules_dispatched
             if any(not success for success in cycle.schedule_results):
-                failed = self.scheduler.last_dispatch_schedule
-                result = self.scheduler.last_dispatch_result
+                failed = self.scheduler.last_failed_dispatch_schedule
+                result = self.scheduler.last_failed_dispatch_result
                 detail = (
                     f"schedule={failed.schedule_id},owner={failed.owner_domain},"
                     f"subject={failed.subject_ref},due_tick={failed.due_tick},"
