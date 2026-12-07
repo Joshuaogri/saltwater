@@ -123,6 +123,8 @@ on:
       - "tests/pkg001/test_bp09_*.py"
       - "tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql"
       - "tests/pkg001/bp11_route_assessment_history_acceptance.sql"
+      - "tests/pkg001/bp11_dispatch_allocation_concurrency_fixture.sql"
+      - "tests/pkg001/bp11_dispatch_allocation_concurrency_acceptance.sh"
       - "tests/pkg001/bp11_deployment_creation_acceptance.sql"
       - "tests/pkg001/test_bp11_dispatch_assignment.py"
       - "tests/pkg001/test_bp11_dispatch_lifecycle.py"
@@ -632,6 +634,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_route_assessment_history_acceptance.sql
       - name: Verify BP11 exclusive deployment vehicle reservation and release
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql
+      - name: Verify BP11 two-session concurrent unit allocation
+        run: bash tests/pkg001/bp11_dispatch_allocation_concurrency_acceptance.sh
       - name: Verify BP09 deterministic crime scenario catalogue
         run: python -m unittest tests.pkg001.test_crime_scenario_catalogue -v
       - name: Verify BP09 crime occurrence, concealed truth and source-bounded knowledge
