@@ -101,6 +101,16 @@ class PostgresContactPort:
             "replayed": bool(row[2]),
         }
 
+    def link_business_caller(
+        self, contact_id: UUID, *, business_id: str, actor_ref: str,
+        effective_tick: int, reason: str, idempotency_key: str,
+    ) -> dict:
+        row = self._execute(
+            "SELECT * FROM sw_comms.link_contact_business_caller(%s,%s,%s,%s::bigint,%s,%s)",
+            (contact_id, business_id, actor_ref, effective_tick, reason, idempotency_key),
+        )
+        return {"contact_id": row[0], "business_id": row[1], "replayed": bool(row[2])}
+
     def create_contact(self, **payload: Any) -> dict:
         params = (
             payload["channel"], payload["source_ref"], payload["received_tick"],
