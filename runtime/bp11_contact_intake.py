@@ -268,6 +268,39 @@ class PostgresContactIntake:
             raise ContactIntakeError("BP04 business caller link returned an invalid business")
         return result
 
+    def record_test_traffic_disposition(
+        self, credential: str, contact_id: UUID, *, source_ref: str,
+        reason: str, effective_tick: int, idempotency_key: str,
+    ) -> dict:
+        """Correct a misclassified test contact without erasing its original history."""
+        contact_id = self._contact_id(contact_id)
+        source_ref = self._text(source_ref, "source_ref", 200)
+        reason = self._text(reason, "reason", 500)
+        decision = self._require(
+            credential, "bp11.contact.test_traffic.disposition", f"contact:{contact_id}"
+        )
+        actor_ref = self._actor_ref(
+            f"officer-person:{getattr(decision, 'active_person_id', '')}", decision
+        )
+        tick = self._tick(effective_tick)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=actor_ref,
+            action_code="contact.test_traffic.disposition", effective_tick=tick,
+        )
+        writer = getattr(self._port, "record_test_traffic_disposition", None)
+        if not callable(writer):
+            raise ContactIntakeError("BP11 contact port does not support test-traffic correction")
+        result = writer(
+            contact_id, actor_ref=actor_ref, effective_tick=tick,
+            reason=reason, source_ref=source_ref,
+            idempotency_key=self._key(idempotency_key),
+        )
+        if not isinstance(result, dict) or result.get("contact_id") != contact_id:
+            raise ContactIntakeError("BP11 test-traffic correction returned an invalid contact")
+        if result.get("disposition_code") != "confirmed_test_traffic":
+            raise ContactIntakeError("BP11 test-traffic correction returned an invalid disposition")
+        return result
+
     def receive(
         self,
         credential: str,
