@@ -383,6 +383,24 @@ BEGIN
     'test:bp11:vehicle:third-acknowledged'
   );
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='sw_police'
+      AND p.proname='record_dispatch_reassignment_handover'
+      AND p.prosecdef=true
+  ) OR NOT has_function_privilege(
+    'sw_game_command',
+    'sw_police.record_dispatch_reassignment_handover(uuid,uuid,text,text,text,text,bigint)',
+    'EXECUTE'
+  ) OR has_function_privilege(
+    'sw_game_readonly',
+    'sw_police.record_dispatch_reassignment_handover(uuid,uuid,text,text,text,text,bigint)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'BP11 reassignment handover writer must be controlled and command-only';
+  END IF;
+
   SELECT handover_id,replayed INTO STRICT v_handover_id,v_handover_replayed
   FROM sw_police.record_dispatch_reassignment_handover(
     v_second_deployment,v_third_deployment,v_actor,
