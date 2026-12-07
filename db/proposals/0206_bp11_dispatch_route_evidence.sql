@@ -8,7 +8,7 @@ CREATE TABLE sw_police.dispatch_route_assessment (
   deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
   incident_id integer NOT NULL REFERENCES sw_incident.incident(incident_id),
   unit_id text NOT NULL REFERENCES sw_police.unit_profile(unit_id),
-  actor_ref text NOT NULL CHECK(actor_ref ~ '^officer-person:[1-9][0-9]*$'),
+  actor_ref text NOT NULL CHECK(actor_ref ~ '^(officer-person:[1-9][0-9]*|npc-director:[0-9a-fA-F-]{36})$'),
   effective_tick bigint NOT NULL CHECK(effective_tick>=0),
   release_id text NOT NULL,
   graph_version text NOT NULL,
@@ -65,7 +65,7 @@ BEGIN
   END IF;
   IF p_deployment_id IS NULL OR p_incident_id IS NULL OR p_incident_id<1
     OR p_unit_id IS NULL OR length(btrim(p_unit_id))=0
-    OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
+    OR p_actor_ref IS NULL OR p_actor_ref !~ '^(officer-person:[1-9][0-9]*|npc-director:[0-9a-fA-F-]{36})$'
     OR p_effective_tick IS NULL OR p_effective_tick<0
     OR p_route_evidence IS NULL OR jsonb_typeof(p_route_evidence)<>'object'
     OR p_idempotency_key IS NULL
