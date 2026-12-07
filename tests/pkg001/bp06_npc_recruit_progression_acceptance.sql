@@ -15,6 +15,8 @@ DECLARE
   v_post_count bigint; v_membership_count bigint; v_event_count bigint;
   v_personnel_count bigint; v_career_count bigint;
   v_access_session uuid:=gen_random_uuid(); v_access_grants bigint;
+  v_pause_tick bigint; v_probation_start_tick bigint;
+  v_probation_elapsed_before bigint; v_probation_elapsed_after bigint; v_pause_rejected boolean;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
@@ -150,6 +152,49 @@ BEGIN
      OR NOT EXISTS(SELECT 1 FROM sw_police.personnel_service_current WHERE personnel_id=pid AND service_state='probationary' AND service_standing='recruit')
      OR NOT EXISTS(SELECT 1 FROM sw_police.npc_career_episode WHERE career_id=cid AND career_stage='probationary') THEN
     RAISE EXCEPTION 'NPC probation progression or exact replay failed';
+  END IF;
+
+  -- CAREER-005: probation elapsed time is derived from BP37 world ticks.
+  -- Pausing the simulation freezes that elapsed time and blocks progression.
+  SELECT max(effective_tick) INTO STRICT v_probation_start_tick
+  FROM sw_police.career_event
+  WHERE career_id=cid AND event_kind='probation_reviewed';
+  SELECT world_tick INTO STRICT v_pause_tick FROM sw_runtime.state WHERE singleton=1;
+  v_probation_elapsed_before:=v_pause_tick-v_probation_start_tick;
+  UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=2;
+  v_pause_rejected:=false;
+  BEGIN
+    PERFORM sw_police.advance_npc_career_stage(
+      cid,'probationary','established','simulation:npc-career',
+      'simulation:npc-career-authority','Attempt confirmation while simulation paused',
+      'BP06-AT01:PAUSED-CONFIRM','bp06-at01-paused-confirm-0001'
+    );
+    RAISE EXCEPTION 'CAREER-005 advanced probation while the simulation was paused';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='CAREER-005 advanced probation while the simulation was paused' THEN RAISE; END IF;
+    IF SQLERRM<>'NPC career progression requires a running, player-present simulation' THEN RAISE; END IF;
+    v_pause_rejected:=true;
+  END;
+  SELECT world_tick-v_probation_start_tick INTO STRICT v_probation_elapsed_after
+  FROM sw_runtime.state WHERE singleton=1;
+  IF NOT v_pause_rejected
+     OR (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<>v_pause_tick
+     OR v_probation_elapsed_after<>v_probation_elapsed_before
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.npc_career_episode
+       WHERE career_id=cid AND career_stage='probationary'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.career_event
+       WHERE career_id=cid AND source_ref='BP06-AT01:PAUSED-CONFIRM'
+     ) THEN
+    RAISE EXCEPTION 'CAREER-005 probation elapsed ticks or stage advanced while paused';
+  END IF;
+  UPDATE sw_runtime.state SET state=2 WHERE singleton=1 AND state=1;
+  UPDATE sw_runtime.state SET world_tick=world_tick+2 WHERE singleton=1 AND state=2;
+  SELECT world_tick INTO STRICT t FROM sw_runtime.state WHERE singleton=1;
+  IF t-v_probation_start_tick<>v_probation_elapsed_before+2 THEN
+    RAISE EXCEPTION 'CAREER-005 probation elapsed ticks did not resume with the running BP37 clock';
   END IF;
 
   PERFORM sw_police.advance_npc_career_stage(cid,'probationary','established','simulation:npc-career','simulation:npc-career-authority','Passed probation','BP06-AT01:CONFIRM','bp06-at01-confirm-0001');
