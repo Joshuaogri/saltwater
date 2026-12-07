@@ -211,6 +211,55 @@ class PostgresDispatchLifecycle:
         except Exception as exc:
             raise DispatchLifecycleError("Dispatch reassignment handover failed.") from exc
 
+    def acknowledge_route_update(
+        self,
+        credential: str,
+        assessment_id: UUID,
+        *,
+        source_ref: str,
+        idempotency_key: str,
+        effective_tick: int,
+    ) -> dict:
+        """Record receipt of the latest corrected route by a current assigned crew member."""
+        assessment_id = self._deployment_id(assessment_id)
+        source_ref = self._required_text(source_ref, "source_ref", 200)
+        idempotency_key = self._required_text(idempotency_key, "idempotency_key", 128)
+        if type(effective_tick) is not int or effective_tick < 0:
+            raise ValueError("effective_tick must be a non-negative integer")
+        if self._principal_kind != PrincipalKind.OFFICER:
+            raise PermissionError("Only an assigned NPC crew member can acknowledge a route update.")
+        decision = self._require(
+            credential, "bp11.dispatch.route_update.acknowledge",
+            f"route-assessment:{assessment_id}",
+        )
+        if type(decision.active_person_id) is not int or decision.active_person_id < 1:
+            raise PermissionError("Access denied.")
+        actor_ref = f"officer-person:{decision.active_person_id}"
+        try:
+            writer = getattr(self._port, "record_route_update_acknowledgement", None)
+            if not callable(writer):
+                raise DispatchLifecycleError(
+                    "BP08 port does not expose route update acknowledgement recording."
+                )
+            result = writer(
+                assessment_id=assessment_id,
+                actor_ref=actor_ref,
+                source_ref=source_ref,
+                idempotency_key=idempotency_key,
+                effective_tick=effective_tick,
+            )
+            if not isinstance(result, dict) or result.get("assessment_id") != assessment_id:
+                raise DispatchLifecycleError(
+                    "BP11 route update acknowledgement writer returned an invalid result."
+                )
+            return result
+        except (PermissionError, ValueError, DispatchLifecycleError):
+            raise
+        except Exception as exc:
+            raise DispatchLifecycleError(
+                "Dispatch route update acknowledgement failed."
+            ) from exc
+
     def transition(
         self,
         credential: str,
