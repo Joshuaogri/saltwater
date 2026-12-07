@@ -7,7 +7,7 @@
 
 > **Active status authority — restored 2026-12-01 under SW-CANON-003.** BP01–BP44 are the canonical active divisions. The BP01–BP15 consolidation is historical only; its 33-test suite does not replace the original division requirements or acceptance catalogues. This dashboard is the project-wide criterion/evidence roll-up; each division's detailed specification and reconciliation remain authoritative for its own scope.
 
-**Snapshot:** 2026-12-06  
+**Snapshot:** 2026-12-07  
 **Restoration baseline:** `main` at `8f109db2945f710e047b0ab8d58ebd83e105c28a`; restoration decision `SW-CANON-003` committed on `main`.  
 **Purpose:** Single project-wide record for specification acceptance, implementation evidence and verified completion.  
 **Authority:** Active BP01–BP44 completion dashboard under the approved master blueprint and SW-CANON-003. This dashboard does not authorise production database writes.
@@ -38,6 +38,20 @@
 | Divisions with no defensible criterion percentage yet | 39 |
 
 The 123 passed criteria are BP-02 (37/37), BP-04 (48/48) and BP-05 (38/49). BP-05 additionally has 3 partial criteria, 6 criteria blocked by external owner/scope interfaces and 2 interagency criteria not yet evidenced. BP-01 and BP-03 have explicit criteria inventories, but their existing test evidence has not yet been reconciled criterion-by-criterion in this dashboard.
+
+## 2026-12-07 implementation and CI reconciliation
+
+Since the 2026-12-06 snapshot, compact runtime baselines and focused tests have been added or updated across BP12–BP44. These changes improve implementation coverage but do **not** establish completion of the original BP acceptance catalogues. The division register records the bounded implementation and test state; no new criterion denominator or percentage is inferred.
+
+The latest inspected fast-feedback run, [47725576106](https://github.com/Joshuaogri/saltwater/actions/runs/47725576106), completed with failures in the BP16 investigation group and BP44 change-control group:
+- BP16's test incorrectly treated the valid OPEN → CLOSED transition as invalid. The assertion now tests an invalid same-state transition.
+- BP44's change record omitted its impact-reference field. The field and preservation through approval/transition have been added.
+
+The BP11 disposable SQL acceptance run [47725966939](https://github.com/Joshuaogri/saltwater/actions/runs/47725966939) also failed because its disposable BP08 contract fixture omitted the `unit_membership` relation and membership ID. The fixture has been aligned to the BP08 membership contract.
+
+Corrective commits are on `main`. The current fast-feedback rerun is pending at [47726032410](https://github.com/Joshuaogri/saltwater/actions/runs/47726032410); the corrected BP11 disposable SQL acceptance is queued at [47726032431](https://github.com/Joshuaogri/saltwater/actions/runs/47726032431). Until these runs finish, those fixes are implemented but not yet verified. No Neon operation was performed.
+
+The existing project-wide criterion counts above remain unchanged: only the five divisions with defensible explicit criterion denominators contribute to those totals. The compact BP12–BP44 modules do not convert scenario catalogue counts into criterion completion percentages.
 
 ## Division dashboard
 
