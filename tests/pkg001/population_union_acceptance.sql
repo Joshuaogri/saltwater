@@ -95,6 +95,19 @@ BEGIN
  IF (SELECT total_living_countable FROM sw_people.population_summary)<>0 THEN
   RAISE EXCEPTION 'final population summary did not reconcile after return and death';
  END IF;
+ -- Reconciliation view must identify a seeded counter/projection discrepancy.
+ IF NOT (SELECT reconciled FROM sw_people.population_reconciliation) THEN
+  RAISE EXCEPTION 'population counter and canonical ledger should reconcile before drift injection';
+ END IF;
+ UPDATE sw_people.population_counter SET living_included=living_included+1 WHERE singleton=1;
+ IF (SELECT reconciled FROM sw_people.population_reconciliation)
+  OR (SELECT difference FROM sw_people.population_reconciliation)<>1 THEN
+  RAISE EXCEPTION 'population reconciliation failed to identify a seeded counter discrepancy';
+ END IF;
+ UPDATE sw_people.population_counter SET living_included=living_included-1 WHERE singleton=1;
+ IF NOT (SELECT reconciled FROM sw_people.population_reconciliation) THEN
+  RAISE EXCEPTION 'population reconciliation did not recover after controlled test repair';
+ END IF;
  RAISE NOTICE 'BP03_POPULATION_UNION_PASS person_id=% qualification_transitions=% final_population=0',
   v_person_id,v_history_count;
 END $bp03$;
