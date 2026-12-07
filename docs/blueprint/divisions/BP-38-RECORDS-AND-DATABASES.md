@@ -3,8 +3,8 @@
 **Project:** Saltwater  
 **Division:** BP-38 of the fixed 44-division master structure  
 **Version:** 1.0  
-**Specification status:** DESIGNED_DRAFT — review/approval pending  
-**Implementation / test execution / verification:** NOT_STARTED  
+**Specification status:** IMPLEMENTED_COMPACT_BASELINE — detailed database rollout intentionally deferred  
+**Implementation / test execution / verification:** Compact append-only record contract implemented; automated CI run pending. No durable database rollout or Neon write.  
 **Authoritative source:** Fixed Saltwater BP-01–BP-44 blueprint, unchanged 52-division source and current 52→44 crosswalk.  
 **Database authority:** Neon PostgreSQL is the intended persistent game database; GitHub is the source-control and schema/migration history authority; ChatGPT is the user-facing AI partner/interface.  
 **Write restriction:** This document authorises no Neon connection change, schema creation, migration, seed, import, upload, bulk write or other database mutation.
@@ -642,3 +642,27 @@ Disposable proposal `db/proposals/0009_universal_name_registry.sql` adds immutab
 - Neon connectivity: not newly tested by this specification task; no connectivity claim is made.
 - Neon writes: none performed or authorised.
 - Next division in fixed numeric order: BP-39 — Persistence and Recovery.
+
+
+## 24. Compact implementation baseline
+
+BP38 now has a small executable shared record contract in `runtime/bp38_record_store.py`. It is deliberately a reference adapter, not a claim that the game has durable production persistence.
+
+The baseline provides:
+- Stable record IDs, owner domain, record type and positive schema version.
+- Typed cross-domain references; untyped and duplicate references are rejected.
+- Canonical, bounded JSON payloads (64 KiB maximum) with defensive reads.
+- Source reference, actor attribution, simulation tick and idempotency key on creation.
+- Append-only corrections: each correction creates a new version and preserves the previous version.
+- Immutable event history, correction reason and source lineage.
+- Idempotent creation/correction, conflict rejection and monotonic correction ticks.
+- Read current version, read original version, retrieve full version history and locate current records by typed reference.
+- Player and NPC Director actor references; no separate NPC login/identity system.
+
+The in-memory implementation is for deterministic tests and lightweight previews only. It is not a durable save system and must not be used to imply that records survive a process restart. BP39 remains responsible for durable persistence, checkpointing, backup, restore and recovery. Domain modules continue to own the meaning and lifecycle of their records; BP38 does not replace BP03–BP37 domain services.
+
+The compact regression suite is `tests/pkg001/test_bp38_record_store.py`, added to the main-branch fast-feedback workflow. It covers record creation, typed references, idempotency, immutable corrections, history, provenance, defensive payload reads and invalid input.
+
+**Explicitly not performed:** no Neon connection, migration, schema change, seed, import, upload, production write or database mutation. Any future durable persistence work requires a separate user-authorised scope and storage estimate before a write.
+
+**BP38 compact baseline status:** IMPLEMENTED. Automated CI verification remains pending until the workflow run completes successfully.
