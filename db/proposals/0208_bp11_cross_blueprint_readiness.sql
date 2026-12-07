@@ -138,6 +138,28 @@ AS $bp09_fallback$
    )
 $bp09_fallback$;
 
+CREATE FUNCTION sw_police.bp11_fallback_console_mapping_ready(
+  p_primary_console_ref text,p_fallback_console_ref text,p_tick bigint
+) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp09_fallback_mapping$
+ SELECT p_primary_console_ref IS NOT NULL
+   AND p_fallback_console_ref IS NOT NULL
+   AND p_primary_console_ref<>p_fallback_console_ref
+   AND NOT sw_police.bp11_console_ready(p_primary_console_ref,p_tick)
+   AND EXISTS (
+     SELECT 1
+     FROM sw_police.bp09_communications_fallback f
+     WHERE f.primary_console_ref=p_primary_console_ref
+       AND f.fallback_console_ref=p_fallback_console_ref
+       AND f.operational_state='enabled'
+       AND f.valid_from_tick<=p_tick
+       AND (f.valid_until_tick IS NULL OR f.valid_until_tick>p_tick)
+       AND sw_police.bp11_console_ready(f.fallback_console_ref,p_tick)
+   )
+$bp09_fallback_mapping$;
+
 CREATE FUNCTION sw_police.bp11_channel_ready(p_channel_ref text,p_tick bigint)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -293,6 +315,7 @@ REVOKE ALL ON sw_police.bp09_communications_console,
 REVOKE ALL ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text),
  sw_police.bp11_console_ready(text,bigint),
  sw_police.bp11_fallback_console_ready(text,bigint),
+ sw_police.bp11_fallback_console_mapping_ready(text,text,bigint),
  sw_police.bp11_channel_ready(text,bigint),
  sw_police.bp11_channel_recipient_configured(text,bigint),
  sw_comms.bp11_interagency_service_available(text,bigint),
@@ -305,6 +328,7 @@ GRANT SELECT ON sw_police.bp09_communications_console,
 GRANT EXECUTE ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text),
  sw_police.bp11_console_ready(text,bigint),
  sw_police.bp11_fallback_console_ready(text,bigint),
+ sw_police.bp11_fallback_console_mapping_ready(text,text,bigint),
  sw_police.bp11_channel_ready(text,bigint),
  sw_police.bp11_channel_recipient_configured(text,bigint),
  sw_comms.bp11_interagency_service_available(text,bigint),
@@ -313,6 +337,8 @@ GRANT EXECUTE ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,te
 
 COMMENT ON TABLE sw_police.bp04_interagency_service_registry IS
  'BP04-owned fictional interagency service register. Availability is tick-bound and overridden by an open BP11 outage.';
+COMMENT ON FUNCTION sw_police.bp11_fallback_console_mapping_ready(text,text,bigint) IS
+ 'BP11 fallback transfer requires the named BP09 primary/fallback mapping to be enabled, the primary console unavailable, and the exact alternate console fully ready at the effective tick.';
 COMMENT ON FUNCTION sw_police.bp11_fallback_console_ready(text,bigint) IS
  'BP11 fallback readiness is permitted only when the primary console is unavailable and BP09 has an enabled, tick-valid mapping to a distinct fallback console whose actual asset, serviceability and digital entitlement are ready.';
 COMMENT ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text) IS
