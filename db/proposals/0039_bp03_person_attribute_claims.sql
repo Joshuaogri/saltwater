@@ -7,7 +7,7 @@ CREATE TABLE sw_people.person_attribute_claim (
  attribute_code text NOT NULL CHECK (attribute_code IN (
   'preferred_name','language','nationality_descriptor','birth_date','birth_place_ref',
   'age_range','occupation_ref','education_ref','health_event_ref','care_access_ref',
-  'skill_ref','routine_preference','residency_descriptor'
+  'skill_ref','routine_preference','civil_registration_ref','residency_descriptor'
  )),
  attribute_value jsonb NOT NULL CHECK (attribute_value<>'null'::jsonb),
  claim_status text NOT NULL CHECK (claim_status IN ('confirmed','estimated','reported','disputed')),
@@ -55,7 +55,7 @@ BEGIN
  IF p_person_id IS NULL OR p_attribute_code IS NULL OR p_attribute_code NOT IN (
   'preferred_name','language','nationality_descriptor','birth_date','birth_place_ref',
   'age_range','occupation_ref','education_ref','health_event_ref','care_access_ref',
-  'skill_ref','routine_preference','residency_descriptor')
+  'skill_ref','routine_preference','civil_registration_ref','residency_descriptor')
   OR p_attribute_value IS NULL OR p_attribute_value='null'::jsonb
   OR p_claim_status IS NULL OR p_claim_status NOT IN ('confirmed','estimated','reported','disputed')
   OR p_confidence IS NULL OR p_confidence NOT BETWEEN 0 AND 1
@@ -107,6 +107,28 @@ BEGIN
  SELECT world_tick INTO v_source_tick FROM sw_core.simulation_event WHERE event_id=p_source_event_id;
  IF NOT FOUND OR v_source_tick>v_tick THEN RAISE EXCEPTION 'attribute source event is missing or from the future'; END IF;
  IF p_effective_tick>v_tick THEN RAISE EXCEPTION 'attribute effective time cannot be in the future'; END IF;
+ IF p_attribute_code='civil_registration_ref' THEN
+  IF p_claim_status<>'confirmed'
+   OR jsonb_typeof(p_attribute_value)<>'object'
+   OR NOT (p_attribute_value ?& ARRAY['registration_ref','registration_kind',
+    'registrar_authority_ref','registry_owner_ref','effective_tick','recorded_tick'])
+   OR p_attribute_value->>'registry_owner_ref'<>'BP30'
+   OR NOT EXISTS(
+    SELECT 1 FROM sw_governance.civil_registration_record r
+    WHERE r.registration_ref=p_attribute_value->>'registration_ref'
+     AND r.person_id=p_person_id
+     AND r.registration_kind=p_attribute_value->>'registration_kind'
+     AND r.registrar_authority_ref=p_attribute_value->>'registrar_authority_ref'
+     AND r.effective_tick=p_effective_tick
+     AND r.recorded_tick=v_tick
+     AND r.event_id=p_source_event_id
+     AND (p_attribute_value->>'effective_tick')::bigint=r.effective_tick
+     AND (p_attribute_value->>'recorded_tick')::bigint=r.recorded_tick
+   ) THEN
+   RAISE EXCEPTION 'civil_registration_ref requires a matching BP30-authorised registration record and event';
+  END IF;
+ END IF;
+
  IF p_supersedes_claim_id IS NOT NULL AND NOT EXISTS(
   SELECT 1 FROM sw_people.person_attribute_claim
   WHERE claim_id=p_supersedes_claim_id AND person_id=p_person_id AND attribute_code=p_attribute_code
