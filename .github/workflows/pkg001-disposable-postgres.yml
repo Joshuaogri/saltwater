@@ -596,6 +596,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_task_capability_qualification_acceptance.sql
       - name: Verify BP11 deployment and unit state synchronisation
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_deployment_state_synchronisation_acceptance.sql
+      - name: Verify append-only BP11 route reassessment history
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_route_assessment_history_acceptance.sql
       - name: Verify BP11 exclusive deployment vehicle reservation and release
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql
       - name: Verify BP09 deterministic crime scenario catalogue
