@@ -151,6 +151,15 @@ BEGIN
   IF NOT v_blocked THEN
     RAISE EXCEPTION 'BP11 duplicate closure accepted a fabricated/unlinked incident reference';
   END IF;
+  IF (SELECT current_state FROM sw_comms.contact
+      WHERE contact_id=v_second_contact)<>'assessed'
+     OR EXISTS (
+       SELECT 1 FROM sw_comms.contact_incident_link
+       WHERE contact_id=v_second_contact AND link_type='duplicate'
+         AND incident_id<>v_incident
+     ) THEN
+    RAISE EXCEPTION 'BP11 unresolved duplicate uncertainty was not preserved after rejected closure';
+  END IF;
 
   SELECT current_state INTO v_state
   FROM sw_comms.transition_contact(
