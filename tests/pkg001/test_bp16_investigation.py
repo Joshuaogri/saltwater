@@ -47,8 +47,8 @@ class BP16InvestigationTests(unittest.TestCase):
 
     def test_invalid_transition_and_duplicate_event_rejected(self):
         with self.assertRaises(InvestigationError):
-            set_investigation_status(self.inv, new_status="CLOSED",
-                actor_ref="player", tick=2, reason="Close", event_id="E-1")
+            set_investigation_status(self.inv, new_status="OPEN",
+                actor_ref="player", tick=2, reason="Repeat current state", event_id="E-1")
         with self.assertRaises(InvestigationError):
             record_action(self.inv, action="Review", actor_ref="player",
                 tick=2, reason="Review", event_id="I-1:E001")
