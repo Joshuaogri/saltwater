@@ -22,8 +22,12 @@ BEGIN
      OR position('actual_end_tick' IN v_transition)=0
      OR position('p_resulting_status=''cancelled''' IN v_transition)=0
      OR position('p_expected_status IN (''issued'',''acknowledged'',''mobilising'',''active'')' IN v_transition)=0
-     OR position('p_resulting_status=''reassigned''' IN v_transition)=0 THEN
-    RAISE EXCEPTION 'BP11 dispatch lifecycle must lock the deployment, preserve append-only history, and support cancellation/reassignment before and after departure';
+     OR position('p_resulting_status=''reassigned''' IN v_transition)=0
+     OR position('(p_expected_status=''issued'' AND p_resulting_status=''rejected'' AND p_event_kind=''rejected'')' IN v_transition)=0
+     OR position('(p_expected_status=''acknowledged'' AND p_resulting_status=''rejected'' AND p_event_kind=''rejected'')' IN v_transition)=0
+     OR position("'completed','cancelled','stood_down','rejected'" IN v_transition)=0
+     OR position("WHEN 'rejected' THEN 'UNIT_DEPLOYMENT_CHANGED'" IN v_transition)=0 THEN
+    RAISE EXCEPTION 'BP11 dispatch lifecycle must durably record refusal from issued/acknowledged, close the rejected deployment, preserve append-only history, and support cancellation/reassignment before and after departure';
   END IF;
 
   IF to_regprocedure('sw_police.record_dispatch_reassignment_handover(uuid,uuid,text,text,text,text,bigint)') IS NULL
