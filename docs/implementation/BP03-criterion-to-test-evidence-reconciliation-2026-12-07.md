@@ -69,7 +69,7 @@
 | AC-E02 address changes do not rewrite relationships | PASS | Disposable household acceptance moves a member to a second address and verifies the same current household membership and unchanged household history. [Household/address acceptance 47932920091](https://github.com/Joshuaogri/saltwater/actions/runs/47932920091). |
 | AC-E03 multiple roles do not duplicate population count | PASS | Population qualification union acceptance directly exercises overlapping inclusion qualifications. |
 | AC-E04 conflicting shifts/locations rejected or explained | PASS | BP03 routine writer validates days/time ranges and rejects overlapping schedules at different locations; non-overlapping successor routines remain valid. [Person reference acceptance 47933509450](https://github.com/Joshuaogri/saltwater/actions/runs/47933509450). This covers BP03 planned routines; BP33 remains authoritative for employment/attendance. |
-| AC-E05 planned roster, attendance, observed location and verified presence remain distinct | PARTIAL | Routine/movement acceptance distinguishes planned routines from movement evidence; BP08/BP33 attendance integration remains a separate owner boundary. |
+| AC-E05 planned roster, attendance, observed location and verified presence remain distinct | PASS | BP03 routine/movement contracts retain observed movement separately and contain no attendance fields; BP08/BP33 attendance records retain their own evidence state, verification status, actual start/end and verified-absent/reported-unverified/disputed states. The owner-boundary regression checks both sides and rejects conflating attendance with BP03 movement. [BP03 reference acceptance run 47937252285](https://github.com/Joshuaogri/saltwater/actions/runs/47937252285). |
 | AC-E06 movement respects topology and supported travel time | PASS | BP03 movement acceptance preserves chronological movement and certainty; BP10 route-policy tests read the accepted BP02 graph, resolve access nodes, apply BP37 travel policy and calculate supported route-leg ticks; BP10 execution tests pass movement edges through the owner service. [BP03 acceptance 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367) and [route interface acceptance 47935626359](https://github.com/Joshuaogri/saltwater/actions/runs/47935626359). |
 
 ## Knowledge, security and persistence
@@ -107,12 +107,12 @@
 
 | State | Criteria |
 |---|---:|
-| PASS — bounded criterion | 45 |
-| PARTIAL | 6 |
+| PASS — bounded criterion | 46 |
+| PARTIAL | 5 |
 | UNVERIFIED | 0 |
 | **Total** | **51** |
 
-This updated evidence map records 45 PASS, 6 PARTIAL and 0 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. All 51 criteria now have an evidence disposition; the 6 PARTIAL criteria are not treated as complete. Partial items still include recovery reconciliation, complete cross-domain identity continuity, historical cross-owner links, roster/presence integration and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
+This updated evidence map records 46 PASS, 5 PARTIAL and 0 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. All 51 criteria now have an evidence disposition; the 5 PARTIAL criteria are not treated as complete. Partial items still include recovery reconciliation, complete cross-domain identity continuity, historical cross-owner links and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
 
 **Next BP03 closeout targets:** complete AC-B06 recovery/replay reconciliation; finish the 8 partial areas: atomic rollback/recovery, complete cross-domain identity continuity, roster/presence integration and the BP32 person-to-personnel identity join. Health and general education are now reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Any further scope change remains subject to BP44 and user approval.
 
