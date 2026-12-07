@@ -14,6 +14,7 @@ DECLARE
   v_invalid_post_id text:='SWPS-POST-NOT-AUTHORISED'; v_rejected boolean;
   v_post_count bigint; v_membership_count bigint; v_event_count bigint;
   v_personnel_count bigint; v_career_count bigint;
+  v_access_session uuid:=gen_random_uuid(); v_access_grants bigint;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
@@ -117,6 +118,30 @@ BEGIN
       AND e.attributes->>'authorised_by_principal_id'=v_admin::text
   ) THEN
     RAISE EXCEPTION 'NPC recruit appointment event did not preserve the authorising principal';
+  END IF;
+
+  -- CAREER-004: recruits are NPCs controlled by the NPC Director, not
+  -- separately authenticated principals with direct BP42 powers.
+  SELECT count(*) INTO v_access_grants
+  FROM sw_auth.matching_permission_grants(
+    v_access_session,'read_case','case/BP07-RECRUIT','career',clock_timestamp()
+  );
+  IF EXISTS (
+       SELECT 1 FROM sw_auth.principal
+       WHERE subject='npc:person:'||recruit_person::text
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_auth.session s
+       JOIN sw_auth.principal p ON p.principal_id=s.principal_id
+       WHERE p.subject='npc:person:'||recruit_person::text AND s.status='active'
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_auth.permission_grant g
+       JOIN sw_auth.principal p ON p.principal_id=g.principal_id
+       WHERE p.subject='npc:person:'||recruit_person::text AND g.effect='allow'
+     )
+     OR v_access_grants<>0 THEN
+    RAISE EXCEPTION 'CAREER-004 recruit unexpectedly has an individual principal, session or BP42 permission grant';
   END IF;
 
   stage_event:=sw_police.advance_npc_career_stage(cid,'recruit','probationary','simulation:npc-career','simulation:npc-career-authority','Entered probation','BP06-AT01:PROBATION','bp06-at01-probation-0001');
