@@ -69,6 +69,13 @@ BEGIN
     'read_restricted_personnel_file','personnel/'||v_personnel::text||'/restricted',
     'personnel_management','allow',v_admin,v_policy,v_at-interval '1 minute'
   );
+  RAISE NOTICE 'BP06_RESTRICTED_DEBUG grant_count=% personnel_count=% player_binding_count=% tick=% runtime_tick=%',
+    (SELECT count(*) FROM sw_auth.matching_permission_grants(
+      v_session,'read_restricted_personnel_file','personnel/'||v_personnel::text||'/restricted',
+      'personnel_management',statement_timestamp())),
+    (SELECT count(*) FROM sw_police.personnel WHERE personnel_id=v_personnel),
+    (SELECT count(*) FROM sw_player.identity_binding WHERE person_id=v_person),
+    v_tick,(SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
   SELECT count(*) INTO v_count
   FROM sw_police.restricted_personnel_file_at_tick(v_session,v_personnel,v_tick)
   WHERE personnel_id=v_personnel AND person_id=v_person
