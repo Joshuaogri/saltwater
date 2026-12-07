@@ -22,7 +22,8 @@ class BP03OwnerBoundaryContracts(unittest.TestCase):
         for field in ("actual_start_tick", "actual_end_tick", "verified_absent",
                       "reported_unverified", "disputed", "person_id"):
             self.assertIn(field, bp08_completed)
-        self.assertIn("certainty", bp03_routines)
+        self.assertIn("movement_kind", bp03_routines)
+        self.assertIn("'observed'", bp03_routines)
         self.assertIn("observed", bp03_movement_test)
         self.assertNotIn("attendance_status", bp03_routines)
         self.assertNotIn("attendance_verification_status", bp03_routines)
