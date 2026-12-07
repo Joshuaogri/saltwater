@@ -74,6 +74,8 @@ class PostgresAutomaticDispatchAssignmentService:
         # Explicitly classified first-response categories. Unknown values
         # must not silently inherit general-patrol authority.
         "burglary": "patrol",
+        "officer_distress": "patrol", "officer_in_distress": "patrol",
+        "officer_emergency": "patrol", "officer_assistance": "patrol",
     }
 
     @classmethod
