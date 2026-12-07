@@ -57,6 +57,42 @@ BEGIN
   OR (SELECT active_police_service_members FROM sw_people.population_summary)<>0 THEN
   RAISE EXCEPTION 'population summary did not reconcile after death';
  END IF;
+ -- A resident temporarily outside Saltwater remains countable through usual residence.
+ v_count:=sw_people.set_population_qualifications(v_person_id,true,false,false,
+  'BP03-UNION-TEST:TEMP-ABSENCE','bp03-ci','temporary absence retains usual residence');
+ IF v_count<>1 THEN RAISE EXCEPTION 'temporary absence must retain resident count'; END IF;
+ IF NOT (SELECT usual_resident AND NOT physically_present
+  FROM sw_people.population_state WHERE person_id=v_person_id) THEN
+  RAISE EXCEPTION 'temporary absence must retain resident qualification only';
+ END IF;
+ -- A nonresident visitor/commuter/temporary person is counted while physically present.
+ v_count:=sw_people.set_population_qualifications(v_person_id,false,true,false,
+  'BP03-UNION-TEST:NONRESIDENT-PRESENT','bp03-ci','nonresident physically present');
+ IF v_count<>1 THEN RAISE EXCEPTION 'nonresident physical presence must count once'; END IF;
+ -- Permanent departure removes the count once; replay is idempotent.
+ v_count:=sw_people.set_population_qualifications(v_person_id,false,false,false,
+  'BP03-UNION-TEST:PERMANENT-DEPARTURE','bp03-ci','permanent departure');
+ IF v_count<>0 THEN RAISE EXCEPTION 'permanent departure did not release one slot'; END IF;
+ v_count:=sw_people.set_population_qualifications(v_person_id,false,false,false,
+  'BP03-UNION-TEST:PERMANENT-DEPARTURE','bp03-ci','duplicate departure replay');
+ IF v_count<>0 THEN RAISE EXCEPTION 'duplicate departure replay changed population'; END IF;
+ -- A later return reuses the same canonical identity and consumes one slot.
+ v_replayed_id:=sw_people.create_person('Zelvian','Meren','BP03-UNION-TEST:person:1',
+  'bp03-ci','return must reuse identity','Qorveth');
+ IF v_replayed_id<>v_person_id THEN RAISE EXCEPTION 'return created a second canonical identity'; END IF;
+ v_count:=sw_people.set_population_qualifications(v_person_id,false,true,false,
+  'BP03-UNION-TEST:RETURN','bp03-ci','return after permanent departure');
+ IF v_count<>1 THEN RAISE EXCEPTION 'return did not consume exactly one population slot'; END IF;
+ -- Death retry is harmless and cannot release capacity twice.
+ v_count:=sw_people.record_person_death(v_person_id,'BP03-UNION-TEST:death',
+  'bp03-ci','duplicate death replay');
+ IF v_count<>0 THEN RAISE EXCEPTION 'death replay changed population'; END IF;
+ IF (SELECT count(*) FROM sw_people.person WHERE source_ref='BP03-UNION-TEST:person:1')<>1 THEN
+  RAISE EXCEPTION 'lifecycle replay created duplicate canonical identity';
+ END IF;
+ IF (SELECT total_living_countable FROM sw_people.population_summary)<>0 THEN
+  RAISE EXCEPTION 'final population summary did not reconcile after return and death';
+ END IF;
  RAISE NOTICE 'BP03_POPULATION_UNION_PASS person_id=% qualification_transitions=% final_population=0',
   v_person_id,v_history_count;
 END $bp03$;
