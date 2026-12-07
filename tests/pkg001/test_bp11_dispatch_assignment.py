@@ -339,6 +339,27 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
 
 
 
+    def test_candidate_query_preserves_active_deployment_and_bp10_coverage_commitments(self):
+        cursor = Cursor(crews={
+            "SWPS-UNIT-TRAFFIC": [
+                (uuid4(), 3, "supervisory"), (uuid4(), 1, "operational")
+            ],
+        })
+        service, _, creation = make_service(cursor)
+
+        service.assign("trusted-session", 5)
+
+        candidate_query = next(
+            query for query, _ in cursor.calls if "FROM sw_police.unit_profile u" in query
+        )
+        self.assertIn("NOT EXISTS", candidate_query)
+        self.assertIn("FROM sw_police.unit_deployment active_deployment", candidate_query)
+        self.assertIn("active_deployment.status IN", candidate_query)
+        self.assertIn("FROM sw_police.patrol_coverage_plan active_coverage", candidate_query)
+        self.assertIn("active_coverage.plan_state='active'", candidate_query)
+        self.assertIn("effective_from_tick<=runtime.world_tick", candidate_query)
+        self.assertTrue(creation.calls)
+
     def test_multi_unit_dispatch_creates_distinct_idempotent_deployments(self):
         cursor = Cursor()
         supervisor_a, officer_a = uuid4(), uuid4()
