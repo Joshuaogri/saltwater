@@ -8,8 +8,8 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 11 |
-| Partial implementation/evidence | 10 |
+| Verified at the stated test boundary | 12 |
+| Partial implementation/evidence | 9 |
 | Not evidenced | 9 |
 | Total | 30 |
 
@@ -32,9 +32,9 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 | PERS-005 | Change person's name | **Not evidenced** | BP03 owns canonical identity/name changes. No BP06 acceptance proves historical personnel display follows the same person identity without creating a duplicate dossier. |
 | PERS-006 | Replace service number | **Verified** | Proposal `0116_bp06_controlled_service_number_replacement.sql` adds the controlled current-tick replacement writer. BP06-AT-03 verifies exact replay, preservation/reservation of the old number, rejection of reuse and command-only execution; integrated PKG-001 workflow [47405336649](https://github.com/Joshuaogri/saltwater/actions/runs/47405336649) passed. |
 | PERS-007 | Record rank and position separately | **Verified** | BP06/BP07 continuity acceptance verifies substantive rank and position/post appointment are separate historical records. |
-| PERS-008 | Expire specialist qualification | **Partial** | BP06 qualification references and the BP32-sourced appointment gate exist; acceptance proves missing/unverified rejection and verified acceptance. Expiry-at-effective-tick and historical validity boundary still need direct acceptance. |
+| PERS-008 | Expire specialist qualification | **Partial** | BP06/BP32 expiry fields and exact award-to-reference matching are enforced. PKG-001 step 21 passed structural checks for inclusive expiry tick, following-tick invalidity and appointment guard. A complete approved BP32 award publication followed by live-tick expiry/eligibility acceptance is still outstanding; run [47728533844](https://github.com/Joshuaogri/saltwater/actions/runs/47728533844). |
 | PERS-009 | Place employee on leave | **Verified** | BP06 service leave boundary rejects a new operational appointment while on leave; BP33 owns the general employment leave/availability record. |
-| PERS-010 | Suspend officer | **Partial** | A suspended service state is represented and the source model distinguishes suspension from separation; a dedicated suspension/return and access/eligibility acceptance is not located. |
+| PERS-010 | Suspend officer | **Verified** | BP06-AT-03 verifies NPC service transition to suspended, current projection, rejection of operational appointment while suspended, reinstatement to active and preservation of suspension/reinstatement history. PKG-001 run [47728533844](https://github.com/Joshuaogri/saltwater/actions/runs/47728533844), step 20 passed. |
 | PERS-011 | Record secondment out | **Partial** | The service-state vocabulary includes `secondment_out`; no controlled writer and acceptance proving one-person population counting and service continuity are located. |
 | PERS-012 | Record secondment in | **Partial** | The service-state vocabulary includes `secondment_in`; no canonical-person-only admission writer and acceptance are located. |
 | PERS-013 | Change supervisor | **Verified** | `change_personnel_supervisor` enforces active NPC supervisor eligibility, effective-tick ordering, provenance and idempotent replay. Integrated acceptance proves old-link closure and new-link history; PKG-001 run [47728051479](https://github.com/Joshuaogri/saltwater/actions/runs/47728051479), step 20 passed. |
