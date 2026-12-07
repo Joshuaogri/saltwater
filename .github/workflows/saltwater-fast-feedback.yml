@@ -111,6 +111,9 @@ jobs:
           - name: time-and-scheduling
             # BP37 canonical tick clock, pause freeze, configurable calendar and deterministic due scheduling.
             tests: "tests.pkg001.test_temporal tests.pkg001.test_scheduling tests.pkg001.test_runtime_kernel"
+          - name: canonical-records
+            # BP38 typed references, immutable record versions, provenance, idempotency and history.
+            tests: "tests.pkg001.test_bp38_record_store"
           - name: social-context
             # BP36 sourced relationships, household membership and immutable history.
             tests: "tests.pkg001.test_bp36_social_context"
