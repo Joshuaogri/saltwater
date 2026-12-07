@@ -67,6 +67,9 @@ BEGIN
   SELECT * INTO v_contact FROM sw_comms.contact c
   WHERE c.contact_id=p_contact_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'BP11 source contact not found'; END IF;
+  IF v_contact.test_contact THEN
+    RAISE EXCEPTION 'BP11 test contacts cannot be converted into live BP12 incidents';
+  END IF;
   IF v_contact.current_state<>'assessed' THEN
     RAISE EXCEPTION 'BP11 contact must be assessed before incident creation';
   END IF;
