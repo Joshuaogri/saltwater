@@ -76,6 +76,14 @@ BEGIN
     (SELECT count(*) FROM sw_police.personnel WHERE personnel_id=v_personnel),
     (SELECT count(*) FROM sw_player.identity_binding WHERE person_id=v_person),
     v_tick,(SELECT world_tick FROM sw_runtime.state WHERE singleton=1);
+  RAISE NOTICE 'BP06_RESTRICTED_RAW count=%',
+    (SELECT count(*) FROM sw_police.restricted_personnel_file_at_tick(v_session,v_personnel,v_tick));
+  RAISE NOTICE 'BP06_RESTRICTED_EXPECTED service_number=% person_id=% personnel_id=%',
+    (SELECT service_number FROM sw_police.personnel WHERE personnel_id=v_personnel),
+    v_person,v_personnel;
+  RAISE NOTICE 'BP06_RESTRICTED_ENGAGEMENT type=% state=%',
+    (SELECT appointment_type FROM sw_police.personnel_service_engagement WHERE personnel_id=v_personnel),
+    (SELECT service_state FROM sw_police.personnel_service_engagement WHERE personnel_id=v_personnel);
   SELECT count(*) INTO v_count
   FROM sw_police.restricted_personnel_file_at_tick(v_session,v_personnel,v_tick)
   WHERE personnel_id=v_personnel AND person_id=v_person
