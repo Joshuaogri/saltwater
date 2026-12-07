@@ -618,8 +618,6 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_message_misdirection_acceptance.sql
       - name: Verify BP11 versioned text-record lifecycle
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_text_record_acceptance.sql
-      - name: Verify BP11 text capture gap and restart queue
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_text_capture_gap_acceptance.sql
       - name: Verify BP11 callback attempt ledger
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_callback_attempt_acceptance.sql
       - name: Verify BP11 operator console sessions
@@ -703,6 +701,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0221_bp11_restart_reconciliation.sql
       - name: Extend BP11 restart queue with unresolved text capture gaps
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0231_bp11_text_capture_gap_recovery.sql
+      - name: Verify BP11 text capture gap and restart queue
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_text_capture_gap_acceptance.sql
       - name: Apply BP11 referral owner gate against BP04 service registry
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0222_bp11_bp04_referral_owner_gate.sql
       - name: Verify BP11 referral closure against BP04 service availability
