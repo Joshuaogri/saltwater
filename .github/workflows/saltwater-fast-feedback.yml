@@ -90,6 +90,9 @@ jobs:
           - name: legal-processes
             # BP27 legal referral, NPC charging decision, disclosure links and BP28 filing.
             tests: "tests.pkg001.test_bp27_legal_processes"
+          - name: courts-and-outcomes
+            # BP28 court filings, hearings, judicial material treatment, verdicts and orders.
+            tests: "tests.pkg001.test_bp28_courts_outcomes"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
