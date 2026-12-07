@@ -152,6 +152,7 @@ DECLARE
   v_misdirection sw_comms.message_misdirection%ROWTYPE;
   v_message sw_comms.message%ROWTYPE;
   v_existing sw_comms.message_misdirection_correction%ROWTYPE;
+  v_runtime sw_runtime.state%ROWTYPE;
 BEGIN
   IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN
     RAISE EXCEPTION 'BP11 message misdirection correction requires an authorised game role';
@@ -180,6 +181,11 @@ BEGIN
     END IF;
     RETURN QUERY SELECT p_misdirection_id,p_correction_message_id,true;
     RETURN;
+  END IF;
+  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1;
+  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
+     OR p_effective_tick<>v_runtime.world_tick THEN
+    RAISE EXCEPTION 'BP11 corrective message linkage requires the current running player-present tick';
   END IF;
   IF EXISTS (
     SELECT 1 FROM sw_comms.message_misdirection_correction c
