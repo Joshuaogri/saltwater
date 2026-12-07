@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS sw_test.bp11_dispatch_concurrency_fixture (
   incident_id integer,
   unit_id text,
   membership_ids uuid[],
+  capability_code text,
   effective_tick bigint NOT NULL,
   fixture_status text NOT NULL CHECK(fixture_status IN ('ready','skipped_no_authoritative_unit'))
 );
@@ -26,6 +27,7 @@ DECLARE
   v_current_status text;
   v_incident_id integer;
   v_unit_id text;
+  v_capability_code text;
   v_membership_ids uuid[];
 BEGIN
   UPDATE sw_runtime.state
@@ -95,15 +97,27 @@ BEGIN
     v_patrol_members,v_resources_ready,v_active_coverage,v_active_deployments,
     v_current_status,(v_reappointment IS NOT NULL);
 
-  SELECT p.unit_id,
+  SELECT p.unit_id,p.capability_codes[1],
          array_agg(m.membership_id ORDER BY m.membership_id)
-  INTO v_unit_id,v_membership_ids
+  INTO v_unit_id,v_capability_code,v_membership_ids
   FROM sw_police.unit_profile p
   JOIN sw_police.unit_resource_readiness r USING(unit_id)
+  JOIN sw_police.unit_readiness readiness USING(unit_id)
   JOIN sw_police.unit_membership m ON m.unit_id=p.unit_id
   JOIN sw_police.personnel_service_current ps USING(personnel_id)
   WHERE p.lifecycle_state='active' AND p.dispatchable
     AND r.resources_ready IS TRUE
+    AND readiness.capability_qualification_readiness='verified'
+    AND readiness.supervision_eligible IS TRUE
+    AND p.capability_codes IS NOT NULL
+    AND cardinality(p.capability_codes)>0
+    AND EXISTS (
+      SELECT 1 FROM sw_police.unit_capability_qualification_requirement req
+      WHERE req.unit_id=p.unit_id
+        AND req.capability_code=p.capability_codes[1]
+        AND req.effective_from_tick<=v_tick
+        AND (req.effective_to_tick IS NULL OR req.effective_to_tick>=v_tick)
+    )
     AND m.effective_from_tick<=v_tick
     AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=v_tick)
     AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=v_tick)
@@ -131,16 +145,16 @@ BEGIN
         AND active_coverage.effective_from_tick<=v_tick
         AND (active_coverage.effective_to_tick IS NULL OR active_coverage.effective_to_tick>=v_tick)
     )
-  GROUP BY p.unit_id,p.minimum_crew_size
+  GROUP BY p.unit_id,p.minimum_crew_size,p.capability_codes
   HAVING count(*)>=p.minimum_crew_size
   ORDER BY p.unit_id
   LIMIT 1;
 
-  IF v_unit_id IS NULL OR cardinality(v_membership_ids)=0 THEN
+  IF v_unit_id IS NULL OR v_capability_code IS NULL OR cardinality(v_membership_ids)=0 THEN
     INSERT INTO sw_test.bp11_dispatch_concurrency_fixture(
-      fixture_id,incident_id,unit_id,membership_ids,effective_tick,fixture_status
+      fixture_id,incident_id,unit_id,membership_ids,capability_code,effective_tick,fixture_status
     ) VALUES (
-      'BP11-DISPATCH-ALLOCATION-RACE',NULL,NULL,NULL,v_tick,'skipped_no_authoritative_unit'
+      'BP11-DISPATCH-ALLOCATION-RACE',NULL,NULL,NULL,NULL,v_tick,'skipped_no_authoritative_unit'
     );
     RETURN;
   END IF;
