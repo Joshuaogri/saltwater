@@ -48,6 +48,8 @@ BEGIN
   IF v_creation_writer IS NULL
      OR position('FROM sw_runtime.state WHERE singleton=1 FOR UPDATE' IN v_creation_writer)=0
      OR position('unit already has an active deployment' IN v_creation_writer)=0
+     OR position('unit already has an active deployment' IN v_creation_writer)
+        > position('Crew must hold a live membership' IN v_creation_writer)
      OR position('FOR UPDATE' IN v_creation_writer)=0 THEN
     RAISE EXCEPTION 'BP11 concurrent dispatch allocation must serialize on the runtime row and recheck active unit commitment';
   END IF;
