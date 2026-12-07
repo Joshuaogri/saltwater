@@ -67,7 +67,7 @@ def make_service(port, *, grants=None, principal_kind=PrincipalKind.OFFICER):
     ]
     audit = InMemoryAuditSink()
     auth = AuthorizationService(Verifier(session), audit, allowed if grants is None else grants)
-    service = PostgresDispatchLifecycle(auth, principal_id, port)
+    service = PostgresDispatchLifecycle(auth, principal_id, port, principal_kind=principal_kind)
     return service, audit
 
 
