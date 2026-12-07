@@ -55,7 +55,15 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path=pg_catalog,sw_police
 AS $bp08$
  SELECT CASE WHEN p_person_id IS NULL OR p_person_id<1 OR p_tick IS NULL OR p_tick<0
-   OR p_action_code IS NULL OR length(btrim(p_action_code))=0 THEN false
+   OR p_action_code IS NULL OR p_action_code NOT IN (
+     'console.open:call_taker','console.open:dispatcher',
+     'console.open:combined_operator','console.open:radio_operator',
+     'console.open:supervisor','console.resume:call_taker',
+     'console.resume:dispatcher','console.resume:combined_operator',
+     'console.resume:radio_operator','console.resume:supervisor',
+     'console.sign_off','contact.intake','contact.assess',
+     'message.send','message.acknowledge'
+   ) THEN false
  ELSE EXISTS (
    SELECT 1
    FROM sw_police.duty_roster_assignment a
@@ -69,6 +77,7 @@ AS $bp08$
      AND a.assignment_state='assigned'
      AND s.start_tick<=p_tick AND s.end_tick>p_tick
      AND e.eligibility_state='eligible_for_controlled_assignment_only'
+     AND e.qualification_state='verified'
      AND NOT EXISTS (
        SELECT 1
        FROM sw_police.unit_deployment_member dm
@@ -173,20 +182,25 @@ AS $bp10_bp12$
      AND s.state='open'
  )
  AND NOT EXISTS (
+   SELECT 1 FROM sw_comms.contact c
+   WHERE c.actor_ref='officer-person:'||p_person_id::text
+     AND c.current_state IN ('received','queued','answered','assessed','transfer_pending')
+ )
+ AND NOT EXISTS (
    SELECT 1
    FROM sw_police.unit_deployment_member dm
    JOIN sw_police.unit_deployment d USING(deployment_id)
    JOIN sw_police.unit_membership dm_membership USING(membership_id)
    JOIN sw_police.personnel_service_current p
      ON p.personnel_id=dm_membership.personnel_id
-   JOIN sw_police.field_activity fa USING(deployment_id)
+   LEFT JOIN sw_police.field_activity fa USING(deployment_id)
    WHERE p.person_id=p_person_id
      AND dm_membership.personnel_id=p.personnel_id
      AND dm.assigned_tick<=p_tick
      AND (dm.released_tick IS NULL OR dm.released_tick>=p_tick)
      AND d.deployment_type='incident'
      AND d.status IN ('authorised','issued','acknowledged','mobilising','active','paused')
-     AND fa.status IN ('en_route','on_scene')
+     AND (fa.field_activity_id IS NULL OR fa.status<>'handed_over')
  )
  END
 $bp10_bp12$;
@@ -217,6 +231,6 @@ COMMENT ON TABLE sw_police.bp04_interagency_service_registry IS
 COMMENT ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text) IS
  'BP11 delegates duty, assigned shift, qualifications, membership, leave and work/rest eligibility to BP08; active on-scene workload blocks new operator actions.';
 COMMENT ON FUNCTION sw_police.bp11_operator_can_sign_off(integer,uuid,bigint) IS
- 'BP11 sign-off gate checks the open operator session and blocks for each assigned incident deployment with an en-route or on-scene BP10 activity. BP10 accepted handover closes that specific activity as handed_over; BP12 projects the same event into the incident timeline.';
+ 'BP11 sign-off gate requires the open operator session, no live contact still owned by the operator, and no active incident deployment lacking an accepted BP10 handover. Deployments without a field-activity row also block sign-off. BP12 projects accepted handovers into the incident timeline.';
 
 COMMIT;
