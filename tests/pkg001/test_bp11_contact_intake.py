@@ -330,12 +330,15 @@ class BP11ContactIntakeTests(unittest.TestCase):
     def test_assessed_contact_can_be_transferred(self):
         self.service.transfer(
             "operator-token", uuid4(), actor_ref="officer-person:42",
-            recipient_ref="operator:2", effective_tick=15,
+            recipient_ref="officer-person:2", effective_tick=15,
             reason="specialist support", idempotency_key="transfer:assessed",
             expected_state="assessed",
         )
         self.assertEqual(
             self.port.transitions[0][1]["expected_state"], "assessed"
+        )
+        self.assertEqual(
+            self.channel_readiness.recipient_calls[0][0], "officer-person:2"
         )
 
 
