@@ -81,6 +81,9 @@ jobs:
           - name: forensic-examination
             # BP24 text-first examination requests, findings, review and reports.
             tests: "tests.pkg001.test_bp24_forensic_examination"
+          - name: arrests-warrants
+            # BP25 fictional arrest decisions, warrant lifecycle, searches and seizure references.
+            tests: "tests.pkg001.test_bp25_arrests_warrants"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
