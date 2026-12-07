@@ -170,10 +170,17 @@ Earlier snapshots in this document recorded incomplete acceptance before the sim
 
 ## BP11 simplified release closure — 2026-12-07
 
-**Disposition: COMPLETE FOR THE ACCEPTED BP11 OWNER SCOPE.** The full PKG-001 disposable PostgreSQL run [47915305117](https://github.com/Joshuaogri/saltwater/actions/runs/47915305117), BP11 SQL acceptance [47915305023](https://github.com/Joshuaogri/saltwater/actions/runs/47915305023) and fast-feedback [47915305079](https://github.com/Joshuaogri/saltwater/actions/runs/47915305079) passed on commit `a737f15386580fba7902a60dd4d048cd3c8ef4ed`. The new no-eligible-unit test is included in fast feedback. Full disposable PostgreSQL acceptance passed BP11 lifecycle, contact, callback, operator session, pause/tick, route, vehicle, text-capture-gap/restart, referral and upstream-readiness steps.
+<badge>COMPLETE — accepted BP11 owner scope</badge>
 
-The COM-039 two-session stress harness was executed as a workflow step but **SKIPPED** internally because the canonical disposable world had no genuinely dispatch-eligible staffed unit; no NPC, unit, vehicle or staffing was invented. This does not block the accepted one-NPC-Director single-writer gameplay model. The database still enforces idempotent replay and rejects a second active deployment for the same unit.
+The simplified BP11 release scope is implemented and verified. The latest code commit is [3c313052](https://github.com/Joshuaogri/saltwater/commit/3c3130523b2c5653fb4912e861e8e42391267114); the latest traceability cleanup is [4f2b98da](https://github.com/Joshuaogri/saltwater/commit/4f2b98da73089be7eb238210c4af78a74ff3367b).
 
-Two features are deliberately not playable: (1) independent multi-dispatcher concurrency (COM-039), because there is one NPC Director; (2) emergency override (COM-083), until BP42 supplies an authorised scope/reason/review command. Neither is represented as executed. Physical second-centre fallback and audio/bodycam recording are also excluded by the accepted project decisions. Cross-blueprint functions remain owned by their named blueprints; BP11's completion means its interfaces, guards, provenance and fail-closed behavior are integrated, not that those other blueprints are complete.
+- **Full PKG-001 disposable PostgreSQL:** PASS — [run 47916021207](https://github.com/Joshuaogri/saltwater/actions/runs/47916021207). BP11 lifecycle, dispatch writer, authorised deployment, text-first contact/message records, callback, operator sessions, pause/tick, task qualification, route history, vehicle reservation, text-capture gap/restart, referral owner gate and upstream readiness all passed.
+- **BP11 disposable PostgreSQL acceptance:** PASS — [run 47916021138](https://github.com/Joshuaogri/saltwater/actions/runs/47916021138).
+- **Saltwater fast feedback:** PASS — [run 47916021145](https://github.com/Joshuaogri/saltwater/actions/runs/47916021145), including the stronger traceability test that requires all 120 COM rows to have a closed PASS or NOT APPLICABLE disposition.
+- **COM register:** 120/120 unique IDs, 118 PASS at the BP11 owner boundary and 2 intentionally NOT APPLICABLE / safely disabled (COM-039 independent dispatcher race; COM-083 emergency override until BP42 supplies an authorised command).
+- **COM-039 stress harness:** the full workflow step completed but the harness itself reported **SKIPPED** because the canonical disposable world had no genuinely dispatch-eligible staffed unit. This is not reported as a successful race test. It is not a gameplay blocker because Saltwater has one NPC Director as the sole dispatch writer; exact replay and the database active-unit guard remain tested.
+- **COM-037 refusal/retry:** durable refusal is verified in PostgreSQL; NPC Director scheduler tests verify retry only after rejection, next idempotency slot and exclusion of the refusing unit.
 
-No production Neon writes or uploads were performed.
+The accepted model remains text-first, single-player, one NPC Director, one communications centre, and no invented staffing, channels, services, units, vehicles, ETAs, audio or bodycam data. Cross-blueprint functions remain owned by their named blueprints; BP11's completion does not claim those other blueprints are complete.
+
+**Production Neon:** unchanged. No migrations, seed data, imports or uploads were written to production.
