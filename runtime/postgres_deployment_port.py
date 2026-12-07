@@ -327,6 +327,55 @@ class PostgresDeploymentPort:
         except Exception as exc:
             raise PostgresDeploymentPortError("Reassignment handover failed.") from exc
 
+    def record_route_update_acknowledgement(
+        self, *, assessment_id: UUID, actor_ref: str, source_ref: str,
+        idempotency_key: str, effective_tick: int,
+    ) -> dict:
+        if not isinstance(assessment_id, UUID):
+            raise ValueError("assessment_id must be a UUID")
+        for name, value, maximum in (
+            ("actor_ref", actor_ref, 200), ("source_ref", source_ref, 200),
+            ("idempotency_key", idempotency_key, 128),
+        ):
+            if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+                raise ValueError(f"{name} is required")
+        if type(effective_tick) is not int or effective_tick < 0:
+            raise ValueError("effective_tick must be a non-negative integer")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT acknowledgement_id,assessment_id,deployment_id,
+                               unit_id,replayed
+                        FROM sw_police.acknowledge_dispatch_route_update(
+                          %s,%s,%s,%s,%s::bigint
+                        )
+                        """,
+                        (
+                            assessment_id, actor_ref, source_ref,
+                            idempotency_key, effective_tick,
+                        ),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                raise PostgresDeploymentPortError(
+                    "BP11 route update acknowledgement writer returned no result."
+                )
+            return {
+                "acknowledgement_id": row[0],
+                "assessment_id": row[1],
+                "deployment_id": row[2],
+                "unit_id": row[3],
+                "replayed": bool(row[4]),
+            }
+        except PostgresDeploymentPortError:
+            raise
+        except Exception as exc:
+            raise PostgresDeploymentPortError(
+                "Route update acknowledgement failed."
+            ) from exc
+
     def transition_deployment(self, **command: Any) -> dict:
         required = {
             "deployment_id", "expected_status", "resulting_status", "event_kind",
