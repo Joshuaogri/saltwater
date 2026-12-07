@@ -1241,7 +1241,7 @@ BEGIN
     RAISE EXCEPTION 'BP11 accepted a second active deployment for the same crew';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
-    IF v_error<>'crew membership is invalid or below minimum staffing' THEN RAISE; END IF;
+    IF v_error<>'unit already has an active deployment' THEN RAISE; END IF;
   END;
 
   PERFORM sw_incident.transition_incident(
