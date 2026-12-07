@@ -7,6 +7,7 @@ DO $bp39$
 DECLARE
   tick bigint;
   v_event_id bigint;
+  v_person integer;
   claimed record;
   result_status text;
   v_checkpoint_id uuid;
@@ -24,6 +25,30 @@ BEGIN
     WHERE singleton=1 AND bootstrap_open=true;
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
   SELECT world_tick INTO tick FROM sw_runtime.state WHERE singleton=1;
+  v_person:=sw_people.create_person(
+    'BP03','RecoveryPopulation','BP39:BP03:RECOVERY:PERSON',
+    'test:bp39','Person used to verify BP03 population ledger across recovery');
+  PERFORM sw_people.set_population_qualifications(
+    v_person,true,false,false,'BP39:BP03:RECOVERY:QUALIFICATION',
+    'test:bp39','Include one canonical resident for recovery reconciliation');
+  IF NOT (SELECT reconciled FROM sw_people.population_reconciliation)
+    OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1 THEN
+    RAISE EXCEPTION 'BP03 population ledger was not reconciled before recovery';
+  END IF;
+  BEGIN
+    PERFORM sw_people.set_population_qualifications(
+      v_person,false,false,false,'BP39:BP03:RECOVERY:ROLLBACK',
+      'test:bp39','Rollback-only population departure');
+    RAISE EXCEPTION 'BP39 population rollback marker';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM<>'BP39 population rollback marker' THEN RAISE; END IF;
+  END;
+  IF NOT (SELECT reconciled FROM sw_people.population_reconciliation)
+    OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1
+    OR NOT EXISTS(SELECT 1 FROM sw_people.population_state
+      WHERE person_id=v_person AND is_usual_resident) THEN
+    RAISE EXCEPTION 'BP03 population state did not recover after rollback';
+  END IF;
   temporal_fixture:=jsonb_build_object(
     'format','saltwater.temporal-configuration','format_version',1,
     'configuration_id','bp39-fixture-calendar','configuration_version',1,
@@ -99,6 +124,11 @@ BEGIN
   IF (SELECT count(*) FROM sw_runtime.event_work_attempt
       WHERE event_id=v_event_id AND attempt_status='completed')<>1 THEN
     RAISE EXCEPTION 'recovery completion attempt history missing';
+  END IF;
+  IF NOT (SELECT reconciled FROM sw_people.population_reconciliation)
+    OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1
+    OR NOT EXISTS(SELECT 1 FROM sw_people.person WHERE person_id=v_person) THEN
+    RAISE EXCEPTION 'BP03 population ledger or canonical person link changed during checkpoint recovery';
   END IF;
 
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
