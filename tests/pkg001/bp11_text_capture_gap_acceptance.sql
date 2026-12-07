@@ -78,6 +78,15 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'BP11 unresolved text capture gap is missing from NPC Director restart queue';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_core.current_record_retention_policy
+    WHERE policy_code='BP11_TEXT_CAPTURE_GAP'
+      AND retention_mode='preserve_indefinitely'
+      AND automatic_expiry IS FALSE
+      AND legal_hold_effect='additive_only'
+  ) THEN
+    RAISE EXCEPTION 'BP38 capture-gap retention policy missing or permits automatic expiry';
+  END IF;
 END
 $bp11_capture_gap$;
 SELECT 'BP11 text capture gap and restart queue acceptance passed' AS result;
