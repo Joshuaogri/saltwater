@@ -75,6 +75,7 @@ class ChangeRequest:
     approval_actor: str | None = None
     approval_hash: str | None = None
     history: tuple[str, ...] = ()
+    impact_refs: tuple[str, ...] = ()
 
 
 def _digest(payload: object) -> str:
