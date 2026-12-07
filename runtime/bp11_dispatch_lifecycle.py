@@ -132,7 +132,7 @@ class PostgresDispatchLifecycle:
                 raise PermissionError("Access denied.")
             actor_ref = f"officer-person:{decision.active_person_id}"
         else:
-            raise PermissionError("Only an authenticated officer may record the reassignment handover.")
+            actor_ref = f"npc-director:{self._principal_id}"
         try:
             writer = getattr(self._port, "record_reassignment_handover", None)
             if not callable(writer):
