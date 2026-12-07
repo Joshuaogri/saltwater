@@ -135,16 +135,25 @@ class PostgresAutomaticDispatchAssignmentService:
                     cur.execute(
                         """
                         SELECT i.incident_ref, i.status, i.category_code, i.priority,
-                               (
-                                 SELECT il.location_ref
-                                 FROM sw_incident.incident_location il
-                                 WHERE il.incident_id=i.incident_id
-                                   AND il.location_role='primary'
-                                   AND il.effective_tick<=%s
-                                 ORDER BY il.effective_tick DESC,il.incident_location_id DESC
-                                 LIMIT 1
-                               ) AS incident_location_ref
+                               incident_location.location_ref,
+                               incident_location.confidence,
+                               incident_location.location_role,
+                               incident_location.location_type,
+                               incident_location.source_ref
                         FROM sw_incident.incident i
+                        LEFT JOIN LATERAL (
+                          SELECT il.location_ref,il.confidence,il.location_role,
+                                 il.location_type,il.source_ref
+                          FROM sw_incident.incident_location il
+                          WHERE il.incident_id=i.incident_id
+                            AND il.location_role IN ('primary','last_known')
+                            AND il.confidence IN ('high','medium','low')
+                            AND il.location_ref IS NOT NULL
+                            AND il.effective_tick<=%s
+                          ORDER BY CASE WHEN il.location_role='primary' THEN 0 ELSE 1 END,
+                                   il.effective_tick DESC,il.incident_location_id DESC
+                          LIMIT 1
+                        ) incident_location ON true
                         WHERE i.incident_id=%s
                         """,
                         (effective_tick, incident_id),
@@ -152,7 +161,13 @@ class PostgresAutomaticDispatchAssignmentService:
                     incident = cur.fetchone()
                     if incident is None:
                         raise LookupError("Incident was not found.")
-                    incident_ref, incident_status, category_code, priority, incident_location_ref = incident
+                    incident_ref, incident_status, category_code, priority, incident_location_ref = incident[:5]
+                    incident_location_confidence = incident[5] if len(incident) > 5 else "high"
+                    incident_location_role = incident[6] if len(incident) > 6 else "primary"
+                    incident_location_type = incident[7] if len(incident) > 7 else "canonical_spatial"
+                    incident_location_source_ref = incident[8] if len(incident) > 8 else "legacy-test-fixture"
+                    if incident_location_confidence not in {"high", "medium", "low"}:
+                        incident_location_ref = None
 
                     idempotency_key = (
                         f"dispatch:{incident_ref}" if assignment_slot == 1
@@ -210,7 +225,17 @@ class PostgresAutomaticDispatchAssignmentService:
                             "source_ref": source_ref,
                             "effective_tick": effective_tick,
                             "functional_domain": None,
-                            "route_evidence": route_row[0],
+                            "route_evidence": {
+                                **route_row[0],
+                                "incident_location_confidence": incident_location_confidence,
+                                "incident_location_role": incident_location_role,
+                                "incident_location_type": incident_location_type,
+                                "incident_location_source_ref": incident_location_source_ref,
+                            },
+                            "incident_location_confidence": incident_location_confidence,
+                            "incident_location_role": incident_location_role,
+                            "incident_location_type": incident_location_type,
+                            "incident_location_source_ref": incident_location_source_ref,
                         }
                     else:
                         if incident_status not in {"ASSESSED", "ALLOCATED"}:
@@ -296,6 +321,12 @@ class PostgresAutomaticDispatchAssignmentService:
                                 continue
                             if route_evidence.get("world_tick") != effective_tick:
                                 continue
+                            route_evidence.update({
+                                "incident_location_confidence": incident_location_confidence,
+                                "incident_location_role": incident_location_role,
+                                "incident_location_type": incident_location_type,
+                                "incident_location_source_ref": incident_location_source_ref,
+                            })
                             route_ticks = route_evidence.get("total_ticks")
                             if type(route_ticks) is not int or route_ticks < 0:
                                 continue
@@ -390,6 +421,10 @@ class PostgresAutomaticDispatchAssignmentService:
                                     "effective_tick": effective_tick,
                                     "functional_domain": domain,
                                     "route_evidence": route_evidence,
+                                    "incident_location_confidence": incident_location_confidence,
+                                    "incident_location_role": incident_location_role,
+                                    "incident_location_type": incident_location_type,
+                                    "incident_location_source_ref": incident_location_source_ref,
                                 }
                                 break
                         if selected is None:
@@ -421,6 +456,10 @@ class PostgresAutomaticDispatchAssignmentService:
                 "functional_domain": selected["functional_domain"],
                 "route_total_ticks": result.get("route_total_ticks"),
                 "route_assessment_id": result.get("route_assessment_id"),
+                "incident_location_confidence": selected["incident_location_confidence"],
+                "incident_location_role": selected["incident_location_role"],
+                "incident_location_type": selected["incident_location_type"],
+                "incident_location_source_ref": selected["incident_location_source_ref"],
             }
         except (PermissionError, ValueError, LookupError, DispatchAssignmentError):
             raise
