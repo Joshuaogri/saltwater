@@ -103,6 +103,16 @@ class BP11DispatchLifecycleTests(unittest.TestCase):
                 service, _ = make_service(port)
                 self.assertEqual(self.invoke(service, command, "acknowledged")["status"], expected)
 
+    def test_cancel_and_reassign_after_departure_preserve_lifecycle_commands(self):
+        for command, expected in (("cancel", "cancelled"), ("reassign", "reassigned")):
+            with self.subTest(command=command):
+                port = DeploymentPort(status="active")
+                service, _ = make_service(port)
+                result = self.invoke(service, command, "active", tick=47)
+                self.assertEqual(result["status"], expected)
+                self.assertEqual(port.commands[0]["expected_status"], "active")
+                self.assertEqual(port.commands[0]["effective_tick"], 47)
+
     def test_mobilisation_start_completion_and_stand_down(self):
         cases = (("mobilise", "acknowledged", "mobilising"),
                  ("start", "mobilising", "active"),
