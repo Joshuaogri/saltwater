@@ -1,0 +1,49 @@
+DO $bp11$
+DECLARE
+  v_definition text;
+BEGIN
+  IF to_regclass('sw_police.dispatch_route_assessment') IS NULL
+     OR to_regclass('sw_police.dispatch_route_assessment_history_idx') IS NULL THEN
+    RAISE EXCEPTION 'BP11 append-only route history table/index missing';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM pg_constraint c
+    JOIN pg_class t ON t.oid=c.conrelid
+    JOIN pg_namespace n ON n.oid=t.relnamespace
+    WHERE n.nspname='sw_police'
+      AND t.relname='dispatch_route_assessment'
+      AND c.contype='u'
+      AND pg_get_constraintdef(c.oid)='UNIQUE (deployment_id)'
+  ) THEN
+    RAISE EXCEPTION 'BP11 route history must allow multiple assessments per deployment';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint c
+    JOIN pg_class t ON t.oid=c.conrelid
+    JOIN pg_namespace n ON n.oid=t.relnamespace
+    WHERE n.nspname='sw_police'
+      AND t.relname='dispatch_route_assessment'
+      AND c.contype='u'
+      AND pg_get_constraintdef(c.oid)='UNIQUE (idempotency_key)'
+  ) THEN
+    RAISE EXCEPTION 'BP11 route history must retain idempotency-key uniqueness';
+  END IF;
+  SELECT pg_get_functiondef(
+    'sw_police.record_dispatch_route_assessment(uuid,integer,text,text,bigint,jsonb,text)'::regprocedure
+  ) INTO v_definition;
+  IF position('WHERE a.idempotency_key=p_idempotency_key' IN v_definition)=0
+     OR position('a.deployment_id=p_deployment_id OR a.idempotency_key' IN v_definition)>0 THEN
+    RAISE EXCEPTION 'BP11 route reassessment must replay by idempotency key without blocking a later destination correction';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='sw_police.dispatch_route_assessment'::regclass
+      AND tgname='dispatch_route_assessment_append_only'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'BP11 route assessments must remain append-only';
+  END IF;
+END
+$bp11$;
+SELECT 'BP11 append-only route history acceptance passed' AS result;
