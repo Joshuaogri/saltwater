@@ -150,7 +150,10 @@ BEGIN
 
   IF (SELECT count(*) FROM sw_comms.text_record_version WHERE text_record_id=v_record)<>2
      OR (SELECT current_version FROM sw_comms.text_record WHERE text_record_id=v_record)<>2
-     OR (SELECT count(*) FROM sw_comms.text_record_access_event WHERE text_record_id=v_record)<>3
+     OR (SELECT count(*) FROM sw_comms.text_record_access_event
+         WHERE text_record_id=v_record AND action_code='read')<>2
+     OR (SELECT count(*) FROM sw_comms.text_record_access_event
+         WHERE text_record_id=v_record AND action_code='retention_read')<>3
      OR (SELECT count(*) FROM sw_comms.text_record_export_event WHERE text_record_id=v_record)<>1 THEN
     RAISE EXCEPTION 'BP11 text version/access/export history incomplete';
   END IF;
