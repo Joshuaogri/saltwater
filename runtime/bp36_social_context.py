@@ -1,0 +1,204 @@
+"""BP36 compact social relationships and household context.
+
+Records link canonical BP03 people and BP04 premises/organisation refs; they do
+not create identities or infer legal authority, guilt, consent or knowledge.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from typing import Literal
+from uuid import UUID, uuid4
+
+ActorKind = Literal["player", "npc_director"]
+RELATIONSHIP_STATES = frozenset({"ASSERTED", "ACTIVE", "DISPUTED", "ENDED", "SUPERSEDED"})
+VERIFICATION_STATES = frozenset({"UNVERIFIED", "VERIFIED", "DISPUTED"})
+HOUSEHOLD_STATES = frozenset({"ACTIVE", "DISSOLVED"})
+MEMBERSHIP_STATES = frozenset({"ACTIVE", "ENDED"})
+
+
+class SocialContextError(ValueError):
+    """A social-context record violates a BP36 rule."""
+
+
+def _ref(value: str, label: str) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value) > 200:
+        raise SocialContextError(f"invalid {label} reference")
+    return value.strip()
+
+
+def _tick(value: int) -> int:
+    if type(value) is not int or value < 0:
+        raise SocialContextError("simulation tick must be a non-negative integer")
+    return value
+
+
+def _actor(kind: str, ref: str) -> tuple[str, str]:
+    if kind not in {"player", "npc_director"}:
+        raise SocialContextError("actor must be the player or NPC Director")
+    return kind, _ref(ref, "actor")
+
+
+@dataclass(frozen=True, slots=True)
+class SocialEvent:
+    event_id: UUID
+    kind: str
+    tick: int
+    actor_kind: str
+    actor_ref: str
+    source_ref: str
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class Relationship:
+    relationship_id: UUID
+    relationship_type: str
+    party_refs: tuple[str, ...]
+    directionality: str
+    status: str
+    verification: str
+    source_ref: str
+    basis: str
+    confidence: str
+    visibility: str
+    created_tick: int
+    last_tick: int
+    events: tuple[SocialEvent, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Household:
+    household_id: UUID
+    premises_ref: str | None
+    temporary_basis: str | None
+    status: str
+    source_ref: str
+    created_tick: int
+    events: tuple[SocialEvent, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class HouseholdMembership:
+    membership_id: UUID
+    household_id: UUID
+    person_ref: str
+    role: str
+    status: str
+    source_ref: str
+    start_tick: int
+    end_tick: int | None
+    events: tuple[SocialEvent, ...]
+
+
+def _event(kind: str, tick: int, actor_kind: str, actor_ref: str,
+           source_ref: str, reason: str) -> SocialEvent:
+    return SocialEvent(uuid4(), kind, tick, actor_kind, actor_ref,
+                       source_ref, reason.strip())
+
+
+def create_relationship(*, relationship_type: str, party_refs: tuple[str, ...],
+                         source_ref: str, basis: str, actor_kind: str,
+                         actor_ref: str, tick: int, directionality: str = "RECIPROCAL",
+                         confidence: str = "UNASSESSED", visibility: str = "RESTRICTED"
+                         ) -> Relationship:
+    tick = _tick(tick)
+    actor_kind, actor_ref = _actor(actor_kind, actor_ref)
+    if not isinstance(relationship_type, str) or not relationship_type.strip() or len(relationship_type) > 64:
+        raise SocialContextError("relationship type is required")
+    if not isinstance(party_refs, tuple) or len(party_refs) < 2:
+        raise SocialContextError("a relationship requires at least two parties")
+    parties = tuple(_ref(x, "party") for x in party_refs)
+    if len(set(parties)) != len(parties):
+        raise SocialContextError("relationship parties must be unique")
+    if directionality not in {"RECIPROCAL", "DIRECTED", "MULTI_PARTY"}:
+        raise SocialContextError("invalid relationship directionality")
+    if directionality == "DIRECTED" and len(parties) != 2:
+        raise SocialContextError("directed relationships require exactly two parties")
+    if confidence not in {"UNASSESSED", "LOW", "MEDIUM", "HIGH"}:
+        raise SocialContextError("invalid confidence")
+    if visibility not in {"PUBLIC", "INTERNAL", "RESTRICTED", "CONFIDENTIAL"}:
+        raise SocialContextError("invalid visibility")
+    basis = _ref(basis, "relationship basis")
+    source_ref = _ref(source_ref, "source")
+    event = _event("RELATIONSHIP_ASSERTED", tick, actor_kind, actor_ref, source_ref, basis)
+    return Relationship(uuid4(), relationship_type.strip().upper(), parties,
+                        directionality, "ASSERTED", "UNVERIFIED", source_ref,
+                        basis, confidence, visibility, tick, tick, (event,))
+
+
+def transition_relationship(record: Relationship, *, status: str,
+                            verification: str | None = None, source_ref: str,
+                            reason: str, actor_kind: str, actor_ref: str,
+                            tick: int) -> Relationship:
+    tick = _tick(tick)
+    actor_kind, actor_ref = _actor(actor_kind, actor_ref)
+    source_ref = _ref(source_ref, "source")
+    reason = _ref(reason, "reason")
+    if not isinstance(record, Relationship):
+        raise SocialContextError("relationship record is required")
+    allowed = {
+        "ASSERTED": {"ACTIVE", "DISPUTED", "ENDED", "SUPERSEDED"},
+        "ACTIVE": {"DISPUTED", "ENDED", "SUPERSEDED"},
+        "DISPUTED": {"ACTIVE", "ENDED", "SUPERSEDED"},
+        "ENDED": {"SUPERSEDED"},
+        "SUPERSEDED": set(),
+    }
+    if status not in allowed[record.status] or tick < record.last_tick:
+        raise SocialContextError("invalid relationship transition or earlier tick")
+    next_verification = verification or record.verification
+    if next_verification not in VERIFICATION_STATES:
+        raise SocialContextError("invalid verification state")
+    if status == "ACTIVE" and next_verification == "UNVERIFIED":
+        raise SocialContextError("active relationship requires an explicit verification state")
+    event = _event(f"RELATIONSHIP_{status}", tick, actor_kind, actor_ref, source_ref, reason)
+    return replace(record, status=status, verification=next_verification,
+                   last_tick=tick, events=record.events + (event,))
+
+
+def create_household(*, source_ref: str, actor_kind: str, actor_ref: str,
+                     tick: int, premises_ref: str | None = None,
+                     temporary_basis: str | None = None) -> Household:
+    tick = _tick(tick)
+    actor_kind, actor_ref = _actor(actor_kind, actor_ref)
+    source_ref = _ref(source_ref, "source")
+    if (premises_ref is None) == (temporary_basis is None):
+        raise SocialContextError("provide exactly one premises reference or temporary/no-fixed-address basis")
+    premises = _ref(premises_ref, "premises") if premises_ref is not None else None
+    temporary = _ref(temporary_basis, "temporary household basis") if temporary_basis is not None else None
+    event = _event("HOUSEHOLD_CREATED", tick, actor_kind, actor_ref, source_ref, "household formed")
+    return Household(uuid4(), premises, temporary, "ACTIVE", source_ref, tick, (event,))
+
+
+def add_household_member(household: Household, *, person_ref: str, role: str,
+                         source_ref: str, actor_kind: str, actor_ref: str,
+                         tick: int, existing_memberships: tuple[HouseholdMembership, ...] = ()
+                         ) -> HouseholdMembership:
+    tick = _tick(tick)
+    actor_kind, actor_ref = _actor(actor_kind, actor_ref)
+    if not isinstance(household, Household) or household.status != "ACTIVE":
+        raise SocialContextError("an active household is required")
+    person_ref = _ref(person_ref, "person")
+    source_ref = _ref(source_ref, "source")
+    role = _ref(role, "membership role").upper()
+    if any(m.person_ref == person_ref and m.status == "ACTIVE" and m.household_id == household.household_id
+           for m in existing_memberships):
+        raise SocialContextError("person already has active membership in this household")
+    event = _event("HOUSEHOLD_MEMBER_ADDED", tick, actor_kind, actor_ref, source_ref, role)
+    return HouseholdMembership(uuid4(), household.household_id, person_ref, role,
+                               "ACTIVE", source_ref, tick, None, (event,))
+
+
+def end_household_membership(membership: HouseholdMembership, *, source_ref: str,
+                             reason: str, actor_kind: str, actor_ref: str,
+                             tick: int) -> HouseholdMembership:
+    tick = _tick(tick)
+    actor_kind, actor_ref = _actor(actor_kind, actor_ref)
+    if not isinstance(membership, HouseholdMembership) or membership.status != "ACTIVE":
+        raise SocialContextError("only an active membership can be ended")
+    if tick < membership.start_tick:
+        raise SocialContextError("membership cannot end before it starts")
+    source_ref = _ref(source_ref, "source")
+    reason = _ref(reason, "reason")
+    event = _event("HOUSEHOLD_MEMBER_ENDED", tick, actor_kind, actor_ref, source_ref, reason)
+    return replace(membership, status="ENDED", end_tick=tick,
+                   events=membership.events + (event,))
