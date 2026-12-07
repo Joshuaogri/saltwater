@@ -59,3 +59,11 @@ The following owner acceptance files were inspected on `main` and are the correc
 | Overlapping acting / temporary appointments | `bp06_npc_recruit_progression_acceptance.sql` | Existing test rejects overlapping acting-supervisor appointments and verifies expiry/replay. | No additional overlap subsystem; verify workflow completion. |
 
 The source files above establish substantial coverage for the previously listed residual cases. They do **not** yet prove the complete category × appointment-type × service-state × authority matrix, nor do they independently prove that every possible later qualification-source revocation invalidates an already-issued reference. Those are kept as explicit, bounded closure questions rather than assumed passes.
+
+## 2026-12-08 follow-up: category boundary and qualification revocation
+
+- Added `tests/pkg001/bp06_personnel_category_authority_acceptance.sql`, wired into PKG-001. It checks the constrained category/appointment/state vocabulary, one-active-primary-appointment boundary, recruit-entry sworn classification, and active-established-sworn-only line/acting supervision.
+- Adjusted the disposable opening-cohort fixture to use only the two categories approved for the current opening canon: `sworn_officer` and `civilian_employee`. Its synthetic 400/100 split is test data only and is not the canonical 418/82 opening cohort.
+- Extended `tests/pkg001/bp06_qualification_eligibility_acceptance.sql` to append a BP32-sourced revocation after an earlier valid award and verify that the latest revoked outcome invalidates the qualification and blocks a new investigator appointment.
+- Fixed `0233_bp06_personnel_file_reference_index.sql` so the simulation-event `subject_id` uses the integer BP03 person identifier expected by the core event schema.
+- These changes are committed on `main`. The PKG-001 workflow for the current head is running; none of these new assertions is marked PASS until the complete run reports success.
