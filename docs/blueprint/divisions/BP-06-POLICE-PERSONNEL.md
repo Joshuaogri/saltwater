@@ -582,3 +582,17 @@ A minimal metadata-only logical file index has been added in `db/proposals/0233_
 Disposable acceptance is `tests/pkg001/bp06_personnel_file_index_acceptance.sql`, wired into PKG-001 run [47944758896](https://github.com/Joshuaogri/saltwater/actions/runs/47944758896). At the time of this documentation update the workflow remained in progress; this addition is **not yet claimed as test-verified**. Production Neon remains unchanged.
 
 The second-pass scope review also records that fitness/medical detail is not a current gameplay requirement and must not be collected; BP33/BP08 own ordinary leave and availability. Mentor/assessor references are optional in the baseline, while line/recruit/acting supervision is already implemented and tested. Remaining full-spec closure work is explicit category × appointment/state/authority mapping and residual edge-case-to-owner-test reconciliation, in addition to passing the new file-index acceptance.
+
+
+## Formal verification and completion — 2026-12-08
+
+**Status: COMPLETE / VERIFIED** at the approved BP06 original-specification and owner-boundary scope. This closeout supersedes the earlier `SUBSTANTIALLY COMPLETE`, `PARTIAL` and `FULL-SPEC VERIFICATION OPEN` status statements above, which were accurate historical snapshots before the final crosswalk and acceptance run.
+
+- Original numbered PERS acceptance catalogue: **30/30 Verified**.
+- Full original-specification owner-evidence crosswalk: all active requirements mapped to BP06 implementation/tests or the authoritative owning blueprint; residual closure gates passed.
+- Metadata-only personnel-file reference index: disposable acceptance passed, including BP42-authorised writes/reads, explicit deny, idempotency, append-only history, provenance, ACLs and no payload storage.
+- Category/appointment/authority boundaries: disposable acceptance passed, including opening-cohort mappings and sworn-only supervisory authority.
+- Leave/availability, qualification revocation/expiry, appointment overlap, access revocation and recovery-position edge cases: existing owner tests reconciled and included in the successful integrated workflow.
+- Full PKG-001 disposable PostgreSQL workflow: [run 47946803161](https://github.com/Joshuaogri/saltwater/actions/runs/47946803161), conclusion `success`, head `7b4bb87ecf4d77b1520f34167883da344e2bf5c7`.
+
+BP06 completion does not mean its proposal files have been deployed to production Neon. No production Neon migration, seed, import or data write was performed. It also does not activate future personnel categories or introduce medical/fitness data. BP03 identity, BP07 career, BP08 roster/deployment, BP32 qualifications, BP33 HR, BP38 retention, BP39 recovery and BP42 permissions remain authoritative for their respective domains. See the [final original-specification owner-evidence crosswalk](../../implementation/BP06-original-specification-owner-evidence-crosswalk-2026-12-08.md).
