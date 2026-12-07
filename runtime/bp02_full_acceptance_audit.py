@@ -29,6 +29,7 @@ from runtime.bp02_fictional_geography_release import (
 from runtime.bp02_no_building_site_reconciliation import (
     reconcile_no_building_sites_and_frontage_exceptions,
 )
+from runtime.bp02_npc_access_validation import review_access_points
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,6 +61,10 @@ def run_full_bp02_acceptance_audit() -> dict:
     connector_topology = _timed_stage("access_connector_topology_audit", audit_connector_topology, source, candidates, dossiers, assets)
     direct_connectors = _timed_stage("direct_access_connector_audit", audit_direct_access_connectors, source, candidates, dossiers, assets)
     route_corridors = _timed_stage("route_corridor_candidate_audit", build_route_corridor_candidates, source, candidates, dossiers, assets)
+    npc_access_review = _timed_stage(
+        "npc_director_access_precheck", review_access_points,
+        assets, direct_connectors, connector_topology, route_corridors,
+    )
     reconciliation = _timed_stage(
         "bp04_geography_reconciliation", build_reconciliation,
         source, identity_map, property_document, candidates, dossiers, assets,
@@ -238,6 +243,7 @@ def run_full_bp02_acceptance_audit() -> dict:
         "bridge_connector_engineering_register": bridge_engineering_register,
         "canonical_geography_register": canonical_geography,
         "bp04_canonical_spatial_bindings": bp04_spatial_bindings,
+        "npc_director_access_review": npc_access_review,
         "layer_reports": {
             "geography_geometry": geometry,
             "parcel_geometry": parcel_geometry,
@@ -256,6 +262,10 @@ def run_full_bp02_acceptance_audit() -> dict:
         "structural_checks": structural_checks,
         "operational_gates": operational_gates,
         "counts": {
+            "npc_access_points_reviewed": npc_access_review["total_access_points_reviewed"],
+            "npc_geometry_review_passed_frontage_candidates": npc_access_review["geometry_review_passed_frontage_candidates"],
+            "npc_access_points_requiring_further_review": npc_access_review["npc_review_required"],
+            "npc_entrances_verified": npc_access_review["entrances_verified"],
             "candidate_parcels": len(candidates["parcels"]),
             "parcel_dossiers": len(dossiers["parcels"]),
             "parcel_frontage_candidates": parcel_geometry["counts"]["frontage_candidates"],
@@ -284,6 +294,8 @@ def run_full_bp02_acceptance_audit() -> dict:
             "bridge_connector_engineering_assessed": bridge_engineering_register["assessed_count"],
         },
         "authority": {
+            "npc_access_review_database_write_performed": npc_access_review["database_write_performed"],
+            "npc_access_review_neon_write_performed": npc_access_review["neon_write_performed"],
             "operational_approval": all(operational_gates.values()),
             "canonical_address_promotion": canonical_geography["address_count"] == 420,
             "operational_access_point_promotion": canonical_geography["building_access_point_count"] > 0,
@@ -332,6 +344,12 @@ def main() -> None:
                     if value
                 },
             },
+        },
+        "npc_director_access_review": {
+            "reviewed": report["npc_director_access_review"]["total_access_points_reviewed"],
+            "geometry_review_passed_frontage_candidates": report["npc_director_access_review"]["geometry_review_passed_frontage_candidates"],
+            "requires_further_review": report["npc_director_access_review"]["npc_review_required"],
+            "entrances_verified": report["npc_director_access_review"]["entrances_verified"],
         },
         "authority": report["authority"],
     }, indent=2, sort_keys=True))
