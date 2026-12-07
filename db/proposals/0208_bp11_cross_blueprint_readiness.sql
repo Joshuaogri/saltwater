@@ -66,6 +66,21 @@ AS $bp08$
              THEN operator_unit.capability_codes && ARRAY['call_taking','dispatch','radio_control']
            ELSE false
          END
+       )
+       AND (
+         p_action_code NOT IN ('console.open:supervisor','console.resume:supervisor')
+         OR EXISTS (
+           SELECT 1
+           FROM sw_police.career_episode ce
+           JOIN sw_police.career_current_rank cr
+             ON cr.career_id=ce.career_id AND cr.personnel_id=ce.personnel_id
+           JOIN sw_police.rank_definition rd ON rd.rank_code=cr.rank_code
+           WHERE ce.personnel_id=operator_membership.personnel_id
+             AND ce.career_status='active'
+             AND rd.rank_order>=2
+             AND rd.rank_group IN ('supervisory','management','executive')
+         )
+       )
      )
      AND NOT EXISTS (
        SELECT 1
