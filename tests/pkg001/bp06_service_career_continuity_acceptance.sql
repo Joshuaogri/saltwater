@@ -219,6 +219,44 @@ BEGIN
     'simulation:personnel-availability','Return NPC from leave'
   );
 
+  -- Suspension blocks operational appointment; reinstatement restores eligibility
+  -- without creating a new personnel dossier or erasing the suspension event.
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_service_appointment,'suspended','BP06-AT03:SUSPEND',
+    'simulation:personnel-authority','Suspend NPC for service continuity acceptance'
+  );
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.personnel_service_current
+    WHERE personnel_id=v_personnel_id AND service_state='suspended'
+  ) THEN RAISE EXCEPTION 'current personnel projection did not show suspension'; END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_personnel_id,v_new_post,'substantive',v_tick+1,'simulation:npc-career',
+      'simulation:npc-post-authority','Attempt appointment while suspended',
+      'BP06-AT03:SUSPENDED-APPOINTMENT','bp06-at03-suspended-appointment'
+    );
+    RAISE EXCEPTION 'BP06 accepted operational appointment while personnel was suspended';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='BP06 accepted operational appointment while personnel was suspended' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'suspension did not block operational appointment'; END IF;
+
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_service_appointment,'active','BP06-AT03:REINSTATE',
+    'simulation:personnel-authority','Reinstate NPC after suspension'
+  );
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.personnel_service_current
+    WHERE personnel_id=v_personnel_id AND service_state='active'
+  ) OR (SELECT count(*) FROM sw_police.personnel_service_event
+        WHERE personnel_id=v_personnel_id
+          AND new_state IN ('suspended','active'))<>3 THEN
+    RAISE EXCEPTION 'reinstatement did not restore active state while preserving suspension history';
+  END IF;
+
   SELECT post_id INTO STRICT v_new_post
   FROM sw_police.authorised_post
   WHERE position_id='SWPS-POS-PATROL' AND post_id<>v_old_post
@@ -375,7 +413,7 @@ BEGIN
     WHERE personnel_id=v_personnel_id AND service_state='active'
   ) OR (SELECT count(*) FROM sw_police.personnel_service_event
         WHERE personnel_id=v_personnel_id
-          AND event_kind IN ('appointed','service_state_changed'))<>3
+          AND event_kind IN ('appointed','service_state_changed'))<>5
      OR (SELECT count(*) FROM sw_police.career_post_appointment
          WHERE career_id=v_career_id)<>2
      OR (SELECT count(*) FROM sw_police.career_event
