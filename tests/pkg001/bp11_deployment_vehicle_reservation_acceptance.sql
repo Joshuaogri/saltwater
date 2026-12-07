@@ -187,6 +187,37 @@ BEGIN
     RAISE EXCEPTION 'BP11 route assessment evidence was mutable';
   END IF;
 
+  -- A destination correction appends a new feasible route assessment under the
+  -- trusted NPC Director identity; the original route remains unchanged.
+  v_route_evidence:=jsonb_build_object(
+    'release_id','bp02-release:test-v1',
+    'graph_version','bp02-graph:test-v1',
+    'policy_ref','bp10-route-policy:test-v1',
+    'policy_version',1,
+    'mode','motor_vehicle',
+    'origin_node_ref','bp02:node:unit-patrol',
+    'destination_node_ref','bp02:node:incident-corrected',
+    'route_edge_refs',jsonb_build_array('bp02:edge:test-corrected'),
+    'route_leg_ticks',jsonb_build_array(4),
+    'total_ticks',4,
+    'world_tick',v_tick,
+    'feasible',true
+  );
+  SELECT assessment_id,total_ticks,replayed
+  INTO STRICT v_route_replay_id,v_route_total,v_route_replayed
+  FROM sw_police.record_dispatch_route_assessment(
+    v_first_deployment,v_incident_id,'SWPS-UNIT-PATROL',
+    'npc-director:00000000-0000-0000-0000-000000000001',v_tick,
+    v_route_evidence,'test:bp11:route:corrected-destination'
+  );
+  IF v_route_replayed OR v_route_total<>4
+     OR (SELECT count(*) FROM sw_police.dispatch_route_assessment
+         WHERE deployment_id=v_first_deployment)<>2
+     OR (SELECT destination_node_ref FROM sw_police.dispatch_route_assessment
+         WHERE assessment_id=v_route_assessment_id)<>'bp02:node:incident' THEN
+    RAISE EXCEPTION 'BP11 corrected destination did not append a new route while preserving the original';
+  END IF;
+
   SELECT deployment_resource_id,event_id
   INTO STRICT v_assignment_id,v_assignment_event
   FROM sw_police.assign_unit_deployment_vehicle(
