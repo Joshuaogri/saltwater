@@ -124,10 +124,24 @@ class BP44ControlRegister:
     def assess_impact(self, change_id: str, impact_refs: tuple[str, ...]) -> ChangeRequest:
         if not impact_refs or any(not ref for ref in impact_refs):
             raise ChangeControlError("impact assessment references are required")
-        return self._transition(change_id, ChangeStatus.IMPACT_ASSESSED, "impact_assessed")
+        with self._lock:
+            item = self._get(change_id)
+            if item.status != ChangeStatus.PROPOSED:
+                raise ChangeControlError("impact assessment must follow a proposal")
+            updated = ChangeRequest(item.change_id, item.requester, item.reason,
+                item.change_class, item.scope, item.affected_divisions,
+                ChangeStatus.IMPACT_ASSESSED, item.content_hash, item.approval_actor,
+                item.approval_hash, item.history + ("impact_assessed",), tuple(impact_refs))
+            self._changes[change_id] = updated
+            return updated
 
     def submit_for_approval(self, change_id: str) -> ChangeRequest:
-        return self._transition(change_id, ChangeStatus.PENDING_APPROVAL, "pending_approval",\n                                required=ChangeStatus.IMPACT_ASSESSED)
+        with self._lock:
+            item = self._get(change_id)
+            if not item.impact_refs:
+                raise ChangeControlError("documented impact assessment is required")
+        return self._transition(change_id, ChangeStatus.PENDING_APPROVAL, "pending_approval",
+                                required=ChangeStatus.IMPACT_ASSESSED)
 
     def approve(self, change_id: str, approver: str, approved_hash: str,
                 *, explicit_user_approval: bool = False) -> ChangeRequest:
@@ -209,6 +223,6 @@ class BP44ControlRegister:
             updated = ChangeRequest(item.change_id, item.requester, item.reason,
                 item.change_class, item.scope, item.affected_divisions, status,
                 item.content_hash, item.approval_actor, item.approval_hash,
-                item.history + (event,))
+                item.history + (event,), item.impact_refs)
             self._changes[change_id] = updated
             return updated
