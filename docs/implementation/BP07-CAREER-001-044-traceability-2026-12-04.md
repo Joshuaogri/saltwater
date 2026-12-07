@@ -20,7 +20,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-001 | Start recruit from valid BP-06 identity | **Verified** | `bp06_npc_recruit_progression_acceptance.sql`: recruit dossier, shared career episode and supervisor link; disposable workflow [47405336649](https://github.com/Joshuaogri/saltwater/actions/runs/47405336649), step 17. |
 | CAREER-002 | Start without personnel identity | **Verified** | Extended `bp06_npc_recruit_progression_acceptance.sql` to call the controlled BP06 NPC recruitment writer with a non-existent BP03 person identity and valid supervisor/authorising NPC context. It proves the writer rejects the request before creating any personnel dossier, career episode or simulation event. Full PKG-001 run [47793108077](https://github.com/Joshuaogri/saltwater/actions/runs/47793108077) passed.
 | CAREER-003 | Appointment without authorised establishment | **Verified** | Extended `bp06_npc_recruit_progression_acceptance.sql` to attempt a substantive appointment for a fully eligible NPC against a post ID absent from BP05's authorised establishment. The controlled BP07 writer rejects with `unknown authorised post` before creating a career-post appointment, BP08 unit membership or simulation event. Full PKG-001 run [47793636618](https://github.com/Joshuaogri/saltwater/actions/runs/47793636618) passed.
-| CAREER-004 | Recruit access/powers | **Partial** | `career_history_acceptance.sql` proves recruit has no invented rank/post; full BP42 power/access denial remains to be tested. |
+| CAREER-004 | Recruit access/powers | **Verified** | Extended `bp06_npc_recruit_progression_acceptance.sql` to prove a recruit NPC has no individual BP42 principal, active session or direct permission grant; a non-existent session returns no matching grants. This preserves the single-player/NPC Director model instead of inventing per-NPC login identities. Full PKG-001 run [47794055620](https://github.com/Joshuaogri/saltwater/actions/runs/47794055620) passed.
 | CAREER-005 | Probation while simulation paused | Not evidenced | Prove probation duration does not advance while BP37 clock is paused. |
 | CAREER-006 | Complete probation with required reviews | **Partial** | Recruit-to-probationary-to-established path and replay pass; required review evidence/authority gates are not yet demonstrated. |
 | CAREER-007 | Probation duration passes without assessment | Not evidenced | Prove elapsed time alone cannot confirm probation. |
@@ -64,6 +64,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 ## Reconciliation summary
 
+- PKG-001 disposable PostgreSQL workflow [47794055620](https://github.com/Joshuaogri/saltwater/actions/runs/47794055620): full workflow passed; CAREER-004 recruit NPC individual-principal/session/permission denial assertions passed.
+
+
 - PKG-001 disposable PostgreSQL workflow [47793636618](https://github.com/Joshuaogri/saltwater/actions/runs/47793636618): full workflow passed; CAREER-003 unauthorised-establishment rejection and no-partial-appointment assertions passed.
 
 
@@ -72,8 +75,8 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 10 |
-| Partial | 11 |
+| Verified | 11 |
+| Partial | 10 |
 | Not evidenced | 23 |
 | Total | 44 |
 
@@ -240,3 +243,8 @@ CAREER-002 is **Verified** at the BP06/BP07 recruit-intake boundary. The control
 ### CAREER-003 closeout — 2026-12-07
 
 CAREER-003 is **Verified** at the BP05/BP07/BP08 appointment boundary. A fully eligible NPC with an established career and substantive rank is deliberately offered a post ID that is absent from BP05's authorised establishment. The controlled BP07 writer rejects before writing the appointment event; the test confirms no career-post appointment or BP08 unit membership is created. Full PKG-001 disposable PostgreSQL run [47793636618](https://github.com/Joshuaogri/saltwater/actions/runs/47793636618) passed. No Neon writes were made.
+
+
+### CAREER-004 closeout — 2026-12-07
+
+CAREER-004 is **Verified** at the NPC/BP42 access boundary. The recruit remains a game NPC under NPC Director control and receives no individual authenticated principal, session or direct BP42 permission grant. The BP42 grant reader returns no grants for an unverified/non-existent session. Full PKG-001 disposable PostgreSQL run [47794055620](https://github.com/Joshuaogri/saltwater/actions/runs/47794055620) passed. No Neon writes were made.
