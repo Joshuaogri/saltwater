@@ -40,6 +40,13 @@ BEGIN
      OR position('released_tick' IN v_definition)=0 THEN
     RAISE EXCEPTION 'deployment crew validation must prevent concurrent assignment of a membership';
   END IF;
+
+  IF position('FROM sw_runtime.state' IN v_definition)=0
+     OR position('FOR UPDATE' IN v_definition)=0
+     OR position('unit already has an active deployment' IN v_definition)=0
+     OR position('active deployment' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP11 deployment creation must serialize against the runtime tick and reject an already committed unit';
+  END IF;
 END
 $bp11$;
 SELECT 'BP11 authorised deployment creation acceptance passed' AS result;
