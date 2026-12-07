@@ -125,7 +125,7 @@ BEGIN
  ON CONFLICT(event_code) DO NOTHING;
  INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,
   source_ref,attributes,idempotency_key)
- SELECT event_type_id,clock_timestamp(),0,'person',v_person::text,
+ SELECT event_type_id,clock_timestamp(),0,'person',v_person,
   'BP03-CLAIM:SOCIAL-ONLY-SOURCE','{"reported":true}','BP03:TEST:SOCIAL-ONLY-SOURCE'
  FROM sw_core.event_type WHERE event_code='SOCIAL_EVENT_REPORTED'
  RETURNING event_id INTO v_social_event;
