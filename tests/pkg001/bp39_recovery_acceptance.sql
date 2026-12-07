@@ -46,7 +46,7 @@ BEGIN
   IF NOT (SELECT reconciled FROM sw_people.population_reconciliation)
     OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1
     OR NOT EXISTS(SELECT 1 FROM sw_people.population_state
-      WHERE person_id=v_person AND is_usual_resident) THEN
+      WHERE person_id=v_person AND life_status=1 AND scope_status=1) THEN
     RAISE EXCEPTION 'BP03 population state did not recover after rollback';
   END IF;
   temporal_fixture:=jsonb_build_object(
