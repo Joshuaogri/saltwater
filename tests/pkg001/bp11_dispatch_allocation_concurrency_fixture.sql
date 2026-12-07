@@ -1,0 +1,99 @@
+\set ON_ERROR_STOP on
+CREATE SCHEMA IF NOT EXISTS sw_test;
+CREATE TABLE IF NOT EXISTS sw_test.bp11_dispatch_concurrency_fixture (
+  fixture_id text PRIMARY KEY,
+  incident_id integer NOT NULL,
+  unit_id text NOT NULL,
+  membership_ids uuid[] NOT NULL,
+  effective_tick bigint NOT NULL
+);
+
+DO $fixture$
+DECLARE
+  v_tick bigint;
+  v_incident_event bigint;
+  v_incident_id integer;
+  v_unit_id text;
+  v_membership_ids uuid[];
+BEGIN
+  UPDATE sw_runtime.state
+  SET state=2,player_present=true,bootstrap_open=false
+  WHERE singleton=1 AND state IN (0,1,2,4,5);
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+
+  SELECT p.unit_id,
+         array_agg(m.membership_id ORDER BY m.membership_id)
+  INTO v_unit_id,v_membership_ids
+  FROM sw_police.unit_profile p
+  JOIN sw_police.unit_readiness r USING(unit_id)
+  JOIN sw_police.unit_membership m ON m.unit_id=p.unit_id
+  JOIN sw_police.personnel_service_current ps USING(personnel_id)
+  WHERE p.lifecycle_state='active' AND p.dispatchable
+    AND r.dispatch_eligible IS TRUE
+    AND r.operational_status='available'
+    AND r.resources_ready IS TRUE
+    AND m.effective_from_tick<=v_tick
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=v_tick)
+    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=v_tick)
+    AND sw_police.authorised_post_component_owner_at(m.post_id,v_tick)=p.unit_id
+    AND ps.service_state IN ('active','probationary')
+    AND NOT EXISTS (
+      SELECT 1 FROM sw_police.unit_deployment_member dm
+      JOIN sw_police.unit_deployment d USING(deployment_id)
+      WHERE dm.membership_id=m.membership_id
+        AND dm.released_tick IS NULL
+        AND d.status IN ('authorised','issued','acknowledged','mobilising','active','paused')
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM sw_police.unit_deployment d
+      WHERE d.unit_id=p.unit_id
+        AND d.status IN ('authorised','issued','acknowledged','mobilising','active','paused')
+    )
+  GROUP BY p.unit_id,p.minimum_crew_size
+  HAVING count(*)>=p.minimum_crew_size
+  ORDER BY p.unit_id
+  LIMIT 1;
+
+  IF v_unit_id IS NULL OR cardinality(v_membership_ids)=0 THEN
+    RAISE EXCEPTION 'No authoritative dispatch-eligible unit with current crew exists for BP11 concurrency acceptance';
+  END IF;
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_ref,
+    source_ref,attributes,idempotency_key
+  )
+  SELECT event_type_id,clock_timestamp(),v_tick,'incident','SWI-TEST-BP11-CONCURRENCY-001',
+    'test:bp11:concurrency:incident',
+    jsonb_build_object('fixture','BP11 two-session dispatch allocation race'),
+    'test:bp11:concurrency:incident'
+  FROM sw_core.event_type WHERE event_code='INCIDENT_CREATED'
+  RETURNING event_id INTO v_incident_event;
+
+  INSERT INTO sw_incident.incident(
+    incident_ref,status,source_type,source_record_id,caller_identity_state,
+    original_report_text,category_code,priority,severity_code,priority_rationale,
+    received_tick,created_tick,updated_tick,created_by_ref,created_event_id,
+    last_event_id,idempotency_key
+  ) VALUES (
+    'SWI-TEST-BP11-CONCURRENCY-001','ASSESSED','system','test:bp11:concurrency:incident',
+    'not_applicable','Disposable two-session allocation race fixture','traffic',2,'moderate',
+    'Controlled concurrent allocation acceptance fixture',v_tick,v_tick,v_tick,
+    'officer-person:1',v_incident_event,v_incident_event,'test:bp11:concurrency:incident'
+  ) RETURNING incident_id INTO v_incident_id;
+
+  INSERT INTO sw_incident.incident_location(
+    incident_id,location_role,location_type,location_ref,raw_description,
+    confidence,effective_tick,source_event_id,source_ref
+  ) VALUES (
+    v_incident_id,'primary','raw','bp02:location:bp11-concurrency-test',
+    'Disposable BP11 concurrent allocation fixture','high',v_tick,
+    v_incident_event,'test:bp11:concurrency:incident-location'
+  );
+
+  INSERT INTO sw_test.bp11_dispatch_concurrency_fixture(
+    fixture_id,incident_id,unit_id,membership_ids,effective_tick
+  ) VALUES (
+    'BP11-DISPATCH-ALLOCATION-RACE',v_incident_id,v_unit_id,v_membership_ids,v_tick
+  );
+END
+$fixture$;
