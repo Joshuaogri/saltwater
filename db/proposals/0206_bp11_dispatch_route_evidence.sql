@@ -125,7 +125,7 @@ BEGIN
   SELECT * INTO v_deployment FROM sw_police.unit_deployment d
   WHERE d.deployment_id=p_deployment_id FOR UPDATE;
   IF NOT FOUND OR v_deployment.unit_id<>p_unit_id
-    OR v_deployment.start_tick<>p_effective_tick
+    OR v_deployment.start_tick>p_effective_tick
     OR v_deployment.status NOT IN ('authorised','issued','acknowledged','mobilising','active') THEN
     RAISE EXCEPTION 'BP11 route assessment does not match an active deployment';
   END IF;
