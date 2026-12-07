@@ -97,6 +97,26 @@ class NPCDispatchAssignmentScheduleTests(unittest.TestCase):
             ("trusted-npc-dispatcher", 13, 1, ()),
         ])
 
+    def test_refusal_retry_uses_latest_assignment_slot_and_rejected_outcome_only(self):
+        cursor = Cursor([])
+        assignment = Assignment()
+        handler = NPCDispatchAssignmentScheduleHandler(
+            lambda: Connection(cursor), assignment, "trusted-npc-dispatcher"
+        )
+        result = handler(
+            SimpleNamespace(owner_domain="police", subject_ref="npc-dispatch-assignment"),
+            world_tick=46,
+        )
+        self.assertTrue(result.success)
+        self.assertEqual(assignment.calls, [])
+        self.assertIn("COALESCE(max(", cursor.query)
+        self.assertIn("dispatch:'||i.incident_ref||':additional:", cursor.query)
+        self.assertIn("array_agg(", cursor.query)
+        self.assertIn("ORDER BY", cursor.query)
+        self.assertIn("history.latest_status='rejected'", cursor.query)
+        self.assertIn("history.next_slot<=10", cursor.query)
+        self.assertEqual(handler.last_assigned, ())
+
     def test_wrong_schedule_subject_fails_without_database_access(self):
         cursor = Cursor([])
         handler = NPCDispatchAssignmentScheduleHandler(
