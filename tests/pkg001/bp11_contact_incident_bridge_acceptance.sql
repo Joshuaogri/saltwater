@@ -10,6 +10,7 @@ DECLARE
   v_tick bigint;
   v_contact uuid;
   v_second_contact uuid;
+  v_test_contact uuid;
   v_state text;
   v_incident integer;
   v_replay_incident integer;
@@ -128,6 +129,45 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN v_blocked:=true;
   END;
   IF NOT v_blocked THEN RAISE EXCEPTION 'BP11 incident creation from unassessed contact was accepted'; END IF;
+
+  SELECT contact_id INTO v_test_contact
+  FROM sw_comms.create_contact(
+    'emergency_telephone','bridge:test-contact:1',v_tick,'bridge-test-contact:1',
+    'officer-person:42',NULL,'test traffic',true,NULL,
+    NULL,'unresolved',NULL,'This is a test call; do not dispatch',NULL,NULL,
+    true,repeat('b',64)
+  );
+  PERFORM * FROM sw_comms.transition_contact(
+    v_test_contact,'received','ContactQueued','queued','officer-person:42',
+    v_tick,'identified test traffic','bridge-test-queue:1','{}'::jsonb
+  );
+  PERFORM * FROM sw_comms.transition_contact(
+    v_test_contact,'queued','ContactAnswered','answered','officer-person:42',
+    v_tick,'operator answered test call','bridge-test-answer:1','{}'::jsonb
+  );
+  PERFORM * FROM sw_comms.transition_contact(
+    v_test_contact,'answered','CallAssessed','assessed','officer-person:42',
+    v_tick,'test call confirmed','bridge-test-assess:1',
+    '{"priority":5,"category_code":"test_call","policy_version":"BP11-TEST-1"}'::jsonb
+  );
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.create_incident_from_contact(
+      v_test_contact,'officer-person:42','test_call',5::smallint,'unassessed',
+      NULL,'test call must not become a live incident',v_tick,'bridge-test-create:1'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 test contact was converted into a live BP12 incident';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM sw_comms.contact_incident_link
+    WHERE contact_id=v_test_contact AND link_type='origin'
+  ) THEN
+    RAISE EXCEPTION 'BP11 test contact created a live origin incident link';
+  END IF;
 
   v_blocked:=false;
   BEGIN
