@@ -102,6 +102,52 @@ BEGIN
     RAISE EXCEPTION 'BP38 text-record retention/legal-hold policy interface is missing';
   END IF;
 
+  INSERT INTO sw_core.record_legal_hold_event(
+    record_type,record_ref,event_kind,authority_ref,reason,actor_ref,
+    effective_tick,source_ref,idempotency_key,recorded_at
+  ) VALUES (
+    'bp11_text_record',v_record::text,'placed','court-order:test:1',
+    'Disposable acceptance legal-hold placement','npc-director:00000000-0000-0000-0000-000000000001',
+    v_tick,'test:bp11:text-record:legal-hold','text-hold:placed',clock_timestamp()
+  );
+  SELECT policy_owner,automatic_expiry,status INTO v_owner,v_expiry,v_status
+  FROM sw_comms.get_text_retention_status(
+    v_record,'officer-person:42','police_workflow',v_tick,'text-retention:test:held'
+  );
+  IF v_owner<>'BP38' OR v_expiry
+     OR v_status<>'preserve_indefinitely_legal_hold' THEN
+    RAISE EXCEPTION 'BP11 failed to respect an active BP38 legal hold';
+  END IF;
+
+  INSERT INTO sw_core.record_legal_hold_event(
+    record_type,record_ref,event_kind,authority_ref,reason,actor_ref,
+    effective_tick,source_ref,idempotency_key,recorded_at
+  ) VALUES (
+    'bp11_text_record',v_record::text,'released','court-order:test:1',
+    'Disposable acceptance legal-hold release','npc-director:00000000-0000-0000-0000-000000000001',
+    v_tick,'test:bp11:text-record:legal-hold-release','text-hold:released',clock_timestamp()
+  );
+  SELECT policy_owner,automatic_expiry,status INTO v_owner,v_expiry,v_status
+  FROM sw_comms.get_text_retention_status(
+    v_record,'officer-person:42','police_workflow',v_tick,'text-retention:test:released'
+  );
+  IF v_owner<>'BP38' OR v_expiry OR v_status<>'preserve_indefinitely' THEN
+    RAISE EXCEPTION 'Releasing a BP38 legal hold incorrectly shortened base retention';
+  END IF;
+
+  v_blocked:=false;
+  BEGIN
+    UPDATE sw_core.record_legal_hold_event
+    SET reason='mutated' WHERE idempotency_key='text-hold:placed';
+  EXCEPTION WHEN OTHERS THEN v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP38 legal-hold history was mutable';
+  END IF;
+  IF has_table_privilege('sw_game_command','sw_core.record_legal_hold_event','INSERT') THEN
+    RAISE EXCEPTION 'BP11 game command role must not write BP38 legal holds directly';
+  END IF;
+
   IF (SELECT count(*) FROM sw_comms.text_record_version WHERE text_record_id=v_record)<>2
      OR (SELECT current_version FROM sw_comms.text_record WHERE text_record_id=v_record)<>2
      OR (SELECT count(*) FROM sw_comms.text_record_access_event WHERE text_record_id=v_record)<>3
