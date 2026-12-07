@@ -338,7 +338,7 @@ class BP11ContactIntakeTests(unittest.TestCase):
             self.port.transitions[0][1]["expected_state"], "assessed"
         )
         self.assertEqual(
-            self.channel_readiness.recipient_calls[0][0], "officer-person:2"
+            self.channel_readiness.recipient_calls[0][0], "officer-person:43"
         )
 
 
