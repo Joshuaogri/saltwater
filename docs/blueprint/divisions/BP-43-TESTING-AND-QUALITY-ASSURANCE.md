@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-43 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — review/approval pending  
-**Implementation / test execution / verification:** NOT_STARTED  
+**Implementation / test execution / verification:** COMPACT EVIDENCE-REGISTER BASELINE IMPLEMENTED; full programme and 143-criterion acceptance remain PARTIAL  
 **Primary responsibility:** Test strategy, quality gates, test evidence, validation, benchmarking and release-readiness evidence.  
 **Write restriction:** This specification authorises no Neon write, migration, seed/import, bulk operation, upload, credential change or production deployment.
 
@@ -369,3 +369,29 @@ Added deterministic Python tests for the transactional PostgreSQL adapter contra
 - Verification: Bounded SW-NAM-001 verification passed; BP-43 overall remains incomplete.
 - Neon writes, migrations, seed/import, bulk operations, uploads or production deployments: none performed or authorised.
 - Next division: BP-44 — Configuration and Change Control.
+
+## 23. Compact evidence-first QA baseline (2026-12-07)
+
+Implemented `runtime/bp43_quality_assurance.py` as a small repository-level test evidence register.
+
+- Test definitions require a stable test ID/version, owning division, requirement references and description.
+- Test IDs cannot be silently redefined. A changed test requires a new version/identity rather than rewriting prior evidence.
+- Results require exact test version, commit, environment, expected/actual outcome, actor and timezone-aware execution time.
+- PASS requires an execution evidence reference. BLOCKED, SKIPPED and NOT_APPLICABLE require an explicit reason.
+- Results are append-only; retries preserve earlier failures and their evidence.
+- A quality summary reports pass/fail/blocked/skipped/not-applicable/incomplete counts. Missing, failed, blocked or skipped required tests prevent the release-ready flag. A justified not-applicable result remains visible rather than being counted as a pass.
+- The register does not execute tests, inspect workflow status or fabricate evidence. A workflow result is recorded only when its actual execution evidence is available.
+
+Focused regression coverage is in `tests/pkg001/test_bp43_quality_assurance.py`. The main-branch fast-feedback workflow includes a dedicated `quality-assurance` test group.
+
+**Existing CI retained:** the repository's existing compile job and per-domain test matrix remain the execution mechanism. The new register supplies evidence semantics; it does not claim that every historical test has been registered or that all 44 divisions have passed.
+
+**Known scope not completed:** full machine-readable traceability for all 143 criteria; automated collection of GitHub Actions artifacts into a durable evidence store; defect/exception lifecycle; coverage dashboards; cross-domain reconciliation automation; population/business-scale benchmarks; performance/load/soak suites; narrative editorial review; disposable database acceptance for every migration; and full release-readiness assessment.
+
+**Operational boundary:** tests remain isolated from authoritative game state. No Neon connection, migration, schema write, seed/import, production data mutation or upload was performed.
+
+**BP43 compact baseline status:** IMPLEMENTED. Full BP43 programme, full criterion coverage and end-to-end verification remain PARTIAL. CI execution is pending and will be reported only from observed workflow results.
+
+## 24. Project completion-state rule
+
+For all divisions, keep four distinct states: specification/design approval, implementation, executed test evidence, and bounded verification. A commit or a queued workflow is not a pass. A pass applies only to the exact test, commit, environment and scope evidenced. An unexecuted, blocked or skipped item remains visible and cannot be silently promoted to passed. This compact rule is used by the BP43 register and applies to future QA reporting.
