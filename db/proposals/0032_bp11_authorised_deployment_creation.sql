@@ -39,6 +39,8 @@ BEGIN
     RAISE EXCEPTION 'invalid authorised deployment definition';
   END IF;
 
+  -- Shared serialization point: competing dispatch transactions must recheck
+  -- the same unit commitment after acquiring this lock before either writes.
   SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
   IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present THEN
     RAISE EXCEPTION 'deployment creation requires running player-present simulation';
