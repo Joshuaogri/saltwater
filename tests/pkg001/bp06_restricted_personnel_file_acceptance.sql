@@ -13,6 +13,9 @@ DECLARE
   v_policy text;
   v_at timestamptz:=clock_timestamp();
   v_count bigint;
+  v_export_count bigint;
+  v_export_event_id bigint;
+  v_export_definition text;
 BEGIN
   UPDATE sw_runtime.state SET state=1,player_present=false
     WHERE singleton=1 AND state=0;
@@ -108,6 +111,78 @@ BEGIN
      OR has_function_privilege('sw_game_readonly',
        'sw_police.restricted_personnel_file_at_tick(uuid,uuid,bigint)','EXECUTE') THEN
     RAISE EXCEPTION 'BP06 restricted personnel reader execution privileges are incorrect';
+  END IF;
+
+  -- PERS-024: directory export is purpose-filtered, minimal-field and audited.
+  INSERT INTO sw_auth.permission_grant(
+    action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from
+  ) VALUES(
+    'export_personnel_directory','personnel/directory',
+    'operational_roster','allow',v_admin,v_policy,v_at-interval '1 minute'
+  );
+  SELECT count(*),min(export_event_id) INTO v_export_count,v_export_event_id
+  FROM sw_police.export_personnel_directory_at_tick(
+    v_session2,'operational_roster',v_tick,'BP06-DIR:OPERATIONAL',
+    'simulation:npc-director','Export redacted active operational directory'
+  )
+  WHERE personnel_id=v_personnel AND service_number='SWP-BP06-RESTRICTED-001'
+    AND service_state='active';
+  IF v_export_count<>1 OR v_export_event_id IS NULL
+     OR NOT EXISTS(
+       SELECT 1 FROM sw_core.simulation_event
+       WHERE event_id=v_export_event_id
+         AND attributes->>'purpose'='operational_roster'
+         AND attributes->>'decision'='allow'
+         AND (attributes->>'record_count')::integer=1
+         AND attributes->>'field_profile'='minimal_service_directory_v1'
+         AND attributes->'redacted_fields' @> '["canonical_name","date_of_birth","home_address","personal_contact","complaint_details","conduct_details","medical_details"]'::jsonb
+     ) THEN
+    RAISE EXCEPTION 'BP06 operational directory export did not return and audit its redacted NPC roster';
+  END IF;
+
+  SELECT count(*) INTO v_export_count
+  FROM sw_police.export_personnel_directory_at_tick(
+    v_session2,'personnel_management',v_tick,'BP06-DIR:MANAGEMENT-DENIED',
+    'simulation:npc-director','Attempt export without management purpose grant'
+  );
+  IF v_export_count<>0 OR NOT EXISTS(
+    SELECT 1 FROM sw_core.simulation_event e
+    JOIN sw_core.event_type t USING(event_type_id)
+    WHERE e.source_ref='BP06-DIR:MANAGEMENT-DENIED'
+      AND t.event_code='PERSONNEL_DIRECTORY_EXPORT_DENIED'
+      AND e.attributes->>'decision'='deny'
+  ) THEN
+    RAISE EXCEPTION 'BP06 directory export ignored purpose-specific BP42 permission or failed to audit denial';
+  END IF;
+
+  INSERT INTO sw_auth.permission_grant(
+    action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from
+  ) VALUES(
+    'export_personnel_directory','personnel/directory',
+    'personnel_management','allow',v_admin,v_policy,v_at-interval '1 minute'
+  );
+  SELECT count(*) INTO v_export_count
+  FROM sw_police.export_personnel_directory_at_tick(
+    v_session2,'personnel_management',v_tick,'BP06-DIR:MANAGEMENT',
+    'simulation:npc-director','Export redacted personnel management directory'
+  )
+  WHERE personnel_id=v_personnel AND service_number='SWP-BP06-RESTRICTED-001';
+  IF v_export_count<>1 THEN
+    RAISE EXCEPTION 'BP06 personnel-management purpose grant did not permit its redacted directory export';
+  END IF;
+
+  SELECT pg_get_function_result(
+    'sw_police.export_personnel_directory_at_tick(uuid,text,bigint,text,text,text)'::regprocedure
+  ) INTO v_export_definition;
+  IF v_export_definition ILIKE ANY(ARRAY[
+       '%given_name%','%family_name%','%date_of_birth%','%home_address%',
+       '%personal_contact%','%complaint_details%','%conduct_details%','%medical_details%'
+     ])
+     OR NOT has_function_privilege('sw_game_command',
+       'sw_police.export_personnel_directory_at_tick(uuid,text,bigint,text,text,text)','EXECUTE')
+     OR has_function_privilege('sw_game_readonly',
+       'sw_police.export_personnel_directory_at_tick(uuid,text,bigint,text,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'BP06 directory export exposes redacted fields or has incorrect execution privileges';
   END IF;
 END
 $bp06_restricted$;
