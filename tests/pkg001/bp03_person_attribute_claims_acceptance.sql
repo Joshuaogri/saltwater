@@ -5,7 +5,7 @@ WHERE singleton=1 AND state=0 AND bootstrap_open=true AND world_tick=0;
 UPDATE sw_runtime.state SET state=2,player_present=true,bootstrap_open=false
 WHERE singleton=1 AND state=1 AND bootstrap_open=true AND world_tick=0;
 DO $$
-DECLARE v_person integer; v_source integer; v_source_event bigint; v_claim1 bigint; v_claim2 bigint; v_retry bigint;
+DECLARE v_person integer; v_source integer; v_source_event bigint; v_social_event bigint; v_registration_event bigint; v_claim1 bigint; v_claim2 bigint; v_retry bigint;
 BEGIN
  v_person:=sw_people.create_person('Jordan','Claims','BP03-CLAIM-ACCEPTANCE:PERSON',
   'test:bp03','Disposable BP03 attribute claim target');
@@ -88,5 +88,68 @@ BEGIN
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM='BP03 accepted duplicated clinical details' THEN RAISE; END IF;
  END;
-END $$;
+ -- Only a BP30-authorised civil registrar can create an authoritative registration reference.
+ INSERT INTO sw_governance.authority_grant(
+  authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+  scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+ ) VALUES(
+  'BP30:CIVIL-REG-GRANT-01','BP30:ROOT-AUTHORITY','NPC:REGISTRAR-01','CIVIL_REGISTRAR',
+  'civil_registration','person',v_person::text,0,'BP30:ROOT-DECISION','BP30:CIVIL-REG:GRANT'
+ );
+ INSERT INTO sw_governance.governance_decision(
+  decision_id,decision_class,decision_status,proposer_ref,approver_ref,authority_grant_id,
+  scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+ ) VALUES(
+  'BP30:CIVIL-REG-DECISION-01','civil_registration','approved','NPC:REGISTRY-CLERK',
+  'NPC:REGISTRAR-01','BP30:CIVIL-REG-GRANT-01','person',v_person::text,0,
+  'Authorise one fictional civil registration reference','BP30:CIVIL-REG:DECISION',
+  'bp30-civil-reg-accept-01'
+ );
+ v_registration_event:=sw_governance.record_civil_registration(
+  'BP30:CIVIL:PERSON-01',v_person,'birth','BP30:CIVIL-REG-DECISION-01',
+  'NPC:REGISTRAR-01',0,'BP30:CIVIL:SOURCE-01','bp30-civil-reg-idem-01');
+ PERFORM sw_people.record_person_attribute_claim(v_person,'civil_registration_ref',
+  jsonb_build_object('registration_ref','BP30:CIVIL:PERSON-01','registration_kind','birth',
+   'registrar_authority_ref','BP30:CIVIL-REG-GRANT-01','registry_owner_ref','BP30',
+   'effective_tick',0,'recorded_tick',0),
+  'confirmed',1.000,0,v_registration_event,NULL,'BP03-CLAIM:CIVIL-REG-01',
+  'BP30:CIVIL-REGISTRY','BP30 authorised civil registration reference');
+ IF NOT EXISTS(SELECT 1 FROM sw_people.person_attribute_claim
+  WHERE person_id=v_person AND attribute_code='civil_registration_ref'
+   AND source_event_id=v_registration_event AND claim_status='confirmed') THEN
+  RAISE EXCEPTION 'BP03 did not retain the BP30 authoritative civil registration link';
+ END IF;
+ -- A reported/social event cannot be promoted into a civil registration by a generic claim.
+ INSERT INTO sw_core.event_type(event_code,description)
+ VALUES('SOCIAL_EVENT_REPORTED','A reported social event; not civil registration authority')
+ ON CONFLICT(event_code) DO NOTHING;
+ INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+  source_ref,attributes,idempotency_key)
+ SELECT event_type_id,clock_timestamp(),0,'person',v_person::text,
+  'BP03-CLAIM:SOCIAL-ONLY-SOURCE','{"reported":true}','BP03:TEST:SOCIAL-ONLY-SOURCE'
+ FROM sw_core.event_type WHERE event_code='SOCIAL_EVENT_REPORTED'
+ RETURNING event_id INTO v_social_event;
+ BEGIN
+  PERFORM sw_people.record_person_attribute_claim(v_person,'civil_registration_ref',
+   jsonb_build_object('registration_ref','SOCIAL:REPORTED:ONLY','registration_kind','birth',
+    'registrar_authority_ref','NPC:REPORTER','registry_owner_ref','BP30',
+    'effective_tick',0,'recorded_tick',0),
+   'confirmed',1.000,0,v_social_event,NULL,'BP03-CLAIM:CIVIL-SOCIAL-BYPASS',
+   'NPC:REPORTER','Must not create civil registration from a reported social event');
+  RAISE EXCEPTION 'reported social event created an authoritative civil registration claim';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='reported social event created an authoritative civil registration claim' THEN RAISE; END IF;
+ END;
+ BEGIN
+  PERFORM sw_governance.record_civil_registration(
+   'BP30:CIVIL:UNAUTHORISED',v_person,'birth','BP30:NO-APPROVED-DECISION',
+   'NPC:REPORTER',0,'BP30:CIVIL:UNAUTHORISED-SOURCE','bp30-civil-reg-unauth-01');
+  RAISE EXCEPTION 'unapproved reporter created a civil registration record';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='unapproved reporter created a civil registration record' THEN RAISE; END IF;
+ END;
+ IF (SELECT count(*) FROM sw_governance.civil_registration_record WHERE person_id=v_person)<>1 THEN
+  RAISE EXCEPTION 'unauthorised civil registration attempts created extra records';
+ END IF;
+END $;
 ROLLBACK;
