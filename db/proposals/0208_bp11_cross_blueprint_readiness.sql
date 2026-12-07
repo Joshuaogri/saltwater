@@ -153,6 +153,11 @@ AS $bp09_recipient$
            AND service.operational_state='available'
            AND service.valid_from_tick<=p_tick
            AND (service.valid_until_tick IS NULL OR service.valid_until_tick>p_tick)
+           AND NOT EXISTS (
+             SELECT 1 FROM sw_comms.service_outage outage
+             WHERE outage.service_code=service.service_code
+               AND outage.state='open' AND outage.effective_tick<=p_tick
+           )
        ))
        OR (r.recipient_kind='unit' AND EXISTS (
          SELECT 1 FROM sw_police.unit_profile u
