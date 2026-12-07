@@ -100,6 +100,7 @@ on:
       - "db/proposals/0215_bp06_upstream_status_conflict_reader.sql"
       - "db/proposals/0216_bp06_personnel_completeness_reader.sql"
       - "db/proposals/0217_bp06_bp30_qualification_approval_reference_support.sql"
+      - "db/proposals/0233_bp06_personnel_file_reference_index.sql"
       - "db/proposals/0218_bp07_npc_probation_review_gate.sql"
       - "db/proposals/0145_bp32_qualification_award_authority_gate.sql"
       - "db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql"
@@ -108,6 +109,7 @@ on:
       - "db/proposals/0149_bp32_assessment_outcome_evidence_gate.sql"
       - "db/proposals/0150_bp32_assessment_authority_gate.sql"
       - "tests/pkg001/bp06_restricted_personnel_file_acceptance.sql"
+      - "tests/pkg001/bp06_personnel_file_index_acceptance.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
       - "db/proposals/0032_bp11_authorised_deployment_creation.sql"
       - "db/proposals/0121_bp11_task_capability_crew_qualification.sql"
@@ -444,6 +446,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0112_bp06_effective_tick_workforce_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0215_bp06_upstream_status_conflict_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0216_bp06_personnel_completeness_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0233_bp06_personnel_file_reference_index.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0128_bp08_roster_slot_npc_candidate_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0129_bp08_bp33_roster_availability.sql
@@ -572,6 +575,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_population_cap_acceptance.sql
       - name: Verify BP06 restricted personnel file access through BP42
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_restricted_personnel_file_acceptance.sql
+      - name: Verify BP06 metadata-only personnel file reference index
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_personnel_file_index_acceptance.sql
       - name: Verify BP05 NPC Police Chief selection rules
         run: python -m unittest tests.pkg001.test_police_chief_selection -v
       - name: Verify BP05 empty-establishment command succession controls
