@@ -60,6 +60,7 @@ on:
       - "tests/pkg001/bp06_npc_recruit_progression_acceptance.sql"
       - "tests/pkg001/bp06_qualification_eligibility_acceptance.sql"
       - "db/proposals/0110_bp31_minimum_professional_standards_interface.sql"
+      - "db/proposals/0209_bp06_bp31_authorised_conduct_outcome_reader.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
       - "db/proposals/0032_bp11_authorised_deployment_creation.sql"
       - "db/proposals/0121_bp11_task_capability_crew_qualification.sql"
@@ -325,6 +326,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0149_bp32_assessment_outcome_evidence_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0150_bp32_assessment_authority_gate.sql
            psql -v ON_ERROR_STOP=1 -f db/proposals/0110_bp31_minimum_professional_standards_interface.sql
+           psql -v ON_ERROR_STOP=1 -f db/proposals/0209_bp06_bp31_authorised_conduct_outcome_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0114_bp32_academy_admission_age_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0116_bp06_controlled_service_number_replacement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
@@ -597,7 +599,7 @@ jobs:
       - name: Run BP04 persistent business-name reservation acceptance (20,000 names)
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
         run: python -m unittest tests.pkg001.test_business_naming_postgres -v
-      - name: Verify BP31 pending complaint and BP06 personnel noninterference
+      - name: Verify BP31 pending complaint and BP06 authorised conduct outcome reader
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp31_minimum_professional_standards_acceptance.sql
       - name: Fast integrated database smoke check
         run: |
