@@ -33,7 +33,7 @@ class RecordsPort:
 
     def read_text_record(self, record_id, **payload):
         self.reads.append((record_id, payload))
-        return {"text_record_id": str(record_id), "content_text": "original source text"}
+        return {"text_record_id": str(record_id), "content_text": "original source text", "access_class": "sensitive", "secret_internal": "must not leak"}
 
     def export_text_record(self, record_id, **payload):
         self.exports.append((record_id, payload))
@@ -181,6 +181,31 @@ class BP11TextRecordsTests(unittest.TestCase):
                 recipient_ref="case:5", export_format="audio",
                 effective_tick=12, idempotency_key="text-export:2",
             )
+
+    def test_sensitive_text_is_redacted_without_field_permission(self):
+        class MetadataOnlyAuthorization(Authorization):
+            def decide(self, credential, **kwargs):
+                self.calls.append((credential, kwargs))
+                return SimpleNamespace(
+                    allowed=kwargs.get("action") != "bp11.text_record.read_sensitive",
+                    active_person_id=42,
+                )
+        auth = MetadataOnlyAuthorization()
+        service = PostgresTextRecords(
+            auth, uuid4(), RecordsPort(), operator_capacity=OperatorCapacity()
+        )
+
+        result = service.read(
+            "token", uuid4(), effective_tick=13, idempotency_key="text-read:sensitive"
+        )
+
+        self.assertNotIn("content_text", result)
+        self.assertNotIn("secret_internal", result)
+        self.assertIn("text_record_id", result)
+        self.assertTrue(any(
+            call[1]["action"] == "bp11.text_record.read_sensitive"
+            for call in auth.calls
+        ))
 
     def test_retention_is_delegated_without_automatic_deletion(self):
         result = self.service.retention_status("token", uuid4(), effective_tick=14, idempotency_key="text-retention:1")
