@@ -11,6 +11,7 @@ on:
       - 'db/proposals/0061_bp30_governance_authority_records.sql'
       - 'db/proposals/0234_bp30_civil_registration_reference.sql'
       - 'tests/pkg001/bp30_governance_authority_records_acceptance.sql'
+      - 'tests/pkg001/person_residence_acceptance.sql'
       - 'tests/pkg001/bp03_person_attribute_claims_acceptance.sql'
       - 'tests/pkg001/test_bp42_game_access.py'
       - 'tests/pkg001/population_union_acceptance.sql'
