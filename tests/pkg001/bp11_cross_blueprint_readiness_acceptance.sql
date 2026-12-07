@@ -28,7 +28,9 @@ BEGIN
      OR position('en_route' IN v_definition)=0
      OR position('on_scene' IN v_definition)=0
      OR position('qualification_state' IN v_definition)=0
-     OR position('p_action_code' IN v_definition)=0 THEN
+     OR position('p_action_code' IN v_definition)=0
+     OR position('unit_profile' IN v_definition)=0
+     OR position('capability_codes' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP08 eligibility, qualification or action-specific gate is missing';
   END IF;
 
