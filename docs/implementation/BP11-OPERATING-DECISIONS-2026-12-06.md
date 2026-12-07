@@ -51,3 +51,12 @@ This decision record resolves the 30 open design choices in BP-11. The user's in
 ## Release boundary
 
 This decision record resolves design defaults but does not claim BP11 implementation, testing or verification complete. The division dashboard may be changed to COMPLETE only after COM-001–COM-120 are mapped and the owner-scoped consolidated acceptance gate passes. Production Neon remains untouched.
+
+
+## Additional implementation decisions
+
+31. **Multi-unit response:** A dispatcher must explicitly request a unit count. BP11 creates one independent deployment per distinct eligible unit, with per-deployment crew, route evidence and idempotency. The count is bounded to 2–10 for one command. If capacity is insufficient, preserve completed assignments and report a resource shortfall; never fabricate a unit or silently lower the requested count. NPC dispatch remains single-unit unless an authorised NPC policy explicitly requests a multi-unit response.
+32. **Unit-location freshness:** Dispatch requires a unit location event effective at the current simulation tick. Older last-known locations are unknown for automatic selection. No arbitrary age threshold or travel-time estimate is invented.
+33. **Operator role qualification:** BP11 maps call-taking, dispatch, radio, combined and supervisor actions to the capabilities on the operator's actual BP08 unit membership. BP08's effective roster eligibility supplies verified qualification and BP33 attendance/work-rest checks. Combined operation requires both call-taking and dispatch capabilities; supervisor console access additionally requires a substantive supervisory/management/executive rank. Missing capability or rank blocks the action.
+34. **Sign-off reconciliation:** An operator cannot sign off while they own a live contact, an unacknowledged/failed outbound message, an interagency request without accepted responsibility transfer, or an active incident deployment without a BP10 accepted handover. A deployment without a field-activity record is still outstanding.
+35. **Registry ownership:** BP04 owns partner-service registration (proposal 0219); BP09 owns console/channel/recipient configuration (proposal 0220). BP11 reads those records and never creates shadow owner registries. Registries are empty until canonical records are deliberately registered.
