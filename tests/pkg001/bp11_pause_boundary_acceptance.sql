@@ -3,6 +3,7 @@ DO $bp11_pause_boundary$
 DECLARE
   v_tick bigint;
   v_contact uuid;
+  v_event_work_id bigint;
   v_blocked boolean;
 BEGIN
   SELECT world_tick INTO STRICT v_tick
@@ -34,6 +35,25 @@ BEGIN
   END IF;
   IF EXISTS(SELECT 1 FROM sw_comms.contact WHERE idempotency_key='pause-boundary:paused') THEN
     RAISE EXCEPTION 'BP11 paused contact partially persisted';
+  END IF;
+
+  v_blocked:=false;
+  BEGIN
+    v_event_work_id:=sw_runtime.submit_event_work(
+      'UNIT_STATUS_CHANGED','police','bp08:unit-status:pause-fixture',1,1,
+      v_tick,0,'pause-boundary:dispatch-paused','officer-person:42','bp08',
+      'pause-boundary:dispatch-source',NULL,NULL,'police_operational',5
+    );
+  EXCEPTION WHEN OTHERS THEN v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11/BP08 dispatch event work was accepted while simulation was paused';
+  END IF;
+  IF EXISTS(
+    SELECT 1 FROM sw_runtime.event_work
+    WHERE idempotency_key='pause-boundary:dispatch-paused'
+  ) THEN
+    RAISE EXCEPTION 'BP11/BP08 paused dispatch work partially persisted';
   END IF;
 
   PERFORM * FROM sw_comms.read_contact(
@@ -78,6 +98,19 @@ BEGIN
   END;
   IF NOT v_blocked THEN
     RAISE EXCEPTION 'BP11 accepted a contact while player was absent';
+  END IF;
+
+  v_blocked:=false;
+  BEGIN
+    v_event_work_id:=sw_runtime.submit_event_work(
+      'UNIT_STATUS_CHANGED','police','bp08:unit-status:absent-fixture',1,1,
+      v_tick,0,'pause-boundary:dispatch-absent','officer-person:42','bp08',
+      'pause-boundary:dispatch-absent-source',NULL,NULL,'police_operational',5
+    );
+  EXCEPTION WHEN OTHERS THEN v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11/BP08 dispatch event work was accepted while player was absent';
   END IF;
 
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
