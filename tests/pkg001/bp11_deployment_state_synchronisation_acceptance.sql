@@ -24,6 +24,11 @@ BEGIN
   IF position('status IN' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP11 deployment commitment reconciliation must use canonical deployment status';
   END IF;
+  IF position('prior_unit_location' IN v_definition)=0
+     OR position('ORDER BY effective_tick DESC,unit_status_event_id DESC' IN v_definition)=0
+     OR position('p_reason,prior_unit_location,p_source_ref' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP11 cancel/reassign/stand-down must preserve last recorded unit location and must not substitute the incident destination';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
     WHERE n.nspname='sw_police' AND p.proname='transition_unit_deployment'
