@@ -21,7 +21,7 @@ The site embeds the existing read-only [Saltwater Master City Atlas v2](docs/map
 
 ## Website record-search domain audit — 2026-12-01
 
-The [domain audit](docs/implementation/website-record-search-domain-audit-2026-12-01.md) confirms that substantial BP03/BP04/BP06–BP10/BP14/BP15 source data, runtime code and disposable acceptance work already exist on `main`. Production Neon currently contains only foundation and BP02 geography schemas; the website reader remains limited to 13 BP02 tables. A gated BP04 archive-backed website search adapter is now implemented on `main` for property, address, building, premises, unit, access point, business and establishment records; six synthetic-fixture unit tests pass. It remains disabled until the BP04 archives are installed and full archive/cold-start integration is verified. The current production workflow stores BP04 archives only; typed relational import remains disposable-only. BP03 population depends on BP04 and remains a separate, explicitly approved production release.
+The [domain audit](docs/implementation/website-record-search-domain-audit-2026-12-01.md) confirms that substantial BP03/BP04/BP06–BP10/BP14/BP15 source data, runtime code and disposable acceptance work already exist on `main`. Production Neon currently contains only foundation and BP02 geography schemas; the website reader remains limited to 13 BP02 tables. A gated BP04 archive-backed website search adapter is now implemented on `main` for property, address, building, premises, unit, access point, business and establishment records; six synthetic-fixture unit tests pass. It remains disabled until the BP04 archives are installed and full archive/cold-start integration is verified. The current production workflow stores BP04 archives only; typed relational import remains disposable-only. BP03 is complete at its accepted 51/51 criterion boundary, as recorded in the active completion dashboard and criterion-to-test evidence map. This completion does not mean the optional opening-population production import has occurred: candidate people and dwelling links remain in GitHub, and any Neon population seed is a separate gated release requiring measured size and explicit user approval.
 
 ## Saltwater master city map atlas
 
@@ -41,11 +41,11 @@ The [BP01–BP44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBO
 | Partial criteria | 3 |
 | Failed criteria | 0 recorded |
 | Unverified/blocked criteria | 106 |
-| Fully criterion-verified divisions in this dashboard | BP02 (37/37), BP04 (48/48) |
+| Fully criterion-verified divisions in this dashboard | BP02 (37/37), BP03 (51/51), BP04 (48/48) |
 | BP05 | 38/49 verified (77.6%); 4 partial; 5 external-owner items remain blocked pending implementation; 2 interagency items not evidenced |
 | BP06–BP44 | Full 44-scope criterion-to-test and implementation/evidence reconciliation required; no reduced consolidated percentage substitutes |
 
-See the [active BP01–BP44 dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md). BP01 and BP03 have explicit denominators but are not counted complete until their existing evidence is reconciled criterion by criterion. A missing percentage is an audit gap, not zero implementation.
+See the [active BP01–BP44 dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md). BP03 is complete at 51/51 (100%), with no partial or unverified criteria. BP01's 47 criteria remain unverified pending its criterion-level evidence map. A missing percentage is an audit gap, not zero implementation.
 
 **BP05 restored-scope closeout:** the [BP05 restored 44-blueprint ownership reconciliation](docs/implementation/BP05-restored-44-blueprint-ownership-reconciliation-2026-12-01.md) supersedes the temporary BP01–BP15 owner/scope interpretation for BP05's open criteria. BP31–BP34 and the other original owner divisions are active again; their interfaces must be implemented and tested rather than left blocked as out of scope. BP05 remains open pending AC-C02, AC-C05/C06, AC-E02–E06, AC-F06 and AC-G02 evidence.
 
