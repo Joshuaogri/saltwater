@@ -1,5 +1,6 @@
 -- BP11 restart reconciliation projection.
 -- Read-only: exposes durable unfinished work without auto-closing, replaying or inventing state.
+-- The NPC Director must consult this view before resuming; it never performs an automatic recovery action.
 BEGIN;
 
 CREATE VIEW sw_comms.bp11_recovery_work_item AS
