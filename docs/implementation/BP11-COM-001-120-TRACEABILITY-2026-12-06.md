@@ -174,7 +174,7 @@ The 120 COM identifiers remain traceable, but closure is governed by these ten c
 ## Blocking work before BP11 can be COMPLETE
 
 1. Complete population-backed BP08/BP09/BP32/BP33 operator scenarios: the owner readiness queries and action-specific qualification gates are wired and disposable-tested, but missing authoritative roster, attendance, qualification, workload or console records intentionally block work rather than create fictional staffing or devices.
-2. Complete the remaining COM-030–COM-043 scenario evidence: COM-042 cancellation after departure now passes executable PostgreSQL acceptance; COM-041 remains partial pending old/new task responsibility and route handover. Destination-correction notification, explicit coverage-impact reporting and a true two-session concurrent-allocation scenario remain outstanding. Dispatch selection now preserves active BP10 coverage plans and excludes active deployments; the BP08 creation writer locks the runtime row and rejects an already committed unit. Multi-unit assignment, distinct deployments, resource shortfall, lifecycle commands and append-only route reassessment are implemented.
+2. Complete the remaining COM-030–COM-043 scenario evidence: COM-041 and COM-042 now have disposable PostgreSQL scenario evidence: reassignment links the prior deployment to an acknowledged replacement, and cancellation after departure preserves the last-known unit position. COM-043 corrected-route delivery remains partial. Destination-correction notification, explicit coverage-impact reporting and a true two-session concurrent-allocation scenario remain outstanding. Dispatch selection now preserves active BP10 coverage plans and excludes active deployments; the BP08 creation writer locks the runtime row and rejects an already committed unit. Multi-unit assignment, distinct deployments, resource shortfall, lifecycle commands and append-only route reassessment are implemented.
 3. Complete population-backed BP09 channel/recipient coverage and end-to-end fallback transfer, plus acknowledged BP04 interagency service handoff. Contact and message intake now require BP09 channel readiness; owner registries and same-centre fallback-console readiness are implemented; absent/unconfigured services remain unavailable.
 4. Complete propagation of field-level redaction and sensitive-source restrictions to every referral/recipient, BP42 oversight-authority binding, caller conflict/recusal and hidden-truth acceptance. BP11 text-record reads/exports already redact restricted fields.
 5. Complete BP38/BP39 retention/legal-hold integration and BP23 evidence handover for text records.
@@ -197,7 +197,7 @@ The 120 COM identifiers remain traceable, but closure is governed by these ten c
 
 ## Dispatch lifecycle correction — 2026-12-07
 
-Proposal 0094 now reads the last recorded unit_status_event.location_ref before synchronising unit availability after cancellation, reassignment, rejection, completion or stand-down. It preserves that position (including NULL when location is unknown) rather than substituting unit_deployment.location_ref, which is the task destination and does not prove arrival. The status and deployment histories remain append-only. The disposable SQL acceptance now checks this safeguard. COM-041/042 remain PARTIAL until full post-departure scenario evidence is executed.
+Proposal 0094 now reads the last recorded unit_status_event.location_ref before synchronising unit availability after cancellation, reassignment, rejection, completion or stand-down. It preserves that position (including NULL when location is unknown) rather than substituting unit_deployment.location_ref, which is the task destination and does not prove arrival. The status and deployment histories remain append-only. The disposable SQL acceptance now checks this safeguard. COM-041 and COM-042 are now PASS on disposable PostgreSQL scenario evidence; COM-043 remains PARTIAL until corrected-route delivery and acknowledgement are demonstrated.
 ## Route reassessment history — 2026-12-07
 
 Proposal 0206 now permits multiple append-only route assessments for one deployment while retaining unique idempotency keys. A changed destination can therefore be assessed as a new route record without overwriting the original route; assignment replay reads the latest assessment by effective tick, recorded time and assessment ID. The new PostgreSQL acceptance checks multi-assessment schema support, idempotency and append-only protection. COM-043 remains PARTIAL until a complete destination-correction and delivery-notification scenario is demonstrated.
@@ -210,13 +210,13 @@ BP11 contact intake now uses the same BP09-owned channel readiness provider as m
 
 ## COM-042 post-departure cancellation scenario — 2026-12-07
 
-The disposable deployment/resource acceptance now exercises the canonical transition_unit_deployment writer rather than manually changing deployment status. It records a deployed unit at a last-known BP02 location, cancels after departure, and verifies that the latest unit status retains that location and the unit returns to available. The same fixture also exercises reassignment after departure and verifies last-known position preservation; COM-041 remains PARTIAL because the separate old-task/new-task responsibility and route handover is not yet demonstrated.
+The disposable deployment/resource acceptance now exercises the canonical transition_unit_deployment writer rather than manually changing deployment status. It records a deployed unit at a last-known BP02 location, cancels after departure, and verifies that the latest unit status retains that location and the unit returns to available. The same fixture also exercises reassignment after departure and verifies last-known position preservation; COM-041 is PASS: the separate old/new deployment link and acknowledged replacement are demonstrated. COM-043 remains PARTIAL for corrected-route delivery.
 
 
 ## Latest dispatch lifecycle and referral verification — 2026-12-07
 
 - **COM-042:** PASS — the disposable PostgreSQL scenario records a departed unit's last-known location, invokes the canonical cancellation writer, confirms the location remains unchanged, and confirms that the separate second deployment commitment is retained.
-- **Post-departure reassignment safeguard:** exercised in the same disposable fixture; the canonical reassignment writer preserves the latest unit location. COM-041 remains PARTIAL until the old/new task responsibility and route handover are linked and acknowledged.
+- **Post-departure reassignment safeguard:** exercised in the same disposable fixture; the canonical reassignment writer preserves the latest unit location. COM-041 is PASS: the old/new deployment responsibility link and acknowledged replacement are recorded. COM-043 remains PARTIAL for corrected-route delivery.
 - **BP04 referral owner gate:** repaired proposal 0222. The trigger now has one complete function definition, enforces BP09-registered NPC transfer recipients and open receiving sessions, and validates an available BP04 service before referred closure.
 - **Fast feedback:** PASS — 219 BP11 emergency-communications tests. Run: https://github.com/Joshuaogri/saltwater/actions/runs/47867237555
 - **BP11 disposable PostgreSQL acceptance:** PASS. Run: https://github.com/Joshuaogri/saltwater/actions/runs/47867237561
@@ -246,4 +246,14 @@ BP11 now exposes an authorised route-reassessment command through the dispatch l
 - **Full PKG-001 disposable PostgreSQL validation:** PASS — includes BP11 referral/fallback owner guard and post-departure dispatch lifecycle/reassignment acceptance. Run: [47874080251](https://github.com/Joshuaogri/saltwater/actions/runs/47874080251).
 - **Dispatch lifecycle:** COM-041 and COM-042 have scenario-level disposable PostgreSQL evidence for post-departure reassignment with acknowledged replacement and immutable handover, and cancellation preserving the last-known unit position. COM-043 remains partial because corrected-route delivery acknowledgement is not yet implemented/evidenced. COM-039 concurrent double-allocation acceptance and full COM-037 refusal-then-reassignment scenario remain outstanding.
 - **Overall BP11 remains PARTIAL.** Passing regression and SQL workflows verify the implemented slices; they do not mark all 120 COM scenarios or G1–G10 complete.
+- No production Neon writes or uploads were performed.
+
+
+## Latest NPC retry and concurrency verification — 2026-12-07
+
+- **Fast feedback:** PASS — runtime-orchestration group ran 117 tests, including NPC dispatch scheduler refusal-retry tests. Run: [47876264417](https://github.com/Joshuaogri/saltwater/actions/runs/47876264417).
+- **BP11 disposable PostgreSQL acceptance:** PASS. Run: [47876264424](https://github.com/Joshuaogri/saltwater/actions/runs/47876264424).
+- **Full PKG-001 disposable PostgreSQL validation:** PASS — BP11 vehicle/deployment acceptance verifies that authorised deployment creation serializes on the runtime-state row and rechecks active unit commitments before writing. Run: [47876264484](https://github.com/Joshuaogri/saltwater/actions/runs/47876264484).
+- **COM-037:** NPC Director retry after explicit refusal is implemented; it uses the next idempotency slot and excludes previously assigned units. Cancellation, completion and stand-down are not retried. Full refusal-to-replacement database chronology remains outstanding.
+- **COM-039:** serialized allocation and active-unit recheck are verified; an explicit two-session race test remains outstanding.
 - No production Neon writes or uploads were performed.
