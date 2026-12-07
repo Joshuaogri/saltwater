@@ -16,6 +16,8 @@ DECLARE
   v_status_event bigint;
   v_status_event_type smallint;
   v_bp07_fixture sw_test.bp07_npc_post_concurrency_fixture%ROWTYPE;
+  v_retry_appointment sw_police.career_post_appointment%ROWTYPE;
+  v_reappointment_post text;
   v_reappointment uuid;
   v_patrol_members integer:=0;
   v_resources_ready boolean:=false;
@@ -38,17 +40,29 @@ BEGIN
   SELECT * INTO STRICT v_bp07_fixture
   FROM sw_test.bp07_npc_post_concurrency_fixture
   WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
+  SELECT * INTO STRICT v_retry_appointment
+  FROM sw_police.career_post_appointment
+  WHERE idempotency_key='bp07-npc-post-concurrency-retry-0001'
+    AND personnel_id=v_bp07_fixture.retry_personnel_id;
   IF NOT EXISTS (
     SELECT 1 FROM sw_police.career_current_post
-    WHERE career_id=(SELECT career_id FROM sw_police.personnel
-                     WHERE personnel_id=v_bp07_fixture.retry_personnel_id)
+    WHERE career_id=v_retry_appointment.career_id
   ) THEN
+    SELECT ap.post_id INTO STRICT v_reappointment_post
+    FROM sw_police.authorised_post ap
+    WHERE ap.position_id='SWPS-POS-PATROL'
+      AND ap.component_id='SWPS-UNIT-PATROL'
+      AND ap.post_status='vacant'
+      AND ap.authorised_tick<=v_tick
+      AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,v_tick,NULL)='vacant'
+    ORDER BY ap.post_id
+    LIMIT 1;
     v_reappointment:=sw_police.appoint_npc_to_authorised_post(
-      v_bp07_fixture.retry_personnel_id,v_bp07_fixture.retry_post_id,
+      v_bp07_fixture.retry_personnel_id,v_reappointment_post,
       'substantive',v_tick,
       'test:bp11-dispatch-concurrency-recrew',
       'test:bp11-dispatch-concurrency-recrew-authority',
-      'Restore existing disposable NPC to the vacant Patrol post for BP11 race acceptance',
+      'Restore existing disposable NPC to a vacant Patrol post for BP11 race acceptance',
       'BP11:DISPATCH-CONCURRENCY:RECREW',
       'bp11-dispatch-concurrency-recrew-0001'
     );
