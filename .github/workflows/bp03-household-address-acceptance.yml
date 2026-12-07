@@ -11,6 +11,7 @@ on:
       - 'tests/pkg001/person_residence_acceptance.sql'
       - 'tests/pkg001/household_membership_acceptance.sql'
       - 'tests/pkg001/test_bp03_owner_boundary_contracts.py'
+      - 'tests/pkg001/test_hidden_truth_firewall.py'
       - '.github/workflows/bp03-household-address-acceptance.yml'
 
 permissions:
