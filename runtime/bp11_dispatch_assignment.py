@@ -90,11 +90,20 @@ class PostgresAutomaticDispatchAssignmentService:
     def _as_uuid(value: Any) -> UUID:
         return value if isinstance(value, UUID) else UUID(str(value))
 
-    def assign(self, credential: str, incident_id: int) -> dict:
+    def assign(
+        self, credential: str, incident_id: int, *,
+        assignment_slot: int = 1, excluded_unit_ids: tuple[str, ...] = (),
+    ) -> dict:
         if not isinstance(credential, str) or not credential:
             raise ValueError("A trusted dispatcher credential is required.")
         if type(incident_id) is not int or incident_id < 1:
             raise ValueError("A positive incident ID is required.")
+        if type(assignment_slot) is not int or not 1 <= assignment_slot <= 10:
+            raise ValueError("assignment_slot must be between 1 and 10")
+        if not isinstance(excluded_unit_ids, tuple) or any(
+            not isinstance(unit_id, str) or not unit_id.strip() for unit_id in excluded_unit_ids
+        ):
+            raise ValueError("excluded_unit_ids must be a tuple of canonical unit IDs")
 
         decision = self._authorization.decide(
             credential,
@@ -143,7 +152,10 @@ class PostgresAutomaticDispatchAssignmentService:
                         raise LookupError("Incident was not found.")
                     incident_ref, incident_status, category_code, priority, incident_location_ref = incident
 
-                    idempotency_key = f"dispatch:{incident_ref}"
+                    idempotency_key = (
+                        f"dispatch:{incident_ref}" if assignment_slot == 1
+                        else f"dispatch:{incident_ref}:additional:{assignment_slot}"
+                    )
                     cur.execute(
                         """
                         SELECT d.deployment_id, d.unit_id, d.task_capability_code, d.objective, d.priority,
@@ -230,8 +242,10 @@ class PostgresAutomaticDispatchAssignmentService:
                               AND r.operational_status='available'
                               AND r.resources_ready=true
                               AND runtime.singleton=1
+                              AND NOT (u.unit_id = ANY(%s::text[]))
                             ORDER BY u.unit_id
-                            """
+                            """,
+                            (list(excluded_unit_ids),),
                         )
                         candidates = cur.fetchall()
                         ranked = []
@@ -388,3 +402,44 @@ class PostgresAutomaticDispatchAssignmentService:
             raise
         except Exception as exc:
             raise DispatchAssignmentError("Automatic dispatch assignment failed.") from exc
+
+    def assign_multiple(
+        self, credential: str, incident_id: int, *, unit_count: int
+    ) -> dict:
+        """Create separate durable deployments for a caller-selected number of units.
+
+        The caller supplies the response size; this method never invents it.
+        If fewer distinct eligible units exist, it returns an explicit shortfall.
+        """
+        if type(unit_count) is not int or not 2 <= unit_count <= 10:
+            raise ValueError("unit_count must be between 2 and 10")
+        assignments: list[dict] = []
+        excluded: list[str] = []
+        shortfall = None
+        for slot in range(1, unit_count + 1):
+            try:
+                result = self.assign(
+                    credential, incident_id, assignment_slot=slot,
+                    excluded_unit_ids=tuple(excluded),
+                )
+            except DispatchAssignmentError as exc:
+                shortfall = str(exc)
+                break
+            unit_id = result.get("unit_id")
+            if not isinstance(unit_id, str) or not unit_id:
+                raise DispatchAssignmentError("Deployment writer returned no canonical unit ID.")
+            if unit_id in excluded:
+                raise DispatchAssignmentError("Multi-unit assignment attempted to reuse a unit.")
+            excluded.append(unit_id)
+            assignments.append(result)
+        complete = len(assignments) == unit_count
+        return {
+            "status": "assigned" if complete else "partially_assigned",
+            "requested_units": unit_count,
+            "assigned_units": len(assignments),
+            "assignments": assignments,
+            "resource_shortfall": None if complete else (
+                shortfall or "No further eligible distinct unit is available."
+            ),
+        }
+
