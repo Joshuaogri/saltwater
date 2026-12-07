@@ -80,3 +80,18 @@ This decision record resolves design defaults but does not claim BP11 implementa
 
 
 40. **Text capture gaps:** If a text capture fails, starts late, or a source is unavailable, BP11 records the source, gap kind, tick interval, responsible NPC officer, reason and idempotency key in an append-only gap ledger. It never fabricates missing content or creates audio/bodycam payloads. Unresolved gaps appear in the NPC Director's restart queue and remain open for owner review until the owning evidence/retention blueprint defines a resolution.
+
+
+## Simplified release decisions — 2026-12-07
+
+41. **Single dispatch authority:** Saltwater is single-player. One NPC Director coordinates NPC dispatch; there are no independent dispatcher actors competing in normal gameplay. The database still prevents duplicate active deployments and exact retries are idempotent. A two-session race is optional stress coverage, not a playable-scenario release blocker when the canonical disposable world has no eligible staffed unit.
+
+42. **BP11 owner boundary:** BP11 owns contact/call/CAD, dispatch orchestration, message transport, text capture, communications handover, its recovery queue and its own reporting. BP11 does not duplicate BP02 geography, BP03 identity/population, BP04 premises/services, BP08 personnel/unit records, BP09 devices/channels, BP10 field execution, BP12 incident command, BP15 case/suspect decisions, BP23 exhibits/evidence, BP30 authority, BP32 qualifications, BP33 attendance, BP37 time, BP38/BP39 retention or BP42 permissions. It stores stable owner references, calls the canonical owner interface and preserves provenance.
+
+43. **Owner-boundary acceptance:** A COM scenario passes BP11 when (a) BP11's own behavior is exercised in unit/disposable PostgreSQL acceptance and (b) the owning blueprint's authoritative contract is consumed correctly. Do not require a second end-to-end test that reimplements another blueprint's workflow. If an owner resource, channel, service, permission, roster, route or facility is not configured, BP11 must show unavailable/unknown or deny the action; that fail-closed outcome is the correct accepted result, not a missing feature or reason to invent fixtures.
+
+44. **Explicitly out of scope / safely disabled:** No audio/bodycam recording; no physical second communications centre; no emergency override until BP42 supplies an authorised command; no unconfigured public channels or fallback consoles; no fabricated operator, unit, crew, vehicle, agency or ETA. A same-centre alternate console is supported only when BP09 registers and marks it ready. These restrictions are intentional playable-scope decisions.
+
+45. **Recovery simplicity:** Restart reconciliation is a read-only queue for the NPC Director. It identifies unfinished contacts, deployments, messages, interagency transfers, outages and text-capture gaps without silently advancing time or fabricating a resolution. After the player returns and the simulation resumes, the NPC Director uses the owning command interfaces to continue eligible NPC work; unresolved owner decisions remain visible rather than being auto-closed.
+
+46. **Minimum reporting:** BP11's release report is limited to privacy-thresholded contact/channel/category/priority aggregates and the operational status/exception queues already owned by BP11. Cross-domain performance analytics remain with the owning blueprint and are not a BP11 release blocker.
