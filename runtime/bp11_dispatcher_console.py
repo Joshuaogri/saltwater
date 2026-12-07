@@ -55,8 +55,6 @@ class PostgresDispatcherConsole:
         self._field_activity_operations_reader = field_activity_operations_reader
         if assignment_service is not None and not callable(getattr(assignment_service, "assign", None)):
             raise TypeError("assignment_service must provide assign")
-        if assignment_service is not None and not callable(getattr(assignment_service, "assign_multiple", None)):
-            raise TypeError("assignment_service must provide assign_multiple")
         if deployment_port is not None and not callable(getattr(deployment_port, "get_deployment", None)):
             raise TypeError("deployment_port must provide get_deployment")
         if tick_reader is not None and not callable(tick_reader):
@@ -117,8 +115,10 @@ class PostgresDispatcherConsole:
         if not arguments:
             return self.render(self.snapshot())
         if len(arguments) == 3 and arguments[0] == "assign_multiple":
-            if self._assignment_service is None:
-                raise DispatcherConsoleError("Automatic dispatch assignment is not configured.")
+            if self._assignment_service is None or not callable(
+                getattr(self._assignment_service, "assign_multiple", None)
+            ):
+                raise DispatcherConsoleError("Multi-unit dispatch assignment is not configured.")
             try:
                 incident_id = int(arguments[1])
                 unit_count = int(arguments[2])
