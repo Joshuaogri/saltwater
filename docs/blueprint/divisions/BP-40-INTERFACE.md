@@ -3,8 +3,8 @@
 **Project:** Saltwater  
 **Division:** BP-40 of the fixed 44-division structure  
 **Version:** 1.0  
-**Specification:** DESIGNED_DRAFT — review/approval pending  
-**Implementation / test execution / verification:** NOT_STARTED  
+**Specification:** IMPLEMENTED_COMPACT_BASELINE — extended interface features remain deferred  
+**Implementation / test execution / verification:** Existing text-first command and workspace runtime implemented; dedicated regression group added; CI pending.  
 **Primary experience:** Laptop-style, text-first individual-officer police simulation.  
 **Write restriction:** This specification authorises no Neon write, migration, seed, import, bulk operation or production configuration change.
 
@@ -314,3 +314,31 @@ The following requirements/tests are mapped to BP-40 by the authoritative 52→4
 - Neon connectivity: no new connection test performed; no claim of live connectivity.
 - Neon writes/configuration changes: none performed or authorised.
 - Next division: BP-41 — Notifications and Reporting.
+
+## 22. Compact implementation baseline
+
+BP40 is implemented by reusing the existing player-facing runtime rather than introducing a second interface stack.
+
+- `runtime/player_interface.py` is the player command router and presentation boundary.
+- `runtime/player_commands.py` is the single typed command catalogue/parser and help source.
+- `runtime/player_workspace.py` provides the fixed compact workspace catalogue and bounded back-navigation.
+- The existing runtime kernel owns start, pause, resume, quit and world-tick behaviour. Read-only navigation and inspection do not advance simulation time.
+- The human player is the only player. Other officers, dispatchers, commanders and organisations are NPC/game entities controlled by the NPC Director; no separate real-world officer login is introduced by this interface baseline.
+- Commands delegate to their owning domain services. The interface does not replace domain rules or fabricate successful writes.
+- Hidden case truth remains protected; only the exact `bingo` command invokes the injected reveal boundary. Help and ordinary player views do not disclose the hidden solution.
+- The interface remains text-first. Optional maps and graphics are not required for essential gameplay.
+- Existing property/address/business lookup is an injected BP04 service. Missing adapters are reported as unavailable rather than simulated as connected.
+- Workspaces are deliberately simple navigation areas; unavailable domain panels are not represented as completed features.
+
+The compact main-branch regression group runs:
+- `tests.pkg001.test_player_commands`
+- `tests.pkg001.test_player_workspace`
+- `tests.pkg001.test_player_interface`
+
+It covers parser/catalogue stability, workspace navigation, player profile, read-only behaviour, lifecycle controls, property lookup adapter behaviour and the exact hidden-truth reveal boundary.
+
+Advanced search across every domain, full case/evidence/custody workbenches, exports, permission-filtered previews, notification integration, accessibility certification and optional visual rendering remain dependent on their owning divisions and future integrations. They are not claimed complete by this compact baseline.
+
+**Explicitly not performed:** no Neon connection, migration, write, configuration change or data upload.
+
+**BP40 compact baseline status:** IMPLEMENTED. Automated CI verification remains pending until the workflow run completes successfully.
