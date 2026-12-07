@@ -41,6 +41,8 @@ on:
       - "db/proposals/0199_bp11_text_record_lifecycle.sql"
       - "db/proposals/0200_bp11_bp12_contact_incident_bridge.sql"
       - "db/proposals/0226_bp11_business_caller_reference.sql"
+      - "db/proposals/0227_bp11_bp03_person_caller_reference.sql"
+      - "tests/pkg001/bp11_person_caller_acceptance.sql"
       - "tests/pkg001/bp11_business_caller_acceptance.sql"
       - "db/proposals/0201_bp11_callback_attempt_ledger.sql"
       - "db/proposals/0202_bp11_provisional_outage_recovery.sql"
@@ -300,6 +302,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0199_bp11_text_record_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0200_bp11_bp12_contact_incident_bridge.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0226_bp11_business_caller_reference.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0227_bp11_bp03_person_caller_reference.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0201_bp11_callback_attempt_ledger.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0202_bp11_provisional_outage_recovery.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0203_bp11_operator_console_sessions.sql
@@ -672,6 +675,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_contact_incident_bridge_acceptance.sql
       - name: Verify BP11 BP04 business caller reference
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_business_caller_acceptance.sql
+      - name: Verify BP11 BP03 materially connected person caller reference
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_person_caller_acceptance.sql
       # Apply BP11 readiness only after the real BP04/BP08/BP09/BP10/BP12 schemas and owners exist.
       - name: Apply BP04 and BP09 owner registries
         run: |
