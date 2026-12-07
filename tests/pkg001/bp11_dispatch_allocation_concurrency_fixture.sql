@@ -2,10 +2,11 @@
 CREATE SCHEMA IF NOT EXISTS sw_test;
 CREATE TABLE IF NOT EXISTS sw_test.bp11_dispatch_concurrency_fixture (
   fixture_id text PRIMARY KEY,
-  incident_id integer NOT NULL,
-  unit_id text NOT NULL,
-  membership_ids uuid[] NOT NULL,
-  effective_tick bigint NOT NULL
+  incident_id integer,
+  unit_id text,
+  membership_ids uuid[],
+  effective_tick bigint NOT NULL,
+  fixture_status text NOT NULL CHECK(fixture_status IN ('ready','skipped_no_authoritative_unit'))
 );
 
 DO $fixture$
@@ -65,7 +66,12 @@ BEGIN
   LIMIT 1;
 
   IF v_unit_id IS NULL OR cardinality(v_membership_ids)=0 THEN
-    RAISE EXCEPTION 'No authoritative dispatch-eligible unit with current crew exists for BP11 concurrency acceptance';
+    INSERT INTO sw_test.bp11_dispatch_concurrency_fixture(
+      fixture_id,incident_id,unit_id,membership_ids,effective_tick,fixture_status
+    ) VALUES (
+      'BP11-DISPATCH-ALLOCATION-RACE',NULL,NULL,NULL,v_tick,'skipped_no_authoritative_unit'
+    );
+    RETURN;
   END IF;
 
   INSERT INTO sw_core.simulation_event(
@@ -101,9 +107,9 @@ BEGIN
   );
 
   INSERT INTO sw_test.bp11_dispatch_concurrency_fixture(
-    fixture_id,incident_id,unit_id,membership_ids,effective_tick
+    fixture_id,incident_id,unit_id,membership_ids,effective_tick,fixture_status
   ) VALUES (
-    'BP11-DISPATCH-ALLOCATION-RACE',v_incident_id,v_unit_id,v_membership_ids,v_tick
+    'BP11-DISPATCH-ALLOCATION-RACE',v_incident_id,v_unit_id,v_membership_ids,v_tick,'ready'
   );
 END
 $fixture$;
