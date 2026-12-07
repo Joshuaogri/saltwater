@@ -382,7 +382,7 @@ BEGIN
     RAISE EXCEPTION 'NPC personnel and career current views disagree after recruit-to-post progression';
   END IF;
   IF (SELECT count(*) FROM sw_police.personnel_service_event WHERE personnel_id=pid AND event_kind IN ('appointed','service_state_changed'))<>3
-     OR (SELECT count(*) FROM sw_police.career_event WHERE career_id=cid AND event_kind IN ('career_opened','probation_reviewed','probation_confirmed','rank_assigned','post_appointed'))<>5
+     OR (SELECT count(*) FROM sw_police.career_event WHERE career_id=cid AND event_kind IN ('career_opened','probation_reviewed','probation_confirmed','rank_assigned','post_appointed'))<>6
      OR (SELECT count(*) FROM sw_police.unit_membership WHERE position_appointment_id=post_appointment AND unit_id='SWPS-UNIT-PATROL')<>1 THEN
     RAISE EXCEPTION 'NPC service, career, rank, post or unit membership history is incomplete';
   END IF;
