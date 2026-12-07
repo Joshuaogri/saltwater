@@ -44,6 +44,11 @@ BEGIN
     RAISE EXCEPTION 'BP11 route evidence must attribute the trusted NPC Director without impersonating an officer';
   END IF;
 
+  IF position('start_tick>p_effective_tick' IN v_definition)=0
+     OR position('start_tick<>p_effective_tick' IN v_definition)>0 THEN
+    RAISE EXCEPTION 'BP11 must allow a new current-tick route assessment after deployment start';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgrelid='sw_police.dispatch_route_assessment'::regclass
