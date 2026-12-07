@@ -36,6 +36,10 @@ DO $bp31$
 DECLARE
   v_tick bigint;
   v_admin uuid:=gen_random_uuid();
+  v_session uuid:=gen_random_uuid();
+  v_policy text;
+  v_at timestamptz:=clock_timestamp();
+  v_outcome_count bigint;
   v_event_type smallint;
   v_event bigint;
   v_person integer;
@@ -68,6 +72,19 @@ BEGIN
   VALUES(v_admin,'saltwater-test','bp31-test-approver','administrator','active');
   INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
   VALUES(v_admin,'recruitment_approver',v_admin);
+
+  SELECT policy_version INTO v_policy FROM sw_auth.policy_version WHERE active=true;
+  IF v_policy IS NULL THEN
+    v_policy:='BP06-CONDUCT-ACCEPT-'||gen_random_uuid()::text;
+    INSERT INTO sw_auth.policy_version(policy_version,description,active)
+    VALUES(v_policy,'Disposable BP06 conduct outcome reader acceptance',true);
+  END IF;
+  INSERT INTO sw_auth.session(
+    session_id,principal_id,credential_digest,issued_at,expires_at,policy_version
+  ) VALUES(
+    v_session,v_admin,gen_random_bytes(32),v_at-interval '1 minute',
+    v_at+interval '1 hour',v_policy
+  );
 
   SELECT event_type_id INTO STRICT v_event_type
     FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
@@ -201,9 +218,17 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.personnel_service_event)<>v_before_service
      OR (SELECT count(*) FROM sw_police.career_event)<>v_before_career
      OR (SELECT count(*) FROM sw_police.career_rank_assignment)<>v_before_rank
-     OR (SELECT count(*) FROM sw_police.career_post_appointment)<>v_before_post THEN
-    RAISE EXCEPTION 'pending BP31 complaint/allegation was treated as a finding or changed BP06/BP07 personnel history';
+     OR (SELECT count(*) FROM sw_police.career_post_appointment)<>v_before_post
+     OR (SELECT count(*) FROM sw_police.personnel_conduct_outcome_at_tick(v_session,v_subject,v_tick))<>0 THEN
+    RAISE EXCEPTION 'pending BP31 complaint/allegation was treated as a finding, exposed as an outcome or changed BP06/BP07 personnel history';
   END IF;
+
+  INSERT INTO sw_auth.permission_grant(
+    action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from
+  ) VALUES(
+    'read_personnel_conduct_outcome','personnel/'||v_subject::text||'/conduct',
+    'personnel_management','allow',v_admin,v_policy,v_at-interval '1 minute'
+  );
 
   -- Known active BP06 supervision is a disqualifying conflict.
   v_rejected:=false;
@@ -271,6 +296,25 @@ BEGIN
     'BP31:TEST:FINDING:001'
   );
   IF v_finding<>'PS-TEST-FINDING-001' THEN RAISE EXCEPTION 'BP31 final finding writer returned an unexpected identifier'; END IF;
+
+  SELECT count(*) INTO v_outcome_count
+  FROM sw_police.personnel_conduct_outcome_at_tick(v_session,v_subject,v_tick)
+  WHERE allegation_id='PS-TEST-ALLEG-001'
+    AND finding_id='PS-TEST-FINDING-001'
+    AND outcome='inconclusive'
+    AND authority_ref='BP05:AUTHORITY:PROFESSIONAL-STANDARDS-FINDING';
+  IF v_outcome_count<>1 THEN
+    RAISE EXCEPTION 'BP06 authorised conduct outcome reader did not return exactly one final BP31 finding';
+  END IF;
+  IF (SELECT count(*) FROM sw_police.personnel_conduct_outcome_at_tick(gen_random_uuid(),v_subject,v_tick))<>0
+     OR has_function_privilege('sw_game_readonly',
+       'sw_police.personnel_conduct_outcome_at_tick(uuid,integer,bigint)','EXECUTE')
+     OR NOT has_function_privilege('sw_game_command',
+       'sw_police.personnel_conduct_outcome_at_tick(uuid,integer,bigint)','EXECUTE')
+     OR has_table_privilege('sw_game_command','sw_professional_standards.final_finding','SELECT')
+     OR has_table_privilege('sw_game_readonly','sw_professional_standards.final_finding','SELECT') THEN
+    RAISE EXCEPTION 'BP06 conduct outcome reader authorization or underlying table boundary is incorrect';
+  END IF;
 
   IF sw_professional_standards.record_final_finding(
     'PS-TEST-FINDING-001','PS-TEST-ALLEG-001',v_decision_maker,
