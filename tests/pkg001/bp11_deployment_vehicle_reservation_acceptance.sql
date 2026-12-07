@@ -212,6 +212,7 @@ BEGIN
     SELECT 1 FROM sw_police.unit_deployment_event
     WHERE deployment_id=v_first_deployment
       AND event_kind='acknowledged' AND resulting_status='acknowledged'
+      AND actor_ref='officer-person:'||v_crew_person_id::text
   ) THEN
     RAISE EXCEPTION 'BP11 unit acknowledgement event was not recorded';
   END IF;
