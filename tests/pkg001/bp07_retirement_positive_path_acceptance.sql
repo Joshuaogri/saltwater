@@ -315,6 +315,14 @@ BEGIN
     RAISE EXCEPTION 'CAREER-020 age-only retirement attempt changed service, career or event history';
   END IF;
 
+  -- Retire this isolated short-service test NPC from the disposable workforce
+  -- after proving age alone did not retire them; it must not become a due
+  -- retirement candidate during the later BP05 runtime E2E.
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_appointment_id,'separated','bp07-fixture:age-only-cleanup',
+    'npc:director','Short-service age-only acceptance fixture cleanup'
+  );
+
   -- In this synthetic calendar, tick 35 is the 35-year anniversary.
   -- The Police Chief is not exempt: exercise the same writer against the canonical Chief post.
   SELECT event_type_id INTO STRICT v_event_type
