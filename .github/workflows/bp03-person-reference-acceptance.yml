@@ -16,6 +16,7 @@ permissions:
 jobs:
   reference-acceptance:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:16
@@ -52,4 +53,4 @@ jobs:
       - name: Verify education, health and care reference-only contracts
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp03_person_attribute_claims_acceptance.sql
       - name: Verify BP42 private person-record default-deny boundary
-        run: python -m unittest tests.pkg001.test_bp42_game_access -v
+        run: python -m unittest discover -s tests/pkg001 -p "test_bp42_game_access.py" -v
