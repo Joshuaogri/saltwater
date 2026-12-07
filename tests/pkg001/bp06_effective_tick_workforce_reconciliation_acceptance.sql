@@ -42,6 +42,8 @@ DECLARE
   v_conflict_count integer;
   v_vacant_posts integer;
   v_person_rows integer;
+  v_unit_members_before integer;
+  v_unit_members_after integer;
   v_career_a uuid:=gen_random_uuid();
   v_rank_assignment uuid:=gen_random_uuid();
   v_post_appointment uuid:=gen_random_uuid();
@@ -220,6 +222,32 @@ BEGIN
     'C05:EMPLOYMENT:C:END','C05:EMPLOYMENT:C:END:IDEMPOTENCY'
   );
 
+  -- PERS-029: rescind A's appointment while its BP07 post/BP08 membership
+  -- is still effective. BP03 qualification and BP08 operational readiness
+  -- must stop treating the appointment as active at this same tick.
+  SELECT active_members INTO STRICT v_unit_members_before
+  FROM sw_police.unit_readiness WHERE unit_id='SWPS-UNIT-PATROL';
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_appointment_a,'rescinded','C05:SERVICE:A:RESCINDED',
+    'npc:person:'||v_person_a::text,
+    'Fictional appointment rescinded after downstream unit membership was established.'
+  );
+  SELECT active_members INTO STRICT v_unit_members_after
+  FROM sw_police.unit_readiness WHERE unit_id='SWPS-UNIT-PATROL';
+  IF v_unit_members_after<>v_unit_members_before-1
+     OR EXISTS (SELECT 1 FROM sw_police.personnel_service_current
+                WHERE personnel_id=v_personnel_a)
+     OR (SELECT active_police_service FROM sw_people.population_state WHERE person_id=v_person_a) THEN
+    RAISE EXCEPTION 'PERS-029 rescission did not invalidate BP06 current service, BP03 police qualification and BP08 active-member readiness';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.unit_post_staffing_at_tick(v_tick+5)
+    WHERE post_id=v_post_id
+      AND staffing_reconciliation_state='occupied_without_verified_active_npc_holder'
+  ) THEN
+    RAISE EXCEPTION 'PERS-029 BP08 post staffing projection did not flag the rescinded holder for reconciliation';
+  END IF;
+
   UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
 
   -- Historical tick +4 must still show B serving and C employed even though
@@ -256,8 +284,8 @@ BEGIN
   IF (v_summary.serving_police_people,v_summary.assigned_unit_members,
       v_summary.bp33_employed_people,v_summary.non_police_bp33_employed_people,
       v_summary.all_three_overlap,v_summary.unique_people_union)
-     IS DISTINCT FROM (1::bigint,1::bigint,1::bigint,0::bigint,1::bigint,1::bigint) THEN
-    RAISE EXCEPTION 'C05 tick +5 terminal-event boundary is incorrect: %',row_to_json(v_summary);
+     IS DISTINCT FROM (0::bigint,1::bigint,1::bigint,1::bigint,0::bigint,1::bigint) THEN
+    RAISE EXCEPTION 'C05 tick +5 terminal-event/rescission boundary is incorrect: %',row_to_json(v_summary);
   END IF;
 
   SELECT * INTO STRICT v_summary
@@ -266,8 +294,8 @@ BEGIN
       v_summary.bp33_employed_people,v_summary.police_and_unit_overlap,
       v_summary.police_and_employment_overlap,v_summary.all_three_overlap,
       v_summary.unique_people_union)
-     IS DISTINCT FROM (1::bigint,0::bigint,1::bigint,0::bigint,1::bigint,0::bigint,1::bigint) THEN
-    RAISE EXCEPTION 'C05 BP08 planned membership end boundary is incorrect: %',row_to_json(v_summary);
+     IS DISTINCT FROM (0::bigint,0::bigint,1::bigint,0::bigint,0::bigint,0::bigint,1::bigint) THEN
+    RAISE EXCEPTION 'C05 BP08 planned membership end after rescission boundary is incorrect: %',row_to_json(v_summary);
   END IF;
 
   -- PERS-028: an authorised vacant post is capacity, never a living person.
@@ -335,20 +363,16 @@ BEGIN
     RAISE EXCEPTION 'PERS-027 falsely flags consistent sources or legitimate separate source scope';
   END IF;
 
-  SELECT appointment_id INTO STRICT v_appointment_a
-  FROM sw_police.personnel_service_engagement
-  WHERE personnel_id=v_personnel_a AND is_primary;
-
-  -- Deliberately corrupt only the disposable snapshot. The reader must expose both
-  -- BP06 event disagreement and BP03 qualification disagreement without repairing either.
+  -- Deliberately corrupt only B's disposable snapshot. The reader must expose
+  -- both BP06 event disagreement and BP03 qualification disagreement without repair.
   UPDATE sw_police.personnel_service_engagement
-  SET service_state='separated',effective_to_tick=v_tick+10
-  WHERE appointment_id=v_appointment_a;
+  SET service_state='active',effective_to_tick=NULL
+  WHERE appointment_id=v_appointment_b;
 
   SELECT count(*) INTO v_conflict_count
   FROM sw_police.personnel_upstream_status_conflicts()
   WHERE conflict_code='BP06_SNAPSHOT_EVENT_DISAGREEMENT'
-    AND person_id=v_person_a AND snapshot_status='separated' AND event_status='active';
+    AND person_id=v_person_b AND snapshot_status='active' AND event_status='separated';
   IF v_conflict_count<>1 THEN
     RAISE EXCEPTION 'PERS-027 did not surface BP06 snapshot/event disagreement';
   END IF;
@@ -356,15 +380,15 @@ BEGIN
   SELECT count(*) INTO v_conflict_count
   FROM sw_police.personnel_upstream_status_conflicts()
   WHERE conflict_code='BP03_BP06_POLICE_QUALIFICATION_DISAGREEMENT'
-    AND person_id=v_person_a;
+    AND person_id=v_person_b;
   IF v_conflict_count<>1 THEN
     RAISE EXCEPTION 'PERS-027 did not surface BP03/BP06 qualification disagreement';
   END IF;
 
-  IF NOT (SELECT active_police_service FROM sw_people.population_state WHERE person_id=v_person_a)
+  IF (SELECT active_police_service FROM sw_people.population_state WHERE person_id=v_person_b)
      OR NOT EXISTS (
        SELECT 1 FROM sw_police.personnel_service_event
-       WHERE appointment_id=v_appointment_a AND new_state='active'
+       WHERE appointment_id=v_appointment_b AND new_state='separated'
      ) THEN
     RAISE EXCEPTION 'PERS-027 reader silently changed an authoritative source ledger';
   END IF;
