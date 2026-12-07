@@ -10,6 +10,8 @@ AS $referral$
 DECLARE
   v_service_ref text;
   v_recipient_ref text;
+  v_primary_console_ref text;
+  v_fallback_console_ref text;
 BEGIN
   IF NEW.event_type='ContactTransferRequested' THEN
     v_recipient_ref:=nullif(btrim(NEW.payload->>'recipient_ref'),'');
