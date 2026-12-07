@@ -217,7 +217,7 @@ class PostgresAutomaticDispatchAssignmentService:
                                      SELECT e.location_ref
                                      FROM sw_police.unit_status_event e
                                      WHERE e.unit_id=u.unit_id
-                                       AND e.effective_tick<=runtime.world_tick
+                                       AND e.effective_tick=runtime.world_tick
                                      ORDER BY e.effective_tick DESC,e.unit_status_event_id DESC
                                      LIMIT 1
                                    ) AS current_location_ref
