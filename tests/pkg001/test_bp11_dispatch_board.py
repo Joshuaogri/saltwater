@@ -76,12 +76,6 @@ def make_board(cursor, *, grants=None, principal_kind=PrincipalKind.OFFICER, fie
         Grant("bp11.dispatch.read_field", "dispatch-board:unit:*",
               "police_workflow", Effect.ALLOW,
               principal_kind=PrincipalKind.OFFICER),
-        Grant("bp11.dispatch.board.read", "dispatch-board:route-updates",
-              "police_workflow", Effect.ALLOW,
-              principal_kind=PrincipalKind.OFFICER),
-        Grant("bp11.dispatch.read_field", "dispatch-route-update:*",
-              "police_workflow", Effect.ALLOW,
-              principal_kind=PrincipalKind.OFFICER),
     )
     audit = InMemoryAuditSink()
     auth = AuthorizationService(
