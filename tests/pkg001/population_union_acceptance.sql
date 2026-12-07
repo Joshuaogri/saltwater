@@ -79,8 +79,8 @@ BEGIN
   'BP03-UNION-TEST:PERMANENT-DEPARTURE','bp03-ci','duplicate departure replay');
  IF v_count<>0 THEN RAISE EXCEPTION 'duplicate departure replay changed population'; END IF;
  -- A later return reuses the same canonical identity and consumes one slot.
- v_replayed_id:=sw_people.create_person('Zelvian','Meren','BP03-UNION-TEST:person:1',
-  'bp03-ci','return must reuse identity','Qorveth');
+ v_replayed_id:=sw_people.create_person('Arden','Vey','BP03-UNION-TEST:person:2',
+  'bp03-ci','return must reuse identity');
  IF v_replayed_id<>v_second_person THEN RAISE EXCEPTION 'return created a second canonical identity'; END IF;
  v_count:=sw_people.set_population_qualifications(v_second_person,false,true,false,
   'BP03-UNION-TEST:RETURN','bp03-ci','return after permanent departure');
@@ -89,7 +89,7 @@ BEGIN
  v_count:=sw_people.record_person_death(v_second_person,'BP03-UNION-TEST:death',
   'bp03-ci','duplicate death replay');
  IF v_count<>0 THEN RAISE EXCEPTION 'death replay changed population'; END IF;
- IF (SELECT count(*) FROM sw_people.person WHERE source_ref='BP03-UNION-TEST:person:1')<>1 THEN
+ IF (SELECT count(*) FROM sw_people.person WHERE source_ref='BP03-UNION-TEST:person:2')<>1 THEN
   RAISE EXCEPTION 'lifecycle replay created duplicate canonical identity';
  END IF;
  IF (SELECT total_living_countable FROM sw_people.population_summary)<>0 THEN
