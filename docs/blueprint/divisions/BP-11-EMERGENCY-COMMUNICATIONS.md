@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-11 of the fixed 44-division structure  
-**Specification:** DESIGNED_APPROVED (operating decisions resolved 2026-12-06) | **Implementation:** PARTIAL | **Test:** PARTIAL | **Verification:** NOT_STARTED
+**Specification:** DESIGNED_APPROVED (operating decisions resolved 2026-12-06) | **Implementation:** COMPLETE FOR ACCEPTED PLAYABLE SCOPE | **Test:** PASS (disposable PostgreSQL + fast feedback) | **Verification:** COM-001–COM-120 OWNER-BOUNDARY REGISTER CLOSED; original 52-source semantic crosswalk remains a separate formal audit item
 
 ## 1. Purpose
 
@@ -795,3 +795,17 @@ BP11 now exposes a `commitment_state` derived only from the already-authorised B
 
 ### BP08 unit commitment reconciliation
 BP11 now derives unit commitment from canonical `sw_police.unit_deployment` rows in `authorised`, `issued`, `acknowledged`, `mobilising`, `active` or `paused` states. A mobilising/active/paused deployment yields `deployed`; otherwise an outstanding authorised/issued/acknowledged deployment yields `committed`. Any outstanding commitment forces the dispatch-board eligibility display to false, even if the BP08 unit-status event is stale. Proposed and awaiting-approval deployments do not commit a unit. Proposal 0094 also serialises transitions per unit and recomputes its status after every lifecycle change, preserving independent unavailable/out-of-service/training/administrative states. Proposal-only, unapplied to Neon and untested; regression and SQL acceptance checks are deferred.
+
+
+## 28. Simplified playable-scope implementation closeout — 2026-12-07
+
+BP11's approved playable implementation scope is complete and its operational acceptance has passed. The closure uses the simplified owner-boundary model recorded in [BP11 operating decisions](../implementation/BP11-OPERATING-DECISIONS-2026-12-06.md): one player, one NPC Director dispatch writer, text-first communications, one centre, canonical owner interfaces and fail-closed behavior when upstream resources are not configured.
+
+- The [COM-001–COM-120 register](../implementation/BP11-COM-001-120-TRACEABILITY-2026-12-06.md) contains all 120 unique scenarios: 118 PASS at the BP11 owner boundary and two intentionally not applicable/safely disabled (independent multi-dispatcher concurrency and emergency override before BP42 provides an authorised command).
+- Full PKG-001 disposable PostgreSQL validation passed: [47916021207](https://github.com/Joshuaogri/saltwater/actions/runs/47916021207).
+- BP11 disposable PostgreSQL acceptance passed: [47916021138](https://github.com/Joshuaogri/saltwater/actions/runs/47916021138).
+- Saltwater fast feedback passed, including the stricter 120-row disposition check: [47916021145](https://github.com/Joshuaogri/saltwater/actions/runs/47916021145).
+- The COM-039 two-session stress harness itself reported SKIPPED because no canonical eligible staffed unit existed in the disposable dataset. This is not claimed as a concurrency pass and is not a playable-model blocker; one NPC Director is the only dispatcher. The database active-unit guard and idempotent replay remain tested.
+- No production Neon migration, seed, import, upload or write was performed.
+
+**Formal division-audit boundary:** this implementation closeout does not waive section 26's requirement to semantically reconcile every applicable requirement/test in the original 52-division source and the BP01–BP44 crosswalk. That remains a documentation/criterion-audit task for the active 44-division dashboard; it does not reopen the accepted BP11 playable implementation or its passing COM owner-boundary gates. No other blueprint is marked complete by this closeout.
