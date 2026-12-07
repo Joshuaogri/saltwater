@@ -34,8 +34,8 @@
 | Criteria individually recorded as partial | 14 |
 | Criteria individually recorded as failed | 0 |
 | Criteria not yet individually verified | 64 |
-| Divisions with criterion-level percentages | 5 |
-| Divisions with no defensible criterion percentage yet | 39 |
+| Divisions with criterion-level percentages | 4 |
+| Divisions with no defensible criterion percentage yet | 40 |
 
 The 154 passed criteria include BP-02 (37/37), BP-03 (20/51 at bounded criterion scope), BP-04 (48/48) and BP-05 (49/49). BP-03 additionally has 14 partial and 17 unverified criteria. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. The other 39 divisions still have no defensible criterion denominator recorded here.
 
