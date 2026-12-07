@@ -287,6 +287,31 @@ BEGIN
     WHERE personnel_id=v_personnel_id AND service_state='active'
   ) THEN RAISE EXCEPTION 'secondment return did not restore the existing service engagement'; END IF;
 
+  -- Secondment in uses the same canonical NPC/personnel identity and service link.
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_service_appointment,'secondment_in','BP06-AT03:SECONDMENT-IN',
+    'simulation:personnel-authority','Admit existing canonical NPC on inward secondment'
+  );
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.personnel_service_current
+    WHERE personnel_id=v_personnel_id AND service_state='secondment_in'
+  ) OR (SELECT count(*) FROM sw_police.personnel_headcount_by_state
+        WHERE service_state='secondment_in')<>1
+    OR (SELECT count(DISTINCT person_id) FROM sw_police.personnel_service_current
+        WHERE personnel_id=v_personnel_id)<>1
+    OR (SELECT count(*) FROM sw_police.personnel
+        WHERE person_id=(SELECT person_id FROM sw_police.personnel WHERE personnel_id=v_personnel_id))<>1 THEN
+    RAISE EXCEPTION 'secondment in duplicated or lost the canonical NPC/personnel identity';
+  END IF;
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_service_appointment,'active','BP06-AT03:SECONDMENT-IN-CLOSE',
+    'simulation:personnel-authority','Complete inward secondment and restore active service'
+  );
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.personnel_service_current
+    WHERE personnel_id=v_personnel_id AND service_state='active'
+  ) THEN RAISE EXCEPTION 'secondment-in completion did not restore the existing service engagement'; END IF;
+
   v_new_appointment:=sw_police.transfer_npc_between_authorised_posts(
     v_old_appointment,v_new_post,v_tick+1,
     'simulation:npc-career','simulation:npc-post-authority',
@@ -436,7 +461,7 @@ BEGIN
     WHERE personnel_id=v_personnel_id AND service_state='active'
   ) OR (SELECT count(*) FROM sw_police.personnel_service_event
         WHERE personnel_id=v_personnel_id
-          AND event_kind IN ('appointed','service_state_changed'))<>7
+          AND event_kind IN ('appointed','service_state_changed'))<>9
      OR (SELECT count(*) FROM sw_police.career_post_appointment
          WHERE career_id=v_career_id)<>2
      OR (SELECT count(*) FROM sw_police.career_event
