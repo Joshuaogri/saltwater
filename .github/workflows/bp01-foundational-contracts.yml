@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/workflows/bp01-foundational-contracts.yml'
       - 'runtime/bp01_foundations.py'
       - 'runtime/security.py'
       - 'runtime/application.py'
