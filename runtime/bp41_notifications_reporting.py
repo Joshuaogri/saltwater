@@ -1,0 +1,235 @@
+"""Compact BP41 notification and reporting services (text-first, in-memory reference adapter).
+
+Source domains retain authoritative facts. This module stores derived notification/report
+records only; it never creates incidents, cases, tasks, findings or personnel actions.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from threading import RLock
+from typing import Callable
+from uuid import UUID, uuid4
+
+
+class BP41Error(ValueError):
+    pass
+
+
+class Priority(str, Enum):
+    INFORMATIONAL = "informational"
+    ADVISORY = "advisory"
+    WARNING = "warning"
+    URGENT = "urgent"
+
+
+class DeliveryState(str, Enum):
+    QUEUED = "queued"
+    DELIVERED = "delivered"
+    FAILED = "failed"
+    UNKNOWN = "unknown"
+
+
+class InteractionState(str, Enum):
+    UNREAD = "unread"
+    READ = "read"
+    ACKNOWLEDGED = "acknowledged"
+    DISMISSED = "dismissed"
+    ARCHIVED = "archived"
+
+
+class ReportState(str, Enum):
+    ISSUED = "issued"
+    PARTIAL = "partial"
+
+
+def _required(value: str, label: str, limit: int = 240) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value) > limit:
+        raise BP41Error(f"invalid {label}")
+    return value.strip()
+
+
+def _actor(value: str) -> str:
+    value = _required(value, "actor reference", 200)
+    if not value.startswith(("player:", "npc-director:", "service:")):
+        raise BP41Error("actor must be the player, NPC Director or a named service")
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class Notification:
+    notification_id: UUID
+    source_ref: str
+    rule_id: str
+    recipient_ref: str
+    priority: Priority
+    title: str
+    body: str
+    channel: str
+    actor_ref: str
+    created_tick: int
+    idempotency_key: str
+    delivery_state: DeliveryState = DeliveryState.QUEUED
+    interaction_state: InteractionState = InteractionState.UNREAD
+    delivery_receipt_ref: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ReportSnapshot:
+    report_id: UUID
+    report_type: str
+    scope: str
+    period_label: str
+    source_refs: tuple[str, ...]
+    content: str
+    state: ReportState
+    limitations: tuple[str, ...]
+    template_version: int
+    actor_ref: str
+    generated_tick: int
+    supersedes_report_id: UUID | None = None
+
+
+class NotificationReportService:
+    """Small reference service; persistence and provider delivery are injected elsewhere."""
+
+    def __init__(self) -> None:
+        self._lock = RLock()
+        self._notifications: dict[UUID, Notification] = {}
+        self._notification_keys: dict[str, UUID] = {}
+        self._reports: dict[UUID, ReportSnapshot] = {}
+        self._latest_report: dict[tuple[str, str], UUID] = {}
+
+    def create_notification(
+        self, *, source_ref: str, rule_id: str, recipient_ref: str,
+        priority: Priority, title: str, body: str, channel: str,
+        actor_ref: str, created_tick: int, idempotency_key: str,
+    ) -> Notification:
+        source_ref = _required(source_ref, "source reference")
+        rule_id = _required(rule_id, "rule ID", 100)
+        recipient_ref = _required(recipient_ref, "recipient reference")
+        title = _required(title, "title", 200)
+        body = _required(body, "body", 8000)
+        channel = _required(channel, "channel", 40)
+        actor_ref = _actor(actor_ref)
+        idempotency_key = _required(idempotency_key, "idempotency key", 200)
+        if not isinstance(priority, Priority):
+            raise BP41Error("priority must be a registered Priority")
+        if type(created_tick) is not int or created_tick < 0:
+            raise BP41Error("created tick must be a nonnegative integer")
+        with self._lock:
+            existing_id = self._notification_keys.get(idempotency_key)
+            if existing_id is not None:
+                existing = self._notifications[existing_id]
+                expected = (source_ref, rule_id, recipient_ref, priority, title, body, channel, actor_ref, created_tick)
+                actual = (existing.source_ref, existing.rule_id, existing.recipient_ref, existing.priority,
+                          existing.title, existing.body, existing.channel, existing.actor_ref, existing.created_tick)
+                if actual != expected:
+                    raise BP41Error("idempotency key conflicts with existing notification")
+                return existing
+            item = Notification(uuid4(), source_ref, rule_id, recipient_ref, priority,
+                                title, body, channel, actor_ref, created_tick, idempotency_key)
+            self._notifications[item.notification_id] = item
+            self._notification_keys[idempotency_key] = item.notification_id
+            return item
+
+    def record_delivery(self, notification_id: UUID, state: DeliveryState,
+                        receipt_ref: str | None = None) -> Notification:
+        if not isinstance(state, DeliveryState) or state == DeliveryState.QUEUED:
+            raise BP41Error("delivery result must be delivered, failed or unknown")
+        if state == DeliveryState.DELIVERED:
+            receipt_ref = _required(receipt_ref or "", "provider delivery receipt")
+        elif receipt_ref is not None:
+            raise BP41Error("only confirmed delivery may carry a provider receipt")
+        with self._lock:
+            item = self._get_notification(notification_id)
+            if item.delivery_state != DeliveryState.QUEUED:
+                if (item.delivery_state, item.delivery_receipt_ref) == (state, receipt_ref):
+                    return item
+                raise BP41Error("delivery outcome is already recorded; reconcile before retry")
+            updated = Notification(**{**item.__dict__, "delivery_state": state,
+                                      "delivery_receipt_ref": receipt_ref}) if hasattr(item, "__dict__") else None
+            if updated is None:
+                from dataclasses import replace
+                updated = replace(item, delivery_state=state, delivery_receipt_ref=receipt_ref)
+            self._notifications[notification_id] = updated
+            return updated
+
+    def interact(self, notification_id: UUID, recipient_ref: str,
+                 state: InteractionState) -> Notification:
+        recipient_ref = _required(recipient_ref, "recipient reference")
+        if not isinstance(state, InteractionState) or state == InteractionState.UNREAD:
+            raise BP41Error("interaction must be read, acknowledged, dismissed or archived")
+        with self._lock:
+            item = self._get_notification(notification_id)
+            if item.recipient_ref != recipient_ref:
+                raise BP41Error("notification belongs to a different recipient")
+            from dataclasses import replace
+            updated = replace(item, interaction_state=state)
+            self._notifications[notification_id] = updated
+            return updated
+
+    def get_notification(self, notification_id: UUID) -> Notification:
+        with self._lock:
+            return self._get_notification(notification_id)
+
+    def _get_notification(self, notification_id: UUID) -> Notification:
+        try:
+            return self._notifications[notification_id]
+        except KeyError as exc:
+            raise BP41Error("notification not found") from exc
+
+    def issue_report(
+        self, *, report_type: str, scope: str, period_label: str,
+        source_refs: tuple[str, ...], content: str, actor_ref: str,
+        generated_tick: int, template_version: int = 1,
+        limitations: tuple[str, ...] = (), partial: bool = False,
+        authorize: Callable[[str, tuple[str, ...]], bool],
+        redact: Callable[[str, tuple[str, ...]], str],
+    ) -> ReportSnapshot:
+        report_type = _required(report_type, "report type", 80)
+        scope = _required(scope, "report scope", 200)
+        period_label = _required(period_label, "report period", 100)
+        actor_ref = _actor(actor_ref)
+        if not source_refs or any(not isinstance(x, str) or not x.strip() for x in source_refs):
+            raise BP41Error("report requires explicit source references")
+        if len(set(source_refs)) != len(source_refs):
+            raise BP41Error("report source references must be unique")
+        if type(generated_tick) is not int or generated_tick < 0:
+            raise BP41Error("generated tick must be a nonnegative integer")
+        if type(template_version) is not int or template_version < 1:
+            raise BP41Error("template version must be positive")
+        if not callable(authorize) or not authorize(scope, tuple(source_refs)):
+            raise BP41Error("report access denied")
+        if not callable(redact):
+            raise BP41Error("approved redaction function is required")
+        safe_content = redact(content, tuple(source_refs))
+        safe_content = _required(safe_content, "redacted report content", 50000)
+        key = (report_type, scope)
+        with self._lock:
+            prior = self._latest_report.get(key)
+            item = ReportSnapshot(uuid4(), report_type, scope, period_label,
+                                  tuple(source_refs), safe_content,
+                                  ReportState.PARTIAL if partial else ReportState.ISSUED,
+                                  tuple(_required(x, "limitation", 500) for x in limitations),
+                                  template_version, actor_ref, generated_tick, prior)
+            self._reports[item.report_id] = item
+            self._latest_report[key] = item.report_id
+            return item
+
+    def get_report(self, report_id: UUID) -> ReportSnapshot:
+        with self._lock:
+            try:
+                return self._reports[report_id]
+            except KeyError as exc:
+                raise BP41Error("report not found") from exc
+
+    def report_history(self, report_type: str, scope: str) -> tuple[ReportSnapshot, ...]:
+        with self._lock:
+            current = self._latest_report.get((report_type, scope))
+            chain: list[ReportSnapshot] = []
+            while current is not None:
+                item = self._reports[current]
+                chain.append(item)
+                current = item.supersedes_report_id
+            return tuple(reversed(chain))
