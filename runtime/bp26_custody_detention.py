@@ -1,0 +1,171 @@
+"""BP26 compact custody and detention records for fictional Saltwater.
+
+BP25 owns arrest decisions/execution; BP26 owns detention after handover.
+BP23 alone owns exhibit custody. All people are game NPCs or the player.
+No real-world identity checks, media, persistence, or Neon writes.
+"""
+from __future__ import annotations
+from dataclasses import dataclass, replace
+
+STATES = frozenset({"AWAITING_HANDOVER", "HELD", "TRANSFER_PENDING", "RELEASED", "TRANSFERRED"})
+CHECK_STATES = frozenset({"DUE", "COMPLETED", "DECLINED"})
+
+
+class CustodyError(ValueError):
+    """Invalid fictional custody action."""
+
+
+def _req(value: str, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise CustodyError(f"{field} is required")
+    return value.strip()
+
+
+def _actor(value: str) -> str:
+    value = _req(value, "actor_ref")
+    if value == "player" or (value.startswith("npc-director:") and value[13:].strip()):
+        return value
+    raise PermissionError("actor must be the player or an NPC Director actor")
+
+
+@dataclass(frozen=True, slots=True)
+class CustodyEvent:
+    event_id: str
+    kind: str
+    actor_ref: str
+    tick: int
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class WelfareCheck:
+    check_id: str
+    status: str
+    tick: int
+    note: str
+    recorded_by: str
+
+
+@dataclass(frozen=True, slots=True)
+class CustodyRecord:
+    custody_id: str
+    case_ref: str
+    arrest_ref: str
+    person_ref: str
+    facility_ref: str
+    cell_ref: str
+    receiving_npc_ref: str
+    status: str
+    received_tick: int | None
+    checks: tuple[WelfareCheck, ...]
+    contact_refs: tuple[str, ...]
+    events: tuple[CustodyEvent, ...]
+
+
+def _append(record: CustodyRecord, *, event_id: str, kind: str,
+            actor_ref: str, tick: int, reason: str) -> tuple[CustodyEvent, ...]:
+    eid = _req(event_id, "event_id")
+    minimum = record.events[-1].tick if record.events else 0
+    if type(tick) is not int or tick < minimum:
+        raise CustodyError("tick must be a non-negative monotonic integer")
+    if any(e.event_id == eid for e in record.events):
+        raise CustodyError("event IDs must be unique")
+    return record.events + (CustodyEvent(eid, kind, _actor(actor_ref), tick,
+                                         _req(reason, "reason")),)
+
+
+def receive_handover(*, custody_id: str, case_ref: str, arrest_ref: str,
+                     person_ref: str, facility_ref: str, cell_ref: str,
+                     receiving_npc_ref: str, arrest_status: str,
+                     actor_ref: str, tick: int, event_id: str) -> CustodyRecord:
+    """Create a detention record only from a completed BP25 arrest handover."""
+    if arrest_status != "COMPLETED":
+        raise CustodyError("custody intake requires a completed BP25 arrest")
+    npc = _req(receiving_npc_ref, "receiving_npc_ref")
+    if not npc.startswith("npc-director:") or not npc[13:].strip():
+        raise CustodyError("receiving custodian must be an NPC Director-controlled NPC")
+    record = CustodyRecord(
+        _req(custody_id, "custody_id"), _req(case_ref, "case_ref"),
+        _req(arrest_ref, "arrest_ref"), _req(person_ref, "person_ref"),
+        _req(facility_ref, "facility_ref"), _req(cell_ref, "cell_ref"),
+        npc, "HELD", tick, (), (), (),
+    )
+    events = _append(record, event_id=event_id, kind="CUSTODY_RECEIVED",
+                     actor_ref=actor_ref, tick=tick,
+                     reason="Completed arrest formally handed into detention")
+    return replace(record, events=events)
+
+
+def record_welfare_check(record: CustodyRecord, *, check_id: str,
+                         status: str, actor_ref: str, tick: int,
+                         event_id: str, note: str) -> CustodyRecord:
+    if record.status != "HELD":
+        raise CustodyError("welfare checks can only be recorded while held")
+    if status not in CHECK_STATES - {"DUE"}:
+        raise CustodyError("check status must be COMPLETED or DECLINED")
+    cid = _req(check_id, "check_id")
+    if any(c.check_id == cid for c in record.checks):
+        raise CustodyError("check IDs must be unique")
+    actor = _actor(actor_ref)
+    events = _append(record, event_id=event_id, kind="WELFARE_CHECK_" + status,
+                     actor_ref=actor, tick=tick, reason=note)
+    check = WelfareCheck(cid, status, tick, _req(note, "note"), actor)
+    return replace(record, checks=record.checks + (check,), events=events)
+
+
+def record_contact(record: CustodyRecord, *, contact_ref: str,
+                   actor_ref: str, tick: int, event_id: str,
+                   outcome: str) -> CustodyRecord:
+    if record.status != "HELD":
+        raise CustodyError("contacts can only be logged while held")
+    ref = _req(contact_ref, "contact_ref")
+    if ref in record.contact_refs:
+        raise CustodyError("contact reference already recorded")
+    events = _append(record, event_id=event_id, kind="CONTACT_" + _req(outcome, "outcome").upper(),
+                     actor_ref=actor_ref, tick=tick, reason=f"Contact ref: {ref}")
+    return replace(record, contact_refs=record.contact_refs + (ref,), events=events)
+
+
+def release_person(record: CustodyRecord, *, authority_ref: str,
+                   actor_ref: str, tick: int, event_id: str,
+                   reason: str) -> CustodyRecord:
+    if record.status != "HELD":
+        raise CustodyError("only a held person can be released")
+    _req(authority_ref, "authority_ref")
+    events = _append(record, event_id=event_id, kind="RELEASE_AUTHORISED",
+                     actor_ref=actor_ref, tick=tick,
+                     reason=f"{reason}; authority: {authority_ref}")
+    return replace(record, status="RELEASED", events=events)
+
+
+def begin_transfer(record: CustodyRecord, *, destination_ref: str,
+                   authority_ref: str, actor_ref: str, tick: int,
+                   event_id: str, reason: str) -> CustodyRecord:
+    if record.status != "HELD":
+        raise CustodyError("only a held person can enter transfer")
+    destination = _req(destination_ref, "destination_ref")
+    authority = _req(authority_ref, "authority_ref")
+    events = _append(record, event_id=event_id, kind="TRANSFER_DISPATCHED",
+                     actor_ref=actor_ref, tick=tick,
+                     reason=f"{reason}; destination: {destination}; authority: {authority}")
+    return replace(record, status="TRANSFER_PENDING", events=events)
+
+
+def resolve_transfer(record: CustodyRecord, *, accepted: bool,
+                     receiving_facility_ref: str | None, receiving_cell_ref: str | None,
+                     authority_ref: str, actor_ref: str, tick: int,
+                     event_id: str, reason: str) -> CustodyRecord:
+    if record.status != "TRANSFER_PENDING":
+        raise CustodyError("no transfer is awaiting acknowledgement")
+    authority = _req(authority_ref, "authority_ref")
+    if accepted:
+        facility = _req(receiving_facility_ref, "receiving_facility_ref")
+        cell = _req(receiving_cell_ref, "receiving_cell_ref")
+        status, kind = "TRANSFERRED", "TRANSFER_ACCEPTED"
+    else:
+        facility, cell = record.facility_ref, record.cell_ref
+        status, kind = "HELD", "TRANSFER_REJECTED"
+    events = _append(record, event_id=event_id, kind=kind, actor_ref=actor_ref,
+                     tick=tick, reason=f"{reason}; authority: {authority}")
+    return replace(record, status=status, facility_ref=facility,
+                   cell_ref=cell, events=events)
