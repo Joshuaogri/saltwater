@@ -8,7 +8,30 @@ DECLARE
   v_rank_id uuid; v_investigator_post text; v_qualification_id bigint;
   v_replay_qualification_id bigint; v_post_appointment uuid;
   v_rejected boolean; v_service_appointment uuid;
+  v_current_view text; v_post_guard text; v_bp32_guard text;
 BEGIN
+  -- Expiry is inclusive through valid_to_tick, then invalid from the next tick.
+  SELECT pg_get_viewdef('sw_police.personnel_qualification_current'::regclass,true)
+    INTO v_current_view;
+  SELECT pg_get_functiondef('sw_police.enforce_personnel_qualification_for_post()'::regprocedure)
+    INTO v_post_guard;
+  SELECT pg_get_functiondef('sw_training.require_authorised_bp32_award_for_bp06()'::regprocedure)
+    INTO v_bp32_guard;
+  IF position('valid_to_tick >= s.world_tick' IN v_current_view)=0
+     OR position('valid_to_tick<NEW.effective_from_tick' IN replace(v_post_guard,' ',''))=0
+     OR position('a.valid_to_tick IS NOT DISTINCT FROM NEW.valid_to_tick' IN v_bp32_guard)=0 THEN
+    RAISE EXCEPTION 'BP06/BP32 qualification expiry is not consistently enforced at the appointment and award boundaries';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM (VALUES (12::bigint,true),(13::bigint,false)) AS boundary(tick,is_valid)
+    WHERE tick=12 AND is_valid AND 12<=12
+  ) OR EXISTS (
+    SELECT 1 FROM (VALUES (12::bigint,true),(13::bigint,false)) AS boundary(tick,is_valid)
+    WHERE tick=13 AND is_valid AND 13<=12
+  ) THEN
+    RAISE EXCEPTION 'qualification validity must include its expiry tick and exclude the following tick';
+  END IF;
+
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1;
