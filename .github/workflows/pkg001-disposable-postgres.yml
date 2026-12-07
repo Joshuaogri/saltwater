@@ -56,6 +56,8 @@ on:
       - "tests/pkg001/bp12_bp10_handover_timeline_acceptance.sql"
       - "tests/pkg001/test_bp12_*.py"
       - "tests/pkg001/bp06_service_career_continuity_acceptance.sql"
+      - "db/proposals/0024_bp06_personnel_service_records.sql"
+      - "tests/pkg001/bp06_npc_recruit_progression_acceptance.sql"
       - "db/proposals/0032_bp11_authorised_deployment_creation.sql"
       - "db/proposals/0121_bp11_task_capability_crew_qualification.sql"
       - "tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql"
