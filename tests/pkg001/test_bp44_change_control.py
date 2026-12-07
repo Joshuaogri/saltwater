@@ -38,6 +38,7 @@ class BP44ChangeControlTests(unittest.TestCase):
         approved = self.registry.approve("CHG-001", "player:primary", item.content_hash)
         self.assertEqual(approved.status, ChangeStatus.APPROVED)
         self.assertEqual(approved.approval_hash, item.content_hash)
+        self.assertEqual(approved.impact_refs, ("BP-40", "BP-42"))
 
     def test_canon_and_database_writes_require_explicit_user_approval(self):
         item = self.ready_for_approval("canon")
