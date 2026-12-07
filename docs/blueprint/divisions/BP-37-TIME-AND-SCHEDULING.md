@@ -3,10 +3,10 @@
 **Project:** Saltwater  
 **Division:** BP-37 of the fixed 44-division master structure  
 **Version:** 1.0  
-**Specification status:** DESIGNED_DRAFT — user-approved calendar basis; remaining temporal policies pending  
-**Implementation:** PARTIAL — BP37-01/02/03 foundations, persisted configuration, checkpoint binding and historical date-at-tick reader implemented; wider scheduling and policy scope remains.
+**Specification status:** IMPLEMENTED_COMPACT_BASELINE — detailed expansion items remain deferred  
+**Implementation:** IMPLEMENTED_COMPACT_BASELINE — canonical tick clock, player-presence/pause freeze, deterministic schedule queue, owner-handler delegation, retry/expiry/recurrence, configurable calendar/timezone conversion and read-only clock projection are implemented in the existing runtime.
 **Test execution:** BP37-01/02/03 foundations tested; disposable PostgreSQL workflow 47375247745 passed temporal configuration, checkpoint/recovery, Gregorian date reader and BP32 academy age integration.
-**Verification:** Historical date-at-tick reader and approved Gregorian/UTC calendar fixture verified in disposable PostgreSQL; complete BP-37 division remains partial and unverified.  
+**Verification:** Existing temporal, scheduler and runtime-kernel test suites are now included in the main-branch fast-feedback workflow. Latest execution must pass before this baseline is called CI-verified. No Neon access or writes are part of this work.  
 **Authority:** Saltwater master blueprint, original 52-division source and authoritative 52→44 crosswalk.  
 **Database status:** This specification authorises no Neon schema, migration, seed, import or other database write.
 
@@ -450,3 +450,20 @@ Inspection confirmed that BP-39 already provides the authoritative checkpoint me
 The existing checkpoint manifest does not identify the active temporal configuration or preserve its content identity. `TemporalConfiguration.canonical_payload()` now produces deterministic canonical JSON, and `TemporalConfiguration.sha256` produces a content fingerprint. The runtime temporal snapshot exposes that fingerprint alongside the configuration/calendar/timezone IDs and versions. The fingerprint is a content-integrity reference; it does not replace stable configuration identity/version fields.
 
 The isolated temporal suite now contains 15 tests and passed in [workflow 46207078552](https://github.com/Joshuaogri/saltwater/actions/runs/46207078552). BP37-03's persistence design is recorded in [`docs/implementation/design-decisions/BP37-03-temporal-configuration-persistence.md`](../../implementation/design-decisions/BP37-03-temporal-configuration-persistence.md). It specifies immutable configuration ID/version/payload/fingerprint records, a controlled and event-audited active reference, and integration with the existing BP-39 checkpoint digest, validation and recovery gates. Inspection also confirmed that temporal activation must respect the existing simulation-event lifecycle allowlist; it must not bypass the runtime state guard or invent a parallel event watermark. The existing `world_tick` and `last_event_id` remain the sole time/event watermarks. This is a design milestone only: the database proposal, runtime activation path and acceptance tests remain outstanding. No production write has been made; production Neon remains untouched.
+
+
+## 26. Compact implementation boundary
+
+BP37 is delivered as a compact playable foundation by reusing the existing canonical runtime rather than creating a second clock or scheduler:
+
+- `runtime/kernel.py` is the only clock authority. It advances one committed tick at a time and rejects advancement unless the runtime is RUNNING and the sole player is present.
+- `runtime/temporal.py` converts the committed tick through an explicitly supplied, versioned calendar/timezone configuration. It never reads the device clock and never advances time.
+- `runtime/scheduling.py` provides one-off and recurring tick schedules, stable due ordering, idempotent registration, expiry, bounded retry metadata and owner-handler delegation. It does not perform the owner's domain action itself.
+- Paused, stopped, recovering, safe-halted or player-absent states freeze both time advancement and due dispatch. Resuming continues from the last committed tick; there is no offline catch-up.
+- The existing Simulation Director remains the NPC coordinator. Schedule execution does not independently advance time or create NPC choices.
+- No Saltwater calendar, epoch, timezone or tick duration is silently invented. A configured fixture proves conversion mechanics; production canon must supply its own explicit versioned configuration before displaying civil dates.
+- BP38/BP39 remain responsible for authoritative durable records and checkpoint/recovery integration. The existing adapters are interfaces only; this change makes no database write.
+
+The fast-feedback workflow now runs `test_temporal`, `test_scheduling` and `test_runtime_kernel` as a dedicated BP37 group. The full specification's advanced exception editing, complete occurrence history, administrative correction workflow and domain-specific policies remain deferred; they are not required for the simple player-facing clock and schedule loop.
+
+**BP37 compact baseline status:** IMPLEMENTED. Automated CI status is determined by the workflow run triggered by this commit.
