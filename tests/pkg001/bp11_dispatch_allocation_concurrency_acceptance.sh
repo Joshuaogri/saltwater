@@ -6,16 +6,16 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 psql -X -q -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_dispatch_allocation_concurrency_fixture.sql
 
 FIXTURE="$(psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -c "
-  SELECT fixture_status,incident_id,unit_id,array_to_string(membership_ids,','),effective_tick
+  SELECT fixture_status,incident_id,unit_id,array_to_string(membership_ids,','),effective_tick,capability_code
   FROM sw_test.bp11_dispatch_concurrency_fixture
   WHERE fixture_id='BP11-DISPATCH-ALLOCATION-RACE'
 ")"
-IFS='|' read -r FIXTURE_STATUS INCIDENT_ID UNIT_ID MEMBERSHIP_CSV EFFECTIVE_TICK <<< "$FIXTURE"
+IFS='|' read -r FIXTURE_STATUS INCIDENT_ID UNIT_ID MEMBERSHIP_CSV EFFECTIVE_TICK CAPABILITY_CODE <<< "$FIXTURE"
 if [[ "$FIXTURE_STATUS" == "skipped_no_authoritative_unit" ]]; then
   echo "BP11 two-session allocation race SKIPPED: no real dispatch-eligible unit with current crew is present; no NPC or staffing fixture was invented."
   exit 0
 fi
-if [[ "$FIXTURE_STATUS" != "ready" || -z "$INCIDENT_ID" || -z "$UNIT_ID" || -z "$MEMBERSHIP_CSV" || -z "$EFFECTIVE_TICK" ]]; then
+if [[ "$FIXTURE_STATUS" != "ready" || -z "$INCIDENT_ID" || -z "$UNIT_ID" || -z "$MEMBERSHIP_CSV" || -z "$EFFECTIVE_TICK" || -z "$CAPABILITY_CODE" ]]; then
   echo "BP11 concurrent allocation fixture is incomplete" >&2
   exit 1
 fi
@@ -38,7 +38,7 @@ invoke() {
     SELECT pg_sleep(2);
     SELECT deployment_id
     FROM sw_police.create_authorised_unit_deployment(
-      '$UNIT_ID',$INCIDENT_ID::integer,$MEMBERS_SQL,
+      '$UNIT_ID','$CAPABILITY_CODE',$INCIDENT_ID::integer,$MEMBERS_SQL,
       'Concurrent BP11 dispatch allocation acceptance',2::smallint,
       'npc-director:00000000-0000-0000-0000-000000000001',
       'bp11-dispatch-concurrency-test',
