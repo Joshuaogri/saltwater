@@ -56,8 +56,8 @@ BEGIN
      OR p_effective_tick<>v_runtime.world_tick THEN
     RAISE EXCEPTION 'BP11 test-traffic correction requires the current running player-present tick';
   END IF;
-  SELECT * INTO v_contact FROM sw_comms.contact
-  WHERE contact_id=p_contact_id FOR UPDATE;
+  SELECT c.* INTO v_contact FROM sw_comms.contact c
+  WHERE c.contact_id=p_contact_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'BP11 contact not found'; END IF;
   IF v_contact.test_contact THEN
     RAISE EXCEPTION 'BP11 contact was already correctly classified as test traffic';
