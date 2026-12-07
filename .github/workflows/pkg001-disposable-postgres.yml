@@ -637,6 +637,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_route_assessment_history_acceptance.sql
       - name: Verify BP11 exclusive deployment vehicle reservation and release
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_deployment_vehicle_reservation_acceptance.sql
+      # Exercises two concurrent transactions against one real, canonically staffed unit.
+      # Exactly one deployment and one authorisation event must survive the race.
       - name: Verify BP11 two-session concurrent unit allocation
         run: bash tests/pkg001/bp11_dispatch_allocation_concurrency_acceptance.sh
       - name: Verify all 120 BP11 COM identifiers and dispositions
