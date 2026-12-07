@@ -23,6 +23,7 @@ DECLARE
   current_tick bigint;
   linked_incident_id integer;
   prior_unit_status text;
+  prior_unit_location text;
   resulting_unit_status text;
 BEGIN
   IF p_deployment_id IS NULL
@@ -127,6 +128,15 @@ BEGIN
   FROM sw_police.unit_current_status
   WHERE unit_id=deployment_row.unit_id;
 
+  -- Preserve the last recorded physical position. A deployment's location_ref
+  -- is the task destination, not proof that the unit arrived there. Never
+  -- overwrite a known or unknown unit position during cancel/reassign/stand-down.
+  SELECT location_ref INTO prior_unit_location
+  FROM sw_police.unit_status_event
+  WHERE unit_id=deployment_row.unit_id
+  ORDER BY effective_tick DESC,unit_status_event_id DESC
+  LIMIT 1;
+
   -- Recompute commitment from the canonical deployment rows after this
   -- deployment has transitioned. Mobilising/active/paused takes precedence
   -- over authorised/issued/acknowledged. Proposed and awaiting-approval
@@ -157,7 +167,7 @@ BEGIN
       location_ref,source_ref
     ) VALUES (
       deployment_row.unit_id,resulting_unit_status,p_effective_tick,new_event_id,
-      p_actor_ref,p_reason,deployment_row.location_ref,p_source_ref
+      p_actor_ref,p_reason,prior_unit_location,p_source_ref
     );
   END IF;
 
