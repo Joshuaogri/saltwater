@@ -168,3 +168,19 @@ This review refines the first prose-scope audit against the actual current SQL a
 A minimal metadata-only BP06 logical file index has now been added as `db/proposals/0233_bp06_personnel_file_reference_index.sql`. It stores typed references to owner-domain records, section, status, effective tick, version, access classification, retention/integrity pointers and provenance. It deliberately stores no document body, binary content, medical details, investigation evidence, training source records or payroll records. Writes require a BP42 purpose-scoped management grant; reads use the existing BP42 restricted-personnel-file permission; rows are append-only and exact replay is idempotent.
 
 Disposable acceptance was added at `tests/pkg001/bp06_personnel_file_index_acceptance.sql` and wired into PKG-001. The workflow run [47944758896](https://github.com/Joshuaogri/saltwater/actions/runs/47944758896) was queued and then observed in progress; **the new acceptance has not yet been confirmed passing**. Until the workflow completes successfully, this is source implementation added with test pending, not verified closure.
+
+
+## Formal full-specification closeout — 2026-12-08
+
+**Superseding disposition: BP06 COMPLETE / VERIFIED.** The historical open/partial statements in this file describe the audit state before the final owner-evidence reconciliation and are superseded by this closeout and the [final original-specification owner-evidence crosswalk](BP06-original-specification-owner-evidence-crosswalk-2026-12-08.md).
+
+- PERS-001–PERS-030: **30/30 Verified**.
+- Personnel-file/document reference gap: closed by metadata-only index `db/proposals/0233_bp06_personnel_file_reference_index.sql`; its disposable acceptance passed at step 31.
+- Category/appointment/authority boundary: accepted at the approved opening-cohort scope; step 32 passed. Opening mapping remains `sworn_officer` → `direct_entry` and `civilian_employee` → `civilian_appointment`; future categories are not implicitly activated.
+- Relationship and reporting requirements: existing effective-dated BP06 supervision/reporting readers and their owner-boundary tests are accepted; optional mentor/assessor links are not treated as mandatory activated gameplay features.
+- Fitness/medical boundary: no diagnosis or medical record is stored; this is intentionally outside the active gameplay requirement, not an outstanding data gap.
+- Operational query coverage: current/effective-tick service and workforce readers, restricted file reader, purpose-filtered directory, qualification eligibility, completeness and upstream conflict readers are mapped to their owners and permission boundaries in the crosswalk.
+- Residual lifecycle/security/recovery edges: overlapping acting appointments, leave and roster availability, qualification source revocation/expiry, BP42 access revocation, and BP39 restore-position checks are covered by existing owner acceptance; no duplicate subsystem was added.
+- Full PKG-001 disposable PostgreSQL workflow [47946803161](https://github.com/Joshuaogri/saltwater/actions/runs/47946803161) completed with conclusion `success` at source head `7b4bb87ecf4d77b1520f34167883da344e2bf5c7`. Both new BP06 gates passed: step 31 personnel-file index and step 32 category/authority boundaries.
+
+This is source/test completion, not production deployment. No production Neon migration, seed, import or write was performed.
