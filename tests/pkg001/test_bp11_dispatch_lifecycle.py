@@ -24,9 +24,19 @@ class DeploymentPort:
         self.status = status
         self.commands = []
         self.replays = {}
+        self.handovers = []
 
     def get_deployment(self, deployment_id):
         return {"deployment_id": deployment_id, "status": self.status}
+
+    def record_reassignment_handover(self, **command):
+        self.handovers.append(command)
+        return {
+            "handover_id": uuid4(),
+            "prior_deployment_id": command["prior_deployment_id"],
+            "replacement_deployment_id": command["replacement_deployment_id"],
+            "replayed": False,
+        }
 
     def transition_deployment(self, **command):
         key = command["idempotency_key"]
@@ -124,6 +134,37 @@ class BP11DispatchLifecycleTests(unittest.TestCase):
                 port = DeploymentPort(status=current)
                 service, _ = make_service(port)
                 self.assertEqual(self.invoke(service, command, current)["status"], expected)
+
+    def test_reassignment_handover_is_authorised_and_links_old_and_new_deployments(self):
+        port = DeploymentPort()
+        service, audit = make_service(port)
+        prior, replacement = uuid4(), uuid4()
+
+        result = service.link_reassignment_handover(
+            "dispatcher-session", prior, replacement,
+            reason="Replacement unit acknowledged the same incident",
+            source_ref="CAD:CALL-1001",
+            idempotency_key="handover:call-1001",
+            effective_tick=42,
+        )
+
+        self.assertEqual(result["prior_deployment_id"], prior)
+        self.assertEqual(result["replacement_deployment_id"], replacement)
+        self.assertEqual(port.handovers[0]["actor_ref"], "officer-person:19")
+        self.assertEqual(port.handovers[0]["effective_tick"], 42)
+        self.assertTrue(audit.records[-1].allowed)
+
+    def test_service_principal_handover_is_attributed_to_npc_director(self):
+        port = DeploymentPort()
+        service, _ = make_service(port, principal_kind=PrincipalKind.SERVICE)
+        service.link_reassignment_handover(
+            "dispatcher-session", uuid4(), uuid4(),
+            reason="NPC replacement unit acknowledged",
+            source_ref="CAD:CALL-1001",
+            idempotency_key="handover:npc:1",
+            effective_tick=43,
+        )
+        self.assertTrue(port.handovers[0]["actor_ref"].startswith("npc-director:"))
 
     def test_stale_status_rejected_before_write(self):
         port = DeploymentPort(status="active")
