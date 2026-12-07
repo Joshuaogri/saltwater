@@ -2,6 +2,12 @@ name: BP03 Individual Simulation Acceptance
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'db/proposals/0010_bp03_population_qualification_union.sql'
+      - 'tests/pkg001/population_union_acceptance.sql'
+      - '.github/workflows/bp03-individual-simulation-acceptance.yml'
 
 permissions:
   contents: read
@@ -37,6 +43,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0009_universal_name_registry.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0010_bp03_population_qualification_union.sql
+      - name: Verify population qualification, temporary absence, departure and return lifecycle
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/population_union_acceptance.sql
       - name: Apply BP03 individual simulation tier and promotion service
         run: |
           before=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
