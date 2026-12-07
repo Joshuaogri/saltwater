@@ -71,6 +71,34 @@ AS $bp08$
      AND s.start_tick<=p_tick AND s.end_tick>p_tick
      AND e.eligibility_state='eligible_for_controlled_assignment_only'
      AND e.qualification_state='verified'
+     AND EXISTS (
+       SELECT 1
+       FROM sw_police.unit_membership operator_membership
+       JOIN sw_police.unit_profile operator_unit
+         ON operator_unit.unit_id=operator_membership.unit_id
+       WHERE operator_membership.personnel_id=a.personnel_id
+         AND operator_membership.effective_from_tick<=p_tick
+         AND (operator_membership.actual_end_tick IS NULL
+              OR operator_membership.actual_end_tick>=p_tick)
+         AND CASE
+           WHEN p_action_code IN ('console.open:call_taker','console.resume:call_taker')
+             OR p_action_code LIKE 'contact.%'
+             THEN operator_unit.capability_codes @> ARRAY['call_taking']
+           WHEN p_action_code IN ('console.open:dispatcher','console.resume:dispatcher')
+             OR p_action_code LIKE 'interagency.%'
+             THEN operator_unit.capability_codes @> ARRAY['dispatch']
+           WHEN p_action_code IN ('console.open:radio_operator','console.resume:radio_operator')
+             OR p_action_code LIKE 'message.%' OR p_action_code LIKE 'outage.%'
+             THEN operator_unit.capability_codes @> ARRAY['radio_control']
+           WHEN p_action_code IN ('console.open:combined_operator','console.resume:combined_operator')
+             THEN operator_unit.capability_codes @> ARRAY['call_taking','dispatch']
+           WHEN p_action_code IN ('console.open:supervisor','console.resume:supervisor')
+             THEN operator_unit.capability_codes @> ARRAY['dispatch']
+           WHEN p_action_code='console.sign_off'
+             THEN operator_unit.capability_codes && ARRAY['call_taking','dispatch','radio_control']
+           ELSE false
+         END
+     )
      AND NOT EXISTS (
        SELECT 1
        FROM sw_police.unit_deployment_member dm
