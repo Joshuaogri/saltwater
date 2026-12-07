@@ -9,6 +9,8 @@ DECLARE
   v_state text;
   v_blocked boolean;
   v_recipient_session uuid;
+  v_recipient_person_id integer;
+  v_recipient_ref text;
   v_signoff_allowed boolean;
 BEGIN
   SELECT state,bootstrap_open,world_tick
@@ -120,28 +122,47 @@ BEGIN
     RAISE EXCEPTION 'BP11 referral to unavailable BP04 service was accepted';
   END IF;
 
+  -- Select an existing NPC employee and register that person as an enabled
+  -- BP09 communications recipient; never invent personnel for the test.
+  SELECT person_id INTO v_recipient_person_id
+  FROM sw_police.personnel_service_current
+  WHERE service_state IN ('active','probationary') AND person_id<>42
+  ORDER BY person_id LIMIT 1;
+  IF v_recipient_person_id IS NULL THEN
+    RAISE EXCEPTION 'BP11 transfer acceptance requires an existing active NPC recipient';
+  END IF;
+  v_recipient_ref:='officer-person:'||v_recipient_person_id::text;
+  INSERT INTO sw_police.bp09_communications_recipient(
+    recipient_ref,recipient_kind,operational_state,valid_from_tick,source_ref
+  ) VALUES (
+    v_recipient_ref,'person','enabled',0,'BP11-TRANSFER-RECIPIENT-TEST'
+  )
+  ON CONFLICT(recipient_ref) DO UPDATE
+    SET recipient_kind='person',operational_state='enabled',
+        valid_from_tick=0,valid_until_tick=NULL;
+
   -- A transferred contact belongs to the acknowledged recipient for
   -- sign-off purposes until that recipient closes or hands it over.
   SELECT session_id INTO v_recipient_session
   FROM sw_comms.open_operator_console_session(
-    'bp09-console:recipient-test','officer-person:99998','call_taker',
+    'bp09-console:recipient-test',v_recipient_ref,'call_taker',
     v_tick,'accept transferred contact','referral-recipient-console:1'
   );
   PERFORM * FROM sw_comms.transition_contact(
     v_unavailable_contact,'assessed','ContactTransferRequested','transfer_pending',
     'officer-person:42',v_tick,'handover to receiving operator','referral-transfer:1',
     jsonb_build_object(
-      'recipient_ref','officer-person:99998',
+      'recipient_ref',v_recipient_ref,
       'responsibility_retained_until_acknowledged',true
     )
   );
   PERFORM * FROM sw_comms.transition_contact(
     v_unavailable_contact,'transfer_pending','ContactTransferAcknowledged','transferred',
-    'officer-person:99998',v_tick,'receiving operator accepted','referral-transfer-ack:1',
+    v_recipient_ref,v_tick,'receiving operator accepted','referral-transfer-ack:1',
     '{}'::jsonb
   );
   SELECT sw_police.bp11_operator_can_sign_off(
-    99998,v_recipient_session,v_tick
+    v_recipient_person_id,v_recipient_session,v_tick
   ) INTO v_signoff_allowed;
   IF v_signoff_allowed IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'BP11 receiving operator signed off with an active transferred contact';
@@ -149,7 +170,7 @@ BEGIN
 
   PERFORM * FROM sw_comms.transition_contact(
     v_unavailable_contact,'transferred','ContactClosed','closed',
-    'officer-person:99998',v_tick,'recipient completed the contact','referral-recipient-close:1',
+    v_recipient_ref,v_tick,'recipient completed the contact','referral-recipient-close:1',
     jsonb_build_object('disposition_code','resolved')
   );
   SELECT sw_police.bp11_operator_can_sign_off(
