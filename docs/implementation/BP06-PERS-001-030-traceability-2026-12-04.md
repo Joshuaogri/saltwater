@@ -8,8 +8,8 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 9 |
-| Partial implementation/evidence | 12 |
+| Verified at the stated test boundary | 11 |
+| Partial implementation/evidence | 10 |
 | Not evidenced | 9 |
 | Total | 30 |
 
