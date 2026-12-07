@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-42 of the fixed 44-division structure  
 **Specification:** APPROVED — included in the approved BP-01–BP-44 project blueprint  
-**Implementation / test execution / verification:** PARTIAL — see implementation evidence in section 24  
+**Implementation / test execution / verification:** COMPACT GAME-ACCESS BASELINE IMPLEMENTED; full domain integration and comprehensive acceptance remain PARTIAL — see sections 24–29  
 **Primary responsibility:** Identity trust, authentication, authorization, access control, information protection, secrets and security audit.  
 **Write restriction:** No Neon write, migration, seed, import, bulk operation, credential change or production security-policy deployment is authorised by this specification.
 
@@ -423,3 +423,26 @@ BP09 now applies the shared `runtime.redaction.py` helper to unit-readiness and 
 Regression coverage denies `satisfied_requirements` while retaining `resources_ready`, and denies `serviceable_quantity` while retaining `allocated_quantity`; denial audit events are asserted. Full Python regression [run 46303559311](https://github.com/Joshuaogri/saltwater/actions/runs/46303559311) passed all workflow steps on commit `6cd116fe951fb0364bdd4e92e8f0888b9e3378dd`.
 
 BP09 is an additional integrated service family; this does not complete BP42. Other domain readers, search/count side channels, cache isolation/invalidation, export filtering, notification/media derivatives, hidden-truth paths, service identities, audit review, lifecycle governance and the full acceptance matrix remain open. Production Neon remains unchanged.
+
+
+## 29. Compact single-player game access baseline (2026-12-07)
+
+The project-wide player/NPC model is now explicit in `runtime/bp42_game_access.py`.
+
+- There is one human player actor, represented by a canonical `player:` reference.
+- All other characters are NPCs controlled through the single `npc-director:` actor. NPCs do not receive independent human-player identities.
+- The game access policy requires an explicit actor, action, resource and purpose. It uses exact or trailing-prefix resource matching, default deny and explicit-deny precedence.
+- Player and NPC Director permissions are separate. A player grant does not authorise NPC simulation actions; an NPC Director grant does not authorise player-only actions.
+- The exact standalone `bingo` reveal gate remains player-only. Case variants, surrounding whitespace and punctuation do not qualify.
+- Every decision is recorded in the in-memory audit adapter with actor, action, resource, purpose, outcome, policy version and decision time.
+- The helper is a game-runtime permission boundary, not a real-world account login, identity provider or durable security audit service.
+
+Focused regression coverage is in `tests/pkg001/test_bp42_game_access.py`. The main-branch fast-feedback workflow also runs the existing authorization, hidden-truth firewall and redaction suites in the `game-security` group.
+
+**Existing security components retained:** `runtime/security.py` remains the provider-neutral authenticated-session authorization service; `runtime/postgres_security.py` remains the injected PostgreSQL adapter; `runtime/redaction.py` remains the field-level redaction primitive. They are not replaced or duplicated.
+
+**Operational boundary:** no credentials or external identity provider are configured. No live login, durable game policy store, durable audit sink, full domain-by-domain authorization integration, complete search/count/cache/export/media coverage, incident response workflow or complete 142-criterion acceptance run is claimed. Existing BP11/BP09 redaction integrations remain as previously documented. The new in-memory game policy is not a substitute for service-level enforcement in every domain.
+
+**Explicitly not performed:** no Neon connection, migration, schema application, credential change, production policy deployment, database write or upload.
+
+**BP42 compact baseline status:** IMPLEMENTED for the single-player/NPC Director game actor boundary and focused regression contract. Broader security integration and full verification remain PARTIAL; automated CI is pending.
