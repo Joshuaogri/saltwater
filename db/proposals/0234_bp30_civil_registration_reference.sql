@@ -93,7 +93,7 @@ BEGIN
  INSERT INTO sw_core.simulation_event(
   event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
  )
- SELECT event_type_id,clock_timestamp(),v_tick,'person',p_person_id::text,p_source_ref,
+ SELECT event_type_id,clock_timestamp(),v_tick,'person',p_person_id,p_source_ref,
   jsonb_build_object('registration_ref',p_registration_ref,'registration_kind',p_registration_kind,
    'registrar_authority_ref',v_authority_ref,'authority_decision_ref',p_authority_decision_ref,
    'effective_tick',p_effective_tick,'recorded_tick',v_tick,'registry_owner_ref','BP30'),
