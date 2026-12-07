@@ -174,7 +174,7 @@ BEGIN
     jsonb_build_object('disposition_code','resolved')
   );
   SELECT sw_police.bp11_operator_can_sign_off(
-    99998,v_recipient_session,v_tick
+    v_recipient_person_id,v_recipient_session,v_tick
   ) INTO v_signoff_allowed;
   IF v_signoff_allowed IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'BP11 recipient could not sign off after closing transferred contact';
