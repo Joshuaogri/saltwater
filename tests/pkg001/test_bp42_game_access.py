@@ -70,6 +70,41 @@ class BP42GameAccessTests(unittest.TestCase):
                 self.assertFalse(decision.allowed, resource)
                 self.assertEqual(decision.reason, "default_deny")
 
+    def test_bp03_person_profile_read_matrix_obeys_bp42_grants(self):
+        # A player may read an explicitly public profile; NPCs have no implicit player grant.
+        public_player = self.policy.decide(self.player, action="person.read",
+            resource="person/profile/public/17", purpose="personal_record_access")
+        public_director = self.policy.decide(self.director, action="person.read",
+            resource="person/profile/public/17", purpose="personal_record_access")
+        self.assertFalse(public_player.allowed)  # no profile grant is configured by default
+        self.assertFalse(public_director.allowed)
+
+        # Private person, health, care and education records remain denied to both game actors.
+        private_resources = (
+            "person/profile/private/17", "person/health/17",
+            "person/care/17", "person/education/private/17",
+        )
+        for resource in private_resources:
+            for actor in (self.player, self.director):
+                decision = self.policy.decide(actor, action="person.read",
+                    resource=resource, purpose="personal_record_access")
+                self.assertFalse(decision.allowed, resource)
+                self.assertEqual(decision.reason, "default_deny")
+
+        # An explicit public-profile grant is scoped to the player and cannot expose private data.
+        public_only = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "person.read",
+                     "person/profile/public/*", "personal_record_access"),
+        ), self.audit, policy_version="bp03-profile-matrix-1")
+        self.assertTrue(public_only.decide(self.player, action="person.read",
+            resource="person/profile/public/17", purpose="personal_record_access").allowed)
+        for actor in (self.player, self.director):
+            for resource in private_resources:
+                denied = public_only.decide(actor, action="person.read",
+                    resource=resource, purpose="personal_record_access")
+                self.assertFalse(denied.allowed, (actor.ref, resource))
+                self.assertEqual(denied.reason, "default_deny")
+
     def test_policy_version_and_decision_records_are_explicit(self):
         decision = self.policy.decide(self.player, action="case.inspect",
                                       resource="case/12", purpose="active_play")
