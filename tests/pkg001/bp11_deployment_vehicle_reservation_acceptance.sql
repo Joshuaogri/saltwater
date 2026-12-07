@@ -235,7 +235,7 @@ BEGIN
   v_position_event:=sw_runtime.submit_event_work(
     'UNIT_STATUS_CHANGED','police','bp08:unit-status:fixture',1,1,
     v_tick,0,'BP11-FIRST-DEPARTED-LOCATION',v_actor,'bp08',
-    'test:bp11:vehicle:first-last-position',NULL,'SWPS-UNIT-PATROL','police_operational',5
+    'test:bp11:vehicle:first-last-position',NULL,NULL,'police_operational',5
   );
   INSERT INTO sw_police.unit_status_event(
     unit_id,status,effective_tick,source_event_id,actor_ref,reason,location_ref,source_ref
@@ -295,7 +295,7 @@ BEGIN
   v_position_event:=sw_runtime.submit_event_work(
     'UNIT_STATUS_CHANGED','police','bp08:unit-status:fixture',1,1,
     v_tick,0,'BP11-SECOND-DEPARTED-LOCATION',v_actor,'bp08',
-    'test:bp11:vehicle:second-last-position',NULL,'SWPS-UNIT-PATROL','police_operational',5
+    'test:bp11:vehicle:second-last-position',NULL,NULL,'police_operational',5
   );
   INSERT INTO sw_police.unit_status_event(
     unit_id,status,effective_tick,source_event_id,actor_ref,reason,location_ref,source_ref
