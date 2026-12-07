@@ -16,8 +16,15 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path=pg_catalog,sw_police
 AS $bp08$
  SELECT CASE WHEN p_person_id IS NULL OR p_person_id<1 OR p_tick IS NULL OR p_tick<0
-   OR p_action_code IS NULL OR NOT (p_action_code ~
-     '^(console\.(open|resume):(call_taker|dispatcher|combined_operator|radio_operator|supervisor)|console\.sign_off|contact\.[a-z_.]+|message\.(send|acknowledge|relay)|interagency\.[a-z_.]+|outage\.[a-z_.]+)
+   OR p_action_code IS NULL OR NOT (
+     p_action_code LIKE 'console.open:%' OR
+     p_action_code LIKE 'console.resume:%' OR
+     p_action_code='console.sign_off' OR
+     p_action_code LIKE 'contact.%' OR
+     p_action_code LIKE 'message.%' OR
+     p_action_code LIKE 'interagency.%' OR
+     p_action_code LIKE 'outage.%'
+   ) THEN false
  ELSE EXISTS (
    SELECT 1
    FROM sw_police.duty_roster_assignment a
