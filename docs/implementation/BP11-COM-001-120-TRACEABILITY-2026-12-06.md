@@ -317,3 +317,12 @@ Proposal 0232 adds the BP38-owned versioned retention policy for BP11 text recor
 - The corrected 11-argument capability-aware race harness is on `main`. GitHub Actions run [47900571637](https://github.com/Joshuaogri/saltwater/actions/runs/47900571637) ended with `startup_failure` and no job was created; this is not a test pass or a test assertion failure.
 - The older queued run [47900444841](https://github.com/Joshuaogri/saltwater/actions/runs/47900444841) was created at the fixture commit before the later harness and writer-order acceptance edits; it is not sufficient evidence for the final state.
 - The final code therefore remains awaiting a fresh disposable PostgreSQL execution. COM-039/G4 are deliberately still PARTIAL. No production Neon writes or uploads were performed.
+
+
+## Final verification checkpoint — 2026-12-07 19:29 UTC
+
+- The latest main-branch head is [1e195ca](https://github.com/Joshuaogri/saltwater/commit/1e195cae34f8d53d6590d84f24aad1de65ee84a4).
+- Both disposable database workflows attempted during this repair window ended in GitHub Actions `startup_failure` before a job was created: PKG-001 run [47900695732](https://github.com/Joshuaogri/saltwater/actions/runs/47900695732) and BP11 SQL run [47900691133](https://github.com/Joshuaogri/saltwater/actions/runs/47900691133). The fast-feedback run [47900736715](https://github.com/Joshuaogri/saltwater/actions/runs/47900736715) also ended in `startup_failure`. These outcomes provide no test evidence.
+- The PKG-001 concurrency group was moved to a new versioned group to release the corrected acceptance from the older queued group. The run still needs a successful runner allocation.
+- COM register integrity remains 120/120 canonical IDs, with 17 PASS, 60 durable implementation slices, 42 PARTIAL and 1 runtime-only implementation entry. These categories are evidence classifications, not a percentage-complete metric.
+- Overall BP11 remains PARTIAL. No production Neon writes or uploads were performed.
