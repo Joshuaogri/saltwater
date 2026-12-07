@@ -316,16 +316,33 @@ class PostgresContactIntake:
         self, credential: str, contact_id: UUID, *, actor_ref: str,
         recipient_ref: str, effective_tick: int, reason: str,
         idempotency_key: str, expected_state: str = "answered",
+        fallback_primary_console_ref: str | None = None,
+        fallback_console_ref: str | None = None,
     ) -> dict:
         if expected_state not in {"answered", "assessed"}:
             raise ContactIntakeError("transfer must start from an answered or assessed contact")
+        attributes = {
+            "recipient_ref": self._text(recipient_ref, "recipient_ref", 200),
+            "responsibility_retained_until_acknowledged": True,
+        }
+        if (fallback_primary_console_ref is None) != (fallback_console_ref is None):
+            raise ContactIntakeError("fallback transfer requires both primary and fallback console references")
+        if fallback_primary_console_ref is not None:
+            primary_ref = self._text(fallback_primary_console_ref, "fallback_primary_console_ref", 200)
+            fallback_ref = self._text(fallback_console_ref, "fallback_console_ref", 200)
+            checker = getattr(self._channel_readiness, "assert_fallback_console_mapping_ready", None)
+            if not callable(checker) or not checker(
+                primary_ref, fallback_ref, actor_ref=actor_ref,
+                effective_tick=self._tick(effective_tick),
+            ):
+                raise ContactIntakeError("BP09 exact fallback console mapping is not ready")
+            attributes["primary_console_ref"] = primary_ref
+            attributes["fallback_console_ref"] = fallback_ref
         return self._transition(
             credential, contact_id, action="bp11.contact.transfer",
             event_type="ContactTransferRequested", expected_state=expected_state,
             actor_ref=actor_ref, effective_tick=effective_tick, reason=reason,
-            idempotency_key=idempotency_key,
-            attributes={"recipient_ref": self._text(recipient_ref, "recipient_ref", 200),
-                        "responsibility_retained_until_acknowledged": True},
+            idempotency_key=idempotency_key, attributes=attributes,
         )
 
     def acknowledge_transfer(
