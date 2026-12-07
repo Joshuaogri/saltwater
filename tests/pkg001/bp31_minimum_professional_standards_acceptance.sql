@@ -64,6 +64,7 @@ DECLARE
   v_rejected boolean;
   v_result text;
   v_finding text;
+  v_overturn text;
 BEGIN
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1
     AND state=2 AND player_present;
@@ -306,6 +307,53 @@ BEGIN
   IF v_outcome_count<>1 THEN
     RAISE EXCEPTION 'BP06 authorised conduct outcome reader did not return exactly one final BP31 finding';
   END IF;
+
+  -- PERS-017: an independent authorised review supersedes the current outcome,
+  -- while the original BP31 finding remains immutable and available in history.
+  v_overturn:=sw_professional_standards.overturn_final_finding(
+    'PS-TEST-OVERTURN-001','PS-TEST-FINDING-001',v_screener,
+    'BP30:AUTHORITY:CONDUCT-APPEAL-REVIEW',
+    'Independent review re-examined the contemporaneous record and determined that the original inconclusive finding should be replaced by a not-substantiated finding.',
+    'not_substantiated','BP31:TEST:OVERTURN:001'
+  );
+  IF v_overturn<>'PS-TEST-OVERTURN-001'
+     OR sw_professional_standards.overturn_final_finding(
+       'PS-TEST-OVERTURN-001','PS-TEST-FINDING-001',v_screener,
+       'BP30:AUTHORITY:CONDUCT-APPEAL-REVIEW',
+       'Independent review re-examined the contemporaneous record and determined that the original inconclusive finding should be replaced by a not-substantiated finding.',
+       'not_substantiated','BP31:TEST:OVERTURN:001'
+     )<>'PS-TEST-OVERTURN-001' THEN
+    RAISE EXCEPTION 'BP31 exact finding-overturn replay failed';
+  END IF;
+
+  SELECT count(*) INTO v_outcome_count
+  FROM sw_police.personnel_conduct_outcome_at_tick(v_session,v_subject,v_tick)
+  WHERE allegation_id='PS-TEST-ALLEG-001'
+    AND finding_id='PS-TEST-FINDING-001'
+    AND outcome='not_substantiated'
+    AND authority_ref='BP30:AUTHORITY:CONDUCT-APPEAL-REVIEW';
+  IF v_outcome_count<>1
+     OR (SELECT outcome FROM sw_professional_standards.final_finding
+         WHERE finding_id='PS-TEST-FINDING-001')<>'inconclusive'
+     OR NOT EXISTS(
+       SELECT 1 FROM sw_professional_standards.finding_overturn
+       WHERE overturn_id='PS-TEST-OVERTURN-001'
+         AND previous_outcome='inconclusive'
+         AND replacement_outcome='not_substantiated'
+     )
+     OR (SELECT count(*) FROM sw_professional_standards.bp31_downstream_finding_reference
+         WHERE allegation_id='PS-TEST-ALLEG-001' AND outcome='not_substantiated')<>1 THEN
+    RAISE EXCEPTION 'BP06 current conduct projection did not switch to the overturned outcome while preserving original BP31 history';
+  END IF;
+
+  v_rejected:=false;
+  BEGIN
+    UPDATE sw_professional_standards.finding_overturn
+       SET review_basis='tampered'
+     WHERE overturn_id='PS-TEST-OVERTURN-001';
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'BP31 finding-overturn history was mutable'; END IF;
   IF (SELECT count(*) FROM sw_police.personnel_conduct_outcome_at_tick(gen_random_uuid(),v_subject,v_tick))<>0
      OR has_function_privilege('sw_game_readonly',
        'sw_police.personnel_conduct_outcome_at_tick(uuid,integer,bigint)','EXECUTE')
