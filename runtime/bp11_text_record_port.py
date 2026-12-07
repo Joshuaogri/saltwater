@@ -65,6 +65,17 @@ class PostgresTextRecordPort:
         )
         return {"text_record_id": row[0], "version": row[1], "replayed": bool(row[2])}
 
+    def record_text_capture_gap(self, **payload: Any) -> dict:
+        row = self._execute(
+            "SELECT * FROM sw_comms.record_text_capture_gap(%s,%s,%s,%s::bigint,%s::bigint,%s,%s::bigint,%s,%s)",
+            (
+                payload["source_ref"], payload["source_type"], payload["gap_kind"],
+                payload["start_tick"], payload.get("end_tick"), payload["actor_ref"],
+                payload["effective_tick"], payload["reason"], payload["idempotency_key"],
+            ),
+        )
+        return {"gap_id": row[0], "gap_kind": row[1], "replayed": bool(row[2])}
+
     def correct_text_record(self, record_id: UUID, **payload: Any) -> dict:
         row = self._execute(
             "SELECT * FROM sw_comms.correct_text_record(%s,%s,%s,%s,%s::bigint,%s)",
