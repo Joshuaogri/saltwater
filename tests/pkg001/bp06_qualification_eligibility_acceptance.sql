@@ -197,11 +197,11 @@ BEGIN
     decision_id,decision_class,decision_status,proposer_ref,approver_ref,
     authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
   ) VALUES
-    ('BP06-AT02:QUAL-DEF-DECISION','qualification_definition','approved',
+    ('BP30:AT02:QUAL-DEF-DECISION','qualification_definition','approved',
      'NPC-DIRECTOR',v_approver_ref,'BP06-AT02:QUAL-DEF-GRANT',
      'qualification',v_qualification_ref,t,'Approve fictional investigator qualification standard',
      'BP30:AT02:QUAL-DEF-DECISION','bp06-at02-qual-def'),
-    ('BP06-AT02:QUAL-AWARD-DECISION','qualification_award','approved',
+    ('BP30:AT02:QUAL-AWARD-DECISION','qualification_award','approved',
      'NPC-DIRECTOR',v_approver_ref,'BP06-AT02:QUAL-AWARD-GRANT',
      'qualification',v_qualification_ref,t,'Approve fictional NPC investigator qualification award',
      'BP30:AT02:QUAL-AWARD-DECISION','bp06-at02-qual-award');
@@ -209,7 +209,7 @@ BEGIN
   PERFORM sw_training.register_qualification_definition(
     v_qualification_ref,'1.0','Investigative Practice','BP32:TRAINING-ISSUER',
     '{"fixture":true,"standard":"fictional approved investigative practice"}'::jsonb,
-    'BP06-AT02:QUAL-DEF-DECISION',v_approver_ref,t,NULL,
+    'BP30:AT02:QUAL-DEF-DECISION',v_approver_ref,t,NULL,
     'BP32:AT02:QUALIFICATION-DEFINITION'
   );
   PERFORM sw_training.record_qualification_assessment_outcome(
@@ -222,7 +222,7 @@ BEGIN
   );
   PERFORM sw_training.record_qualification_award(
     v_award_ref,v_personnel_id,v_qualification_ref,'1.0','BP32:TRAINING-ISSUER',
-    'BP06-AT02:QUAL-AWARD-DECISION',v_approver_ref,t,t+1,
+    'BP30:AT02:QUAL-AWARD-DECISION',v_approver_ref,t,t+1,
     'BP32:ASSESS:AT02:INVESTIGATIVE-PRACTICE','BP32:AT02:AWARD-SOURCE','bp06-at02-qual-award-0001'
   );
   v_published_record_id:=sw_training.publish_qualification_award_to_bp06(
