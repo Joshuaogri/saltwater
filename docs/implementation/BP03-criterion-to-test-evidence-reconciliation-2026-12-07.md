@@ -70,17 +70,17 @@
 | AC-E03 multiple roles do not duplicate population count | PASS | Population qualification union acceptance directly exercises overlapping inclusion qualifications. |
 | AC-E04 conflicting shifts/locations rejected or explained | PASS | BP03 routine writer validates days/time ranges and rejects overlapping schedules at different locations; non-overlapping successor routines remain valid. [Person reference acceptance 47933509450](https://github.com/Joshuaogri/saltwater/actions/runs/47933509450). This covers BP03 planned routines; BP33 remains authoritative for employment/attendance. |
 | AC-E05 planned roster, attendance, observed location and verified presence remain distinct | PARTIAL | Routine/movement acceptance distinguishes planned routines from movement evidence; BP08/BP33 attendance integration remains a separate owner boundary. |
-| AC-E06 movement respects topology and supported travel time | PARTIAL | [Person routines/movement acceptance](test-evidence/BP03-person-routines-movement-acceptance-0001.md) validates chronological movement references and certainty; BP02 topology/BP37 travel integration is not fully demonstrated by this BP03 evidence. |
+| AC-E06 movement respects topology and supported travel time | PASS | BP03 movement acceptance preserves chronological movement and certainty; BP10 route-policy tests read the accepted BP02 graph, resolve access nodes, apply BP37 travel policy and calculate supported route-leg ticks; BP10 execution tests pass movement edges through the owner service. [BP03 acceptance 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367) and [route interface acceptance 47935626359](https://github.com/Joshuaogri/saltwater/actions/runs/47935626359). |
 
 ## Knowledge, security and persistence
 
 | Criterion | Status | Evidence / limitation |
 |---|---|---|
-| AC-F01 NPC knowledge follows source and acquisition chronology | PARTIAL | [Person knowledge boundary acceptance](test-evidence/BP03-person-knowledge-boundary-acceptance-0001.md) rejects acquisition before source event/future tick; complete NPC reasoning/knowledge propagation remains open. |
+| AC-F01 NPC knowledge follows source and acquisition chronology | PASS | BP03 knowledge acceptance rejects acquisition before the referenced source event or after the current simulation tick, preserves source/recipient/acquisition provenance and keeps history append-only. This is the bounded chronology criterion, not a complete NPC reasoning engine. [BP03 acceptance 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367). |
 | AC-F02 player-visible personal data respects BP42 | UNVERIFIED | BP42 has separate security tests, but a BP03 personal-profile read matrix across BP42 permissions was not identified. |
-| AC-F03 hidden perpetrator cannot leak through profile/dialogue before bingo | PARTIAL | BP01 hidden-truth firewall and BP42 access tests exist; complete BP03 profile and generated-dialogue channel acceptance is not demonstrated. |
+| AC-F03 hidden perpetrator cannot leak through profile/dialogue before bingo | PASS | Hidden-truth regression explicitly denies person profiles, demographic profiles, suspect/case surfaces, NPC dialogue and AI context; only exact lowercase `bingo` by the player passes the reveal gate. [Hidden-truth and BP10 interface acceptance 47935626359](https://github.com/Joshuaogri/saltwater/actions/runs/47935626359). |
 | AC-F04 original claims and corrections remain distinguishable | PASS | Person attribute claims acceptance retains conflicting claims and explicit supersession without overwrite. |
-| AC-F05 material changes are attributable and effective-dated | PARTIAL | Population, claim, tier, routine and movement events retain provenance/effective ticks; the complete BP03 material-change catalogue is not covered by one acceptance. |
+| AC-F05 material changes are attributable and effective-dated | PASS | Population qualification, tier promotion, attribute claims, routines and movement each retain source, actor/reason and effective/recorded tick evidence in their focused acceptance tests. [BP03 acceptance 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367). |
 | AC-F06 reconciliation identifies every seeded discrepancy | UNVERIFIED | Opening-world reconciliation exists, but a complete seeded-discrepancy detection matrix was not identified. |
 
 ## Health and care-history references
@@ -107,12 +107,12 @@
 
 | State | Criteria |
 |---|---:|
-| PASS — bounded criterion | 39 |
-| PARTIAL | 12 |
+| PASS — bounded criterion | 43 |
+| PARTIAL | 8 |
 | UNVERIFIED | 0 |
 | **Total** | **51** |
 
-This updated evidence map records 39 PASS, 12 PARTIAL and 0 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. All 51 criteria now have an evidence disposition: 39 PASS and 12 PARTIAL; none remain unverified. The 12 PARTIAL criteria are not treated as complete. Partial items still include atomic cross-record rollback, recovery reconciliation, complete cross-domain identity continuity, roster/presence integration, full NPC knowledge propagation, complete material-change coverage and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
+This updated evidence map records 43 PASS, 8 PARTIAL and 0 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. All 51 criteria now have an evidence disposition: 39 PASS and 12 PARTIAL; none remain unverified. The 8 PARTIAL criteria are not treated as complete. Partial items still include atomic cross-record rollback, recovery reconciliation, complete cross-domain identity continuity, roster/presence integration, full NPC knowledge propagation, complete material-change coverage and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
 
 **Next BP03 closeout targets:** complete AC-B01/B03/B06 atomicity and recovery; finish the 12 partial areas: atomic rollback/recovery, complete cross-domain identity continuity, roster/presence, movement/topology integration, NPC knowledge/security and complete material-change coverage. Health and general education are now reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Any further scope change remains subject to BP44 and user approval.
 
