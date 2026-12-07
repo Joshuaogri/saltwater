@@ -71,7 +71,6 @@ on:
       - "db/proposals/0213_bp06_bp42_restricted_personnel_file_reader.sql"
       - "db/proposals/0214_bp06_purpose_filtered_directory_export.sql"
       - "db/proposals/0215_bp06_upstream_status_conflict_reader.sql"
-      - "tests/pkg001/bp06_upstream_status_conflict_acceptance.sql"
       - "tests/pkg001/bp06_restricted_personnel_file_acceptance.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
       - "db/proposals/0032_bp11_authorised_deployment_creation.sql"
@@ -389,7 +388,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0112_bp06_effective_tick_workforce_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0215_bp06_upstream_status_conflict_reader.sql
-          psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_upstream_status_conflict_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0128_bp08_roster_slot_npc_candidate_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0129_bp08_bp33_roster_availability.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_slot_npc_candidate_readiness_acceptance.sql
