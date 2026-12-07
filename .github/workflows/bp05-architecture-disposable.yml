@@ -156,7 +156,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0110_bp31_minimum_professional_standards_interface.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0209_bp06_bp31_authorised_conduct_outcome_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0210_bp31_finding_overturn_and_current_reference.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0210_bp31_finding_overturn_and_current_reference.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0112_bp06_effective_tick_workforce_reconciliation.sql
       - name: Verify the canonical 48-component establishment
