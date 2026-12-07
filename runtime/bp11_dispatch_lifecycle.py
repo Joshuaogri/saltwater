@@ -103,6 +103,59 @@ class PostgresDispatchLifecycle:
             raise PermissionError("Access denied.")
         return decision
 
+    def link_reassignment_handover(
+        self,
+        credential: str,
+        prior_deployment_id: UUID,
+        replacement_deployment_id: UUID,
+        *,
+        reason: str,
+        source_ref: str,
+        idempotency_key: str,
+        effective_tick: int,
+    ) -> dict:
+        """Link the reassigned deployment to its acknowledged replacement unit."""
+        prior_deployment_id = self._deployment_id(prior_deployment_id)
+        replacement_deployment_id = self._deployment_id(replacement_deployment_id)
+        if prior_deployment_id == replacement_deployment_id:
+            raise ValueError("Prior and replacement deployments must differ.")
+        reason = self._required_text(reason, "reason")
+        source_ref = self._required_text(source_ref, "source_ref", 200)
+        idempotency_key = self._required_text(idempotency_key, "idempotency_key", 128)
+        if type(effective_tick) is not int or effective_tick < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        decision = self._require(
+            credential, "bp11.dispatch.reassign", prior_deployment_id
+        )
+        if self._principal_kind == PrincipalKind.OFFICER:
+            if type(decision.active_person_id) is not int or decision.active_person_id < 1:
+                raise PermissionError("Access denied.")
+            actor_ref = f"officer-person:{decision.active_person_id}"
+        else:
+            raise PermissionError("Only an authenticated officer may record the reassignment handover.")
+        try:
+            writer = getattr(self._port, "record_reassignment_handover", None)
+            if not callable(writer):
+                raise DispatchLifecycleError("BP08 port does not expose reassignment handover recording.")
+            result = writer(
+                prior_deployment_id=prior_deployment_id,
+                replacement_deployment_id=replacement_deployment_id,
+                actor_ref=actor_ref,
+                reason=reason,
+                source_ref=source_ref,
+                idempotency_key=idempotency_key,
+                effective_tick=effective_tick,
+            )
+            if not isinstance(result, dict) or result.get("prior_deployment_id") != prior_deployment_id:
+                raise DispatchLifecycleError("BP11 reassignment handover writer returned an invalid result.")
+            if result.get("replacement_deployment_id") != replacement_deployment_id:
+                raise DispatchLifecycleError("BP11 reassignment handover writer returned an invalid replacement.")
+            return result
+        except (PermissionError, ValueError, DispatchLifecycleError):
+            raise
+        except Exception as exc:
+            raise DispatchLifecycleError("Dispatch reassignment handover failed.") from exc
+
     def transition(
         self,
         credential: str,
