@@ -436,7 +436,7 @@ BEGIN
     WHERE personnel_id=v_personnel_id AND service_state='active'
   ) OR (SELECT count(*) FROM sw_police.personnel_service_event
         WHERE personnel_id=v_personnel_id
-          AND event_kind IN ('appointed','service_state_changed'))<>5
+          AND event_kind IN ('appointed','service_state_changed'))<>7
      OR (SELECT count(*) FROM sw_police.career_post_appointment
          WHERE career_id=v_career_id)<>2
      OR (SELECT count(*) FROM sw_police.career_event
