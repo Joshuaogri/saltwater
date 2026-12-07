@@ -120,6 +120,57 @@ BEGIN
     RAISE EXCEPTION 'BP11 duplicate source link exact replay failed';
   END IF;
 
+  -- A duplicate disposition is permitted only after the exact canonical
+  -- incident has been durably linked as a duplicate to this contact.
+  PERFORM * FROM sw_comms.transition_contact(
+    v_second_contact,'received','ContactQueued','queued','officer-person:42',
+    v_tick,'queue duplicate candidate','bridge-duplicate-queue:1','{}'::jsonb
+  );
+  PERFORM * FROM sw_comms.transition_contact(
+    v_second_contact,'queued','ContactAnswered','answered','officer-person:42',
+    v_tick,'answer duplicate candidate','bridge-duplicate-answer:1','{}'::jsonb
+  );
+  PERFORM * FROM sw_comms.transition_contact(
+    v_second_contact,'answered','CallAssessed','assessed','officer-person:42',
+    v_tick,'assess duplicate candidate','bridge-duplicate-assess:1',
+    '{"priority":2,"category_code":"medical","policy_version":"BP11-TEST-1"}'::jsonb
+  );
+
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.transition_contact(
+      v_second_contact,'assessed','ContactClosed','closed','officer-person:42',
+      v_tick,'close against fabricated incident','bridge-duplicate-close-fake:1',
+      jsonb_build_object(
+        'disposition_code','duplicate_linked',
+        'linked_incident_ref','SWI-9999999'
+      )
+    );
+  EXCEPTION WHEN OTHERS THEN v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'BP11 duplicate closure accepted a fabricated/unlinked incident reference';
+  END IF;
+
+  SELECT current_state INTO v_state
+  FROM sw_comms.transition_contact(
+    v_second_contact,'assessed','ContactClosed','closed','officer-person:42',
+    v_tick,'duplicate confirmed against canonical incident','bridge-duplicate-close-valid:1',
+    jsonb_build_object(
+      'disposition_code','duplicate_linked',
+      'linked_incident_ref','SWI-'||lpad(v_incident::text,7,'0')
+    )
+  );
+  IF v_state<>'closed' OR NOT EXISTS (
+    SELECT 1 FROM sw_comms.contact_event
+    WHERE contact_id=v_second_contact
+      AND event_type='ContactClosed'
+      AND payload->>'disposition_code'='duplicate_linked'
+      AND payload->>'linked_incident_ref'='SWI-'||lpad(v_incident::text,7,'0')
+  ) THEN
+    RAISE EXCEPTION 'BP11 duplicate contact did not close with the exact canonical linked incident';
+  END IF;
+
   v_blocked:=false;
   BEGIN
     PERFORM * FROM sw_comms.create_incident_from_contact(
