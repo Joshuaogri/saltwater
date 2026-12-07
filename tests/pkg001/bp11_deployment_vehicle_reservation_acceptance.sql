@@ -262,8 +262,8 @@ BEGIN
     RAISE EXCEPTION 'BP11 cancellation after departure replaced the last known unit position';
   END IF;
   IF (SELECT operational_status FROM sw_police.unit_current_status
-      WHERE unit_id='SWPS-UNIT-PATROL')<>'available' THEN
-    RAISE EXCEPTION 'BP11 cancellation after departure did not release unit commitment';
+      WHERE unit_id='SWPS-UNIT-PATROL')<>'committed' THEN
+    RAISE EXCEPTION 'BP11 cancellation after departure did not retain the separate second deployment commitment';
   END IF;
 
   IF (SELECT released_tick FROM sw_police.unit_deployment_resource
