@@ -175,6 +175,30 @@ BEGIN
     v_screener,'BP31:TEST:ALLEGATION:001'
   );
 
+  -- PERS-015: a received complaint/allegation remains pending, not a finding.
+  IF NOT EXISTS(
+       SELECT 1 FROM sw_professional_standards.matter
+       WHERE matter_id='PS-TEST-001' AND matter_type='public_complaint'
+     )
+     OR NOT EXISTS(
+       SELECT 1 FROM sw_professional_standards.allegation
+       WHERE allegation_id='PS-TEST-ALLEG-001' AND matter_id='PS-TEST-001'
+     )
+     OR EXISTS(
+       SELECT 1 FROM sw_professional_standards.final_finding
+       WHERE allegation_id='PS-TEST-ALLEG-001'
+     )
+     OR EXISTS(
+       SELECT 1 FROM sw_professional_standards.bp31_downstream_finding_reference
+       WHERE allegation_id='PS-TEST-ALLEG-001'
+     )
+     OR (SELECT count(*) FROM sw_police.personnel_service_event)<>v_before_service
+     OR (SELECT count(*) FROM sw_police.career_event)<>v_before_career
+     OR (SELECT count(*) FROM sw_police.career_rank_assignment)<>v_before_rank
+     OR (SELECT count(*) FROM sw_police.career_post_appointment)<>v_before_post THEN
+    RAISE EXCEPTION 'pending BP31 complaint/allegation was treated as a finding or changed BP06/BP07 personnel history';
+  END IF;
+
   -- Known active BP06 supervision is a disqualifying conflict.
   v_rejected:=false;
   BEGIN
