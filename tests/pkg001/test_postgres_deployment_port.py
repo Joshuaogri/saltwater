@@ -122,6 +122,46 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
         ))
         self.assertEqual(reservation_call[2], "officer-person:19")
 
+    def test_service_principal_creation_records_route_under_npc_director_actor(self):
+        deployment_id, assessment_id = uuid4(), uuid4()
+        cursor = Cursor(rows=[
+            (deployment_id, "authorised", "SWPS-UNIT-PATROL", 2, 902),
+            None,
+            None,
+            (assessment_id, 4, False),
+        ])
+        port = PostgresDeploymentPort(lambda: Connection(cursor))
+        actor_ref = f"npc-director:{uuid4()}"
+        route = {
+            "release_id": "bp02-release:test-v1",
+            "graph_version": "bp02-graph:test-v1",
+            "policy_ref": "bp10-policy:test-v1",
+            "policy_version": 1,
+            "mode": "motor_vehicle",
+            "origin_node_ref": "bp02:node:unit",
+            "destination_node_ref": "bp02:node:incident",
+            "route_edge_refs": ["bp02:edge:1"],
+            "route_leg_ticks": [4],
+            "total_ticks": 4,
+            "world_tick": 56,
+            "feasible": True,
+        }
+
+        result = port.create_deployment(
+            unit_id="SWPS-UNIT-PATROL", capability_code="patrol", incident_id=12,
+            membership_ids=[uuid4(), uuid4()], objective="Respond to incident",
+            priority=2, actor_ref=actor_ref, authority_ref=actor_ref,
+            source_ref="CAD:CALL-12", idempotency_key="dispatch:create:npc:12",
+            effective_tick=56, route_evidence=route,
+        )
+
+        self.assertEqual(result["deployment_id"], deployment_id)
+        route_call = next(
+            params for query, params in cursor.calls
+            if "record_dispatch_route_assessment" in query
+        )
+        self.assertEqual(route_call[3], actor_ref)
+
     def test_create_allows_a_foot_unit_without_allocated_vehicle(self):
         deployment_id = uuid4()
         cursor = Cursor(rows=[
