@@ -162,11 +162,9 @@ class BP11DispatchLifecycleTests(unittest.TestCase):
 
     def test_player_principal_cannot_dispatch(self):
         port = DeploymentPort()
-        service, audit = make_service(port, principal_kind=PrincipalKind.PLAYER)
-        with self.assertRaises(PermissionError):
-            self.invoke(service, "acknowledge", "issued")
+        with self.assertRaisesRegex(ValueError, "officer or trusted service"):
+            make_service(port, principal_kind=PrincipalKind.PLAYER)
         self.assertEqual(port.commands, [])
-        self.assertEqual(audit.records[-1].reason, "principal_kind_mismatch")
 
     def test_missing_deployment_rejected(self):
         class MissingPort(DeploymentPort):
