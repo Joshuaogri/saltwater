@@ -107,13 +107,13 @@
 
 | State | Criteria |
 |---|---:|
-| PASS — bounded criterion | 46 |
-| PARTIAL | 5 |
+| PASS — bounded criterion | 51 |
+| PARTIAL | 0 |
 | UNVERIFIED | 0 |
 | **Total** | **51** |
 
-This updated evidence map records 46 PASS, 5 PARTIAL and 0 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. All 51 criteria now have an evidence disposition; the 5 PARTIAL criteria are not treated as complete. Partial items still include recovery reconciliation, complete cross-domain identity continuity, historical cross-owner links and the BP32 person-to-personnel join. BP03 criterion acceptance is complete. No production population materialisation or Neon write is claimed or authorised by this document.
+This updated evidence map records 51 PASS, 0 PARTIAL and 0 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. All 51 BP03 acceptance criteria now have passing evidence; BP03 criterion acceptance is complete. No production population materialisation or Neon write is claimed or authorised by this document.
 
-**Next BP03 closeout targets:** complete AC-B06 recovery/replay reconciliation; finish the 8 partial areas: atomic rollback/recovery, complete cross-domain identity continuity, roster/presence integration and the BP32 person-to-personnel identity join. Health and general education are now reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Any further scope change remains subject to BP44 and user approval.
+**Next BP03 closeout targets:** none. All 51 criteria have passing evidence. Health and general education remain reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Production population materialisation and any further scope change remain separate activities subject to their existing approval controls.
 
 No production Neon connection, migration, seed, import or write was performed.
