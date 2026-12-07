@@ -52,7 +52,7 @@ class PostgresTextRecords:
             raise TypeError("principal_id must be a UUID")
         required = (
             "create_text_record", "correct_text_record", "read_text_record",
-            "export_text_record", "get_retention_status",
+            "export_text_record", "get_retention_status", "record_text_capture_gap",
         )
         if any(not callable(getattr(records_port, name, None)) for name in required):
             raise TypeError("records_port does not implement the BP11 text-record contract")
@@ -150,6 +150,51 @@ class PostgresTextRecords:
         result = self._port.create_text_record(**payload)
         if not isinstance(result, dict) or not result.get("text_record_id"):
             raise TextRecordError("durable text-record port returned no canonical identity")
+        return result
+
+    def record_capture_gap(
+        self, credential: str, *, source_ref: str, source_type: str,
+        gap_kind: str, start_tick: int, end_tick: int | None,
+        actor_ref: str, reason: str, effective_tick: int,
+        idempotency_key: str,
+    ) -> dict:
+        """Record missing text evidence explicitly; never invent the missing content."""
+        allowed_gaps = {
+            "capture_failed", "capture_started_late",
+            "missing_interval", "source_unavailable",
+        }
+        if gap_kind not in allowed_gaps:
+            raise TextRecordError("unsupported text capture gap kind")
+        if type(start_tick) is not int or start_tick < 0:
+            raise TextRecordError("start_tick must be a non-negative integer")
+        if end_tick is not None and (type(end_tick) is not int or end_tick < start_tick):
+            raise TextRecordError("end_tick must be at or after start_tick")
+        if gap_kind == "missing_interval" and end_tick is None:
+            raise TextRecordError("missing_interval requires an explicit end_tick")
+        tick = self._tick(effective_tick)
+        if start_tick > tick or (end_tick is not None and end_tick > tick):
+            raise TextRecordError("capture gap cannot extend beyond the current effective tick")
+        payload = {
+            "source_ref": self._text(source_ref, "source_ref", 200),
+            "source_type": self._text(source_type, "source_type", 80),
+            "gap_kind": gap_kind, "start_tick": start_tick, "end_tick": end_tick,
+            "actor_ref": self._text(actor_ref, "actor_ref", 200),
+            "reason": self._text(reason, "reason", 500),
+            "effective_tick": tick, "idempotency_key": self._key(idempotency_key),
+        }
+        decision = self._require(
+            credential, "bp11.text_record.gap.record", f"source:{payload['source_ref']}"
+        )
+        payload["actor_ref"] = self._actor_ref(payload["actor_ref"], decision)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=payload["actor_ref"],
+            action_code="text_record.gap.record", effective_tick=tick,
+        )
+        result = self._port.record_text_capture_gap(**payload)
+        if not isinstance(result, dict) or not result.get("gap_id"):
+            raise TextRecordError("text capture gap writer returned no canonical gap identity")
+        if result.get("gap_kind") != gap_kind:
+            raise TextRecordError("text capture gap writer returned an invalid gap kind")
         return result
 
     def correct(
