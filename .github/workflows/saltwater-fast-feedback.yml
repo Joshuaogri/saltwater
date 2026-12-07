@@ -93,6 +93,9 @@ jobs:
           - name: courts-and-outcomes
             # BP28 court filings, hearings, judicial material treatment, verdicts and orders.
             tests: "tests.pkg001.test_bp28_courts_outcomes"
+          - name: corrections
+            # BP29 sentence intake, acknowledged admission, supervision and release execution.
+            tests: "tests.pkg001.test_bp29_corrections"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
