@@ -94,7 +94,7 @@ BEGIN
   scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
  ) VALUES(
   'BP30:CIVIL-REG-GRANT-01','BP30:ROOT-AUTHORITY','NPC:REGISTRAR-01','CIVIL_REGISTRAR',
-  'civil_registration','person',v_person::text,0,'BP30:ROOT-DECISION','BP30:CIVIL-REG:GRANT'
+  'civil_registration','person',v_person,0,'BP30:ROOT-DECISION','BP30:CIVIL-REG:GRANT'
  );
  INSERT INTO sw_governance.governance_decision(
   decision_id,decision_class,decision_status,proposer_ref,approver_ref,authority_grant_id,
