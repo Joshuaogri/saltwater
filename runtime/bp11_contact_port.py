@@ -121,6 +121,16 @@ class PostgresContactPort:
         )
         return {"contact_id": row[0], "person_id": row[1], "replayed": bool(row[2])}
 
+    def record_test_traffic_disposition(
+        self, contact_id: UUID, *, actor_ref: str, effective_tick: int,
+        reason: str, source_ref: str, idempotency_key: str,
+    ) -> dict:
+        row = self._execute(
+            "SELECT * FROM sw_comms.record_test_traffic_disposition(%s,%s,%s::bigint,%s,%s,%s)",
+            (contact_id, actor_ref, effective_tick, reason, source_ref, idempotency_key),
+        )
+        return {"contact_id": row[0], "disposition_code": row[1], "replayed": bool(row[2])}
+
     def create_contact(self, **payload: Any) -> dict:
         params = (
             payload["channel"], payload["source_ref"], payload["received_tick"],
