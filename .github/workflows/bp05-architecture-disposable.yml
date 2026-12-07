@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/bp05-architecture-disposable.yml"
       - "tests/pkg001/bp07_retirement_positive_path_acceptance.sql"
+      - "tests/pkg001/bp05_command_succession_positive_path_acceptance.sql"
       - "tests/pkg001/bp07_positive_patrol_supervisory_readiness_acceptance.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
       - "tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql"
