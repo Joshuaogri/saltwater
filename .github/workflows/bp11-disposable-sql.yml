@@ -38,6 +38,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Create disposable upstream interface contracts
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_readiness_upstream_contract_fixture.sql
+      - name: Apply BP04 and BP09 owner registries
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0219_bp04_interagency_service_registry.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0220_bp09_communications_configuration.sql
       - name: Apply BP11 cross-blueprint readiness proposal
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0208_bp11_cross_blueprint_readiness.sql
       - name: Run BP11 cross-blueprint SQL acceptance
