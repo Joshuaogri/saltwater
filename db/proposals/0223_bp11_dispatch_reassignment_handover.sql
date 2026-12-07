@@ -50,7 +50,7 @@ CREATE FUNCTION sw_police.record_dispatch_reassignment_handover(
   p_effective_tick bigint
 ) RETURNS TABLE(handover_id uuid,prior_deployment_id uuid,
                 replacement_deployment_id uuid,replayed boolean)
-LANGUAGE plpgsql
+LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_incident,sw_core,sw_runtime
 AS $handover$
 DECLARE
