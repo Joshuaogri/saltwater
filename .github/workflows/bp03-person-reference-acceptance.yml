@@ -14,6 +14,9 @@ on:
       - 'tests/pkg001/person_residence_acceptance.sql'
       - 'tests/pkg001/test_bp32_training.py'
       - 'tests/pkg001/test_bp01_hidden_truth_firewall.py'
+      - 'tests/pkg001/test_hidden_truth_firewall.py'
+      - 'tests/pkg001/test_bp10_patrol_route_policy.py'
+      - 'tests/pkg001/test_bp10_patrol_route_execution.py'
       - 'tests/pkg001/bp03_person_attribute_claims_acceptance.sql'
       - 'tests/pkg001/test_bp42_game_access.py'
       - 'tests/pkg001/population_union_acceptance.sql'
@@ -77,3 +80,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp03_person_attribute_claims_acceptance.sql
       - name: Verify BP42 private person-record default-deny boundary
         run: python -m unittest discover -s tests/pkg001 -p "test_bp42_game_access.py" -v
+      - name: Verify hidden-truth denial across person profiles and NPC dialogue
+        run: python -m unittest discover -s tests/pkg001 -p "test_hidden_truth_firewall.py" -v
+      - name: Verify BP02 topology and BP37 travel-policy route feasibility
+        run: python -m unittest discover -s tests/pkg001 -p "test_bp10_patrol_route_policy.py" -v
+      - name: Verify BP10 route execution records movement through its owner service
+        run: python -m unittest discover -s tests/pkg001 -p "test_bp10_patrol_route_execution.py" -v
