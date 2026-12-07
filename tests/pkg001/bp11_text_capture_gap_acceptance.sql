@@ -72,7 +72,7 @@ BEGIN
     RAISE EXCEPTION 'BP11 capture-gap recording invented or created missing text content';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM sw_comms.bp11_recovery_work_item
+    SELECT 1 FROM sw_comms.bp11_recovery_work_item_extended
     WHERE work_item_kind='text_capture_gap' AND work_item_ref=v_gap::text
       AND recovery_action='review_gap_and_link_recovered_text_record'
   ) THEN
