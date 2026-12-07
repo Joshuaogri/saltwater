@@ -66,6 +66,8 @@ on:
       - "db/proposals/0210_bp31_finding_overturn_and_current_reference.sql"
       - "db/proposals/0211_bp06_controlled_rehire_service_appointment.sql"
       - "db/proposals/0212_bp06_backdated_service_event_correction.sql"
+      - "db/proposals/0213_bp06_bp42_restricted_personnel_file_reader.sql"
+      - "tests/pkg001/bp06_restricted_personnel_file_acceptance.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
       - "db/proposals/0032_bp11_authorised_deployment_creation.sql"
       - "db/proposals/0121_bp11_task_capability_crew_qualification.sql"
@@ -335,6 +337,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0210_bp31_finding_overturn_and_current_reference.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0211_bp06_controlled_rehire_service_appointment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0212_bp06_backdated_service_event_correction.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0213_bp06_bp42_restricted_personnel_file_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0114_bp32_academy_admission_age_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0116_bp06_controlled_service_number_replacement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
@@ -500,6 +503,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_service_career_continuity_acceptance.sql
       - name: Verify BP06 admission cannot bypass the BP03 10,000-person ceiling
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_population_cap_acceptance.sql
+      - name: Verify BP06 restricted personnel file access through BP42
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_restricted_personnel_file_acceptance.sql
       - name: Verify BP05 NPC Police Chief selection rules
         run: python -m unittest tests.pkg001.test_police_chief_selection -v
       - name: Verify BP05 empty-establishment command succession controls
