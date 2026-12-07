@@ -115,7 +115,7 @@ BEGIN
     ) VALUES(
       v_event_type,clock_timestamp(),v_tick,'person',v_person,
       'BP31:TEST:APPOINTMENT:'||v_role,
-      jsonb_build_object('fixture',true,'role',v_role),
+      jsonb_build_object('fixture',true,'role',v_role,'authorised_by_principal_id',v_admin),
       'BP31:TEST:APPOINTMENT:'||v_role
     ) RETURNING event_id INTO v_event;
 
