@@ -107,7 +107,21 @@ class BP11DispatchBoardTests(unittest.TestCase):
         queue = board.incident_queue("dispatcher-session", limit=10)
         self.assertEqual(queue[0]["incident_ref"], "SWI-0000004")
         self.assertEqual(cursor.calls[0][1], (10,))
-        self.assertIn("FROM sw_incident.incident_current", cursor.calls[0][0])
+        query = cursor.calls[0][0].casefold()
+        self.assertIn("FROM sw_incident.incident_current", query)
+        # BP11's dispatcher read model is an explicit operational-field
+        # allowlist; concealed culprit/truth records never enter the query.
+        for forbidden in (
+            "hidden_truth", "culprit_ref", "true_offender",
+            "concealed_culprit", "guilt_finding", "sw_crime_occurrence",
+        ):
+            self.assertNotIn(forbidden, query)
+        self.assertTrue(set(queue[0]).issubset({
+            "incident_id", "incident_ref", "status", "source_type",
+            "category_code", "priority", "severity_code", "priority_rationale",
+            "received_tick", "created_tick", "updated_tick", "location_count",
+            "source_count", "lead_unit_id", "owning_function",
+        }))
         self.assertTrue(audit.records[-1].allowed)
 
     def test_unit_readiness_uses_bp08_projection_and_preserves_reason(self):
