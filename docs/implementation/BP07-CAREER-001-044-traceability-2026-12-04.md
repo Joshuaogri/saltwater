@@ -36,7 +36,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-017 | Final finding affects eligibility | Not evidenced | Policy-authorised final-outcome integration needs a career eligibility test. |
 | CAREER-018 | Finding overturned | Not evidenced | Reassessment and preserved decision history need direct acceptance. |
 | CAREER-019 | Service reaches 35 years | **Verified** | Exact-boundary service projection and coordinated retirement writer; positive-path disposable acceptance [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012). |
-| CAREER-020 | Age 35, service below 35 years | Not evidenced | Add explicit age-only non-retirement assertion. |
+| CAREER-020 | Age 35, service below 35 years | **Verified** | Disposable acceptance creates a confirmed synthetic birth-date claim making the NPC age 35 at the test calendar year while service is below 35 years, attempts mandatory retirement, and proves the writer rejects without changing active service/career state or adding an event. Full BP05 disposable workflow [47817144090](https://github.com/Joshuaogri/saltwater/actions/runs/47817144090), step 36 passed. |
 | CAREER-021 | Formal Chief appointment before 35 service years | **Partial** | BP05 Chief appointment/selection is integrated; BP07-specific service/tenure eligibility linkage needs direct criterion evidence. |
 | CAREER-022 | Acting Chief only | Not evidenced | Prove acting Chief status cannot create a formal Chief tenure exception. |
 | CAREER-023 | Chief five-year term and one valid renewal | **Partial** | BP05 Chief renewal/offer path is exercised in the integrated retirement fixture; map the complete term rules to BP07 service/retirement acceptance. |
@@ -64,6 +64,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 ## Reconciliation summary
 
+- BP05 disposable PostgreSQL workflow [47817144090](https://github.com/Joshuaogri/saltwater/actions/runs/47817144090): full workflow passed. Step 36 verifies age 35 with fewer than 35 years of service does not trigger retirement; step 37 verifies the coordinated BP06/BP07 mandatory-retirement contract; step 52 verifies Patrol staffing/supervision/resources while correctly keeping dispatch blocked until approved qualification policy exists. BP31 acceptance step 15 also passed.
+
+
 - PKG-001 disposable PostgreSQL workflow [47792735846](https://github.com/Joshuaogri/saltwater/actions/runs/47792735846): full workflow passed; CAREER-015 verified specialist-qualification expiry blocks BP07 Investigator-post appointment after the inclusive expiry tick.
 - PKG-001 disposable PostgreSQL workflow [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399): full workflow passed; CAREER-033 paused BP37 state rejects NPC career progression without side effects.
 
@@ -85,9 +88,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 16 |
+| Verified | 17 |
 | Partial | 7 |
-| Not evidenced | 21 |
+| Not evidenced | 20 |
 | Total | 44 |
 
 **No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
@@ -273,3 +276,8 @@ CAREER-006 and CAREER-007 are **Verified** at the BP37/BP07 probation boundary. 
 ### CAREER-015 and CAREER-033 closeout — 2026-12-07
 
 CAREER-015 and CAREER-033 are **Verified** using existing integrated acceptance evidence. CAREER-015 reuses the BP32 approved award publication and BP06 effective-tick qualification reader, then proves the BP07 Investigator-post appointment writer rejects after expiry. CAREER-033 reuses the paused-clock probation acceptance, which rejects NPC career progression while paused and proves no career stage/event or elapsed tick changes. Full PKG-001 runs [47792735846](https://github.com/Joshuaogri/saltwater/actions/runs/47792735846) and [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399) passed. No Neon writes were made.
+
+
+### CAREER-020 age-only retirement boundary — 2026-12-07
+
+CAREER-020 is **Verified**. A synthetic NPC has a confirmed 2000-01-01 birth-date claim and the disposable calendar year is 2035, giving age 35 with zero years of police service. The mandatory-retirement writer rejects the age-only attempt, leaving service and career active and recording no retirement event. The full BP05 disposable PostgreSQL workflow [47817144090](https://github.com/Joshuaogri/saltwater/actions/runs/47817144090) passed, including CAREER-020 step 36 and coordinated retirement step 37. No Neon writes were made.
