@@ -30,14 +30,14 @@
 | Blueprint divisions | 44 |
 | Divisions with an explicit acceptance-criteria denominator extracted | 5 |
 | Explicit criteria inventoried in those divisions | 232 |
-| Criteria individually recorded as passed | 134 |
-| Criteria individually recorded as partial | 0 |
+| Criteria individually recorded as passed | 154 |
+| Criteria individually recorded as partial | 14 |
 | Criteria individually recorded as failed | 0 |
-| Criteria not yet individually verified | 98 |
+| Criteria not yet individually verified | 64 |
 | Divisions with criterion-level percentages | 5 |
 | Divisions with no defensible criterion percentage yet | 39 |
 
-The 134 passed criteria are BP-02 (37/37), BP-04 (48/48) and BP-05 (49/49). BP-01 (47 criteria) and BP-03 (51 criteria) remain individually unverified in this dashboard pending criterion-by-criterion mapping, despite focused implementation and test evidence. The other 39 divisions still have no defensible criterion denominator recorded here.
+The 154 passed criteria include BP-02 (37/37), BP-03 (20/51 at bounded criterion scope), BP-04 (48/48) and BP-05 (49/49). BP-03 additionally has 14 partial and 17 unverified criteria. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. The other 39 divisions still have no defensible criterion denominator recorded here.
 
 ## 2026-12-07 implementation and CI reconciliation
 
@@ -55,7 +55,7 @@ The existing project-wide criterion counts above remain unchanged: only the five
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | BP-01 | Game Identity, Foundations and Governing Rules | 47 | 0 | 0 | 0 | 47 | N/A | 47 explicit criteria; foundational implementation register and focused test evidence exist, but global criterion traceability is incomplete. |
 | BP-02 | Sovereign City-State and Geographical Architecture | 37 | 37 | 0 | 0 | 0 | 100% | Completion accepted; workflow [45889071983](https://github.com/Joshuaogri/saltwater/actions/runs/45889071983). |
-| BP-03 | Population and Individual Simulation | 51 | 0 | 0 | 0 | 51 | N/A | 51 explicit criteria including health/education extensions; 23/23 lightweight source tests and additional population/identity evidence exist, but the full criterion matrix is not reconciled here. |
+| BP-03 | Population and Individual Simulation | 51 | 20 | 14 | 0 | 17 | 39.2% | First-pass 51-criterion evidence map at [BP03 criterion-to-test reconciliation](../implementation/BP03-criterion-to-test-evidence-reconciliation-2026-12-07.md). PASS is bounded to the cited assertion; health and education extensions, civil registration, some lifecycle and cross-owner links remain open. |
 | BP-04 | Built World, Property, Businesses and Organisations | 48 | 48 | 0 | 0 | 0 | 100% | Strict 48-row audit and traceability register; [audit](../implementation/BP04-strict-acceptance-audit-2026-11-26.md), [traceability](../implementation/BP04-criterion-to-test-traceability-register-2026-11-28.md), workflow [46184145127](https://github.com/Joshuaogri/saltwater/actions/runs/46184145127). |
 | BP-05 | Police Architecture | 49 | 49 | 0 | 0 | 0 | 100% | All 49 criteria verified at their stated boundaries in [criterion-to-test traceability](../implementation/BP05-criterion-to-test-traceability-2026-11-30.md); full disposable PostgreSQL acceptance [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) and Python/runtime regression [47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080) passed. Broader BP30 design remains draft; minimum approved cross-owner interfaces are separately scoped. |
 | BP-06 | Police Personnel | N/A | — | — | — | — | N/A | 30 numbered PERS acceptance scenarios; original criterion-to-test matrix and full lifecycle acceptance remain required. Three BP01–BP15 consolidated tests passed as supporting evidence only; they do not discharge BP06's full catalogue. |
@@ -110,9 +110,9 @@ The existing project-wide criterion counts above remain unchanged: only the five
 
 ## Active 44-division reconciliation work
 
-1. Complete criterion-to-test normalization and evidence reconciliation for BP-01 and BP-03.
+1. Complete the remaining BP03 partial/unverified criteria, then normalize BP01's 47 criteria against its owner-level implementation and evidence.
 2. Preserve BP-05's 49/49 verified state at its stated criterion boundaries; only reopen a criterion if new evidence invalidates its existing acceptance.
 3. Create and maintain criterion-to-test matrices for BP-06 through BP-44. Consolidated BP01–BP15 tests may be mapped as supplementary evidence, but cannot replace the original acceptance catalogues.
 4. Only after each division's full matrix is reconciled, publish its defensible completion percentage.
 
-**Current conclusion:** BP-02, BP-04 and BP-05 are fully criterion-verified at their recorded acceptance boundaries. BP-01 and BP-03 have explicit denominators but remain unverified criterion-by-criterion in this roll-up. BP-01/BP-03 have explicit denominators but are not counted complete without criterion-level evidence. The remaining divisions retain N/A rather than invented percentages.
+**Current conclusion:** BP-02, BP-04 and BP-05 are fully criterion-verified at their recorded acceptance boundaries. BP-03 now has a conservative criterion-level evidence map (20 passed, 14 partial, 17 unverified); BP-01's 47 criteria remain unverified in this roll-up. BP-01/BP-03 have explicit denominators but are not counted complete without criterion-level evidence. The remaining divisions retain N/A rather than invented percentages.
