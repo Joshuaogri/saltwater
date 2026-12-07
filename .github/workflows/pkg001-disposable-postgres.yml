@@ -51,6 +51,7 @@ on:
       - "db/proposals/0219_bp04_interagency_service_registry.sql"
       - "db/proposals/0220_bp09_communications_configuration.sql"
       - "db/proposals/0221_bp11_restart_reconciliation.sql"
+      - "db/proposals/0222_bp11_bp04_referral_owner_gate.sql"
       - "db/proposals/0028_bp12_incident_management.sql"
       - "db/proposals/0029_bp12_command_handover.sql"
       - "db/proposals/0144_bp12_bp10_handover_timeline_projection.sql"
@@ -661,5 +662,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0208_bp11_cross_blueprint_readiness.sql
       - name: Apply BP11 restart reconciliation projection
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0221_bp11_restart_reconciliation.sql
+      - name: Apply BP11 referral owner gate against BP04 service registry
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0222_bp11_bp04_referral_owner_gate.sql
       - name: Verify BP11 cross-blueprint readiness against canonical upstream schemas
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql
