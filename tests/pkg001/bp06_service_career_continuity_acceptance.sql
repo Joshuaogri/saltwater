@@ -264,6 +264,29 @@ BEGIN
     RAISE EXCEPTION 'reinstatement did not restore active state while preserving suspension history';
   END IF;
 
+  -- Secondment out preserves the one canonical personnel identity and service link.
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_service_appointment,'secondment_out','BP06-AT03:SECONDMENT-OUT',
+    'simulation:personnel-authority','Send NPC on external secondment'
+  );
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.personnel_service_current
+    WHERE personnel_id=v_personnel_id AND service_state='secondment_out'
+  ) OR (SELECT count(*) FROM sw_police.personnel_headcount_by_state
+        WHERE service_state='secondment_out')<>1
+    OR (SELECT count(DISTINCT person_id) FROM sw_police.personnel_service_current
+        WHERE personnel_id=v_personnel_id)<>1 THEN
+    RAISE EXCEPTION 'secondment out lost the active service link or counted the NPC as more than one person';
+  END IF;
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_service_appointment,'active','BP06-AT03:SECONDMENT-RETURN',
+    'simulation:personnel-authority','Return NPC from external secondment'
+  );
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.personnel_service_current
+    WHERE personnel_id=v_personnel_id AND service_state='active'
+  ) THEN RAISE EXCEPTION 'secondment return did not restore the existing service engagement'; END IF;
+
   v_new_appointment:=sw_police.transfer_npc_between_authorised_posts(
     v_old_appointment,v_new_post,v_tick+1,
     'simulation:npc-career','simulation:npc-post-authority',
