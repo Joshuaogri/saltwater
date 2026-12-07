@@ -163,6 +163,64 @@ class PostgresMessageTransport:
             raise MessageTransportError("send must not claim receipt or acknowledgement")
         return result
 
+    def record_misdirection(
+        self, credential: str, message_id: UUID, *, actual_recipient_ref: str,
+        intended_recipient_ref: str, effective_tick: int, reason: str,
+        source_ref: str, idempotency_key: str,
+    ) -> dict:
+        message_id = self._uuid(message_id, "message_id")
+        actual = self._text(actual_recipient_ref, "actual_recipient_ref", 200)
+        intended = self._text(intended_recipient_ref, "intended_recipient_ref", 200)
+        if actual == intended:
+            raise MessageTransportError("actual and intended recipients must differ")
+        tick = self._tick(effective_tick)
+        reason = self._text(reason, "reason", 500)
+        source = self._text(source_ref, "source_ref", 200)
+        key = self._key(idempotency_key)
+        decision = self._require(
+            credential, "bp11.message.misdirection.record", f"message:{message_id}"
+        )
+        actor_ref = self._actor_ref(decision)
+        self._assert_capacity(actor_ref, "message.misdirection.record", tick)
+        result = self._port.record_message_misdirection(
+            message_id, actual_recipient_ref=actual,
+            intended_recipient_ref=intended, actor_ref=actor_ref,
+            effective_tick=tick, reason=reason, source_ref=source,
+            idempotency_key=key,
+        )
+        if not isinstance(result, dict) or result.get("message_id") != message_id:
+            raise MessageTransportError("message misdirection writer returned an invalid record")
+        if result.get("disclosure_flagged") is not True:
+            raise MessageTransportError("misdirected recipient was not flagged")
+        return result
+
+    def correct_misdirection(
+        self, credential: str, misdirection_id: UUID, correction_message_id: UUID, *,
+        effective_tick: int, reason: str, source_ref: str, idempotency_key: str,
+    ) -> dict:
+        misdirection_id = self._uuid(misdirection_id, "misdirection_id")
+        correction_message_id = self._uuid(correction_message_id, "correction_message_id")
+        tick = self._tick(effective_tick)
+        reason = self._text(reason, "reason", 500)
+        source = self._text(source_ref, "source_ref", 200)
+        key = self._key(idempotency_key)
+        decision = self._require(
+            credential, "bp11.message.misdirection.correct",
+            f"message-misdirection:{misdirection_id}",
+        )
+        actor_ref = self._actor_ref(decision)
+        self._assert_capacity(actor_ref, "message.misdirection.correct", tick)
+        result = self._port.record_message_misdirection_correction(
+            misdirection_id, correction_message_id,
+            actor_ref=actor_ref, effective_tick=tick,
+            reason=reason, source_ref=source, idempotency_key=key,
+        )
+        if not isinstance(result, dict) or result.get("misdirection_id") != misdirection_id:
+            raise MessageTransportError("message misdirection correction returned an invalid incident")
+        if result.get("correction_message_id") != correction_message_id:
+            raise MessageTransportError("message misdirection correction returned an invalid message")
+        return result
+
     def record_delivery(
         self, credential: str, message_id: UUID, *, recipient_ref: str,
         delivery_state: str, effective_tick: int, source_ref: str,
