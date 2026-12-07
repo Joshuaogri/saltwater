@@ -105,6 +105,9 @@ jobs:
           - name: training-and-qualifications
             # BP32 course enrolment, attendance, assessment and authorised qualification awards.
             tests: "tests.pkg001.test_bp32_training"
+          - name: human-resources
+            # BP33 leave decisions, actual attendance and verified payroll inputs.
+            tests: "tests.pkg001.test_bp33_human_resources"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
