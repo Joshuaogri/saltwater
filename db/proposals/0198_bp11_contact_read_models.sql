@@ -35,7 +35,9 @@ CREATE FUNCTION sw_comms.read_contact(
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_comms
 AS $read$
-DECLARE v_existing sw_comms.contact_access_event%ROWTYPE;
+DECLARE
+  v_existing sw_comms.contact_access_event%ROWTYPE;
+  v_runtime sw_runtime.state%ROWTYPE;
 BEGIN
   IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN
     RAISE EXCEPTION 'BP11 contact read requires an authorised game role';
@@ -46,6 +48,11 @@ BEGIN
     OR p_effective_tick IS NULL OR p_effective_tick<0
     OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$' THEN
     RAISE EXCEPTION 'invalid BP11 contact read request';
+  END IF;
+  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1;
+  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
+     OR p_effective_tick<>v_runtime.world_tick THEN
+    RAISE EXCEPTION 'BP11 contact reads require the current running player-present simulation tick';
   END IF;
   SELECT * INTO v_existing FROM sw_comms.contact_access_event
   WHERE idempotency_key=p_idempotency_key;
@@ -83,7 +90,9 @@ CREATE FUNCTION sw_comms.read_contact_queue(
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_comms
 AS $queue$
-DECLARE v_existing sw_comms.contact_access_event%ROWTYPE;
+DECLARE
+  v_existing sw_comms.contact_access_event%ROWTYPE;
+  v_runtime sw_runtime.state%ROWTYPE;
 BEGIN
   IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN
     RAISE EXCEPTION 'BP11 contact queue read requires an authorised game role';
@@ -94,6 +103,11 @@ BEGIN
     OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
     OR p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100 THEN
     RAISE EXCEPTION 'invalid BP11 contact queue read request';
+  END IF;
+  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1;
+  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
+     OR p_effective_tick<>v_runtime.world_tick THEN
+    RAISE EXCEPTION 'BP11 contact queue reads require the current running player-present simulation tick';
   END IF;
   SELECT * INTO v_existing FROM sw_comms.contact_access_event
   WHERE idempotency_key=p_idempotency_key;
