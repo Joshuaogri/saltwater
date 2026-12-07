@@ -12,6 +12,10 @@ BEGIN
  VALUES('SWP-BP03-HH-TEST','ACTIVE_IN_GAME','{"test_fixture":true,"source_candidate_parcel_id":"BP03-HH-TEST:PARCEL"}');
  INSERT INTO sw_geo.bp02_address(source_id,parcel_source_id,operational_status,record)
  VALUES('SWA-BP03-HH-TEST','SWP-BP03-HH-TEST','ACTIVE_IN_GAME','{"test_fixture":true,"source_candidate_parcel_id":"BP03-HH-TEST:PARCEL"}');
+ INSERT INTO sw_geo.bp02_parcel(source_id,operational_status,record)
+ VALUES('SWP-BP03-HH-TEST-2','ACTIVE_IN_GAME','{"test_fixture":true,"source_candidate_parcel_id":"BP03-HH-TEST:PARCEL-2"}');
+ INSERT INTO sw_geo.bp02_address(source_id,parcel_source_id,operational_status,record)
+ VALUES('SWA-BP03-HH-TEST-2','SWP-BP03-HH-TEST-2','ACTIVE_IN_GAME','{"test_fixture":true,"source_candidate_parcel_id":"BP03-HH-TEST:PARCEL-2"}');
  INSERT INTO sw_property.property_site(
   property_id,display_name,address_id,use_class,lifecycle_status,source_dataset,source_record
  ) VALUES('BP03-HH-TEST:PROPERTY','Fixture mixed-use dwelling',NULL,'mixed_use','active',
@@ -67,6 +71,16 @@ BEGIN
  IF (SELECT current_member_count FROM sw_people.household_summary WHERE household_id=v_household)<>1
   OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>2 THEN
   RAISE EXCEPTION 'ending household membership must not silently remove resident population status';
+ END IF;
+ -- A person may change address without rewriting the household relationship history.
+ PERFORM sw_people.set_person_residence(v_p1,'SWA-BP03-HH-TEST-2','temporary',
+  'BP03-HH-TEST:RESIDENCE-MOVE','bp03-household-ci','temporary address change');
+ IF NOT EXISTS(SELECT 1 FROM sw_people.household_member
+  WHERE household_id=v_household AND person_id=v_p1 AND membership_status='current')
+  OR (SELECT current_member_count FROM sw_people.household_summary WHERE household_id=v_household)<>1
+  OR NOT EXISTS(SELECT 1 FROM sw_people.person_residence
+   WHERE person_id=v_p1 AND address_source_id='SWA-BP03-HH-TEST-2' AND residence_status='current') THEN
+  RAISE EXCEPTION 'address change rewrote household relationship or failed to update residence';
  END IF;
  IF (SELECT count(*) FROM sw_people.household_history WHERE household_id=v_household)<>4 THEN
   RAISE EXCEPTION 'household history must contain creation, two joins and one departure';
