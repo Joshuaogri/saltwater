@@ -66,8 +66,7 @@ AS $bp08$
              THEN operator_unit.capability_codes && ARRAY['call_taking','dispatch','radio_control']
            ELSE false
          END
-       )
-       AND (
+         AND (
          p_action_code NOT IN ('console.open:supervisor','console.resume:supervisor')
          OR EXISTS (
            SELECT 1
