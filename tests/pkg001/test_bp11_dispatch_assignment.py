@@ -137,7 +137,7 @@ def make_service(cursor, *, allowed=True, creation=None, principal_kind=Principa
 class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
     def test_selects_specialist_ready_unit_and_supervised_crew(self):
         supervisor, officer = uuid4(), uuid4()
-        cursor = Cursor(crews={
+        cursor = Cursor(coverage_plans=2, crews={
             "SWPS-UNIT-TRAFFIC": [
                 (supervisor, 3, "supervisory"),
                 (officer, 1, "operational"),
@@ -151,6 +151,12 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         result = service.assign("trusted-session", 5)
 
         self.assertEqual(result["unit_id"], "SWPS-UNIT-TRAFFIC")
+        self.assertEqual(result["coverage_impact"], {
+            "active_coverage_plans_at_dispatch_tick": 2,
+            "active_coverage_plans_disrupted": 0,
+            "active_coverage_plans_preserved": 2,
+            "selected_unit_has_active_coverage_plan": False,
+        })
         self.assertEqual(result["functional_domain"], "traffic")
         self.assertEqual(creation.calls[0][0], "trusted-session")
         command = creation.calls[0][1]
