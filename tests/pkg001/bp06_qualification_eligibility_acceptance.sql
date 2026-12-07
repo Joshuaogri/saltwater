@@ -269,6 +269,39 @@ BEGIN
   IF NOT v_rejected THEN
     RAISE EXCEPTION 'PERS-008 expired specialist qualification did not block a new appointment';
   END IF;
+
+  -- A later BP32 revocation is a new immutable outcome, not an update to the
+  -- original award. It must immediately invalidate the qualification gate.
+  PERFORM sw_police.record_personnel_qualification_reference(
+    v_personnel_id,v_qualification_ref,'1.0','BP32:TRAINING-ISSUER',
+    'revoked',t+2,NULL,'simulation:qualification-ingest','BP32:TRAINING-REVOCATION',
+    'Approved fictional qualification revoked by its source authority',
+    'BP32:AT02:QUALIFICATION-REVOCATION','bp06-at02-revoked'
+  );
+  SELECT verification_status,currently_valid
+    INTO STRICT v_qualification_status,v_qualification_valid
+  FROM sw_police.personnel_qualification_current
+  WHERE personnel_id=v_personnel_id AND qualification_ref=v_qualification_ref;
+  IF v_qualification_status<>'revoked' OR v_qualification_valid THEN
+    RAISE EXCEPTION 'later BP32 source revocation did not supersede the prior qualification award';
+  END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_personnel_id,v_investigator_post,'substantive',t+2,'simulation:npc-career',
+      'simulation:npc-post-authority','Attempt Investigator appointment after qualification revocation',
+      'BP06-AT02:REVOKED-QUAL','bp06-at02-revoked-qualification'
+    );
+    RAISE EXCEPTION 'BP06 accepted Investigator appointment after qualification revocation';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='BP06 accepted Investigator appointment after qualification revocation' THEN RAISE; END IF;
+    IF SQLERRM NOT LIKE 'personnel lacks a current verified qualification%' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'revoked specialist qualification did not block a new appointment';
+  END IF;
 END
 $bp06_at02$;
 ROLLBACK;
