@@ -12,7 +12,7 @@ DECLARE
   v_approver_ref text:='NPC-BP32-APPROVER';
   v_qualification_ref text:='SWPS-QUAL-INVESTIGATIVE-PRACTICE';
   v_award_ref text:='BP32:AT02:INVESTIGATIVE-PRACTICE';
-  v_qualification_valid boolean;
+  v_qualification_valid boolean; v_qualification_status text;
   v_published_record_id bigint;
 BEGIN
   -- Expiry is inclusive through valid_to_tick, then invalid from the next tick.
