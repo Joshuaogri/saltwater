@@ -74,6 +74,20 @@ class PostgresBP11Readiness:
             "BP09 has no operational same-centre fallback console for the unavailable primary",
         )
 
+    def assert_fallback_console_mapping_ready(
+        self, primary_console_ref: str, fallback_console_ref: str, *,
+        actor_ref: str, effective_tick: int,
+    ) -> bool:
+        self._person(actor_ref)
+        return self._check(
+            "SELECT sw_police.bp11_fallback_console_mapping_ready(%s,%s,%s::bigint)",
+            (
+                primary_console_ref, fallback_console_ref,
+                self._tick(effective_tick),
+            ),
+            "BP09 has no ready, enabled mapping from the unavailable primary to this exact fallback console",
+        )
+
     def assert_channel_ready(self, channel_ref: str, *, actor_ref: str, effective_tick: int) -> bool:
         self._person(actor_ref)
         return self._check(
