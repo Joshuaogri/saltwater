@@ -61,6 +61,15 @@ class BP42GameAccessTests(unittest.TestCase):
         self.assertEqual(len(self.audit.records), 1)
         self.assertFalse(self.audit.records[0].allowed)
 
+    def test_personal_health_and_care_resources_are_default_deny(self):
+        for resource in ("person/profile/private/17", "person/health/17",
+                         "person/care/17", "person/education/private/17"):
+            for actor in (self.player, self.director):
+                decision = self.policy.decide(actor, action="person.read",
+                    resource=resource, purpose="personal_record_access")
+                self.assertFalse(decision.allowed, resource)
+                self.assertEqual(decision.reason, "default_deny")
+
     def test_policy_version_and_decision_records_are_explicit(self):
         decision = self.policy.decide(self.player, action="case.inspect",
                                       resource="case/12", purpose="active_play")
