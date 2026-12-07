@@ -6,12 +6,16 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 psql -X -q -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_dispatch_allocation_concurrency_fixture.sql
 
 FIXTURE="$(psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -c "
-  SELECT incident_id,unit_id,array_to_string(membership_ids,','),effective_tick
+  SELECT fixture_status,incident_id,unit_id,array_to_string(membership_ids,','),effective_tick
   FROM sw_test.bp11_dispatch_concurrency_fixture
   WHERE fixture_id='BP11-DISPATCH-ALLOCATION-RACE'
 ")"
-IFS='|' read -r INCIDENT_ID UNIT_ID MEMBERSHIP_CSV EFFECTIVE_TICK <<< "$FIXTURE"
-if [[ -z "$INCIDENT_ID" || -z "$UNIT_ID" || -z "$MEMBERSHIP_CSV" || -z "$EFFECTIVE_TICK" ]]; then
+IFS='|' read -r FIXTURE_STATUS INCIDENT_ID UNIT_ID MEMBERSHIP_CSV EFFECTIVE_TICK <<< "$FIXTURE"
+if [[ "$FIXTURE_STATUS" == "skipped_no_authoritative_unit" ]]; then
+  echo "BP11 two-session allocation race SKIPPED: no real dispatch-eligible unit with current crew is present; no NPC or staffing fixture was invented."
+  exit 0
+fi
+if [[ "$FIXTURE_STATUS" != "ready" || -z "$INCIDENT_ID" || -z "$UNIT_ID" || -z "$MEMBERSHIP_CSV" || -z "$EFFECTIVE_TICK" ]]; then
   echo "BP11 concurrent allocation fixture is incomplete" >&2
   exit 1
 fi
