@@ -281,7 +281,7 @@ BEGIN
        v_baseline.all_three_overlap+1,
        v_baseline.unique_people_union+3
      ) THEN
-    RAISE EXCEPTION 'C05 historical tick +4 reconciliation is incorrect: %',row_to_json(v_summary);
+    RAISE EXCEPTION 'C05 historical tick +4 reconciliation is incorrect: actual %, baseline %',row_to_json(v_summary),row_to_json(v_baseline);
   END IF;
 
   IF NOT EXISTS(
