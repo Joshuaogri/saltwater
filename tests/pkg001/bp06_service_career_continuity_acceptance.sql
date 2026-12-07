@@ -30,6 +30,8 @@ DECLARE
   v_new_service_number text:='SWP-BP06-AT03-REPLACED';
   v_service_number_replay text;
   v_rejected boolean:=false;
+  v_living_before integer;
+  v_living_after integer;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
@@ -474,6 +476,58 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'service/career historical ledgers did not retain all lifecycle transitions';
   END IF;
+-- PERS-018: BP06 closes the NPC's service engagement; BP03 owns canonical death.
+   SELECT living_included INTO STRICT v_living_before
+   FROM sw_people.population_counter WHERE singleton=1;
+   PERFORM sw_police.transition_personnel_service_engagement(
+     v_service_appointment,'deceased','BP06-AT03:DECEASED-SERVICE',
+     'simulation:personnel-authority','Close police service following canonical NPC death'
+   );
+   PERFORM sw_people.record_person_death(
+     v_person_id,'BP06-AT03:DEATH','simulation:population-authority',
+     'Record canonical NPC death while preserving person and personnel history'
+   );
+   SELECT living_included INTO STRICT v_living_after
+   FROM sw_people.population_counter WHERE singleton=1;
+   IF v_living_after<>v_living_before-1
+      OR NOT EXISTS(
+        SELECT 1 FROM sw_people.person p
+        JOIN sw_people.population_state s USING(person_id)
+        WHERE p.person_id=v_person_id AND s.life_status=2 AND s.scope_status=0
+          AND NOT s.usual_resident AND NOT s.physically_present
+          AND NOT s.active_police_service
+      )
+      OR NOT EXISTS(
+        SELECT 1 FROM sw_police.personnel_service_current
+        WHERE personnel_id=v_personnel_id AND service_state='deceased'
+      )
+      OR (SELECT count(*) FROM sw_police.personnel WHERE personnel_id=v_personnel_id AND person_id=v_person_id)<>1
+      OR (SELECT count(*) FROM sw_police.personnel_service_engagement
+          WHERE appointment_id=v_service_appointment AND personnel_id=v_personnel_id)<>1
+      OR (SELECT count(*) FROM sw_police.personnel_service_event
+          WHERE personnel_id=v_personnel_id AND new_state='deceased')<>1 THEN
+     RAISE EXCEPTION 'death did not preserve the canonical NPC/personnel identity while ending service and living population qualification';
+   END IF;
+   PERFORM sw_people.record_person_death(
+     v_person_id,'BP06-AT03:DEATH','simulation:population-authority',
+     'Exact death replay must not duplicate the death event'
+   );
+   IF (SELECT count(*) FROM sw_core.simulation_event
+       WHERE idempotency_key='SW-BP03:PERSON_DEATH:'||v_person_id::text||':BP06-AT03:DEATH')<>1 THEN
+     RAISE EXCEPTION 'death replay duplicated the canonical BP03 death event';
+   END IF;
+   v_rejected:=false;
+   BEGIN
+     PERFORM sw_police.transition_personnel_service_engagement(
+       v_service_appointment,'active','BP06-AT03:DEATH-REACTIVATION',
+       'simulation:personnel-authority','Attempt to reactivate deceased NPC police service'
+     );
+     RAISE EXCEPTION 'deceased NPC police service was reactivated';
+   EXCEPTION WHEN raise_exception THEN
+     IF SQLERRM='deceased NPC police service was reactivated' THEN RAISE; END IF;
+     v_rejected:=true;
+   END;
+   IF NOT v_rejected THEN RAISE EXCEPTION 'terminal deceased service engagement was reactivated'; END IF;
 END
 $bp06_at03$;
 ROLLBACK;
