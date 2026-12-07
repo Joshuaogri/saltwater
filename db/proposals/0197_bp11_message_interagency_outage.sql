@@ -253,15 +253,15 @@ BEGIN
   SELECT * INTO v_rec FROM sw_comms.message_recipient mr
   WHERE mr.message_id=p_message_id AND mr.recipient_ref=p_recipient_ref FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'BP11 message recipient not found'; END IF;
-  IF p_delivery_state='received' AND v_rec.disclosure_flagged THEN
-    RAISE EXCEPTION 'BP11 misdirected recipient cannot be recorded as an authorised receipt';
-  END IF;
   SELECT * INTO v_event FROM sw_comms.message_event WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_event.message_id<>p_message_id OR v_event.event_type<>'MessageDeliveryUpdated'
       OR v_event.recipient_ref<>p_recipient_ref OR v_event.payload->>'delivery_state'<>p_delivery_state
       OR v_event.actor_ref<>p_actor_ref THEN RAISE EXCEPTION 'BP11 delivery idempotency conflict'; END IF;
     RETURN QUERY SELECT p_message_id,p_delivery_state,v_event.event_id,true; RETURN;
+  END IF;
+  IF p_delivery_state='received' AND v_rec.disclosure_flagged THEN
+    RAISE EXCEPTION 'BP11 misdirected recipient cannot be recorded as an authorised receipt';
   END IF;
   UPDATE sw_comms.message_recipient mr SET delivery_state=p_delivery_state,
     received_tick=CASE WHEN p_delivery_state='received' THEN p_effective_tick ELSE mr.received_tick END
@@ -291,8 +291,8 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'BP11 message recipient not found';
   END IF;
-  IF v_rec.delivery_state<>'received' OR v_rec.disclosure_flagged THEN
-    RAISE EXCEPTION 'BP11 message acknowledgement requires confirmed, non-misdirected receipt';
+  IF v_rec.delivery_state<>'received' THEN
+    RAISE EXCEPTION 'BP11 message acknowledgement requires confirmed receipt';
   END IF;
   SELECT * INTO v_event FROM sw_comms.message_event WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
@@ -301,6 +301,9 @@ BEGIN
       RAISE EXCEPTION 'BP11 acknowledgement idempotency conflict';
     END IF;
     RETURN QUERY SELECT p_message_id,'acknowledged'::text,v_event.event_id,true; RETURN;
+  END IF;
+  IF v_rec.disclosure_flagged THEN
+    RAISE EXCEPTION 'BP11 misdirected recipient cannot acknowledge the message';
   END IF;
   IF p_effective_tick IS NULL OR p_effective_tick<0 OR p_actor_ref IS NULL
     OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
