@@ -20,6 +20,15 @@ if [[ "$FIXTURE_STATUS" != "ready" || -z "$INCIDENT_ID" || -z "$UNIT_ID" || -z "
   exit 1
 fi
 
+if [[ ! "$UNIT_ID" =~ ^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$ ]]; then
+  echo "Fixture returned a malformed canonical unit ID" >&2
+  exit 1
+fi
+if [[ ! "$CAPABILITY_CODE" =~ ^[a-z][a-z0-9_]{1,63}$ ]]; then
+  echo "Fixture returned a malformed task capability code" >&2
+  exit 1
+fi
+
 MEMBERS_SQL="ARRAY["
 IFS=',' read -ra MEMBERS <<< "$MEMBERSHIP_CSV"
 for membership in "${MEMBERS[@]}"; do
