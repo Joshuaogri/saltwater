@@ -54,7 +54,7 @@ BEGIN
    v_award.effective_from_tick,
    v_award.valid_to_tick,
    v_award.approver_ref,
-   v_award.award_ref,
+   v_award.authority_decision_ref,
    p_reason,
    v_award.award_ref,
    p_idempotency_key
