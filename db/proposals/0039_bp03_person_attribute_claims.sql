@@ -6,8 +6,8 @@ CREATE TABLE sw_people.person_attribute_claim (
  person_id integer NOT NULL REFERENCES sw_people.person(person_id),
  attribute_code text NOT NULL CHECK (attribute_code IN (
   'preferred_name','language','nationality_descriptor','birth_date','birth_place_ref',
-  'age_range','occupation_ref','education_ref','skill_ref','routine_preference',
-  'residency_descriptor'
+  'age_range','occupation_ref','education_ref','health_event_ref','care_access_ref',
+  'skill_ref','routine_preference','residency_descriptor'
  )),
  attribute_value jsonb NOT NULL CHECK (attribute_value<>'null'::jsonb),
  claim_status text NOT NULL CHECK (claim_status IN ('confirmed','estimated','reported','disputed')),
@@ -54,7 +54,8 @@ DECLARE v_tick bigint; v_source_tick bigint; v_event bigint; v_id bigint;
 BEGIN
  IF p_person_id IS NULL OR p_attribute_code IS NULL OR p_attribute_code NOT IN (
   'preferred_name','language','nationality_descriptor','birth_date','birth_place_ref',
-  'age_range','occupation_ref','education_ref','skill_ref','routine_preference','residency_descriptor')
+  'age_range','occupation_ref','education_ref','health_event_ref','care_access_ref',
+  'skill_ref','routine_preference','residency_descriptor')
   OR p_attribute_value IS NULL OR p_attribute_value='null'::jsonb
   OR p_claim_status IS NULL OR p_claim_status NOT IN ('confirmed','estimated','reported','disputed')
   OR p_confidence IS NULL OR p_confidence NOT BETWEEN 0 AND 1
@@ -63,6 +64,42 @@ BEGIN
   OR p_actor_ref IS NULL OR length(btrim(p_actor_ref)) NOT BETWEEN 1 AND 120
   OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 240 THEN
   RAISE EXCEPTION 'attribute claim, effective time and bounded provenance are required';
+ END IF;
+ IF p_attribute_code='education_ref' THEN
+  IF jsonb_typeof(p_attribute_value)<>'object'
+   OR NOT (p_attribute_value ?& ARRAY['provider_ref','programme_ref','enrolment_status',
+    'attendance_status','completion_status','issuer_ref','award_date'])
+   OR COALESCE(p_attribute_value->>'enrolment_status','') NOT IN ('enrolled','withdrawn','completed','unknown')
+   OR COALESCE(p_attribute_value->>'attendance_status','') NOT IN ('attending','not_attending','unknown')
+   OR COALESCE(p_attribute_value->>'completion_status','') NOT IN ('completed','incomplete','withdrawn','unknown')
+   OR jsonb_typeof(p_attribute_value->'provider_ref') NOT IN ('string','null')
+   OR jsonb_typeof(p_attribute_value->'programme_ref') NOT IN ('string','null')
+   OR jsonb_typeof(p_attribute_value->'issuer_ref') NOT IN ('string','null')
+   OR jsonb_typeof(p_attribute_value->'award_date') NOT IN ('string','null') THEN
+   RAISE EXCEPTION 'education_ref must preserve provider, programme, status, attendance, issuer and award date fields';
+  END IF;
+ END IF;
+ IF p_attribute_code='health_event_ref' THEN
+  IF jsonb_typeof(p_attribute_value)<>'object'
+   OR NOT (p_attribute_value ?& ARRAY['event_ref','fact_kind','record_owner_ref','bp42_resource_ref'])
+   OR COALESCE(p_attribute_value->>'fact_kind','') NOT IN
+    ('injury','death','allegation','observation','clinical_finding','forensic_interpretation','court_finding')
+   OR p_attribute_value ?| ARRAY['diagnosis','clinical_notes','medical_record','patient_name','cause_of_death']
+   OR COALESCE(p_attribute_value->>'event_ref','')=''
+   OR COALESCE(p_attribute_value->>'record_owner_ref','')=''
+   OR COALESCE(p_attribute_value->>'bp42_resource_ref','')='' THEN
+   RAISE EXCEPTION 'health_event_ref must be a protected external reference without duplicated clinical details';
+  END IF;
+ END IF;
+ IF p_attribute_code='care_access_ref' THEN
+  IF jsonb_typeof(p_attribute_value)<>'object'
+   OR NOT (p_attribute_value ?& ARRAY['event_ref','service_ref','record_owner_ref','bp42_resource_ref'])
+   OR COALESCE(p_attribute_value->>'event_ref','')=''
+   OR COALESCE(p_attribute_value->>'service_ref','')=''
+   OR COALESCE(p_attribute_value->>'record_owner_ref','')=''
+   OR COALESCE(p_attribute_value->>'bp42_resource_ref','')='' THEN
+   RAISE EXCEPTION 'care_access_ref must be a sourced protected service reference';
+  END IF;
  END IF;
  PERFORM 1 FROM sw_people.person WHERE person_id=p_person_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'canonical person does not exist'; END IF;
