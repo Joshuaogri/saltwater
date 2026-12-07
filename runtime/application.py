@@ -166,6 +166,10 @@ class PostgresDispatcherApplication:
     npc_recovery_reader: PostgresBP11RecoveryReader
     communications_console: PostgresCommunicationsConsole | None = None
 
+    def restart_reconciliation_snapshot(self) -> dict:
+        """Return durable unfinished work for the NPC Director before it resumes dispatch."""
+        return self.npc_recovery_reader.snapshot()
+
     def resolve_patrol_access_node(self, access_point_source_id: str, *, effective_tick: int) -> dict:
         """Resolve an explicitly approved BP02 access point to its road node."""
         return self.patrol_access_node_resolver.resolve(
