@@ -25,7 +25,7 @@ BEGIN
      OR position('p_resulting_status=''reassigned''' IN v_transition)=0
      OR position('(p_expected_status=''issued'' AND p_resulting_status=''rejected'' AND p_event_kind=''rejected'')' IN v_transition)=0
      OR position('(p_expected_status=''acknowledged'' AND p_resulting_status=''rejected'' AND p_event_kind=''rejected'')' IN v_transition)=0
-     OR position($needle
+     OR position('''completed'',''cancelled'',''stood_down'',''rejected''' IN v_transition)=0
      OR position('WHEN ''rejected'' THEN ''UNIT_DEPLOYMENT_CHANGED''' IN v_transition)=0 THEN
     RAISE EXCEPTION 'BP11 dispatch lifecycle must durably record refusal from issued/acknowledged, close the rejected deployment, preserve append-only history, and support cancellation/reassignment before and after departure';
   END IF;
