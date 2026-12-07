@@ -282,9 +282,17 @@ class RetirementTickCoordinator:
             cycle = self.director.run_cycle()
             attempts += cycle.schedules_dispatched
             if any(not success for success in cycle.schedule_results):
+                failed = self.scheduler.last_dispatch_schedule
+                result = self.scheduler.last_dispatch_result
+                detail = (
+                    f"schedule={failed.schedule_id},owner={failed.owner_domain},"
+                    f"subject={failed.subject_ref},due_tick={failed.due_tick},"
+                    f"error={result.error_code if result else 'unknown'}"
+                    if failed is not None else "schedule=unknown"
+                )
                 raise RuntimeError(
                     "mandatory retirement or another due NPC schedule failed; "
-                    "world time is held at this tick for retry"
+                    f"{detail}; world time is held at this tick for retry"
                 )
             if cycle.schedules_dispatched == 0:
                 return
