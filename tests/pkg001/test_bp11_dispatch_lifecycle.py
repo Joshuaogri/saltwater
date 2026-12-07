@@ -196,6 +196,43 @@ class BP11DispatchLifecycleTests(unittest.TestCase):
         )
         self.assertTrue(port.handovers[0]["actor_ref"].startswith("npc-director:"))
 
+    def test_route_reassessment_rejects_stale_or_infeasible_evidence_before_write(self):
+        port = DeploymentPort()
+        service, _ = make_service(port, principal_kind=PrincipalKind.SERVICE)
+        deployment_id = uuid4()
+        invalid_evidence = (
+            {"feasible": True, "world_tick": 53,
+             "destination_node_ref": "bp02:node:destination"},
+            {"feasible": False, "world_tick": 54,
+             "destination_node_ref": "bp02:node:destination"},
+        )
+        for index, evidence in enumerate(invalid_evidence):
+            with self.subTest(index=index):
+                with self.assertRaises(ValueError):
+                    service.reassess_route(
+                        "dispatcher-session", deployment_id,
+                        incident_id=12, unit_id="SWPS-UNIT-TRAFFIC",
+                        route_evidence=evidence,
+                        idempotency_key=f"route:invalid:{index}",
+                        effective_tick=54,
+                    )
+        self.assertEqual(port.route_assessments, [])
+
+    def test_reassignment_handover_rejects_same_deployment_before_access(self):
+        port = DeploymentPort()
+        service, audit = make_service(port)
+        deployment_id = uuid4()
+        with self.assertRaises(ValueError):
+            service.link_reassignment_handover(
+                "dispatcher-session", deployment_id, deployment_id,
+                reason="Replacement unit acknowledged",
+                source_ref="CAD:CALL-1001",
+                idempotency_key="handover:same-unit",
+                effective_tick=42,
+            )
+        self.assertEqual(port.handovers, [])
+        self.assertEqual(audit.records, [])
+
     def test_stale_status_rejected_before_write(self):
         port = DeploymentPort(status="active")
         service, _ = make_service(port)
