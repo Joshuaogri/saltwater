@@ -93,7 +93,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0052_bp03_individual_simulation_promotion.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0053_bp03_person_routines_and_movement.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0054_bp03_person_knowledge_boundaries.sql
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0055_bp03_person_attribute_claims.sql
       - name: Apply BP05 structural architecture
         run: |
           psql -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
