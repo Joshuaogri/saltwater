@@ -5,7 +5,7 @@ BEGIN;
 
 CREATE TABLE sw_police.dispatch_route_assessment (
   assessment_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  deployment_id uuid NOT NULL UNIQUE REFERENCES sw_police.unit_deployment(deployment_id),
+  deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
   incident_id integer NOT NULL REFERENCES sw_incident.incident(incident_id),
   unit_id text NOT NULL REFERENCES sw_police.unit_profile(unit_id),
   actor_ref text NOT NULL CHECK(actor_ref ~ '^officer-person:[1-9][0-9]*$'),
@@ -26,6 +26,9 @@ CREATE TABLE sw_police.dispatch_route_assessment (
   ),
   recorded_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
+
+CREATE INDEX dispatch_route_assessment_history_idx
+  ON sw_police.dispatch_route_assessment(deployment_id,effective_tick DESC,recorded_at DESC,assessment_id DESC);
 
 CREATE FUNCTION sw_police.reject_dispatch_route_assessment_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $guard$
@@ -106,7 +109,7 @@ BEGIN
 
   PERFORM pg_advisory_xact_lock(hashtextextended('BP11:ROUTE:'||p_deployment_id::text,0));
   SELECT * INTO v_existing FROM sw_police.dispatch_route_assessment a
-  WHERE a.deployment_id=p_deployment_id OR a.idempotency_key=p_idempotency_key;
+  WHERE a.idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_existing.deployment_id<>p_deployment_id
       OR v_existing.incident_id<>p_incident_id OR v_existing.unit_id<>p_unit_id
