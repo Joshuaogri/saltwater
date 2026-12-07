@@ -24,7 +24,7 @@ class PostgresBP11RecoveryReader:
                     """
                     SELECT work_item_kind,work_item_ref,actor_ref,work_state,
                            effective_tick,recovery_action,source_ref
-                    FROM sw_comms.bp11_recovery_work_item
+                    FROM sw_comms.bp11_recovery_work_item_extended
                     ORDER BY effective_tick,work_item_kind,work_item_ref
                     """
                 )
