@@ -108,6 +108,9 @@ jobs:
           - name: human-resources
             # BP33 leave decisions, actual attendance and verified payroll inputs.
             tests: "tests.pkg001.test_bp33_human_resources"
+          - name: time-and-scheduling
+            # BP37 canonical tick clock, pause freeze, configurable calendar and deterministic due scheduling.
+            tests: "tests.pkg001.test_temporal tests.pkg001.test_scheduling tests.pkg001.test_runtime_kernel"
           - name: social-context
             # BP36 sourced relationships, household membership and immutable history.
             tests: "tests.pkg001.test_bp36_social_context"
