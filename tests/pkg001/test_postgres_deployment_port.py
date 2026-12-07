@@ -142,6 +142,26 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
             "assign_unit_deployment_vehicle" in query for query, _ in cursor.calls
         ))
 
+    def test_reassignment_handover_calls_authoritative_bp11_writer(self):
+        prior, replacement, handover = uuid4(), uuid4(), uuid4()
+        cursor = Cursor((handover, prior, replacement, False))
+        port = PostgresDeploymentPort(lambda: Connection(cursor))
+
+        result = port.record_reassignment_handover(
+            prior_deployment_id=prior,
+            replacement_deployment_id=replacement,
+            actor_ref="npc-director:00000000-0000-0000-0000-000000000001",
+            reason="Replacement unit acknowledged",
+            source_ref="CAD:CALL-1",
+            idempotency_key="handover:CALL-1",
+            effective_tick=55,
+        )
+
+        self.assertEqual(result["handover_id"], handover)
+        self.assertFalse(result["replayed"])
+        self.assertIn("record_dispatch_reassignment_handover", cursor.calls[0][0])
+        self.assertEqual(cursor.calls[0][1][0:2], (prior, replacement))
+
     def test_current_tick_reads_authoritative_runtime_state(self):
         cursor = Cursor((55,))
         port = PostgresDeploymentPort(lambda: Connection(cursor))
