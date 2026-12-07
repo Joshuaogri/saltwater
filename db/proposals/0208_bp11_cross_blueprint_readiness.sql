@@ -234,8 +234,25 @@ AS $bp10_bp12$
  )
  AND NOT EXISTS (
    SELECT 1 FROM sw_comms.contact c
-   WHERE c.actor_ref='officer-person:'||p_person_id::text
-     AND c.current_state IN ('received','queued','answered','assessed','transfer_pending')
+   WHERE (
+     (c.actor_ref='officer-person:'||p_person_id::text
+       AND c.current_state IN ('received','queued','answered','assessed','transfer_pending'))
+     OR (
+       c.current_state='transferred'
+       AND EXISTS (
+         SELECT 1 FROM sw_comms.contact_event transfer_ack
+         WHERE transfer_ack.contact_id=c.contact_id
+           AND transfer_ack.event_type='ContactTransferAcknowledged'
+           AND transfer_ack.actor_ref='officer-person:'||p_person_id::text
+           AND transfer_ack.contact_event_id=(
+             SELECT max(latest_ack.contact_event_id)
+             FROM sw_comms.contact_event latest_ack
+             WHERE latest_ack.contact_id=c.contact_id
+               AND latest_ack.event_type='ContactTransferAcknowledged'
+           )
+       )
+     )
+   )
  )
  AND NOT EXISTS (
    SELECT 1
