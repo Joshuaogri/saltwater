@@ -423,6 +423,8 @@ class PostgresAutomaticDispatchAssignmentService:
                     excluded_unit_ids=tuple(excluded),
                 )
             except DispatchAssignmentError as exc:
+                if not assignments:
+                    raise
                 shortfall = str(exc)
                 break
             unit_id = result.get("unit_id")
