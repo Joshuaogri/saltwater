@@ -66,9 +66,9 @@
 | Criterion | Status | Evidence / limitation |
 |---|---|---|
 | AC-E01 household/address/employer/police/case links use same person ID | PARTIAL | [Household membership acceptance](test-evidence/BP03-household-membership-acceptance-0003.md) proves canonical person/residence linkage; complete cross-domain identity union remains open. |
-| AC-E02 address changes do not rewrite relationships | UNVERIFIED | No direct address-change relationship immutability acceptance was identified. |
+| AC-E02 address changes do not rewrite relationships | PASS | Disposable household acceptance moves a member to a second address and verifies the same current household membership and unchanged household history. [Household/address acceptance 47932920091](https://github.com/Joshuaogri/saltwater/actions/runs/47932920091). |
 | AC-E03 multiple roles do not duplicate population count | PASS | Population qualification union acceptance directly exercises overlapping inclusion qualifications. |
-| AC-E04 conflicting shifts/locations rejected or explained | UNVERIFIED | No direct conflict-resolution acceptance identified. |
+| AC-E04 conflicting shifts/locations rejected or explained | PASS | BP03 routine writer validates days/time ranges and rejects overlapping schedules at different locations; non-overlapping successor routines remain valid. [Person reference acceptance 47933509450](https://github.com/Joshuaogri/saltwater/actions/runs/47933509450). This covers BP03 planned routines; BP33 remains authoritative for employment/attendance. |
 | AC-E05 planned roster, attendance, observed location and verified presence remain distinct | PARTIAL | Routine/movement acceptance distinguishes planned routines from movement evidence; BP08/BP33 attendance integration remains a separate owner boundary. |
 | AC-E06 movement respects topology and supported travel time | PARTIAL | [Person routines/movement acceptance](test-evidence/BP03-person-routines-movement-acceptance-0001.md) validates chronological movement references and certainty; BP02 topology/BP37 travel integration is not fully demonstrated by this BP03 evidence. |
 
@@ -107,13 +107,13 @@
 
 | State | Criteria |
 |---|---:|
-| PASS — bounded criterion | 35 |
+| PASS — bounded criterion | 37 |
 | PARTIAL | 12 |
-| UNVERIFIED | 4 |
+| UNVERIFIED | 2 |
 | **Total** | **51** |
 
-This updated evidence map records 35 PASS, 12 PARTIAL and 4 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. The remaining unverified items are civil registration (AC-C08/C09), address/relationship immutability (AC-E02), and shift/location conflict handling (AC-E04). Partial items still include atomic cross-record rollback, recovery reconciliation, complete cross-domain identity continuity, roster/presence integration, full NPC knowledge propagation, complete material-change coverage and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
+This updated evidence map records 37 PASS, 12 PARTIAL and 2 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. The only remaining unverified items are authoritative civil registration (AC-C08/C09), which depends on a BP30-owned registration authority/record interface. Partial items still include atomic cross-record rollback, recovery reconciliation, complete cross-domain identity continuity, roster/presence integration, full NPC knowledge propagation, complete material-change coverage and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
 
-**Next BP03 closeout targets:** complete AC-B01/B03/B06 atomicity and recovery; close civil registration (AC-C08/C09); prove address/relationship immutability (AC-E02) and shift/location conflict handling (AC-E04); finish partial cross-owner and NPC-knowledge interfaces. Health and general education are now reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Any further scope change remains subject to BP44 and user approval.
+**Next BP03 closeout targets:** complete AC-B01/B03/B06 atomicity and recovery; close civil registration (AC-C08/C09) through a BP30-owned interface; finish partial cross-owner, roster/presence and NPC-knowledge interfaces. Health and general education are now reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Any further scope change remains subject to BP44 and user approval.
 
 No production Neon connection, migration, seed, import or write was performed.
