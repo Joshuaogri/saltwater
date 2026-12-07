@@ -588,7 +588,7 @@ Known evidence baseline:
 Do these in order; do not jump ahead to lower-priority polish:
 
 1. **Update the evidence dashboard/register** from the current main-branch source of truth. Correct stale BP labels and clearly distinguish recent compact baseline implementation from original-BP completion.
-2. **Normalize original criteria for BP01 and BP03**, then close only criteria with existing reproducible evidence.
+2. **BP03 first-pass criterion reconciliation is now recorded** (20 passed, 14 partial, 17 unverified). Close its partial/unverified items in dependency order; in parallel, normalize BP01's 47 criteria against the existing owner-level implementation and evidence.
 3. **Close BP05's remaining 11 criterion dispositions** through the named BP06/BP07/BP08/BP27/BP30/BP33/BP34 interfaces. Do not reopen its 38 verified criteria.
 4. **Reconcile BP06–BP12 original catalogues** against existing code, migrations/proposals, Python tests, disposable SQL suites and latest workflow runs. Start with BP06–BP09 dependencies, then BP10–BP12.
 5. **Reconcile BP13–BP29 in dependency order**, retaining the compact service contracts already added. Fill only demonstrated missing links and tests.
