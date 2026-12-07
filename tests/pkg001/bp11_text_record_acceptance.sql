@@ -87,8 +87,19 @@ BEGIN
   FROM sw_comms.get_text_retention_status(
     v_record,'officer-person:42','police_workflow',v_tick,'text-retention:test:1'
   );
-  IF v_owner<>'BP38/BP39' OR v_expiry OR v_status<>'awaiting_bp38_policy' THEN
-    RAISE EXCEPTION 'BP11 retention ownership or no-auto-expiry boundary failed';
+  IF v_owner<>'BP38' OR v_expiry OR v_status<>'preserve_indefinitely' THEN
+    RAISE EXCEPTION 'BP11 must follow BP38 indefinite-retention policy with automatic expiry disabled';
+  END IF;
+  IF to_regclass('sw_core.record_retention_policy') IS NULL
+     OR to_regclass('sw_core.current_record_legal_hold') IS NULL
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_core.current_record_retention_policy
+       WHERE policy_code='BP11_TEXT_RECORD'
+         AND retention_mode='preserve_indefinitely'
+         AND automatic_expiry IS FALSE
+         AND legal_hold_effect='additive_only'
+     ) THEN
+    RAISE EXCEPTION 'BP38 text-record retention/legal-hold policy interface is missing';
   END IF;
 
   IF (SELECT count(*) FROM sw_comms.text_record_version WHERE text_record_id=v_record)<>2
