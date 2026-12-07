@@ -309,8 +309,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0196_bp11_contact_intake.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0197_bp11_message_interagency_outage.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0198_bp11_contact_read_models.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0199_bp11_text_record_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0232_bp38_text_record_retention_policy.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0199_bp11_text_record_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0200_bp11_bp12_contact_incident_bridge.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0226_bp11_business_caller_reference.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0227_bp11_bp03_person_caller_reference.sql
