@@ -47,8 +47,8 @@
 | AC-C05 permanent departure and later return transitions | PASS | Updated acceptance removes all qualifications, replays departure idempotently, returns the same source identity, and verifies one count contribution. [Workflow 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367). |
 | AC-C06 unknown/conflicting attributes remain sourced | PASS | [Person attribute claims acceptance](test-evidence/BP03-person-attribute-claims-acceptance-0001.md) preserves conflicting claims, provenance and explicit supersession. |
 | AC-C07 historical person links survive status changes | PARTIAL | Stable person identity and death history are covered; a complete set of BP04/BP06/BP15/BP17 historical references through lifecycle changes is not. |
-| AC-C08 civil identity facts reference authoritative registration | UNVERIFIED | No direct civil-registration acceptance was identified in the reviewed BP03 evidence. |
-| AC-C09 social/reported events cannot create civil registration | UNVERIFIED | No direct negative-path civil-registration acceptance was identified. |
+| AC-C08 civil identity facts reference authoritative registration | PASS | BP30 now owns an append-only civil-registration record linked to canonical person ID, registrar grant, approved governance decision and source event. BP03 accepts a confirmed claim only when it matches that BP30 record. [Person reference acceptance 47934785155](https://github.com/Joshuaogri/saltwater/actions/runs/47934785155). |
+| AC-C09 social/reported events cannot create civil registration | PASS | Acceptance proves an unapproved reporter cannot write a BP30 registration and a reported social event cannot satisfy the BP03 confirmed-registration reference check. [Person reference acceptance 47934785155](https://github.com/Joshuaogri/saltwater/actions/runs/47934785155). |
 
 ## Processing tiers and promotion
 
@@ -107,13 +107,13 @@
 
 | State | Criteria |
 |---|---:|
-| PASS — bounded criterion | 37 |
+| PASS — bounded criterion | 39 |
 | PARTIAL | 12 |
-| UNVERIFIED | 2 |
+| UNVERIFIED | 0 |
 | **Total** | **51** |
 
-This updated evidence map records 37 PASS, 12 PARTIAL and 2 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. The only remaining unverified items are authoritative civil registration (AC-C08/C09), which depends on a BP30-owned registration authority/record interface. Partial items still include atomic cross-record rollback, recovery reconciliation, complete cross-domain identity continuity, roster/presence integration, full NPC knowledge propagation, complete material-change coverage and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
+This updated evidence map records 39 PASS, 12 PARTIAL and 0 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. All 51 criteria now have an evidence disposition: 39 PASS and 12 PARTIAL; none remain unverified. The 12 PARTIAL criteria are not treated as complete. Partial items still include atomic cross-record rollback, recovery reconciliation, complete cross-domain identity continuity, roster/presence integration, full NPC knowledge propagation, complete material-change coverage and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
 
-**Next BP03 closeout targets:** complete AC-B01/B03/B06 atomicity and recovery; close civil registration (AC-C08/C09) through a BP30-owned interface; finish partial cross-owner, roster/presence and NPC-knowledge interfaces. Health and general education are now reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Any further scope change remains subject to BP44 and user approval.
+**Next BP03 closeout targets:** complete AC-B01/B03/B06 atomicity and recovery; finish the 12 partial areas: atomic rollback/recovery, complete cross-domain identity continuity, roster/presence, movement/topology integration, NPC knowledge/security and complete material-change coverage. Health and general education are now reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Any further scope change remains subject to BP44 and user approval.
 
 No production Neon connection, migration, seed, import or write was performed.
