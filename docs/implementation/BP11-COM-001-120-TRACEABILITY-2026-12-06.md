@@ -326,3 +326,11 @@ Proposal 0232 adds the BP38-owned versioned retention policy for BP11 text recor
 - The PKG-001 concurrency group was moved to a new versioned group to release the corrected acceptance from the older queued group. The run still needs a successful runner allocation.
 - COM register integrity remains 120/120 canonical IDs, with 17 PASS, 60 durable implementation slices, 42 PARTIAL and 1 runtime-only implementation entry. These categories are evidence classifications, not a percentage-complete metric.
 - Overall BP11 remains PARTIAL. No production Neon writes or uploads were performed.
+
+
+## COM-037 refusal gate refinement — 2026-12-07
+
+- Strengthened disposable PostgreSQL lifecycle acceptance to require explicit refusal transitions from both issued and acknowledged deployments, closure of rejected deployments through actual_end_tick, and the durable rejected event classification.
+- Added scheduler unit coverage for deriving the next idempotency slot from prior dispatch history and limiting automatic retry to the latest rejected outcome; cancellation/completion/stand-down are not eligible retry outcomes.
+- This improves static/database-writer and scheduler-level coverage, but it is **not** a complete refusal-to-replacement PostgreSQL chronology. COM-037 and G4 remain PARTIAL until an integrated disposable scenario demonstrates refusal, replacement on a distinct eligible unit, authorisation, and preserved linked history.
+- Changes committed to main: `4e4ddc84` (SQL acceptance) and `4a0de6dc` (scheduler test). The SQL acceptance has not yet executed because recent GitHub Actions attempts are failing at runner startup before jobs are created.
