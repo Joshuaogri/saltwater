@@ -35,6 +35,7 @@ CREATE TEMP TABLE bp31_test_personnel(role_code text PRIMARY KEY,personnel_id uu
 DO $bp31$
 DECLARE
   v_tick bigint;
+  v_admin uuid:=gen_random_uuid();
   v_event_type smallint;
   v_event bigint;
   v_person integer;
@@ -63,6 +64,11 @@ BEGIN
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1
     AND state=2 AND player_present;
 
+  INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+  VALUES(v_admin,'saltwater-test','bp31-test-approver','administrator','active');
+  INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
+  VALUES(v_admin,'recruitment_approver',v_admin);
+
   SELECT event_type_id INTO STRICT v_event_type
     FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
 
@@ -74,7 +80,7 @@ BEGIN
     ) VALUES(
       v_event_type,clock_timestamp(),v_tick,'person',
       'BP31:TEST:PERSON:'||v_role,
-      jsonb_build_object('fixture',true,'role',v_role),
+      jsonb_build_object('fixture',true,'role',v_role,'authorised_by_principal_id',v_admin),
       'BP31:TEST:PERSON:'||v_role
     ) RETURNING event_id INTO v_event;
 
