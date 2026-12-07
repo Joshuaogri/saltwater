@@ -157,6 +157,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0070_bp08_temporal_post_ownership_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0124_bp08_unit_post_staffing_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql
@@ -170,7 +171,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0137_bp08_consolidated_roster_eligibility.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0142_bp08_assignment_attendance_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0153_bp08_roster_coverage_shortfall_reader.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0071_bp06_temporal_personnel_reporting_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0110_bp31_minimum_professional_standards_interface.sql
