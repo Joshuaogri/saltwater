@@ -111,6 +111,12 @@ BEGIN
     RAISE EXCEPTION 'task capability qualification policy is unknown at deployment tick';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM sw_police.unit_deployment d
+    WHERE d.unit_id=p_unit_id AND d.status IN
+      ('authorised','issued','acknowledged','mobilising','active','paused')
+  ) THEN RAISE EXCEPTION 'unit already has an active deployment'; END IF;
+
   -- Crew must hold a live membership in this unit at the deployment's
   -- effective tick. A future, expired, planned-ended, or re-owned post
   -- membership must never pass merely because actual_end_tick is still NULL.
@@ -166,12 +172,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'selected crew lacks current verified task capability qualification';
   END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM sw_police.unit_deployment d
-    WHERE d.unit_id=p_unit_id AND d.status IN
-      ('authorised','issued','acknowledged','mobilising','active','paused')
-  ) THEN RAISE EXCEPTION 'unit already has an active deployment'; END IF;
 
   v_deployment_id:=gen_random_uuid();
   v_event_id:=sw_runtime.submit_event_work(
