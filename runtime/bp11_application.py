@@ -38,7 +38,7 @@ def create_postgres_communications_console(
 
     contact = PostgresContactIntake(
         authorization, principal_id, PostgresContactPort(connect),
-        operator_capacity=operator_capacity,
+        operator_capacity=operator_capacity, channel_readiness=channel_readiness,
     )
     messages = PostgresMessageTransport(
         authorization, principal_id, PostgresMessagePort(connect),
