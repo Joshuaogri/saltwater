@@ -54,6 +54,7 @@ _CONTACT_FIELD_RULES = {
     "raw_location": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
     "caller_claim": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
     "caller_person_ref": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
+    "caller_business_ref": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
     "callback_ref": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
     "body_text": FieldAccessRule(action="bp11.contact.read_sensitive_field"),
     "anonymous": FieldAccessRule(action="bp11.contact.read_field"),
@@ -201,6 +202,38 @@ class PostgresContactIntake:
             )
             for record in records if isinstance(record, dict)
         ]
+
+    def link_business_caller(
+        self, credential: str, contact_id: UUID, *, business_id: str,
+        effective_tick: int, reason: str, idempotency_key: str,
+    ) -> dict:
+        """Attach an existing BP04 business identity without creating a person."""
+        contact_id = self._contact_id(contact_id)
+        business_id = self._text(business_id, "business_id", 200)
+        reason = self._text(reason, "reason", 500)
+        decision = self._require(
+            credential, "bp11.contact.link_business_caller", f"contact:{contact_id}"
+        )
+        actor_ref = self._actor_ref(
+            f"officer-person:{getattr(decision, 'active_person_id', '')}", decision
+        )
+        tick = self._tick(effective_tick)
+        assert_operator_action_available(
+            self._operator_capacity, actor_ref=actor_ref,
+            action_code="contact.link_business_caller", effective_tick=tick,
+        )
+        writer = getattr(self._port, "link_business_caller", None)
+        if not callable(writer):
+            raise ContactIntakeError("BP11 contact port does not support BP04 business references")
+        result = writer(
+            contact_id, business_id=business_id, actor_ref=actor_ref,
+            effective_tick=tick, reason=reason, idempotency_key=self._key(idempotency_key),
+        )
+        if not isinstance(result, dict) or result.get("contact_id") != contact_id:
+            raise ContactIntakeError("BP04 business caller link returned an invalid contact")
+        if result.get("business_id") != business_id:
+            raise ContactIntakeError("BP04 business caller link returned an invalid business")
+        return result
 
     def receive(
         self,
