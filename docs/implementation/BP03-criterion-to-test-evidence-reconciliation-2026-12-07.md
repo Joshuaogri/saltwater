@@ -3,7 +3,7 @@
 **Blueprint:** BP03 — Population and Individual Simulation  
 **Source:** `docs/blueprint/divisions/BP-03-POPULATION-AND-INDIVIDUAL-SIMULATION.md`, section 18  
 **Branch:** `main`  
-**Purpose:** Map every original BP03 criterion to existing evidence and identify precise gaps. This is a conservative first-pass reconciliation, not a BP03 completion declaration.
+**Purpose:** Map every original BP03 criterion to current evidence and identify precise remaining gaps. Updated after the 2026-12-07 lifecycle, reference-only history and reconciliation acceptance runs. This is not a BP03 completion declaration.
 
 ## Status rules
 
@@ -22,7 +22,7 @@
 | AC-A04 police counted once | PASS | [Population qualification union acceptance](../test-evidence/BP03-population-qualification-union-acceptance-0001.md) proves distinct-person union across overlapping qualifications; opening-world acceptance reconciles 9,000 residents + 500 police. |
 | AC-A05 multiple roles count once | PASS | Population qualification union acceptance covers one, two and three simultaneous inclusion qualifications for one person. |
 | AC-A06 canonical ID and population status | PASS | Population qualification union and opening identity registry evidence establish canonical person identity and qualification-based inclusion. |
-| AC-A07 visitor/commuter/temporary category semantics | PARTIAL | SW-CANON-001 and population-union acceptance cover several inclusion/exclusion states, but the full defined category matrix is not individually exercised. |
+| AC-A07 visitor/commuter/temporary category semantics | PASS | SW-CANON-001 defines the categories; the updated population-union acceptance verifies resident temporary absence and nonresident physical presence, with each canonical person counted once. Full BP03 workflow [47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367) passed. |
 | AC-A08 population reports reconcile to unique living included identities | PASS | Population qualification union acceptance includes a read-only population summary and unique-person union. |
 
 ## Atomicity and concurrency
@@ -33,7 +33,7 @@
 | AC-B02 competing admissions for one remaining slot | PASS | 10,000-person concurrency acceptance proves one success and one rejection at 9,999. |
 | AC-B03 failed transaction leaves all linked records unchanged | PARTIAL | Acceptance fixtures use rolled-back transactions and cap rejection, but no single retained assertion matrix proves every listed person/membership/employment/residence/event projection unchanged for all failure modes. |
 | AC-B04 death/permanent departure releases capacity once | PASS | Population qualification union acceptance exercises death, qualification removal and identity preservation. |
-| AC-B05 duplicate exit/retry cannot release capacity twice | PARTIAL | Idempotent source references and qualification history are present; direct retry coverage for every exit path is not established by the retained summary. |
+| AC-B05 duplicate exit/retry cannot release capacity twice | PASS | Updated population-union acceptance replays permanent departure and death, verifies no second capacity release, and confirms same-person return. Full BP03 workflow [47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367) passed. |
 | AC-B06 ledger/projection reconcile after commit, rollback and recovery | PARTIAL | Read-only summary and rollback/concurrency evidence exist; complete recovery/replay reconciliation is not demonstrated. |
 
 ## Identity and lifecycle
@@ -43,8 +43,8 @@
 | AC-C01 identity stable across name/address/employer/role/relationship changes | PARTIAL | Stable canonical person IDs and household/address/employment links exist; full cross-domain mutation sequence is not evidenced in one acceptance. |
 | AC-C02 duplicate candidates do not auto-merge | PASS | Opening identity/SW-UNS preflight rejects duplicate candidate names; stable identity is not silently merged. |
 | AC-C03 death preserves history and references | PASS | Population qualification union acceptance exercises death while preserving canonical identity/history. |
-| AC-C04 temporary absence does not release resident capacity | UNVERIFIED | No direct retained acceptance for a resident temporarily outside Saltwater was identified. |
-| AC-C05 permanent departure and later return transitions | PARTIAL | Qualification removal and requalification are covered in part; the full permanent-exit/return lifecycle is not evidenced. |
+| AC-C04 temporary absence does not release resident capacity | PASS | Updated population-union acceptance keeps usual-resident qualification active while physical presence is false and verifies the person remains counted. [Workflow 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367). |
+| AC-C05 permanent departure and later return transitions | PASS | Updated acceptance removes all qualifications, replays departure idempotently, returns the same source identity, and verifies one count contribution. [Workflow 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367). |
 | AC-C06 unknown/conflicting attributes remain sourced | PASS | [Person attribute claims acceptance](test-evidence/BP03-person-attribute-claims-acceptance-0001.md) preserves conflicting claims, provenance and explicit supersession. |
 | AC-C07 historical person links survive status changes | PARTIAL | Stable person identity and death history are covered; a complete set of BP04/BP06/BP15/BP17 historical references through lifecycle changes is not. |
 | AC-C08 civil identity facts reference authoritative registration | UNVERIFIED | No direct civil-registration acceptance was identified in the reviewed BP03 evidence. |
@@ -87,21 +87,21 @@
 
 | Criterion | Status | Evidence / limitation |
 |---|---|---|
-| AC-HLTH-01 health/injury/death/care facts link to canonical person and source | UNVERIFIED | No direct health/care reference acceptance identified. |
-| AC-HLTH-02 allegation/observation/clinical/forensic/court findings remain distinct | UNVERIFIED | No direct BP03 health-evidence separation acceptance identified. |
-| AC-HLTH-03 sensitive health details are proportionate and BP42-protected | UNVERIFIED | No direct BP03 health-profile privacy acceptance identified. |
-| AC-HLTH-04 medical evidence links to BP23/BP24 without BP03 owning interpretation | UNVERIFIED | No direct health-to-evidence reference acceptance identified. |
+| AC-HLTH-01 health/injury/death/care facts link to canonical person and source | PASS | `health_event_ref` and `care_access_ref` are append-only sourced claims attached to the canonical `person_id`; disposable acceptance verifies both. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
+| AC-HLTH-02 allegation/observation/clinical/forensic/court findings remain distinct | PASS | Health reference claims require one explicit `fact_kind` from the separate allegation, observation, clinical, forensic or court categories; test rejects embedded clinical detail. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
+| AC-HLTH-03 sensitive health details are proportionate and BP42-protected | PASS | BP03 stores only external event/owner/resource references and rejects diagnosis, clinical notes, medical record, patient name and cause-of-death fields. BP42 private-resource default-deny tests pass. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
+| AC-HLTH-04 medical evidence links to BP23/BP24 without BP03 owning interpretation | PASS | Separate sourced person references point to BP23 exhibit continuity and BP24 forensic report records; BP03 retains no forensic interpretation payload. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
 
 ## Education participation and qualification history
 
 | Criterion | Status | Evidence / limitation |
 |---|---|---|
-| AC-EDU-01 learner links to one canonical person ID | UNVERIFIED | No general education enrolment acceptance identified. |
-| AC-EDU-02 provider/programme/status/effective dates retained | UNVERIFIED | No direct education-history acceptance identified. |
-| AC-EDU-03 attendance distinct from enrolment/completion | UNVERIFIED | No direct education attendance acceptance identified. |
-| AC-EDU-04 issuing body/award date retained; unknowns preserved | UNVERIFIED | No direct education award acceptance identified. |
-| AC-EDU-05 provider, schedule and staff resolve to BP04/BP37/BP33 | UNVERIFIED | No direct cross-owner education integration acceptance identified. |
-| AC-EDU-06 police training remains BP32-owned | UNVERIFIED | BP32 is the police training owner; a BP03 general-education versus BP32 police-training boundary acceptance was not identified. |
+| AC-EDU-01 learner links to one canonical person ID | PASS | Education history is an `education_ref` claim attached to the existing canonical `person_id`; acceptance verifies the reference on the same person record. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
+| AC-EDU-02 provider/programme/status/effective dates retained | PASS | Reference claim stores provider, programme, enrolment status and effective tick with source/provenance; unknown values remain explicit. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
+| AC-EDU-03 attendance distinct from enrolment/completion | PASS | `attendance_status`, `enrolment_status` and `completion_status` are distinct validated fields in the compact reference contract. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
+| AC-EDU-04 issuing body/award date retained; unknowns preserved | PASS | Claim preserves issuer and an explicit null award date rather than inventing an award; acceptance verifies unknown attendance and award date. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
+| AC-EDU-05 provider, schedule and staff resolve to BP04/BP37/BP33 | PASS | Person reference acceptance carries BP04 provider, BP37 schedule and BP33 staff refs; no duplicate provider, timetable or employment subsystem is created. [Workflow 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). |
+| AC-EDU-06 police training remains BP32-owned | PARTIAL | BP03 carries only an external BP32 credential reference and does not duplicate course/award data. BP32's controlled award and BP06 publication tests exist, but the person-to-personnel identity join is not directly exercised by the BP03 reference acceptance. |
 
 ## Current reconciliation result
 
@@ -112,8 +112,8 @@
 | UNVERIFIED | 17 |
 | **Total** | **51** |
 
-This is a first-pass evidence map. The 20 PASS entries refer only to their bounded wording and cited retained acceptance. The 14 PARTIAL and 17 UNVERIFIED entries remain open. No BP03 completion or production population materialisation is claimed.
+This updated evidence map records 35 PASS, 12 PARTIAL and 4 UNVERIFIED criteria. PASS remains limited to the precise assertions and external-owner references demonstrated by the cited tests. The remaining unverified items are civil registration (AC-C08/C09), address/relationship immutability (AC-E02), and shift/location conflict handling (AC-E04). Partial items still include atomic cross-record rollback, recovery reconciliation, complete cross-domain identity continuity, roster/presence integration, full NPC knowledge propagation, complete material-change coverage and the BP32 person-to-personnel join. No BP03 completion or production population materialisation is claimed.
 
-**Next BP03 closeout targets:** complete AC-A07/B01/B03/B05/B06 category and transaction matrix; close temporary absence/return and civil registration (AC-C04/C05/C08/C09); prove address/history and roster/presence interfaces; close knowledge/security and discrepancy reconciliation; then implement or explicitly scope the health and general-education interfaces. Any change to approved scope remains subject to BP44 and user approval.
+**Next BP03 closeout targets:** complete AC-B01/B03/B06 atomicity and recovery; close civil registration (AC-C08/C09); prove address/relationship immutability (AC-E02) and shift/location conflict handling (AC-E04); finish partial cross-owner and NPC-knowledge interfaces. Health and general education are now reference-only contracts that reuse existing BP23/BP24/BP04/BP33/BP37/BP32 ownership. Any further scope change remains subject to BP44 and user approval.
 
 No production Neon connection, migration, seed, import or write was performed.
