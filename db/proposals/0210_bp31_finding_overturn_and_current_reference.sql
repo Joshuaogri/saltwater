@@ -177,8 +177,10 @@ SELECT m.matter_id,a.allegation_id,a.subject_person_id,
   f.finding_id,f.outcome,f.effective_tick,f.authority_ref,f.standard_ref,
   f.source_ref AS finding_source_ref
 FROM sw_professional_standards.bp31_current_finding_reference f
-JOIN sw_professional_standards.allegation a USING(allegation_id)
-JOIN sw_professional_standards.matter m USING(matter_id);
+JOIN sw_professional_standards.allegation a
+  ON a.allegation_id=f.allegation_id
+JOIN sw_professional_standards.matter m
+  ON m.matter_id=f.matter_id;
 
 CREATE OR REPLACE FUNCTION sw_police.personnel_conduct_outcome_at_tick(
   p_session_id uuid,
