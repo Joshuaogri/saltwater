@@ -33,10 +33,15 @@ DECLARE
   v_error text;
   v_creation_writer text;
 BEGIN
-  SELECT pg_get_functiondef(
-    'sw_police.create_authorised_unit_deployment(text,integer,uuid[],text,smallint,text,text,text,text,bigint)'::regprocedure
-  ) INTO v_creation_writer;
-  IF position('FROM sw_runtime.state WHERE singleton=1 FOR UPDATE' IN v_creation_writer)=0
+  SELECT pg_get_functiondef(p.oid) INTO v_creation_writer
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname='sw_police'
+    AND p.proname='create_authorised_unit_deployment'
+  ORDER BY p.oid DESC
+  LIMIT 1;
+  IF v_creation_writer IS NULL
+     OR position('FROM sw_runtime.state WHERE singleton=1 FOR UPDATE' IN v_creation_writer)=0
      OR position('unit already has an active deployment' IN v_creation_writer)=0
      OR position('FOR UPDATE' IN v_creation_writer)=0 THEN
     RAISE EXCEPTION 'BP11 concurrent dispatch allocation must serialize on the runtime row and recheck active unit commitment';
