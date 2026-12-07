@@ -85,7 +85,8 @@ def make_service(port, *, grants=None, principal_kind=PrincipalKind.OFFICER):
         roles=frozenset({"dispatcher"}),
     )
     actions = ("issue", "acknowledge", "refuse", "cancel", "reassign",
-               "mobilise", "start", "complete", "stand_down")
+               "mobilise", "start", "complete", "stand_down",
+               "route_update.acknowledge")
     allowed = [
         Grant(f"bp11.dispatch.{action}", "dispatch-deployment:*",
               "police_workflow", Effect.ALLOW, principal_kind=principal_kind)
