@@ -24,6 +24,10 @@ BEGIN
     'Original operational message',2::smallint,'operational',v_tick,
     'misdirection:original:1','officer-person:42'
   );
+  PERFORM * FROM sw_comms.record_message_delivery(
+    v_original,'unit:wrong','received',v_tick,
+    'radio-gateway:misdirected','misdirection:delivery:1','officer-person:42'
+  );
 
   SELECT misdirection_id,disclosure_flagged,replayed
   INTO v_misdirection,v_flagged,v_replayed
@@ -111,7 +115,7 @@ BEGIN
   END IF;
 
   IF (SELECT delivery_state FROM sw_comms.message_recipient
-      WHERE message_id=v_original AND recipient_ref='unit:wrong')<>'pending'
+      WHERE message_id=v_original AND recipient_ref='unit:wrong')<>'received'
      OR NOT (SELECT disclosure_flagged FROM sw_comms.message_recipient
       WHERE message_id=v_original AND recipient_ref='unit:wrong') THEN
     RAISE EXCEPTION 'BP11 original misdelivery receipt history was erased or unflagged';
