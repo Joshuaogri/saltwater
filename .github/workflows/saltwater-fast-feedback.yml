@@ -78,6 +78,9 @@ jobs:
           - name: evidence-management
             # BP23 exhibit registration, custody acknowledgement and forensic references.
             tests: "tests.pkg001.test_bp23_evidence_management"
+          - name: forensic-examination
+            # BP24 text-first examination requests, findings, review and reports.
+            tests: "tests.pkg001.test_bp24_forensic_examination"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
