@@ -1,6 +1,6 @@
 # BP11 COM-001–COM-120 traceability and acceptance register
 
-**As of:** 2026-12-07 (latest verification: GitHub Actions 47862802645, 47862802649 and 47861311890)  
+**As of:** 2026-12-07 (latest verification: GitHub Actions 47863016000, 47863016186 and 47861311890)  
 **Specification:** approved operating defaults; text-first/no audio  
 **Implementation:** partial  
 **Verification:** focused component gates pass; full COM-001–COM-120 gate not complete
@@ -188,7 +188,7 @@ The 120 COM identifiers remain traceable, but closure is governed by these ten c
 
 ## Latest repository verification — 2026-12-07
 
-- **Fast feedback:** PASS — 218 BP11 emergency-communications tests, including dispatch assignment/creation/lifecycle, multi-unit dispatch, operator readiness, sign-off, fallback-console readiness, text-record redaction, restart recovery and COM register integrity. Run: [47862802645](https://github.com/Joshuaogri/saltwater/actions/runs/47862802645).
+- **Fast feedback:** PASS — 218 BP11 emergency-communications tests, including dispatch assignment/creation/lifecycle, multi-unit dispatch, operator readiness, sign-off, fallback-console readiness, text-record redaction, restart recovery and COM register integrity. Run: [47863016000](https://github.com/Joshuaogri/saltwater/actions/runs/47863016000).
 - **BP11 disposable PostgreSQL acceptance:** PASS — BP04/BP09 owner registries, action-specific operator readiness, sign-off reconciliation, fallback-console gate and restart recovery projection. Run: [47861311886](https://github.com/Joshuaogri/saltwater/actions/runs/47861311886).
 - **Full PKG-001 disposable PostgreSQL validation:** PASS — integrated schema/proposal chain including BP11 proposals 0208, 0219, 0220, 0221 and 0222, plus route-history and referral-owner acceptance. Run: [47861311890](https://github.com/Joshuaogri/saltwater/actions/runs/47861311890).
 - **COM register integrity:** PASS — all 120 COM identifiers are present exactly once and each has an owner, evidence/disposition source and status. This is a traceability-integrity check, not proof that all 120 operational scenarios have passed.
