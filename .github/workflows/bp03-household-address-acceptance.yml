@@ -10,6 +10,7 @@ on:
       - 'db/proposals/0035_bp03_household_membership.sql'
       - 'tests/pkg001/person_residence_acceptance.sql'
       - 'tests/pkg001/household_membership_acceptance.sql'
+      - 'tests/pkg001/test_bp03_owner_boundary_contracts.py'
       - '.github/workflows/bp03-household-address-acceptance.yml'
 
 permissions:
