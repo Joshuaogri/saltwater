@@ -162,6 +162,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0127_bp08_roster_planning_foundation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0128_bp08_roster_slot_npc_candidate_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0130_bp08_bp33_roster_attendance_evidence.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0132_bp33_work_rest_policy_registry.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0133_bp08_bp33_full_shift_work_rest_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0135_bp08_exact_work_rest_policy_binding.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0136_bp08_full_shift_leave_coverage.sql
