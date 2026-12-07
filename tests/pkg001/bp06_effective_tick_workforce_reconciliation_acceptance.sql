@@ -40,6 +40,8 @@ DECLARE
   v_appointment_a uuid;
   v_appointment_b uuid;
   v_conflict_count integer;
+  v_vacant_posts integer;
+  v_person_rows integer;
   v_career_a uuid:=gen_random_uuid();
   v_rank_assignment uuid:=gen_random_uuid();
   v_post_appointment uuid:=gen_random_uuid();
@@ -266,6 +268,28 @@ BEGIN
       v_summary.unique_people_union)
      IS DISTINCT FROM (1::bigint,0::bigint,1::bigint,0::bigint,1::bigint,0::bigint,1::bigint) THEN
     RAISE EXCEPTION 'C05 BP08 planned membership end boundary is incorrect: %',row_to_json(v_summary);
+  END IF;
+
+  -- PERS-028: an authorised vacant post is capacity, never a living person.
+  SELECT count(*) INTO v_vacant_posts
+  FROM sw_police.authorised_post ap
+  WHERE sw_police.authorised_post_occupancy_at_tick(ap.post_id,v_tick+6,NULL)='vacant';
+  SELECT count(*) INTO v_person_rows
+  FROM sw_police.workforce_person_sources_at_tick(v_tick+6) r
+  JOIN sw_people.person p ON p.person_id=r.person_id;
+  IF v_vacant_posts=0 THEN
+    RAISE EXCEPTION 'PERS-028 fixture must contain at least one vacant authorised post';
+  END IF;
+  IF v_person_rows<>v_summary.unique_people_union THEN
+    RAISE EXCEPTION 'PERS-028 vacancy/person separation failed: canonical person rows %, unique people %, vacant posts %',
+      v_person_rows,v_summary.unique_people_union,v_vacant_posts;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM sw_police.workforce_person_sources_at_tick(v_tick+6) r
+    LEFT JOIN sw_people.person p ON p.person_id=r.person_id
+    WHERE p.person_id IS NULL
+  ) THEN
+    RAISE EXCEPTION 'PERS-028 workforce reconciliation contains a non-person record such as a vacant post';
   END IF;
 
   IF EXISTS(
