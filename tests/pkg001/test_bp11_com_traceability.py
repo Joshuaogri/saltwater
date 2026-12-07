@@ -20,9 +20,17 @@ class BP11COMTraceabilityTests(unittest.TestCase):
             self.assertTrue(cells[3], f"Missing owning blueprint for {match.group(1)}")
             self.assertTrue(cells[4], f"Missing evidence/disposition source for {match.group(1)}")
             self.assertTrue(cells[5], f"Missing status/disposition for {match.group(1)}")
+            self.assertTrue(
+                cells[5].startswith(("PASS", "NOT APPLICABLE")),
+                f"BP11 release row is not closed: {match.group(1)} — {cells[5]}",
+            )
         self.assertEqual(len(rows), 120)
         self.assertEqual(len(set(identifiers)), 120)
         self.assertEqual(set(identifiers), {f"COM-{n:03d}" for n in range(1, 121)})
+        self.assertEqual(
+            [row.split("|")[1].strip() for row in rows if "NOT APPLICABLE" in row],
+            ["COM-039", "COM-083"],
+        )
 
 
 if __name__ == "__main__":
