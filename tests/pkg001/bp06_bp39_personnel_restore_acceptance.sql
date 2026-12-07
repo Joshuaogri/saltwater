@@ -73,7 +73,7 @@ BEGIN
   );
   SELECT count(*) INTO v_service_events FROM sw_police.personnel_service_event
     WHERE personnel_id=v_personnel;
-  IF v_service_events<>2 OR NOT EXISTS(
+  IF v_service_events<>3 OR NOT EXISTS(
     SELECT 1 FROM sw_police.personnel_service_current
     WHERE personnel_id=v_personnel AND appointment_id=v_appointment AND service_state='active'
   ) THEN
@@ -117,7 +117,7 @@ BEGIN
     WHERE event_id=v_claim.event_id AND recovery_key='pers025-recovery-decision';
   SELECT count(*) INTO v_personnel_rows FROM sw_police.personnel
     WHERE personnel_id=v_personnel AND person_id=v_person;
-  IF v_service_events<>2 OR v_recovery_rows<>1 OR v_personnel_rows<>1
+  IF v_service_events<>3 OR v_recovery_rows<>1 OR v_personnel_rows<>1
      OR (SELECT count(*) FROM sw_police.personnel_service_engagement
          WHERE personnel_id=v_personnel AND appointment_id=v_appointment)<>1
      OR NOT EXISTS(
