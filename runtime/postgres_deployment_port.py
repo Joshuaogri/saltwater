@@ -228,6 +228,54 @@ class PostgresDeploymentPort:
         except Exception as exc:
             raise PostgresDeploymentPortError("Deployment creation failed.") from exc
 
+    def record_reassignment_handover(
+        self, *, prior_deployment_id: UUID, replacement_deployment_id: UUID,
+        actor_ref: str, reason: str, source_ref: str, idempotency_key: str,
+        effective_tick: int,
+    ) -> dict:
+        if not isinstance(prior_deployment_id, UUID) or not isinstance(replacement_deployment_id, UUID):
+            raise ValueError("prior and replacement deployment IDs must be UUID values")
+        if prior_deployment_id == replacement_deployment_id:
+            raise ValueError("prior and replacement deployments must differ")
+        for name, value, maximum in (
+            ("actor_ref", actor_ref, 200), ("reason", reason, 500),
+            ("source_ref", source_ref, 200), ("idempotency_key", idempotency_key, 128),
+        ):
+            if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+                raise ValueError(f"{name} is required")
+        if type(effective_tick) is not int or effective_tick < 0:
+            raise ValueError("effective_tick must be a non-negative integer")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT handover_id,prior_deployment_id,
+                               replacement_deployment_id,replayed
+                        FROM sw_police.record_dispatch_reassignment_handover(
+                          %s,%s,%s,%s,%s,%s,%s
+                        )
+                        """,
+                        (
+                            prior_deployment_id, replacement_deployment_id,
+                            actor_ref, reason, source_ref, idempotency_key,
+                            effective_tick,
+                        ),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                raise PostgresDeploymentPortError("BP11 reassignment handover writer returned no result.")
+            return {
+                "handover_id": row[0],
+                "prior_deployment_id": row[1],
+                "replacement_deployment_id": row[2],
+                "replayed": bool(row[3]),
+            }
+        except PostgresDeploymentPortError:
+            raise
+        except Exception as exc:
+            raise PostgresDeploymentPortError("Reassignment handover failed.") from exc
+
     def transition_deployment(self, **command: Any) -> dict:
         required = {
             "deployment_id", "expected_status", "resulting_status", "event_kind",
