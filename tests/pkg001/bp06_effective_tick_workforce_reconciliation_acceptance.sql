@@ -222,6 +222,10 @@ BEGIN
     'C05:EMPLOYMENT:C:END','C05:EMPLOYMENT:C:END:IDEMPOTENCY'
   );
 
+  SELECT appointment_id INTO STRICT v_appointment_a
+  FROM sw_police.personnel_service_engagement
+  WHERE personnel_id=v_personnel_a AND is_primary;
+
   -- PERS-029: rescind A's appointment while its BP07 post/BP08 membership
   -- is still effective. BP03 qualification and BP08 operational readiness
   -- must stop treating the appointment as active at this same tick.
