@@ -276,6 +276,22 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
             service.assign("trusted-session", 8)
         self.assertEqual(creation.calls, [])
 
+    def test_no_eligible_unit_leaves_incident_unassigned_without_fabrication(self):
+        cursor = Cursor(units=[], crews={})
+        service, _, creation = make_service(cursor)
+
+        with self.assertRaisesRegex(
+            DispatchAssignmentError, "No available, staffed, supervised and equipped unit"
+        ):
+            service.assign("npc-director-session", 5)
+
+        self.assertEqual(creation.calls, [])
+        candidate_query = next(
+            query for query, _ in cursor.calls if "FROM sw_police.unit_profile u" in query
+        )
+        self.assertIn("dispatch_eligible", candidate_query)
+        self.assertIn("NOT EXISTS", candidate_query)
+
     def test_unstaffed_or_unsupervised_units_are_not_assigned(self):
         cursor = Cursor(crews={
             "SWPS-UNIT-PATROL": [
