@@ -128,6 +128,14 @@ class PostgresDispatchLifecycle:
             raise ValueError("A feasible route assessment at the current tick is required.")
         if not isinstance(route_evidence.get("destination_node_ref"), str) or not route_evidence["destination_node_ref"].strip():
             raise ValueError("A corrected route destination is required.")
+        for field, maximum in (
+            ("destination_location_ref", 200),
+            ("destination_location_type", 40),
+            ("destination_description", 500),
+            ("destination_confidence", 40),
+            ("destination_source_ref", 200),
+        ):
+            self._required_text(route_evidence.get(field), field, maximum)
         decision = self._require(
             credential, "bp11.dispatch.reassign", deployment_id
         )
@@ -138,9 +146,9 @@ class PostgresDispatchLifecycle:
         else:
             actor_ref = f"npc-director:{self._principal_id}"
         try:
-            writer = getattr(self._port, "record_route_assessment", None)
+            writer = getattr(self._port, "record_route_correction", None)
             if not callable(writer):
-                raise DispatchLifecycleError("BP08 port does not expose route reassessment recording.")
+                raise DispatchLifecycleError("BP08/BP12 port does not expose atomic route correction recording.")
             result = writer(
                 deployment_id=deployment_id,
                 incident_id=incident_id,
@@ -150,8 +158,12 @@ class PostgresDispatchLifecycle:
                 route_evidence=route_evidence,
                 idempotency_key=idempotency_key,
             )
-            if not isinstance(result, dict) or not result.get("assessment_id"):
-                raise DispatchLifecycleError("BP11 route assessment writer returned an invalid result.")
+            if (
+                not isinstance(result, dict)
+                or not result.get("assessment_id")
+                or not result.get("location_id")
+            ):
+                raise DispatchLifecycleError("BP11 route correction writer returned an invalid result.")
             return result
         except (PermissionError, ValueError, DispatchLifecycleError):
             raise
