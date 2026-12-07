@@ -67,6 +67,7 @@ on:
       - "db/proposals/0211_bp06_controlled_rehire_service_appointment.sql"
       - "db/proposals/0212_bp06_backdated_service_event_correction.sql"
       - "db/proposals/0213_bp06_bp42_restricted_personnel_file_reader.sql"
+      - "db/proposals/0214_bp06_purpose_filtered_directory_export.sql"
       - "tests/pkg001/bp06_restricted_personnel_file_acceptance.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
       - "db/proposals/0032_bp11_authorised_deployment_creation.sql"
@@ -338,6 +339,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0211_bp06_controlled_rehire_service_appointment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0212_bp06_backdated_service_event_correction.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0213_bp06_bp42_restricted_personnel_file_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0214_bp06_purpose_filtered_directory_export.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0114_bp32_academy_admission_age_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0116_bp06_controlled_service_number_replacement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
