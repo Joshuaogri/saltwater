@@ -40,6 +40,7 @@ DECLARE
   v_appointment_a uuid;
   v_appointment_b uuid;
   v_conflict_count integer;
+  v_completeness_count integer;
   v_vacant_posts integer;
   v_person_rows integer;
   v_unit_members_before integer;
@@ -399,6 +400,50 @@ BEGIN
   IF NOT has_function_privilege('sw_game_readonly',
       'sw_police.personnel_upstream_status_conflicts()','EXECUTE') THEN
     RAISE EXCEPTION 'PERS-027 report is not available to the NPC Director read-only role';
+  END IF;
+
+  -- PERS-030: clean dossiers pass; deliberately damaged disposable references
+  -- must be reported, never silently completed or repaired.
+  IF EXISTS (
+    SELECT 1 FROM sw_police.personnel_completeness_at_tick(v_tick+6)
+    WHERE personnel_id IN (v_personnel_a,v_personnel_b)
+  ) THEN
+    RAISE EXCEPTION 'PERS-030 reported issues against clean NPC personnel fixtures';
+  END IF;
+  IF NOT has_function_privilege('sw_game_readonly',
+      'sw_police.personnel_completeness_at_tick(bigint)','EXECUTE') THEN
+    RAISE EXCEPTION 'PERS-030 completeness report is not available to the NPC Director read-only role';
+  END IF;
+
+  UPDATE sw_police.personnel_service_engagement
+  SET appointment_source='   ',
+      source_ref='   ',
+      effective_from_tick=effective_from_tick+1,
+      appointment_event_id=(
+        SELECT event_id FROM sw_core.simulation_event WHERE source_ref='C05:POST:A'
+      )
+  WHERE appointment_id=v_appointment_a;
+
+  SELECT count(*) INTO v_completeness_count
+  FROM sw_police.personnel_completeness_at_tick(v_tick+6)
+  WHERE personnel_id=v_personnel_a
+    AND issue_code='BP06_ENGAGEMENT_PROVENANCE_MISSING';
+  IF v_completeness_count<>1 THEN
+    RAISE EXCEPTION 'PERS-030 did not report missing engagement provenance';
+  END IF;
+  SELECT count(*) INTO v_completeness_count
+  FROM sw_police.personnel_completeness_at_tick(v_tick+6)
+  WHERE personnel_id=v_personnel_a
+    AND issue_code='BP06_ENGAGEMENT_EFFECTIVE_DATE_MISMATCH';
+  IF v_completeness_count<>1 THEN
+    RAISE EXCEPTION 'PERS-030 did not report appointment effective-date mismatch';
+  END IF;
+  SELECT count(*) INTO v_completeness_count
+  FROM sw_police.personnel_completeness_at_tick(v_tick+6)
+  WHERE personnel_id=v_personnel_a
+    AND issue_code='BP06_ENGAGEMENT_APPOINTMENT_EVENT_INVALID';
+  IF v_completeness_count<>1 THEN
+    RAISE EXCEPTION 'PERS-030 did not report invalid appointment event reference';
   END IF;
 END
 $c05$;
