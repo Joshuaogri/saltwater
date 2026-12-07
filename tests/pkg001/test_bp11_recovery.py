@@ -53,7 +53,7 @@ class BP11RecoveryReaderTests(unittest.TestCase):
         self.assertEqual(result["item_count"], 2)
         self.assertFalse(result["automatic_resume"])
         self.assertTrue(all(item["requires_owner_reconciliation"] for item in result["items"]))
-        self.assertIn("sw_comms.bp11_recovery_work_item", connection.cursor_value.query)
+        self.assertIn("sw_comms.bp11_recovery_work_item_extended", connection.cursor_value.query)
 
     def test_empty_snapshot_is_clear(self):
         result = PostgresBP11RecoveryReader(lambda: Connection([])).snapshot()
