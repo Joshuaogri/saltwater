@@ -64,9 +64,10 @@ BEGIN
      AND e.effective_from_tick<=p_tick
   ),
   issues AS (
-    SELECT 'BP06_CANONICAL_PERSON_REFERENCE_MISSING'::text,
-           d.personnel_id,d.person_id,NULL::uuid,d.appointment_source,
-           'Personnel dossier does not resolve to its canonical BP03 person'::text
+    SELECT 'BP06_CANONICAL_PERSON_REFERENCE_MISSING'::text AS issue_code,
+           d.personnel_id AS personnel_id,d.person_id AS person_id,
+           NULL::uuid AS appointment_id,d.appointment_source AS source_ref,
+           'Personnel dossier does not resolve to its canonical BP03 person'::text AS detail
     FROM dossier d WHERE d.canonical_person_id IS NULL
 
     UNION ALL
