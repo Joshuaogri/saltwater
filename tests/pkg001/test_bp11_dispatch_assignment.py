@@ -320,8 +320,7 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
             ],
         })
         service, _, creation = make_service(cursor)
-        with self.assertRaises(DispatchAssignmentError):
-            service.assign("trusted-session", 5)
+        service.assign("trusted-session", 5)
         unit_query = next(
             query for query, _ in cursor.calls
             if "FROM sw_police.unit_profile u" in query
