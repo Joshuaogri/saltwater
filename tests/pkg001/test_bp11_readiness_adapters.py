@@ -63,6 +63,14 @@ class BP11ReadinessAdapterTests(unittest.TestCase):
         ))
         self.assertIn("bp11_channel_ready", self.connection.cursor_instance.sql)
 
+    def test_bp09_fallback_requires_primary_and_live_fallback_console(self):
+        provider = self.provider((True,))
+        self.assertTrue(provider.assert_fallback_console_available(
+            "console:primary", actor_ref="officer-person:42", effective_tick=17
+        ))
+        self.assertIn("bp11_fallback_console_ready", self.connection.cursor_instance.sql)
+        self.assertEqual(self.connection.cursor_instance.params, ("console:primary", 17))
+
     def test_bp04_service_and_recipient_are_checked_independently(self):
         provider = self.provider((True,))
         self.assertTrue(provider.assert_service_available(
