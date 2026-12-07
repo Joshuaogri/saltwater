@@ -50,9 +50,8 @@ BEGIN
     RAISE EXCEPTION 'invalid BP11 contact read request';
   END IF;
   SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1;
-  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
-     OR p_effective_tick<>v_runtime.world_tick THEN
-    RAISE EXCEPTION 'BP11 contact reads require the current running player-present simulation tick';
+  IF NOT FOUND OR p_effective_tick<>v_runtime.world_tick THEN
+    RAISE EXCEPTION 'BP11 contact reads require the current authoritative simulation tick';
   END IF;
   SELECT * INTO v_existing FROM sw_comms.contact_access_event
   WHERE idempotency_key=p_idempotency_key;
@@ -105,9 +104,8 @@ BEGIN
     RAISE EXCEPTION 'invalid BP11 contact queue read request';
   END IF;
   SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1;
-  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
-     OR p_effective_tick<>v_runtime.world_tick THEN
-    RAISE EXCEPTION 'BP11 contact queue reads require the current running player-present simulation tick';
+  IF NOT FOUND OR p_effective_tick<>v_runtime.world_tick THEN
+    RAISE EXCEPTION 'BP11 contact queue reads require the current authoritative simulation tick';
   END IF;
   SELECT * INTO v_existing FROM sw_comms.contact_access_event
   WHERE idempotency_key=p_idempotency_key;
