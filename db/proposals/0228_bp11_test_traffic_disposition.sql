@@ -63,13 +63,13 @@ BEGIN
     RAISE EXCEPTION 'BP11 contact was already correctly classified as test traffic';
   END IF;
   IF EXISTS (
-    SELECT 1 FROM sw_comms.contact_incident_link
-    WHERE contact_id=p_contact_id AND link_type='origin'
+    SELECT 1 FROM sw_comms.contact_incident_link l
+    WHERE l.contact_id=p_contact_id AND l.link_type='origin'
   ) THEN
     RAISE EXCEPTION 'BP11 contact already created a BP12 incident; BP12 correction authority is required';
   END IF;
-  SELECT * INTO v_existing FROM sw_comms.contact_test_disposition
-  WHERE contact_id=p_contact_id;
+  SELECT d.* INTO v_existing FROM sw_comms.contact_test_disposition d
+  WHERE d.contact_id=p_contact_id;
   IF FOUND THEN
     IF v_existing.actor_ref<>p_actor_ref OR v_existing.effective_tick<>p_effective_tick
       OR v_existing.reason<>p_reason OR v_existing.source_ref<>p_source_ref
