@@ -76,6 +76,12 @@ def make_board(cursor, *, grants=None, principal_kind=PrincipalKind.OFFICER, fie
         Grant("bp11.dispatch.read_field", "dispatch-board:unit:*",
               "police_workflow", Effect.ALLOW,
               principal_kind=PrincipalKind.OFFICER),
+        Grant("bp11.dispatch.board.read", "dispatch-board:route-updates",
+              "police_workflow", Effect.ALLOW,
+              principal_kind=PrincipalKind.OFFICER),
+        Grant("bp11.dispatch.read_field", "dispatch-route-update:*",
+              "police_workflow", Effect.ALLOW,
+              principal_kind=PrincipalKind.OFFICER),
     )
     audit = InMemoryAuditSink()
     auth = AuthorizationService(
@@ -232,7 +238,26 @@ class BP11DispatchBoardTests(unittest.TestCase):
         self.assertEqual(result["eligible_unit_count"], 0)
         self.assertEqual(result["assignments_created"], 0)
         self.assertTrue(result["snapshot_is_read_only"])
-        self.assertEqual(len(cursor.calls), 2)
+        self.assertEqual(len(cursor.calls), 3)
+
+    def test_route_update_queue_reads_pending_corrected_routes(self):
+        assessment_id = uuid4()
+        deployment_id = uuid4()
+        row = (
+            assessment_id, deployment_id, "SWPS-UNIT-PATROL",
+            "SWI-0000004", "bp02:node:corrected", 54, 3,
+            "BP02-GRAPH-V2", "BP10-ROUTE-POLICY-V1",
+        )
+        cursor = Cursor([row])
+        board, _ = make_board(cursor)
+
+        updates = board.route_update_queue("dispatcher-session", limit=5)
+
+        self.assertEqual(len(updates), 1)
+        self.assertEqual(updates[0]["assessment_id"], assessment_id)
+        self.assertEqual(updates[0]["destination_node_ref"], "bp02:node:corrected")
+        self.assertIn("sw_police.dispatch_route_update_queue", cursor.calls[0][0])
+        self.assertEqual(cursor.calls[0][1], (5,))
 
     def test_snapshot_includes_authorised_bp10_current_field_activities(self):
         incident = (4, "SWI-0000004", "ASSESSED", "police_call", "assault",
