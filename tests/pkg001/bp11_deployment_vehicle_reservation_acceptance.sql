@@ -8,6 +8,9 @@ DECLARE
   v_second_deployment uuid:=gen_random_uuid();
   v_source_event bigint;
   v_transition_event bigint;
+  v_position_event bigint;
+  v_transition_status text;
+  v_last_position text;
   v_assignment_id uuid;
   v_assignment_event bigint;
   v_replay_assignment_id uuid;
@@ -225,24 +228,43 @@ BEGIN
     NULL;
   END;
 
+  -- Simulate a unit that has departed and reported a real last-known position.
+  -- Cancellation must retain that position, not replace it with the incident destination.
   UPDATE sw_police.unit_deployment SET status='active'
   WHERE deployment_id=v_first_deployment;
-  UPDATE sw_police.unit_deployment SET status='completed',actual_end_tick=v_tick
-  WHERE deployment_id=v_first_deployment;
-  v_transition_event:=sw_runtime.submit_event_work(
-    'UNIT_DEPLOYMENT_COMPLETED','police','bp08:deployment:transition',1,1,
-    v_tick,0,'BP11-VEHICLE-FIRST-COMPLETED',v_actor,'bp08',
-    'test:bp11:vehicle:first-completed',NULL,v_first_deployment,'police_operational',5
+  v_position_event:=sw_runtime.submit_event_work(
+    'UNIT_STATUS_CHANGED','police','bp08:unit-status:fixture',1,1,
+    v_tick,0,'BP11-FIRST-DEPARTED-LOCATION',v_actor,'bp08',
+    'test:bp11:vehicle:first-last-position',NULL,'SWPS-UNIT-PATROL','police_operational',5
   );
-  INSERT INTO sw_police.unit_deployment_event(
-    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
-    effective_tick,actor_ref,authority_ref,reason,source_ref
+  INSERT INTO sw_police.unit_status_event(
+    unit_id,status,effective_tick,source_event_id,actor_ref,reason,location_ref,source_ref
   ) VALUES (
-    v_first_deployment,v_transition_event,'completed','active','completed',
-    v_tick,v_actor,'bp11-vehicle-test-authority',
-    'Vehicle deployment completed and resource returned to unit pool',
-    'test:bp11:vehicle:first-completed'
+    'SWPS-UNIT-PATROL','deployed',v_tick,v_position_event,v_actor,
+    'Disposable fixture: unit departed and reported its last known position',
+    'bp02:location:unit-last-known-before-cancel','test:bp11:vehicle:first-last-position'
   );
+  SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
+  FROM sw_police.transition_unit_deployment(
+    v_first_deployment,'active','cancelled','cancelled',v_actor,
+    'Cancel after departure; preserve last known unit position',
+    'test:bp11:vehicle:first-cancelled','BP11-FIRST-CANCEL-AFTER-DEPARTURE',v_tick
+  );
+  IF v_transition_status<>'cancelled'
+     OR (SELECT status FROM sw_police.unit_deployment WHERE deployment_id=v_first_deployment)<>'cancelled' THEN
+    RAISE EXCEPTION 'BP11 cancellation after departure did not reach cancelled state';
+  END IF;
+  SELECT location_ref INTO v_last_position
+  FROM sw_police.unit_status_event
+  WHERE unit_id='SWPS-UNIT-PATROL'
+  ORDER BY effective_tick DESC,unit_status_event_id DESC LIMIT 1;
+  IF v_last_position IS DISTINCT FROM 'bp02:location:unit-last-known-before-cancel' THEN
+    RAISE EXCEPTION 'BP11 cancellation after departure replaced the last known unit position';
+  END IF;
+  IF (SELECT operational_status FROM sw_police.unit_current_status
+      WHERE unit_id='SWPS-UNIT-PATROL')<>'available' THEN
+    RAISE EXCEPTION 'BP11 cancellation after departure did not release unit commitment';
+  END IF;
 
   IF (SELECT released_tick FROM sw_police.unit_deployment_resource
       WHERE deployment_resource_id=v_assignment_id) IS DISTINCT FROM v_tick
@@ -265,6 +287,36 @@ BEGIN
          AND deployment_id=v_second_deployment AND released_tick IS NULL
      ) THEN
     RAISE EXCEPTION 'BP11 released vehicle was not reusable by a subsequent deployment';
+  END IF;
+
+  -- Reassignment after departure follows the same position-preservation rule.
+  UPDATE sw_police.unit_deployment SET status='active'
+  WHERE deployment_id=v_second_deployment;
+  v_position_event:=sw_runtime.submit_event_work(
+    'UNIT_STATUS_CHANGED','police','bp08:unit-status:fixture',1,1,
+    v_tick,0,'BP11-SECOND-DEPARTED-LOCATION',v_actor,'bp08',
+    'test:bp11:vehicle:second-last-position',NULL,'SWPS-UNIT-PATROL','police_operational',5
+  );
+  INSERT INTO sw_police.unit_status_event(
+    unit_id,status,effective_tick,source_event_id,actor_ref,reason,location_ref,source_ref
+  ) VALUES (
+    'SWPS-UNIT-PATROL','deployed',v_tick,v_position_event,v_actor,
+    'Disposable fixture: second unit departure position',
+    'bp02:location:unit-last-known-before-reassignment','test:bp11:vehicle:second-last-position'
+  );
+  SELECT status,event_id INTO STRICT v_transition_status,v_transition_event
+  FROM sw_police.transition_unit_deployment(
+    v_second_deployment,'active','reassigned','reassigned',v_actor,
+    'Reassign after departure; preserve last known unit position',
+    'test:bp11:vehicle:second-reassigned','BP11-SECOND-REASSIGN-AFTER-DEPARTURE',v_tick
+  );
+  SELECT location_ref INTO v_last_position
+  FROM sw_police.unit_status_event
+  WHERE unit_id='SWPS-UNIT-PATROL'
+  ORDER BY effective_tick DESC,unit_status_event_id DESC LIMIT 1;
+  IF v_transition_status<>'reassigned'
+     OR v_last_position IS DISTINCT FROM 'bp02:location:unit-last-known-before-reassignment' THEN
+    RAISE EXCEPTION 'BP11 reassignment after departure failed to preserve last known unit position';
   END IF;
 END
 $bp11_vehicle$;
