@@ -574,3 +574,11 @@ The PKG-001 run was later cancelled during unrelated downstream workflow work, b
 ### PERS-006 service-number replacement verification — 2026-12-04
 
 PERS-006 is now **Verified** at its stated acceptance boundary. The controlled replacement writer in `0116_bp06_controlled_service_number_replacement.sql` and the existing BP06-AT-03 continuity acceptance passed in integrated PKG-001 disposable PostgreSQL workflow [47405336649](https://github.com/Joshuaogri/saltwater/actions/runs/47405336649). The passing step covers exact replay, preservation/reservation of the previous service number, rejection of reuse and command-only execution. No new personnel ledger was introduced; no production Neon write was performed.
+
+## BP06 personnel-file reference index — 2026-12-08
+
+A minimal metadata-only logical file index has been added in `db/proposals/0233_bp06_personnel_file_reference_index.sql`. It records typed owner-domain references, section, effective tick, status, version, classification, retention/integrity pointers and provenance; it stores no source document payloads or duplicate BP31/BP32/BP33 records. Writes are purpose-authorised through BP42, reads reuse the restricted-personnel-file permission, and reference history is append-only/idempotent.
+
+Disposable acceptance is `tests/pkg001/bp06_personnel_file_index_acceptance.sql`, wired into PKG-001 run [47944758896](https://github.com/Joshuaogri/saltwater/actions/runs/47944758896). At the time of this documentation update the workflow remained in progress; this addition is **not yet claimed as test-verified**. Production Neon remains unchanged.
+
+The second-pass scope review also records that fitness/medical detail is not a current gameplay requirement and must not be collected; BP33/BP08 own ordinary leave and availability. Mentor/assessor references are optional in the baseline, while line/recruit/acting supervision is already implemented and tested. Remaining full-spec closure work is explicit category × appointment/state/authority mapping and residual edge-case-to-owner-test reconciliation, in addition to passing the new file-index acceptance.
