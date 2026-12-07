@@ -129,7 +129,7 @@ class PostgresDispatchLifecycle:
         if not isinstance(route_evidence.get("destination_node_ref"), str) or not route_evidence["destination_node_ref"].strip():
             raise ValueError("A corrected route destination is required.")
         decision = self._require(
-            credential, "bp11.dispatch.route.reassess", deployment_id
+            credential, "bp11.dispatch.reassign", deployment_id
         )
         if self._principal_kind == PrincipalKind.OFFICER:
             if type(decision.active_person_id) is not int or decision.active_person_id < 1:
