@@ -265,6 +265,8 @@ class TickScheduler:
         self.last_dispatch_succeeded: bool | None = None
         self.last_dispatch_schedule: DueSchedule | None = None
         self.last_dispatch_result: ScheduleExecutionResult | None = None
+        self.last_failed_dispatch_schedule: DueSchedule | None = None
+        self.last_failed_dispatch_result: ScheduleExecutionResult | None = None
 
     def register_owner_handler(
         self, owner_domain: str, handler: OwnerScheduleHandler
@@ -359,4 +361,7 @@ class TickScheduler:
         finished = self.store.finish(schedule, result, final_state.world_tick)
         self.last_dispatch_result = result
         self.last_dispatch_succeeded = bool(finished and result.success)
+        if not self.last_dispatch_succeeded:
+            self.last_failed_dispatch_schedule = schedule
+            self.last_failed_dispatch_result = result
         return finished
