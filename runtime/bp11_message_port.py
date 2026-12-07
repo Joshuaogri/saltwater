@@ -87,6 +87,38 @@ class PostgresMessagePort:
             "delivery_state": row[2], "replayed": bool(row[3]),
         }
 
+    def record_message_misdirection(self, message_id: UUID, **payload: Any) -> dict:
+        row = self._execute(
+            "SELECT * FROM sw_comms.record_message_misdirection(%s,%s,%s,%s,%s::bigint,%s,%s,%s)",
+            (
+                message_id, payload["actual_recipient_ref"],
+                payload["intended_recipient_ref"], payload["actor_ref"],
+                payload["effective_tick"], payload["reason"],
+                payload["source_ref"], payload["idempotency_key"],
+            ),
+        )
+        return {
+            "misdirection_id": row[0], "message_id": row[1],
+            "disclosure_flagged": bool(row[2]), "replayed": bool(row[3]),
+        }
+
+    def record_message_misdirection_correction(
+        self, misdirection_id: UUID, correction_message_id: UUID, **payload: Any
+    ) -> dict:
+        row = self._execute(
+            "SELECT * FROM sw_comms.record_message_misdirection_correction(%s,%s,%s,%s::bigint,%s,%s,%s)",
+            (
+                misdirection_id, correction_message_id, payload["actor_ref"],
+                payload["effective_tick"], payload["reason"],
+                payload["source_ref"], payload["idempotency_key"],
+            ),
+        )
+        return {
+            "misdirection_id": row[0],
+            "correction_message_id": row[1],
+            "replayed": bool(row[2]),
+        }
+
     def create_interagency_request(self, **payload: Any) -> dict:
         disclosed = json.dumps(payload["disclosed_refs"], separators=(",", ":"))
         row = self._execute(
