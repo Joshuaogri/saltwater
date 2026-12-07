@@ -16,7 +16,7 @@ class BP11COMTraceabilityTests(unittest.TestCase):
             self.assertIsNotNone(match, row)
             identifiers.append(match.group(1))
             cells = [cell.strip() for cell in row.strip("|").split("|")]
-            self.assertGreaterEqual(len(cells), 6, row)
+            self.assertEqual(len(cells), 6, f"COM row must have exactly six columns: {row}")
             self.assertTrue(cells[3], f"Missing owning blueprint for {match.group(1)}")
             self.assertTrue(cells[4], f"Missing evidence/disposition source for {match.group(1)}")
             self.assertTrue(cells[5], f"Missing status/disposition for {match.group(1)}")
