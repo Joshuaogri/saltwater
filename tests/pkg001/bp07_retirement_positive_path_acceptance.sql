@@ -287,8 +287,10 @@ BEGIN
   -- at tick 0 but has zero years of police service.
   SELECT 2035-EXTRACT(YEAR FROM (attribute_value #>> '{}')::date)::integer
   INTO STRICT v_age_years
-  FROM sw_people.person_attribute_claim_current
-  WHERE person_id=v_person_id AND attribute_code='birth_date';
+  FROM sw_people.person_attribute_claim
+  WHERE person_id=v_person_id AND attribute_code='birth_date'
+    AND claim_status='confirmed' AND effective_tick<=0
+  ORDER BY effective_tick DESC,claim_id DESC LIMIT 1;
   IF v_birth_claim IS NULL OR v_age_years<>35 THEN
     RAISE EXCEPTION 'CAREER-020 age-only fixture did not resolve to age 35';
   END IF;
