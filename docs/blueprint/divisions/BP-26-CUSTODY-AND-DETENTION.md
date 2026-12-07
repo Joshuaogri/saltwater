@@ -1,0 +1,33 @@
+# BP-26 — Custody and Detention
+
+**Project:** Saltwater — fictional, text-first police simulation  
+**Implementation:** COMPACT_EXECUTABLE_BASELINE  
+**Automated verification:** PENDING
+
+## Simple operating model
+
+BP26 begins only after a completed BP25 arrest is formally handed over. The NPC Director controls detention officers, receiving staff and detainees. The player remains the only human player.
+
+## Ownership
+
+- BP25 owns arrest decisions and execution.
+- BP26 owns custody intake, detention, welfare-check logs, contact references, release and transfer.
+- BP23 owns exhibit custody; BP26 never handles evidence.
+- BP15 owns cases. BP18 owns suspect/person roles. These are linked by reference only.
+
+## Compact workflow
+
+1. Receive a completed arrest into a named facility and cell, with an NPC custodian accepting the handover.
+2. Record the person as HELD.
+3. Log simple welfare checks as COMPLETED or DECLINED. These are game events, not medical records.
+4. Log contact/visit references and outcomes without copying private correspondence.
+5. Release only with an explicit fictional authority reference.
+6. For a transfer, mark TRANSFER_PENDING; only the receiving NPC's acknowledgement completes it. Rejection returns the person to HELD at the original facility.
+
+## Rules
+
+- Every action records a unique event ID, player/NPC Director actor and monotonic in-game tick.
+- Intake requires BP25 arrest status COMPLETED; an authorisation alone is insufficient.
+- Facility, cell, person, case, arrest and contact details are references, not duplicated source records.
+- No real-world identity verification, biometric data, medical diagnosis, audio/video, hidden-truth access or automatic legal decisions.
+- Text-only and lightweight. No database persistence or Neon writes; durable storage belongs to BP38/BP39.
