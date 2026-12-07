@@ -1,0 +1,125 @@
+"""BP38 compact canonical-record contract tests; no database required."""
+import unittest
+
+from runtime.bp38_record_store import InMemoryRecordStore, RecordStoreError
+
+
+class BP38RecordStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.store = InMemoryRecordStore()
+
+    def create(self, **overrides):
+        values = dict(
+            owner_domain="police",
+            record_type="incident.note",
+            schema_version=1,
+            payload={"text": "Caller reports a disturbance", "certainty": "claimed"},
+            references=["case:CASE-1", "incident:INC-1"],
+            source_ref="source:call-1",
+            actor_ref="npc-director:dispatch",
+            recorded_tick=10,
+            idempotency_key="note:create:1",
+        )
+        values.update(overrides)
+        return self.store.create_record(**values)
+
+    def test_create_record_and_typed_references(self):
+        record = self.create()
+        self.assertEqual(record.version, 1)
+        self.assertEqual(record.payload()["text"], "Caller reports a disturbance")
+        self.assertEqual(record.references, ("case:CASE-1", "incident:INC-1"))
+
+    def test_idempotent_create_returns_same_record(self):
+        first = self.create()
+        second = self.create()
+        self.assertEqual(first.record_id, second.record_id)
+
+    def test_idempotency_key_cannot_change_record_content(self):
+        self.create()
+        with self.assertRaisesRegex(RecordStoreError, "conflicts"):
+            self.create(payload={"text": "different"})
+
+    def test_correction_appends_version_and_preserves_original(self):
+        original = self.create()
+        corrected = self.store.correct_record(
+            original.record_id,
+            payload={"text": "Caller reports a disturbance near the station"},
+            source_ref="source:call-correction-1",
+            actor_ref="player",
+            recorded_tick=12,
+            reason="Corrected location wording from source review",
+            idempotency_key="note:correct:1",
+        )
+        self.assertEqual(corrected.version, 2)
+        self.assertEqual(corrected.supersedes_record_id, original.record_id)
+        self.assertEqual(self.store.get_record(original.record_id).record_id, corrected.record_id)
+        self.assertEqual(self.store.get_record(original.record_id, latest=False).payload(), original.payload())
+
+    def test_correction_replay_is_idempotent(self):
+        original = self.create()
+        kwargs = dict(
+            payload={"text": "corrected"},
+            source_ref="source:correction-1",
+            actor_ref="player",
+            recorded_tick=11,
+            reason="Correction",
+            idempotency_key="correction:replay:1",
+        )
+        first = self.store.correct_record(original.record_id, **kwargs)
+        second = self.store.correct_record(original.record_id, **kwargs)
+        self.assertEqual(first.record_id, second.record_id)
+
+    def test_correction_requires_existing_record_and_monotonic_tick(self):
+        import uuid
+        with self.assertRaisesRegex(RecordStoreError, "does not exist"):
+            self.store.correct_record(
+                uuid.uuid4(), payload={}, source_ref="source:x", actor_ref="player",
+                recorded_tick=1, reason="x", idempotency_key="x",
+            )
+        record = self.create()
+        with self.assertRaisesRegex(RecordStoreError, "cannot precede"):
+            self.store.correct_record(
+                record.record_id, payload={}, source_ref="source:y", actor_ref="player",
+                recorded_tick=9, reason="x", idempotency_key="y",
+            )
+
+    def test_rejects_untyped_refs_and_duplicate_refs(self):
+        with self.assertRaisesRegex(RecordStoreError, "typed namespace"):
+            self.create(references=["CASE-1"])
+        with self.assertRaisesRegex(RecordStoreError, "duplicate"):
+            self.create(references=["case:1", "case:1"])
+
+    def test_rejects_invalid_actor_and_non_json_payload(self):
+        with self.assertRaisesRegex(RecordStoreError, "actor"):
+            self.create(actor_ref="officer:42")
+        with self.assertRaisesRegex(RecordStoreError, "JSON-compatible"):
+            self.create(payload={"bad": object()})
+
+    def test_record_payload_is_defensively_copied(self):
+        record = self.create()
+        returned = record.payload()
+        returned["text"] = "mutated outside"
+        self.assertEqual(self.store.get_record(record.record_id).payload()["text"],
+                         "Caller reports a disturbance")
+
+    def test_history_and_reference_lookup(self):
+        record = self.create()
+        self.store.correct_record(
+            record.record_id, payload={"text": "corrected"},
+            source_ref="source:correction", actor_ref="player", recorded_tick=11,
+            reason="clarification", idempotency_key="history:correction",
+        )
+        history = self.store.get_history(record.record_id)
+        self.assertEqual([item.version for item in history], [1, 2])
+        self.assertEqual(len(self.store.events_for(record.record_id)), 2)
+        self.assertEqual(len(self.store.find_by_reference("case:CASE-1")), 1)
+
+    def test_payload_size_and_schema_version_are_bounded(self):
+        with self.assertRaisesRegex(RecordStoreError, "64 KiB"):
+            self.create(payload={"text": "x" * 70000})
+        with self.assertRaisesRegex(RecordStoreError, "positive integer"):
+            self.create(schema_version=0)
+
+
+if __name__ == "__main__":
+    unittest.main()
