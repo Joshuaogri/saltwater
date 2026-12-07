@@ -514,7 +514,7 @@ BEGIN
        AND v_existing.supervisee_personnel_id=p_supervisee_personnel_id
        AND v_existing.relationship_type='acting_supervisor'
        AND v_existing.effective_from_tick=p_effective_tick
-       AND v_existing.effective_to_tick=p_expiry_tick
+       AND v_existing.effective_to_tick=p_expiry_tick-1
        AND v_existing.authority_source=p_authority_source
        AND v_existing.authorised_by_principal_id=p_authorised_by_principal_id THEN
       RETURN v_existing.supervision_link_id;
@@ -539,7 +539,7 @@ BEGIN
     authorised_by_principal_id,source_ref
   ) VALUES (
     v_link_id,p_supervisor_personnel_id,p_supervisee_personnel_id,
-    'acting_supervisor',p_effective_tick,p_expiry_tick,p_authority_source,
+    'acting_supervisor',p_effective_tick,p_expiry_tick-1,p_authority_source,
     p_authorised_by_principal_id,p_source_ref
   );
   RETURN v_link_id;
