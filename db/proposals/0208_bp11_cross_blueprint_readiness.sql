@@ -170,6 +170,19 @@ AS $bp10_bp12$
  )
  AND NOT EXISTS (
    SELECT 1
+   FROM sw_comms.message m
+   JOIN sw_comms.message_recipient r USING(message_id)
+   WHERE m.actor_ref='officer-person:'||p_person_id::text
+     AND (r.acknowledgement_state<>'acknowledged' OR r.delivery_state='failed')
+ )
+ AND NOT EXISTS (
+   SELECT 1
+   FROM sw_comms.interagency_request request
+   WHERE request.actor_ref='officer-person:'||p_person_id::text
+     AND (request.state<>'accepted' OR NOT request.responsibility_transferred)
+ )
+ AND NOT EXISTS (
+   SELECT 1
    FROM sw_police.unit_deployment_member dm
    JOIN sw_police.unit_deployment d USING(deployment_id)
    JOIN sw_police.unit_membership dm_membership USING(membership_id)
