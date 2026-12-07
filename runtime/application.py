@@ -129,11 +129,18 @@ class PostgresPlayerApplication:
     bp08_roster_schedule_handler: Any | None = None
     npc_dispatch_lifecycle: PostgresDispatchLifecycle | None = None
     npc_dispatch_assignment_service: PostgresAutomaticDispatchAssignmentService | None = None
+    npc_recovery_reader: PostgresBP11RecoveryReader | None = None
     npc_patrol_schedule_id: int | None = None
     npc_patrol_schedule_handler: Any | None = None
     npc_patrol_input_reader: PostgresNPCPatrolInputReader | None = None
     npc_patrol_activity_executor: PostgresNPCPatrolActivityExecutor | None = None
     npc_patrol_route_feasibility: PostgresBP02PatrolRouteFeasibility | None = None
+
+    def restart_reconciliation_snapshot(self) -> dict:
+        """Expose durable unfinished BP11 work to the NPC Director before resuming."""
+        if self.npc_recovery_reader is None:
+            raise RuntimeError("BP11 restart reconciliation reader is not configured")
+        return self.npc_recovery_reader.snapshot()
 
     def advance_one_tick(self, *, idempotency_key: str | None = None):
         """Advance the game clock after due police retirements and Chief renewal offers run."""
@@ -315,6 +322,7 @@ def create_postgres_player_application(
     if event_handlers and event_authorizer is None:
         raise ValueError("event handlers require an explicit trusted event authorizer")
 
+    npc_recovery_reader = PostgresBP11RecoveryReader(connect)
     kernel = RuntimeKernel(PostgresRuntimeStore(connect))
     recruitment = PostgresRecruitmentService(connect)
     sessions = PostgresSessionLifecycle(connect)
@@ -472,6 +480,7 @@ def create_postgres_player_application(
         bp08_roster_schedule_handler=bp08_roster_schedule_handler,
         npc_dispatch_lifecycle=composed_npc_dispatch_lifecycle,
         npc_dispatch_assignment_service=composed_npc_assignment_service,
+        npc_recovery_reader=npc_recovery_reader,
         npc_patrol_schedule_id=npc_patrol_schedule_id,
         npc_patrol_schedule_handler=npc_patrol_schedule_handler,
         npc_patrol_input_reader=npc_patrol_input_reader,
