@@ -46,7 +46,11 @@ BEGIN
      OR position('handed_over' IN v_definition)=0
      OR position('operator_console_session' IN v_definition)=0
      OR position('sw_comms.contact' IN v_definition)=0
-     OR position('transfer_pending' IN v_definition)=0 THEN
+     OR position('transfer_pending' IN v_definition)=0
+     OR position('message_recipient' IN v_definition)=0
+     OR position('acknowledgement_state' IN v_definition)=0
+     OR position('interagency_request' IN v_definition)=0
+     OR position('responsibility_transferred' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP10 deployment handover, active contact or BP11 session sign-off check is missing';
   END IF;
 
