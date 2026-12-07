@@ -101,13 +101,13 @@ def record_attendance(r: LearnerRecord, *, session_ref: str, attended: bool,
     if r.status not in {"ENROLLED", "IN_PROGRESS"}:
         raise TrainingError("attendance can only be recorded for an active enrolment")
     session = _req(session_ref, "session_ref")
-    if session in r.attendance:
+    if any(item.split(":", 1)[0] == session for item in r.attendance):
         raise TrainingError("session attendance already recorded")
     kind = "SESSION_ATTENDED" if attended else "SESSION_MISSED"
     events = _append(r.events, event_id=event_id, kind=kind,
         actor_ref=actor_ref, tick=tick, reason=reason)
     status = "IN_PROGRESS" if attended else r.status
-    return replace(r, status=status, attendance=r.attendance + (session,), events=events)
+    return replace(r, status=status, attendance=r.attendance + ((session + (":ATTENDED" if attended else ":MISSED")),), events=events)
 
 
 def complete_course(r: LearnerRecord, *, completion_authority_ref: str,
