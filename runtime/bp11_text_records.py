@@ -187,6 +187,7 @@ class PostgresTextRecords:
         }
         rules.update({
             "content_text": FieldAccessRule(action=content_action),
+            "source_ref": FieldAccessRule(action="bp11.text_record.read_sensitive"),
             "speaker_ref": FieldAccessRule(action="bp11.text_record.read_sensitive"),
             "speaker_claim": FieldAccessRule(action="bp11.text_record.read_sensitive"),
         })
