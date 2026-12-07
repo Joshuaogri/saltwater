@@ -88,8 +88,8 @@ class PostgresContactIntake:
         if any(not callable(getattr(contact_port, name, None)) for name in required):
             raise TypeError("contact_port does not implement the BP11 durable contract")
         require_operator_capacity(operator_capacity)
-        if not callable(getattr(channel_readiness, "assert_channel_ready", None)):
-            raise TypeError("channel_readiness must implement assert_channel_ready")
+        if not callable(getattr(channel_readiness, "assert_channel_ready", None)) or not callable(getattr(channel_readiness, "assert_recipient_configured", None)):
+            raise TypeError("channel_readiness must implement channel and recipient readiness")
         self._channel_readiness = channel_readiness
         self._authorization = authorization
         self._principal_id = principal_id
@@ -439,4 +439,15 @@ class PostgresContactIntake:
             self._operator_capacity, actor_ref=payload["actor_ref"],
             action_code=action, effective_tick=payload["effective_tick"],
         )
+        if event_type == "ContactTransferRequested":
+            recipient_ref = payload["attributes"].get("recipient_ref")
+            if not isinstance(recipient_ref, str) or not re.fullmatch(
+                r"officer-person:[1-9][0-9]*", recipient_ref
+            ):
+                raise ContactIntakeError("contact transfer requires a registered NPC operator recipient")
+            if not self._channel_readiness.assert_recipient_configured(
+                recipient_ref, actor_ref=payload["actor_ref"],
+                effective_tick=payload["effective_tick"],
+            ):
+                raise ContactIntakeError("BP09 has no enabled recipient for this contact transfer")
         return self._port.transition_contact(contact_id, **payload)
