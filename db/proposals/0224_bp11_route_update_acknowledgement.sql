@@ -193,7 +193,7 @@ BEGIN
   ) VALUES (
     p_assessment_id,v_deployment.deployment_id,v_deployment.unit_id,
     v_person_id,p_effective_tick,p_actor_ref,p_source_ref,v_event_id,p_idempotency_key
-  ) RETURNING acknowledgement_id INTO v_ack_id;
+  ) RETURNING sw_police.dispatch_route_update_acknowledgement.acknowledgement_id INTO v_ack_id;
 
   RETURN QUERY SELECT v_ack_id,p_assessment_id,v_deployment.deployment_id,
     v_deployment.unit_id,false;
