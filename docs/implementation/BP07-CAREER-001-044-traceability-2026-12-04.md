@@ -32,7 +32,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-013 | Acting appointment expires | **Verified** | Acting-rank projection expires at the committed end tick; explicit expiry event is append-only and replay-safe; substantive rank is restored in current projection. Workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107) passed. |
 | CAREER-014 | Acting extension lacks approval | **Verified** | A consecutive same-rank interval reusing the prior authority or decision reference is rejected; a conflicting replay is also rejected. Disposable acceptance passed in workflow [47416358107](https://github.com/Joshuaogri/saltwater/actions/runs/47416358107). |
 | CAREER-015 | Mandatory qualification missing/expired | **Verified** | The BP06/BP32 live-tick acceptance directly exercises the BP07 authorised Investigator-post appointment writer: a published, verified specialist award is valid through its expiry tick and blocks a new Investigator appointment on the following tick. Full PKG-001 run [47792735846](https://github.com/Joshuaogri/saltwater/actions/runs/47792735846) passed.
-| CAREER-016 | Pending allegation | Not evidenced | Prove allegation is never treated as a final conduct finding. |
+| CAREER-016 | Pending allegation | **Verified** | BP31 disposable acceptance records a pending complaint and allegation, proves no final finding or downstream finding reference exists, confirms BP06 conduct-outcome reader returns zero rows, and proves BP06 service plus BP07 career/rank/post histories remain unchanged. Full BP05 disposable workflow [47817144090](https://github.com/Joshuaogri/saltwater/actions/runs/47817144090), step 15 passed. |
 | CAREER-017 | Final finding affects eligibility | Not evidenced | Policy-authorised final-outcome integration needs a career eligibility test. |
 | CAREER-018 | Finding overturned | Not evidenced | Reassessment and preserved decision history need direct acceptance. |
 | CAREER-019 | Service reaches 35 years | **Verified** | Exact-boundary service projection and coordinated retirement writer; positive-path disposable acceptance [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012). |
@@ -88,9 +88,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 17 |
+| Verified | 18 |
 | Partial | 7 |
-| Not evidenced | 20 |
+| Not evidenced | 19 |
 | Total | 44 |
 
 **No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
