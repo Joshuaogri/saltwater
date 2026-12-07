@@ -8,6 +8,9 @@ on:
       - 'db/proposals/0037_bp03_person_routines_and_movement.sql'
       - 'tests/pkg001/bp03_person_routines_movement_acceptance.sql'
       - 'db/proposals/0039_bp03_person_attribute_claims.sql'
+      - 'db/proposals/0061_bp30_governance_authority_records.sql'
+      - 'db/proposals/0234_bp30_civil_registration_reference.sql'
+      - 'tests/pkg001/bp30_governance_authority_records_acceptance.sql'
       - 'tests/pkg001/bp03_person_attribute_claims_acceptance.sql'
       - 'tests/pkg001/test_bp42_game_access.py'
       - 'tests/pkg001/population_union_acceptance.sql'
@@ -61,6 +64,12 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp03_person_routines_movement_acceptance.sql
       - name: Apply BP03 sourced person attribute references
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0039_bp03_person_attribute_claims.sql
+      - name: Apply BP30 governance authority and civil registration interface
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0061_bp30_governance_authority_records.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0234_bp30_civil_registration_reference.sql
+      - name: Verify BP30 governance authority boundaries
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp30_governance_authority_records_acceptance.sql
       - name: Verify education, health and care reference-only contracts
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp03_person_attribute_claims_acceptance.sql
       - name: Verify BP42 private person-record default-deny boundary
