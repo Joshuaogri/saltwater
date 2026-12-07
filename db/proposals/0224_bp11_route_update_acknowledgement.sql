@@ -185,7 +185,7 @@ BEGIN
   v_event_id:=sw_runtime.submit_event_work(
     'DISPATCH_ROUTE_UPDATE_ACKNOWLEDGED','police','bp11:dispatch:route-update-ack',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp11',
-    p_source_ref,NULL,p_assessment_id::text,'police_operational',5
+    p_source_ref,NULL,p_assessment_id,'police_operational',5
   );
   INSERT INTO sw_police.dispatch_route_update_acknowledgement(
     assessment_id,deployment_id,unit_id,acknowledged_person_id,effective_tick,
