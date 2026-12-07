@@ -32,6 +32,9 @@ DECLARE
   v_rejected boolean:=false;
   v_living_before integer;
   v_living_after integer;
+  v_rehire_appointment uuid:=gen_random_uuid();
+  v_rehire_replay uuid;
+  v_service_number_before text;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
@@ -476,11 +479,70 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'service/career historical ledgers did not retain all lifecycle transitions';
   END IF;
--- PERS-018: BP06 closes the NPC's service engagement; BP03 owns canonical death.
+-- PERS-019: rehire reuses the same canonical person and personnel dossier.
+   SELECT service_number INTO STRICT v_service_number_before
+   FROM sw_police.personnel WHERE personnel_id=v_personnel_id;
+   PERFORM sw_police.transition_personnel_service_engagement(
+     v_service_appointment,'separated','BP06-AT03:SEPARATION',
+     'simulation:personnel-authority','Complete prior service separation before rehire'
+   );
+   UPDATE sw_runtime.state SET world_tick=v_tick+4
+   WHERE singleton=1 AND world_tick=v_tick+3;
+   IF NOT FOUND THEN RAISE EXCEPTION 'could not advance to the rehire effective tick'; END IF;
+   v_rehire_replay:=sw_police.rehire_personnel_service(
+     v_rehire_appointment,v_personnel_id,v_tick+4,
+     'BP05:AUTHORITY:PERSONNEL-REHIRE','simulation:npc-director',
+     'NPC Director approves rehire after completed separation',
+     'BP06-AT03:REHIRE'
+   );
+   IF v_rehire_replay<>v_rehire_appointment
+      OR sw_police.rehire_personnel_service(
+        v_rehire_appointment,v_personnel_id,v_tick+4,
+        'BP05:AUTHORITY:PERSONNEL-REHIRE','simulation:npc-director',
+        'NPC Director approves rehire after completed separation',
+        'BP06-AT03:REHIRE'
+      )<>v_rehire_appointment
+      OR NOT EXISTS(
+        SELECT 1 FROM sw_police.personnel_service_current
+        WHERE personnel_id=v_personnel_id
+          AND appointment_id=v_rehire_appointment
+          AND appointment_type='rehire' AND service_state='active'
+      )
+      OR (SELECT count(*) FROM sw_police.personnel WHERE person_id=v_person_id)<>1
+      OR (SELECT count(*) FROM sw_police.personnel
+          WHERE personnel_id=v_personnel_id AND service_number=v_service_number_before)<>1
+      OR NOT EXISTS(
+        SELECT 1 FROM sw_police.personnel_service_engagement
+        WHERE appointment_id=v_service_appointment AND service_state='separated'
+      )
+      OR NOT EXISTS(
+        SELECT 1 FROM sw_people.population_state
+        WHERE person_id=v_person_id AND life_status=1 AND active_police_service
+      )
+      OR (SELECT count(*) FROM sw_police.personnel_service_current
+          WHERE personnel_id=v_personnel_id)<>1 THEN
+     RAISE EXCEPTION 'rehire did not create one new active service appointment on the existing canonical person and personnel dossier';
+   END IF;
+   v_rejected:=false;
+   BEGIN
+     PERFORM sw_police.rehire_personnel_service(
+       gen_random_uuid(),v_personnel_id,v_tick+4,
+       'BP05:AUTHORITY:PERSONNEL-REHIRE','simulation:npc-director',
+       'A second concurrent rehire must be rejected',
+       'BP06-AT03:REHIRE-DUPLICATE'
+     );
+     RAISE EXCEPTION 'rehire created a second overlapping primary appointment';
+   EXCEPTION WHEN raise_exception THEN
+     IF SQLERRM='rehire created a second overlapping primary appointment' THEN RAISE; END IF;
+     v_rejected:=true;
+   END;
+   IF NOT v_rejected THEN RAISE EXCEPTION 'overlapping rehire appointment was accepted'; END IF;
+
+   -- PERS-018: BP06 closes the NPC's service engagement; BP03 owns canonical death.
    SELECT living_included INTO STRICT v_living_before
    FROM sw_people.population_counter WHERE singleton=1;
    PERFORM sw_police.transition_personnel_service_engagement(
-     v_service_appointment,'deceased','BP06-AT03:DECEASED-SERVICE',
+     v_rehire_appointment,'deceased','BP06-AT03:DECEASED-SERVICE',
      'simulation:personnel-authority','Close police service following canonical NPC death'
    );
    PERFORM sw_people.record_person_death(
@@ -504,7 +566,7 @@ BEGIN
       )
       OR (SELECT count(*) FROM sw_police.personnel WHERE personnel_id=v_personnel_id AND person_id=v_person_id)<>1
       OR (SELECT count(*) FROM sw_police.personnel_service_engagement
-          WHERE appointment_id=v_service_appointment AND personnel_id=v_personnel_id)<>1
+          WHERE appointment_id=v_rehire_appointment AND personnel_id=v_personnel_id)<>1
       OR (SELECT count(*) FROM sw_police.personnel_service_event
           WHERE personnel_id=v_personnel_id AND new_state='deceased')<>1 THEN
      RAISE EXCEPTION 'death did not preserve the canonical NPC/personnel identity while ending service and living population qualification';
@@ -520,7 +582,7 @@ BEGIN
    v_rejected:=false;
    BEGIN
      PERFORM sw_police.transition_personnel_service_engagement(
-       v_service_appointment,'active','BP06-AT03:DEATH-REACTIVATION',
+       v_rehire_appointment,'active','BP06-AT03:DEATH-REACTIVATION',
        'simulation:personnel-authority','Attempt to reactivate deceased NPC police service'
      );
      RAISE EXCEPTION 'deceased NPC police service was reactivated';
