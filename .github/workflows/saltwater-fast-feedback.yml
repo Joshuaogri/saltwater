@@ -96,6 +96,9 @@ jobs:
           - name: corrections
             # BP29 sentence intake, acknowledged admission, supervision and release execution.
             tests: "tests.pkg001.test_bp29_corrections"
+          - name: department-governance
+            # BP30 institutional decisions, authority references and status lifecycle.
+            tests: "tests.pkg001.test_bp30_governance"
     name: fast-${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
