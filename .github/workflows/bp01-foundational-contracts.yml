@@ -2,6 +2,24 @@ name: BP-01 foundational contract tests
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'runtime/bp01_foundations.py'
+      - 'runtime/security.py'
+      - 'runtime/application.py'
+      - 'runtime/simulation_director.py'
+      - 'runtime/scheduling.py'
+      - 'runtime/npc_dispatch*.py'
+      - 'runtime/npc_deployment_progression_scheduler.py'
+      - 'tests/pkg001/test_bp01_foundations.py'
+      - 'tests/pkg001/test_authorization.py'
+      - 'tests/pkg001/test_hidden_truth_firewall.py'
+      - 'tests/pkg001/test_simulation_director.py'
+      - 'tests/pkg001/test_npc_dispatch*.py'
+      - 'tests/pkg001/test_npc_deployment_progression_scheduler.py'
+      - 'docs/blueprint/divisions/BP-01-GAME-IDENTITY-FOUNDATIONS-GOVERNING-RULES.md'
+      - 'docs/implementation/BP01-foundational-implementation-register.md'
 
 permissions:
   contents: read
@@ -48,3 +66,11 @@ jobs:
         run: python -m unittest discover -s tests/pkg001 -p "test_postgres_npc_dispatch.py" -v
       - name: Test persistence checkpoint and recovery contracts
         run: python -m unittest discover -s tests/pkg001 -p "test_recovery.py" -v
+      - name: Test hidden-truth firewall across ordinary information surfaces
+        run: python -m unittest discover -s tests/pkg001 -p "test_hidden_truth_firewall.py" -v
+      - name: Test shared Simulation Director lifecycle and player-presence boundary
+        run: python -m unittest discover -s tests/pkg001 -p "test_simulation_director.py" -v
+      - name: Test NPC deployment progression and paused-runtime boundary
+        run: python -m unittest discover -s tests/pkg001 -p "test_npc_deployment_progression_scheduler.py" -v
+      - name: Test NPC dispatch assignment schedule integration
+        run: python -m unittest discover -s tests/pkg001 -p "test_npc_dispatch_assignment_scheduler.py" -v
