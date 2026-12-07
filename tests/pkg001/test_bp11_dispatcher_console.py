@@ -164,6 +164,31 @@ class BP11DispatcherConsoleTests(unittest.TestCase):
         self.assertIn("SWPS-UNIT-PATROL", result)
         self.assertEqual(assignment.calls, [("trusted-session", 5)])
 
+    def test_multi_unit_assignment_command_reports_distinct_units_and_shortfall(self):
+        class AssignmentService:
+            def assign(self, credential, incident_id):
+                raise AssertionError("single-unit path must not be used")
+            def assign_multiple(self, credential, incident_id, *, unit_count):
+                self.call = (credential, incident_id, unit_count)
+                return {
+                    "status": "partially_assigned",
+                    "requested_units": 3,
+                    "assigned_units": 2,
+                    "assignments": [{"unit_id": "UNIT-A"}, {"unit_id": "UNIT-B"}],
+                    "resource_shortfall": "No third eligible unit is available.",
+                }
+        assignment = AssignmentService()
+        console = PostgresDispatcherConsole(
+            Board(), Lifecycle(), "trusted-session", assignment_service=assignment,
+        )
+
+        result = console.execute(("assign_multiple", "5", "3"))
+
+        self.assertIn("2/3 distinct units", result)
+        self.assertIn("UNIT-A, UNIT-B", result)
+        self.assertIn("No third eligible unit", result)
+        self.assertEqual(assignment.call, ("trusted-session", 5, 3))
+
     def test_durable_lifecycle_command_uses_database_tick_and_expected_state(self):
         class DeploymentPort:
             def get_deployment(self, deployment_id):
