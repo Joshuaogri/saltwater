@@ -666,3 +666,8 @@ The compact regression suite is `tests/pkg001/test_bp38_record_store.py`, added 
 **Explicitly not performed:** no Neon connection, migration, schema change, seed, import, upload, production write or database mutation. Any future durable persistence work requires a separate user-authorised scope and storage estimate before a write.
 
 **BP38 compact baseline status:** IMPLEMENTED. Automated CI verification remains pending until the workflow run completes successfully.
+
+
+## Implemented retention policy slice — 2026-12-07
+
+Proposal `db/proposals/0232_bp38_text_record_retention_policy.sql` implements a BP38-owned policy contract for BP11 text records and text-capture gaps. The approved default is indefinite preservation with automatic expiry disabled. A legal hold is additive: placing one adds an explicit hold state; releasing it does not shorten or remove the base retention obligation. Hold history is append-only and is not directly writable by the BP11 game-command role. BP11 reads the current policy and hold state; BP23/BP42 must supply the controlled authority-bearing hold-event writer before legal holds can be created through gameplay. No retention interval or deletion date is invented.
