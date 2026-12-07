@@ -146,6 +146,26 @@ AS $bp09_recipient$
      AND r.operational_state='enabled'
      AND r.valid_from_tick<=p_tick
      AND (r.valid_until_tick IS NULL OR r.valid_until_tick>p_tick)
+     AND (
+       (r.recipient_kind='service' AND EXISTS (
+         SELECT 1 FROM sw_police.bp04_interagency_service_registry service
+         WHERE service.service_ref=r.recipient_ref
+           AND service.operational_state='available'
+           AND service.valid_from_tick<=p_tick
+           AND (service.valid_until_tick IS NULL OR service.valid_until_tick>p_tick)
+       ))
+       OR (r.recipient_kind='unit' AND EXISTS (
+         SELECT 1 FROM sw_police.unit_profile u
+         WHERE u.unit_id=r.recipient_ref AND u.lifecycle_state='active'
+       ))
+       OR (r.recipient_kind='person' AND EXISTS (
+         SELECT 1 FROM sw_police.personnel_service_current p
+         WHERE 'officer-person:'||p.person_id::text=r.recipient_ref
+           AND p.service_state IN ('active','probationary')
+       ))
+       OR (r.recipient_kind='role' AND r.recipient_ref IN
+         ('call_taker','dispatcher','combined_operator','radio_operator','supervisor'))
+     )
  )
 $bp09_recipient$;
 
