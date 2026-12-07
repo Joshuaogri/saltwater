@@ -11,6 +11,7 @@ BEGIN
   FROM sw_runtime.state WHERE singleton=1;
   -- This is an isolated disposable database; establish the running,
   -- player-present boundary for the contact writes and leave it in place.
+  UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
 
   INSERT INTO sw_police.bp04_interagency_service_registry(
     service_ref,service_code,organisation_ref,service_name,operational_state,
