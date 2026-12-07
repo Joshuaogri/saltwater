@@ -16,6 +16,7 @@ BEGIN
   IF to_regprocedure('sw_police.bp11_operator_action_ready(integer,bigint,text)') IS NULL
      OR to_regprocedure('sw_police.bp11_console_ready(text,bigint)') IS NULL
      OR to_regprocedure('sw_police.bp11_fallback_console_ready(text,bigint)') IS NULL
+     OR to_regprocedure('sw_police.bp11_fallback_console_mapping_ready(text,text,bigint)') IS NULL
      OR to_regprocedure('sw_police.bp11_channel_ready(text,bigint)') IS NULL
      OR to_regprocedure('sw_police.bp11_channel_recipient_configured(text,bigint)') IS NULL
      OR to_regprocedure('sw_comms.bp11_interagency_service_available(text,bigint)') IS NULL
@@ -83,6 +84,16 @@ BEGIN
   IF position('bp09_communications_fallback' IN v_definition)=0
      OR position('bp11_console_ready' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP09 logical fallback console does not require live primary/fallback readiness';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'sw_police.bp11_fallback_console_mapping_ready(text,text,bigint)'::regprocedure
+  ) INTO v_definition;
+  IF position('bp09_communications_fallback' IN v_definition)=0
+     OR position('bp11_console_ready' IN v_definition)=0
+     OR position('p_primary_console_ref' IN v_definition)=0
+     OR position('p_fallback_console_ref' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP11 exact fallback-console mapping readiness is not owner-backed';
   END IF;
 
   SELECT pg_get_functiondef(
