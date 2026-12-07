@@ -45,7 +45,7 @@ class DispatchCreationServiceTests(unittest.TestCase):
         service.create("npc-session", unit_id="SWPS-UNIT-PATROL", capability_code="patrol", incident_id=5,
             membership_ids=[uuid4()], objective="Respond", priority=2, authority_ref="NPC:AUTH",
             source_ref="CAD:5", idempotency_key="create:npc:5", effective_tick=10,
-            route_evidence={"feasible": True, "total_ticks": 0, "route_edge_refs": [], "route_leg_ticks": []})
+            route_evidence=ROUTE_EVIDENCE)
         self.assertEqual(auth.kwargs["expected_principal_kind"], PrincipalKind.SERVICE)
         self.assertEqual(port.command["actor_ref"], "npc-director:" + str(principal_id))
 
@@ -58,7 +58,7 @@ class DispatchCreationServiceTests(unittest.TestCase):
         service=PostgresDispatchCreationService(Auth(),uuid4(),ReplayedPort())
         result=service.create("session",unit_id="SWPS-UNIT-PATROL",capability_code="patrol",incident_id=5,
             membership_ids=[uuid4()],objective="Respond",priority=2,authority_ref="AUTH:1",
-            source_ref="CAD:5",idempotency_key="create:5",effective_tick=10)
+            source_ref="CAD:5",idempotency_key="create:5",effective_tick=10,route_evidence=ROUTE_EVIDENCE)
         self.assertEqual(result["status"],"issued")
 
     def test_missing_or_invalid_capability_is_rejected(self):
