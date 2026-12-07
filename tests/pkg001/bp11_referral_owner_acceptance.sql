@@ -2,19 +2,15 @@
 DO $bp11_referral$
 DECLARE
   v_tick bigint;
-  v_prior_state smallint;
-  v_prior_player_present boolean;
   v_contact uuid;
   v_unavailable_contact uuid;
   v_state text;
   v_blocked boolean;
 BEGIN
-  SELECT state,player_present,world_tick
-  INTO STRICT v_prior_state,v_prior_player_present,v_tick
+  SELECT world_tick INTO STRICT v_tick
   FROM sw_runtime.state WHERE singleton=1;
-  -- The acceptance is a controlled disposable fixture. Temporarily restore
-  -- the running/player-present boundary and put it back before exiting.
-  UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+  -- This is an isolated disposable database; establish the running,
+  -- player-present boundary for the contact writes and leave it in place.
 
   INSERT INTO sw_police.bp04_interagency_service_registry(
     service_ref,service_code,organisation_ref,service_name,operational_state,
@@ -99,9 +95,6 @@ BEGIN
     RAISE EXCEPTION 'BP11 referral to unavailable BP04 service was accepted';
   END IF;
 
-  UPDATE sw_runtime.state
-  SET state=v_prior_state,player_present=v_prior_player_present
-  WHERE singleton=1;
 END
 $bp11_referral$;
 
