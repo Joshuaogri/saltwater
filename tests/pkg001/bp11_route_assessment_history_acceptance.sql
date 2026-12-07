@@ -78,7 +78,7 @@ BEGIN
     'sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,bigint)'::regprocedure
   ) INTO v_definition;
   IF position('v_runtime.world_tick<>p_effective_tick' IN v_definition)=0
-     OR position('v_assessment.assessment_id' IN v_definition)=0
+     OR position('WHERE a.assessment_id=p_assessment_id' IN v_definition)=0
      OR position('current_route.assessment_id' IN v_definition)=0
      OR position('v_person_id' IN v_definition)=0
      OR position('unit_deployment_member' IN v_definition)=0
