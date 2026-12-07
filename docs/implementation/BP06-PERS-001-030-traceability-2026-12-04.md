@@ -8,8 +8,8 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 29 |
-| Partial implementation/evidence | 1 |
+| Verified at the stated test boundary | 30 |
+| Partial implementation/evidence | 0 |
 | Not evidenced | 0 |
 | Total | 30 |
 
@@ -37,6 +37,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 - PKG-001 disposable PostgreSQL workflow [47789558285](https://github.com/Joshuaogri/saltwater/actions/runs/47789558285): corrected full workflow passed; PERS-029 rescinded appointment, BP03 qualification removal, BP06 current-service exclusion and BP08 active-member/post-staffing reconciliation assertions passed.
 - PKG-001 disposable PostgreSQL workflow [47790849515](https://github.com/Joshuaogri/saltwater/actions/runs/47790849515): full workflow passed; PERS-030 clean-versus-defective dossier completeness assertions passed, and PERS-027 employment-event reconciliation was revalidated using effective/recorded-time ordering.
 - PKG-001 disposable PostgreSQL workflow [47791473025](https://github.com/Joshuaogri/saltwater/actions/runs/47791473025): full workflow passed; PERS-005 canonical BP03 name change, append-only profile history, SW-UNS reservation transition and unchanged BP06 dossier/person identity assertions passed.
+- PKG-001 disposable PostgreSQL workflow [47792735846](https://github.com/Joshuaogri/saltwater/actions/runs/47792735846): full workflow passed; PERS-008 end-to-end BP30/BP32 approval, assessment, award publication and live-tick inclusive expiry/next-tick eligibility rejection assertions passed.
 
 ## Test-by-test disposition
 
@@ -118,3 +119,12 @@ PERS-030 is **Verified** at the BP06 personnel completeness acceptance boundary.
 ### PERS-005 closeout — 2026-12-07
 
 PERS-005 is **Verified** at the BP03/BP06 identity integration boundary. The test reuses the canonical BP03 person record, profile-history trigger and SW-UNS name registry; BP06 continues to reference the same person and personnel dossier without duplicating identity or storing a competing name. The transaction-local authenticated actor/source/reason context is supplied for the controlled fictional NPC Director change. Full PKG-001 disposable PostgreSQL run [47791473025](https://github.com/Joshuaogri/saltwater/actions/runs/47791473025) passed. No Neon writes were made.
+
+
+### PERS-008 closeout — 2026-12-07
+
+PERS-008 is **Verified** at the end-to-end BP30/BP32/BP06/BP07 boundary. The acceptance uses real disposable governance approval records, a BP32 definition and passing assessment, an authorised award, and the existing BP32-to-BP06 publication path. It proves inclusive validity through the expiry tick, invalidity from the next tick, and rejection of a new operational appointment after expiry. Integration uncovered and corrected the mismatch between BP06's BP32-source validation and BP32's exact BP30 decision reference: BP06 now preserves the BP30 decision as `authority_ref` and the BP32 award as `source_ref`. Full PKG-001 disposable PostgreSQL run [47792735846](https://github.com/Joshuaogri/saltwater/actions/runs/47792735846) passed. No Neon writes were made.
+
+## BP06 completion summary — 2026-12-07
+
+All 30 PERS acceptance criteria are now **Verified (30/30)** at their documented acceptance boundaries. No BP06 PERS criterion remains partial or not evidenced. This closes the BP06 criterion verification list; it does not by itself certify every BP06 operational scenario or full cross-blueprint playable-session release.
