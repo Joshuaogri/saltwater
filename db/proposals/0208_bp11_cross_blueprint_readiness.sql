@@ -2,7 +2,8 @@
 -- BP08 owns operator duty/qualification eligibility; BP09 owns console/channel
 -- readiness; BP04 owns partner registration; BP10 owns accepted handovers and
 -- BP12 projects those accepted events into incident history.
--- Proposal only: never applied to Neon by this change. No fictional assets or
+-- Proposal only: never applied to Neon by this change.
+-- Integrated acceptance applies BP04/BP09 owner proposals 0219/0220 and restart projection 0221. No fictional assets or
 -- agencies are pre-seeded; an absent registration always fails closed.
 BEGIN;
 
