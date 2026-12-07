@@ -173,13 +173,13 @@ The 120 COM identifiers remain traceable, but closure is governed by these ten c
 
 ## Blocking work before BP11 can be COMPLETE
 
-1. Connect real BP08/BP09/BP32/BP33 operator posts, roster/attendance, qualifications, workload and console-device inventory. The current interfaces and fail-closed behaviour are tested, but no live owner provider is yet supplied.
-2. Complete the remaining COM-030–COM-043 scenario coverage: multiple eligible units and deterministic choice, rejection and reassignment, cancellation after movement, and explicit BP10 coverage-impact reconciliation. The BP02/BP10 route-feasibility provider is now connected to NPC dispatch selection; the current fast-feedback and disposable PostgreSQL passes do not yet prove every COM scenario.
-3. Complete BP09 radio/channel configuration, recipient permissions, coverage, fallback-centre routing and real interagency registry integration. Unknown/unconfigured channels and services must remain unavailable.
-4. Complete BP42 field-level redaction, sensitive-source propagation, caller conflict/recusal, minimum disclosure and hidden-truth acceptance.
+1. Complete population-backed BP08/BP09/BP32/BP33 operator scenarios: the owner readiness queries and action-specific qualification gates are wired and disposable-tested, but missing authoritative roster, attendance, qualification, workload or console records intentionally block work rather than create fictional staffing or devices.
+2. Complete the remaining COM-030–COM-043 scenario evidence: execute multi-unit allocation, reasoned rejection/reassignment, cancellation after departure and destination-correction rerouting; add explicit BP10 coverage-impact and concurrent-allocation acceptance. Multi-unit assignment, lifecycle commands, last-known-position preservation and append-only route reassessment are implemented; the full scenarios are not yet closed.
+3. Complete population-backed BP09 channel/recipient coverage and end-to-end fallback transfer, plus operational BP04 interagency service handoff. Owner registries and same-centre fallback-console readiness are implemented; absent/unconfigured services remain unavailable.
+4. Complete propagation of field-level redaction and sensitive-source restrictions to every referral/recipient, BP42 oversight-authority binding, caller conflict/recusal and hidden-truth acceptance. BP11 text-record reads/exports already redact restricted fields.
 5. Complete BP38/BP39 retention/legal-hold integration and BP23 evidence handover for text records.
 6. Complete remaining CAD lifecycle scenarios: successful non-crime referral and duplicate handoff, priority reassessment, reopen, late receipts and wrong-recipient disclosure. Contact closure disposition is now enforced and passed its disposable PostgreSQL acceptance.
-7. Complete active-call and active-dispatch restart reconciliation, operator handover acknowledgement and sign-off checks against live BP10/BP12 task state.
+7. Complete NPC Director owner-by-owner restart decisions and acknowledged handover against live BP04/BP08/BP09/BP10/BP12 records. The read-only recovery queue is implemented and exposed; it deliberately does not auto-resume work.
 8. Execute the full COM-001–COM-120 scenario gate and record each ID's exact evidence, result and owning-blueprint acknowledgement. Component-level passes do not substitute for the full scenario gate.
 9. Re-run both complete gates after owner integrations and scenario coverage are complete; only then update the master dashboard to COMPLETE.
 
