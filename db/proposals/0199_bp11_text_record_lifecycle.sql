@@ -302,7 +302,8 @@ SET search_path=pg_catalog,sw_comms
 AS $retention$
 DECLARE
   v_existing sw_comms.text_record_access_event%ROWTYPE;
-  v_policy sw_core.record_retention_policy%ROWTYPE;
+  v_retention_mode text;
+  v_automatic_expiry boolean;
   v_hold_active boolean:=false;
   v_status text;
 BEGIN
@@ -331,7 +332,8 @@ BEGIN
     ON CONFLICT(idempotency_key) DO NOTHING;
   END IF;
 
-  SELECT * INTO v_policy
+  SELECT retention_mode,automatic_expiry
+  INTO v_retention_mode,v_automatic_expiry
   FROM sw_core.current_record_retention_policy
   WHERE policy_code='BP11_TEXT_RECORD';
   IF NOT FOUND THEN
@@ -348,10 +350,10 @@ BEGIN
 
   v_status:=CASE WHEN v_hold_active
     THEN 'preserve_indefinitely_legal_hold'
-    ELSE v_policy.retention_mode
+    ELSE v_retention_mode
   END;
   RETURN QUERY SELECT p_text_record_id,'BP38'::text,
-    v_policy.automatic_expiry,v_status;
+    v_automatic_expiry,v_status;
 END
 $retention$;
 
