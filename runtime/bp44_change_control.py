@@ -156,7 +156,7 @@ class BP44ControlRegister:
             updated = ChangeRequest(**{**item.__dict__, "status": ChangeStatus.APPROVED}) if hasattr(item, "__dict__") else ChangeRequest(
                 item.change_id, item.requester, item.reason, item.change_class, item.scope,
                 item.affected_divisions, ChangeStatus.APPROVED, item.content_hash, approver,
-                approved_hash, item.history + ("approved",))
+                approved_hash, item.history + ("approved",), item.impact_refs)
             self._changes[change_id] = updated
             return updated
 
