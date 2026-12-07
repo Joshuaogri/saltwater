@@ -6,6 +6,7 @@ DECLARE
   sup_person integer; sup_personnel uuid:=gen_random_uuid();
   sup2_person integer; sup2_personnel uuid:=gen_random_uuid();
   supervisor_link_id text; supervisor_link_replay text;
+  acting_link_id text; acting_link_replay text;
   recruit_person integer; pid uuid; cid uuid; svc text;
   stage_event bigint; stage_replay bigint; rank_id uuid; rank_replay uuid;
   replay_pid uuid; replay_cid uuid; replay_svc text;
@@ -129,6 +130,43 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'BP06 supervisor change did not preserve old link, create new effective link or replay exactly';
   END IF;
+
+  acting_link_id:=sw_police.appoint_temporary_acting_supervisor(
+    pid,sup_personnel,t+2,t+4,
+    'simulation:npc-personnel-authority',v_admin,'BP06-AT01:ACTING-SUPERVISOR'
+  );
+  acting_link_replay:=sw_police.appoint_temporary_acting_supervisor(
+    pid,sup_personnel,t+2,t+4,
+    'simulation:npc-personnel-authority',v_admin,'BP06-AT01:ACTING-SUPERVISOR'
+  );
+  IF acting_link_replay<>acting_link_id
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.personnel_supervision_link
+       WHERE supervision_link_id=acting_link_id
+         AND supervisee_personnel_id=pid
+         AND supervisor_personnel_id=sup_personnel
+         AND relationship_type='acting_supervisor'
+         AND effective_from_tick=t+2 AND effective_to_tick=t+3
+     )
+     OR EXISTS (
+       SELECT 1 FROM sw_police.personnel_supervision_link
+       WHERE supervisee_personnel_id=pid
+         AND relationship_type='acting_supervisor'
+         AND effective_from_tick<=t+4
+         AND (effective_to_tick IS NULL OR effective_to_tick>=t+4)
+     ) THEN
+    RAISE EXCEPTION 'BP06 acting supervisor appointment, exact replay or automatic expiry failed';
+  END IF;
+
+  BEGIN
+    PERFORM sw_police.appoint_temporary_acting_supervisor(
+      pid,sup2_personnel,t+3,t+5,
+      'simulation:npc-personnel-authority',v_admin,'BP06-AT01:ACTING-SUPERVISOR-OVERLAP'
+    );
+    RAISE EXCEPTION 'BP06 accepted overlapping acting supervisor appointments';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='BP06 accepted overlapping acting supervisor appointments' THEN RAISE; END IF;
+  END;
 
   SELECT personnel_id,career_id,service_number INTO STRICT replay_pid,replay_cid,replay_svc
   FROM sw_police.recruit_npc_officer(
