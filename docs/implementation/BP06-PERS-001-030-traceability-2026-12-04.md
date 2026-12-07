@@ -8,8 +8,8 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 22 |
-| Partial implementation/evidence | 3 |
+| Verified at the stated test boundary | 23 |
+| Partial implementation/evidence | 2 |
 | Not evidenced | 5 |
 | Total | 30 |
 
@@ -30,6 +30,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 - PKG-001 disposable PostgreSQL workflow [47731937100](https://github.com/Joshuaogri/saltwater/actions/runs/47731937100): full workflow passed; BP06 backdated service-event correction, immutable history and effective/recorded-time projection acceptance step 27 passed.
 - PKG-001 disposable PostgreSQL workflow [47732299328](https://github.com/Joshuaogri/saltwater/actions/runs/47732299328): full workflow passed; BP06 admission at the BP03 10,000-person ceiling acceptance step 28 passed.
 - PKG-001 disposable PostgreSQL workflow [47733117004](https://github.com/Joshuaogri/saltwater/actions/runs/47733117004): full workflow passed; BP06 BP42 restricted personnel-file reader acceptance step 29 passed.
+- PKG-001 disposable PostgreSQL workflow [47733117004](https://github.com/Joshuaogri/saltwater/actions/runs/47733117004): the same BP06 acceptance also exercised PERS-024 purpose-filtered directory export, redacted field profile, allow/deny decisions, audit events and command-only execution; step 29 passed.
 
 ## Test-by-test disposition
 
@@ -58,7 +59,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 | PERS-021 | Count personnel | **Verified** | BP06 current/headcount views and the effective-tick BP06/BP08/BP33 distinct-person reconciliation are tested; overlapping memberships are not added as extra people. |
 | PERS-022 | Reach 10,000 population ceiling | **Verified** | Disposable BP06/BP03 acceptance fills the canonical population to 9,999, proves one active NPC police appointment reaches exactly 10,000, then proves the next appointment is rejected atomically with no dossier, engagement or headcount bypass; full PKG-001 workflow run 47732299328 passed, including step 28. |
 | PERS-023 | Request restricted personnel file | **Verified** | BP06 `restricted_personnel_file_at_tick` returns the NPC dossier only through a BP42 session-scoped allow; acceptance proves unknown and revoked sessions fail closed, explicit deny overrides allow, and command-only execution; full PKG-001 workflow run 47733117004 passed, including step 29. |
-| PERS-024 | Export directory | **Not evidenced** | A purpose-filtered, field-redacted BP06 directory export and audit acceptance are not evidenced. |
+| PERS-024 | Export directory | **Verified** | Proposal `0214_bp06_purpose_filtered_directory_export.sql` provides a current-tick, BP42 purpose-authorised export with a minimal field profile, exclusion of player identity bindings, and append-only allow/deny audit events. Integrated acceptance proves operational-roster export, personnel-management purpose denial/allow, redacted fields and command-only execution; PKG-001 run [47733117004](https://github.com/Joshuaogri/saltwater/actions/runs/47733117004), step 29 passed. |
 | PERS-025 | Restore personnel history | **Not evidenced** | BP39 owns recovery. A BP06-specific restore/replay acceptance proving no duplicate or lost personnel history is not located. |
 | PERS-026 | Query historical service state | **Verified** | BP06 effective-tick workforce reader reconstructs service state from append-only events; acceptance proves historical transitions and rejects null/negative ticks. |
 | PERS-027 | Conflicting upstream status | **Not evidenced** | No cross-owner conflict/reconciliation queue acceptance proves conflicting BP03/BP33/BP06 state is surfaced without silent overwrite. |
