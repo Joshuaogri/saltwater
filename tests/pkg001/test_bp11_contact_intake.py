@@ -28,6 +28,7 @@ class ContactPort:
         self.reads = []
         self.queue_reads = []
         self.callback_attempts = []
+        self.business_links = []
 
     def read_contact(self, contact_id, **payload):
         self.reads.append((contact_id, payload))
@@ -43,6 +44,10 @@ class ContactPort:
     def record_callback_attempt(self, contact_id, **payload):
         self.callback_attempts.append((contact_id, payload))
         return {"callback_attempt_id": 9, "outcome": payload["outcome"], "replayed": False}
+
+    def link_business_caller(self, contact_id, **payload):
+        self.business_links.append((contact_id, payload))
+        return {"contact_id": contact_id, "business_id": payload["business_id"], "replayed": False}
 
     def create_contact(self, **payload):
         self.created.append(payload)
@@ -145,6 +150,41 @@ class BP11ContactIntakeTests(unittest.TestCase):
         with self.assertRaises(ContactIntakeError):
             self.receive()
         self.assertEqual(self.port.created, [])
+
+    def test_business_caller_links_existing_bp04_reference_without_person_creation(self):
+        contact_id = uuid4()
+        result = self.service.link_business_caller(
+            "operator-token", contact_id, business_id="SW-BIZ-0042",
+            effective_tick=12, reason="Caller identifies as the registered business",
+            idempotency_key="business-caller:1",
+        )
+        self.assertEqual(result["business_id"], "SW-BIZ-0042")
+        self.assertEqual(self.port.business_links[0][1]["actor_ref"], "officer-person:42")
+        self.assertEqual(self.port.business_links[0][1]["effective_tick"], 12)
+        self.assertEqual(self.capacity.calls[-1][1]["action_code"], "contact.link_business_caller")
+        self.assertEqual(self.authorization.calls[-1][1]["action"], "bp11.contact.link_business_caller")
+
+    def test_business_caller_link_is_denied_without_authorisation(self):
+        self.authorization.denied_actions.add("bp11.contact.link_business_caller")
+        with self.assertRaises(PermissionError):
+            self.service.link_business_caller(
+                "operator-token", uuid4(), business_id="SW-BIZ-0042",
+                effective_tick=12, reason="Caller identifies as business",
+                idempotency_key="business-caller:denied",
+            )
+        self.assertEqual(self.port.business_links, [])
+
+    def test_business_caller_requires_canonical_reference_and_reason(self):
+        for business_id, reason in (("", "Caller identifies as business"),
+                                    ("SW-BIZ-0042", " ")):
+            with self.subTest(business_id=business_id, reason=reason):
+                with self.assertRaises(ContactIntakeError):
+                    self.service.link_business_caller(
+                        "operator-token", uuid4(), business_id=business_id,
+                        effective_tick=12, reason=reason,
+                        idempotency_key="business-caller:invalid",
+                    )
+        self.assertEqual(self.port.business_links, [])
 
     def test_receipt_does_not_answer_or_dispatch(self):
         result = self.receive()
