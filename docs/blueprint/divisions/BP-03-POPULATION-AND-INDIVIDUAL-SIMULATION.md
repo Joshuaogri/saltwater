@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
 **Version:** 0.1  
-**Status:** `DESIGNED` — approved as part of the user-approved BP-01–BP-44 master blueprint (2026-11-23)  
+**Status:** `IMPLEMENTED FOUNDATION — CRITERION ACCEPTANCE PARTIAL` — design approved; 35/51 criteria currently passed, with 12 partial and 4 unverified (2026-12-07)  
 **Date:** 2026-11-22  
 **Owner:** BP-03  
 **Dependencies:** BP-01, BP-02, BP-04, BP-06–BP-08, BP-17–BP-18, BP-30, BP-33, BP-35–BP-39, BP-42–BP-44  
@@ -622,12 +622,13 @@ The fast source-acceptance route verifies the existing candidate manifests and a
 
 The first naming implementation slice attaches a `PERSON` canonical full-name reservation to the existing `sw_people.person` identity. The full display name is composed from given, optional middle and family names; given and family names are required before person creation. Person IDs remain unchanged across rename, former names remain reserved and searchable, and aliases use separate registry entries. Recruit appointment now requires a complete given/family name pair. Existing person lifecycle, population counting and player identity rules remain authoritative. This is a bounded naming adapter, not population generation or full BP-03 implementation. It passed the disposable PostgreSQL 10,000-person, naming and restore suite in run `45409845359`; final manifest-version verification also passed in run `45410340222`; a storage-only rerun is capturing heap/index/TOAST detail. No Neon write is authorised.
 
-## 21. Completion statement
+## 21. Completion and acceptance status
 
 **Design status:** `COMPLETE` — BP-03 is approved under the BP-01–BP-44 master blueprint; binding population canon is adopted by SW-CANON-001.  
-**Source implementation status:** `COMPLETE` — canonical population accounting/cap, person identity and naming, 9,000 civilian and 500 police-subset candidate identities, residence allocation, household interfaces, individual simulation tiers, routines/movement, knowledge boundary and sourced attribute claims are present on `main`.  
-**Source acceptance status:** `PASS` — existing focused PostgreSQL acceptance, 10,000-person concurrency test, integrated 9,500-person opening-world test, identity registry checks and the lightweight source-acceptance workflow verify the bounded BP-03 deliverables.  
-**Deferred operational work:** full 9,000-row residence materialisation, production Neon seeding, and downstream BP-05–BP-08 personnel integration. These are not prerequisites for BP-03 design/source acceptance and remain separate operational activities.
+**Source foundation:** `IMPLEMENTED` — canonical population accounting/cap, person identity and naming, 9,000 civilian and 500 police-subset candidate identities, residence allocation, household interfaces, individual simulation tiers, routines/movement, knowledge boundary, sourced attribute claims, reference-only health/education history and population reconciliation are present on `main`.  
+**Criterion acceptance:** `PARTIAL — 35/51 PASS` — the current criterion-to-test reconciliation records 12 partial and 4 unverified criteria. The full BP03 disposable PostgreSQL acceptance passed in [run 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367); reference-only health/education, BP42 privacy and population-reconciliation acceptance passed in [run 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548). These runs prove only their stated test boundaries, not all 51 criteria.  
+**Remaining criterion work:** atomic cross-record rollback and recovery reconciliation; complete cross-domain identity and roster/presence interfaces; full NPC knowledge propagation and material-change catalogue; BP32 person-to-personnel join; authoritative civil registration; address/relationship immutability; shift/location conflict handling.  
+**Deferred operational work:** full 9,000-row residence materialisation, production Neon seeding and downstream BP-05–BP-08 personnel integration. These remain separate operational activities and do not authorise production writes.
 
 No Neon schema, migration, seed, import, upload or database write is performed or authorised by this document.
 
