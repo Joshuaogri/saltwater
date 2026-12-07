@@ -2,16 +2,38 @@
 DO $bp11_referral$
 DECLARE
   v_tick bigint;
+  v_runtime_state smallint;
+  v_bootstrap_open boolean;
   v_contact uuid;
   v_unavailable_contact uuid;
   v_state text;
   v_blocked boolean;
 BEGIN
-  SELECT world_tick INTO STRICT v_tick
+  SELECT state,bootstrap_open,world_tick
+  INTO STRICT v_runtime_state,v_bootstrap_open,v_tick
   FROM sw_runtime.state WHERE singleton=1;
-  -- This is an isolated disposable database; establish the running,
-  -- player-present boundary for the contact writes and leave it in place.
-  UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+  -- Establish a valid running/player-present state through BP37's allowed
+  -- transitions; this isolated disposable test leaves it running.
+  IF v_runtime_state=5 THEN
+    UPDATE sw_runtime.state SET state=4 WHERE singleton=1;
+    v_runtime_state:=4;
+  END IF;
+  IF v_runtime_state IN (0,4) THEN
+    UPDATE sw_runtime.state SET state=1 WHERE singleton=1;
+    v_runtime_state:=1;
+  END IF;
+  IF v_runtime_state=1 THEN
+    IF v_bootstrap_open THEN
+      UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1;
+    END IF;
+    UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+  ELSIF v_runtime_state=3 THEN
+    UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
+  ELSIF v_runtime_state=2 THEN
+    UPDATE sw_runtime.state SET player_present=true WHERE singleton=1;
+  ELSE
+    RAISE EXCEPTION 'BP11 referral acceptance cannot establish a valid BP37 running state';
+  END IF;
 
   INSERT INTO sw_police.bp04_interagency_service_registry(
     service_ref,service_code,organisation_ref,service_name,operational_state,
