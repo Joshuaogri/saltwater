@@ -1,0 +1,223 @@
+"""BP25 compact arrest, warrant, search and seizure records for fictional Saltwater.
+
+This is a game record system, not real-world legal guidance. Every action
+requires an explicit fictional authority reference. BP18 owns suspect roles,
+BP23 owns exhibit custody, and BP26 owns post-handover detention.
+"""
+from __future__ import annotations
+from dataclasses import dataclass, replace
+
+ARREST_STATES = frozenset({"CONSIDERED", "AUTHORISED", "NOT_AUTHORISED", "DEFERRED", "ATTEMPTED", "COMPLETED", "FAILED", "CANCELLED"})
+WARRANT_STATES = frozenset({"DRAFT", "SUBMITTED", "ISSUED", "PARTIALLY_ISSUED", "REFUSED", "SUSPENDED", "REVOKED", "EXPIRED", "EXECUTED", "PARTIALLY_EXECUTED", "UNSUCCESSFUL", "CANCELLED"})
+SEARCH_STATES = frozenset({"PLANNED", "AUTHORISED", "IN_PROGRESS", "COMPLETED", "PARTIAL", "ABANDONED", "CANCELLED"})
+
+
+class ActionError(ValueError):
+    """Invalid fictional arrest, warrant, search or seizure action."""
+
+
+def _required(value: str, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ActionError(f"{field} is required")
+    return value.strip()
+
+
+def _actor(value: str) -> str:
+    value = _required(value, "actor_ref")
+    if value == "player" or (value.startswith("npc-director:") and value[13:].strip()):
+        return value
+    raise PermissionError("actor must be the player or an NPC Director actor")
+
+
+@dataclass(frozen=True, slots=True)
+class ActionEvent:
+    event_id: str
+    kind: str
+    actor_ref: str
+    tick: int
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class ArrestRecord:
+    arrest_id: str
+    case_ref: str
+    person_ref: str
+    grounds_refs: tuple[str, ...]
+    authority_ref: str
+    purpose: str
+    status: str
+    decision_ref: str | None
+    execution_outcome: str | None
+    events: tuple[ActionEvent, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class WarrantRecord:
+    warrant_id: str
+    case_ref: str
+    target_ref: str
+    target_kind: str
+    scope: tuple[str, ...]
+    authority_ref: str
+    status: str
+    version: int
+    expiry_ref: str
+    events: tuple[ActionEvent, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SearchRecord:
+    search_id: str
+    case_ref: str
+    target_ref: str
+    target_kind: str
+    authority_ref: str
+    scope: tuple[str, ...]
+    status: str
+    seized_exhibit_refs: tuple[str, ...]
+    events: tuple[ActionEvent, ...]
+
+
+def _event(events: tuple[ActionEvent, ...], *, event_id: str, kind: str,
+           actor_ref: str, tick: int, reason: str) -> tuple[ActionEvent, ...]:
+    eid = _required(event_id, "event_id")
+    if type(tick) is not int or tick < (events[-1].tick if events else 0):
+        raise ActionError("tick must be a non-negative monotonic integer")
+    if any(e.event_id == eid for e in events):
+        raise ActionError("event IDs must be unique")
+    return events + (ActionEvent(eid, kind, _actor(actor_ref), tick,
+                                 _required(reason, "reason")),)
+
+
+def consider_arrest(*, arrest_id: str, case_ref: str, person_ref: str,
+                    grounds_refs: tuple[str, ...], authority_ref: str,
+                    purpose: str, actor_ref: str, tick: int,
+                    event_id: str) -> ArrestRecord:
+    grounds = tuple(_required(x, "grounds_ref") for x in grounds_refs)
+    if not grounds or len(set(grounds)) != len(grounds):
+        raise ActionError("unique grounds/source references are required")
+    record = ArrestRecord(_required(arrest_id, "arrest_id"),
+        _required(case_ref, "case_ref"), _required(person_ref, "person_ref"),
+        grounds, _required(authority_ref, "authority_ref"),
+        _required(purpose, "purpose"), "CONSIDERED", None, None, ())
+    events = _event((), event_id=event_id, kind="ARREST_CONSIDERED",
+        actor_ref=actor_ref, tick=tick, reason=purpose)
+    return replace(record, events=events)
+
+
+def decide_arrest(record: ArrestRecord, *, decision: str, decision_ref: str,
+                  actor_ref: str, tick: int, event_id: str, reason: str) -> ArrestRecord:
+    if record.status != "CONSIDERED" or decision not in {"AUTHORISED", "NOT_AUTHORISED", "DEFERRED"}:
+        raise ActionError("invalid arrest decision")
+    ref = _required(decision_ref, "decision_ref")
+    events = _event(record.events, event_id=event_id, kind="ARREST_" + decision,
+        actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(record, status=decision, decision_ref=ref, events=events)
+
+
+def record_arrest_execution(record: ArrestRecord, *, outcome: str,
+                            actor_ref: str, tick: int, event_id: str,
+                            reason: str) -> ArrestRecord:
+    if record.status != "AUTHORISED" or outcome not in {"COMPLETED", "FAILED", "CANCELLED"}:
+        raise ActionError("only an authorised arrest can receive an execution outcome")
+    events = _event(record.events, event_id=event_id, kind="ARREST_" + outcome,
+        actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(record, status=outcome, execution_outcome=outcome, events=events)
+
+
+def create_warrant(*, warrant_id: str, case_ref: str, target_ref: str,
+                   target_kind: str, scope: tuple[str, ...], authority_ref: str,
+                   expiry_ref: str, actor_ref: str, tick: int,
+                   event_id: str) -> WarrantRecord:
+    scopes = tuple(_required(x, "scope") for x in scope)
+    if not scopes or len(set(scopes)) != len(scopes):
+        raise ActionError("one or more unique, explicit warrant scope entries are required")
+    if target_kind not in {"PERSON", "PREMISES", "VEHICLE", "PROPERTY"}:
+        raise ActionError("unknown warrant target kind")
+    record = WarrantRecord(_required(warrant_id, "warrant_id"),
+        _required(case_ref, "case_ref"), _required(target_ref, "target_ref"),
+        target_kind, scopes, _required(authority_ref, "authority_ref"),
+        "DRAFT", 1, _required(expiry_ref, "expiry_ref"), ())
+    events = _event((), event_id=event_id, kind="WARRANT_DRAFTED",
+        actor_ref=actor_ref, tick=tick, reason="Warrant application drafted")
+    return replace(record, events=events)
+
+
+def decide_warrant(record: WarrantRecord, *, decision: str, actor_ref: str,
+                   tick: int, event_id: str, reason: str) -> WarrantRecord:
+    if record.status not in {"DRAFT", "SUBMITTED"} or decision not in {"ISSUED", "PARTIALLY_ISSUED", "REFUSED"}:
+        raise ActionError("invalid warrant decision")
+    events = _event(record.events, event_id=event_id, kind="WARRANT_" + decision,
+        actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(record, status=decision, events=events)
+
+
+def update_warrant(record: WarrantRecord, *, new_status: str, actor_ref: str,
+                   tick: int, event_id: str, reason: str,
+                   new_expiry_ref: str | None = None) -> WarrantRecord:
+    allowed = {
+        "ISSUED": {"SUSPENDED", "REVOKED", "EXPIRED", "EXECUTED", "PARTIALLY_EXECUTED", "UNSUCCESSFUL"},
+        "PARTIALLY_ISSUED": {"SUSPENDED", "REVOKED", "EXPIRED", "PARTIALLY_EXECUTED", "UNSUCCESSFUL"},
+        "SUSPENDED": {"ISSUED", "REVOKED", "EXPIRED"},
+    }
+    if new_status not in allowed.get(record.status, set()):
+        raise ActionError("invalid warrant lifecycle transition")
+    expiry = record.expiry_ref
+    version = record.version
+    if new_expiry_ref is not None:
+        if new_status != "ISSUED":
+            raise ActionError("only an explicit variation returning to ISSUED may change expiry")
+        expiry = _required(new_expiry_ref, "new_expiry_ref")
+        version += 1
+    events = _event(record.events, event_id=event_id, kind="WARRANT_" + new_status,
+        actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(record, status=new_status, expiry_ref=expiry,
+                   version=version, events=events)
+
+
+def create_search(*, search_id: str, case_ref: str, target_ref: str,
+                  target_kind: str, authority_ref: str, scope: tuple[str, ...],
+                  actor_ref: str, tick: int, event_id: str) -> SearchRecord:
+    scopes = tuple(_required(x, "scope") for x in scope)
+    if not scopes or len(set(scopes)) != len(scopes):
+        raise ActionError("explicit unique search scope is required")
+    if target_kind not in {"PERSON", "PREMISES", "VEHICLE", "PROPERTY"}:
+        raise ActionError("unknown search target kind")
+    record = SearchRecord(_required(search_id, "search_id"),
+        _required(case_ref, "case_ref"), _required(target_ref, "target_ref"),
+        target_kind, _required(authority_ref, "authority_ref"), scopes,
+        "PLANNED", (), ())
+    events = _event((), event_id=event_id, kind="SEARCH_PLANNED",
+        actor_ref=actor_ref, tick=tick, reason="Search planned")
+    return replace(record, events=events)
+
+
+def update_search(record: SearchRecord, *, new_status: str, actor_ref: str,
+                  tick: int, event_id: str, reason: str) -> SearchRecord:
+    allowed = {
+        "PLANNED": {"AUTHORISED", "CANCELLED"},
+        "AUTHORISED": {"IN_PROGRESS", "CANCELLED"},
+        "IN_PROGRESS": {"COMPLETED", "PARTIAL", "ABANDONED"},
+    }
+    if new_status not in allowed.get(record.status, set()):
+        raise ActionError("invalid search lifecycle transition")
+    events = _event(record.events, event_id=event_id, kind="SEARCH_" + new_status,
+        actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(record, status=new_status, events=events)
+
+
+def record_seizure(record: SearchRecord, *, exhibit_ref: str,
+                   authority_ref: str, actor_ref: str, tick: int,
+                   event_id: str, reason: str) -> SearchRecord:
+    ref = _required(exhibit_ref, "exhibit_ref")
+    if record.status != "IN_PROGRESS":
+        raise ActionError("seizure can only be recorded during an active search")
+    if ref in record.seized_exhibit_refs:
+        raise ActionError("exhibit reference already recorded for this search")
+    if _required(authority_ref, "authority_ref") != record.authority_ref:
+        raise ActionError("seizure authority must match the recorded search authority")
+    events = _event(record.events, event_id=event_id, kind="ITEM_SEIZURE_RECORDED",
+        actor_ref=actor_ref, tick=tick, reason=f"{reason}; BP23 exhibit reference: {ref}")
+    return replace(record, seized_exhibit_refs=record.seized_exhibit_refs + (ref,),
+                   events=events)
