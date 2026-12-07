@@ -31,7 +31,17 @@ DECLARE
   v_blocked boolean;
   v_actor text:='officer-person:1';
   v_error text;
+  v_creation_writer text;
 BEGIN
+  SELECT pg_get_functiondef(
+    'sw_police.create_authorised_unit_deployment(text,integer,uuid[],text,smallint,text,text,text,text,bigint)'::regprocedure
+  ) INTO v_creation_writer;
+  IF position('FROM sw_runtime.state WHERE singleton=1 FOR UPDATE' IN v_creation_writer)=0
+     OR position('unit already has an active deployment' IN v_creation_writer)=0
+     OR position('FOR UPDATE' IN v_creation_writer)=0 THEN
+    RAISE EXCEPTION 'BP11 concurrent dispatch allocation must serialize on the runtime row and recheck active unit commitment';
+  END IF;
+
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1;
