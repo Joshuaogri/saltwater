@@ -82,8 +82,7 @@ BEGIN
     VALUES (
       v_person_id,
       CASE WHEN i<=400 THEN 'sworn_officer'
-           WHEN i<=475 THEN 'civilian_employee'
-           ELSE 'technical_professional' END
+           ELSE 'civilian_employee' END
     );
   END LOOP;
 
