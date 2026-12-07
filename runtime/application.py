@@ -70,6 +70,7 @@ from runtime.bp11_dispatch_assignment import PostgresAutomaticDispatchAssignment
 from runtime.bp11_application import create_postgres_communications_console
 from runtime.bp11_communications_console import PostgresCommunicationsConsole
 from runtime.bp11_readiness_adapters import PostgresBP11Readiness
+from runtime.bp11_recovery import PostgresBP11RecoveryReader
 from runtime.npc_dispatch_console import NPCDispatchConsole
 from runtime.npc_dispatch_assignment_scheduler import register_npc_dispatch_assignment_schedule
 from runtime.postgres_deployment_port import PostgresDeploymentPort
@@ -162,6 +163,7 @@ class PostgresDispatcherApplication:
     npc_patrol_decision_engine: NPCPatrolDecisionEngine
     patrol_access_node_resolver: PostgresPatrolAccessNodeResolver
     connect: Callable[[], Any]
+    npc_recovery_reader: PostgresBP11RecoveryReader
     communications_console: PostgresCommunicationsConsole | None = None
 
     def resolve_patrol_access_node(self, access_point_source_id: str, *, effective_tick: int) -> dict:
@@ -529,6 +531,7 @@ def create_postgres_dispatcher_application(
         channel_readiness = readiness
         service_registry = readiness
         operator_capacity = readiness
+    npc_recovery_reader = PostgresBP11RecoveryReader(connect)
     communications_console = create_postgres_communications_console(
         credential, authorization, principal_id, connect,
         channel_readiness=channel_readiness,
@@ -595,5 +598,6 @@ def create_postgres_dispatcher_application(
         patrol_route_executor=route_executor,
         npc_patrol_decision_engine=NPCPatrolDecisionEngine(),
         patrol_access_node_resolver=PostgresPatrolAccessNodeResolver(connect),
-        connect=connect, communications_console=communications_console,
+        connect=connect, npc_recovery_reader=npc_recovery_reader,
+        communications_console=communications_console,
     )
