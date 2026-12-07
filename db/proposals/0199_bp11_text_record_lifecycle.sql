@@ -300,9 +300,15 @@ CREATE FUNCTION sw_comms.get_text_retention_status(
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_comms
 AS $retention$
-DECLARE v_existing sw_comms.text_record_access_event%ROWTYPE;
+DECLARE
+  v_existing sw_comms.text_record_access_event%ROWTYPE;
+  v_policy sw_core.record_retention_policy%ROWTYPE;
+  v_hold_active boolean:=false;
+  v_status text;
 BEGIN
-  IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN RAISE EXCEPTION 'BP11 retention read role denied'; END IF;
+  IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN
+    RAISE EXCEPTION 'BP11 retention read role denied';
+  END IF;
   IF NOT EXISTS(SELECT 1 FROM sw_comms.text_record tr WHERE tr.text_record_id=p_text_record_id)
     OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
     OR p_purpose IS NULL OR length(trim(p_purpose))=0
@@ -324,7 +330,28 @@ BEGIN
     ) VALUES(p_text_record_id,'retention_read',p_actor_ref,p_purpose,p_effective_tick,p_idempotency_key)
     ON CONFLICT(idempotency_key) DO NOTHING;
   END IF;
-  RETURN QUERY SELECT p_text_record_id,'BP38/BP39'::text,false,'awaiting_bp38_policy'::text;
+
+  SELECT * INTO v_policy
+  FROM sw_core.current_record_retention_policy
+  WHERE policy_code='BP11_TEXT_RECORD';
+  IF NOT FOUND THEN
+    RETURN QUERY SELECT p_text_record_id,'BP38'::text,false,'policy_unavailable'::text;
+    RETURN;
+  END IF;
+
+  SELECT coalesce((
+    SELECT h.legal_hold_active
+    FROM sw_core.current_record_legal_hold h
+    WHERE h.record_type='bp11_text_record'
+      AND h.record_ref=p_text_record_id::text
+  ),false) INTO v_hold_active;
+
+  v_status:=CASE WHEN v_hold_active
+    THEN 'preserve_indefinitely_legal_hold'
+    ELSE v_policy.retention_mode
+  END;
+  RETURN QUERY SELECT p_text_record_id,'BP38'::text,
+    v_policy.automatic_expiry,v_status;
 END
 $retention$;
 
