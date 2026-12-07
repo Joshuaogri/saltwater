@@ -58,6 +58,7 @@ on:
       - "tests/pkg001/test_bp12_*.py"
       - "tests/pkg001/bp06_service_career_continuity_acceptance.sql"
       - "tests/pkg001/bp06_bp39_personnel_restore_acceptance.sql"
+      - "tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql"
       - "tests/pkg001/bp06_population_cap_acceptance.sql"
       - "tests/pkg001/population_cap_fixture.sql"
       - "db/proposals/0024_bp06_personnel_service_records.sql"
