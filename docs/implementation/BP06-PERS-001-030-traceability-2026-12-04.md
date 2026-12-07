@@ -8,9 +8,9 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 28 |
+| Verified at the stated test boundary | 29 |
 | Partial implementation/evidence | 1 |
-| Not evidenced | 1 |
+| Not evidenced | 0 |
 | Total | 30 |
 
 These are test-ID dispositions, not a percentage of the entire division. A partial item is not a pass. A source enum/table alone is not accepted as proof of a lifecycle transition.
@@ -36,6 +36,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 - PKG-001 disposable PostgreSQL workflow [47788747210](https://github.com/Joshuaogri/saltwater/actions/runs/47788747210): full workflow passed; PERS-028 vacancy/person separation assertions passed in the BP06 effective-tick workforce reconciliation acceptance.
 - PKG-001 disposable PostgreSQL workflow [47789558285](https://github.com/Joshuaogri/saltwater/actions/runs/47789558285): corrected full workflow passed; PERS-029 rescinded appointment, BP03 qualification removal, BP06 current-service exclusion and BP08 active-member/post-staffing reconciliation assertions passed.
 - PKG-001 disposable PostgreSQL workflow [47790849515](https://github.com/Joshuaogri/saltwater/actions/runs/47790849515): full workflow passed; PERS-030 clean-versus-defective dossier completeness assertions passed, and PERS-027 employment-event reconciliation was revalidated using effective/recorded-time ordering.
+- PKG-001 disposable PostgreSQL workflow [47791473025](https://github.com/Joshuaogri/saltwater/actions/runs/47791473025): full workflow passed; PERS-005 canonical BP03 name change, append-only profile history, SW-UNS reservation transition and unchanged BP06 dossier/person identity assertions passed.
 
 ## Test-by-test disposition
 
@@ -45,7 +46,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 | PERS-002 | Applicant without appointment | **Verified** | PKG-003 recruit-entry acceptance passed and preserves candidate/serving-person separation; no duplicate BP06 applicant ledger is needed. |
 | PERS-003 | Commence accepted appointment | **Verified** | Personnel-service and NPC recruit progression acceptances verify effective appointment/service event creation and resulting current state. |
 | PERS-004 | Duplicate source event replay | **Verified** | NPC recruit progression acceptance verifies replay returns the existing personnel/career references without duplicating lifecycle history. |
-| PERS-005 | Change person's name | **Not evidenced** | BP03 owns canonical identity/name changes. No BP06 acceptance proves historical personnel display follows the same person identity without creating a duplicate dossier. |
+| PERS-005 | Change person's name | **Verified** | Integrated C05 acceptance changes the canonical BP03 name through its event-backed profile update and authenticated SW-UNS provenance context. It proves append-only profile history, active new canonical name reservation, superseded prior name reservation, one unchanged BP03 person identity and one unchanged BP06 personnel dossier/service link. Full PKG-001 run [47791473025](https://github.com/Joshuaogri/saltwater/actions/runs/47791473025) passed.
 | PERS-006 | Replace service number | **Verified** | Proposal `0116_bp06_controlled_service_number_replacement.sql` adds the controlled current-tick replacement writer. BP06-AT-03 verifies exact replay, preservation/reservation of the old number, rejection of reuse and command-only execution; integrated PKG-001 workflow [47405336649](https://github.com/Joshuaogri/saltwater/actions/runs/47405336649) passed. |
 | PERS-007 | Record rank and position separately | **Verified** | BP06/BP07 continuity acceptance verifies substantive rank and position/post appointment are separate historical records. |
 | PERS-008 | Expire specialist qualification | **Partial** | BP06/BP32 expiry fields and exact award-to-reference matching are enforced. PKG-001 step 21 passed structural checks for inclusive expiry tick, following-tick invalidity and appointment guard. A complete approved BP32 award publication followed by live-tick expiry/eligibility acceptance is still outstanding; run [47728533844](https://github.com/Joshuaogri/saltwater/actions/runs/47728533844). |
@@ -112,3 +113,8 @@ PERS-029 is **Verified** at the integrated BP03/BP06/BP08 rescission boundary. T
 ### PERS-030 closeout — 2026-12-07
 
 PERS-030 is **Verified** at the BP06 personnel completeness acceptance boundary. The new `personnel_completeness_at_tick(bigint)` report is read-only and reports missing or inconsistent required references and provenance without inventing values or repairing source records. The disposable C05 acceptance verifies both a clean baseline and three deliberate defects: blank engagement provenance, effective-date mismatch and invalid appointment-event reference. Full PKG-001 run [47790849515](https://github.com/Joshuaogri/saltwater/actions/runs/47790849515) passed. During integration, PERS-027 employment-event ordering was also made deterministic by effective/recorded time and revalidated in the same full run. No Neon writes were made.
+
+
+### PERS-005 closeout — 2026-12-07
+
+PERS-005 is **Verified** at the BP03/BP06 identity integration boundary. The test reuses the canonical BP03 person record, profile-history trigger and SW-UNS name registry; BP06 continues to reference the same person and personnel dossier without duplicating identity or storing a competing name. The transaction-local authenticated actor/source/reason context is supplied for the controlled fictional NPC Director change. Full PKG-001 disposable PostgreSQL run [47791473025](https://github.com/Joshuaogri/saltwater/actions/runs/47791473025) passed. No Neon writes were made.
