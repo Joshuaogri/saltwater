@@ -6,6 +6,7 @@ DECLARE
   v_bootstrap_open boolean;
   v_contact uuid;
   v_unavailable_contact uuid;
+  v_fallback_contact uuid;
   v_state text;
   v_blocked boolean;
   v_recipient_session uuid;
@@ -140,6 +141,49 @@ BEGIN
   ON CONFLICT(recipient_ref) DO UPDATE
     SET recipient_kind='person',operational_state='enabled',
         valid_from_tick=0,valid_until_tick=NULL;
+
+  -- An unregistered alternate console must not be accepted as a fallback.
+  SELECT contact_id INTO v_fallback_contact
+  FROM sw_comms.create_contact(
+    'emergency_telephone','gateway:referral:fallback',v_tick,'contact:referral:fallback',
+    'officer-person:42',NULL,'fallback console transfer test',true,NULL,
+    'unknown','unresolved',NULL,'Fallback transfer test',NULL,NULL,
+    false,repeat('f',64)
+  );
+  PERFORM * FROM sw_comms.transition_contact(
+    v_fallback_contact,'received','ContactQueued','queued','officer-person:42',
+    v_tick,'queue fallback test','fallback:queue','{}'::jsonb
+  );
+  PERFORM * FROM sw_comms.transition_contact(
+    v_fallback_contact,'queued','ContactAnswered','answered','officer-person:42',
+    v_tick,'answer fallback test','fallback:answer',
+    jsonb_build_object('console_ref','console:test:1')
+  );
+  PERFORM * FROM sw_comms.transition_contact(
+    v_fallback_contact,'answered','CallAssessed','assessed','officer-person:42',
+    v_tick,'assess fallback test','fallback:assess',
+    jsonb_build_object('priority',3,'category_code','fallback_test','policy_version','triage-v1')
+  );
+  v_blocked:=false;
+  BEGIN
+    PERFORM * FROM sw_comms.transition_contact(
+      v_fallback_contact,'assessed','ContactTransferRequested','transfer_pending',
+      'officer-person:42',v_tick,'fallback console unavailable','fallback:transfer',
+      jsonb_build_object(
+        'recipient_ref',v_recipient_ref,
+        'responsibility_retained_until_acknowledged',true,
+        'primary_console_ref','console:missing-primary',
+        'fallback_console_ref','console:missing-alternate'
+      )
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked OR (
+    SELECT current_state FROM sw_comms.contact WHERE contact_id=v_fallback_contact
+  )<>'assessed' THEN
+    RAISE EXCEPTION 'BP11 accepted fallback transfer without a ready BP09 alternate console';
+  END IF;
 
   -- A transferred contact belongs to the acknowledged recipient for
   -- sign-off purposes until that recipient closes or hands it over.
