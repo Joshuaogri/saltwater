@@ -21,7 +21,7 @@ class Authorization:
 
 
 class Cursor:
-    def __init__(self, *, incident=None, tick=50, units=None, crews=None, existing=None):
+    def __init__(self, *, incident=None, tick=50, units=None, crews=None, existing=None, coverage_plans=0):
         self.incident = incident or ("SWI-0000005", "ASSESSED", "traffic", 1, "LOC-INCIDENT")
         self.tick = tick
         self.units = units if units is not None else [
@@ -30,6 +30,7 @@ class Cursor:
         ]
         self.crews = crews or {}
         self.existing = existing
+        self.coverage_plans = coverage_plans
         self.calls = []
         self._one = None
         self._many = []
@@ -41,6 +42,9 @@ class Cursor:
             self._many = []
         elif "SELECT world_tick FROM sw_runtime.state" in query:
             self._one = (self.tick,)
+            self._many = []
+        elif "FROM sw_police.patrol_coverage_plan p" in query:
+            self._one = (self.coverage_plans,)
             self._many = []
         elif "FROM sw_police.unit_deployment d" in query:
             self._one = self.existing
@@ -423,7 +427,7 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertTrue(creation.calls)
 
     def test_multi_unit_dispatch_creates_distinct_idempotent_deployments(self):
-        cursor = Cursor()
+        cursor = Cursor(coverage_plans=5)
         supervisor_a, officer_a = uuid4(), uuid4()
         supervisor_b, officer_b = uuid4(), uuid4()
         cursor.units = [
@@ -440,6 +444,12 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
 
         self.assertEqual(result["status"], "assigned")
         self.assertEqual(result["assigned_units"], 2)
+        self.assertEqual(result["coverage_impact"], {
+            "active_coverage_plans_at_dispatch_tick": 5,
+            "active_coverage_plans_disrupted": 0,
+            "active_coverage_plans_preserved": 5,
+            "selected_unit_has_active_coverage_plan": False,
+        })
         self.assertEqual(
             {item["unit_id"] for item in result["assignments"]},
             {"SWPS-UNIT-TRAFFIC", "SWPS-UNIT-PATROL"},
