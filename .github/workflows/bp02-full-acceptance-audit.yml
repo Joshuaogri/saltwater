@@ -2,6 +2,16 @@ name: BP02 Full Parcel Address Access Acceptance Audit
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'runtime/bp02_npc_access_validation.py'
+      - 'runtime/bp02_full_acceptance_audit.py'
+      - 'tests/pkg001/test_bp02_npc_access_validation.py'
+      - '.github/workflows/bp02-full-acceptance-audit.yml'
+      - 'runtime/building_access_*.py'
+      - 'runtime/physical_asset_inventory_generator.py'
+      - 'data/geography/saltwater-geography-v1.json'
 
 permissions:
   contents: read
@@ -19,7 +29,7 @@ jobs:
         run: python -m pip install "shapely==2.1.2"
       - name: Test address review and geometry exception dispositions
         run: |
-          python -m unittest tests.pkg001.test_bp02_address_review_register tests.pkg001.test_bp02_address_frontage_exception_resolution tests.pkg001.test_bp02_bridge_connector_engineering_register tests.pkg001.test_bp02_fictional_geography_release tests.pkg001.test_bp02_no_building_site_reconciliation tests.pkg001.test_building_access_candidate_audit tests.pkg001.test_building_access_route_corridor_audit -v
+          python -m unittest tests.pkg001.test_bp02_address_review_register tests.pkg001.test_bp02_address_frontage_exception_resolution tests.pkg001.test_bp02_bridge_connector_engineering_register tests.pkg001.test_bp02_fictional_geography_release tests.pkg001.test_bp02_no_building_site_reconciliation tests.pkg001.test_building_access_candidate_audit tests.pkg001.test_building_access_route_corridor_audit tests.pkg001.test_bp02_npc_access_validation -v
       - name: Run complete BP-02 parcel, address and access-point acceptance audit
         run: python -m runtime.bp02_full_acceptance_audit
       - name: Upload complete BP-02 acceptance report
