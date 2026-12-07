@@ -108,7 +108,7 @@ class BP11DispatchBoardTests(unittest.TestCase):
         self.assertEqual(queue[0]["incident_ref"], "SWI-0000004")
         self.assertEqual(cursor.calls[0][1], (10,))
         query = cursor.calls[0][0].casefold()
-        self.assertIn("FROM sw_incident.incident_current", query)
+        self.assertIn("from sw_incident.incident_current", query)
         # BP11's dispatcher read model is an explicit operational-field
         # allowlist; concealed culprit/truth records never enter the query.
         for forbidden in (
