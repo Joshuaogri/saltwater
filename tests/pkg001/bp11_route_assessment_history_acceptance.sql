@@ -57,6 +57,45 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'BP11 route assessments must remain append-only';
   END IF;
+
+  -- Corrected destination delivery is a separate acknowledged task update.
+  IF to_regclass('sw_police.dispatch_route_update_acknowledgement') IS NULL
+     OR to_regclass('sw_police.dispatch_route_update_queue') IS NULL
+     OR to_regprocedure('sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,bigint)') IS NULL
+     OR to_regprocedure('sw_police.record_dispatch_route_correction(uuid,integer,text,text,bigint,jsonb,text,text,text,text,text,text)') IS NULL THEN
+    RAISE EXCEPTION 'BP11 corrected-destination bridge, pending-update queue or crew acknowledgement writer missing';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid='sw_police.dispatch_route_update_acknowledgement'::regclass
+      AND tgname='dispatch_route_update_ack_append_only'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'BP11 corrected-route acknowledgements must be append-only';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,bigint)'::regprocedure
+  ) INTO v_definition;
+  IF position('v_runtime.world_tick<>p_effective_tick' IN v_definition)=0
+     OR position('v_assessment.assessment_id' IN v_definition)=0
+     OR position('current_route.assessment_id' IN v_definition)=0
+     OR position('v_person_id' IN v_definition)=0
+     OR position('unit_deployment_member' IN v_definition)=0
+     OR position('pg_advisory_xact_lock' IN v_definition)=0
+     OR position('DISPATCH_ROUTE_UPDATE_ACKNOWLEDGED' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP11 route update acknowledgement must be current-tick, latest-route, assigned-crew-only, idempotent and event-backed';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'sw_police.record_dispatch_route_correction(uuid,integer,text,text,bigint,jsonb,text,text,text,text,text,text)'::regprocedure
+  ) INTO v_definition;
+  IF position('sw_incident.add_incident_location' IN v_definition)=0
+     OR position('record_dispatch_route_assessment' IN v_definition)=0
+     OR position('FOR UPDATE' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP11 corrected destination must append BP12 location and fresh route atomically under deployment lock';
+  END IF;
+
 END
 $bp11$;
 SELECT 'BP11 append-only route history acceptance passed' AS result;
