@@ -161,7 +161,7 @@ BEGIN
   WHERE career_id=cid AND event_kind='probation_reviewed';
   SELECT world_tick INTO STRICT v_pause_tick FROM sw_runtime.state WHERE singleton=1;
   v_probation_elapsed_before:=v_pause_tick-v_probation_start_tick;
-  UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=2;
+  UPDATE sw_runtime.state SET state=3 WHERE singleton=1 AND state=2;
   v_pause_rejected:=false;
   BEGIN
     PERFORM sw_police.advance_npc_career_stage(
@@ -190,7 +190,7 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'CAREER-005 probation elapsed ticks or stage advanced while paused';
   END IF;
-  UPDATE sw_runtime.state SET state=2 WHERE singleton=1 AND state=1;
+  UPDATE sw_runtime.state SET state=2 WHERE singleton=1 AND state=3;
   UPDATE sw_runtime.state SET world_tick=world_tick+2 WHERE singleton=1 AND state=2;
   SELECT world_tick INTO STRICT t FROM sw_runtime.state WHERE singleton=1;
   IF t-v_probation_start_tick<>v_probation_elapsed_before+2 THEN
