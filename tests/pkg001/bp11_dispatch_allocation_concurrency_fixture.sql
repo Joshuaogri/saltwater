@@ -13,6 +13,8 @@ DO $fixture$
 DECLARE
   v_tick bigint;
   v_incident_event bigint;
+  v_status_event bigint;
+  v_status_event_type smallint;
   v_incident_id integer;
   v_unit_id text;
   v_membership_ids uuid[];
@@ -26,12 +28,10 @@ BEGIN
          array_agg(m.membership_id ORDER BY m.membership_id)
   INTO v_unit_id,v_membership_ids
   FROM sw_police.unit_profile p
-  JOIN sw_police.unit_readiness r USING(unit_id)
+  JOIN sw_police.unit_resource_readiness r USING(unit_id)
   JOIN sw_police.unit_membership m ON m.unit_id=p.unit_id
   JOIN sw_police.personnel_service_current ps USING(personnel_id)
   WHERE p.lifecycle_state='active' AND p.dispatchable
-    AND r.dispatch_eligible IS TRUE
-    AND r.operational_status='available'
     AND r.resources_ready IS TRUE
     AND m.effective_from_tick<=v_tick
     AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=v_tick)
@@ -73,6 +73,30 @@ BEGIN
     );
     RETURN;
   END IF;
+
+  -- The base unit register intentionally starts unavailable. Give the selected,
+  -- genuinely staffed and resource-ready canonical unit a test-only availability
+  -- event in this disposable database; do not create synthetic personnel/assets.
+  SELECT event_type_id INTO STRICT v_status_event_type
+  FROM sw_core.event_type WHERE event_code='UNIT_STATUS_CHANGED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_ref,
+    source_ref,attributes,idempotency_key
+  ) VALUES (
+    v_status_event_type,clock_timestamp(),v_tick,'unit',v_unit_id,
+    'test:bp11:concurrency:unit-status',
+    jsonb_build_object('status','available','location_ref','bp02:location:bp11-concurrency-unit'),
+    'test:bp11:concurrency:unit-status'
+  ) RETURNING event_id INTO v_status_event;
+  INSERT INTO sw_police.unit_status_event(
+    unit_id,status,effective_tick,source_event_id,actor_ref,reason,location_ref,source_ref
+  ) VALUES (
+    v_unit_id,'available',v_tick,v_status_event,
+    'npc-director:00000000-0000-0000-0000-000000000001',
+    'Disposable BP11 two-session allocation race readiness',
+    'bp02:location:bp11-concurrency-unit',
+    'test:bp11:concurrency:unit-status'
+  );
 
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,subject_kind,subject_ref,
