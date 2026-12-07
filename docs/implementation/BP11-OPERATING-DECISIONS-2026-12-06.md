@@ -77,3 +77,6 @@ This decision record resolves design defaults but does not claim BP11 implementa
 
 
 39. **Officer distress dispatch:** An officer-distress contact may use only an existing BP08 unit with the explicit patrol capability, current location, feasible current route, available resources, qualified crew and substantive supervisor. BP11 does not create a special response unit or assume one exists. A low-confidence BP12 last-known road/location reference may be used only when the route provider can verify a feasible route; its low confidence, last-known role and source remain visible. Unknown or unverified location blocks dispatch.
+
+
+40. **Text capture gaps:** If a text capture fails, starts late, or a source is unavailable, BP11 records the source, gap kind, tick interval, responsible NPC officer, reason and idempotency key in an append-only gap ledger. It never fabricates missing content or creates audio/bodycam payloads. Unresolved gaps appear in the NPC Director's restart queue and remain open for owner review until the owning evidence/retention blueprint defines a resolution.
