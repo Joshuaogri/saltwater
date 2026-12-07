@@ -29,6 +29,8 @@ class TransportPort:
         self.outages = []
         self.provisional_recoveries = []
         self.recoveries = []
+        self.misdirections = []
+        self.misdirection_corrections = []
 
     def send_message(self, **payload):
         self.sent.append(payload)
@@ -65,6 +67,21 @@ class TransportPort:
     def recover_outage(self, outage_id, **payload):
         self.recoveries.append((outage_id, payload))
         return {"outage_id": str(outage_id), "state": "recovered"}
+
+    def record_message_misdirection(self, message_id, **payload):
+        self.misdirections.append((message_id, payload))
+        return {
+            "misdirection_id": uuid4(), "message_id": message_id,
+            "disclosure_flagged": True, "replayed": False,
+        }
+
+    def record_message_misdirection_correction(self, misdirection_id, correction_message_id, **payload):
+        self.misdirection_corrections.append((misdirection_id, correction_message_id, payload))
+        return {
+            "misdirection_id": misdirection_id,
+            "correction_message_id": correction_message_id,
+            "replayed": False,
+        }
 
 
 class ChannelReadiness:
@@ -171,6 +188,43 @@ class BP11MessageTransportTests(unittest.TestCase):
                 idempotency_key="message:5",
             )
         self.assertEqual(self.port.sent, [])
+
+    def test_wrong_recipient_is_flagged_as_disclosure_incident(self):
+        message_id = uuid4()
+        result = self.service.record_misdirection(
+            "token", message_id, actual_recipient_ref="unit:wrong",
+            intended_recipient_ref="unit:intended", effective_tick=31,
+            reason="Message was routed to a unit outside the intended recipient",
+            source_ref="review:misdelivery:1", idempotency_key="misdelivery:1",
+        )
+        self.assertEqual(result["message_id"], message_id)
+        self.assertTrue(result["disclosure_flagged"])
+        self.assertEqual(self.port.misdirections[0][1]["actual_recipient_ref"], "unit:wrong")
+        self.assertEqual(self.port.misdirections[0][1]["intended_recipient_ref"], "unit:intended")
+        self.assertEqual(self.auth.calls[-1][1]["action"], "bp11.message.misdirection.record")
+
+    def test_misdirection_requires_different_actual_and_intended_recipients(self):
+        with self.assertRaises(MessageTransportError):
+            self.service.record_misdirection(
+                "token", uuid4(), actual_recipient_ref="unit:1",
+                intended_recipient_ref="unit:1", effective_tick=31,
+                reason="Invalid same-recipient report", source_ref="review:1",
+                idempotency_key="misdelivery:same",
+            )
+        self.assertEqual(self.port.misdirections, [])
+
+    def test_corrective_message_must_be_explicitly_linked_to_misdirection(self):
+        misdirection_id = uuid4()
+        correction_message_id = uuid4()
+        result = self.service.correct_misdirection(
+            "token", misdirection_id, correction_message_id,
+            effective_tick=32, reason="Corrective message sent only to intended recipient",
+            source_ref="review:correction:1", idempotency_key="misdelivery:correction:1",
+        )
+        self.assertEqual(result["misdirection_id"], misdirection_id)
+        self.assertEqual(result["correction_message_id"], correction_message_id)
+        self.assertEqual(self.port.misdirection_corrections[0][1], correction_message_id)
+        self.assertEqual(self.auth.calls[-1][1]["action"], "bp11.message.misdirection.correct")
 
     def test_delivery_receipt_is_separate_from_acknowledgement(self):
         message_id = uuid4()
