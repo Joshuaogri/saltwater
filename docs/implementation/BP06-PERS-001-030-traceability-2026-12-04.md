@@ -8,9 +8,9 @@
 
 | Disposition | Count |
 |---|---:|
-| Verified at the stated test boundary | 25 |
+| Verified at the stated test boundary | 26 |
 | Partial implementation/evidence | 2 |
-| Not evidenced | 3 |
+| Not evidenced | 2 |
 | Total | 30 |
 
 These are test-ID dispositions, not a percentage of the entire division. A partial item is not a pass. A source enum/table alone is not accepted as proof of a lifecycle transition.
@@ -33,6 +33,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 - PKG-001 disposable PostgreSQL workflow [47733117004](https://github.com/Joshuaogri/saltwater/actions/runs/47733117004): the same BP06 acceptance also exercised PERS-024 purpose-filtered directory export, redacted field profile, allow/deny decisions, audit events and command-only execution; step 29 passed.
 - PKG-001 disposable PostgreSQL workflow [47782553461](https://github.com/Joshuaogri/saltwater/actions/runs/47782553461): full workflow passed; PERS-025 BP39 recovery continuity step 28 passed, proving canonical NPC personnel identity, appointment and historical service transitions survive recovery without duplication.
 - PKG-001 disposable PostgreSQL workflow [47786823547](https://github.com/Joshuaogri/saltwater/actions/runs/47786823547): corrected full workflow passed; PERS-027 read-only BP03/BP06/BP33 upstream conflict reporting and acceptance assertions passed in disposable PostgreSQL.
+- PKG-001 disposable PostgreSQL workflow [47788747210](https://github.com/Joshuaogri/saltwater/actions/runs/47788747210): full workflow passed; PERS-028 vacancy/person separation assertions passed in the BP06 effective-tick workforce reconciliation acceptance.
 
 ## Test-by-test disposition
 
@@ -65,7 +66,7 @@ These are test-ID dispositions, not a percentage of the entire division. A parti
 | PERS-025 | Restore personnel history | **Verified** | `bp06_bp39_personnel_restore_acceptance.sql` exercises BP39 checkpoint/recovery and idempotent replay, then proves the canonical NPC personnel dossier, appointment, leave/return history and current active state survive without duplicate history. Full PKG-001 run [47782553461](https://github.com/Joshuaogri/saltwater/actions/runs/47782553461), step 28 passed. |
 | PERS-026 | Query historical service state | **Verified** | BP06 effective-tick workforce reader reconstructs service state from append-only events; acceptance proves historical transitions and rejects null/negative ticks. |
 | PERS-027 | Conflicting upstream status | **Verified** | Proposal `0215_bp06_upstream_status_conflict_reader.sql` adds a read-only conflict report for BP06 snapshot/event disagreement, BP03/BP06 police-qualification disagreement and BP33 snapshot/event disagreement. Integrated acceptance verifies clean police-only and employment-only NPC cases are not false positives, deliberate contradictions are surfaced, source records are not silently repaired, and NPC Director read-only access works. Corrected full PKG-001 run [47786823547](https://github.com/Joshuaogri/saltwater/actions/runs/47786823547) passed.
-| PERS-028 | Vacancy count | **Partial** | BP06 headcount views count person-linked service engagements, not post slots; an explicit PERS-028 vacancy-versus-living-person assertion is not separately located. |
+| PERS-028 | Vacancy count | **Verified** | Extended `bp06_effective_tick_workforce_reconciliation_acceptance.sql` to prove that at least one authorised post is vacant at the tested effective tick, yet every workforce row joins to a canonical BP03 person and the distinct-person union equals the canonical person-row count. Vacancies remain capacity, never living people. Full PKG-001 run [47788747210](https://github.com/Joshuaogri/saltwater/actions/runs/47788747210) passed.
 | PERS-029 | Appointment rescinded | **Partial** | A rescinded service-state value exists; a controlled rescission writer and downstream eligibility/access invalidation acceptance are not located. |
 | PERS-030 | Verify personnel completeness | **Not evidenced** | No BP06 completeness report/acceptance currently enumerates missing provenance, dates and required source references. |
 
@@ -94,3 +95,8 @@ PERS-025 is **Verified** at the BP06/BP39 recovery acceptance boundary. The comp
 ### PERS-027 closeout — 2026-12-07
 
 PERS-027 is **Verified** at the cross-owner conflict-reader acceptance boundary. The first run exposed only a workflow ordering error (the acceptance executed before proposal 0215); the workflow was corrected to apply the reader before the test. Full PKG-001 disposable PostgreSQL run [47786823547](https://github.com/Joshuaogri/saltwater/actions/runs/47786823547) then passed. The reader is diagnostic only; source ledgers remain authoritative and are not automatically repaired. No Neon writes were made.
+
+
+### PERS-028 closeout — 2026-12-07
+
+PERS-028 is **Verified** at the BP06 effective-tick workforce reconciliation boundary. The existing C05 fixture now explicitly proves that vacant authorised posts are present but excluded from canonical living-person headcount; all returned workforce rows resolve to BP03 people. Full PKG-001 disposable PostgreSQL run [47788747210](https://github.com/Joshuaogri/saltwater/actions/runs/47788747210) passed. No new vacancy/person ledger was created and no Neon writes were made.
