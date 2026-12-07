@@ -50,7 +50,7 @@ DECLARE
 BEGIN
  IF p_registration_ref IS NULL OR length(btrim(p_registration_ref)) NOT BETWEEN 3 AND 180
   OR p_person_id IS NULL
-  OR p_registration_kind NOT IN ('birth','death','marriage','name_change','other')
+  OR p_registration_kind IS NULL OR p_registration_kind NOT IN ('birth','death','marriage','name_change','other')
   OR p_authority_decision_ref IS NULL
   OR p_actor_ref IS NULL OR length(btrim(p_actor_ref)) NOT BETWEEN 1 AND 120
   OR p_effective_tick IS NULL OR p_effective_tick<0
