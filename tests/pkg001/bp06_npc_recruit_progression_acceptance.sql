@@ -191,7 +191,8 @@ BEGIN
     RAISE EXCEPTION 'CAREER-005 probation elapsed ticks or stage advanced while paused';
   END IF;
   UPDATE sw_runtime.state SET state=2 WHERE singleton=1 AND state=3;
-  UPDATE sw_runtime.state SET world_tick=world_tick+2 WHERE singleton=1 AND state=2;
+  UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1 AND state=2;
+  UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1 AND state=2;
   SELECT world_tick INTO STRICT t FROM sw_runtime.state WHERE singleton=1;
   IF t-v_probation_start_tick<>v_probation_elapsed_before+2 THEN
     RAISE EXCEPTION 'CAREER-005 probation elapsed ticks did not resume with the running BP37 clock';
