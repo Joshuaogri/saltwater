@@ -312,7 +312,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0227_bp11_bp03_person_caller_reference.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0228_bp11_test_traffic_disposition.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0230_bp11_message_misdirection_correction.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0231_bp11_text_capture_gap_recovery.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0201_bp11_callback_attempt_ledger.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0202_bp11_provisional_outage_recovery.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0203_bp11_operator_console_sessions.sql
@@ -702,6 +701,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0208_bp11_cross_blueprint_readiness.sql
       - name: Apply BP11 restart reconciliation projection
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0221_bp11_restart_reconciliation.sql
+      - name: Extend BP11 restart queue with unresolved text capture gaps
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0231_bp11_text_capture_gap_recovery.sql
       - name: Apply BP11 referral owner gate against BP04 service registry
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0222_bp11_bp04_referral_owner_gate.sql
       - name: Verify BP11 referral closure against BP04 service availability
