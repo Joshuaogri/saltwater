@@ -27,6 +27,17 @@ BEGIN
        OR NOT sw_police.bp11_channel_recipient_configured(v_recipient_ref,NEW.effective_tick) THEN
       RAISE EXCEPTION 'BP11 contact transfer requires an enabled BP09-registered NPC recipient and retained responsibility until acknowledgement';
     END IF;
+    v_primary_console_ref:=nullif(btrim(NEW.payload->>'primary_console_ref'),'');
+    v_fallback_console_ref:=nullif(btrim(NEW.payload->>'fallback_console_ref'),'');
+    IF (v_primary_console_ref IS NOT NULL OR v_fallback_console_ref IS NOT NULL)
+       AND (
+         v_primary_console_ref IS NULL OR v_fallback_console_ref IS NULL
+         OR NOT sw_police.bp11_fallback_console_mapping_ready(
+           v_primary_console_ref,v_fallback_console_ref,NEW.effective_tick
+         )
+       ) THEN
+      RAISE EXCEPTION 'BP11 fallback transfer requires the exact BP09 same-centre fallback console to be ready';
+    END IF;
   ELSIF NEW.event_type='ContactTransferAcknowledged' THEN
     SELECT e.payload->>'recipient_ref' INTO v_recipient_ref
     FROM sw_comms.contact_event e
@@ -66,6 +77,6 @@ EXECUTE FUNCTION sw_comms.guard_bp11_referral_owner();
 REVOKE ALL ON FUNCTION sw_comms.guard_bp11_referral_owner() FROM PUBLIC;
 
 COMMENT ON FUNCTION sw_comms.guard_bp11_referral_owner() IS
- 'A referred BP11 contact may close only against a registered, tick-valid, available BP04 service not disabled by an open BP11 outage. NPC transfer requests retain responsibility until a registered receiving NPC acknowledges on a configured BP09 channel.';
+ 'A referred BP11 contact may close only against a registered, tick-valid, available BP04 service not disabled by an open BP11 outage. NPC transfer requests retain responsibility until a registered receiving NPC acknowledges on a configured BP09 channel; fallback transfers additionally require the exact BP09 alternate console to be ready inside the single centre.';
 
 COMMIT;
