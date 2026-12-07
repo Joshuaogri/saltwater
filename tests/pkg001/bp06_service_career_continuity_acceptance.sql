@@ -498,8 +498,9 @@ BEGIN
           AND NOT s.active_police_service
       )
       OR NOT EXISTS(
-        SELECT 1 FROM sw_police.personnel_service_current
-        WHERE personnel_id=v_personnel_id AND service_state='deceased'
+        SELECT 1 FROM sw_police.personnel_service_engagement
+        WHERE appointment_id=v_service_appointment
+          AND personnel_id=v_personnel_id AND service_state='deceased'
       )
       OR (SELECT count(*) FROM sw_police.personnel WHERE personnel_id=v_personnel_id AND person_id=v_person_id)<>1
       OR (SELECT count(*) FROM sw_police.personnel_service_engagement
