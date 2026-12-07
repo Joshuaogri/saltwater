@@ -244,6 +244,12 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertEqual(creation.calls[0][1]["membership_ids"], [supervisor, officer])
         self.assertEqual(creation.calls[0][1]["effective_tick"], 80)
         self.assertEqual(creation.calls[0][1]["idempotency_key"], "dispatch:SWI-0000005")
+        route_query = next(
+            query for query, _ in cursor.calls
+            if "SELECT evidence FROM sw_police.dispatch_route_assessment" in query
+        )
+        self.assertIn("ORDER BY effective_tick DESC,recorded_at DESC,assessment_id DESC", route_query)
+        self.assertIn("LIMIT 1", route_query)
 
 
     def test_unit_without_explicit_required_capability_is_not_selected(self):
