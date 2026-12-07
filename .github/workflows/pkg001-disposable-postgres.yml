@@ -96,6 +96,7 @@ on:
       - "tests/pkg001/bp11_contact_incident_bridge_acceptance.sql"
       - "tests/pkg001/bp11_text_record_acceptance.sql"
       - "tests/pkg001/bp11_contact_intake_acceptance.sql"
+      - "tests/pkg001/bp11_referral_owner_acceptance.sql"
       - "tests/pkg001/bp11_message_transport_acceptance.sql"
       - "db/proposals/0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql"
       - "db/proposals/0188_bp09_extensible_resource_category_catalogue.sql"
@@ -664,5 +665,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0221_bp11_restart_reconciliation.sql
       - name: Apply BP11 referral owner gate against BP04 service registry
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0222_bp11_bp04_referral_owner_gate.sql
+      - name: Verify BP11 referral closure against BP04 service availability
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_referral_owner_acceptance.sql
       - name: Verify BP11 cross-blueprint readiness against canonical upstream schemas
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql
