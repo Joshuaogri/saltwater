@@ -103,6 +103,61 @@ class PostgresDispatchLifecycle:
             raise PermissionError("Access denied.")
         return decision
 
+    def reassess_route(
+        self,
+        credential: str,
+        deployment_id: UUID,
+        *,
+        incident_id: int,
+        unit_id: str,
+        route_evidence: dict,
+        idempotency_key: str,
+        effective_tick: int,
+    ) -> dict:
+        """Append a fresh BP02/BP10 route assessment after a destination correction."""
+        deployment_id = self._deployment_id(deployment_id)
+        if type(incident_id) is not int or incident_id < 1:
+            raise ValueError("incident_id must be a positive integer.")
+        unit_id = self._required_text(unit_id, "unit_id", 100)
+        idempotency_key = self._required_text(idempotency_key, "idempotency_key", 128)
+        if type(effective_tick) is not int or effective_tick < 0:
+            raise ValueError("effective_tick must be a non-negative integer.")
+        if not isinstance(route_evidence, dict):
+            raise ValueError("route_evidence must be a verified object.")
+        if route_evidence.get("feasible") is not True or route_evidence.get("world_tick") != effective_tick:
+            raise ValueError("A feasible route assessment at the current tick is required.")
+        if not isinstance(route_evidence.get("destination_node_ref"), str) or not route_evidence["destination_node_ref"].strip():
+            raise ValueError("A corrected route destination is required.")
+        decision = self._require(
+            credential, "bp11.dispatch.route.reassess", deployment_id
+        )
+        if self._principal_kind == PrincipalKind.OFFICER:
+            if type(decision.active_person_id) is not int or decision.active_person_id < 1:
+                raise PermissionError("Access denied.")
+            actor_ref = f"officer-person:{decision.active_person_id}"
+        else:
+            actor_ref = f"npc-director:{self._principal_id}"
+        try:
+            writer = getattr(self._port, "record_route_assessment", None)
+            if not callable(writer):
+                raise DispatchLifecycleError("BP08 port does not expose route reassessment recording.")
+            result = writer(
+                deployment_id=deployment_id,
+                incident_id=incident_id,
+                unit_id=unit_id,
+                actor_ref=actor_ref,
+                effective_tick=effective_tick,
+                route_evidence=route_evidence,
+                idempotency_key=idempotency_key,
+            )
+            if not isinstance(result, dict) or not result.get("assessment_id"):
+                raise DispatchLifecycleError("BP11 route assessment writer returned an invalid result.")
+            return result
+        except (PermissionError, ValueError, DispatchLifecycleError):
+            raise
+        except Exception as exc:
+            raise DispatchLifecycleError("Dispatch route reassessment failed.") from exc
+
     def link_reassignment_handover(
         self,
         credential: str,
