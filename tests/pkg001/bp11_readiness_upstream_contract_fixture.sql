@@ -20,6 +20,9 @@ CREATE TABLE sw_police.unit_deployment(deployment_id uuid PRIMARY KEY,deployment
 CREATE TABLE sw_police.field_activity(field_activity_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),deployment_id uuid NOT NULL,status text NOT NULL);
 CREATE TABLE sw_comms.operator_console_session(session_id uuid PRIMARY KEY,actor_ref text NOT NULL,state text NOT NULL);
 CREATE TABLE sw_comms.contact(contact_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),actor_ref text NOT NULL,current_state text NOT NULL);
+CREATE TABLE sw_comms.message(message_id uuid PRIMARY KEY,actor_ref text NOT NULL);
+CREATE TABLE sw_comms.message_recipient(message_id uuid NOT NULL,delivery_state text NOT NULL,acknowledgement_state text NOT NULL);
+CREATE TABLE sw_comms.interagency_request(request_id uuid PRIMARY KEY,actor_ref text NOT NULL,state text NOT NULL,responsibility_transferred boolean NOT NULL);
 CREATE TABLE sw_comms.service_outage(service_code text NOT NULL,state text NOT NULL,effective_tick bigint NOT NULL);
 CREATE FUNCTION sw_police.roster_slot_eligibility_at_tick(bigint)
 RETURNS TABLE(shift_instance_id bigint,coverage_slot_id bigint,personnel_id bigint,eligibility_state text,qualification_state text)
