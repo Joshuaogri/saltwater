@@ -17,7 +17,7 @@ SET search_path=pg_catalog,sw_police
 AS $bp08$
  SELECT CASE WHEN p_person_id IS NULL OR p_person_id<1 OR p_tick IS NULL OR p_tick<0
    OR p_action_code IS NULL OR p_action_code !~
-     '^(console\\.(open|resume):(call_taker|dispatcher|combined_operator|radio_operator|supervisor)|console\\.sign_off|contact\\.[a-z_.]+|message\\.(send|acknowledge|relay)|interagency\\.[a-z_.]+|outage\\.[a-z_.]+)
+     '^(console\.(open|resume):(call_taker|dispatcher|combined_operator|radio_operator|supervisor)|console\.sign_off|contact\.[a-z_.]+|message\.(send|acknowledge|relay)|interagency\.[a-z_.]+|outage\.[a-z_.]+)$' THEN false
  ELSE EXISTS (
    SELECT 1
    FROM sw_police.duty_roster_assignment a
