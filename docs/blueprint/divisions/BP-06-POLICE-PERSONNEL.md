@@ -11,7 +11,7 @@
 **Project:** Saltwater  
 **Blueprint:** Fixed BP-01–BP-44  
 **Version:** 0.1  
-**Status:** `APPROVED_BASELINE / PARTIAL_IMPLEMENTATION` — approved blueprint; implementation and acceptance remain evidence-led  
+**Status:** `APPROVED_BASELINE / IMPLEMENTATION SUBSTANTIALLY COMPLETE / FULL-SPEC VERIFICATION OPEN` — all 30 numbered PERS scenarios verified; original prose-scope coverage still requires reconciliation  
 **Date:** 2026-11-22; approval and implementation reconciliation: 2026-11-30  
 **Owner:** BP-06  
 **Dependencies:** BP-01, BP-03, BP-05, BP-07–BP-09, BP-30–BP-33, BP-37–BP-39, BP-42–BP-44  
@@ -531,12 +531,12 @@ These decisions do not prevent the core data model, identity linkage, lifecycle,
 
 - Specification: `APPROVED_BASELINE` — this supersedes the stale draft/pending labels in the original status text.
 - User approval: approved baseline, as recorded in the project status header and decision history.
-- Implementation: `PARTIAL`.
-- Tests: `PARTIAL` — the current PERS-001–PERS-030 reconciliation records **9 Verified, 12 Partial and 9 Not evidenced**. See [BP06 PERS-001–PERS-030 evidence matrix](../../implementation/BP06-PERS-001-030-traceability-2026-12-04.md).
-- Verification: `PARTIAL` — the verified slices are listed in the evidence matrix and dated addenda below; no full-division completion claim is made.
+- Implementation: `SUBSTANTIALLY COMPLETE` for the implemented personnel service, lifecycle, history, supervision, qualification, conduct, workforce, access, export, conflict and recovery interfaces listed in the evidence matrix.
+- Tests: `PASS — 30/30 PERS scenarios verified`; PERS-008 was closed by the end-to-end BP30/BP32/BP06/BP07 acceptance in PKG-001 run [47792735846](https://github.com/Joshuaogri/saltwater/actions/runs/47792735846).
+- Verification: `PARTIAL` for the whole original specification. The 30-test catalogue is complete, but the section 2–19 prose requirements and source-crosswalk interfaces still have unclosed coverage areas recorded in [the original specification coverage audit](../../implementation/BP06-PERS-001-030-traceability-2026-12-04.md).
 - Neon schema, migration, seed or data write: none authorised or performed by this document.
 
-BP-06 is not complete merely because its baseline and selected implementation slices exist. The remaining work is to close the 13 partial and 9 not-evidenced PERS items, first by reusing existing owner interfaces and then adding only the minimum missing BP06-owned records/readers and disposable acceptance paths. Do not rebuild the personnel foundation or duplicate BP-03 identity, BP-07 career, BP-08 deployment, BP-31 conduct, BP-32 qualification, BP-33 HR, BP-37 time, BP-39 recovery or BP-42 access records.
+Do not rebuild the personnel foundation or duplicate BP-03 identity, BP-07 career, BP-08 deployment, BP-09 assets, BP-31 conduct, BP-32 qualification, BP-33 HR, BP-37 time, BP-39 recovery or BP-42 access records. Close only the explicitly listed original-specification evidence gaps by reusing existing owner interfaces and adding the smallest missing BP06 boundary tests/readers. BP-06 must not be marked complete until those gaps are reconciled.
 
 
 ## Implementation evidence — temporal supervision and reporting readers (2026-11-29)
@@ -568,7 +568,7 @@ The original status section above is reconciled to the current repository eviden
 
 The PKG-001 run was later cancelled during unrelated downstream workflow work, but the listed BP06 acceptance steps themselves completed successfully. The BP05 workflow [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) completed successfully. These runs verify only the named slices; they do not establish that all 30 PERS tests pass.
 
-**Current next task:** create a compact PERS-001–PERS-030 evidence matrix using existing implementation and test sources, then close only the missing gaps. No new personnel ledger, no duplicated owner subsystem and no production Neon write is authorised.
+**Reconciled position (2026-12-08):** PERS-001–PERS-030 are all Verified (30/30). The remaining work is not to rebuild BP06 or repeat those tests; it is to close the original-specification coverage gaps listed in the evidence matrix. No new personnel ledger, duplicated owner subsystem or production Neon write is authorised.
 
 
 ### PERS-006 service-number replacement verification — 2026-12-04
