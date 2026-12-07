@@ -10,6 +10,7 @@ on:
       - "tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql"
       - "runtime/bp07_retirement_scheduler.py"
       - "runtime/scheduling.py"
+      - "runtime/bp07_retirement_scheduler.py"
   workflow_dispatch:
 
 permissions:
