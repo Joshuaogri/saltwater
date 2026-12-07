@@ -182,6 +182,31 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
             "assign_unit_deployment_vehicle" in query for query, _ in cursor.calls
         ))
 
+    def test_route_reassessment_calls_authoritative_bp11_writer(self):
+        deployment_id, assessment_id = uuid4(), uuid4()
+        cursor = Cursor((assessment_id, 4, False))
+        port = PostgresDeploymentPort(lambda: Connection(cursor))
+        actor_ref = f"npc-director:{uuid4()}"
+        evidence = {
+            "feasible": True,
+            "world_tick": 57,
+            "destination_node_ref": "bp02:node:corrected",
+            "total_ticks": 4,
+            "route_leg_ticks": [4],
+        }
+
+        result = port.record_route_assessment(
+            deployment_id=deployment_id, incident_id=13,
+            unit_id="SWPS-UNIT-TRAFFIC", actor_ref=actor_ref,
+            effective_tick=57, route_evidence=evidence,
+            idempotency_key="route:corrected:13",
+        )
+
+        self.assertEqual(result["assessment_id"], assessment_id)
+        self.assertEqual(result["total_ticks"], 4)
+        self.assertIn("record_dispatch_route_assessment", cursor.calls[0][0])
+        self.assertEqual(cursor.calls[0][1][3], actor_ref)
+
     def test_reassignment_handover_calls_authoritative_bp11_writer(self):
         prior, replacement, handover = uuid4(), uuid4(), uuid4()
         cursor = Cursor((handover, prior, replacement, False))
