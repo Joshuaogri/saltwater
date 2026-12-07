@@ -9,8 +9,8 @@
 | Disposition | Count |
 |---|---:|
 | Verified at the stated test boundary | 20 |
-| Partial implementation/evidence | 1 |
-| Not evidenced | 9 |
+| Partial implementation/evidence | 4 |
+| Not evidenced | 6 |
 | Total | 30 |
 
 These are test-ID dispositions, not a percentage of the entire division. A partial item is not a pass. A source enum/table alone is not accepted as proof of a lifecycle transition.
