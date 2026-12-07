@@ -429,6 +429,15 @@ BEGIN
     'bp07-fixture:chief-term'
   );
 
+  -- CAREER-021: formal Chief appointment is made at the service-start
+  -- boundary (zero completed service years), not as a post-35-year exception.
+  IF (SELECT effective_from_tick FROM sw_police.personnel_service_engagement
+      WHERE appointment_id=v_chief_appointment_id)<>0
+     OR (SELECT starts_at_tick FROM sw_police.chief_term
+         WHERE term_id=v_chief_term_id)<>0 THEN
+    RAISE EXCEPTION 'CAREER-021 formal Chief appointment was not anchored before the 35-year service threshold';
+  END IF;
+
   FOR v_tick IN 1..34 LOOP
     UPDATE sw_runtime.state SET world_tick=v_tick WHERE singleton=1;
   END LOOP;
