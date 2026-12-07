@@ -31,7 +31,7 @@
 | Divisions with an explicit acceptance-criteria denominator extracted | 5 |
 | Explicit criteria inventoried in those divisions | 232 |
 | Criteria individually recorded as passed | 180 |
-| Criteria individually recorded as partial | 8 |
+| Criteria individually recorded as partial | 1 |
 | Criteria individually recorded as failed | 0 |
 | Criteria not yet individually verified | 47 |
 | Divisions with criterion-level percentages | 4 |
@@ -115,4 +115,4 @@ The existing project-wide criterion counts above remain unchanged: only the five
 3. Create and maintain criterion-to-test matrices for BP-06 through BP-44. Consolidated BP01–BP15 tests may be mapped as supplementary evidence, but cannot replace the original acceptance catalogues.
 4. Only after each division's full matrix is reconciled, publish its defensible completion percentage.
 
-**Current conclusion:** BP-02, BP-04 and BP-05 are fully criterion-verified at their recorded acceptance boundaries. BP-03 has a current criterion-level evidence map (43 passed, 8 partial, 0 unverified); BP-01's 47 criteria remain unverified in this roll-up. BP-01/BP-03 have explicit denominators but are not counted complete without criterion-level evidence. The remaining divisions retain N/A rather than invented percentages.
+**Current conclusion:** BP-02, BP-04 and BP-05 are fully criterion-verified at their recorded acceptance boundaries. BP-03 has a current criterion-level evidence map (50 passed, 1 partial, 0 unverified); BP-01's 47 criteria remain unverified in this roll-up. BP-01/BP-03 have explicit denominators but are not counted complete without criterion-level evidence. The remaining divisions retain N/A rather than invented percentages.
