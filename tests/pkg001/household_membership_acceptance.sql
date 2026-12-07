@@ -82,6 +82,18 @@ BEGIN
    WHERE person_id=v_p1 AND address_source_id='SWA-BP03-HH-TEST-2' AND residence_status='current') THEN
   RAISE EXCEPTION 'address change rewrote household relationship or failed to update residence';
  END IF;
+ -- Permanent departure and return preserve the canonical person, residence and household links.
+ PERFORM sw_people.set_population_qualifications(v_p1,false,false,false,
+  'BP03-HH-TEST:DEPARTURE','bp03-household-ci','permanent departure lifecycle check');
+ PERFORM sw_people.set_population_qualifications(v_p1,true,false,false,
+  'BP03-HH-TEST:RETURN','bp03-household-ci','same person returns to resident population');
+ IF NOT EXISTS(SELECT 1 FROM sw_people.person WHERE person_id=v_p1)
+  OR NOT EXISTS(SELECT 1 FROM sw_people.household_member
+   WHERE household_id=v_household AND person_id=v_p1 AND membership_status='current')
+  OR (SELECT count(*) FROM sw_people.person_residence WHERE person_id=v_p1)<2
+  OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1 THEN
+  RAISE EXCEPTION 'person departure/return lost canonical, household or residence history';
+ END IF;
  IF (SELECT count(*) FROM sw_people.household_history WHERE household_id=v_household)<>4 THEN
   RAISE EXCEPTION 'household history must contain creation, two joins and one departure';
  END IF;
