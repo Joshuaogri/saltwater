@@ -53,7 +53,8 @@ class Cursor:
             self._many = []
         elif "FROM sw_police.unit_profile u" in query:
             self._one = None
-            self._many = self.units
+            excluded = set(params[0]) if params else set()
+            self._many = [row for row in self.units if row[0] not in excluded]
         elif "FROM sw_police.unit_membership m" in query:
             self._one = None
             self._many = self.crews.get(params[0], [])
@@ -328,6 +329,49 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertIn("e.effective_tick=runtime.world_tick", unit_query)
         self.assertNotIn("e.effective_tick<=runtime.world_tick", unit_query)
         self.assertEqual(creation.calls, [])
+
+
+
+    def test_multi_unit_dispatch_creates_distinct_idempotent_deployments(self):
+        cursor = Cursor()
+        supervisor_a, officer_a = uuid4(), uuid4()
+        supervisor_b, officer_b = uuid4(), uuid4()
+        cursor.units = [
+            ("SWPS-UNIT-TRAFFIC", "traffic_road_policing", "traffic", ["traffic"], 2, 3, "LOC-TRAFFIC"),
+            ("SWPS-UNIT-PATROL", "general_patrol", "general_patrol", ["patrol"], 2, 4, "LOC-PATROL"),
+        ]
+        cursor.crews = {
+            "SWPS-UNIT-TRAFFIC": [(supervisor_a, 3, "supervisory"), (officer_a, 1, "operational")],
+            "SWPS-UNIT-PATROL": [(supervisor_b, 3, "supervisory"), (officer_b, 1, "operational")],
+        }
+        service, _, creation = make_service(cursor)
+
+        result = service.assign_multiple("trusted-session", 5, unit_count=2)
+
+        self.assertEqual(result["status"], "assigned")
+        self.assertEqual(result["assigned_units"], 2)
+        self.assertEqual(
+            {item["unit_id"] for item in result["assignments"]},
+            {"SWPS-UNIT-TRAFFIC", "SWPS-UNIT-PATROL"},
+        )
+        self.assertEqual(
+            [call[1]["idempotency_key"] for call in creation.calls],
+            ["dispatch:SWI-0000005", "dispatch:SWI-0000005:additional:2"],
+        )
+
+    def test_multi_unit_dispatch_reports_shortfall_without_inventing_units(self):
+        cursor = Cursor(units=[
+            ("SWPS-UNIT-TRAFFIC", "traffic_road_policing", "traffic", ["traffic"], 2, 3, "LOC-TRAFFIC"),
+        ], crews={
+            "SWPS-UNIT-TRAFFIC": [(uuid4(), 3, "supervisory"), (uuid4(), 1, "operational")],
+        })
+        service, _, _ = make_service(cursor)
+
+        result = service.assign_multiple("trusted-session", 5, unit_count=2)
+
+        self.assertEqual(result["status"], "partially_assigned")
+        self.assertEqual(result["assigned_units"], 1)
+        self.assertIsNotNone(result["resource_shortfall"])
 
 
 if __name__ == "__main__":
