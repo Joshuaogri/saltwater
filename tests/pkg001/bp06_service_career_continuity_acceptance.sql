@@ -205,6 +205,13 @@ BEGIN
     'BP06-AT03:INITIAL-POST','bp06-at03-initial-post-0001'
   );
 
+  SELECT post_id INTO STRICT v_new_post
+  FROM sw_police.authorised_post
+  WHERE position_id='SWPS-POS-PATROL' AND post_id<>v_old_post
+    AND post_status='vacant' AND authorised_tick<=v_tick+1
+    AND sw_police.authorised_post_occupancy_at_tick(post_id,v_tick+1,NULL)='vacant'
+  ORDER BY post_id LIMIT 1;
+
   -- Service availability changes current personnel state without erasing service events.
   PERFORM sw_police.transition_personnel_service_engagement(
     v_service_appointment,'leave','BP06-AT03:LEAVE',
@@ -253,16 +260,9 @@ BEGIN
     WHERE personnel_id=v_personnel_id AND service_state='active'
   ) OR (SELECT count(*) FROM sw_police.personnel_service_event
         WHERE personnel_id=v_personnel_id
-          AND new_state IN ('suspended','active'))<>3 THEN
+          AND new_state IN ('suspended','active'))<>4 THEN
     RAISE EXCEPTION 'reinstatement did not restore active state while preserving suspension history';
   END IF;
-
-  SELECT post_id INTO STRICT v_new_post
-  FROM sw_police.authorised_post
-  WHERE position_id='SWPS-POS-PATROL' AND post_id<>v_old_post
-    AND post_status='vacant' AND authorised_tick<=v_tick+1
-    AND sw_police.authorised_post_occupancy_at_tick(post_id,v_tick+1,NULL)='vacant'
-  ORDER BY post_id LIMIT 1;
 
   v_new_appointment:=sw_police.transfer_npc_between_authorised_posts(
     v_old_appointment,v_new_post,v_tick+1,
