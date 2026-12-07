@@ -15,8 +15,10 @@ CREATE FUNCTION sw_police.bp11_operator_action_ready(
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path=pg_catalog,sw_police
 AS $bp08$
- SELECT CASE WHEN p_person_id IS NULL OR p_person_id<1 OR p_tick IS NULL OR p_tick<0
-   OR p_action_code IS NULL OR NOT (
+ SELECT coalesce((
+   p_person_id IS NOT NULL AND p_person_id>0
+   AND p_tick IS NOT NULL AND p_tick>=0
+   AND p_action_code IS NOT NULL AND (
      p_action_code LIKE 'console.open:%' OR
      p_action_code LIKE 'console.resume:%' OR
      p_action_code='console.sign_off' OR
@@ -24,7 +26,8 @@ AS $bp08$
      p_action_code LIKE 'message.%' OR
      p_action_code LIKE 'interagency.%' OR
      p_action_code LIKE 'outage.%'
-   ) THEN false
+   )
+   AND EXISTS (
  ELSE EXISTS (
    SELECT 1
    FROM sw_police.duty_roster_assignment a
@@ -96,8 +99,7 @@ AS $bp08$
          AND d.status IN ('authorised','issued','acknowledged','mobilising','active','paused')
          AND fa.status IN ('en_route','on_scene')
      )
- )
- END
+  )),false)
 $bp08$;
 
 CREATE FUNCTION sw_police.bp11_console_ready(p_console_ref text,p_tick bigint)
