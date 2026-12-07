@@ -253,6 +253,9 @@ BEGIN
   SELECT * INTO v_rec FROM sw_comms.message_recipient mr
   WHERE mr.message_id=p_message_id AND mr.recipient_ref=p_recipient_ref FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'BP11 message recipient not found'; END IF;
+  IF p_delivery_state='received' AND v_rec.disclosure_flagged THEN
+    RAISE EXCEPTION 'BP11 misdirected recipient cannot be recorded as an authorised receipt';
+  END IF;
   SELECT * INTO v_event FROM sw_comms.message_event WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_event.message_id<>p_message_id OR v_event.event_type<>'MessageDeliveryUpdated'
@@ -285,8 +288,11 @@ BEGIN
   IF session_user NOT IN ('postgres','saltwater_test','sw_game_command') THEN RAISE EXCEPTION 'BP11 acknowledgement role denied'; END IF;
   SELECT * INTO v_rec FROM sw_comms.message_recipient mr
   WHERE mr.message_id=p_message_id AND mr.recipient_ref=p_recipient_ref FOR UPDATE;
-  IF NOT FOUND OR v_rec.delivery_state<>'received' THEN
-    RAISE EXCEPTION 'BP11 message acknowledgement requires confirmed receipt';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'BP11 message recipient not found';
+  END IF;
+  IF v_rec.delivery_state<>'received' OR v_rec.disclosure_flagged THEN
+    RAISE EXCEPTION 'BP11 message acknowledgement requires confirmed, non-misdirected receipt';
   END IF;
   SELECT * INTO v_event FROM sw_comms.message_event WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
