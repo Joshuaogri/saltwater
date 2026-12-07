@@ -174,7 +174,7 @@ The 120 COM identifiers remain traceable, but closure is governed by these ten c
 ## Blocking work before BP11 can be COMPLETE
 
 1. Complete population-backed BP08/BP09/BP32/BP33 operator scenarios: the owner readiness queries and action-specific qualification gates are wired and disposable-tested, but missing authoritative roster, attendance, qualification, workload or console records intentionally block work rather than create fictional staffing or devices.
-2. Complete the remaining COM-030–COM-043 scenario evidence: execute multi-unit allocation, reasoned rejection/reassignment, cancellation after departure and destination-correction rerouting; add explicit BP10 coverage-impact and concurrent-allocation acceptance. Multi-unit assignment, lifecycle commands, last-known-position preservation and append-only route reassessment are implemented; the full scenarios are not yet closed.
+2. Complete the remaining COM-030–COM-043 scenario evidence: COM-042 cancellation after departure now passes executable PostgreSQL acceptance; COM-041 remains partial pending old/new task responsibility and route handover. Destination-correction notification, explicit BP10 coverage-impact and concurrent-allocation scenario evidence remain outstanding. Multi-unit assignment, distinct deployments, resource shortfall, lifecycle commands and append-only route reassessment are implemented.
 3. Complete population-backed BP09 channel/recipient coverage and end-to-end fallback transfer, plus acknowledged BP04 interagency service handoff. Contact and message intake now require BP09 channel readiness; owner registries and same-centre fallback-console readiness are implemented; absent/unconfigured services remain unavailable.
 4. Complete propagation of field-level redaction and sensitive-source restrictions to every referral/recipient, BP42 oversight-authority binding, caller conflict/recusal and hidden-truth acceptance. BP11 text-record reads/exports already redact restricted fields.
 5. Complete BP38/BP39 retention/legal-hold integration and BP23 evidence handover for text records.
@@ -211,3 +211,14 @@ BP11 contact intake now uses the same BP09-owned channel readiness provider as m
 ## COM-042 post-departure cancellation scenario — 2026-12-07
 
 The disposable deployment/resource acceptance now exercises the canonical transition_unit_deployment writer rather than manually changing deployment status. It records a deployed unit at a last-known BP02 location, cancels after departure, and verifies that the latest unit status retains that location and the unit returns to available. The same fixture also exercises reassignment after departure and verifies last-known position preservation; COM-041 remains PARTIAL because the separate old-task/new-task responsibility and route handover is not yet demonstrated.
+
+
+## Latest dispatch lifecycle and referral verification — 2026-12-07
+
+- **COM-042:** PASS — the disposable PostgreSQL scenario records a departed unit's last-known location, invokes the canonical cancellation writer, confirms the location remains unchanged, and confirms that the separate second deployment commitment is retained.
+- **Post-departure reassignment safeguard:** exercised in the same disposable fixture; the canonical reassignment writer preserves the latest unit location. COM-041 remains PARTIAL until the old/new task responsibility and route handover are linked and acknowledged.
+- **BP04 referral owner gate:** repaired proposal 0222. The trigger now has one complete function definition, enforces BP09-registered NPC transfer recipients and open receiving sessions, and validates an available BP04 service before referred closure.
+- **Fast feedback:** PASS — 219 BP11 emergency-communications tests. Run: https://github.com/Joshuaogri/saltwater/actions/runs/47867237555
+- **BP11 disposable PostgreSQL acceptance:** PASS. Run: https://github.com/Joshuaogri/saltwater/actions/runs/47867237561
+- **Full PKG-001 disposable PostgreSQL validation:** PASS, including the post-departure cancel/reassignment fixture and repaired BP04 referral owner gate. Run: https://github.com/Joshuaogri/saltwater/actions/runs/47866788392
+- No production Neon writes or uploads were performed.
