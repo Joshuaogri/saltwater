@@ -28,7 +28,6 @@ AS $bp08$
      p_action_code LIKE 'outage.%'
    )
    AND EXISTS (
- ELSE EXISTS (
    SELECT 1
    FROM sw_police.duty_roster_assignment a
    JOIN sw_police.duty_shift_instance s USING(shift_instance_id)
