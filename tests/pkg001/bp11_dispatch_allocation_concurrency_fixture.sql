@@ -85,7 +85,7 @@ BEGIN
   ) VALUES (
     v_status_event_type,clock_timestamp(),v_tick,'unit',v_unit_id,
     'test:bp11:concurrency:unit-status',
-    jsonb_build_object('status','available','location_ref','bp02:location:bp11-concurrency-unit'),
+    jsonb_build_object('status','available','location_ref',NULL),
     'test:bp11:concurrency:unit-status'
   ) RETURNING event_id INTO v_status_event;
   INSERT INTO sw_police.unit_status_event(
@@ -94,7 +94,7 @@ BEGIN
     v_unit_id,'available',v_tick,v_status_event,
     'npc-director:00000000-0000-0000-0000-000000000001',
     'Disposable BP11 two-session allocation race readiness',
-    'bp02:location:bp11-concurrency-unit',
+    NULL,
     'test:bp11:concurrency:unit-status'
   );
 
