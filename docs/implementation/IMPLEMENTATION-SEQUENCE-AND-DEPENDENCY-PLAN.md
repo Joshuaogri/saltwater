@@ -553,7 +553,7 @@ The current execution problem is **implementation-to-original-criterion reconcil
 Known evidence baseline:
 - BP02: 37/37 criteria recorded passed.
 - BP04: 48/48 criteria recorded passed.
-- BP05: 38/49 criteria recorded passed in the latest recorded audit; remaining partial/blocked/interagency criteria still require their named owner integrations and evidence.
+- BP05: 49/49 criteria verified in the current BP05 criterion-to-test traceability register; preserve the passed evidence and do not reopen completed criteria. The compact 2026-12-07 workflows also pass, but do not alter the BP05 original-catalogue denominator.
 - BP10: recorded complete at its stated acceptance scope in the dashboard; preserve its existing implementation and evidence.
 - BP11: remains partial in its original COM scope despite the newer compact dispatch integrations; the dashboard identifies remaining original acceptance work.
 - BP12–BP44: implementation slices exist in the repository, including the recent compact game-only services. Do not infer division-wide completion from those slices. Original acceptance catalogues and criterion-to-code-to-test evidence still need reconciliation.
@@ -589,7 +589,7 @@ Do these in order; do not jump ahead to lower-priority polish:
 
 1. **Update the evidence dashboard/register** from the current main-branch source of truth. Correct stale BP labels and clearly distinguish recent compact baseline implementation from original-BP completion.
 2. **BP03 first-pass criterion reconciliation is now recorded** (20 passed, 14 partial, 17 unverified). Close its partial/unverified items in dependency order; in parallel, normalize BP01's 47 criteria against the existing owner-level implementation and evidence.
-3. **Close BP05's remaining 11 criterion dispositions** through the named BP06/BP07/BP08/BP27/BP30/BP33/BP34 interfaces. Do not reopen its 38 verified criteria.
+3. **BP05 closeout is complete at its stated 49-criterion scope.** Retain the named BP06/BP07/BP08/BP27/BP30/BP33/BP34 ownership boundaries; continue those divisions against their own original catalogues without reopening BP05.
 4. **Reconcile BP06–BP12 original catalogues** against existing code, migrations/proposals, Python tests, disposable SQL suites and latest workflow runs. Start with BP06–BP09 dependencies, then BP10–BP12.
 5. **Reconcile BP13–BP29 in dependency order**, retaining the compact service contracts already added. Fill only demonstrated missing links and tests.
 6. **Reconcile BP30–BP44**, prioritising shared engine/time, persistence, interface, security, QA and change-control integration.
