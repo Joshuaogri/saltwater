@@ -30,7 +30,7 @@
 | Blueprint divisions | 44 |
 | Divisions with an explicit acceptance-criteria denominator extracted | 5 |
 | Explicit criteria inventoried in those divisions | 232 |
-| Criteria individually recorded as passed | 154 |
+| Criteria individually recorded as passed | 169 |
 | Criteria individually recorded as partial | 12 |
 | Criteria individually recorded as failed | 0 |
 | Criteria not yet individually verified | 51 |
