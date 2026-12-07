@@ -26,8 +26,10 @@ BEGIN
   ) INTO v_definition;
   IF position('roster_slot_eligibility_at_tick' IN v_definition)=0
      OR position('en_route' IN v_definition)=0
-     OR position('on_scene' IN v_definition)=0 THEN
-    RAISE EXCEPTION 'BP08 eligibility or active workload gate is missing';
+     OR position('on_scene' IN v_definition)=0
+     OR position('qualification_state' IN v_definition)=0
+     OR position('p_action_code' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP08 eligibility, qualification or action-specific gate is missing';
   END IF;
 
   SELECT pg_get_functiondef(
@@ -38,10 +40,12 @@ BEGIN
     RAISE EXCEPTION 'BP10/BP12 sign-off does not block all outstanding active dispatch states';
   END IF;
   IF position('field_activity' IN v_definition)=0
-     OR position('en_route' IN v_definition)=0
-     OR position('on_scene' IN v_definition)=0
-     OR position('operator_console_session' IN v_definition)=0 THEN
-    RAISE EXCEPTION 'BP10 outstanding-activity or BP11 active-session sign-off check is missing';
+     OR position('field_activity_id' IN v_definition)=0
+     OR position('handed_over' IN v_definition)=0
+     OR position('operator_console_session' IN v_definition)=0
+     OR position('sw_comms.contact' IN v_definition)=0
+     OR position('transfer_pending' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'BP10 deployment handover, active contact or BP11 session sign-off check is missing';
   END IF;
 
   SELECT pg_get_functiondef(
