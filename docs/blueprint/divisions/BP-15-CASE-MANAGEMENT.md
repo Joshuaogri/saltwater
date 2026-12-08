@@ -23,16 +23,16 @@ BP15 owns the police case record and its lifecycle. It links to BP12 incidents a
 - **BP14:** generated occurrence and hidden truth.
 - **BP15:** case identity, ownership, state and case-level chronology.
 - **BP16:** investigative plans, tasks, actions and findings.
-- **BP38/BP39:** durable schema, persistence and recovery.
+- **BP38/BP39:** shared persistence and recovery controls; BP15 owns the case-specific durable ledger.
 
 A case reference to an incident or classification is a link only. It does not prove guilt, merge source records, or change their owner.
 
 ## Game implementation
 
-`runtime/bp15_case_management.py` provides immutable case records and small functions for registration, state transitions, reopening and ownership assignment. Actors are the player or the NPC Director. All times are Saltwater simulation ticks. The module performs no I/O; later persistence belongs to BP38/BP39.
+`runtime/bp15_case_management.py` provides immutable in-memory domain records for deterministic previews and unit tests. Durable game records are stored by `db/proposals/0250_bp15_persistent_case_ledger.sql` in `sw_police.case_record` and the append-only `sw_police.case_event` ledger. `runtime/postgres_case_port.py` is the trusted PostgreSQL adapter for registration, reads, state changes, ownership transfer and history. Actors and all timestamps remain game entities and Saltwater simulation ticks.
 
 ## Acceptance coverage
 
-The focused tests cover source linking without duplication, case registration, state changes, closure/reopening, ownership transfer, event history, invalid transitions, duplicate event IDs, actor validation and immutable prior versions.
+The focused tests cover source linking without duplication, case registration, state changes, closure/reopening, ownership transfer, event history, invalid transitions, duplicate event IDs, actor validation and immutable prior versions. PKG-001 additionally tests durable registration/idempotency, state and owner changes, append-only history, PostgreSQL adapter calls, and BP08's requirement for an allocated/active case with an owner before case-support tasking.
 
 **Deliberately excluded:** a second incident store, a second classification catalogue, investigative task execution, wall-clock scheduling, complex permissions, and any Neon changes.
