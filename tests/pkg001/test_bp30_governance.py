@@ -66,8 +66,6 @@ class BP30GovernanceTests(unittest.TestCase):
                 event_id="E2", reason="Bad actor")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class BP07PromotionReviewTests(unittest.TestCase):
@@ -170,3 +168,6 @@ class BP07PromotionReviewTests(unittest.TestCase):
                 reason="Attempt after stay expiry",
             )
 
+
+if __name__ == "__main__":
+    unittest.main()
