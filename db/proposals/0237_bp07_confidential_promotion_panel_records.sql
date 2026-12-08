@@ -46,6 +46,7 @@ DECLARE
   v_snapshot sw_police.career_eligibility_snapshot%ROWTYPE;
   v_event_type integer;
   v_event_id bigint;
+  v_person_id integer;
   v_record_id uuid;
   v_existing sw_police.career_promotion_panel_record%ROWTYPE;
 BEGIN
@@ -68,6 +69,9 @@ BEGIN
   SELECT * INTO STRICT v_snapshot
   FROM sw_police.career_eligibility_snapshot
   WHERE eligibility_snapshot_id=p_eligibility_snapshot_id;
+  SELECT person_id INTO STRICT v_person_id
+  FROM sw_police.personnel
+  WHERE personnel_id=v_snapshot.personnel_id;
 
   SELECT * INTO v_existing
   FROM sw_police.career_promotion_panel_record
@@ -92,7 +96,7 @@ BEGIN
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,
     source_ref,attributes,idempotency_key
   ) VALUES(
-    v_event_type,clock_timestamp(),v_runtime.world_tick,'person',v_snapshot.personnel_id,
+    v_event_type,clock_timestamp(),v_runtime.world_tick,'person',v_person_id,
     p_source_ref,
     jsonb_build_object(
       'eligibility_snapshot_id',p_eligibility_snapshot_id,
