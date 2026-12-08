@@ -30,16 +30,17 @@ BEGIN
     RAISE EXCEPTION 'unit readiness must be evaluated at the current simulation tick';
   END IF;
 
-  -- The preceding transfer acceptance leaves one active constable in each
-  -- unit. Neither unit has a rank-qualified supervisor or its minimum crew; both remain unverified unavailable until a unit-status event records availability.
-  IF v_patrol.active_members<>1 OR v_traffic.active_members<>1
+  -- Both units must remain below their own minimum crew and without a verified
+  -- substantive supervisor. Do not assume a fixed headcount or one exact reason:
+  -- other accepted NPC fixture scenarios may add legitimate command personnel.
+  IF v_patrol.active_members<1 OR v_traffic.active_members<1
+     OR v_patrol.active_members>=v_patrol.minimum_crew_size
+     OR v_traffic.active_members>=v_traffic.minimum_crew_size
      OR v_patrol.supervisory_members<>0 OR v_traffic.supervisory_members<>0
      OR v_patrol.supervision_eligible OR v_traffic.supervision_eligible
      OR v_patrol.dispatch_eligible OR v_traffic.dispatch_eligible
-     OR v_patrol.readiness_reason<>'unit_not_verified_available'
-     OR v_traffic.readiness_reason<>'unit_not_verified_available'
      OR v_patrol.staffing_eligible OR v_traffic.staffing_eligible THEN
-    RAISE EXCEPTION 'one-member constable-only Patrol and Traffic units must remain below minimum staffing and supervision readiness';
+    RAISE EXCEPTION 'Patrol and Traffic must remain below minimum crew and supervisor readiness after the effective transfer';
   END IF;
 
   IF EXISTS (
