@@ -73,6 +73,8 @@ class BP08RosterPlanScheduleHandler:
                               COALESCE(substantive_holder_personnel_id,
                                        acting_command_holder_personnel_id) AS actor_personnel_id,
                               CASE
+                                WHEN command_role_code='OPENING_DELEGATION'
+                                  THEN 'BP08-OPENING:'||unit_id||':roster_publish'
                                 WHEN substantive_holder_personnel_id IS NOT NULL
                                   THEN substantive_position_appointment_id::text
                                 ELSE acting_command_authority_ref
@@ -81,8 +83,11 @@ class BP08RosterPlanScheduleHandler:
                             WHERE unit_id=%s
                               AND (substantive_holder_personnel_id IS NOT NULL
                                    OR acting_command_holder_personnel_id IS NOT NULL)
+                              AND (command_role_code<>'OPENING_DELEGATION'
+                                   OR acting_command_authority_ref='BP08-OPENING:'||unit_id||':roster_publish')
                             ORDER BY CASE command_role_code
-                              WHEN 'BRANCH_HEAD' THEN 0 ELSE 1 END,
+                              WHEN 'OPENING_DELEGATION' THEN 0
+                              WHEN 'BRANCH_HEAD' THEN 1 ELSE 2 END,
                               command_role_code
                             LIMIT 1
                             """,
@@ -96,13 +101,24 @@ class BP08RosterPlanScheduleHandler:
                         actor_id, authority_ref = authority
                         source_ref = f"saltwater:bp08:roster:{plan_id}"
                         idempotency_key = f"saltwater:bp08:roster:{plan_id}"
+                        if str(authority_ref).startswith("BP08-OPENING:"):
+                            submit_authority_ref = f"BP08-OPENING:{unit_id}:roster_submit"
+                            authorise_authority_ref = f"BP08-OPENING:{unit_id}:roster_authorise"
+                            publish_authority_ref = f"BP08-OPENING:{unit_id}:roster_publish"
+                        else:
+                            submit_authority_ref = authorise_authority_ref = publish_authority_ref = authority_ref
+
                         cur.execute(
                             """
                             SELECT sw_police.publish_duty_roster_plan_automatically(
-                              %s,%s,%s,%s,%s
+                              %s,%s,%s,%s,%s,%s,%s
                             )
                             """,
-                            (plan_id, actor_id, authority_ref, source_ref, idempotency_key),
+                            (
+                                plan_id, actor_id, submit_authority_ref,
+                                authorise_authority_ref, publish_authority_ref,
+                                source_ref, idempotency_key,
+                            ),
                         )
                         outcome = cur.fetchone()[0]
                         if outcome is None:
@@ -146,6 +162,8 @@ class BP08RosterPlanScheduleHandler:
                               COALESCE(substantive_holder_personnel_id,
                                        acting_command_holder_personnel_id),
                               CASE
+                                WHEN command_role_code='OPENING_DELEGATION'
+                                  THEN 'BP08-OPENING:'||unit_id||':roster_publish'
                                 WHEN substantive_holder_personnel_id IS NOT NULL
                                   THEN substantive_position_appointment_id::text
                                 ELSE acting_command_authority_ref
@@ -154,8 +172,11 @@ class BP08RosterPlanScheduleHandler:
                             WHERE unit_id=%s
                               AND (substantive_holder_personnel_id IS NOT NULL
                                    OR acting_command_holder_personnel_id IS NOT NULL)
+                              AND (command_role_code<>'OPENING_DELEGATION'
+                                   OR acting_command_authority_ref='BP08-OPENING:'||unit_id||':roster_publish')
                             ORDER BY CASE command_role_code
-                              WHEN 'BRANCH_HEAD' THEN 0 ELSE 1 END,
+                              WHEN 'OPENING_DELEGATION' THEN 0
+                              WHEN 'BRANCH_HEAD' THEN 1 ELSE 2 END,
                               command_role_code
                             LIMIT 1
                             """,
