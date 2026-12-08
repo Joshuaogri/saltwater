@@ -463,6 +463,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0241_bp08_controlled_unit_deployment_orders.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0251_bp08_bp12_handover_accountability.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0252_bp08_player_preference_conflict_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0253_bp08_emergency_redeployment_controls.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0124_bp08_unit_post_staffing_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0125_bp08_vacancy_rank_fit_candidates.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0126_bp08_vacancy_qualification_candidates.sql
@@ -646,6 +647,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_controlled_unit_deployment_order_acceptance.sql
       - name: Verify BP15 persistent cases and BP08 case-support integration
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_bp15_case_support_acceptance.sql
+      - name: Verify BP08 emergency redeployment risk, displacement and timed review controls
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_emergency_redeployment_acceptance.sql
       - name: Verify BP15 PostgreSQL case adapter
         run: python -m unittest tests.pkg001.test_postgres_case_port -v
       - name: Verify BP08 unit status and dissolution controls

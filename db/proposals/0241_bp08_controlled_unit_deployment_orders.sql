@@ -72,6 +72,29 @@ BEGIN
    RAISE EXCEPTION 'case-support deployment requires an active, allocated BP15 case with a current owner';
   END IF;
  END IF;
+ IF p_deployment_type='emergency_redeployment' THEN
+  IF p_task_ref IS NULL OR NOT EXISTS(
+   SELECT 1
+   FROM sw_police.unit_emergency_redeployment_assessment a
+   JOIN sw_police.unit_emergency_redeployment_displacement x
+     ON x.replacement_deployment_id=a.replacement_deployment_id
+   JOIN sw_police.unit_deployment displaced
+     ON displaced.deployment_id=a.displaced_deployment_id
+   JOIN sw_incident.incident incident
+     ON incident.incident_ref=a.incident_ref
+   WHERE a.replacement_deployment_id=p_deployment_id
+     AND a.target_unit_id=p_unit_id
+     AND a.incident_ref=p_task_ref
+     AND a.assessed_tick<=p_start_tick
+     AND a.review_due_tick>p_start_tick
+     AND x.effective_tick<=p_start_tick
+     AND displaced.status='reassigned'
+     AND incident.status IN ('ALLOCATED','DISPATCHED','RESPONDING','ATTENDED',
+       'ACTIVE_MANAGEMENT','MONITORING','REOPENED')
+  ) THEN
+   RAISE EXCEPTION 'emergency redeployment requires a current incident, documented risk/mitigation, displaced-task reassignment and future review tick';
+  END IF;
+ END IF;
  IF NOT p_required_capabilities <@ v_unit.capability_codes THEN
   RAISE EXCEPTION 'requested capability is outside the unit mandate';
  END IF;

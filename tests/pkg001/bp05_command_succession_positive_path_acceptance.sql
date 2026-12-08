@@ -92,6 +92,16 @@ DECLARE
   v_bp08_incident_membership uuid;
   v_preference_result record;
   v_preference_replay record;
+  v_emergency_incident_id integer;
+  v_emergency_incident_ref text;
+  v_displaced_deployment_id uuid:='00000000-0000-4000-8000-000000000861';
+  v_emergency_deployment_id uuid:='00000000-0000-4000-8000-000000000862';
+  v_emergency_event bigint;
+  v_emergency_assessment record;
+  v_emergency_displacement record;
+  v_emergency_review record;
+  v_emergency_gate_def text;
+  v_emergency_rejected boolean;
   v_bp08_handover_rows integer;
   v_unit_membership_rows bigint;
   v_authorised_post_count_before bigint;
@@ -926,6 +936,161 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.unit_deployment_event
        WHERE deployment_id=v_deployment_fixture)<>2 THEN
     RAISE EXCEPTION 'stand-down must release assigned crew, append one event and replay idempotently';
+  END IF;
+
+  -- BP08 UNIT-032: risk-assess and explicitly displace a live task before
+  -- an emergency replacement, then enforce the simulation-tick review.
+  v_emergency_incident_id:=sw_incident.create_incident(
+    'system','BP05-D03:EMERGENCY-INCIDENT-001',
+    'Fictional major-event response used for emergency redeployment acceptance.',
+    'test:bp05-emergency','BP05-D03:EMERGENCY-INCIDENT-001'
+  );
+  PERFORM sw_incident.transition_incident(v_emergency_incident_id,'AWAITING_TRIAGE',
+    'test:bp05-emergency','BP05:CI:AUTHORITY','Emergency incident triage',
+    'BP05-D03:EMERGENCY-INCIDENT-TRIAGE');
+  PERFORM sw_incident.transition_incident(v_emergency_incident_id,'ASSESSED',
+    'test:bp05-emergency','BP05:CI:AUTHORITY','Emergency incident assessed',
+    'BP05-D03:EMERGENCY-INCIDENT-ASSESS');
+  PERFORM sw_incident.transition_incident(v_emergency_incident_id,'ALLOCATED',
+    'test:bp05-emergency','BP05:CI:AUTHORITY','Emergency incident allocated',
+    'BP05-D03:EMERGENCY-INCIDENT-ALLOCATE');
+  SELECT incident_ref INTO STRICT v_emergency_incident_ref
+  FROM sw_incident.incident WHERE incident_id=v_emergency_incident_id;
+
+  v_emergency_event:=sw_runtime.submit_event_work(
+    'UNIT_DEPLOYMENT_PROPOSED','police','bp08:deployment:propose',1,1,
+    6,4,'BP05-D03:EMERGENCY-DISPLACED','officer-person:'||v_candidate1_person_id::text,
+    'bp08','BP05-D03:EMERGENCY-DISPLACED',NULL,v_displaced_deployment_id,
+    'police_operational',5
+  );
+  INSERT INTO sw_police.unit_deployment(
+    deployment_id,unit_id,deployment_type,task_ref,location_ref,geographic_scope,
+    objective,issuing_personnel_id,authority_ref,start_tick,planned_end_tick,
+    actual_end_tick,status,priority,source_event_id,idempotency_key,source_ref,
+    bp08_request_fingerprint
+  ) VALUES(
+    v_displaced_deployment_id,'SWPS-UNIT-PATROL','training_exercise',
+    'BP05-D03:DISPLACED-TASK',NULL,'SALTWATER_CITY_STATE',
+    'Synthetic active task to be displaced by a major-event response',
+    v_candidate1,'BP05:CI:AUTHORITY',6,12,NULL,'active',4,v_emergency_event,
+    'BP05-D03:EMERGENCY-DISPLACED','BP05-D03:EMERGENCY-DISPLACED',
+    md5('BP05-D03:EMERGENCY-DISPLACED')
+  );
+  INSERT INTO sw_police.unit_deployment_member(
+    deployment_id,membership_id,assigned_tick,released_tick,role_code,source_ref
+  ) VALUES(v_displaced_deployment_id,v_patrol_membership,6,NULL,
+    'task_crew','BP05-D03:EMERGENCY-DISPLACED');
+
+  SELECT * INTO STRICT v_emergency_assessment
+  FROM sw_police.record_unit_emergency_redeployment_assessment(
+    v_emergency_deployment_id,v_displaced_deployment_id,v_emergency_incident_ref,
+    'SWPS-UNIT-PATROL','BP05-D03:RISK-001','high',
+    'Major-event response will leave the routine patrol task uncovered.',
+    'Transfer the patrol task to the relief queue, notify dispatch and review the emergency unit at tick 10.',
+    'officer-person:'||v_candidate1_person_id::text,
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    6,10,'BP05-D03:EMERGENCY-ASSESSMENT','BP05-D03:EMERGENCY-ASSESSMENT-IDEM'
+  );
+  IF v_emergency_assessment.risk_assessment_ref<>'BP05-D03:RISK-001'
+     OR v_emergency_assessment.review_due_tick<>10
+     OR v_emergency_assessment.replayed THEN
+    RAISE EXCEPTION 'emergency redeployment risk assessment did not persist its review deadline';
+  END IF;
+
+  SELECT * INTO STRICT v_emergency_displacement
+  FROM sw_police.confirm_unit_emergency_redeployment_displacement(
+    v_emergency_deployment_id,'officer-person:'||v_candidate1_person_id::text,
+    'BP05:CI:AUTHORITY',6,
+    'Displace routine patrol task to the relief queue for the allocated major event.',
+    'BP05-D03:EMERGENCY-DISPLACEMENT','BP05-D03:EMERGENCY-DISPLACEMENT-IDEM'
+  );
+  IF v_emergency_displacement.resulting_status<>'reassigned'
+     OR (SELECT status FROM sw_police.unit_deployment
+         WHERE deployment_id=v_displaced_deployment_id)<>'reassigned'
+     OR (SELECT released_tick FROM sw_police.unit_deployment_member
+         WHERE deployment_id=v_displaced_deployment_id AND membership_id=v_patrol_membership)<>6 THEN
+    RAISE EXCEPTION 'emergency redeployment must explicitly reassign the displaced task and release its crew';
+  END IF;
+
+  v_emergency_event:=sw_runtime.submit_event_work(
+    'UNIT_DEPLOYMENT_PROPOSED','police','bp08:deployment:propose',1,1,
+    7,1,'BP05-D03:EMERGENCY-REPLACEMENT','officer-person:'||v_candidate1_person_id::text,
+    'bp08','BP05-D03:EMERGENCY-REPLACEMENT',NULL,v_emergency_deployment_id,
+    'police_operational',5
+  );
+  INSERT INTO sw_police.unit_deployment(
+    deployment_id,unit_id,deployment_type,task_ref,location_ref,geographic_scope,
+    objective,issuing_personnel_id,authority_ref,start_tick,planned_end_tick,
+    actual_end_tick,status,priority,source_event_id,idempotency_key,source_ref,
+    bp08_request_fingerprint
+  ) VALUES(
+    v_emergency_deployment_id,'SWPS-UNIT-PATROL','emergency_redeployment',
+    v_emergency_incident_ref,NULL,'SALTWATER_CITY_STATE',
+    'Respond to the allocated fictional major event',v_candidate1,'BP05:CI:AUTHORITY',
+    7,15,NULL,'active',1,v_emergency_event,'BP05-D03:EMERGENCY-REPLACEMENT',
+    'BP05-D03:EMERGENCY-REPLACEMENT',md5('BP05-D03:EMERGENCY-REPLACEMENT')
+  );
+  INSERT INTO sw_police.unit_deployment_member(
+    deployment_id,membership_id,assigned_tick,released_tick,role_code,source_ref
+  ) VALUES(v_emergency_deployment_id,v_patrol_membership,7,NULL,
+    'emergency_crew','BP05-D03:EMERGENCY-REPLACEMENT');
+
+  SELECT * INTO STRICT v_emergency_review
+  FROM sw_police.record_unit_emergency_redeployment_review(
+    v_emergency_deployment_id,10,'stand_down',NULL,
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Major-event surge has ended; stand down and return the crew to normal readiness.',
+    'BP05-D03:EMERGENCY-REVIEW','BP05-D03:EMERGENCY-REVIEW-IDEM'
+  );
+  IF v_emergency_review.review_outcome<>'stand_down'
+     OR v_emergency_review.replayed
+     OR (SELECT status FROM sw_police.unit_deployment
+         WHERE deployment_id=v_emergency_deployment_id)<>'stood_down'
+     OR (SELECT actual_end_tick FROM sw_police.unit_deployment
+         WHERE deployment_id=v_emergency_deployment_id)<>10
+     OR (SELECT released_tick FROM sw_police.unit_deployment_member
+         WHERE deployment_id=v_emergency_deployment_id AND membership_id=v_patrol_membership)<>10 THEN
+    RAISE EXCEPTION 'emergency redeployment timed review must stand down the task and release crew';
+  END IF;
+  SELECT * INTO STRICT v_emergency_review
+  FROM sw_police.record_unit_emergency_redeployment_review(
+    v_emergency_deployment_id,10,'stand_down',NULL,
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Major-event surge has ended; stand down and return the crew to normal readiness.',
+    'BP05-D03:EMERGENCY-REVIEW','BP05-D03:EMERGENCY-REVIEW-IDEM'
+  );
+  IF NOT v_emergency_review.replayed THEN
+    RAISE EXCEPTION 'emergency redeployment review must replay idempotently';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text)'::regprocedure
+  ) INTO v_emergency_gate_def;
+  IF position('unit_emergency_redeployment_assessment' IN v_emergency_gate_def)=0
+     OR position('unit_emergency_redeployment_displacement' IN v_emergency_gate_def)=0
+     OR position('review_due_tick' IN v_emergency_gate_def)=0 THEN
+    RAISE EXCEPTION 'emergency deployment proposal must require risk, displaced-task and timed-review evidence';
+  END IF;
+  v_emergency_rejected:=false;
+  BEGIN
+    PERFORM * FROM sw_police.propose_unit_deployment_order(
+      '00000000-0000-4000-8000-000000000863','SWPS-UNIT-PATROL',
+      'emergency_redeployment',v_emergency_incident_ref,NULL,
+      'Attempt emergency order without its own risk and displacement assessment',
+      1,ARRAY[v_patrol_membership]::uuid[],ARRAY['patrol']::text[],
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      10,15,'BP05-D03:EMERGENCY-MISSING-ASSESSMENT',
+      'BP05-D03:EMERGENCY-MISSING-ASSESSMENT'
+    );
+    RAISE EXCEPTION 'emergency redeployment was accepted without a matching assessment and displaced-task record';
+  EXCEPTION WHEN raise_exception THEN
+    GET STACKED DIAGNOSTICS v_error=MESSAGE_TEXT;
+    IF v_error<>'emergency redeployment requires a current incident, documented risk/mitigation, displaced-task reassignment and future review tick'
+    THEN RAISE; END IF;
+    v_emergency_rejected:=true;
+  END;
+  IF NOT v_emergency_rejected THEN
+    RAISE EXCEPTION 'emergency redeployment missing-assessment gate did not reject';
   END IF;
 
   -- BP08 UNIT-011/012: prove dual-command temporary attachment, home-post
