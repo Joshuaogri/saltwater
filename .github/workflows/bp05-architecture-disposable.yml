@@ -22,6 +22,7 @@ on:
       - "db/proposals/0219_bp07_player_own_career_reader.sql"
       - "db/proposals/0238_bp07_manual_promotion_decisions.sql"
       - "db/proposals/0247_bp08_position_qualification_policy_gate.sql"
+      - "db/proposals/0250_bp15_persistent_case_ledger.sql"
       - "db/proposals/0241_bp08_controlled_unit_deployment_orders.sql"
       - "db/proposals/0251_bp08_bp12_handover_accountability.sql"
       - "db/proposals/0252_bp08_player_preference_conflict_gate.sql"
@@ -196,6 +197,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0238_bp07_manual_promotion_decisions.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0250_bp15_persistent_case_ledger.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0241_bp08_controlled_unit_deployment_orders.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0251_bp08_bp12_handover_accountability.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0252_bp08_player_preference_conflict_gate.sql
