@@ -6,6 +6,9 @@ from runtime.event_engine import (
     InMemoryEventWorkStore,
 )
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.bp42_game_access import (
+    GameAccessError, GameAccessPolicy, GameActor, GameActorKind, InMemoryGameAccessAudit,
+)
 from runtime.scheduling import (
     InMemoryScheduleStore, ScheduleDefinition, ScheduleExecutionResult, TickScheduler,
 )
@@ -114,6 +117,48 @@ class SimulationDirectorTests(unittest.TestCase):
         other_scheduler = TickScheduler(other_kernel, InMemoryScheduleStore(), {})
         with self.assertRaises(SimulationDirectorError):
             SimulationDirector(self.kernel, other_scheduler, self.events)
+
+
+    def test_bp42_explicitly_authorizes_the_shared_npc_director(self):
+        self.start()
+        self.director.run_cycle()
+        self.assertEqual(len(self.director.game_access_audit.records), 1)
+        decision = self.director.game_access_audit.records[0]
+        self.assertTrue(decision.allowed)
+        self.assertEqual(decision.actor_ref, "npc-director:main")
+        self.assertEqual(decision.action, "npc.act")
+        self.assertEqual(decision.resource, "npc/simulation/activity")
+        self.assertEqual(decision.purpose, "simulation_cycle")
+        self.assertEqual(decision.policy_version, "bp42-director-baseline-1")
+
+    def test_bp42_denial_blocks_all_director_activity(self):
+        self.start()
+        audit = InMemoryGameAccessAudit()
+        deny_all = GameAccessPolicy((), audit, policy_version="bp42-deny-test-1")
+        guarded = SimulationDirector(
+            self.kernel, self.scheduler, self.events,
+            game_access_policy=deny_all,
+            director_actor=GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR),
+        )
+        schedule_id = self.scheduler.register(ScheduleDefinition(
+            "world", "must-not-run", 0, "world:must-not-run"
+        ))
+        with self.assertRaises(GameAccessError):
+            guarded.run_cycle()
+        self.assertEqual(self.schedule_calls, [])
+        self.assertEqual(self.event_calls, [])
+        self.assertEqual(self.schedule_store.inspect(schedule_id)["status"], "pending")
+        self.assertEqual(len(audit.records), 1)
+        self.assertFalse(audit.records[0].allowed)
+        self.assertEqual(audit.records[0].reason, "default_deny")
+
+    def test_bp42_guard_rejects_a_non_director_actor(self):
+        with self.assertRaises(SimulationDirectorError):
+            SimulationDirector(
+                self.kernel, self.scheduler, self.events,
+                game_access_policy=GameAccessPolicy((), InMemoryGameAccessAudit()),
+                director_actor=GameActor("player:primary", GameActorKind.PLAYER),
+            )
 
     def test_zero_work_budgets_are_rejected(self):
         with self.assertRaises(SimulationDirectorError):
