@@ -34,7 +34,7 @@ BEGIN
   SELECT count(*) INTO v_progression
   FROM sw_police.opening_personnel_allocation
   WHERE allocation_role='progression_pool' AND personnel_category='sworn_officer';
-  IF (v_sworn_posts,v_civilian_posts,v_reserve,v_progression)<>(200,82,20,198) THEN
+  IF (v_sworn_posts,v_civilian_posts,v_reserve,v_progression)<>(288,82,20,110) THEN
     RAISE EXCEPTION 'opening category allocation mismatch: sworn posts %, civilian posts %, reserve %, progression %',
       v_sworn_posts,v_civilian_posts,v_reserve,v_progression;
   END IF;
@@ -52,7 +52,7 @@ BEGIN
   WHERE allocation.allocation_role='unit_post'
     AND membership.membership_type='primary'
     AND membership.effective_from_tick=0;
-  IF (v_appointments,v_memberships)<>(282,282) THEN
+  IF (v_appointments,v_memberships)<>(370,370) THEN
     RAISE EXCEPTION 'opening appointments/memberships mismatch: appointments %, primary memberships %',
       v_appointments,v_memberships;
   END IF;
@@ -62,7 +62,7 @@ BEGIN
   JOIN sw_police.organisation_component component
     ON component.component_id=post.component_id AND component.component_type='unit'
   WHERE sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant';
-  IF v_vacant<>198 THEN
+  IF v_vacant<>110 THEN
     RAISE EXCEPTION 'expected 198 opening unit-post vacancies after controlled allocation, found %',v_vacant;
   END IF;
 
@@ -75,6 +75,46 @@ BEGIN
     AND rank.effective_from_tick=0;
   IF v_constables<>418 THEN
     RAISE EXCEPTION 'all 418 opening sworn personnel must retain initial Constable rank; found %',v_constables;
+  END IF;
+
+  SELECT count(DISTINCT allocation.personnel_id) INTO v_allocated
+  FROM sw_police.opening_personnel_allocation allocation
+  JOIN sw_police.personnel_qualification_current qualification
+    ON qualification.personnel_id=allocation.personnel_id
+   AND qualification.verification_status='verified'
+   AND qualification.currently_valid
+  WHERE allocation.personnel_category='sworn_officer'
+    AND allocation.allocation_role='unit_post'
+    AND qualification.qualification_ref IN (
+      'SWPS-QUAL-PATROL-OPERATIONS','SWPS-QUAL-TRAFFIC-OPERATIONS',
+      'SWPS-QUAL-PORT-OPERATIONS','SWPS-QUAL-PUBLIC-ORDER',
+      'SWPS-QUAL-INVESTIGATIVE-PRACTICE','SWPS-QUAL-SAFEGUARDING-PRACTICE',
+      'SWPS-QUAL-TRAINING-DELIVERY','SWPS-QUAL-CUSTODY-PRACTICE'
+    );
+  IF v_allocated<>288 THEN
+    RAISE EXCEPTION 'all 288 opening sworn post-holders require one verified opening foundation credential; found %',v_allocated;
+  END IF;
+
+  IF (SELECT count(*) FROM sw_training.qualification_definition
+      WHERE qualification_ref IN (
+        'SWPS-QUAL-PATROL-OPERATIONS','SWPS-QUAL-TRAFFIC-OPERATIONS',
+        'SWPS-QUAL-PORT-OPERATIONS','SWPS-QUAL-PUBLIC-ORDER',
+        'SWPS-QUAL-INVESTIGATIVE-PRACTICE','SWPS-QUAL-SAFEGUARDING-PRACTICE',
+        'SWPS-QUAL-TRAINING-DELIVERY','SWPS-QUAL-CUSTODY-PRACTICE'
+      ) AND qualification_version='1.0')<>8 THEN
+    RAISE EXCEPTION 'all eight opening foundation qualification definitions must be versioned and registered';
+  END IF;
+
+  IF (SELECT count(*) FROM sw_training.qualification_award_authority
+      WHERE award_ref LIKE 'BP32:OPENING-BASELINE:%'
+        AND effective_from_tick=0)<>288 THEN
+    RAISE EXCEPTION 'opening baseline must retain 288 immutable BP32 qualification awards';
+  END IF;
+
+  IF (SELECT count(*) FROM sw_police.unit_capability_qualification_requirement
+      WHERE unit_id IN ('SWPS-UNIT-PATROL','SWPS-UNIT-TRAFFIC','SWPS-UNIT-PORT','SWPS-UNIT-PUBLICORDER')
+        AND effective_from_tick=0)<>12 THEN
+    RAISE EXCEPTION 'four operational units must each have their complete capability qualification matrix';
   END IF;
 
   SELECT count(*) INTO v_civilian_classifications
@@ -113,8 +153,8 @@ BEGIN
   WHERE position.position_type IN ('sworn','mixed')
     AND position.minimum_rank_order>1
     AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant';
-  IF (v_mixed_vacant,v_investigator_vacant,v_higher_rank_vacant)<>(40,48,110) THEN
-    RAISE EXCEPTION 'opening vacancies must reconcile to 40 mixed qualification-policy gaps, 48 investigator qualification gaps and 110 higher-rank posts; found %, %, %',
+  IF (v_mixed_vacant,v_investigator_vacant,v_higher_rank_vacant)<>(0,0,110) THEN
+    RAISE EXCEPTION 'opening vacancies must reconcile to no mixed or investigator gaps after approved opening foundation awards, and 110 higher-rank posts; found %, %, %',
       v_mixed_vacant,v_investigator_vacant,v_higher_rank_vacant;
   END IF;
 
@@ -146,7 +186,7 @@ $bp08_opening_personnel_allocation$;
 SELECT
   'BP08 opening personnel allocation passed' AS result,
   500 AS personnel_accounted_for,
-  282 AS unit_post_appointments,
+  370 AS unit_post_appointments,
   20 AS reserve_unposted,
-  198 AS progression_pool_unposted,
-  198 AS unit_posts_vacant;
+  110 AS progression_pool_unposted,
+  110 AS unit_posts_vacant;
