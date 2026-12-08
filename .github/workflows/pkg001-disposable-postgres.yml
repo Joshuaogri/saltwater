@@ -21,6 +21,7 @@ on:
       - "db/migrations/*_bp08_*.sql"
       - "tests/pkg001/bp08_*.sql"
       - "tests/pkg001/bp06_npc_recruit_progression_acceptance.sql"
+      - "tests/pkg001/bp06_service_career_continuity_acceptance.sql"
       - "tests/pkg001/bp07_npc_post_concurrency_setup.sql"
       - "tests/pkg001/bp08_npc_appointment_writer_acceptance.sql"
       - "tests/pkg001/bp07_effective_unit_supervisory_readiness_acceptance.sql"
