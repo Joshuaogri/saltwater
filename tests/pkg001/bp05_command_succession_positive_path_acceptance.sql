@@ -1350,7 +1350,17 @@ DECLARE
   v_cycle_result uuid;
   v_assessment_result uuid;
   v_rejected boolean;
+  v_candidate1_person_id integer;
+  v_attachment_home_return uuid:='00000000-0000-4000-8000-000000000811';
+  v_attachment_expiry uuid:='00000000-0000-4000-8000-000000000812';
+  v_attachment_day_ticks bigint;
+  v_attachment_due_tick bigint;
+  v_expired_count integer;
 BEGIN
+  SELECT person_id INTO STRICT v_candidate1_person_id
+  FROM bp05_fixture_officer WHERE role_code='candidate1';
+  v_attachment_day_ticks:=sw_police.bp08_attachment_ticks_per_day();
+  v_attachment_due_tick:=5+(30*v_attachment_day_ticks);
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin,'saltwater-test','bp05-selection-fixture-approver','administrator','active');
   INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
