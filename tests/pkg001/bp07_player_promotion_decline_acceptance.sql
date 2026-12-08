@@ -29,35 +29,12 @@ BEGIN
   FROM sw_police.personnel
   WHERE person_id=v_binding.person_id;
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
-  SELECT * INTO v_career
+  -- The player's binding controls this canonical officer identity. The
+  -- underlying career episode may remain NPC-originated (player_id NULL).
+  SELECT * INTO STRICT v_career
   FROM sw_police.career_episode
-  WHERE personnel_id=v_personnel.personnel_id
-    AND player_id=v_binding.player_id AND career_status='active'
+  WHERE personnel_id=v_personnel.personnel_id AND career_status='active'
   ORDER BY episode_no DESC LIMIT 1;
-  IF NOT FOUND THEN
-    SELECT event_type_id INTO STRICT v_event_type
-    FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
-    INSERT INTO sw_core.simulation_event(
-      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
-      source_ref,attributes,idempotency_key
-    ) VALUES(
-      v_event_type,clock_timestamp(),v_tick,'person',v_binding.person_id,
-      'BP07:PLAYER-DECLINE:FIXTURE:CAREER',
-      jsonb_build_object('fixture',true,'player_id',v_binding.player_id,
-        'career_stage',CASE WHEN v_personnel.service_standing='recruit' THEN 'recruit' ELSE 'established' END),
-      'BP07:PLAYER-DECLINE:FIXTURE:CAREER'
-    ) RETURNING event_id INTO v_event_id;
-    INSERT INTO sw_police.career_episode(
-      career_id,player_id,personnel_id,episode_no,career_stage,career_status,
-      started_tick,start_event_id
-    ) VALUES(
-      gen_random_uuid(),v_binding.player_id,v_personnel.personnel_id,
-      coalesce((SELECT max(episode_no)+1 FROM sw_police.career_episode
-                WHERE personnel_id=v_personnel.personnel_id),1),
-      CASE WHEN v_personnel.service_standing='recruit' THEN 'recruit' ELSE 'established' END,
-      'active',v_tick,v_event_id
-    ) RETURNING * INTO v_career;
-  END IF;
   SELECT policy_version INTO v_policy FROM sw_auth.policy_version WHERE active;
   IF NOT FOUND THEN
     v_policy:='BP07-PLAYER-DECLINE-TEST-v1';
