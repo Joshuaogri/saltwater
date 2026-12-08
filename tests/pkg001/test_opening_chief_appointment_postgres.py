@@ -1,9 +1,10 @@
 """Disposable PostgreSQL end-to-end acceptance for the approved opening BP05 Chief route."""
 from __future__ import annotations
 
+import hashlib
 import os
 import unittest
-from uuid import UUID
+from uuid import UUID, uuid5, NAMESPACE_URL
 
 import psycopg
 
@@ -110,6 +111,142 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                 cur.execute("SELECT count(*) FROM sw_police.chief_term")
                 self.assertEqual(cur.fetchone()[0], 1)
 
+        
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT count(*) FROM sw_police.bp08_opening_command_delegation")
+                self.assertEqual(cur.fetchone()[0], 0)
+                cur.execute("""
+                    SELECT t.personnel_id
+                    FROM sw_police.chief_term t
+                    WHERE t.term_number=1 AND t.starts_at_tick=0
+                """)
+                chief_row = cur.fetchone()
+                self.assertIsNotNone(chief_row)
+                chief_id = chief_row[0]
+                cur.execute("""
+                    SELECT unit_id
+                    FROM sw_police.unit_profile
+                    WHERE lifecycle_state='active'
+                    ORDER BY unit_id
+                """)
+                units = [row[0] for row in cur.fetchall()]
+                cur.execute("""
+                    SELECT DISTINCT p.personnel_id
+                    FROM sw_police.personnel p
+                    JOIN sw_police.personnel_service_at_tick(p.personnel_id,0) s
+                      ON s.personnel_category='sworn_officer'
+                     AND s.service_state='active'
+                    JOIN sw_police.career_episode ce
+                      ON ce.personnel_id=p.personnel_id
+                     AND ce.player_id IS NULL
+                     AND ce.career_status='active'
+                    JOIN sw_police.career_rank_assignment ra
+                      ON ra.personnel_id=p.personnel_id
+                     AND ra.assignment_type='substantive'
+                     AND ra.effective_from_tick<=0
+                     AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>0)
+                    JOIN sw_police.rank_definition rd
+                      ON rd.rank_code=ra.rank_code AND rd.rank_order=1
+                    WHERE p.service_status='active'
+                      AND NOT EXISTS (
+                        SELECT 1 FROM sw_player.identity_binding b
+                        WHERE b.person_id=p.person_id
+                      )
+                    ORDER BY p.personnel_id
+                """)
+                candidates = [row[0] for row in cur.fetchall() if row[0] != chief_id]
+                self.assertGreaterEqual(len(candidates), len(units))
+                self.assertGreater(len(units), 0)
+
+                authority_codes = (
+                    "roster_submit",
+                    "roster_authorise",
+                    "roster_publish",
+                    "geographic_responsibility_assign",
+                )
+                used = set()
+                for unit_id in units:
+                    ordered = sorted(
+                        (candidate for candidate in candidates if candidate not in used),
+                        key=lambda candidate: (
+                            hashlib.sha256(f"{unit_id}|{candidate}".encode("utf-8")).hexdigest(),
+                            str(candidate),
+                        ),
+                    )
+                    delegate_id = ordered[0]
+                    used.add(delegate_id)
+                    for authority_code in authority_codes:
+                        identity = f"{unit_id}|{delegate_id}|{authority_code}"
+                        delegation_id = uuid5(NAMESPACE_URL, f"saltwater:bp08:opening:{identity}")
+                        source_ref = f"NPC-DIRECTOR:BP08-OPENING:{identity}"
+                        idempotency_key = f"BP08:OPENING:{identity}"
+                        cur.execute("""
+                            SELECT sw_police.record_bp08_opening_command_delegation(
+                              %s,%s,%s,%s,%s,%s,%s,%s,%s
+                            )
+                        """, (
+                            delegation_id, unit_id, delegate_id, chief_id,
+                            authority_code, f"unit:{unit_id}",
+                            "NPC Director allocation under the player-approved tick-zero opening delegation.",
+                            source_ref, idempotency_key,
+                        ))
+                        self.assertEqual(cur.fetchone()[0], delegation_id)
+                        cur.execute("""
+                            SELECT sw_police.bp08_opening_command_authority_at_tick(
+                              %s,%s,%s,0
+                            )
+                        """, (unit_id, delegate_id, authority_code))
+                        self.assertIs(cur.fetchone()[0], True)
+                        cur.execute("""
+                            SELECT count(*)
+                            FROM sw_police.unit_command_roles_at_tick(0) r
+                            WHERE r.unit_id=%s
+                              AND r.command_role_code='OPENING_DELEGATION'
+                              AND r.acting_command_holder_personnel_id=%s
+                              AND r.acting_command_authority_ref=%s
+                        """, (
+                            unit_id, delegate_id,
+                            f"BP08-OPENING:{unit_id}:{authority_code}",
+                        ))
+                        self.assertEqual(cur.fetchone()[0], 1)
+                        cur.execute("""
+                            SELECT sw_police.bp08_opening_command_authority_at_tick(
+                              %s,%s,'ordinary_unit_command',0
+                            )
+                        """, (unit_id, delegate_id))
+                        self.assertIs(cur.fetchone()[0], False)
+                        cur.execute("""
+                            SELECT sw_police.bp08_opening_command_authority_at_tick(
+                              %s,%s,%s,1
+                            )
+                        """, (unit_id, delegate_id, authority_code))
+                        self.assertIs(cur.fetchone()[0], False)
+
+                cur.execute("SELECT count(*) FROM sw_police.bp08_opening_command_delegation")
+                self.assertEqual(cur.fetchone()[0], len(units) * len(authority_codes))
+                cur.execute("""
+                    SELECT count(DISTINCT delegate_personnel_id)
+                    FROM sw_police.bp08_opening_command_delegation
+                """)
+                self.assertEqual(cur.fetchone()[0], len(units))
+                cur.execute("""
+                    SELECT count(*)
+                    FROM sw_police.bp08_opening_command_delegation d
+                    JOIN sw_police.career_rank_assignment ra
+                      ON ra.personnel_id=d.delegate_personnel_id
+                     AND ra.assignment_type='substantive'
+                     AND ra.effective_from_tick<=0
+                     AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>0)
+                    JOIN sw_police.rank_definition rd
+                      ON rd.rank_code=ra.rank_code AND rd.rank_order=1
+                """)
+                self.assertEqual(cur.fetchone()[0], len(units) * len(authority_codes))
+
+        # Replay the same selection and immutable delegation identities.
+        replay = appointment.appoint(opening_initialisation=True)
+        self.assertEqual(replay.position_appointment_id, result.position_appointment_id)
+        self.assertEqual(replay.event_id, result.event_id)
         replay = appointment.appoint(opening_initialisation=True)
         self.assertEqual(replay.position_appointment_id, result.position_appointment_id)
         self.assertEqual(replay.event_id, result.event_id)
