@@ -57,6 +57,10 @@ DECLARE
   v_patrol_membership uuid;
   v_transition_event bigint;
   v_transition_replay bigint;
+  v_proposal_replay uuid;
+  v_proposal_replay_status text;
+  v_proposal_replay_members integer;
+  v_proposal_replay_event bigint;
   v_substantive_handover_id bigint;
   v_substantive_handover_document jsonb;
   v_command_post text:='SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-UNITSUP-001';
@@ -816,7 +820,16 @@ BEGIN
     'Synthetic deployment transition fixture',v_candidate1,'BP05:CI:AUTHORITY',
     5,10,NULL,'active',3,v_deployment_event,
     'BP08:TEST:DEPLOYMENT:START','BP08:TEST:DEPLOYMENT:START',
-    md5('BP08:TEST:DEPLOYMENT:START')
+    md5(concat_ws('|',
+      v_deployment_fixture::text,'SWPS-UNIT-PATROL','training_exercise',
+      'BP08-TEST-TRAINING-DEPLOYMENT','',
+      'Synthetic deployment transition fixture',3::smallint,
+      ARRAY[v_patrol_membership]::uuid[]::text,
+      ARRAY['patrol']::text[]::text,
+      'officer-person:'||v_candidate1_person_id::text,
+      'BP05:CI:AUTHORITY',5::bigint,'10',
+      'BP08:TEST:DEPLOYMENT:START'
+    ))
   );
   INSERT INTO sw_police.unit_deployment_member(
     deployment_id,membership_id,assigned_tick,released_tick,role_code,source_ref
@@ -832,6 +845,28 @@ BEGIN
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Synthetic active deployment transition fixture','BP08:TEST:DEPLOYMENT:START'
   );
+
+  -- Exact proposal replay must return the existing order before readiness
+  -- checks, without creating a duplicate order or event.
+  SELECT deployment_id,status,assigned_members,event_id
+  INTO STRICT v_proposal_replay,v_proposal_replay_status,
+    v_proposal_replay_members,v_proposal_replay_event
+  FROM sw_police.propose_unit_deployment_order(
+    v_deployment_fixture,'SWPS-UNIT-PATROL','training_exercise',
+    'BP08-TEST-TRAINING-DEPLOYMENT',NULL,
+    'Synthetic deployment transition fixture',3::smallint,
+    ARRAY[v_patrol_membership]::uuid[],ARRAY['patrol']::text[],
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    5,10,'BP08:TEST:DEPLOYMENT:START','BP08:TEST:DEPLOYMENT:START'
+  );
+  IF v_proposal_replay<>v_deployment_fixture
+     OR v_proposal_replay_status<>'active'
+     OR v_proposal_replay_members<>1
+     OR v_proposal_replay_event<>v_deployment_event
+     OR (SELECT count(*) FROM sw_police.unit_deployment
+       WHERE idempotency_key='BP08:TEST:DEPLOYMENT:START')<>1 THEN
+    RAISE EXCEPTION 'exact BP08 deployment proposal replay created a duplicate or changed the original order';
+  END IF;
 
   v_rejected:=false;
   BEGIN
