@@ -51,12 +51,12 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-032 | Player declines promotion | Not evidenced | Player agency and no-adverse-inference outcome remain. |
 | CAREER-033 | NPC career trigger while game paused | **Verified** | The integrated probation test pauses BP37, attempts NPC career progression, and proves the writer rejects while paused with no stage change, no confirmation event and no elapsed-tick advance. Full PKG-001 run [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399) passed.
 | CAREER-034 | Policy changes during open promotion | Not evidenced | Versioned promotion decision basis and transition handling remain. |
-| CAREER-035 | Recruitment exceeds 10,000 living people | Not evidenced | Opening cohort was provisioned and verified; this specific over-cap rejection scenario has not been proven by the reviewed BP07 evidence. |
+| CAREER-035 | Recruitment exceeds 10,000 living people | **Verified** | `bp06_population_cap_acceptance.sql` fills the disposable fixture to 10,000 through canonical population admission, attempts the next police appointment and proves rejection leaves no personnel, engagement or event and preserves the exact headcount. PKG-001 run [47956113366](https://github.com/Joshuaogri/saltwater/actions/runs/47956113366), step 14 passed. |
 | CAREER-036 | Rank differs from position | **Partial** | Rank and post are separate immutable records and rank-range guards exist; full independent rank/position lifecycle acceptance remains. |
-| CAREER-037 | Acting title conflicts with clearance | Not evidenced | Prove acting title never elevates clearance/access. |
+| CAREER-037 | Acting title conflicts with clearance | **Verified** | `bp06_service_career_continuity_acceptance.sql` snapshots the complete JSON rows of BP42 permission grants and principal-role assignments before an acting-rank appointment and proves both remain unchanged afterward. PKG-001 run [47956113366](https://github.com/Joshuaogri/saltwater/actions/runs/47956113366), step 13 passed. This proves the tested grant/role boundary, not every conceivable external clearance mechanism. |
 | CAREER-038 | Rebuild projection from events | Not evidenced | Deterministic rebuild/reconciliation test remains. |
 | CAREER-039 | Unauthorised panel-record access | Not evidenced | BP42 permission test for confidential career/panel records remains. |
-| CAREER-040 | Out-of-order career event | Not evidenced | Prove stale/out-of-order event cannot corrupt career projection. |
+| CAREER-040 | Out-of-order career event | **Verified** | `bp06_service_career_continuity_acceptance.sql` inserts a late historical rank event with an earlier effective tick, proves it remains in append-only career history, and proves current substantive-rank and post projections do not regress. PKG-001 run [47956113366](https://github.com/Joshuaogri/saltwater/actions/runs/47956113366), step 13 passed. |
 | CAREER-041 | Specialist move without promotion | Not evidenced | Specialist qualification/post move with unchanged rank needs acceptance. |
 | CAREER-042 | Occupied position abolished | Not evidenced | Preserve incumbent history and route controlled transition through BP05/BP08/BP33. |
 | CAREER-043 | Break and re-entry | Not evidenced | Service-credit policy for breaks/re-entry remains an explicit open decision. |
@@ -94,9 +94,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 22 |
+| Verified | 25 |
 | Partial | 6 |
-| Not evidenced | 16 |
+| Not evidenced | 13 |
 | Total | 44 |
 
 **No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
