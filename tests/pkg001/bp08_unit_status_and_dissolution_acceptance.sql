@@ -26,7 +26,7 @@ BEGIN
  SELECT pg_get_functiondef('sw_police.change_unit_lifecycle_state(text,text,text,text,text,text,text,bigint)'::regprocedure)
  INTO v_lifecycle_def;
  IF position('unit cannot suspend while unresolved deployments remain' IN v_lifecycle_def)=0
- OR position("p_new_state='suspended'" IN v_lifecycle_def)=0
+ OR position('p_new_state=''suspended''' IN v_lifecycle_def)=0
  OR position('unit_deployment' IN v_lifecycle_def)=0
  OR position('unit_temporary_attachment' IN v_lifecycle_def)=0
  OR position('unit_geographic_responsibility' IN v_lifecycle_def)=0
