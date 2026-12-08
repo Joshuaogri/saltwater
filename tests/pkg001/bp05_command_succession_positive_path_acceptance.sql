@@ -2371,6 +2371,32 @@ BEGIN
          WHERE idempotency_key='BP08:TEST:SUSPENDED-UNIT-TASKING')) THEN
     RAISE EXCEPTION 'suspended-unit tasking rejection left a deployment, event or crew record';
   END IF;
+
+  -- UNIT-039: a closed-state request must fail while authorised posts remain
+  -- occupied; rejection must not change the suspended unit or append history.
+  v_rejected:=false;
+  BEGIN
+    PERFORM * FROM sw_police.change_unit_lifecycle_state(
+      'SWPS-UNIT-TRAFFIC','closed',
+      'officer-person:'||v_candidate7_person_id::text,
+      'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+      'Attempt dissolution while authorised Traffic posts remain filled',
+      'BP08:TEST:TRAFFIC-CLOSE-BLOCKED','BP08:TEST:TRAFFIC-CLOSE-BLOCKED',
+      v_attachment_due_tick
+    );
+    RAISE EXCEPTION 'unit dissolution was accepted while authorised posts remained occupied';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM<>'unit cannot close while deployments, attachments, geographic coverage, filled posts or authorised rosters remain'
+    THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR (SELECT lifecycle_state FROM sw_police.unit_profile WHERE unit_id='SWPS-UNIT-TRAFFIC')<>'suspended'
+     OR EXISTS(SELECT 1 FROM sw_police.unit_lifecycle_event
+       WHERE unit_id='SWPS-UNIT-TRAFFIC' AND resulting_state='closed'
+         AND source_ref='BP08:TEST:TRAFFIC-CLOSE-BLOCKED') THEN
+    RAISE EXCEPTION 'blocked unit dissolution must preserve suspended state and append no closure event';
+  END IF;
 END
 $bp05_selection$;
 
