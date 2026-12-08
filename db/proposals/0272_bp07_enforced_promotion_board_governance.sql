@@ -22,7 +22,10 @@ DECLARE
   v_board_ref text;
   v_candidate_ref text;
   v_personnel_id uuid;
+  v_snapshot_personnel_id uuid;
   v_decision text;
+  v_reasons jsonb;
+  v_vote_records jsonb;
   v_criterion_count integer;
   v_quorum integer;
   v_yes integer;
@@ -38,9 +41,12 @@ BEGIN
   v_criteria:=v_content->'criteria';
   v_decisions:=v_content->'candidate_decisions';
   v_fairness:=v_content->'candidate_fairness_records';
-  v_votes:=v_content->'votes';
+  v_vote_records:=v_content->'votes';
   v_board_ref:=v_content->>'board_ref';
   v_candidate_ref:=v_content->>'candidate_ref';
+  SELECT personnel_id INTO STRICT v_snapshot_personnel_id
+  FROM sw_police.career_eligibility_snapshot
+  WHERE eligibility_snapshot_id=NEW.eligibility_snapshot_id;
   BEGIN
     v_personnel_id:=(v_content->>'candidate_personnel_id')::uuid;
   EXCEPTION WHEN OTHERS THEN
@@ -60,6 +66,10 @@ BEGIN
      OR length(btrim(coalesce(v_board_ref,'')))=0
      OR length(btrim(coalesce(v_content->>'meeting_ref','')))=0
      OR length(btrim(coalesce(v_content->>'policy_version_ref','')))=0
+     OR (v_content->>'eligibility_snapshot_id')::uuid<>NEW.eligibility_snapshot_id
+     OR v_personnel_id<>v_snapshot_personnel_id
+     OR length(btrim(coalesce(v_candidate_ref,'')))=0
+     OR (v_content->>'assessment_start_tick') IS NULL
      OR v_content->>'record_type'<>'board_proceeding'
      OR coalesce((v_content->>'automatic_scoring')::boolean,true)
      OR coalesce((v_content->>'automatic_quota')::boolean,true)
@@ -153,16 +163,17 @@ BEGIN
     RAISE EXCEPTION 'BP07 candidate fairness record lacks notice, representation opportunity or verified admissible material evidence';
   END IF;
   SELECT d->>'decision',d->'reasons_by_criterion'
-    INTO v_decision
+    INTO v_decision,v_reasons
   FROM jsonb_array_elements(v_decisions) d
   WHERE d->>'candidate_ref'=v_candidate_ref;
-  IF v_decision IS NULL OR v_decision NOT IN ('approved','not_approved')
-     OR jsonb_object_length((SELECT d->'reasons_by_criterion' FROM jsonb_array_elements(v_decisions) d WHERE d->>'candidate_ref'=v_candidate_ref))<>v_criterion_count
-     OR jsonb_array_length((SELECT d->'evidence_refs' FROM jsonb_array_elements(v_decisions) d WHERE d->>'candidate_ref'=v_candidate_ref))=0 THEN
+  IF v_decision IS NULL OR v_decision NOT IN ('approved','not_approved','deferred')
+     OR jsonb_object_length(v_reasons)<>v_criterion_count
+     OR EXISTS(SELECT 1 FROM jsonb_array_elements(v_criteria) c WHERE NOT (v_reasons ? (c->>'criterion_code')))
+     OR coalesce(jsonb_array_length((SELECT d->'evidence_refs' FROM jsonb_array_elements(v_decisions) d WHERE d->>'candidate_ref'=v_candidate_ref)),0)=0 THEN
     RAISE EXCEPTION 'BP07 Board decision must be reasoned against every pre-published criterion and cite evidence';
   END IF;
   SELECT v->'member_votes' INTO v_votes
-  FROM jsonb_array_elements(v_votes) v
+  FROM jsonb_array_elements(v_vote_records) v
   WHERE v->>'candidate_ref'=v_candidate_ref;
   IF v_votes IS NULL
      OR (SELECT count(*) FROM jsonb_object_keys(v_votes))<>
