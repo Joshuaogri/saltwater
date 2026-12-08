@@ -20,6 +20,7 @@ BEGIN
      OR to_regclass('sw_police.position_civilian_classification_requirement') IS NULL
      OR to_regclass('sw_police.personnel_civilian_classification') IS NULL
      OR to_regclass('sw_police.position_qualification_policy') IS NULL
+     OR to_regclass('sw_police.opening_personnel_allocation') IS NULL
      OR to_regprocedure('sw_police.record_npc_civilian_classification(uuid,text,bigint,text,text,text,text,text)') IS NULL
      OR to_regprocedure('sw_police.enforce_civilian_classification_for_post()') IS NULL THEN
     RAISE EXCEPTION 'BP08 civilian classification gate is incomplete';
@@ -232,6 +233,9 @@ BEGIN
 
   IF EXISTS(SELECT 1 FROM sw_police.personnel_civilian_classification) THEN
     RAISE EXCEPTION 'empty opening fixture must not invent individual civilian job classifications';
+  END IF;
+  IF EXISTS(SELECT 1 FROM sw_police.opening_personnel_allocation) THEN
+    RAISE EXCEPTION 'foundation-only acceptance fixture must not pre-populate opening staffing allocation rows';
   END IF;
   IF EXISTS(SELECT 1 FROM sw_police.career_post_appointment appointment
             JOIN sw_police.position_definition position USING(position_id)
