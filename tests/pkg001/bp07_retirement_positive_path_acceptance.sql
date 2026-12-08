@@ -232,11 +232,6 @@ BEGIN
     v_position_id,'not_required',0,'BP07:DISPOSABLE-RETIREMENT-FIXTURE',
     'BP07:TEST:RETIREMENT:QUALIFICATION-POLICY',
     'Disposable retirement fixture position; no additional qualification policy is required.'
-  ),
-  (
-    'SWPS-POS-CHIEF','not_required',0,'BP07:DISPOSABLE-RETIREMENT-FIXTURE',
-    'BP07:TEST:CHIEF:QUALIFICATION-POLICY',
-    'Disposable Chief succession fixture; rank and appointment eligibility are governed by BP05/BP07, not an additional BP32 qualification.'
   );
 
   SELECT event_type_id INTO STRICT v_event_type
