@@ -8,7 +8,7 @@ UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 A
 UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1 AND bootstrap_open=false;
 
 -- Test-only qualification policy declarations for synthetic command fixtures.
--- The canonical Chief policy is supplied by the BP05 opening selection policy.
+-- The canonical Chief policy is supplied after this synthetic command fixture; this fixture must not create or mutate it.
 INSERT INTO sw_police.position_qualification_policy(
   position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason
 ) VALUES
