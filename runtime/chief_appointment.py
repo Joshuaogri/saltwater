@@ -276,7 +276,7 @@ class PostgresChiefAppointmentService:
                     cur.execute(
                         """
                         SELECT personnel_category,service_state
-                        FROM sw_police.personnel_service_at_tick(%s,%s)
+                        FROM sw_police.personnel_service_at_tick(%s,%s::bigint)
                         """,
                         (winner_id, tick),
                     )
