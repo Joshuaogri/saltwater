@@ -4,7 +4,7 @@
 -- It creates no command appointments, NPCs, ranks, memberships or policy.
 BEGIN;
 
-CREATE FUNCTION sw_police.unit_command_roles_at_tick(p_tick bigint)
+CREATE OR REPLACE FUNCTION sw_police.unit_command_roles_at_tick(p_tick bigint)
 RETURNS TABLE (
   unit_id text,
   command_role_code text,
