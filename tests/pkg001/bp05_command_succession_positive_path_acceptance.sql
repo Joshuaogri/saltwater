@@ -15,8 +15,6 @@ INSERT INTO sw_police.position_qualification_policy(
 ) VALUES
  ('SWPS-POS-DIVDIRECTOR','not_required',0,'BP05:DISPOSABLE-POSITIVE-PATH',
   'BP05-POSITIVE:QUALPOLICY:DIVDIRECTOR','Disposable command succession fixture only.'),
- ('SWPS-POS-PATROL','not_required',0,'BP05:DISPOSABLE-POSITIVE-PATH',
-  'BP05-POSITIVE:QUALPOLICY:PATROL','Disposable command succession fixture only.'),
  ('SWPS-POS-BRANCHHEAD','not_required',0,'BP05:DISPOSABLE-POSITIVE-PATH',
   'BP05-POSITIVE:QUALPOLICY:BRANCHHEAD','Disposable command succession fixture only.'),
  ('SWPS-POS-CHIEF','not_required',0,'BP05:DISPOSABLE-POSITIVE-PATH',
