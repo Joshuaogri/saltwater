@@ -5,6 +5,8 @@ DECLARE
   v_before record;
   v_after record;
   v_definition text;
+  v_resource_definition text;
+  v_readiness_tick bigint;
 BEGIN
   SELECT * INTO STRICT v_before
   FROM sw_police.unit_readiness
@@ -37,8 +39,22 @@ BEGIN
 
   SELECT pg_get_viewdef('sw_police.unit_readiness'::regclass) INTO v_definition;
   IF position('capability.qualification_readiness' IN v_definition)=0
+     OR position('unit_resource_readiness' IN v_definition)=0
+     OR position('personnel_service_current' IN v_definition)=0
+     OR position('career_current_rank' IN v_definition)=0
      OR position('verified' IN v_definition)=0 THEN
-    RAISE EXCEPTION 'canonical unit readiness does not consume aggregate capability qualification readiness';
+    RAISE EXCEPTION 'canonical unit readiness must consume current BP06 service, BP07 rank, BP09 resource and BP32 qualification sources';
+  END IF;
+  SELECT relkind INTO STRICT v_resource_definition
+  FROM pg_class WHERE oid='sw_police.unit_resource_readiness'::regclass;
+  IF v_resource_definition<>'v'
+     OR (SELECT relkind FROM pg_class WHERE oid='sw_police.unit_readiness'::regclass)<>'v' THEN
+    RAISE EXCEPTION 'BP08 readiness must remain view-backed, not a stale materialised projection';
+  END IF;
+  SELECT readiness_tick INTO STRICT v_readiness_tick
+  FROM sw_police.unit_readiness WHERE unit_id='SWPS-UNIT-PATROL';
+  IF v_readiness_tick<>(SELECT world_tick FROM sw_runtime.state WHERE singleton=1) THEN
+    RAISE EXCEPTION 'BP08 readiness must resolve against the current BP37 simulation tick';
   END IF;
 END
 $bp08_capability_dispatch$;
