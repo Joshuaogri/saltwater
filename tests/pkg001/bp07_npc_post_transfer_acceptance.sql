@@ -1,4 +1,5 @@
 -- CAREER-042 integrated post-abolition acceptance extends the controlled transfer path.
+-- CAREER-038 asserts deterministic view-backed rank/post projections at the same effective tick.
 \set ON_ERROR_STOP on
 DO $bp07_npc_transfer$
 DECLARE
