@@ -27,14 +27,11 @@ BEGIN
     scope_kind,scope_ref,effective_from_tick,effective_to_tick,
     source_decision_ref,source_ref
   ) VALUES (
-    v_grant_id,'npc:director:governance','npc:director:governance-approver',
+    v_grant_id,'npc:director:governance',p_approver_ref,
     'CAREER-GOVERNANCE','BP07_SERVICE_CREDIT','service_credit_decision',
     p_decision_id,v_effective_tick,NULL,'NPC-DIRECTOR:BP07-TEST',
     'BP07-TEST:GRANT:'||v_grant_id
   );
-  UPDATE sw_governance.authority_grant
-    SET recipient_ref=p_approver_ref
-    WHERE authority_grant_id=v_grant_id;
   INSERT INTO sw_governance.governance_decision(
     decision_id,decision_class,decision_status,proposer_ref,approver_ref,
     authority_grant_id,scope_kind,scope_ref,effective_tick,expires_tick,
@@ -166,7 +163,7 @@ BEGIN
   -- is already beyond tick zero, exercise the expired decision through the writer;
   -- at tick zero, exercise the same expiry boundary directly at the future tick.
   v_decision := gen_random_uuid();
-  v_expiry := v_tick+1;
+  v_expiry := CASE WHEN v_tick>0 THEN v_tick ELSE 1 END;
   v_authority := pg_temp.bp07_test_authority(v_decision::text,v_proposer,v_approver,v_expiry,false);
   SELECT sw_governance.decision_authorises(
     v_authority,v_approver,'BP07_SERVICE_CREDIT','service_credit_decision',
