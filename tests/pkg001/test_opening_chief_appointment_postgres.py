@@ -177,6 +177,7 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                     "geographic_responsibility_assign",
                 )
                 used = set()
+                delegates_by_unit = {}
                 for unit_id in units:
                     ordered = sorted(
                         (candidate for candidate in candidates if candidate not in used),
@@ -187,6 +188,7 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                     )
                     delegate_id = ordered[0]
                     used.add(delegate_id)
+                    delegates_by_unit[unit_id] = delegate_id
                     for authority_code in authority_codes:
                         identity = f"{unit_id}|{delegate_id}|{authority_code}"
                         delegation_id = uuid5(NAMESPACE_URL, f"saltwater:bp08:opening:{identity}")
@@ -253,6 +255,96 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                       ON rd.rank_code=ra.rank_code AND rd.rank_order=1
                 """)
                 self.assertEqual(cur.fetchone()[0], len(units) * len(authority_codes))
+
+        # The opening Chief and four scoped delegates are now authoritative.
+        # Enter the playable tick-zero runtime only after those records exist.
+        runtime.transition(Lifecycle.RUNNING, player_present=True)
+
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT sw_hr.materialise_opening_police_employment(
+                      %s,%s,%s,%s
+                    )
+                """, (
+                    chief_id,
+                    "NPC Director establishes the approved 500-person opening police employment baseline.",
+                    "BP33:OPENING:POLICE:EMPLOYMENT:V1",
+                    "BP33:OPENING:POLICE:EMPLOYMENT:V1",
+                ))
+                self.assertEqual(cur.fetchone()[0], 500)
+                cur.execute("""
+                    SELECT sw_hr.materialise_opening_police_work_rest_policy(%s,%s)
+                """, (
+                    chief_id,
+                    "Initial Chief approval of the opening eight-hour duty shift and BP33 work/rest limits.",
+                ))
+                self.assertEqual(cur.fetchone()[0], "SWPS-POLICE-OPENING-8H")
+
+                published = []
+                expected_assignments = 0
+                for unit_id in units:
+                    delegate_id = delegates_by_unit[unit_id]
+                    source_ref = f"BP08:OPENING:ROSTER:{unit_id}"
+                    idempotency_key = source_ref
+                    cur.execute("""
+                        SELECT sw_police.create_bp08_opening_roster_plan(
+                          %s,%s,%s,%s,%s,%s
+                        )
+                    """, (
+                        unit_id,
+                        delegate_id,
+                        f"BP08-OPENING:{unit_id}:roster_submit",
+                        "NPC Director creates the opening eight-hour roster from existing staffed substantive posts.",
+                        source_ref,
+                        idempotency_key,
+                    ))
+                    plan_id = cur.fetchone()[0]
+                    cur.execute("""
+                        SELECT COALESCE(sum(slot.required_count),0)
+                        FROM sw_police.duty_roster_coverage_slot slot
+                        JOIN sw_police.duty_shift_instance shift
+                          ON shift.shift_instance_id=slot.shift_instance_id
+                        WHERE shift.roster_plan_id=%s
+                    """, (plan_id,))
+                    expected_assignments += int(cur.fetchone()[0])
+                    cur.execute("""
+                        SELECT sw_police.publish_duty_roster_plan_automatically(
+                          %s,%s,%s,%s,%s,%s,%s
+                        )
+                    """, (
+                        plan_id,
+                        delegate_id,
+                        f"BP08-OPENING:{unit_id}:roster_submit",
+                        f"BP08-OPENING:{unit_id}:roster_authorise",
+                        f"BP08-OPENING:{unit_id}:roster_publish",
+                        source_ref,
+                        idempotency_key,
+                    ))
+                    self.assertEqual(cur.fetchone()[0], plan_id)
+                    cur.execute("""
+                        SELECT lifecycle_state
+                        FROM sw_police.duty_roster_plan
+                        WHERE roster_plan_id=%s
+                    """, (plan_id,))
+                    self.assertEqual(cur.fetchone()[0], "published")
+                    cur.execute("""
+                        SELECT count(*)
+                        FROM sw_police.duty_roster_assignment assignment
+                        JOIN sw_police.duty_shift_instance shift
+                          ON shift.shift_instance_id=assignment.shift_instance_id
+                        WHERE shift.roster_plan_id=%s
+                          AND assignment.assignment_state='assigned'
+                          AND assignment.effective_from_tick<=shift.start_tick
+                          AND assignment.effective_to_tick>=shift.end_tick
+                    """, (plan_id,))
+                    assigned = int(cur.fetchone()[0])
+                    self.assertGreater(assigned, 0)
+                    published.append((unit_id, plan_id, assigned))
+
+                self.assertEqual(len(published), len(units))
+                self.assertEqual(sum(row[2] for row in published), expected_assignments)
+                self.assertGreater(expected_assignments, 0)
 
         # Replay the same selection and immutable delegation identities.
         replay = appointment.appoint(opening_initialisation=True)
