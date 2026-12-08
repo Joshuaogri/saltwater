@@ -29,6 +29,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: opening-police-baseline
+            # Deterministic 500-person BP08 opening staffing, rank-preserving vacancy and qualification overlay.
+            tests: "tests.pkg001.test_opening_police_staffing_allocation"
           - name: crime-and-hidden-truth
             tests: "tests.pkg001.test_crime_scenario_catalogue tests.pkg001.test_crime_occurrence tests.pkg001.test_hidden_truth_firewall tests.pkg001.test_bp14_crime_generation"
           - name: naming
