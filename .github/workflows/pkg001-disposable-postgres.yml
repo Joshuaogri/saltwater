@@ -663,6 +663,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp10_field_activity_read_acceptance.sql
       - name: Verify BP09 resource inventory and dispatch readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/resource_readiness_acceptance.sql
+      - name: Verify BP08 dispatch readiness degrades when required BP09 resources become unserviceable
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_bp09_resource_readiness_degradation_acceptance.sql
       - name: Verify BP09 consolidated resource lifecycle schema
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_resource_lifecycle_acceptance.sql
       - name: Exercise NPC dispatch against canonical BP05 and BP08 records
