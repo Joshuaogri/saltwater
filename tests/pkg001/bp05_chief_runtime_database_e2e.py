@@ -356,10 +356,61 @@ def main():
     ):
         raise AssertionError("player renewal appointment failed same-incumbent contiguous-term checks")
 
+    # The same incumbent has now served the initial term and one renewal.
+    # A third term must be rejected by the database guard even if a caller
+    # attempts to bypass the normal renewal-decision path.
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT post_id,ends_at_tick_exclusive-starts_at_tick,
+                       temporal_configuration_id,temporal_configuration_version,
+                       source_event_id
+                FROM sw_police.chief_term WHERE term_id=%s
+                """,
+                (player_term_id,),
+            )
+            term_basis = cur.fetchone()
+            if term_basis is None:
+                raise AssertionError("second Chief term disappeared before cap check")
+            post_id, term_length, temporal_id, temporal_version, source_event_id = term_basis
+            try:
+                with conn.transaction():
+                    cur.execute(
+                        """
+                        INSERT INTO sw_police.chief_term(
+                          term_id,personnel_id,position_appointment_id,post_id,
+                          term_number,renewal_of_term_id,starts_at_tick,
+                          ends_at_tick_exclusive,temporal_configuration_id,
+                          temporal_configuration_version,source_event_id,source_ref
+                        ) VALUES (
+                          %s,%s,%s,%s,3,%s,%s,%s,%s,%s,%s,%s
+                        )
+                        """,
+                        (
+                            UUID("8f050000-0000-4000-8000-000000000099"),
+                            expected_successor,
+                            player_term_id,
+                            post_id,
+                            player_term_id,
+                            int(player_ends),
+                            int(player_ends) + int(term_length),
+                            temporal_id,
+                            temporal_version,
+                            source_event_id,
+                            f"BP05-E2E:FORBIDDEN-THIRD-TERM:{player_term_id}",
+                        ),
+                    )
+            except psycopg.errors.RaiseException as exc:
+                if "two-term (ten-year) maximum" not in str(exc):
+                    raise
+            else:
+                raise AssertionError("Chief database guard allowed the same incumbent a third term")
+
     print(
         "BP05 runtime/database E2E passed: frozen succession appointment -> "
-        f"NPC policy/scheduler renewal ({npc_term_id}) -> authenticated player "
-        f"acceptance and scheduler renewal ({player_term_id})."
+        f"NPC first renewal ({npc_term_id}) -> authenticated player second-term renewal "
+        f"({player_term_id}) -> third-term rejection."
     )
 
 
