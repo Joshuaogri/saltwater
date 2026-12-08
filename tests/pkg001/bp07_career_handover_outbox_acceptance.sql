@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+BEGIN;
 CREATE FUNCTION pg_temp.bp07_handover_authority(
   p_handover uuid,p_actor text,p_action text,p_suffix text
 ) RETURNS text LANGUAGE plpgsql AS $test$
@@ -184,3 +185,4 @@ END
 $bp07_career_handover$;
 
 SELECT 'BP07 durable closure/re-entry referrals, delivery receipt, unknown-outcome reconciliation, retry and NPC owner acknowledgement passed' AS result;
+ROLLBACK;
