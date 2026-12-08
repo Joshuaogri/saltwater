@@ -285,8 +285,11 @@ BEGIN
   WHERE binding.principal_id=v_session.principal_id
     AND principal.principal_kind='player'
     AND principal.status='active';
+  -- A response may be recorded while the immutable career episode remains
+  -- active even if a separate BP06 service-state transition is pending. This
+  -- records only the player's decline; it never changes service standing.
   SELECT * INTO STRICT v_personnel
-  FROM sw_police.personnel WHERE person_id=v_binding.person_id AND service_status='active';
+  FROM sw_police.personnel WHERE person_id=v_binding.person_id;
   SELECT * INTO STRICT v_career
   FROM sw_police.career_episode
   WHERE personnel_id=v_personnel.personnel_id AND player_id=v_binding.player_id
