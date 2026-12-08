@@ -186,7 +186,7 @@ BEGIN
        'sw_police.record_bp07_promotion_review(text,uuid,text,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text)',
        'EXECUTE')
      OR NOT has_function_privilege('sw_game_command',
-       'sw_police.record_bp07_promotion_review(text,uuid,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text)',
+       'sw_police.record_bp07_promotion_review(text,uuid,text,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text)',
        'EXECUTE') THEN
     RAISE EXCEPTION 'BP07 review persistence access controls are incorrect';
   END IF;
