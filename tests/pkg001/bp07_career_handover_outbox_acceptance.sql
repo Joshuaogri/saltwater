@@ -43,7 +43,8 @@ DECLARE
   v_reconcile_authority text;
   v_ack_authority text;
   v_actor text:='simulation:bp07-handover-operator';
-  v_owner_actor text:='npc:owner:BP09';
+  v_owner_actor text;
+  v_owner text;
   v_attempt bigint;
   v_rejected boolean:=false;
 BEGIN
@@ -83,68 +84,105 @@ BEGIN
          WHERE source_event_id=v_event_id)<>6 THEN
     RAISE EXCEPTION 'BP07 closure did not create exactly six distinct downstream owner handovers';
   END IF;
+
+  FOR v_owner IN
+    SELECT owner_code FROM sw_police.career_owner_handover
+    WHERE source_event_id=v_event_id ORDER BY owner_code
+  LOOP
+    SELECT handover_id INTO STRICT v_handover
+    FROM sw_police.career_owner_handover
+    WHERE source_event_id=v_event_id AND owner_code=v_owner;
+
+    v_delivery_authority:=pg_temp.bp07_handover_authority(
+      v_handover,v_actor,'BP07_CAREER_HANDOVER_DELIVER',v_owner||'-DELIVER'
+    );
+    IF v_owner='BP09' THEN
+      v_reconcile_authority:=pg_temp.bp07_handover_authority(
+        v_handover,v_actor,'BP07_CAREER_HANDOVER_RECONCILE','RECONCILE'
+      );
+      v_attempt:=sw_police.record_bp07_career_handover_attempt(
+        v_handover,1,'unknown',NULL,v_actor,v_delivery_authority,
+        'Provider response timed out; delivery is unknown',
+        'BP07:HANDOVER:ATTEMPT:UNKNOWN','bp07-handover-attempt-unknown'
+      );
+      IF NOT EXISTS(
+        SELECT 1 FROM sw_police.career_owner_handover_status
+        WHERE handover_id=v_handover AND delivery_state='unknown'
+          AND last_attempt_no=1 AND NOT acknowledged
+      ) THEN
+        RAISE EXCEPTION 'unknown delivery was not retained as unresolved';
+      END IF;
+      v_rejected:=false;
+      BEGIN
+        PERFORM sw_police.record_bp07_career_handover_attempt(
+          v_handover,2,'delivered','provider:receipt:too-early',v_actor,v_delivery_authority,
+          'Attempt before resolving the unknown delivery',
+          'BP07:HANDOVER:ATTEMPT:BLOCKED','bp07-handover-attempt-blocked'
+        );
+      EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+      END;
+      IF NOT v_rejected THEN
+        RAISE EXCEPTION 'BP07 allowed retry before reconciling an unknown delivery outcome';
+      END IF;
+      PERFORM sw_police.reconcile_bp07_career_handover_attempt(
+        v_handover,1,'not_delivered',NULL,v_actor,v_reconcile_authority,
+        'Provider reconciliation confirmed no delivery occurred',
+        'BP07:HANDOVER:RECONCILE:NOT-DELIVERED','bp07-handover-reconcile-not-delivered'
+      );
+      PERFORM sw_police.record_bp07_career_handover_attempt(
+        v_handover,2,'delivered','provider:receipt:BP09:0002',v_actor,v_delivery_authority,
+        'Retry delivered after the unknown outcome was reconciled',
+        'BP07:HANDOVER:ATTEMPT:DELIVERED','bp07-handover-attempt-delivered'
+      );
+    ELSIF v_owner='BP05' THEN
+      PERFORM sw_police.record_bp07_career_handover_attempt(
+        v_handover,1,'failed',NULL,v_actor,v_delivery_authority,
+        'First delivery attempt failed transiently',
+        'BP07:HANDOVER:BP05:FAILED','bp07-handover-bp05-failed'
+      );
+      PERFORM sw_police.record_bp07_career_handover_attempt(
+        v_handover,2,'delivered','provider:receipt:BP05:0002',v_actor,v_delivery_authority,
+        'Retry delivered after transient failure',
+        'BP07:HANDOVER:BP05:DELIVERED','bp07-handover-bp05-delivered'
+      );
+    ELSE
+      PERFORM sw_police.record_bp07_career_handover_attempt(
+        v_handover,1,'delivered','provider:receipt:'||v_owner||':0001',v_actor,v_delivery_authority,
+        'Owner referral delivered',
+        'BP07:HANDOVER:'||v_owner||':DELIVERED','bp07-handover-'||lower(v_owner)||'-delivered'
+      );
+    END IF;
+
+    v_owner_actor:='npc:owner:'||v_owner;
+    v_ack_authority:=pg_temp.bp07_handover_authority(
+      v_handover,v_owner_actor,'BP07_CAREER_HANDOVER_ACKNOWLEDGE',v_owner||'-ACK'
+    );
+    PERFORM sw_police.acknowledge_bp07_career_handover(
+      v_handover,v_owner,v_owner_actor,v_ack_authority,
+      v_owner||' NPC owner accepted the career closure referral',
+      'BP07:HANDOVER:ACK:'||v_owner,'bp07-handover-ack-'||lower(v_owner)
+    );
+  END LOOP;
+
+  IF (SELECT count(*) FROM sw_police.career_owner_handover_status
+      WHERE source_event_id=v_event_id AND delivery_state='delivered' AND acknowledged)<>6 THEN
+    RAISE EXCEPTION 'all six dependent NPC owners must receive and acknowledge their durable closure referral';
+  END IF;
+
   SELECT handover_id INTO STRICT v_handover
   FROM sw_police.career_owner_handover
   WHERE source_event_id=v_event_id AND owner_code='BP09';
-
-  v_delivery_authority:=pg_temp.bp07_handover_authority(
-    v_handover,v_actor,'BP07_CAREER_HANDOVER_DELIVER','DELIVER'
-  );
-  v_reconcile_authority:=pg_temp.bp07_handover_authority(
-    v_handover,v_actor,'BP07_CAREER_HANDOVER_RECONCILE','RECONCILE'
-  );
-  v_ack_authority:=pg_temp.bp07_handover_authority(
-    v_handover,v_owner_actor,'BP07_CAREER_HANDOVER_ACKNOWLEDGE','ACK'
-  );
-
-  v_attempt:=sw_police.record_bp07_career_handover_attempt(
-    v_handover,1,'unknown',NULL,v_actor,v_delivery_authority,
-    'Provider response timed out; delivery is unknown',
-    'BP07:HANDOVER:ATTEMPT:UNKNOWN','bp07-handover-attempt-unknown'
-  );
-  IF NOT EXISTS(
-    SELECT 1 FROM sw_police.career_owner_handover_status
-    WHERE handover_id=v_handover AND delivery_state='unknown'
-      AND last_attempt_no=1 AND NOT acknowledged
-  ) THEN
-    RAISE EXCEPTION 'unknown delivery was not retained as unresolved';
-  END IF;
-
   v_rejected:=false;
   BEGIN
-    PERFORM sw_police.record_bp07_career_handover_attempt(
-      v_handover,2,'delivered','provider:receipt:too-early',v_actor,v_delivery_authority,
-      'Attempt before resolving the unknown delivery',
-      'BP07:HANDOVER:ATTEMPT:BLOCKED','bp07-handover-attempt-blocked'
+    PERFORM sw_police.acknowledge_bp07_career_handover(
+      v_handover,'BP08','npc:owner:BP08','not-authorised',
+      'Attempt to acknowledge another owner's referral',
+      'BP07:HANDOVER:WRONG-OWNER','bp07-handover-wrong-owner'
     );
   EXCEPTION WHEN OTHERS THEN v_rejected:=true;
   END;
   IF NOT v_rejected THEN
-    RAISE EXCEPTION 'BP07 allowed retry before reconciling an unknown delivery outcome';
-  END IF;
-
-  PERFORM sw_police.reconcile_bp07_career_handover_attempt(
-    v_handover,1,'not_delivered',NULL,v_actor,v_reconcile_authority,
-    'Provider reconciliation confirmed no delivery occurred',
-    'BP07:HANDOVER:RECONCILE:NOT-DELIVERED','bp07-handover-reconcile-not-delivered'
-  );
-  PERFORM sw_police.record_bp07_career_handover_attempt(
-    v_handover,2,'delivered','provider:receipt:BP09:0002',v_actor,v_delivery_authority,
-    'Retry delivered after the unknown outcome was reconciled',
-    'BP07:HANDOVER:ATTEMPT:DELIVERED','bp07-handover-attempt-delivered'
-  );
-  PERFORM sw_police.acknowledge_bp07_career_handover(
-    v_handover,'BP09',v_owner_actor,v_ack_authority,
-    'BP09 NPC owner accepted the career closure referral',
-    'BP07:HANDOVER:ACK:BP09','bp07-handover-ack-bp09'
-  );
-  IF NOT EXISTS(
-    SELECT 1 FROM sw_police.career_owner_handover_status
-    WHERE handover_id=v_handover AND delivery_state='delivered'
-      AND delivery_receipt_ref='provider:receipt:BP09:0002'
-      AND acknowledged
-  ) THEN
-    RAISE EXCEPTION 'BP07 durable handover receipt and owner acknowledgement were not projected';
+    RAISE EXCEPTION 'BP07 allowed one downstream owner to acknowledge another owner referral';
   END IF;
 
   SELECT event_type_id INTO STRICT v_event_type
