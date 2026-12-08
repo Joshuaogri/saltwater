@@ -65,6 +65,10 @@ DECLARE
   v_result text;
   v_finding text;
   v_overturn text;
+  v_career_id uuid:=gen_random_uuid();
+  v_snapshot_id uuid;
+  v_snapshot_after_overturn uuid;
+  v_snapshot_criteria jsonb;
 BEGIN
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1
     AND state=2 AND player_present;
@@ -308,6 +312,68 @@ BEGIN
     RAISE EXCEPTION 'BP06 authorised conduct outcome reader did not return exactly one final BP31 finding';
   END IF;
 
+  -- CAREER-017: a current final finding must be carried into eligibility
+  -- evidence, but remains not_assessed until governing policy determines its
+  -- effect. It is not an automatic promotion bar.
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_EPISODE_OPENED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+    source_ref,attributes,idempotency_key
+  ) VALUES(
+    v_event_type,clock_timestamp(),v_tick,'person',v_subject,
+    'BP31:TEST:CAREER:OPEN',
+    jsonb_build_object('fixture',true,'career_stage','established','player_controlled',false),
+    'BP31:TEST:CAREER:OPEN'
+  ) RETURNING event_id INTO v_event;
+  INSERT INTO sw_police.career_episode(
+    career_id,player_id,personnel_id,episode_no,career_stage,
+    career_status,started_tick,start_event_id
+  ) VALUES(
+    v_career_id,NULL,v_subject_personnel,1,'established','active',v_tick,v_event
+  );
+
+  v_snapshot_criteria:='[
+    {"criterion_code":"minimum_time_in_rank","outcome":"not_assessed",
+     "evidence_refs":[],"reason":"Disposable evidence fixture; no time-in-rank determination is made."}
+  ]'::jsonb;
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.record_npc_eligibility_snapshot(
+      v_subject_personnel,'CONSTABLE',NULL,v_tick,'BP07-TEST-POLICY-v1',
+      v_snapshot_criteria,'simulation:promotion-board','BP07:BOARD-OF-PROMOTIONS',
+      'Test omission of current final finding must be rejected',
+      'BP31:TEST:ELIGIBILITY:OMISSION','bp31-test-eligibility-omission-0001'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'BP07 eligibility snapshot omitted a current final BP31 finding';
+  END IF;
+
+  v_snapshot_criteria:=v_snapshot_criteria||jsonb_build_array(jsonb_build_object(
+    'criterion_code','professional_standards_final_finding',
+    'outcome','not_assessed',
+    'evidence_refs',jsonb_build_array('PS-TEST-FINDING-001:inconclusive'),
+    'reason','Current final finding disclosed for Board consideration; no automatic bar is applied.'
+  ));
+  v_snapshot_id:=sw_police.record_npc_eligibility_snapshot(
+    v_subject_personnel,'CONSTABLE',NULL,v_tick,'BP07-TEST-POLICY-v1',
+    v_snapshot_criteria,'simulation:promotion-board','BP07:BOARD-OF-PROMOTIONS',
+    'Record the current final finding as mandatory, not-assessed promotion evidence',
+    'BP31:TEST:ELIGIBILITY:INCONCLUSIVE','bp31-test-eligibility-inconclusive-0001'
+  );
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.career_eligibility_snapshot s
+    CROSS JOIN LATERAL jsonb_array_elements(s.criterion_results) x
+    WHERE s.eligibility_snapshot_id=v_snapshot_id
+      AND x->>'criterion_code'='professional_standards_final_finding'
+      AND x->>'outcome'='not_assessed'
+      AND x->'evidence_refs' @> '["PS-TEST-FINDING-001:inconclusive"]'::jsonb
+  ) THEN
+    RAISE EXCEPTION 'BP07 eligibility snapshot did not preserve the current inconclusive BP31 finding';
+  END IF;
+
   -- PERS-017: an independent authorised review supersedes the current outcome,
   -- while the original BP31 finding remains immutable and available in history.
   v_overturn:=sw_professional_standards.overturn_final_finding(
@@ -354,6 +420,39 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN v_rejected:=true;
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'BP31 finding-overturn history was mutable'; END IF;
+
+  -- The later snapshot uses the current overturned outcome, while the first
+  -- immutable snapshot retains the earlier inconclusive evidence.
+  v_snapshot_criteria:='[
+    {"criterion_code":"minimum_time_in_rank","outcome":"not_assessed",
+     "evidence_refs":[],"reason":"Disposable evidence fixture; no time-in-rank determination is made."},
+    {"criterion_code":"professional_standards_final_finding","outcome":"not_assessed",
+     "evidence_refs":["PS-TEST-FINDING-001:not_substantiated"],
+     "reason":"Current overturned finding disclosed for Board consideration; no automatic bar is applied."}
+  ]'::jsonb;
+  v_snapshot_after_overturn:=sw_police.record_npc_eligibility_snapshot(
+    v_subject_personnel,'CONSTABLE',NULL,v_tick,'BP07-TEST-POLICY-v1',
+    v_snapshot_criteria,'simulation:promotion-board','BP07:BOARD-OF-PROMOTIONS',
+    'Record the current overturned final finding as mandatory, not-assessed promotion evidence',
+    'BP31:TEST:ELIGIBILITY:OVERTURNED','bp31-test-eligibility-overturned-0001'
+  );
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.career_eligibility_snapshot s
+    CROSS JOIN LATERAL jsonb_array_elements(s.criterion_results) x
+    WHERE s.eligibility_snapshot_id=v_snapshot_after_overturn
+      AND x->>'criterion_code'='professional_standards_final_finding'
+      AND x->>'outcome'='not_assessed'
+      AND x->'evidence_refs' @> '["PS-TEST-FINDING-001:not_substantiated"]'::jsonb
+  ) OR NOT EXISTS(
+    SELECT 1 FROM sw_police.career_eligibility_snapshot s
+    CROSS JOIN LATERAL jsonb_array_elements(s.criterion_results) x
+    WHERE s.eligibility_snapshot_id=v_snapshot_id
+      AND x->>'criterion_code'='professional_standards_final_finding'
+      AND x->'evidence_refs' @> '["PS-TEST-FINDING-001:inconclusive"]'::jsonb
+  ) THEN
+    RAISE EXCEPTION 'BP07 snapshots did not preserve versioned current conduct evidence across BP31 overturn';
+  END IF;
+
   IF (SELECT count(*) FROM sw_police.personnel_conduct_outcome_at_tick(gen_random_uuid(),v_subject,v_tick))<>0
      OR has_function_privilege('sw_game_readonly',
        'sw_police.personnel_conduct_outcome_at_tick(uuid,integer,bigint)','EXECUTE')
