@@ -46,7 +46,7 @@ BEGIN
  END IF;
  SELECT pg_get_functiondef('sw_police.create_unit_temporary_attachment(uuid,uuid,text,text,text,text,uuid,bigint,bigint,text,text,text,text,text,text)'::regprocedure)
  INTO v_attachment_definition;
- IF position('both home and host unit BP05 command approvals are required' IN v_attachment_definition)=0
+ IF position('both home and host BP05 command approvals are required' IN v_attachment_definition)=0
  OR position('active NPC primary home-unit post' IN v_attachment_definition)=0
  OR position('attachment supervisor must be an active NPC primary member' IN v_attachment_definition)=0 THEN
   RAISE EXCEPTION 'BP08 attachment writer must preserve home unit, require host supervision and dual command approvals';
