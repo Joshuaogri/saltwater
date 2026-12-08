@@ -1987,7 +1987,7 @@ BEGIN
   FROM sw_police.propose_unit_deployment_order(
     v_bp08_incident_deployment,'SWPS-UNIT-TRAFFIC','case_support',
     v_bp15_case_id,NULL,
-    'Provide qualified Patrol support to the active BP15 case linked to this BP12 incident.',
+    'Provide qualified Traffic support to the active BP15 case linked to this BP12 incident.',
     2::smallint,v_traffic_memberships,v_traffic_capabilities,
     'officer-person:'||v_candidate7_person_id::text,'BP05:CI:AUTHORITY',
     0,20,'BP05-D03:CASE-SUPPORT-DEPLOYMENT','BP05-D03:CASE-SUPPORT-DEPLOYMENT'
@@ -2134,7 +2134,7 @@ BEGIN
       WHERE deployment_id=v_bp08_incident_deployment)<>'stood_down'
      OR (SELECT count(*) FROM sw_police.unit_deployment_member
       WHERE deployment_id=v_bp08_incident_deployment AND released_tick=1)<>3 THEN
-    RAISE EXCEPTION 'BP08 case-support deployment must release all four crew members after BP12 handover';
+    RAISE EXCEPTION 'BP08 case-support deployment must release all three crew members after BP12 handover';
   END IF;
   IF (SELECT count(*) FROM sw_police.organisation_command_handover)<>v_bp05_handover_count
      OR (SELECT count(*) FROM sw_police.career_post_appointment)<>v_bp05_post_appointment_count
