@@ -223,4 +223,90 @@ COMMENT ON FUNCTION sw_police.roster_slot_work_rest_readiness_at_tick(bigint) IS
 COMMENT ON FUNCTION sw_police.roster_slot_eligibility_at_tick(bigint) IS
  'Consolidated read-only BP08/BP33 eligibility. Requires rank/qualification, unit membership, employment availability, full-shift leave coverage and work/rest compliance. The only no-history exception is the tick-zero first opening shift for employment commencing at tick zero.';
 
+
+
+-- Chief-approved opening policy for the first eight-hour shift. Thresholds are
+-- expressed in BP37 minute-ticks: 8h shift, 11h minimum rest, 48h/7-day cap.
+CREATE FUNCTION sw_hr.materialise_opening_police_work_rest_policy(
+  p_chief_personnel_id uuid,p_reason text
+) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_hr,sw_police,sw_people,sw_runtime,sw_player
+AS $bp33_opening_work_rest$
+DECLARE
+  v_tick bigint;
+  v_chief_person_id integer;
+  v_term_id uuid;
+  v_approval_ref text;
+  v_existing sw_hr.work_rest_policy_version%ROWTYPE;
+BEGIN
+  IF p_chief_personnel_id IS NULL
+     OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 1000 THEN
+    RAISE EXCEPTION 'opening BP33 work/rest policy requires the appointed Chief and recorded reason';
+  END IF;
+  SELECT world_tick INTO STRICT v_tick
+  FROM sw_runtime.state
+  WHERE singleton=1 AND state=2 AND player_present
+  FOR UPDATE;
+  IF v_tick<>0 THEN
+    RAISE EXCEPTION 'opening BP33 work/rest policy is limited to running tick zero';
+  END IF;
+  SELECT t.term_id,p.person_id INTO STRICT v_term_id,v_chief_person_id
+  FROM sw_police.chief_term t
+  JOIN sw_police.personnel p ON p.personnel_id=t.personnel_id
+  JOIN sw_police.career_post_appointment a
+    ON a.position_appointment_id=t.position_appointment_id
+   AND a.personnel_id=t.personnel_id
+   AND a.appointment_type='substantive'
+   AND a.effective_from_tick<=0
+   AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=0)
+  JOIN sw_police.career_episode ce
+    ON ce.career_id=a.career_id AND ce.personnel_id=a.personnel_id
+   AND ce.player_id IS NULL AND ce.career_status='active'
+  WHERE t.personnel_id=p_chief_personnel_id
+    AND t.term_number=1 AND t.starts_at_tick=0
+    AND t.renewal_of_term_id IS NULL
+    AND NOT EXISTS(SELECT 1 FROM sw_police.chief_term_event e
+      WHERE e.term_id=t.term_id
+        AND e.event_kind IN ('term_ended_retirement','term_ended_terminal'));
+  v_approval_ref:='BP05:CHIEF-TERM:'||v_term_id::text||':BP33:OPENING-WORK-REST';
+
+  INSERT INTO sw_hr.work_rest_policy_version(
+    policy_ref,policy_version,lifecycle_state,effective_from_tick,effective_to_tick,
+    maximum_consecutive_work_ticks,minimum_rest_between_shifts_ticks,
+    rolling_window_ticks,maximum_work_in_rolling_window_ticks,
+    approval_ref,approved_by_person_id,approved_tick,source_ref
+  ) VALUES (
+    'SWPS-POLICE-OPENING-8H',1,'approved',0,NULL,
+    480,660,10080,2880,
+    v_approval_ref,v_chief_person_id,0,'BP33:OPENING:POLICE:WORK-REST:V1'
+  ) ON CONFLICT(policy_ref,policy_version) DO NOTHING;
+
+  SELECT * INTO STRICT v_existing FROM sw_hr.work_rest_policy_version
+  WHERE policy_ref='SWPS-POLICE-OPENING-8H' AND policy_version=1;
+  IF v_existing.lifecycle_state<>'approved'
+     OR v_existing.effective_from_tick<>0
+     OR v_existing.effective_to_tick IS NOT NULL
+     OR v_existing.maximum_consecutive_work_ticks<>480
+     OR v_existing.minimum_rest_between_shifts_ticks<>660
+     OR v_existing.rolling_window_ticks<>10080
+     OR v_existing.maximum_work_in_rolling_window_ticks<>2880
+     OR v_existing.approval_ref<>v_approval_ref
+     OR v_existing.approved_by_person_id<>v_chief_person_id
+     OR v_existing.approved_tick<>0
+     OR v_existing.source_ref<>'BP33:OPENING:POLICE:WORK-REST:V1' THEN
+    RAISE EXCEPTION 'existing opening BP33 work/rest policy conflicts with the Chief-approved baseline';
+  END IF;
+  RETURN 'SWPS-POLICE-OPENING-8H';
+END
+$bp33_opening_work_rest$;
+
+REVOKE ALL ON FUNCTION sw_hr.materialise_opening_police_work_rest_policy(uuid,text)
+  FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_hr.materialise_opening_police_work_rest_policy(uuid,text)
+  TO sw_game_command;
+
+COMMENT ON FUNCTION sw_hr.materialise_opening_police_work_rest_policy(uuid,text) IS
+ 'Idempotently records the initial Chief-approved BP33 opening work/rest policy: one 8-hour shift, 11-hour minimum rest and a 48-hour maximum across a seven-day rolling window. Approval is tied to the actual opening Chief term; no attendance or prior work is fabricated.';
+
 COMMIT;
