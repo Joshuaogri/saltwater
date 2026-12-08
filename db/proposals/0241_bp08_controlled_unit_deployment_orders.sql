@@ -189,6 +189,27 @@ BEGIN
  SELECT * INTO v_deployment FROM sw_police.unit_deployment d
  WHERE d.deployment_id=p_deployment_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'deployment order not found'; END IF;
+ -- Serialize by request key and return an exact prior transition before checking
+ -- current status/authority. A replay after a successful transition must not
+ -- fail merely because the deployment has already moved to its new state.
+ PERFORM pg_advisory_xact_lock(hashtextextended('BP08:DEPLOYMENT-TRANSITION:'||p_idempotency_key,0));
+ SELECT e.source_event_id INTO v_event
+ FROM sw_police.unit_deployment_event e
+ JOIN sw_runtime.event_work w ON w.event_id=e.source_event_id
+ WHERE w.idempotency_key=p_idempotency_key
+   AND e.deployment_id=p_deployment_id
+   AND e.prior_status=p_expected_status
+   AND e.resulting_status=p_resulting_status
+   AND e.effective_tick=p_effective_tick
+   AND e.actor_ref=p_actor_ref
+   AND e.authority_ref=p_authority_ref
+   AND e.reason=p_reason
+   AND e.source_ref=p_source_ref
+ ORDER BY e.deployment_event_id DESC LIMIT 1;
+ IF FOUND THEN
+  RETURN QUERY SELECT p_deployment_id,p_resulting_status,v_event;
+  RETURN;
+ END IF;
  IF v_deployment.deployment_type='incident' THEN
   RAISE EXCEPTION 'incident deployment lifecycle belongs to BP11/BP12';
  END IF;
@@ -212,22 +233,6 @@ BEGIN
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
  OR p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_deployment.start_tick
  THEN RAISE EXCEPTION 'deployment transition requires running simulation and valid chronology'; END IF;
- PERFORM pg_advisory_xact_lock(hashtextextended('BP08:DEPLOYMENT-TRANSITION:'||p_idempotency_key,0));
- IF EXISTS(
-  SELECT 1 FROM sw_police.unit_deployment_event e
-  JOIN sw_runtime.event_work w ON w.event_id=e.source_event_id
-  WHERE w.idempotency_key=p_idempotency_key AND e.deployment_id=p_deployment_id
-   AND e.resulting_status=p_resulting_status AND e.actor_ref=p_actor_ref
-   AND e.reason=p_reason AND e.source_ref=p_source_ref
- ) THEN
-  SELECT e.source_event_id INTO v_event FROM sw_police.unit_deployment_event e
-  JOIN sw_runtime.event_work w ON w.event_id=e.source_event_id
-  WHERE w.idempotency_key=p_idempotency_key AND e.deployment_id=p_deployment_id
-   AND e.resulting_status=p_resulting_status AND e.actor_ref=p_actor_ref
-   AND e.reason=p_reason AND e.source_ref=p_source_ref
-  ORDER BY e.deployment_event_id DESC LIMIT 1;
-  RETURN QUERY SELECT p_deployment_id,p_resulting_status,v_event; RETURN;
- END IF;
  v_kind:=CASE p_resulting_status
   WHEN 'awaiting_approval' THEN 'proposed'
   WHEN 'authorised' THEN 'authorised'
