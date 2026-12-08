@@ -30,9 +30,11 @@ BEGIN
     SELECT c.roster_plan_id,c.shift_instance_id,c.coverage_slot_id,c.slot_ref,
            c.personnel_id,c.employment_id,s.start_tick,s.end_tick,s.shift_ref,
            p.person_id,employment.effective_from_tick AS employment_from_tick,
-           employment.recorded_tick AS employment_recorded_tick
+           employment.recorded_tick AS employment_recorded_tick,
+           plan.work_rest_policy_ref,plan.work_rest_policy_version
     FROM sw_police.roster_slot_npc_candidates_at_tick(p_tick) c
     JOIN sw_police.duty_shift_instance s USING(shift_instance_id)
+    JOIN sw_police.duty_roster_plan plan USING(roster_plan_id)
     JOIN sw_police.personnel p USING(personnel_id)
     JOIN sw_hr.employment employment ON employment.employment_id=c.employment_id
   ),
@@ -41,7 +43,9 @@ BEGIN
            (array_agg(w.work_rest_policy_id ORDER BY w.policy_ref,w.policy_version))[1] AS policy_id
     FROM candidates c
     LEFT JOIN sw_hr.work_rest_policy_version w
-      ON w.lifecycle_state='approved'
+      ON w.policy_ref=c.work_rest_policy_ref
+     AND w.policy_version=c.work_rest_policy_version
+     AND w.lifecycle_state='approved'
      AND w.effective_from_tick<=c.start_tick
      AND (w.effective_to_tick IS NULL OR w.effective_to_tick>=c.end_tick)
     GROUP BY c.shift_instance_id
