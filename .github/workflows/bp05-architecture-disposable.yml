@@ -10,6 +10,8 @@ on:
       - "tests/pkg001/bp05_command_succession_positive_path_acceptance.sql"
       - "tests/pkg001/bp07_positive_patrol_supervisory_readiness_acceptance.sql"
       - "tests/pkg001/bp07_npc_rank_transition_acceptance.sql"
+      - "tests/pkg001/bp07_player_own_career_read_acceptance.sql"
+      - "db/proposals/0219_bp07_player_own_career_reader.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
       - "tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql"
       - "runtime/bp07_retirement_scheduler.py"
@@ -162,6 +164,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0124_bp08_unit_post_staffing_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0219_bp07_player_own_career_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql
@@ -280,3 +283,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_effective_unit_supervisory_readiness_acceptance.sql
       - name: Verify positive Patrol staffing, Sergeant supervision, availability and resource readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_positive_patrol_supervisory_readiness_acceptance.sql
+      - name: Verify player-facing own-career read and identity confidentiality
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_player_own_career_read_acceptance.sql
