@@ -1,0 +1,106 @@
+# BP07 Release Candidate Manifest — RC-BP07-2026-12-08-01
+
+**Status:** NOT RELEASED — disposable QA evidence package only  
+**Prepared:** 2026-12-08  
+**Branch:** `main`  
+**Source commit:** `b07916c8d37c4c60102aab7ca40f3967d5019f39`  
+**Production Neon:** NOT TOUCHED
+
+## 1. Scope
+
+This candidate records the BP07 prior-service credit guard, NPC-managed promotion review runtime, existing promotion/post transition interfaces and their current evidence. It does not authorise a production migration, import, upload or data write.
+
+Included:
+- Existing BP07 append-only service-credit ledger: proposal `0054_bp07_service_credit_decision_ledger.sql`.
+- Existing BP30 governance authority resolver: proposal `0061_bp30_governance_authority_records.sql`.
+- BP07 independent verification and BP30 exact-scope approval guard: proposal `0269_bp07_independent_service_credit_authority_guard.sql`.
+- BP30 NPC-only promotion review, stay, determination and owner-handover runtime in `runtime/bp30_governance.py`.
+- Criterion register: `docs/implementation/BP07-criterion-evidence-register-2026-12-08.md`.
+- Existing BP07 controlled rank/post, career closure, re-entry, qualification and BP42 interfaces.
+
+Excluded:
+- Production Neon schema/data changes.
+- A new personnel, rank, promotion, case, complaint or access ledger.
+- Automatic promotion scoring or invented comparative-selection quotas.
+- Real-world reviewer accounts; all institutional actors are NPCs under NPC Director control.
+
+## 2. Criterion acceptance
+
+The normalized §43 register contains 73 criteria:
+- 56 Verified
+- 16 Partial
+- 1 Not evidenced
+
+Verified rate: 76.7%. This is not a release pass. The 44 CAREER scenarios remain a separate scenario catalogue and are not substituted for the criterion denominator.
+
+Register: [BP07 criterion-to-evidence register](BP07-criterion-evidence-register-2026-12-08.md).
+
+## 3. Verification evidence
+
+| Evidence | Result | Scope |
+|---|---|---|
+| [PKG-001 disposable PostgreSQL run 48172365105](https://github.com/Joshuaogri/saltwater/actions/runs/48172365105) | **Success** | Applied the BP07 service-credit guard after the future-effective promotion fixture advanced BP37 time; verified valid credit, missing/revoked/expired authority rejection, verifier/proposer/approver/subject separation, self-approval rejection, and overlapping credit/exclusion conflict detection. |
+| [BP30 fast-feedback governance job 147854937932](https://github.com/Joshuaogri/saltwater/actions/runs/48172809531/job/147854937932) | **Success** | Tested NPC-only review filing, notice reference, deadline checks, reviewer independence, permitted grounds/remedies, explicit stay, determination window, and BP05/BP06/BP08/BP32/BP42/BP44 handover acknowledgements. |
+| [BP44/quality fast-feedback job](https://github.com/Joshuaogri/saltwater/actions/runs/48172809531) | **Success** | Existing quality/change-control regression group passed. |
+| [BP07 44-scenario traceability](BP07-CAREER-001-044-traceability-2026-12-04.md) | **44/44 scenario rows verified** | Scenario evidence only; not the criterion denominator. |
+
+The BP07 SQL acceptance runs in a disposable PostgreSQL service. Its test transaction rolls back all synthetic credit decisions, verification records and governance fixtures.
+
+## 4. NPC operational procedure
+
+- NPC Director routes an affected NPC candidate's review and appoints an independent NPC reviewer.
+- A player may request review only of the player's own decision; NPC Director cannot file in place of the player.
+- Filing deadline is 10 in-game calendar days after delivered notice; BP37 provides the absolute tick.
+- Determination target is 15 in-game calendar days after filing.
+- Filing does not automatically stay a promotion. A reasoned, authorised stay has an explicit expiry.
+- Permitted outcomes are uphold, correct a record/process error, remit to a newly constituted Board, or substitute only with explicit BP30 delegation.
+- The review runtime never directly changes rank, post, qualification, unit membership or access records.
+- Affected BP05/BP06/BP08/BP32/BP42/BP44 owners must acknowledge the linked handover before the runtime case closes.
+
+**Runtime limitation:** the review case and its events are currently in-memory only. Durable BP30 review records, notification delivery/acknowledgement and a transactional cross-owner outbox are not implemented. These criteria remain Partial; this runtime is not represented as durable production functionality.
+
+## 5. Dependency and ownership map
+
+| Owner | BP07 interface |
+|---|---|
+| BP05 | Authorised rank/post establishment and appointment |
+| BP06 | Canonical personnel identity, service engagement and personnel history |
+| BP08 | Unit membership, staffing and roster consequences |
+| BP30 | Authority grants, review appointment, stay and determination |
+| BP32 | Qualification source-of-truth and expiry |
+| BP37 | Calendar and absolute simulation tick deadlines |
+| BP42 | Protected career/panel access |
+| BP44 | Change approval, evidence and release governance |
+| BP38/BP39 | Future durable persistence, backup and recovery |
+
+The owner acknowledgement mechanism exists in the BP30 in-memory review runtime; persistent delivery/retry/reconciliation across all owners remains open.
+
+## 6. Migration and rollback record
+
+- Proposal `0269` is additive and depends on the existing BP06 service engagement, BP07 ledger, BP30 governance records and runtime tick.
+- It was exercised only in the disposable PKG-001 PostgreSQL workflow.
+- The workflow transaction/database is disposable; test fixtures are rolled back.
+- No production migration identifier was applied and no production schema version changed.
+- No production backup or recovery point was created or restored.
+- If a future authorised production deployment is considered, BP44 must first approve a source-hash-bound change record, exact migration order, expected row impact, backup/recovery point and a forward-fix/compensating migration. Immutable career/verification/decision records must not be deleted or rewritten.
+- The additive guard's future production rollback path is a BP44-approved forward corrective migration or controlled trigger replacement; do not edit already-applied migration history.
+
+## 7. Release blockers
+
+This candidate is **not releasable** while:
+1. 16 criteria remain Partial and one criterion (comparative tie handling) is Not evidenced.
+2. BP30 review records, notice delivery and cross-owner handover acknowledgements are not durable.
+3. Review/stay state is not yet integrated with irreversible BP07 career closure.
+4. Full Board composition/quorum/recusal and comparative-selection acceptance remain partial.
+5. Full BP07 dependency compatibility and partial-failure reconciliation are not complete.
+6. BP44 release approval and a durable release record have not been recorded.
+
+## 8. Approval
+
+- BP07 technical evidence: recorded above.
+- BP44 change-control review: pending.
+- BP44 release approval: not granted.
+- Production Neon approval: not requested and not granted.
+- Release status: **NOT RELEASED**.
+
+This manifest is a traceable QA/release-candidate record, not a claim that BP07 is complete or deployed.
