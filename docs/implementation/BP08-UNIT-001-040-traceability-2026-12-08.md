@@ -49,6 +49,9 @@
 
 ## Existing BP08 acceptance files wired in the disposable workflow
 
+- `db/proposals/0242_bp08_geographic_attachment_lifecycle.sql` — BP02-linked primary/support geographic responsibility, dual-authorised temporary NPC attachment, one-time extension, return and append-only history.
+- `db/proposals/0241_bp08_controlled_unit_deployment_orders.sql` — controlled non-incident task order creation and lifecycle, command/crew/capability/coverage checks, request fingerprint and idempotent transitions.
+
 - `tests/pkg001/unit_deployment_acceptance.sql` — catalogue, 31-unit/480-post establishment, empty staffing, unavailable/readiness baseline.
 - `tests/pkg001/bp08_npc_appointment_writer_acceptance.sql` — controlled NPC appointment writer security and career-post membership integration.
 - `tests/pkg001/bp08_unit_command_role_reconciliation_acceptance.sql` — command-role projection and vacant opening command posts.
