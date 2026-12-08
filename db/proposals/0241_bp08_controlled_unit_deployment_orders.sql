@@ -3,6 +3,8 @@
 -- BP08 owns unit tasking authority, crew, capability gate and unit-order history.
 BEGIN;
 
+ALTER TABLE sw_police.unit_deployment ADD COLUMN bp08_request_fingerprint text;
+
 CREATE FUNCTION sw_police.propose_unit_deployment_order(
  p_deployment_id uuid,p_unit_id text,p_deployment_type text,p_task_ref text,
  p_location_ref text,p_objective text,p_priority smallint,p_membership_ids uuid[],
@@ -34,11 +36,12 @@ BEGIN
  OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
  THEN RAISE EXCEPTION 'invalid BP08 unit deployment order'; END IF;
 
- v_fingerprint:=md5(concat_ws('|',p_unit_id,p_deployment_type,coalesce(p_task_ref,''),
+ v_fingerprint:=md5(concat_ws('|',p_deployment_id::text,p_unit_id,p_deployment_type,coalesce(p_task_ref,''),
   coalesce(p_location_ref,''),p_objective,p_priority,p_membership_ids::text,
   p_required_capabilities::text,p_actor_ref,p_authority_ref,p_start_tick,
   coalesce(p_planned_end_tick::text,''),p_source_ref));
  PERFORM pg_advisory_xact_lock(hashtextextended('BP08:DEPLOYMENT:'||p_idempotency_key,0));
+ PERFORM pg_advisory_xact_lock(hashtextextended('BP08:UNIT:'||p_unit_id,0));
  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
  OR p_start_tick<v_runtime.world_tick THEN
@@ -46,7 +49,7 @@ BEGIN
  END IF;
  SELECT * INTO v_unit FROM sw_police.unit_profile WHERE unit_id=p_unit_id FOR SHARE;
  IF NOT FOUND OR v_unit.lifecycle_state<>'active' THEN RAISE EXCEPTION 'unit is not active'; END IF;
- IF NOT sw_police.bp08_command_authority_holds_unit(p_unit_id,p_actor_ref,p_start_tick) THEN
+ IF NOT sw_police.bp08_command_authority_matches_unit(p_unit_id,p_actor_ref,p_authority_ref,p_start_tick) THEN
   RAISE EXCEPTION 'actor does not hold BP05 command authority for this unit';
  END IF;
  IF NOT p_required_capabilities <@ v_unit.capability_codes THEN
@@ -98,6 +101,12 @@ BEGIN
    WHERE req.unit_id=p_unit_id AND req.capability_code=cap.code
     AND req.effective_from_tick<=p_start_tick
     AND (req.effective_to_tick IS NULL OR req.effective_to_tick>=p_start_tick)
+  )
+  OR EXISTS(
+   SELECT 1 FROM sw_police.unit_capability_qualification_requirement req
+   WHERE req.unit_id=p_unit_id AND req.capability_code=cap.code
+    AND req.effective_from_tick<=p_start_tick
+    AND (req.effective_to_tick IS NULL OR req.effective_to_tick>=p_start_tick)
     AND (
      SELECT count(DISTINCT m.personnel_id)
      FROM sw_police.unit_membership m
@@ -108,15 +117,18 @@ BEGIN
        AND m.unit_id=p_unit_id AND m.effective_from_tick<=p_start_tick
        AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=p_start_tick)
        AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=p_start_tick)
-    )>=req.minimum_qualified_members
+    )<req.minimum_qualified_members
   )
  ) THEN RAISE EXCEPTION 'required capability qualification policy or qualified crew evidence is missing'; END IF;
+ IF EXISTS(
+  SELECT 1 FROM sw_police.unit_deployment d
+  WHERE d.unit_id=p_unit_id AND d.status IN
+   ('authorised','issued','acknowledged','mobilising','active','paused')
+ ) THEN RAISE EXCEPTION 'unit already has an active deployment order'; END IF;
 
  SELECT * INTO v_existing FROM sw_police.unit_deployment WHERE idempotency_key=p_idempotency_key FOR UPDATE;
  IF FOUND THEN
-  IF v_existing.deployment_id<>p_deployment_id OR v_existing.unit_id<>p_unit_id
-   OR v_existing.objective<>p_objective OR v_existing.priority<>p_priority
-   OR v_existing.source_ref<>p_source_ref THEN
+  IF v_existing.bp08_request_fingerprint IS DISTINCT FROM v_fingerprint THEN
    RAISE EXCEPTION 'deployment idempotency key conflicts with earlier request';
   END IF;
   RETURN QUERY SELECT v_existing.deployment_id,v_existing.status,
@@ -133,14 +145,14 @@ BEGIN
  INSERT INTO sw_police.unit_deployment(
   deployment_id,unit_id,deployment_type,task_ref,location_ref,geographic_scope,
   objective,issuing_personnel_id,authority_ref,start_tick,planned_end_tick,
-  status,priority,source_event_id,idempotency_key,source_ref
+  status,priority,source_event_id,idempotency_key,source_ref,bp08_request_fingerprint
  ) VALUES(
   p_deployment_id,p_unit_id,p_deployment_type,p_task_ref,p_location_ref,
   'SALTWATER_CITY_STATE',p_objective,
   (SELECT personnel_id FROM sw_police.personnel_service_current
    WHERE person_id=substring(p_actor_ref from length('officer-person:')+1)::integer LIMIT 1),
   p_authority_ref,p_start_tick,p_planned_end_tick,'proposed',p_priority,v_event,
-  p_idempotency_key,p_source_ref
+  p_idempotency_key,p_source_ref,v_fingerprint
  );
  INSERT INTO sw_police.unit_deployment_event(
   deployment_id,source_event_id,event_kind,prior_status,resulting_status,effective_tick,
@@ -182,7 +194,7 @@ BEGIN
  IF v_deployment.status<>p_expected_status THEN
   RAISE EXCEPTION 'deployment status conflict: expected %, found %',p_expected_status,v_deployment.status;
  END IF;
- IF NOT sw_police.bp08_command_authority_holds_unit(v_deployment.unit_id,p_actor_ref,p_effective_tick) THEN
+ IF NOT sw_police.bp08_command_authority_matches_unit(v_deployment.unit_id,p_actor_ref,p_authority_ref,p_effective_tick) THEN
   RAISE EXCEPTION 'actor does not hold BP05 command authority for the deployed unit';
  END IF;
  IF NOT (
