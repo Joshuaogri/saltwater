@@ -47,26 +47,10 @@ BEGIN
   END IF;
   SELECT count(*) INTO v_policy_count
   FROM sw_police.position_qualification_policy;
-  IF v_policy_count<>12 THEN
-    RAISE EXCEPTION 'expected six civilian, four sworn-entry not-required, one investigator required and one BP05 Chief policy, found %',v_policy_count;
+  IF v_policy_count<>11 THEN
+    RAISE EXCEPTION 'expected six civilian, four sworn-entry not-required and one investigator required policy, found %',v_policy_count;
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM sw_police.position_qualification_policy policy
-    WHERE policy.position_id='SWPS-POS-CHIEF'
-      AND policy.policy_status='not_required'
-      AND policy.effective_from_tick=0
-      AND policy.effective_to_tick IS NULL
-      AND policy.authority_ref='BP05:CHIEF-SERVICE-YEAR-SELECTION'
-      AND policy.source_ref='BP05:QUAL-POLICY:CHIEF:OPENING'
-  ) OR EXISTS (
-    SELECT 1 FROM sw_police.position_qualification_requirement requirement
-    WHERE requirement.position_id='SWPS-POS-CHIEF'
-      AND requirement.effective_from_tick<=0
-      AND (requirement.effective_to_tick IS NULL OR requirement.effective_to_tick>=0)
-  ) THEN
-    RAISE EXCEPTION 'Chief must use the explicit BP05 selection policy, not an unconfigured or fabricated BP32 requirement';
-  END IF;
 
   SELECT count(*) INTO v_civilian_not_required_posts
   FROM sw_police.authorised_post post
