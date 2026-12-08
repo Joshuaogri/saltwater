@@ -8,6 +8,7 @@ from runtime.bp30_governance import (
     file_promotion_review, order_promotion_review_stay,
     determine_promotion_review, acknowledge_promotion_review_handover,
     issue_promotion_review_notice, issue_promotion_review_handover_notifications,
+    file_promotion_review_with_notice, acknowledge_review_handover_with_notice,
 )
 
 
@@ -231,6 +232,56 @@ class BP07ReviewNotificationTests(unittest.TestCase):
                 candidate_ref="npc:officer:002", filing_deadline_tick=30,
                 notice_tick=10, actor_ref="npc:officer:002",
             )
+
+
+
+
+    def test_notice_delivery_is_required_before_review_filing(self):
+        case, notice = file_promotion_review_with_notice(
+            self.notifications, review_id="REV-NOTICE-FILE-001",
+            promotion_decision_ref="PROMOTION-DECISION-001",
+            candidate_ref="npc:officer:001",
+            original_panel_refs=("npc:panel:chair",),
+            excluded_refs=("npc:board-secretary",),
+            reviewer_ref="npc:independent-reviewer",
+            notice_tick=10, filed_tick=10, filing_deadline_tick=20,
+            determination_deadline_tick=35,
+            grounds=("material_procedural_error",),
+            evidence_refs=("evidence:board-record",),
+            required_handover_owners=("BP05", "BP06"),
+            actor_ref="npc-director:director", event_id="REV-NOTICE-FILE-EVENT",
+            reason="NPC candidate files after confirmed in-game notice delivery",
+        )
+        self.assertEqual(case.notice_ref, str(notice.notification_id))
+        self.assertEqual(notice.delivery_state, DeliveryState.DELIVERED)
+
+    def test_owner_notification_ack_is_linked_to_review_handover(self):
+        case = BP07PromotionReviewTests()._file(
+            review_id="REV-HANDOVER-NOTICE-001",
+            required_handover_owners=("BP05", "BP06"),
+        )
+        case = determine_promotion_review(
+            case, reviewer_ref="npc:independent-reviewer", outcome="remitted",
+            actor_ref="npc-director:director", tick=13,
+            authority_ref="BP30:REVIEW-AUTH", event_id="REV-HANDOVER-NOTICE-DET",
+            reason="Remit to a newly constituted Board", remedy_ref="BP07:NEW-BOARD",
+        )
+        notices = issue_promotion_review_handover_notifications(
+            self.notifications, review_id=case.review_id, outcome="remitted",
+            owners=case.required_handover_owners, notice_tick=14,
+            actor_ref="npc-director:director",
+        )
+        for i, notice in enumerate(notices, start=1):
+            owner = notice.recipient_ref.rsplit(":", 1)[1]
+            case, ack = acknowledge_review_handover_with_notice(
+                self.notifications, case, notification_id=notice.notification_id,
+                owner=owner, recipient_ref=notice.recipient_ref,
+                actor_ref="npc-director:director", tick=14,
+                event_id=f"REV-HANDOVER-NOTICE-ACK-{i}",
+                reason=f"{owner} acknowledged the delivered review handover",
+            )
+            self.assertEqual(ack.interaction_state, InteractionState.ACKNOWLEDGED)
+        self.assertEqual(case.status, "complete")
 
 
 if __name__ == "__main__":
