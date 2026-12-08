@@ -82,6 +82,35 @@ DECLARE
   v_controlled_replay uuid;
   v_chief_post text;
 BEGIN
+  -- BP08 duration tests require the active BP37 tick scale. Keep this calendar
+  -- fixture inside the disposable BP05 transaction and reuse it in the later
+  -- Chief-term fixture; never rely on an unrelated or incomplete active config.
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_runtime.get_active_temporal_configuration() a
+    WHERE COALESCE((a.payload->>'ticks_per_day')::bigint,0)>0
+  ) THEN
+    PERFORM sw_runtime.register_temporal_configuration(
+      'bp05-fixture-calendar',1,
+      jsonb_build_object(
+        'format','saltwater.temporal-configuration',
+        'format_version',1,
+        'configuration_id','bp05-fixture-calendar',
+        'configuration_version',1,
+        'epoch_tick',0,
+        'ticks_per_day',1440,
+        'calendar',jsonb_build_object('kind','disposable-bp05-fixture','days_per_year',360),
+        'timezone',jsonb_build_object('name','UTC','offset_minutes',0)
+      ),
+      'system:bp05-fixture','BP05 disposable fixture approval','BP05:FIXTURE:TEMPORAL-CONFIG'
+    );
+    PERFORM sw_runtime.activate_temporal_configuration(
+      'bp05-fixture-calendar',1,
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+      'BP05:FIXTURE:TEMPORAL-CONFIG-ACTIVATE',
+      'system:bp05-fixture','BP05 disposable fixture approval'
+    );
+  END IF;
+
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin,'saltwater-test','bp05-positive-fixture-approver','administrator','active');
   INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
@@ -1439,6 +1468,8 @@ BEGIN
         'format_version',1,
         'configuration_id','bp05-fixture-calendar',
         'configuration_version',1,
+        'epoch_tick',0,
+        'ticks_per_day',1440,
         'calendar',jsonb_build_object('kind','disposable-bp05-fixture'),
         'timezone',jsonb_build_object('name','UTC','offset_minutes',0)
       ),
