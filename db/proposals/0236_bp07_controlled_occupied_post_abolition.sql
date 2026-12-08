@@ -47,6 +47,26 @@ BEGIN
   SELECT * INTO STRICT v_old_post
   FROM sw_police.authorised_post
   WHERE post_id=v_old.post_id FOR UPDATE;
+  SELECT * INTO v_existing
+  FROM sw_police.authorised_post_event
+  WHERE source_ref=p_source_ref||':ABOLISHED';
+  IF FOUND THEN
+    IF v_existing.post_id<>v_old.post_id
+       OR v_existing.event_code<>'abolished'
+       OR v_existing.new_status<>'abolished'
+       OR v_existing.effective_tick<>p_effective_tick
+       OR v_existing.actor_ref<>p_actor_ref
+       OR v_existing.reason<>p_reason
+       OR v_old_post.post_status<>'abolished' THEN
+      RAISE EXCEPTION 'occupied-post abolition replay conflicts with its original decision';
+    END IF;
+    RETURN sw_police.transfer_npc_between_authorised_posts(
+      p_source_appointment_id,p_destination_post_id,p_effective_tick,
+      p_actor_ref,p_authority_ref,p_reason,
+      p_source_ref||':TRANSFER',p_idempotency_key||':TRANSFER'
+    );
+  END IF;
+
   IF v_old.post_id=p_destination_post_id
      OR v_old.appointment_type<>'substantive'
      OR v_old.effective_to_tick IS NOT NULL
@@ -69,22 +89,6 @@ BEGIN
   SELECT * INTO STRICT v_old_post
   FROM sw_police.authorised_post
   WHERE post_id=v_old.post_id FOR UPDATE;
-
-  SELECT * INTO v_existing
-  FROM sw_police.authorised_post_event
-  WHERE source_ref=p_source_ref||':ABOLISHED';
-  IF FOUND THEN
-    IF v_existing.post_id<>v_old.post_id
-       OR v_existing.event_code<>'abolished'
-       OR v_existing.new_status<>'abolished'
-       OR v_existing.effective_tick<>p_effective_tick
-       OR v_existing.actor_ref<>p_actor_ref
-       OR v_existing.reason<>p_reason
-       OR v_old_post.post_status<>'abolished' THEN
-      RAISE EXCEPTION 'occupied-post abolition replay conflicts with its original decision';
-    END IF;
-    RETURN v_new_appointment;
-  END IF;
 
   IF v_old_post.post_status<>'vacant'
      OR sw_police.authorised_post_occupancy_at_tick(
