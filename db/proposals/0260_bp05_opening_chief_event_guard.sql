@@ -44,7 +44,8 @@ BEGIN
 
   IF runtime_state=1 AND current_tick=0 AND v_bootstrap_open
      AND event_code IN ('GEO_CREATED','GEO_VERSIONED','PERSON_CREATED',
-                        'POPULATION_STATE_CHANGED','RESIDENCE_CHANGED') THEN
+                        'POPULATION_STATE_CHANGED','RESIDENCE_CHANGED',
+                        'PERSONNEL_APPOINTED','CAREER_EPISODE_OPENED') THEN
     RETURN NEW;
   END IF;
 
