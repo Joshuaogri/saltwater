@@ -222,6 +222,17 @@ BEGIN
     v_post_id,'TEST-BP07-POST',v_position_id,v_component_id,1,'vacant',0,'bp07-fixture'
   );
 
+  -- The fail-closed BP08 qualification-policy gate requires every fixture
+  -- position to declare its policy explicitly. This synthetic retirement
+  -- position requires no additional BP32 award.
+  INSERT INTO sw_police.position_qualification_policy(
+    position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason
+  ) VALUES(
+    v_position_id,'not_required',0,'BP07:DISPOSABLE-RETIREMENT-FIXTURE',
+    'BP07:TEST:RETIREMENT:QUALIFICATION-POLICY',
+    'Disposable retirement fixture position; no additional qualification policy is required.'
+  );
+
   SELECT event_type_id INTO STRICT v_event_type
   FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED';
 
