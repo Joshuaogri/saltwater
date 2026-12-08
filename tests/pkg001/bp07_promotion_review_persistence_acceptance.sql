@@ -30,6 +30,35 @@ BEGIN
 END
 $helper$;
 
+CREATE FUNCTION pg_temp.bp07_review_handover_authority(
+  p_handover uuid,p_actor_ref text,p_action text
+) RETURNS text LANGUAGE plpgsql AS $handover_helper$
+DECLARE
+  v_tick bigint;
+  v_grant text:='BP07-REVIEW-HO-GRANT-'||gen_random_uuid()::text;
+  v_decision text:='BP07-REVIEW-HO-DECISION-'||gen_random_uuid()::text;
+BEGIN
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES(
+    v_grant,'npc-director:governance',p_actor_ref,p_action,p_action,
+    'career_handover',p_handover::text,v_tick,v_decision,v_grant
+  );
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES(
+    v_decision,p_action,'approved','npc-director:policy',p_actor_ref,
+    v_grant,'career_handover',p_handover::text,v_tick,
+    'NPC owner delivery authority for disposable BP07 review handover',
+    v_decision,v_decision
+  );
+  RETURN v_decision;
+END
+$handover_helper$;
+
 DO $bp07_promotion_review_persistence$
 DECLARE
   v_tick bigint;
@@ -40,6 +69,10 @@ DECLARE
   v_record uuid;
   v_review_event_id bigint;
   v_handover_count integer;
+  v_review_handover uuid;
+  v_delivery_auth text;
+  v_ack_auth text;
+  v_owner_actor text:='npc:owner:BP44';
   v_content jsonb;
   v_owner text;
   v_index integer:=0;
@@ -170,6 +203,35 @@ BEGIN
     AND handover_kind='promotion_review';
   IF v_handover_count<>6 THEN
     RAISE EXCEPTION 'BP07 review determination did not create six durable downstream owner handovers';
+  END IF;
+
+  SELECT handover_id INTO STRICT v_review_handover
+  FROM sw_police.career_owner_handover
+  WHERE source_event_id=v_review_event_id
+    AND handover_kind='promotion_review' AND owner_code='BP44';
+  v_delivery_auth:=pg_temp.bp07_review_handover_authority(
+    v_review_handover,'simulation:bp07-review-delivery','BP07_CAREER_HANDOVER_DELIVER'
+  );
+  PERFORM sw_police.record_bp07_career_handover_attempt(
+    v_review_handover,1,'delivered','provider:receipt:BP44:REVIEW', 
+    'simulation:bp07-review-delivery',v_delivery_auth,
+    'BP44 release-governance NPC received the review outcome referral',
+    'BP07:REVIEW-HANDOVER:BP44:DELIVERED','bp07-review-handover-bp44-delivered'
+  );
+  v_ack_auth:=pg_temp.bp07_review_handover_authority(
+    v_review_handover,v_owner_actor,'BP07_CAREER_HANDOVER_ACKNOWLEDGE'
+  );
+  PERFORM sw_police.acknowledge_bp07_career_handover(
+    v_review_handover,'BP44',v_owner_actor,v_ack_auth,
+    'BP44 NPC owner acknowledged the promotion review handover',
+    'BP07:REVIEW-HANDOVER:BP44:ACK','bp07-review-handover-bp44-ack'
+  );
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.career_owner_handover_status
+    WHERE handover_id=v_review_handover
+      AND delivery_state='delivered' AND acknowledged
+  ) THEN
+    RAISE EXCEPTION 'BP44 promotion-review handover was not durably delivered and acknowledged';
   END IF;
   FOREACH v_owner IN ARRAY ARRAY['BP05','BP06','BP08','BP32','BP42','BP44'] LOOP
     v_index:=v_index+1;
