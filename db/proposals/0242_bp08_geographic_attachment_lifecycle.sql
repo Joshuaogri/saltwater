@@ -278,12 +278,22 @@ DECLARE v_row sw_police.unit_temporary_attachment%ROWTYPE; v_runtime sw_runtime.
 BEGIN
  SELECT * INTO v_row FROM sw_police.unit_temporary_attachment WHERE unit_temporary_attachment.attachment_id=p_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'attachment not found'; END IF;
- IF p_new_end IS NULL OR p_new_end<=v_row.planned_end_tick OR p_actor IS NULL OR p_authority IS NULL
+ IF p_new_end IS NULL OR p_actor IS NULL OR p_authority IS NULL
  OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000 OR p_source IS NULL OR p_key IS NULL
  OR p_tick IS NULL OR p_tick<0 THEN RAISE EXCEPTION 'invalid BP08 attachment extension'; END IF;
  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present OR p_tick<v_runtime.world_tick
  OR p_new_end<=p_tick THEN RAISE EXCEPTION 'attachment extension requires running simulation and future expiry'; END IF;
+ SELECT e.source_event_id INTO v_event
+ FROM sw_police.unit_temporary_attachment_event e
+ JOIN sw_runtime.event_work w ON w.event_id=e.source_event_id
+ WHERE e.attachment_id=p_id AND e.event_kind='extended' AND w.idempotency_key=p_key
+  AND e.actor_ref=p_actor AND e.authority_ref=p_authority AND e.reason=p_reason
+  AND e.source_ref=p_source AND e.effective_tick=p_tick;
+ IF FOUND THEN
+  RETURN QUERY SELECT p_id,v_row.planned_end_tick,v_row.extension_count,v_event; RETURN;
+ END IF;
+ IF p_new_end<=v_row.planned_end_tick THEN RAISE EXCEPTION 'extension must move expiry later'; END IF;
  IF v_row.lifecycle_state<>'active' OR v_row.extension_count<>0 THEN
   RAISE EXCEPTION 'attachment can be extended once only while active'; END IF;
  IF NOT sw_police.bp08_command_authority_matches_unit(v_row.home_unit_id,p_actor,p_authority,p_tick)
