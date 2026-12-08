@@ -53,8 +53,21 @@ Do not mark BP08 COMPLETE until the 40 original UNIT scenarios have a criterion-
 
 ## Latest runtime-test update
 
-The BP37 duration trigger's direct runtime acceptance is now included in the PKG-001 workflow. The first attempt correctly reached the trigger's single-extension rejection but expected the wrong error text; the assertion was corrected to match the canonical guard message. See [run #2467](https://github.com/Joshuaogri/saltwater/actions/runs/48043344707) (failed test assertion) and [run #2469](https://github.com/Joshuaogri/saltwater/actions/runs/48043954758) (corrected full run, pending at the time of this update). Do not treat runtime verification as passed until #2469 succeeds.
+The BP37 duration trigger's direct runtime acceptance is now included in the PKG-001 workflow. The first attempt correctly reached the trigger's single-extension rejection but expected the wrong error text; the assertion was corrected to match the canonical guard message. See [run #2467](https://github.com/Joshuaogri/saltwater/actions/runs/48043344707) (failed test assertion) and [run #2469](https://github.com/Joshuaogri/saltwater/actions/runs/48043954758) (corrected full run passed). The runtime duration invariant is now verified in disposable PostgreSQL; the full authorised attachment lifecycle remains open.
 
 ## Production boundary
 
 No production Neon schema change, migration, seed, import, roster assignment or other write was performed. All implementation and testing changes described here are GitHub source changes and disposable-CI work only.
+
+
+## Candidate-source and provisioning audit
+
+The candidate data pipeline has now been checked against the BP06 writer contract:
+
+- `data/people/saltwater-opening-police-person-seed-v1.json` contains 500 deterministic candidate references, but its own metadata states `CANDIDATES_ONLY_NO_BP03_PERSON_ROWS_CREATED`; each record has `person_id: null`, `personnel_category: null`, and pending authoritative name reservation.
+- `data/people/saltwater-opening-police-person-category-allocation-v1.json` assigns 418 candidate references to sworn and 82 to civilian categories. Its assignment is category-only, not a person-to-post, rank, unit, supervisor or duty assignment.
+- BP06 proposal `0033` requires exactly 500 already-existing BP03 `person_id` values and category values, all living/included and not the human-player identity. Its controlled writer does not create BP03 people, ranks, BP07 careers, BP08 memberships or post appointments.
+- The BP06 provisioning runtime now passes the required third `authorised_by_principal_id` argument explicitly and refuses to proceed without `OPENING_COHORT_AUTHORISED_BY_PRINCIPAL_ID`. The focused fast-investigation workflow passed all 30 jobs in [run #2427](https://github.com/Joshuaogri/saltwater/actions/runs/48045743062).
+- The 500-person/500-career disposable acceptance fixture is not evidence that the 500 candidate seed has been materialised in production. No candidate-to-post or 20-person reserve identity mapping can be honestly produced from the current candidate files.
+
+Next valid sequence: complete BP03 authoritative person materialisation and name reservation through its approved workflow; feed those resulting person IDs plus the approved category allocation into BP06's existing provisioner; then obtain BP07 rank/career and BP32 qualification evidence before matching candidates to BP08 posts. This sequence avoids inventing people, ranks or qualifications and avoids rebuilding the BP06 personnel subsystem.
