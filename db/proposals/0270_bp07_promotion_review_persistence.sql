@@ -42,6 +42,29 @@ WHERE r.record_type='promotion_review_event'
 ORDER BY r.record_content->>'review_id',r.recorded_tick DESC,r.recorded_at DESC,r.panel_record_id DESC;
 
 
+
+CREATE FUNCTION sw_police.reject_approved_promotion_during_tie_deferral()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path=pg_catalog,sw_police
+AS $tie_guard$
+BEGIN
+  IF NEW.decision_code='approved'
+     AND NEW.eligibility_snapshot_id IS NOT NULL
+     AND EXISTS (
+       SELECT 1 FROM sw_police.career_promotion_panel_record r
+       WHERE r.record_type='comparative_tie_deferred'
+         AND r.record_content->'eligibility_snapshot_ids' ? NEW.eligibility_snapshot_id::text
+     ) THEN
+    RAISE EXCEPTION 'promotion is deferred for this eligibility snapshot because the published-criteria tie remains unresolved; reassess under a new snapshot';
+  END IF;
+  RETURN NEW;
+END
+$tie_guard$;
+CREATE TRIGGER career_promotion_tie_requires_new_snapshot
+BEFORE INSERT ON sw_police.career_promotion_decision
+FOR EACH ROW EXECUTE FUNCTION sw_police.reject_approved_promotion_during_tie_deferral();
+
 CREATE FUNCTION sw_police.reject_career_closure_during_promotion_review()
 RETURNS trigger
 LANGUAGE plpgsql
