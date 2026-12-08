@@ -191,8 +191,8 @@ BEGIN
    v_prior.resulting_status,v_prior.source_event_id,true;
   RETURN;
  END IF;
- SELECT * INTO STRICT v_assessment FROM sw_police.unit_emergency_redeployment_assessment
- WHERE replacement_deployment_id=p_replacement_deployment_id FOR UPDATE;
+ SELECT a.* INTO STRICT v_assessment FROM sw_police.unit_emergency_redeployment_assessment a
+ WHERE a.replacement_deployment_id=p_replacement_deployment_id FOR UPDATE;
  SELECT * INTO STRICT v_displaced FROM sw_police.unit_deployment
  WHERE deployment_id=v_assessment.displaced_deployment_id FOR UPDATE;
  IF p_effective_tick<v_assessment.assessed_tick OR p_effective_tick>v_assessment.review_due_tick
@@ -248,8 +248,8 @@ BEGIN
    v_prior.next_review_due_tick,v_prior.source_event_id,true;
   RETURN;
  END IF;
- SELECT * INTO STRICT v_assessment FROM sw_police.unit_emergency_redeployment_assessment
- WHERE replacement_deployment_id=p_replacement_deployment_id FOR UPDATE;
+ SELECT a.* INTO STRICT v_assessment FROM sw_police.unit_emergency_redeployment_assessment a
+ WHERE a.replacement_deployment_id=p_replacement_deployment_id FOR UPDATE;
  SELECT * INTO STRICT v_deployment FROM sw_police.unit_deployment
  WHERE deployment_id=p_replacement_deployment_id FOR UPDATE;
  IF v_deployment.deployment_type<>'emergency_redeployment'
