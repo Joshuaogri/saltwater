@@ -24,12 +24,18 @@ Opening credentials are fictional prior-to-game-start training outcomes, not qua
 
 The opening qualification set is limited to requirements needed by the existing authorised posts:
 
-1. **Investigative Practice — Foundation (SWPS-QUAL-INVESTIGATIVE-PRACTICE):** 48 Investigator posts. Covers lawful investigative practice, evidence continuity, interview planning, disclosure duties, case recording and supervisory referral; it grants no forensic, covert, firearms or digital-forensics powers.
-2. **Safeguarding Practice — Foundation:** 20 Safeguarding Officer posts. Covers safeguarding referral, vulnerability-aware contact, risk escalation and referral boundaries.
-3. **Training Delivery — Foundation:** 10 Training Officer posts. Covers supervised instruction, lesson preparation, training records and referral to an authorised assessor; it does not grant independent assessor authority.
-4. **Custody Practice — Foundation:** 10 Custody Officer posts. Covers detainee welfare, custody record integrity, risk escalation and referral to an authorised custody decision-maker; it does not itself grant detention/release authority.
+The opening foundation set has eight versioned credentials:
 
-All 88 awards must have a versioned definition, a BP30 approval decision, named fictional issuer, opening-baseline evidence reference, effective tick 0, and BP32 award published to BP06. Qualification scopes remain limited to these foundation competencies. The record must clearly identify its provenance as `opening_baseline`, not a gameplay assessment. If the current BP32 award writer prevents tick-zero awards before player activation, the bootstrap may use a separately controlled one-time opening-import path with the same BP30 approval, immutable ledger, recipient, scope and audit checks; it must not weaken ordinary gameplay award controls.
+1. **Patrol Operations — Foundation:** 150 Patrol officers; first response, patrol safety, public contact and task handover.
+2. **Traffic Operations — Foundation:** 20 Traffic officers; road safety, traffic enforcement boundaries, collision response and scene preservation.
+3. **Port Operations — Foundation:** 15 Port officers; port/facility safety, cargo-interface awareness, maritime boundaries and referral.
+4. **Public Order — Foundation:** 15 Public Order officers; crowd safety, communication, de-escalation and supervised event support. It does not confer specialist tactical powers.
+5. **Investigative Practice — Foundation (SWPS-QUAL-INVESTIGATIVE-PRACTICE):** 48 Investigator posts; lawful investigative practice, evidence continuity, interview planning, disclosure duties, case recording and supervisory referral; no forensic, covert, firearms or digital-forensics powers.
+6. **Safeguarding Practice — Foundation:** 20 Safeguarding Officer posts; safeguarding referral, vulnerability-aware contact, risk escalation and referral boundaries.
+7. **Training Delivery — Foundation:** 10 Training Officer posts; supervised instruction, lesson preparation, training records and referral to an authorised assessor; no independent assessor authority.
+8. **Custody Practice — Foundation:** 10 Custody Officer posts; detainee welfare, custody record integrity, risk escalation and referral to an authorised custody decision-maker; no independent detention/release authority.
+
+These eight credentials cover 288 opening sworn appointments: 200 operational entry posts plus 88 Investigator/Safeguarding/Training/Custody posts. Each definition requires a BP30 approval decision and named fictional issuer. Each award must carry an opening-baseline evidence reference, effective tick 0 and BP32 award publication to BP06. The four operational credentials also supply the unit capability-qualification references needed for initial deployment readiness. No broader qualification or legal power is inferred. The record must clearly identify its provenance as `opening_baseline`, not a gameplay assessment. If the current BP32 award writer prevents tick-zero awards before player activation, the bootstrap may use a separately controlled one-time opening-import path with the same BP30 approval, immutable ledger, recipient, scope and audit checks; it must not weaken ordinary gameplay award controls.
 
 ## 4. Opening command and roster
 
