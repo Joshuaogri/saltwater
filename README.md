@@ -27,25 +27,28 @@ The [domain audit](docs/implementation/website-record-search-domain-audit-2026-1
 
 **[Open the large-format Saltwater Master City Atlas v2](docs/maps/saltwater-master-map-v2-atlas.svg)** — eight district map sheets with the 42 named roads, 685 connected road segments, 420 canonical property/address records, 1,474 named building footprints and 18 named landmarks. Each district includes a full property and building name register, stable IDs, road labels, and a comprehensive legend. The atlas is built from BP02/BP04 source data and is read-only; see the [map guide and legend](docs/maps/README.md).
 
-## BP01–BP44 completion snapshot — 2026-12-01
+## BP01–BP44 completion snapshot — 2026-12-08
 
-The [BP01–BP44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md) is the active progress authority. Only criterion-level evidence mapped to the original 44-division requirements counts. The 33-test BP01–BP15 consolidated suite is historical supplementary evidence and cannot replace original BP acceptance catalogues.
+The [BP01–BP44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md) is the active progress authority. The original 44-division specifications and acceptance catalogues govern; historical BP01–BP15 consolidated tests are supplementary only.
 
 | Measure | Current verified position |
-|---|---|
+|---|---:|
 | Canonical divisions | 44 (BP01–BP44) |
-| Source requirements/tests | 168 requirements + 60 tests across the preserved 52-source model |
-| Crosswalk coverage | 228/228 source requirement/test IDs mapped |
-| Explicit criterion inventories in the active dashboard | 5 divisions; 232 criteria |
-| Verified criteria in those inventories | 123 |
-| Partial criteria | 3 |
-| Failed criteria | 0 recorded |
-| Unverified/blocked criteria | 106 |
-| Fully criterion-verified divisions in this dashboard | BP02 (37/37), BP03 (51/51), BP04 (48/48) |
-| BP05 | 38/49 verified (77.6%); 4 partial; 5 external-owner items remain blocked pending implementation; 2 interagency items not evidenced |
-| BP06–BP44 | Full 44-scope criterion-to-test and implementation/evidence reconciliation required; no reduced consolidated percentage substitutes |
+| Explicit criterion inventories | 5 divisions; 232 criteria |
+| Criteria passed | 185 |
+| Criteria partial or failed | 0 |
+| Criteria unverified | 47 (all within BP01) |
+| BP02 | COMPLETE — 37/37 criteria (100%) |
+| BP03 | COMPLETE — 51/51 criteria (100%); optional opening-population production import remains a separate gated release |
+| BP04 | COMPLETE — 48/48 criteria (100%) |
+| BP05 | COMPLETE — 49/49 criteria (100%) |
+| BP06 | COMPLETE — 30/30 original PERS scenarios; original-specification owner crosswalk closed |
+| BP07 | COMPLETE — 44/44 original CAREER scenarios; 0 partial and 0 not evidenced |
+| BP08 | PARTIAL — 31 unit profiles and 480 authorised posts; roster/deployment foundations exist, but original UNIT acceptance and operational staffing remain open |
 
-See the [active BP01–BP44 dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBOARD.md). BP03 is complete at 51/51 (100%), with no partial or unverified criteria. BP01's 47 criteria remain unverified pending its criterion-level evidence map. A missing percentage is an audit gap, not zero implementation.
+BP02–BP05 percentages use their explicit criterion inventories. BP06 and BP07 completion is reported against their numbered original scenario catalogues, not presented as criterion percentages. BP08's 40 UNIT scenarios are not a completion percentage; see the [BP08 specification](docs/blueprint/divisions/BP-08-UNITS-AND-DEPLOYMENT.md) and active dashboard for remaining work.
+
+**Production boundary:** GitHub source, disposable PostgreSQL acceptance and production Neon deployment are separate states. Production Neon currently contains the foundation and BP02 geography schemas only; BP03–BP08 are not represented as deployed production domain schemas. No production Neon migration, population import or other write is claimed by these completion records.
 
 **BP05 restored-scope closeout:** the [BP05 restored 44-blueprint ownership reconciliation](docs/implementation/BP05-restored-44-blueprint-ownership-reconciliation-2026-12-01.md) supersedes the temporary BP01–BP15 owner/scope interpretation for BP05's open criteria. BP31–BP34 and the other original owner divisions are active again; their interfaces must be implemented and tested rather than left blocked as out of scope. BP05 remains open pending AC-C02, AC-C05/C06, AC-E02–E06, AC-F06 and AC-G02 evidence.
 
@@ -56,7 +59,7 @@ See the [active BP01–BP44 dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBO
 - The 44-division master blueprint, register and completion dashboard are authoritative.
 - The 15-division scope, dashboard and 33-test acceptance baseline are historical only.
 - Existing code, migrations, disposable tests, workflows and evidence from the consolidation period are retained. They must be mapped to exact original BP criteria before being counted.
-- BP06's three consolidated tests are supporting evidence only; the full original BP06/PERS catalogue remains subject to criterion mapping and acceptance.
+- BP06 is complete against its original Police Personnel specification: 30/30 PERS scenarios verified, with the original-specification owner crosswalk closed in PKG-001 run [47946803161](https://github.com/Joshuaogri/saltwater/actions/runs/47946803161).
 - No production Neon write is authorised by the restoration decision.
 
 ## Historical BP01–BP15 implementation notes
