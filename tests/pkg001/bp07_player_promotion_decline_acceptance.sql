@@ -58,7 +58,12 @@ BEGIN
       'active',v_tick,v_event_id
     ) RETURNING * INTO v_career;
   END IF;
-  SELECT policy_version INTO STRICT v_policy FROM sw_auth.policy_version WHERE active;
+  SELECT policy_version INTO v_policy FROM sw_auth.policy_version WHERE active;
+  IF NOT FOUND THEN
+    v_policy:='BP07-PLAYER-DECLINE-TEST-v1';
+    INSERT INTO sw_auth.policy_version(policy_version,description,active)
+    VALUES(v_policy,'Disposable player promotion-decline acceptance policy',true);
+  END IF;
 
   -- A disposable player career may not yet have a substantive rank. Seed the
   -- minimum existing rank only inside this isolated acceptance database.
