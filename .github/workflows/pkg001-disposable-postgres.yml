@@ -450,6 +450,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0122_bp08_bp42_protected_unit_roster_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0123_bp08_unit_command_role_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0242_bp08_geographic_attachment_lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0245_bp08_bp37_attachment_duration_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0241_bp08_controlled_unit_deployment_orders.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0124_bp08_unit_post_staffing_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0125_bp08_vacancy_rank_fit_candidates.sql
@@ -622,6 +623,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_unit_command_role_reconciliation_acceptance.sql
       - name: Verify BP08 geographic responsibility and temporary attachment controls
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_geographic_responsibility_attachment_acceptance.sql
+      - name: Verify BP08 BP37-backed 30-day attachment duration controls
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_bp37_attachment_duration_acceptance.sql
       - name: Verify BP08 controlled unit deployment order lifecycle
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_controlled_unit_deployment_order_acceptance.sql
       - name: Verify BP08 unit status and dissolution controls
