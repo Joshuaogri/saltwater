@@ -108,5 +108,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND state=2 AND player_present=true AND bootstrap_open=false AND world_tick=0) THEN RAISE EXCEPTION 'disposable opening runtime did not enter running/player-present tick-zero state'; END IF; END \$\$;"
       - name: Assign and reconcile initial Constable ranks for all 418 sworn opening NPCs
         run: python runtime/assign_opening_police_initial_constable_ranks.py
+      - name: Verify opening Constable rank assignment is idempotent
+        run: python runtime/assign_opening_police_initial_constable_ranks.py
       - name: Verify BP08 civilian post classification and opening staffing ceilings
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_civilian_post_classification_acceptance.sql
