@@ -127,11 +127,14 @@ BEGIN
     RAISE EXCEPTION 'expected 48 Constable-rank-fit posts blocked by verified qualification requirements, found %',v_qualification_blocked_posts;
   END IF;
 
-  v_initial_sworn_fit_posts:=v_constable_rank_fit_posts-v_qualification_blocked_posts;
-  IF v_initial_sworn_fit_posts<>240
-     OR v_sworn_mixed_posts-v_initial_sworn_fit_posts<>158 THEN
-    RAISE EXCEPTION 'opening Constable allocation ceiling is inconsistent: fit %, progression-gated %',
-      v_initial_sworn_fit_posts,v_sworn_mixed_posts-v_initial_sworn_fit_posts;
+  v_rank_fit_without_qualification_policy:=v_constable_rank_fit_posts-v_qualification_blocked_posts;
+  IF v_rank_fit_without_qualification_policy<>240
+     OR v_sworn_mixed_posts-v_constable_rank_fit_posts<>110
+     OR v_sworn_mixed_posts-v_rank_fit_without_qualification_policy<>158 THEN
+    RAISE EXCEPTION 'opening Constable rank/qualification boundary is inconsistent: no-policy rank-fit %, higher-rank %, total explicit blockers %',
+      v_rank_fit_without_qualification_policy,
+      v_sworn_mixed_posts-v_constable_rank_fit_posts,
+      v_sworn_mixed_posts-v_rank_fit_without_qualification_policy;
   END IF;
 
   IF EXISTS(SELECT 1 FROM sw_police.personnel_civilian_classification) THEN
