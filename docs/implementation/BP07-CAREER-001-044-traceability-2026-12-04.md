@@ -60,7 +60,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-041 | Specialist move without promotion | **Verified** | `bp07_npc_post_transfer_acceptance.sql` transfers the same NPC career from Patrol to Traffic (the BP07 specialist-pathway example of roads policing), preserves the substantive rank, records the new authorised post/effective tick, and proves BP08 membership handover plus exact replay. BP05 disposable workflow [47957242263](https://github.com/Joshuaogri/saltwater/actions/runs/47957242263), step 50 passed. Scope: this verifies the roads-policing assignment pathway; it does not claim a separate specialist qualification is required or that every specialist discipline is implemented. |
 | CAREER-042 | Occupied position abolished | **Partial** | BP05 coordinated reorganisation acceptance proves an occupied post and its BP08 membership survive an ownership transfer with historical ownership retained. It does not abolish an occupied position or prove the required controlled incumbent transition. BP05 workflow [47957242263](https://github.com/Joshuaogri/saltwater/actions/runs/47957242263), step 23 passed the adjacent reorganisation integration. |
 | CAREER-043 | Break and re-entry | **Partial** | BP06 service-state/leave transitions and the BP07 append-only credit/exclude/unresolved/reversal ledger exist and have disposable acceptance coverage. No approved break/re-entry service-credit rule or integrated return-to-duty acceptance exists; credit must not be inferred. PKG-001 [47956113366](https://github.com/Joshuaogri/saltwater/actions/runs/47956113366), step 13 and BP05 workflow [47957242263](https://github.com/Joshuaogri/saltwater/actions/runs/47957242263), step 17 passed adjacent source/temporal boundaries. |
-| CAREER-044 | Player views own career | Not evidenced | Authorised player-facing career read and confidentiality filter remain. |
+| CAREER-044 | Player views own career | **Verified** | Proposal `0219_bp07_player_own_career_reader.sql` adds a command-only SECURITY DEFINER reader that resolves the active single-player identity binding and returns only that person's career episodes, current substantive rank and current authorised post. `bp07_player_own_career_read_acceptance.sql` proves the bound player's career is returned, no other person's career is exposed, unbound identities are rejected, and grants are scoped. BP05 disposable workflow [47958805158](https://github.com/Joshuaogri/saltwater/actions/runs/47958805158), step 53 passed. |
 
 ## Reconciliation summary
 
@@ -95,9 +95,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 27 |
+| Verified | 28 |
 | Partial | 11 |
-| Not evidenced | 6 |
+| Not evidenced | 5 |
 | Total | 44 |
 
 **No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
@@ -107,9 +107,11 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 1. CAREER-008–010 and CAREER-034: promotion case/decision lifecycle after the open policy choices in BP-07 section 18 are resolved. Do not invent scoring, panel composition, minimum service or promotion quotas.
 2. CAREER-027–028 and CAREER-043: complete service-credit calculation policy before applying unresolved intervals to service totals. The existing ledger is persistence, not a policy engine.
 3. CAREER-029–031: separation, death-in-service and re-entry with BP06/BP33 ownership preserved.
-4. CAREER-017, CAREER-027, CAREER-038–039 and CAREER-042–044: final-finding eligibility integration, service recalculation, deterministic projection rebuild, confidential panel access, occupied-position abolition, break/re-entry policy and player-facing career read.
+4. CAREER-017, CAREER-027, CAREER-038–039 and CAREER-042–043: final-finding eligibility integration, service recalculation, deterministic projection rebuild, confidential panel access, occupied-position abolition and break/re-entry policy.
 
 Existing successful work is retained. No production Neon change was made by this reconciliation.
+
+- BP05 disposable PostgreSQL workflow [47958805158](https://github.com/Joshuaogri/saltwater/actions/runs/47958805158): full workflow passed. Step 53 verifies CAREER-044's authenticated single-player own-career read and cross-person confidentiality boundary.
 
 - BP05 disposable PostgreSQL workflow [47957242263](https://github.com/Joshuaogri/saltwater/actions/runs/47957242263): full workflow passed. Step 48 verifies CAREER-036 rank/position independence; steps 44–52 also passed Chief succession/renewal, paused-clock lifecycle, concurrent appointment, post vacating/transfer, BP08 membership handover and supervisory-readiness integration.
 
