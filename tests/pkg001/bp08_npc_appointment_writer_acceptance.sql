@@ -7,6 +7,7 @@ DECLARE
   v_definition text;
   v_acl text;
   v_trigger_definition text;
+  v_qualification_definition text;
 BEGIN
   -- Resolve the exact declared signature directly. Text formatting from
   -- pg_get_function_identity_arguments is not a stable lookup contract.
@@ -43,6 +44,16 @@ BEGIN
      OR position('idempotency_key' IN v_definition)=0
      OR position('current simulation tick' IN v_definition)=0 THEN
     RAISE EXCEPTION 'NPC appointment writer is missing an authoritative personnel, career, player-exclusion, occupancy, time or provenance guard';
+  END IF;
+
+  IF to_regclass('sw_police.position_qualification_policy') IS NULL THEN
+    RAISE EXCEPTION 'position qualification policy gate is missing';
+  END IF;
+  SELECT pg_get_functiondef('sw_police.enforce_personnel_qualification_for_post()'::regprocedure)
+    INTO STRICT v_qualification_definition;
+  IF position('qualification policy is not configured for position' IN v_qualification_definition)=0
+     OR position('required qualification policy has no effective requirements' IN v_qualification_definition)=0 THEN
+    RAISE EXCEPTION 'NPC post appointment must fail closed when position qualification policy is absent or empty';
   END IF;
 
   SELECT pg_get_functiondef('sw_police.create_unit_membership_from_post()'::regprocedure)
