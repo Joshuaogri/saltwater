@@ -38,7 +38,7 @@ BEGIN
      OR v_patrol.supervision_eligible OR v_traffic.supervision_eligible
      OR v_patrol.dispatch_eligible OR v_traffic.dispatch_eligible
      OR v_patrol.staffing_eligible OR v_traffic.staffing_eligible THEN
-    RAISE EXCEPTION 'Patrol and Traffic must remain without a substantive supervisor or dispatch eligibility after the effective transfer';
+    RAISE EXCEPTION 'BP08 readiness diagnostic: Patrol active=% supervisors=% supervision=% staffing=% dispatch=% status=%; Traffic active=% supervisors=% supervision=% staffing=% dispatch=% status=%', v_patrol.active_members,v_patrol.supervisory_members,v_patrol.supervision_eligible,v_patrol.staffing_eligible,v_patrol.dispatch_eligible,v_patrol.operational_status,v_traffic.active_members,v_traffic.supervisory_members,v_traffic.supervision_eligible,v_traffic.staffing_eligible,v_traffic.dispatch_eligible,v_traffic.operational_status;
   END IF;
 
   IF EXISTS (
