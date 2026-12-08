@@ -30,6 +30,14 @@ BEGIN
     RAISE EXCEPTION 'opening delegation authority allow-list is missing or incomplete';
   END IF;
 
+  SELECT pg_get_functiondef('sw_police.unit_command_roles_at_tick(bigint)'::regprocedure)
+    INTO v_definition;
+  IF position('OPENING_DELEGATION' IN v_definition)=0
+     OR position('BP08-OPENING:' IN v_definition)=0
+     OR position('bp08_opening_command_authority_at_tick' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'existing BP08 command-role reader does not expose the scoped opening delegation projection';
+  END IF;
+
   IF sw_police.bp08_opening_command_authority_at_tick(
        'not-a-unit',gen_random_uuid(),'ordinary_unit_command',0
      ) IS DISTINCT FROM false THEN
