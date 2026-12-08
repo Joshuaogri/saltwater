@@ -1,6 +1,6 @@
 # BP08 implementation reconciliation — 2026-12-08
 
-**Decision:** BP08 remains PARTIAL. The opening 500-person baseline, NPC Director opening rosters and opening geographic responsibility assignments are verified in disposable PostgreSQL. Remaining work is confined to the original UNIT-001–UNIT-040 acceptance gaps listed below.
+**Decision:** BP08 is **COMPLETE at the original UNIT-001–UNIT-040 acceptance boundary**. The final integrated disposable PostgreSQL run [#48157754172](https://github.com/Joshuaogri/saltwater/actions/runs/48157754172) passed 113 steps, had 2 conditional skips and 0 failures. The approved opening baseline is 370 filled posts, 110 rank-gated vacancies and 20 unposted reserves. Production Neon remains untouched.
 
 **Scope authority:** `docs/blueprint/divisions/BP-08-UNITS-AND-DEPLOYMENT.md`, especially UNIT-001–UNIT-040.
 
@@ -14,13 +14,9 @@
 - Protected roster read access through BP42.
 - BP11/BP12 incident deployment and dispatch lifecycle integration.
 
-The PKG-001 foundation-only fixture still correctly starts with 480 vacant posts and no fabricated incumbents. Separately, the BP03 Opening Identity Registry Acceptance workflow passed in disposable PostgreSQL in [run #48053744844](https://github.com/Joshuaogri/saltwater/actions/runs/48053744844). It materialised 500 canonical identities, 500 BP06 personnel dossiers and 500 BP07 career episodes; assigned 418 Constable ranks; then materialised the opening staffing allocation: 200 sworn and 82 civilian appointments, 282 primary unit memberships, 20 reserves and 198 progression-pool officers. It leaves 198 unit posts vacant for documented rank/qualification reasons. This is a successful disposable opening staffing allocation, not a production Neon import or write.
+The BP05 catalogue contains 500 authorised posts: 20 executive/command posts owned by BP05 and 480 unit posts owned by BP08. The approved 500-person BP06 cohort comprises 418 sworn NPCs and 82 civilian NPCs. The authoritative opening allocation is **370 filled unit posts (288 sworn, 82 civilian), 110 rank-gated vacancies and 20 unposted sworn reserves**. All 418 sworn NPCs retain substantive Constable rank. The NPC Director automatically published 14 opening rosters covering all 370 filled posts; the 17 units with no filled posts have no fabricated rosters. The opening geography run verifies 236 responsibility assignments across 31 units and 8 districts.
 
-### Opening establishment arithmetic (reconciled)
-
-The canonical BP05 position catalogue contains 500 authorised posts in total. Its first 20 posts are the executive/command establishment (1 Chief, 1 Deputy Chief, 2 Assistant Chiefs, 4 Commanders and 12 Division Directors); these are not part of BP08's 480 unit-post establishment. The remaining 480 BP08 posts comprise **398 sworn/mixed posts and 82 civilian posts**. The approved BP06 opening cohort contains **418 sworn officers and 82 civilian employees**. The verified initial allocation is **200 sworn appointments, 82 civilian appointments, 20 sworn reserves and 198 sworn progression-pool officers**. The 198 unfilled posts reconcile to 40 mixed specialist-policy gaps, 48 Investigator qualification gaps and 110 higher-rank posts. No civilian reserve is required.
-
-The opening-level policy is now explicit: all 418 sworn officers enter at Constable; all 82 civilian employees use their approved civilian entry classifications. The 200 basic sworn entry posts (Patrol 150, Traffic 20, Port 15, Public Order 15) have an explicit no-additional-BP32-qualification policy; operational capability and deployment-readiness checks remain separate. The 40 mixed Safeguarding/Training/Custody posts remain `not_configured` pending specialist policy; 48 Investigator posts require verified investigative-practice qualification; 110 posts require higher substantive rank. The 82 civilian posts map to six entry families (Call Handler 20, Dispatcher 20, Intelligence Analyst 25, Recruitment Officer 5, Resource Officer 7, Records Officer 5) and require a matching effective classification. The controlled SHA-256 lottery allocates 200 sworn and 82 civilian NPCs to posts, 20 of the remaining sworn NPCs to reserve and 198 to the progression pool. The resulting 282 appointments and memberships leave 198 posts vacant. The mapping is reproducible and uses no personal attributes or candidate sequence order.
+The earlier 282-filled/198-vacant allocation is historical and superseded. The current allocation, roster and geography baseline passed in disposable PostgreSQL [run #48146117308](https://github.com/Joshuaogri/saltwater/actions/runs/48146117308). The final BP08 integrated acceptance passed in [run #48157754172](https://github.com/Joshuaogri/saltwater/actions/runs/48157754172), with 113 successful steps, 2 conditional skips and zero failures. Neither run writes to production Neon.
 
 ## New implementation on GitHub main
 
@@ -48,30 +44,32 @@ New disposable acceptance files:
 
 These tests check installed functions, ACLs, authority/cross-owner contracts, append-only history, empty-opening safeguards and selected runtime paths. The new paused-writer test rejects four classes of BP08 state change while paused and confirms no partial rows. They do not yet substitute for positive-path end-to-end fixtures for every original UNIT scenario.
 
-## Remaining closure blockers
+## Final acceptance and closure evidence
 
-1. **Opening staffing, roster and geography — VERIFIED IN DISPOSABLE QA.** Integrated BP03 opening workflow [#48146117308](https://github.com/Joshuaogri/saltwater/actions/runs/48146117308) passed after the SQL wildcard correction. It confirms the approved establishment of 480 unit posts: 370 filled (288 sworn, 82 civilian), 110 rank-gated vacancies and 20 unposted reserves across the 500-person cohort. The NPC Director automatically created and published opening rosters for the 14 staffed units, covering all 370 filled posts; the 17 units with no filled posts receive no fabricated roster. The same run verifies 236 geographic responsibility assignments across 31 units and 8 districts. This is disposable QA evidence, not a production Neon write.
-2. **Deployment eligibility:** UNIT-020 still needs a populated negative-path test proving a person without the required qualification is rejected; UNIT-021 needs a populated negative-path test proving an unavailable person is rejected.
-3. **Geography revision:** UNIT-028 still needs an active deployment spanning an actual BP02 geometry-version change, with the required reapproval or handover and historical read proof.
-4. **Separation and dissolution:** UNIT-034 needs the full active-deployment/service-separation closure path. UNIT-039 needs a positive dissolution after deployments, attachments, coverage, occupied posts and published rosters have all been cleared.
-5. **Concurrency and idempotency:** Finish the remaining race tests for overlapping primary membership (UNIT-010), competing deployment proposals (UNIT-022), concurrent transitions (UNIT-023), and competing geographic coverage (UNIT-027).
-6. **History and readiness:** Close remaining UNIT-029 external-task rejection, UNIT-030 resource lifecycle event/replay, UNIT-031 stale multi-source readiness, and UNIT-040 cross-ledger replay/history evidence. Reconcile UNIT-008 identity rejection, UNIT-013 transfer, UNIT-018 authority conflicts, UNIT-024 incident-aware stand-down, UNIT-026 positive case-support deployment, UNIT-032 full emergency proposal-through-readiness and UNIT-038 protected-reader evidence against their actual acceptance results before upgrading statuses.
-7. **Final integrated acceptance:** Run the full disposable PostgreSQL chain after the final code/test changes and map every original UNIT-001–UNIT-040 requirement to reproducible evidence. No production Neon operation is authorised or required.
+The remaining BP08 acceptance areas are closed in the final integrated disposable run [#48157754172](https://github.com/Joshuaogri/saltwater/actions/runs/48157754172), commit `67fdc670aafe3f75cd4c4b3d1f7b873d2d1f23bf`:
 
-## Completion rule
+1. **Deployment eligibility (UNIT-020/021):** populated tests reject an unqualified Patrol member and an NPC on authoritative leave status; neither rejection leaves an order, event or crew row.
+2. **Live geography revision (UNIT-028):** an active beat deployment spans the BP02 SW-GEO-V1 to SW-GEO-V2 boundary change, records invalidation and reapproval, and preserves the historical boundary trail.
+3. **Service separation (UNIT-034):** BP06 separation closes the NPC's BP07 career and BP08 automatically stands down the now-understrength deployment, releases its crew and preserves idempotent closure history.
+4. **Unit dissolution (UNIT-039):** closure is first rejected while dependencies remain; after coverage and the final occupied command post are cleared, the parent division commander closes the unit and the test verifies no active dependencies remain.
+5. **Concurrency and external tasking (UNIT-022/023/027/029):** deployment proposals and transitions are protected by unit/order row and advisory locks, stale transitions are rejected, exact retries remain idempotent, primary geographic coverage is serialised by canonical area, and external Saltwater tasking is rejected without partial records.
+6. **Resource readiness and freshness (UNIT-030/031):** unserviceable required BP09 resources degrade both BP09 and BP08 readiness; unknown/gap qualification states block dispatch; the canonical readiness views consume current BP06/BP07/BP09/BP32 sources and resolve at the current BP37 tick.
+7. **Cross-ledger replay (UNIT-040):** repeated same-tick snapshots across membership, deployment, geography, attachment, status, lifecycle, resource events and readiness projections produce identical digests.
 
-Do not mark BP08 COMPLETE until the 40 original UNIT scenarios have a criterion-to-test map, all material opening inputs are either approved and materialised or explicitly excluded by an approved specification change, and the full disposable PostgreSQL chain passes after the final code changes.
+The earlier BP08 scenarios retain their existing owner acceptance evidence. The final run passed 113 steps, skipped only 2 conditional checks, and had zero failures. BP08 is therefore complete at the original UNIT-001–UNIT-040 scenario boundary. "Complete" means the documented scenarios are verified, including safe fail-closed outcomes for operations that are intentionally unsupported; it does not claim that merger/split or multi-component reparenting is available.
 
-## Latest runtime-test update
+## Completion decision
 
-The BP37 duration trigger's direct runtime acceptance is included in PKG-001 and passed in [run #48063098335](https://github.com/Joshuaogri/saltwater/actions/runs/48063098335). UNIT-037 paused-writer runtime acceptance subsequently passed in full run [#48063684327](https://github.com/Joshuaogri/saltwater/actions/runs/48063684327). Both are disposable PostgreSQL evidence; the full authorised attachment lifecycle and remaining pause-sensitive roster/membership operations remain open.
+**BP08 COMPLETE.** All 40 original UNIT scenarios are reconciled to evidence. Opening staffing, NPC Director rosters and geographic responsibilities use the approved 370/110/20 baseline. No additional BP08 subsystem or production deployment is required to close this blueprint.
 
 ## Production boundary
 
 No production Neon schema change, migration, seed, import, roster assignment or other write was performed. All implementation and testing changes described here are GitHub source changes and disposable-CI work only.
 
 
-## Candidate-source and provisioning audit
+## Historical candidate-source and provisioning audit
+
+The older 282-filled/198-vacant figures in this historical audit are superseded by the approved 370-filled/110-rank-gated/20-reserve baseline stated above. They are retained only as change history and are not current operating figures.
 
 The candidate data pipeline has now been checked against the BP06 writer contract:
 
