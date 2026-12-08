@@ -25,6 +25,9 @@ BEGIN
   v_case,'npc-director:case-owner','npc-director:case-owner-2','player',v_tick,
   'Transfer case to second NPC case owner','bp15:test:bp08','bp15:test:bp08:owner');
  IF v_result.owner_ref<>'npc-director:case-owner-2' THEN RAISE EXCEPTION 'BP15 case owner transfer failed'; END IF;
+ IF NOT has_function_privilege('sw_game_command','sw_police.bp08_case_support_case_is_valid(text)','EXECUTE') THEN
+  RAISE EXCEPTION 'BP08 case-support eligibility helper must be available through its controlled writer grant';
+ END IF;
  IF NOT sw_police.bp08_case_support_case_is_valid(v_case)
  OR sw_police.bp08_case_support_case_is_valid('SW-CASE-NOT-FOUND') THEN
   RAISE EXCEPTION 'BP08 case-support eligibility must require an existing active case with an owner';

@@ -102,6 +102,7 @@ DECLARE
   v_emergency_review record;
   v_emergency_gate_def text;
   v_emergency_rejected boolean;
+  v_case_gate_rejected boolean;
   v_bp08_handover_rows integer;
   v_unit_membership_rows bigint;
   v_authorised_post_count_before bigint;
@@ -1105,6 +1106,28 @@ BEGIN
   END;
   IF NOT v_emergency_rejected THEN
     RAISE EXCEPTION 'emergency redeployment missing-assessment gate did not reject';
+  END IF;
+
+  v_case_gate_rejected:=false;
+  BEGIN
+    PERFORM * FROM sw_police.propose_unit_deployment_order(
+      '00000000-0000-4000-8000-000000000864','SWPS-UNIT-PATROL',
+      'case_support','SW-CASE-NOT-FOUND',NULL,
+      'Attempt case-support task without a persistent BP15 case',
+      1::smallint,ARRAY[v_patrol_membership]::uuid[],ARRAY['patrol']::text[],
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      11::bigint,15::bigint,'BP05-D03:CASE-SUPPORT-MISSING',
+      'BP05-D03:CASE-SUPPORT-MISSING'
+    );
+    RAISE EXCEPTION 'case-support order was accepted without a persistent BP15 case';
+  EXCEPTION WHEN raise_exception THEN
+    GET STACKED DIAGNOSTICS v_error=MESSAGE_TEXT;
+    IF v_error<>'case-support deployment requires an active, allocated BP15 case with a current owner'
+    THEN RAISE; END IF;
+    v_case_gate_rejected:=true;
+  END;
+  IF NOT v_case_gate_rejected THEN
+    RAISE EXCEPTION 'case-support order missing-case gate did not reject';
   END IF;
 
   -- BP08 UNIT-011/012: prove dual-command temporary attachment, home-post
