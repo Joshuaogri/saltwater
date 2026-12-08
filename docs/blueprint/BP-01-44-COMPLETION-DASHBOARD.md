@@ -7,7 +7,7 @@
 
 > **Active status authority — restored 2026-12-01 under SW-CANON-003.** BP01–BP44 are the canonical active divisions. The BP01–BP15 consolidation is historical only; its 33-test suite does not replace the original division requirements or acceptance catalogues. This dashboard is the project-wide criterion/evidence roll-up; each division's detailed specification and reconciliation remain authoritative for its own scope.
 
-**Snapshot:** 2026-12-08  
+**Snapshot:** 2026-12-09  
 **Restoration baseline:** `main` at `8f109db2945f710e047b0ab8d58ebd83e105c28a`; restoration decision `SW-CANON-003` committed on `main`.  
 **Purpose:** Single project-wide record for specification acceptance, implementation evidence and verified completion.  
 **Authority:** Active BP01–BP44 completion dashboard under the approved master blueprint and SW-CANON-003. This dashboard does not authorise production database writes.
@@ -64,6 +64,24 @@ The current evidence supports **COMPLETE** for BP02, BP03, BP04, BP05, BP06, BP0
 **BP07 COMPLETE — 73/73 criteria verified and released.** The CAREER scenario catalogue is also 44/44 Verified. SW-POL-001 is enforced by proposal `0269_bp07_independent_service_credit_authority_guard.sql`: every service-credit decision requires current exact-scope BP30 authority and independent NPC verification; missing, revoked, expired, self-approved and conflicting credit attempts are rejected. Promotion review is persisted in the existing confidential BP42 panel ledger under BP30 authority, with independent NPC reviewers, deadlines, stays, determinations, immutable history and career-closure gating. BP41 in-game notices and acknowledgements remain with their owning service; BP07 stores the references. Durable career closure/re-entry and promotion-review owner referrals support unknown-outcome reconciliation, retry, idempotent replay and six-owner acknowledgements. Proposal `0272_bp07_enforced_promotion_board_governance.sql` enforces five-member Board composition, quorum, conflicts, recusal, published criteria, fairness evidence and BP30 authority. The comparative tie is deferred without invented scoring or automatic selection. The pinned BP05/BP06/BP08/BP09/BP30/BP32/BP41/BP42/BP44 compatibility matrix fails closed on version mismatch. Final PKG-001 disposable PostgreSQL run [48187262370](https://github.com/Joshuaogri/saltwater/actions/runs/48187262370) and fast-feedback run [48187262447](https://github.com/Joshuaogri/saltwater/actions/runs/48187262447) both passed. The [BP07 release manifest](../implementation/BP07-release-candidate-manifest-2026-12-08.md) records 73/73 Verified and BP44 NPC approval. No production Neon write.
 
 No production Neon write, migration, import or upload was performed.
+
+## 2026-12-09 BP02–BP10 success register
+
+**Recorded project status: BP02 through BP10 are COMPLETE / SUCCESS at their documented acceptance boundaries.** This is a reconciliation of existing implementation and evidence, not a claim that every blueprint's full scenario catalogue was executed or that production Neon was deployed.
+
+| Blueprint | Recorded result | Passing evidence / completion boundary |
+|---|---|---|
+| BP02 | **SUCCESS — COMPLETE (37/37)** | [Acceptance workflow 45889071983](https://github.com/Joshuaogri/saltwater/actions/runs/45889071983). Fictional geography and source-geometry acceptance. |
+| BP03 | **SUCCESS — COMPLETE (51/51)** | [51-criterion evidence reconciliation](../implementation/BP03-criterion-to-test-evidence-reconciliation-2026-12-07.md); all enumerated criteria recorded Verified. |
+| BP04 | **SUCCESS — COMPLETE (48/48)** | [Acceptance workflow 46184145127](https://github.com/Joshuaogri/saltwater/actions/runs/46184145127), strict criterion audit and traceability register. |
+| BP05 | **SUCCESS — COMPLETE (49/49)** | [Disposable PostgreSQL 47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) and [runtime regression 47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080). |
+| BP06 | **SUCCESS — COMPLETE (30/30 PERS scenarios)** | [PKG-001 47946803161](https://github.com/Joshuaogri/saltwater/actions/runs/47946803161); original Police Personnel owner crosswalk and personnel-file index checks. |
+| BP07 | **SUCCESS — COMPLETE (73/73 criteria; 44/44 CAREER scenarios)** | [Integrated disposable PostgreSQL 48187262370](https://github.com/Joshuaogri/saltwater/actions/runs/48187262370) and [fast feedback 48187262447](https://github.com/Joshuaogri/saltwater/actions/runs/48187262447), both successful on commit `1f2598ead5ea9841ddb850ee626d7e6d49c3c131); release manifest records BP44 NPC approval. |
+| BP08 | **SUCCESS — COMPLETE (40/40 UNIT scenarios)** | [Integrated disposable PostgreSQL 48157754172](https://github.com/Joshuaogri/saltwater/actions/runs/48157754172): 113 steps, 2 conditional skips, 0 failures; approved opening rosters and geographic assignments recorded. |
+| BP09 | **SUCCESS — COMPLETE** | [Disposable PostgreSQL 47589673737](https://github.com/Joshuaogri/saltwater/actions/runs/47589673737), [fast feedback 47589673755](https://github.com/Joshuaogri/saltwater/actions/runs/47589673755), and [integrated run 48163029238](https://github.com/Joshuaogri/saltwater/actions/runs/48163029238) passed. Criterion percentage remains N/A because BP09 has no separately enumerated criterion denominator. |
+| BP10 | **SUCCESS — COMPLETE (90 PAT scenarios reconciled)** | [Fast feedback 47661493487](https://github.com/Joshuaogri/saltwater/actions/runs/47661493487) passed 7/7; [disposable PostgreSQL 47661287459](https://github.com/Joshuaogri/saltwater/actions/runs/47661287459) passed all 72 executed steps with 2 conditional skips. |
+
+**Status rule:** “SUCCESS / COMPLETE” applies to each division's documented, accepted boundary above. N/A criterion percentages for BP06, BP08, BP09 and BP10 are not failures; those divisions use their approved scenario/implementation acceptance boundaries as described. No production Neon upload, migration, import or write is included in this register.
 
 ## Division dashboard
 
