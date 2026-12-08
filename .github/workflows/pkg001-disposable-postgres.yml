@@ -106,7 +106,9 @@ on:
       - "db/proposals/0236_bp07_controlled_occupied_post_abolition.sql"
       - "db/proposals/0054_bp07_service_credit_decision_ledger.sql"
       - "db/proposals/0269_bp07_independent_service_credit_authority_guard.sql"
+      - "db/proposals/0270_bp07_promotion_review_persistence.sql"
       - "tests/pkg001/bp07_service_credit_authority_acceptance.sql"
+      - "tests/pkg001/bp07_promotion_review_persistence_acceptance.sql"
       - "db/proposals/0053_bp07_exact_boundary_retirement.sql"
       - "db/proposals/0235_bp07_authoritative_career_closure_and_reentry.sql"
       - "tests/pkg001/bp06_bp39_personnel_restore_acceptance.sql"
@@ -568,6 +570,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0118_bp07_policy_neutral_eligibility_snapshot.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0237_bp07_confidential_promotion_panel_records.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0238_bp07_manual_promotion_decisions.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0270_bp07_promotion_review_persistence.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
@@ -704,6 +707,8 @@ jobs:
         run: bash tests/pkg001/bp07_npc_post_concurrency_acceptance.sh
       - name: Verify manual BP07 promotion decisions, policy locking and future-effective rank change
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_manual_promotion_decision_acceptance.sql
+      - name: Verify durable BP07 NPC promotion review and owner handovers
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_promotion_review_persistence_acceptance.sql
       - name: Verify BP07 independent service-credit verification and BP30 authority guard
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_service_credit_authority_acceptance.sql
       - name: Verify NPC post-vacating closes BP08 membership at the effective tick
