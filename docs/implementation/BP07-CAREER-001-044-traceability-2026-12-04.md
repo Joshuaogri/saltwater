@@ -52,7 +52,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-033 | NPC career trigger while game paused | **Verified** | The integrated probation test pauses BP37, attempts NPC career progression, and proves the writer rejects while paused with no stage change, no confirmation event and no elapsed-tick advance. Full PKG-001 run [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399) passed.
 | CAREER-034 | Policy changes during open promotion | Not evidenced | Versioned promotion decision basis and transition handling remain. |
 | CAREER-035 | Recruitment exceeds 10,000 living people | **Verified** | `bp06_population_cap_acceptance.sql` fills the disposable fixture to 10,000 through canonical population admission, attempts the next police appointment and proves rejection leaves no personnel, engagement or event and preserves the exact headcount. PKG-001 run [47956113366](https://github.com/Joshuaogri/saltwater/actions/runs/47956113366), step 14 passed. |
-| CAREER-036 | Rank differs from position | **Partial** | Rank and post are separate immutable records and rank-range guards exist; full independent rank/position lifecycle acceptance remains. |
+| CAREER-036 | Rank differs from position | **Verified** | `bp07_npc_rank_transition_acceptance.sql` captures the current authorised position appointment, performs the immutable substantive-rank transition, and proves the same appointment identity/post/position remains unchanged; position rank-range eligibility is independently enforced on appointment. BP05 disposable workflow [47957242263](https://github.com/Joshuaogri/saltwater/actions/runs/47957242263), step 48 passed. |
 | CAREER-037 | Acting title conflicts with clearance | **Verified** | `bp06_service_career_continuity_acceptance.sql` snapshots the complete JSON rows of BP42 permission grants and principal-role assignments before an acting-rank appointment and proves both remain unchanged afterward. PKG-001 run [47956113366](https://github.com/Joshuaogri/saltwater/actions/runs/47956113366), step 13 passed. This proves the tested grant/role boundary, not every conceivable external clearance mechanism. |
 | CAREER-038 | Rebuild projection from events | Not evidenced | Deterministic rebuild/reconciliation test remains. |
 | CAREER-039 | Unauthorised panel-record access | Not evidenced | BP42 permission test for confidential career/panel records remains. |
@@ -95,8 +95,8 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 25 |
-| Partial | 6 |
+| Verified | 26 |
+| Partial | 5 |
 | Not evidenced | 13 |
 | Total | 44 |
 
@@ -107,9 +107,11 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 1. CAREER-008–010 and CAREER-034: promotion case/decision lifecycle after the open policy choices in BP-07 section 18 are resolved. Do not invent scoring, panel composition, minimum service or promotion quotas.
 2. CAREER-027–028 and CAREER-043: complete service-credit calculation policy before applying unresolved intervals to service totals. The existing ledger is persistence, not a policy engine.
 3. CAREER-029–031: separation, death-in-service and re-entry with BP06/BP33 ownership preserved.
-4. CAREER-036, CAREER-038–039 and CAREER-041–044: independent rank/position lifecycle, projection rebuild, confidential-record permissions, specialist movement, occupied-position abolition, break/re-entry policy and player-facing career read.
+4. CAREER-038–039 and CAREER-041–044: deterministic projection rebuild, confidential-record permissions, specialist movement, occupied-position abolition, break/re-entry policy and player-facing career read.
 
 Existing successful work is retained. No production Neon change was made by this reconciliation.
+
+- BP05 disposable PostgreSQL workflow [47957242263](https://github.com/Joshuaogri/saltwater/actions/runs/47957242263): full workflow passed. Step 48 verifies CAREER-036 rank/position independence; steps 44–52 also passed Chief succession/renewal, paused-clock lifecycle, concurrent appointment, post vacating/transfer, BP08 membership handover and supervisory-readiness integration.
 
 
 ## Acting-rank lifecycle evidence — 2026-12-04
