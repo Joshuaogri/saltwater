@@ -27,7 +27,7 @@ BEGIN
   FROM sw_auth.principal WHERE principal_id=v_binding.principal_id;
   SELECT * INTO STRICT v_personnel
   FROM sw_police.personnel
-  WHERE person_id=v_binding.person_id AND service_status='active';
+  WHERE person_id=v_binding.person_id;
   SELECT * INTO STRICT v_career
   FROM sw_police.career_episode
   WHERE personnel_id=v_personnel.personnel_id
