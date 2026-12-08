@@ -28,16 +28,16 @@
 | Measure | Current defensible result |
 |---|---:|
 | Blueprint divisions | 44 |
-| Divisions with an explicit acceptance-criteria denominator extracted | 5 |
-| Explicit criteria inventoried in those divisions | 232 |
-| Criteria individually recorded as passed | 185 |
-| Criteria individually recorded as partial | 0 |
+| Divisions with an explicit acceptance-criteria denominator extracted | 6 |
+| Explicit criteria inventoried in those divisions | 305 |
+| Criteria individually recorded as passed | 241 |
+| Criteria individually recorded as partial | 16 |
 | Criteria individually recorded as failed | 0 |
-| Criteria not yet individually verified | 47 |
-| Divisions with criterion-level percentages | 4 |
-| Divisions with no defensible criterion percentage yet | 40 |
+| Criteria not yet individually verified | 48 |
+| Divisions with criterion-level percentages | 5 |
+| Divisions with no defensible criterion percentage yet | 39 |
 
-The 185 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48) and BP-05 (49/49). BP-03 has no partial or unverified criteria and is complete at its recorded acceptance boundary. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. The other 39 divisions still have no defensible criterion denominator recorded here.
+The 241 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48), BP-05 (49/49) and BP-07 (56/73). BP-03 has no partial or unverified criteria and is complete at its recorded acceptance boundary. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. BP-07's normalized 73-criterion register is working evidence and its release candidate remains NOT RELEASED. The other 38 divisions still have no defensible criterion denominator recorded here.
 
 ## 2026-12-07 implementation and CI reconciliation
 
