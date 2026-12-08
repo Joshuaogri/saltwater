@@ -32,6 +32,9 @@ AS $bp08_case_gate$
  )
 $bp08_case_gate$;
 
+COMMENT ON FUNCTION sw_police.bp08_case_support_case_is_valid(text) IS
+ 'BP08 controlled tasking eligibility gate: a case must be allocated/active and have a current owner.';
+
 CREATE TABLE sw_police.case_event (
  case_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  case_id text NOT NULL REFERENCES sw_police.case_record(case_id),
