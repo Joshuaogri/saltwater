@@ -116,6 +116,7 @@ on:
       - "tests/pkg001/bp06_personnel_file_index_acceptance.sql"
       - "tests/pkg001/bp06_personnel_category_authority_acceptance.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
+      - "db/proposals/0238_bp07_manual_promotion_decisions.sql"
       - "db/proposals/0237_bp07_confidential_promotion_panel_records.sql"
       - "db/proposals/0118_bp07_policy_neutral_eligibility_snapshot.sql"
       - "db/proposals/0032_bp11_authorised_deployment_creation.sql"
@@ -520,6 +521,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0117_bp07_controlled_npc_acting_rank_appointment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0118_bp07_policy_neutral_eligibility_snapshot.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0237_bp07_confidential_promotion_panel_records.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0238_bp07_manual_promotion_decisions.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
@@ -630,6 +632,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_concurrency_setup.sql
       - name: Verify concurrent NPC post appointment retries and conflict arbitration
         run: bash tests/pkg001/bp07_npc_post_concurrency_acceptance.sh
+      - name: Verify manual BP07 promotion decisions, policy locking and future-effective rank change
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_manual_promotion_decision_acceptance.sql
       - name: Verify NPC post-vacating closes BP08 membership at the effective tick
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_vacate_acceptance.sql
       - name: Verify NPC post transfer and successor handover across BP08 units
