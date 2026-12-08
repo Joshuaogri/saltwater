@@ -48,6 +48,7 @@ class PostgresChiefSelectionStore:
                                sn.service_number,
                                rd.rank_order
                         FROM sw_police.personnel p
+                        CROSS JOIN LATERAL sw_people.population_state_at_tick(p.person_id,%s) population
                         JOIN LATERAL sw_police.personnel_service_at_tick(p.personnel_id,%s) ps
                           ON ps.personnel_category='sworn_officer'
                          AND ps.service_state IN ('active','probationary','leave','notice')
@@ -70,16 +71,20 @@ class PostgresChiefSelectionStore:
                           ORDER BY h.effective_tick DESC,h.service_number_event_id DESC
                           LIMIT 1
                         ) sn ON sn.event_kind IN ('issued','changed')
+                        WHERE population.life_status=1
+                          AND population.scope_status=1
                         ORDER BY p.personnel_id
                         """,
-                        (tick, tick, tick, tick, tick),
+                        (tick, tick, tick, tick, tick, tick),
                     )
                     rows = cur.fetchall()
         finally:
             conn.close()
 
-        if not rows:
-            raise ChiefSelectionError("no serving sworn officers have complete opening career and service-number records")
+        if len(rows) != 418:
+            raise ChiefSelectionError(
+                f"opening Chief selection requires the complete 418-person sworn cohort; found {len(rows)} eligible records"
+            )
 
         records = []
         readings = {}
