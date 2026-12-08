@@ -18,7 +18,9 @@ INSERT INTO sw_police.position_qualification_policy(
  ('SWPS-POS-BRANCHHEAD','not_required',0,'BP05:DISPOSABLE-POSITIVE-PATH',
   'BP05-POSITIVE:QUALPOLICY:BRANCHHEAD','Disposable command succession fixture only.'),
  ('SWPS-POS-CHIEF','not_required',0,'BP05:DISPOSABLE-POSITIVE-PATH',
-  'BP05-POSITIVE:QUALPOLICY:CHIEF','Disposable command succession fixture only.');
+  'BP05-POSITIVE:QUALPOLICY:CHIEF','Disposable command succession fixture only.'),
+ ('SWPS-POS-UNITSUP','not_required',0,'BP05:DISPOSABLE-POSITIVE-PATH',
+  'BP05-POSITIVE:QUALPOLICY:UNITSUP','Disposable unit-supervisor attachment fixture only; Sergeant rank and command authority are separately enforced.');
 
 DO $bp05$
 DECLARE
@@ -41,6 +43,15 @@ DECLARE
   v_candidate4 uuid;
   v_candidate5 uuid;
   v_candidate6 uuid;
+  v_candidate7 uuid;
+  v_candidate1_person_id integer;
+  v_candidate7_person_id integer;
+  v_attachment_home_return uuid;
+  v_attachment_expiry uuid;
+  v_attachment_replay uuid;
+  v_attachment_day_ticks bigint;
+  v_attachment_due_tick bigint;
+  v_expired_count integer;
   v_substantive_handover_id bigint;
   v_substantive_handover_document jsonb;
   v_command_post text:='SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-UNITSUP-001';
@@ -113,7 +124,7 @@ BEGIN
   ) ON COMMIT DROP;
 
   -- One non-police canonical person supervises the director's personnel record.
-  FOR v_i IN 1..8 LOOP
+  FOR v_i IN 1..9 LOOP
     INSERT INTO sw_core.simulation_event(
       event_type_id,occurred_at,world_tick,subject_kind,source_ref,attributes,idempotency_key
     ) VALUES (
@@ -154,7 +165,8 @@ BEGIN
         WHEN 5 THEN 'candidate4'
         WHEN 6 THEN 'candidate5'
         WHEN 7 THEN 'candidate6'
-        ELSE 'director_supervisor'
+        WHEN 8 THEN 'director_supervisor'
+        ELSE 'candidate7'
       END,
       v_person_id
     );
@@ -175,7 +187,8 @@ BEGIN
     ('candidate3','INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-003','SWPS-POS-PATROL'),
     ('candidate4','CONSTABLE','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-004','SWPS-POS-PATROL'),
     ('candidate5','CHIEF_INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001','SWPS-POS-BRANCHHEAD'),
-    ('candidate6','CHIEF_INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001','SWPS-POS-BRANCHHEAD')
+    ('candidate6','CHIEF_INSPECTOR','SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001','SWPS-POS-BRANCHHEAD'),
+    ('candidate7','SERGEANT','SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001','SWPS-POS-UNITSUP')
   ) AS x(role_code,rank_code,post_id,position_id)
   JOIN bp05_fixture_person p ON p.role_code=x.role_code;
 
@@ -225,6 +238,12 @@ BEGIN
   FROM bp05_fixture_officer WHERE role_code='candidate5';
   SELECT personnel_id INTO STRICT v_candidate6
   FROM bp05_fixture_officer WHERE role_code='candidate6';
+  SELECT personnel_id INTO STRICT v_candidate7
+  FROM bp05_fixture_officer WHERE role_code='candidate7';
+  SELECT person_id INTO STRICT v_candidate1_person_id
+  FROM bp05_fixture_officer WHERE role_code='candidate1';
+  SELECT person_id INTO STRICT v_candidate7_person_id
+  FROM bp05_fixture_officer WHERE role_code='candidate7';
 
   -- NPC career episodes are canonical BP07 records, not player-profile records.
   FOR v_person_id IN SELECT person_id FROM bp05_fixture_officer ORDER BY person_id LOOP
