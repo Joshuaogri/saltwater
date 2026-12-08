@@ -68,7 +68,7 @@ BEGIN
  SELECT state,player_present,bootstrap_open
  INTO v_runtime_state,v_player_present,v_bootstrap_open
  FROM sw_runtime.state WHERE singleton=1;
- UPDATE sw_runtime.state SET state=1,player_present=false,bootstrap_open=false WHERE singleton=1;
+ UPDATE sw_runtime.state SET state=3,player_present=false,bootstrap_open=false WHERE singleton=1;
  BEGIN
   PERFORM * FROM sw_police.propose_unit_deployment_order(
    gen_random_uuid(),'SWPS-UNIT-PATROL','beat','BP08-PAUSED-RUNTIME-TEST',
