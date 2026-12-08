@@ -1,5 +1,15 @@
 \set ON_ERROR_STOP on
 BEGIN;
+-- Test-only post qualification policies for the synthetic Patrol field-activity
+-- crew. The production opening Patrol/Unit Supervisor policies remain
+-- not_configured and fail closed until separately approved.
+INSERT INTO sw_police.position_qualification_policy(
+  position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason
+) VALUES
+ ('SWPS-POS-PATROL','not_required',0,'BP10:DISPOSABLE-FIELD-ACTIVITY',
+  'BP10:TEST:QUALPOLICY:PATROL','Disposable BP10 field-activity fixture only.'),
+ ('SWPS-POS-UNITSUP','not_required',0,'BP10:DISPOSABLE-FIELD-ACTIVITY',
+  'BP10:TEST:QUALPOLICY:UNITSUP','Disposable BP10 field-activity fixture only.');
 DO $bp10$
 DECLARE
   v_admin_principal_id uuid:=gen_random_uuid();
