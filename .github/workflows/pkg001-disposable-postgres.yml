@@ -500,6 +500,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_director_roster_publication_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0153_bp08_roster_coverage_shortfall_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0243_bp08_unit_status_and_dissolution_controls.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0244_bp08_unit_profile_integrity.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_coverage_shortfall_reader_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0142_bp08_assignment_attendance_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_assignment_attendance_reconciliation_acceptance.sql
@@ -624,6 +625,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_controlled_unit_deployment_order_acceptance.sql
       - name: Verify BP08 unit status and dissolution controls
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_unit_status_and_dissolution_acceptance.sql
+      - name: Verify BP08 unit profile mandate and type integrity
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_unit_profile_integrity_acceptance.sql
       - name: Verify BP08 unit post staffing reconciliation
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_unit_post_staffing_reconciliation_acceptance.sql
       - name: Verify BP08 vacancy rank-fit candidate projection
