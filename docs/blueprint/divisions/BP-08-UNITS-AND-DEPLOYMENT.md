@@ -495,7 +495,7 @@ Source: proposal/migration 0070. Acceptance: the BP05 coordinated-reorganisation
 
 - Original UNIT-001–UNIT-040 is mapped in `docs/implementation/BP08-UNIT-001-040-traceability-2026-12-08.md`. It is an evidence map, not a declaration that every scenario passed.
 - Dedicated disposable PostgreSQL tests cover catalogue/readiness, appointment security and membership, command-role reconciliation, geographic responsibility/attachments, deployment-order controls, unit status/dissolution, profile integrity, post staffing, rank/qualification fit, protected roster access, effective post ownership and BP33 roster interfaces.
-- Full PKG-001 disposable PostgreSQL run [#2444](https://github.com/Joshuaogri/saltwater/actions/runs/48036593264) passed on commit [c699618](https://github.com/Joshuaogri/saltwater/commit/c699618f1cd46495f99172b8379c1d716d5a00ed). It includes the new BP08 acceptance steps and the corrected effective BP07/BP08 staffing-readiness reconciliation. The earlier full run #2436 also passed.
+- Full PKG-001 disposable PostgreSQL run [#2453](https://github.com/Joshuaogri/saltwater/actions/runs/48038207882) passed on commit [18c44fc](https://github.com/Joshuaogri/saltwater/commit/18c44fcb233053638094cd41a8d834f5a48c1395). It includes the BP05 multi-node hierarchy-cycle and merger/split fail-closed tests, new BP08 lifecycle acceptance, profile integrity and the corrected effective BP07/BP08 staffing-readiness reconciliation. Runs #2444 and #2436 also passed.
 - Passing the current wired workflow is not the same as positive-path acceptance of all 40 original UNIT scenarios.
 
 ### Still incomplete or unverified
@@ -505,7 +505,7 @@ Source: proposal/migration 0070. Acceptance: the BP05 coordinated-reorganisation
 3. **Opening geographic coverage:** no approved BP02 area-to-unit responsibility assignment or source-bound boundary-version record has been materialised.
 4. **Attachment duration:** one extension is enforced, but the 30-day maximum requires BP37's verified calendar-to-tick conversion. The due-expiry processor is present; the exact day-count limit is not claimed.
 5. **Positive-path lifecycle tests:** the new acceptance files verify installed contracts, ACLs, fail-closed gates, append-only history and empty-opening safeguards. A fully populated disposable command/crew/qualification fixture exercising successful coverage assignment, attachment create/extend/expire/return and every deployment transition is still needed.
-6. **Remaining original scenarios:** hierarchy cycle/structural merger-split coordination, rename history, case-reference validation, emergency-surge displaced-task/risk/review workflow, incident commander handover and full projection replay still require explicit owner-boundary evidence or acceptance. BP05/BP13/BP12 remain authoritative for their own domains.
+6. **Remaining original scenarios:** hierarchy cycle prevention and explicit merger/split rejection now have BP05 owner-boundary tests; effective rename history is tested by BP05. Case-reference validation, emergency-surge displaced-task/risk/review workflow, incident commander handover and full projection replay still require explicit owner-boundary evidence or acceptance. BP05/BP13/BP12 remain authoritative for their own domains.
 7. **Player order conflict:** the policy is explicit that player preference cannot silently override an authorised organisational/incident order; a dedicated runtime conflict acceptance remains open.
 
 ### Completion boundary
