@@ -19,6 +19,7 @@ on:
       - "db/proposals/*_bp08_*.sql"
       - "db/migrations/*_bp08_*.sql"
       - "tests/pkg001/bp08_*.sql"
+      - "tests/pkg001/bp07_effective_unit_supervisory_readiness_acceptance.sql"
       - "tests/pkg001/bp08_*.py"
       - "docs/blueprint/divisions/BP-08-UNITS-AND-DEPLOYMENT.md"
       - "docs/implementation/BP08-*.md"
