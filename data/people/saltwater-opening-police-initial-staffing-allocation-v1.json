@@ -11,7 +11,7 @@
     "sworn_qualification_posts": "SW-OPENING-FOUNDATION-LOTTERY-V1"
   },
   "policy": {
-    "sworn": "418 opening sworn NPCs start at substantive Constable. 200 original operational entry appointments remain (Patrol 150, Traffic 20, Port 15, Public Order 15). An additional 88 progression-pool officers are assigned to 48 Investigator, 20 Safeguarding, 10 Training and 10 Custody posts after receiving the corresponding narrowly scoped opening-baseline foundation credential. All 288 sworn post-holders receive one operational/post foundation credential. The remaining 110 progression-pool officers stay unposted because their authorised posts require substantive rank above Constable. The 20 reserves remain unposted. No rank above Constable is created at opening.",
+    "sworn": "418 opening sworn NPCs start at substantive Constable. 200 original operational entry appointments remain (Patrol 150, Traffic 20, Port 15, Public Order 15). An additional 88 progression-pool officers are assigned by the SHA-256 foundation lottery to 48 Investigator, 20 Safeguarding, 10 Training and 10 Custody posts after receiving the corresponding narrowly scoped opening-baseline foundation credential. All 288 sworn post-holders receive one operational/post foundation credential. The remaining 110 progression-pool officers stay unposted because their authorised posts require substantive rank above Constable. The 20 reserves remain unposted. No rank above Constable is created at opening.",
     "civilian": "82 civilian NPCs are assigned to the six approved civilian entry classifications and their matching authorised posts: Call Handler 20, Dispatcher 20, Intelligence Analyst 25, Recruitment Officer 5, Resource Officer 7, Records Officer 5. Matching classification is the suitability gate; no additional BP32 qualification is required at entry."
   },
   "counts": {
@@ -29,12 +29,12 @@
     {
       "candidate_ref": "SWPSEED-000001",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 33,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000002",
@@ -44,17 +44,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 52,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000003",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 21,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000004",
@@ -64,7 +65,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 66,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000005",
@@ -74,7 +76,8 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 9,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000006",
@@ -84,7 +87,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 35,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000007",
@@ -94,7 +98,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 124,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000008",
@@ -104,36 +109,40 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 9,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000009",
-      "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 20,
-      "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
-    },
-    {
-      "candidate_ref": "SWPSEED-000010",
-      "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 4,
-      "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
-    },
-    {
-      "candidate_ref": "SWPSEED-000011",
       "personnel_category": "sworn_officer",
       "allocation_role": "progression_pool",
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
+    },
+    {
+      "candidate_ref": "SWPSEED-000010",
+      "personnel_category": "sworn_officer",
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 22,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
+    },
+    {
+      "candidate_ref": "SWPSEED-000011",
+      "personnel_category": "sworn_officer",
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-TRAINING",
+      "unit_id": "SWPS-UNIT-ACADEMY",
+      "slot_no": 6,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000012",
@@ -141,9 +150,10 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-SAFEGUARD",
       "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 19,
+      "slot_no": 9,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000013",
@@ -153,7 +163,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 37,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000014",
@@ -163,17 +174,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 119,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000015",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 11,
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 41,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000016",
@@ -183,16 +196,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 26,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000017",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-CUSTODY",
+      "unit_id": "SWPS-UNIT-CUSTODY",
+      "slot_no": 8,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000018",
@@ -202,7 +218,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 53,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000019",
@@ -212,7 +229,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 144,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000020",
@@ -222,7 +240,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 138,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000021",
@@ -232,7 +251,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 123,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000022",
@@ -241,7 +261,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000023",
@@ -251,7 +272,8 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 7,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000024",
@@ -261,7 +283,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 24,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000025",
@@ -271,7 +294,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 114,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000026",
@@ -281,7 +305,8 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 8,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000027",
@@ -290,7 +315,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000028",
@@ -299,17 +325,19 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000029",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 6,
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 38,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000030",
@@ -319,17 +347,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 126,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000031",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-TRAINING",
-      "unit_id": "SWPS-UNIT-ACADEMY",
-      "slot_no": 1,
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 6,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY"
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000032",
@@ -339,17 +369,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 7,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000033",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 1,
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 8,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000034",
@@ -359,17 +391,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 129,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000035",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-TRAINING",
-      "unit_id": "SWPS-UNIT-ACADEMY",
-      "slot_no": 8,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000036",
@@ -378,7 +411,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000037",
@@ -388,26 +422,29 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 128,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000038",
+      "personnel_category": "sworn_officer",
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-TRAINING",
+      "unit_id": "SWPS-UNIT-ACADEMY",
+      "slot_no": 10,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY",
+      "allocation_salt_key": "sworn_qualification_posts"
+    },
+    {
+      "candidate_ref": "SWPSEED-000039",
       "personnel_category": "sworn_officer",
       "allocation_role": "progression_pool",
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
-    },
-    {
-      "candidate_ref": "SWPSEED-000039",
-      "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 9,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000040",
@@ -417,7 +454,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 86,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000041",
@@ -427,17 +465,18 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 2,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000042",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-CUSTODY",
-      "unit_id": "SWPS-UNIT-CUSTODY",
-      "slot_no": 3,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000043",
@@ -445,18 +484,21 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-SAFEGUARD",
       "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 20,
+      "slot_no": 13,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000044",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-TRAINING",
+      "unit_id": "SWPS-UNIT-ACADEMY",
+      "slot_no": 1,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000045",
@@ -465,7 +507,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000046",
@@ -474,7 +517,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000047",
@@ -484,7 +528,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 92,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000048",
@@ -492,9 +537,10 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-INVESTIGATOR",
       "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 22,
+      "slot_no": 23,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000049",
@@ -504,16 +550,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 132,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000050",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 37,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000051",
@@ -523,7 +572,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 84,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000052",
@@ -532,7 +582,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000053",
@@ -542,7 +593,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 100,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000054",
@@ -552,7 +604,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 28,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000055",
@@ -561,16 +614,19 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000056",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-CUSTODY",
+      "unit_id": "SWPS-UNIT-CUSTODY",
+      "slot_no": 4,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000057",
@@ -580,7 +636,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 115,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000058",
@@ -590,7 +647,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 87,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000059",
@@ -599,7 +657,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000060",
@@ -609,26 +668,29 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 3,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000061",
-      "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 48,
-      "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
-    },
-    {
-      "candidate_ref": "SWPSEED-000062",
       "personnel_category": "sworn_officer",
       "allocation_role": "progression_pool",
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
+    },
+    {
+      "candidate_ref": "SWPSEED-000062",
+      "personnel_category": "sworn_officer",
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 32,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000063",
@@ -638,7 +700,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 58,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000064",
@@ -648,7 +711,8 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 10,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000065",
@@ -658,7 +722,8 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 6,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000066",
@@ -668,16 +733,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 74,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000067",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 40,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000068",
@@ -687,7 +755,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 39,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000069",
@@ -697,7 +766,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 49,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000070",
@@ -707,7 +777,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 131,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000071",
@@ -717,7 +788,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 4,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000072",
@@ -727,7 +799,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 148,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000073",
@@ -736,7 +809,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000074",
@@ -746,7 +820,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 23,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000075",
@@ -754,9 +829,10 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-SAFEGUARD",
       "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 16,
+      "slot_no": 19,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000076",
@@ -765,7 +841,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000077",
@@ -775,7 +852,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 103,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000078",
@@ -785,7 +863,8 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 5,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000079",
@@ -793,9 +872,10 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-INVESTIGATOR",
       "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 34,
+      "slot_no": 21,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000080",
@@ -805,16 +885,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 106,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000081",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 34,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000082",
@@ -824,7 +907,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 30,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000083",
@@ -834,7 +918,8 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 12,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000084",
@@ -843,7 +928,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000085",
@@ -853,7 +939,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 48,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000086",
@@ -863,27 +950,28 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 3,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000087",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 38,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000088",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 29,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000089",
@@ -892,7 +980,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000090",
@@ -902,7 +991,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 71,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000091",
@@ -911,7 +1001,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000092",
@@ -920,7 +1011,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000093",
@@ -930,7 +1022,8 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 8,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000094",
@@ -940,17 +1033,18 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 13,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000095",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 35,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000096",
@@ -960,7 +1054,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 27,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000097",
@@ -970,7 +1065,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 94,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000098",
@@ -980,7 +1076,8 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 17,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000099",
@@ -990,7 +1087,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 135,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000100",
@@ -1000,17 +1098,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 116,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000101",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-TRAINING",
-      "unit_id": "SWPS-UNIT-ACADEMY",
-      "slot_no": 7,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000102",
@@ -1020,17 +1119,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 76,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000103",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-TRAINING",
-      "unit_id": "SWPS-UNIT-ACADEMY",
-      "slot_no": 5,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000104",
@@ -1040,16 +1140,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 65,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000105",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 8,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000106",
@@ -1059,17 +1162,19 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 14,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000107",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 39,
+      "position_id": "SWPS-POS-CUSTODY",
+      "unit_id": "SWPS-UNIT-CUSTODY",
+      "slot_no": 7,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000108",
@@ -1078,17 +1183,19 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000109",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 4,
+      "position_id": "SWPS-POS-CUSTODY",
+      "unit_id": "SWPS-UNIT-CUSTODY",
+      "slot_no": 3,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000110",
@@ -1097,7 +1204,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000111",
@@ -1106,7 +1214,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000112",
@@ -1116,7 +1225,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 150,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000113",
@@ -1126,17 +1236,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 14,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000114",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 2,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000115",
@@ -1146,7 +1257,8 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 2,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000116",
@@ -1156,7 +1268,8 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 12,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000117",
@@ -1165,7 +1278,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000118",
@@ -1175,7 +1289,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 44,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000119",
@@ -1185,17 +1300,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 107,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000120",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 11,
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 3,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000121",
@@ -1204,16 +1321,19 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000122",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 12,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000123",
@@ -1222,7 +1342,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000124",
@@ -1232,7 +1353,8 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 2,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000125",
@@ -1242,25 +1364,30 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 15,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000126",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 4,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000127",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 18,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000128",
@@ -1270,7 +1397,8 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 4,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000129",
@@ -1279,27 +1407,29 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000130",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 10,
+      "position_id": "SWPS-POS-TRAINING",
+      "unit_id": "SWPS-UNIT-ACADEMY",
+      "slot_no": 2,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000131",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-CUSTODY",
-      "unit_id": "SWPS-UNIT-CUSTODY",
-      "slot_no": 7,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000132",
@@ -1309,7 +1439,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 142,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000133",
@@ -1319,7 +1450,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 3,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000134",
@@ -1329,7 +1461,8 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 4,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000135",
@@ -1339,7 +1472,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 11,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000136",
@@ -1348,7 +1482,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000137",
@@ -1357,27 +1492,29 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000138",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 17,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000139",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 12,
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 11,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000140",
@@ -1387,7 +1524,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 69,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000141",
@@ -1397,17 +1535,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 81,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000142",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 24,
+      "position_id": "SWPS-POS-TRAINING",
+      "unit_id": "SWPS-UNIT-ACADEMY",
+      "slot_no": 7,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000143",
@@ -1417,16 +1557,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 41,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000144",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 11,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000145",
@@ -1435,7 +1578,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000146",
@@ -1445,25 +1589,30 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 10,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000147",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 44,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000148",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 2,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000149",
@@ -1473,17 +1622,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 98,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000150",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-CUSTODY",
-      "unit_id": "SWPS-UNIT-CUSTODY",
-      "slot_no": 5,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000151",
@@ -1493,17 +1643,18 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 13,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000152",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-CUSTODY",
-      "unit_id": "SWPS-UNIT-CUSTODY",
-      "slot_no": 2,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000153",
@@ -1512,7 +1663,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000154",
@@ -1522,7 +1674,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 105,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000155",
@@ -1532,17 +1685,18 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 16,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000156",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 5,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000157",
@@ -1551,7 +1705,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000158",
@@ -1560,7 +1715,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000159",
@@ -1568,19 +1724,21 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-INVESTIGATOR",
       "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 45,
+      "slot_no": 16,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000160",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-TRAINING",
-      "unit_id": "SWPS-UNIT-ACADEMY",
-      "slot_no": 6,
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 25,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000161",
@@ -1590,7 +1748,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 108,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000162",
@@ -1599,7 +1758,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000163",
@@ -1608,7 +1768,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000164",
@@ -1617,16 +1778,19 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000165",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 10,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000166",
@@ -1634,9 +1798,10 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-INVESTIGATOR",
       "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 26,
+      "slot_no": 13,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000167",
@@ -1645,7 +1810,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000168",
@@ -1655,16 +1821,19 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 11,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000169",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-TRAINING",
+      "unit_id": "SWPS-UNIT-ACADEMY",
+      "slot_no": 5,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000170",
@@ -1674,25 +1843,30 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 19,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000171",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 10,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000172",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 1,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000173",
@@ -1701,7 +1875,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000174",
@@ -1710,7 +1885,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000175",
@@ -1720,17 +1896,19 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 1,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000176",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 14,
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 24,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000177",
@@ -1740,7 +1918,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 47,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000178",
@@ -1750,7 +1929,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 99,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000179",
@@ -1759,17 +1939,19 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000180",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-TRAINING",
-      "unit_id": "SWPS-UNIT-ACADEMY",
-      "slot_no": 10,
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 2,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY"
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000181",
@@ -1779,7 +1961,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 96,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000182",
@@ -1789,7 +1972,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 51,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000183",
@@ -1799,17 +1983,18 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 7,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000184",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-CUSTODY",
-      "unit_id": "SWPS-UNIT-CUSTODY",
-      "slot_no": 1,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000185",
@@ -1818,7 +2003,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000186",
@@ -1828,26 +2014,29 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 6,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000187",
-      "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 30,
-      "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
-    },
-    {
-      "candidate_ref": "SWPSEED-000188",
       "personnel_category": "sworn_officer",
       "allocation_role": "progression_pool",
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
+    },
+    {
+      "candidate_ref": "SWPSEED-000188",
+      "personnel_category": "sworn_officer",
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-CUSTODY",
+      "unit_id": "SWPS-UNIT-CUSTODY",
+      "slot_no": 9,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000189",
@@ -1856,7 +2045,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000190",
@@ -1866,7 +2056,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 149,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000191",
@@ -1875,7 +2066,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000192",
@@ -1885,7 +2077,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 13,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000193",
@@ -1895,7 +2088,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 80,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000194",
@@ -1904,7 +2098,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000195",
@@ -1914,7 +2109,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 120,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000196",
@@ -1923,7 +2119,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000197",
@@ -1933,7 +2130,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 89,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000198",
@@ -1943,7 +2141,8 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 1,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000199",
@@ -1953,16 +2152,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 33,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000200",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 1,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000201",
@@ -1972,7 +2174,8 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 10,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000202",
@@ -1982,16 +2185,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 133,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000203",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 46,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000204",
@@ -2000,7 +2206,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000205",
@@ -2010,7 +2217,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 67,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000206",
@@ -2020,17 +2228,19 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 12,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000207",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 15,
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 12,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000208",
@@ -2040,16 +2250,19 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 3,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000209",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 26,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000210",
@@ -2059,7 +2272,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 109,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000211",
@@ -2068,7 +2282,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000212",
@@ -2078,7 +2293,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 31,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000213",
@@ -2088,7 +2304,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 121,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000214",
@@ -2098,7 +2315,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 32,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000215",
@@ -2108,7 +2326,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 43,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000216",
@@ -2118,7 +2337,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 59,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000217",
@@ -2126,9 +2346,10 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-INVESTIGATOR",
       "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 42,
+      "slot_no": 43,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000218",
@@ -2138,7 +2359,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 85,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000219",
@@ -2148,16 +2370,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 78,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000220",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 14,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000221",
@@ -2167,7 +2392,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 140,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000222",
@@ -2177,17 +2403,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 73,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000223",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 17,
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 7,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000224",
@@ -2197,7 +2425,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 117,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000225",
@@ -2207,7 +2436,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 146,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000226",
@@ -2215,9 +2445,10 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-SAFEGUARD",
       "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 7,
+      "slot_no": 14,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000227",
@@ -2226,26 +2457,29 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000228",
-      "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 9,
-      "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
-    },
-    {
-      "candidate_ref": "SWPSEED-000229",
       "personnel_category": "sworn_officer",
       "allocation_role": "progression_pool",
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
+    },
+    {
+      "candidate_ref": "SWPSEED-000229",
+      "personnel_category": "sworn_officer",
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 15,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000230",
@@ -2254,7 +2488,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000231",
@@ -2264,27 +2499,28 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 130,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000232",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 5,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000233",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 40,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000234",
@@ -2293,16 +2529,19 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000235",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-TRAINING",
+      "unit_id": "SWPS-UNIT-ACADEMY",
+      "slot_no": 8,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000236",
@@ -2312,36 +2551,41 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 11,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000237",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 28,
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 20,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000238",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 12,
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 31,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000239",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 19,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000240",
@@ -2351,7 +2595,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 64,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000241",
@@ -2361,16 +2606,19 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 5,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000242",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-CUSTODY",
+      "unit_id": "SWPS-UNIT-CUSTODY",
+      "slot_no": 5,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000243",
@@ -2379,7 +2627,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000244",
@@ -2388,7 +2637,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000245",
@@ -2398,7 +2648,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 90,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000246",
@@ -2408,16 +2659,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 102,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000247",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 17,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000248",
@@ -2426,7 +2680,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000249",
@@ -2436,16 +2691,19 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 8,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000250",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 27,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000251",
@@ -2455,16 +2713,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 61,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000252",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 35,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000253",
@@ -2473,7 +2734,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000254",
@@ -2482,7 +2744,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000255",
@@ -2492,7 +2755,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 16,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000256",
@@ -2502,7 +2766,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 136,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000257",
@@ -2512,7 +2777,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 147,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000258",
@@ -2521,7 +2787,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000259",
@@ -2531,7 +2798,8 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 6,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000260",
@@ -2541,37 +2809,38 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 139,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000261",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 13,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000262",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 6,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000263",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-TRAINING",
-      "unit_id": "SWPS-UNIT-ACADEMY",
-      "slot_no": 2,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000264",
@@ -2581,7 +2850,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 5,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000265",
@@ -2590,7 +2860,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000266",
@@ -2600,7 +2871,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 60,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000267",
@@ -2610,7 +2882,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 110,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000268",
@@ -2620,16 +2893,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 101,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000269",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 30,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000270",
@@ -2639,17 +2915,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 19,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000271",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 3,
+      "position_id": "SWPS-POS-CUSTODY",
+      "unit_id": "SWPS-UNIT-CUSTODY",
+      "slot_no": 2,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000272",
@@ -2658,7 +2936,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000273",
@@ -2668,7 +2947,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 57,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000274",
@@ -2678,17 +2958,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 113,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000275",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 3,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000276",
@@ -2696,19 +2977,20 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-INVESTIGATOR",
       "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 10,
+      "slot_no": 47,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000277",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 8,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000278",
@@ -2718,7 +3000,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 95,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000279",
@@ -2728,17 +3011,18 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 1,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000280",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 23,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000281",
@@ -2748,7 +3032,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 145,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000282",
@@ -2758,7 +3043,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 68,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000283",
@@ -2768,7 +3054,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 62,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000284",
@@ -2777,35 +3064,41 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000285",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 18,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000286",
+      "personnel_category": "sworn_officer",
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 42,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
+    },
+    {
+      "candidate_ref": "SWPSEED-000287",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-TRAINING",
       "unit_id": "SWPS-UNIT-ACADEMY",
       "slot_no": 9,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY"
-    },
-    {
-      "candidate_ref": "SWPSEED-000287",
-      "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000288",
@@ -2814,26 +3107,30 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000289",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 2,
+      "position_id": "SWPS-POS-CUSTODY",
+      "unit_id": "SWPS-UNIT-CUSTODY",
+      "slot_no": 10,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000290",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-CUSTODY",
+      "unit_id": "SWPS-UNIT-CUSTODY",
+      "slot_no": 1,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000291",
@@ -2843,17 +3140,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 127,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000292",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-CUSTODY",
-      "unit_id": "SWPS-UNIT-CUSTODY",
-      "slot_no": 10,
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 33,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000293",
@@ -2863,7 +3162,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 10,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000294",
@@ -2873,7 +3173,8 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 15,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000295",
@@ -2882,7 +3183,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000296",
@@ -2891,7 +3193,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000297",
@@ -2901,16 +3204,19 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 5,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000298",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 16,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000299",
@@ -2919,7 +3225,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000300",
@@ -2928,7 +3235,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000301",
@@ -2937,17 +3245,18 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000302",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 31,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000303",
@@ -2957,7 +3266,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 12,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000304",
@@ -2967,7 +3277,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 50,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000305",
@@ -2977,7 +3288,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 54,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000306",
@@ -2987,7 +3299,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 93,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000307",
@@ -2996,7 +3309,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000308",
@@ -3006,17 +3320,18 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 7,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000309",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 16,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000310",
@@ -3026,26 +3341,29 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 141,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000311",
+      "personnel_category": "sworn_officer",
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 48,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
+    },
+    {
+      "candidate_ref": "SWPSEED-000312",
       "personnel_category": "sworn_officer",
       "allocation_role": "progression_pool",
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
-    },
-    {
-      "candidate_ref": "SWPSEED-000312",
-      "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 1,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000313",
@@ -3053,9 +3371,10 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-INVESTIGATOR",
       "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 27,
+      "slot_no": 15,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000314",
@@ -3064,7 +3383,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000315",
@@ -3074,7 +3394,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 122,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000316",
@@ -3083,7 +3404,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000317",
@@ -3093,7 +3415,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 82,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000318",
@@ -3103,7 +3426,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 25,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000319",
@@ -3113,36 +3437,40 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 75,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000320",
-      "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-TRAINING",
-      "unit_id": "SWPS-UNIT-ACADEMY",
-      "slot_no": 4,
-      "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY"
-    },
-    {
-      "candidate_ref": "SWPSEED-000321",
-      "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 13,
-      "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
-    },
-    {
-      "candidate_ref": "SWPSEED-000322",
       "personnel_category": "sworn_officer",
       "allocation_role": "progression_pool",
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
+    },
+    {
+      "candidate_ref": "SWPSEED-000321",
+      "personnel_category": "sworn_officer",
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 17,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
+    },
+    {
+      "candidate_ref": "SWPSEED-000322",
+      "personnel_category": "sworn_officer",
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-TRAINING",
+      "unit_id": "SWPS-UNIT-ACADEMY",
+      "slot_no": 3,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000323",
@@ -3152,7 +3480,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 55,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000324",
@@ -3162,16 +3491,19 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 20,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000325",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 9,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000326",
@@ -3180,7 +3512,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000327",
@@ -3189,7 +3522,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000328",
@@ -3198,17 +3532,18 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000329",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 19,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000330",
@@ -3216,9 +3551,10 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-INVESTIGATOR",
       "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 37,
+      "slot_no": 29,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000331",
@@ -3228,17 +3564,19 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 15,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000332",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-CUSTODY",
-      "unit_id": "SWPS-UNIT-CUSTODY",
-      "slot_no": 6,
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 5,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000333",
@@ -3248,17 +3586,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 134,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000334",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 32,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000335",
@@ -3268,7 +3607,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 45,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000336",
@@ -3278,16 +3618,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 21,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000337",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 28,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000338",
@@ -3296,7 +3639,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000339",
@@ -3305,7 +3649,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000340",
@@ -3315,27 +3660,28 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 34,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000341",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 25,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000342",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 18,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000343",
@@ -3345,17 +3691,18 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 14,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000344",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-CUSTODY",
-      "unit_id": "SWPS-UNIT-CUSTODY",
-      "slot_no": 4,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000345",
@@ -3365,17 +3712,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 137,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000346",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 46,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000347",
@@ -3384,7 +3732,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000348",
@@ -3393,7 +3742,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000349",
@@ -3403,7 +3753,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 8,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000350",
@@ -3413,7 +3764,8 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 11,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000351",
@@ -3423,7 +3775,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 91,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000352",
@@ -3433,16 +3786,19 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 9,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000353",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-CUSTODY",
+      "unit_id": "SWPS-UNIT-CUSTODY",
+      "slot_no": 6,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000354",
@@ -3450,18 +3806,21 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-INVESTIGATOR",
       "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 44,
+      "slot_no": 36,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000355",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 45,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000356",
@@ -3470,7 +3829,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000357",
@@ -3480,7 +3840,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 97,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000358",
@@ -3490,16 +3851,19 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 13,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000359",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 3,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000360",
@@ -3509,7 +3873,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 20,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000361",
@@ -3519,7 +3884,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 36,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000362",
@@ -3529,17 +3895,19 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 83,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000363",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-CUSTODY",
-      "unit_id": "SWPS-UNIT-CUSTODY",
-      "slot_no": 8,
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 4,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000364",
@@ -3549,7 +3917,8 @@
       "unit_id": "SWPS-UNIT-PUBLICORDER",
       "slot_no": 9,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER"
+      "opening_qualification_ref": "SWPS-QUAL-PUBLIC-ORDER",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000365",
@@ -3558,7 +3927,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000366",
@@ -3568,7 +3938,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 2,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000367",
@@ -3576,9 +3947,10 @@
       "allocation_role": "unit_post",
       "position_id": "SWPS-POS-INVESTIGATOR",
       "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 43,
+      "slot_no": 39,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000368",
@@ -3588,7 +3960,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 70,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000369",
@@ -3597,27 +3970,29 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000370",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-TRAINING",
-      "unit_id": "SWPS-UNIT-ACADEMY",
-      "slot_no": 3,
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 6,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY"
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000371",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 7,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000372",
@@ -3626,7 +4001,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000373",
@@ -3635,7 +4011,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000374",
@@ -3644,7 +4021,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000375",
@@ -3654,7 +4032,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 88,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000376",
@@ -3664,7 +4043,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 1,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000377",
@@ -3674,7 +4054,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 77,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000378",
@@ -3683,16 +4064,19 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000379",
       "personnel_category": "sworn_officer",
-      "allocation_role": "progression_pool",
-      "position_id": null,
-      "unit_id": null,
-      "slot_no": null,
-      "classification_code": null
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 5,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000380",
@@ -3702,7 +4086,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 104,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000381",
@@ -3711,7 +4096,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000382",
@@ -3721,26 +4107,29 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 118,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000383",
-      "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-SAFEGUARD",
-      "unit_id": "SWPS-UNIT-SAFE",
-      "slot_no": 18,
-      "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE"
-    },
-    {
-      "candidate_ref": "SWPSEED-000384",
       "personnel_category": "sworn_officer",
       "allocation_role": "progression_pool",
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
+    },
+    {
+      "candidate_ref": "SWPSEED-000384",
+      "personnel_category": "sworn_officer",
+      "allocation_role": "unit_post",
+      "position_id": "SWPS-POS-INVESTIGATOR",
+      "unit_id": "SWPS-UNIT-GENINV",
+      "slot_no": 20,
+      "classification_code": null,
+      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000385",
@@ -3750,7 +4139,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 72,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000386",
@@ -3760,17 +4150,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 6,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000387",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 41,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000388",
@@ -3780,7 +4171,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 125,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000389",
@@ -3790,17 +4182,19 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 4,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000390",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 47,
+      "position_id": "SWPS-POS-TRAINING",
+      "unit_id": "SWPS-UNIT-ACADEMY",
+      "slot_no": 4,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-TRAINING-DELIVERY",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000391",
@@ -3810,7 +4204,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 42,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000392",
@@ -3820,7 +4215,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 56,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000393",
@@ -3830,7 +4226,8 @@
       "unit_id": "SWPS-UNIT-PORT",
       "slot_no": 14,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PORT-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000394",
@@ -3840,7 +4237,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 38,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000395",
@@ -3849,17 +4247,19 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000396",
       "personnel_category": "sworn_officer",
       "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-CUSTODY",
-      "unit_id": "SWPS-UNIT-CUSTODY",
-      "slot_no": 9,
+      "position_id": "SWPS-POS-SAFEGUARD",
+      "unit_id": "SWPS-UNIT-SAFE",
+      "slot_no": 7,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-CUSTODY-PRACTICE"
+      "opening_qualification_ref": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+      "allocation_salt_key": "sworn_qualification_posts"
     },
     {
       "candidate_ref": "SWPSEED-000397",
@@ -3869,7 +4269,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 63,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000398",
@@ -3879,7 +4280,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 40,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000399",
@@ -3889,7 +4291,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 18,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000400",
@@ -3898,7 +4301,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000401",
@@ -3907,27 +4311,28 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000402",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 15,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000403",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 36,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000404",
@@ -3937,7 +4342,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 112,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000405",
@@ -3947,7 +4353,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 46,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000406",
@@ -3957,7 +4364,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 29,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000407",
@@ -3967,7 +4375,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 22,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000408",
@@ -3976,7 +4385,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000409",
@@ -3986,7 +4396,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 17,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000410",
@@ -3995,7 +4406,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000411",
@@ -4004,7 +4416,8 @@
       "position_id": null,
       "unit_id": null,
       "slot_no": null,
-      "classification_code": null
+      "classification_code": null,
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000412",
@@ -4014,17 +4427,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 15,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000413",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 8,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000414",
@@ -4034,7 +4448,8 @@
       "unit_id": "SWPS-UNIT-TRAFFIC",
       "slot_no": 18,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000415",
@@ -4044,7 +4459,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 143,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000416",
@@ -4054,7 +4470,8 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 79,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000417",
@@ -4064,17 +4481,18 @@
       "unit_id": "SWPS-UNIT-PATROL",
       "slot_no": 111,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS"
+      "opening_qualification_ref": "SWPS-QUAL-PATROL-OPERATIONS",
+      "allocation_salt_key": "sworn_posts"
     },
     {
       "candidate_ref": "SWPSEED-000418",
       "personnel_category": "sworn_officer",
-      "allocation_role": "unit_post",
-      "position_id": "SWPS-POS-INVESTIGATOR",
-      "unit_id": "SWPS-UNIT-GENINV",
-      "slot_no": 14,
+      "allocation_role": "progression_pool",
+      "position_id": null,
+      "unit_id": null,
+      "slot_no": null,
       "classification_code": null,
-      "opening_qualification_ref": "SWPS-QUAL-INVESTIGATIVE-PRACTICE"
+      "allocation_salt_key": "sworn_reserve"
     },
     {
       "candidate_ref": "SWPSEED-000419",
@@ -4083,7 +4501,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 4,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000420",
@@ -4092,7 +4511,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 18,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000421",
@@ -4101,7 +4521,8 @@
       "position_id": "SWPS-POS-RECRUIT",
       "unit_id": "SWPS-UNIT-RECRUIT",
       "slot_no": 5,
-      "classification_code": "RECRUITMENT_OFFICER"
+      "classification_code": "RECRUITMENT_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000422",
@@ -4110,7 +4531,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 3,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000423",
@@ -4119,7 +4541,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 14,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000424",
@@ -4128,7 +4551,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 2,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000425",
@@ -4137,7 +4561,8 @@
       "position_id": "SWPS-POS-RESOURCE",
       "unit_id": "SWPS-UNIT-FLEET",
       "slot_no": 7,
-      "classification_code": "RESOURCE_OFFICER"
+      "classification_code": "RESOURCE_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000426",
@@ -4146,7 +4571,8 @@
       "position_id": "SWPS-POS-RECORDS",
       "unit_id": "SWPS-UNIT-RECORDS",
       "slot_no": 1,
-      "classification_code": "RECORDS_OFFICER"
+      "classification_code": "RECORDS_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000427",
@@ -4155,7 +4581,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 8,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000428",
@@ -4164,7 +4591,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 6,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000429",
@@ -4173,7 +4601,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 13,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000430",
@@ -4182,7 +4611,8 @@
       "position_id": "SWPS-POS-RESOURCE",
       "unit_id": "SWPS-UNIT-FLEET",
       "slot_no": 5,
-      "classification_code": "RESOURCE_OFFICER"
+      "classification_code": "RESOURCE_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000431",
@@ -4191,7 +4621,8 @@
       "position_id": "SWPS-POS-RECRUIT",
       "unit_id": "SWPS-UNIT-RECRUIT",
       "slot_no": 4,
-      "classification_code": "RECRUITMENT_OFFICER"
+      "classification_code": "RECRUITMENT_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000432",
@@ -4200,7 +4631,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 24,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000433",
@@ -4209,7 +4641,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 12,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000434",
@@ -4218,7 +4651,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 19,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000435",
@@ -4227,7 +4661,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 5,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000436",
@@ -4236,7 +4671,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 4,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000437",
@@ -4245,7 +4681,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 19,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000438",
@@ -4254,7 +4691,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 17,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000439",
@@ -4263,7 +4701,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 9,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000440",
@@ -4272,7 +4711,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 2,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000441",
@@ -4281,7 +4721,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 1,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000442",
@@ -4290,7 +4731,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 14,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000443",
@@ -4299,7 +4741,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 2,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000444",
@@ -4308,7 +4751,8 @@
       "position_id": "SWPS-POS-RECORDS",
       "unit_id": "SWPS-UNIT-RECORDS",
       "slot_no": 4,
-      "classification_code": "RECORDS_OFFICER"
+      "classification_code": "RECORDS_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000445",
@@ -4317,7 +4761,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 14,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000446",
@@ -4326,7 +4771,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 19,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000447",
@@ -4335,7 +4781,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 16,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000448",
@@ -4344,7 +4791,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 7,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000449",
@@ -4353,7 +4801,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 20,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000450",
@@ -4362,7 +4811,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 18,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000451",
@@ -4371,7 +4821,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 9,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000452",
@@ -4380,7 +4831,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 8,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000453",
@@ -4389,7 +4841,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 15,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000454",
@@ -4398,7 +4851,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 11,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000455",
@@ -4407,7 +4861,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 5,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000456",
@@ -4416,7 +4871,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 6,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000457",
@@ -4425,7 +4881,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 4,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000458",
@@ -4434,7 +4891,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 9,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000459",
@@ -4443,7 +4901,8 @@
       "position_id": "SWPS-POS-RESOURCE",
       "unit_id": "SWPS-UNIT-FLEET",
       "slot_no": 2,
-      "classification_code": "RESOURCE_OFFICER"
+      "classification_code": "RESOURCE_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000460",
@@ -4452,7 +4911,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 7,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000461",
@@ -4461,7 +4921,8 @@
       "position_id": "SWPS-POS-RESOURCE",
       "unit_id": "SWPS-UNIT-FLEET",
       "slot_no": 6,
-      "classification_code": "RESOURCE_OFFICER"
+      "classification_code": "RESOURCE_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000462",
@@ -4470,7 +4931,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 23,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000463",
@@ -4479,7 +4941,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 7,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000464",
@@ -4488,7 +4951,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 20,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000465",
@@ -4497,7 +4961,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 20,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000466",
@@ -4506,7 +4971,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 11,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000467",
@@ -4515,7 +4981,8 @@
       "position_id": "SWPS-POS-RESOURCE",
       "unit_id": "SWPS-UNIT-FLEET",
       "slot_no": 1,
-      "classification_code": "RESOURCE_OFFICER"
+      "classification_code": "RESOURCE_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000468",
@@ -4524,7 +4991,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 25,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000469",
@@ -4533,7 +5001,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 18,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000470",
@@ -4542,7 +5011,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 10,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000471",
@@ -4551,7 +5021,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 12,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000472",
@@ -4560,7 +5031,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 13,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000473",
@@ -4569,7 +5041,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 16,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000474",
@@ -4578,7 +5051,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 8,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000475",
@@ -4587,7 +5061,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 15,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000476",
@@ -4596,7 +5071,8 @@
       "position_id": "SWPS-POS-RESOURCE",
       "unit_id": "SWPS-UNIT-FLEET",
       "slot_no": 4,
-      "classification_code": "RESOURCE_OFFICER"
+      "classification_code": "RESOURCE_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000477",
@@ -4605,7 +5081,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 11,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000478",
@@ -4614,7 +5091,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 3,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000479",
@@ -4623,7 +5101,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 3,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000480",
@@ -4632,7 +5111,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 17,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000481",
@@ -4641,7 +5121,8 @@
       "position_id": "SWPS-POS-RECRUIT",
       "unit_id": "SWPS-UNIT-RECRUIT",
       "slot_no": 3,
-      "classification_code": "RECRUITMENT_OFFICER"
+      "classification_code": "RECRUITMENT_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000482",
@@ -4650,7 +5131,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 17,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000483",
@@ -4659,7 +5141,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 10,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000484",
@@ -4668,7 +5151,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 15,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000485",
@@ -4677,7 +5161,8 @@
       "position_id": "SWPS-POS-RESOURCE",
       "unit_id": "SWPS-UNIT-FLEET",
       "slot_no": 3,
-      "classification_code": "RESOURCE_OFFICER"
+      "classification_code": "RESOURCE_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000486",
@@ -4686,7 +5171,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 1,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000487",
@@ -4695,7 +5181,8 @@
       "position_id": "SWPS-POS-RECORDS",
       "unit_id": "SWPS-UNIT-RECORDS",
       "slot_no": 2,
-      "classification_code": "RECORDS_OFFICER"
+      "classification_code": "RECORDS_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000488",
@@ -4704,7 +5191,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 5,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000489",
@@ -4713,7 +5201,8 @@
       "position_id": "SWPS-POS-RECRUIT",
       "unit_id": "SWPS-UNIT-RECRUIT",
       "slot_no": 1,
-      "classification_code": "RECRUITMENT_OFFICER"
+      "classification_code": "RECRUITMENT_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000490",
@@ -4722,7 +5211,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 6,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000491",
@@ -4731,7 +5221,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 21,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000492",
@@ -4740,7 +5231,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 16,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000493",
@@ -4749,7 +5241,8 @@
       "position_id": "SWPS-POS-RECORDS",
       "unit_id": "SWPS-UNIT-RECORDS",
       "slot_no": 5,
-      "classification_code": "RECORDS_OFFICER"
+      "classification_code": "RECORDS_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000494",
@@ -4758,7 +5251,8 @@
       "position_id": "SWPS-POS-RECORDS",
       "unit_id": "SWPS-UNIT-RECORDS",
       "slot_no": 3,
-      "classification_code": "RECORDS_OFFICER"
+      "classification_code": "RECORDS_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000495",
@@ -4767,7 +5261,8 @@
       "position_id": "SWPS-POS-CALLHANDLER",
       "unit_id": "SWPS-UNIT-CALLTAKE",
       "slot_no": 13,
-      "classification_code": "CALL_HANDLER"
+      "classification_code": "CALL_HANDLER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000496",
@@ -4776,7 +5271,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 10,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000497",
@@ -4785,7 +5281,8 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 22,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000498",
@@ -4794,7 +5291,8 @@
       "position_id": "SWPS-POS-RECRUIT",
       "unit_id": "SWPS-UNIT-RECRUIT",
       "slot_no": 2,
-      "classification_code": "RECRUITMENT_OFFICER"
+      "classification_code": "RECRUITMENT_OFFICER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000499",
@@ -4803,7 +5301,8 @@
       "position_id": "SWPS-POS-DISPATCHER",
       "unit_id": "SWPS-UNIT-DISPATCH",
       "slot_no": 1,
-      "classification_code": "DISPATCHER"
+      "classification_code": "DISPATCHER",
+      "allocation_salt_key": "civilian_posts"
     },
     {
       "candidate_ref": "SWPSEED-000500",
@@ -4812,10 +5311,11 @@
       "position_id": "SWPS-POS-ANALYST",
       "unit_id": "SWPS-UNIT-CRIMEAN",
       "slot_no": 12,
-      "classification_code": "INTELLIGENCE_ANALYST"
+      "classification_code": "INTELLIGENCE_ANALYST",
+      "allocation_salt_key": "civilian_posts"
     }
   ],
   "production_import_authorized": false,
   "qualification_assignment_method": "SHA256_DETERMINISTIC_LOTTERY_V1",
-  "qualification_assignment_scope": "Only the 198 prior progression-pool sworn NPCs are sorted by SHA256('SW-OPENING-FOUNDATION-LOTTERY-V1:'||candidate_ref); first 48 Investigator, next 20 Safeguarding, next 10 Training, next 10 Custody. Remaining 110 stay in progression_pool. Existing 200 operational assignments are unchanged."
+  "qualification_assignment_scope": "The 198 progression-pool sworn NPCs are sorted by SHA256('SW-OPENING-FOUNDATION-LOTTERY-V1|'||candidate_ref); first 48 Investigator, next 20 Safeguarding, next 10 Training, next 10 Custody. Remaining 110 stay in progression_pool. Existing 200 operational assignments are unchanged."
 }
