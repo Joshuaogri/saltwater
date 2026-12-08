@@ -1,5 +1,6 @@
 \set ON_ERROR_STOP on
 -- Positive-path BP05 command succession acceptance.
+-- BP08 integrated geography and separation scenarios use the officer holding the effective command post at each simulation tick.
 -- Run after 0023, 0041, 0024, 0025, 0033, 0044, 0042, 0045, 0046, 0047, 0048, 0049 and 0050 on disposable PostgreSQL.
 -- All identities and career records are transaction-scoped NPC fixtures.
 BEGIN;
