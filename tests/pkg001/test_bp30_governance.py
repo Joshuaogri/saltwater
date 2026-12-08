@@ -1,6 +1,8 @@
 import unittest
 from runtime.bp30_governance import (
     GovernanceError, record_decision, change_decision_status, decision_is_active,
+    file_promotion_review, order_promotion_review_stay,
+    determine_promotion_review, acknowledge_promotion_review_handover,
 )
 
 
@@ -66,3 +68,103 @@ class BP30GovernanceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BP07PromotionReviewTests(unittest.TestCase):
+    def _file(self, **overrides):
+        values = dict(
+            review_id="REV-001",
+            promotion_decision_ref="PROMO-001",
+            candidate_ref="npc:officer:001",
+            original_panel_refs=("npc:panel:chair", "npc:panel:member"),
+            excluded_refs=("npc:board-secretary",),
+            reviewer_ref="npc:independent-reviewer",
+            notice_tick=10,
+            filed_tick=12,
+            filing_deadline_tick=20,
+            grounds=("material_procedural_error",),
+            evidence_refs=("evidence:notice", "evidence:board-record"),
+            required_handover_owners=("BP05", "BP06", "BP08", "BP32", "BP42", "BP44"),
+            actor_ref="npc-director:director",
+            event_id="REV-EVENT-001",
+            reason="NPC candidate requests review of a material process error",
+        )
+        values.update(overrides)
+        return file_promotion_review(**values)
+
+    def test_npc_review_stay_determination_and_all_owner_handovers(self):
+        case = self._file()
+        self.assertEqual(case.status, "filed")
+        self.assertEqual(case.outcome, None)
+        stayed = order_promotion_review_stay(
+            case, actor_ref="npc-director:director", tick=12, until_tick=16,
+            authority_ref="BP30:STAY-AUTH", event_id="REV-EVENT-002",
+            reason="Preserve the position while a potentially material error is reviewed",
+        )
+        determined = determine_promotion_review(
+            stayed, reviewer_ref="npc:independent-reviewer", outcome="remitted",
+            actor_ref="npc-director:director", tick=14,
+            authority_ref="BP30:REVIEW-AUTH", event_id="REV-EVENT-003",
+            reason="Material procedural error established; remit to a newly constituted Board",
+            remedy_ref="BP07:NEW-BOARD-REF",
+        )
+        self.assertEqual(determined.status, "handover_pending")
+        self.assertEqual(determined.outcome, "remitted")
+        self.assertEqual(determined.remedy_ref, "BP07:NEW-BOARD-REF")
+        for index, owner in enumerate(determined.required_handover_owners, start=4):
+            determined = acknowledge_promotion_review_handover(
+                determined, owner=owner, handover_ref=f"{owner}:HANDOVER-001",
+                actor_ref="npc-director:director", tick=14 + index,
+                event_id=f"REV-EVENT-{index:03d}",
+                reason=f"{owner} acknowledged the linked review outcome",
+            )
+        self.assertEqual(determined.status, "complete")
+        self.assertEqual(len(determined.handover_acks), 6)
+
+    def test_review_rejects_late_filing_and_conflicted_reviewer(self):
+        with self.assertRaises(GovernanceError):
+            self._file(filed_tick=21)
+        with self.assertRaises(GovernanceError):
+            self._file(reviewer_ref="npc:panel:chair")
+
+    def test_player_must_file_their_own_review(self):
+        with self.assertRaises(PermissionError):
+            self._file(candidate_ref="player")
+        case = self._file(candidate_ref="player", actor_ref="player",
+                          reviewer_ref="npc:independent-reviewer")
+        self.assertEqual(case.candidate_ref, "player")
+
+    def test_only_appointed_reviewer_can_determine_and_substitution_needs_delegation(self):
+        case = self._file()
+        with self.assertRaises(GovernanceError):
+            determine_promotion_review(
+                case, reviewer_ref="npc:original-panel-chair", outcome="upheld",
+                actor_ref="npc-director:director", tick=13,
+                authority_ref="BP30:REVIEW-AUTH", event_id="REV-EVENT-X",
+                reason="Wrong reviewer",
+            )
+        with self.assertRaises(GovernanceError):
+            determine_promotion_review(
+                case, reviewer_ref="npc:independent-reviewer", outcome="substituted",
+                actor_ref="npc-director:director", tick=13,
+                authority_ref="BP30:REVIEW-AUTH", event_id="REV-EVENT-Y",
+                reason="Substitution without delegated authority",
+                remedy_ref="BP07:SUBSTITUTE",
+            )
+
+    def test_review_stay_is_not_automatic_and_expires(self):
+        case = self._file()
+        self.assertEqual(case.status, "filed")
+        stayed = order_promotion_review_stay(
+            case, actor_ref="npc-director:director", tick=12, until_tick=15,
+            authority_ref="BP30:STAY-AUTH", event_id="REV-EVENT-002",
+            reason="A time-limited stay is justified",
+        )
+        with self.assertRaises(GovernanceError):
+            determine_promotion_review(
+                stayed, reviewer_ref="npc:independent-reviewer", outcome="upheld",
+                actor_ref="npc-director:director", tick=16,
+                authority_ref="BP30:REVIEW-AUTH", event_id="REV-EVENT-003",
+                reason="Attempt after stay expiry",
+            )
+
