@@ -87,6 +87,10 @@ DECLARE
   v_bp05_structure_version_count bigint;
   v_bp12_handover_count bigint;
   v_bp12_handover_document jsonb;
+  v_bp08_incident_deployment uuid:='00000000-0000-4000-8000-000000000851';
+  v_bp08_incident_deployment_event bigint;
+  v_bp08_incident_membership uuid;
+  v_bp08_handover_rows integer;
   v_unit_membership_rows bigint;
   v_authorised_post_count_before bigint;
   v_unit_members_tick0 bigint;
@@ -1453,6 +1457,34 @@ BEGIN
     'Disposable BP05/BP12 command-boundary acceptance incident.',
     'test:bp05-d03','BP05-D03:INCIDENT-001'
   );
+  SELECT membership_id INTO STRICT v_bp08_incident_membership
+  FROM sw_police.unit_membership
+  WHERE personnel_id=v_candidate1 AND unit_id='SWPS-UNIT-PATROL'
+    AND membership_type='primary' AND effective_from_tick<=0
+    AND (actual_end_tick IS NULL OR actual_end_tick>=0)
+  ORDER BY effective_from_tick DESC LIMIT 1;
+
+  v_bp08_incident_deployment_event:=sw_runtime.submit_event_work(
+    'UNIT_DEPLOYMENT_PROPOSED','police','bp08:deployment:propose',1,1,
+    0,2,'BP05-D03:INCIDENT-DEPLOYMENT','npc-director:bp05-d03',
+    'bp08','BP05-D03:INCIDENT-DEPLOYMENT',NULL,
+    v_bp08_incident_deployment,'police_operational',5
+  );
+  INSERT INTO sw_police.unit_deployment(
+    deployment_id,unit_id,deployment_type,task_ref,objective,issuing_personnel_id,
+    authority_ref,start_tick,status,priority,source_event_id,idempotency_key,source_ref
+  )
+  SELECT v_bp08_incident_deployment,'SWPS-UNIT-PATROL','incident',i.incident_ref,
+    'Active incident response for BP12 handover fixture',v_candidate1,
+    'BP05-D03:INCIDENT-COMMAND',0,'active',2,v_bp08_incident_deployment_event,
+    'BP05-D03:INCIDENT-DEPLOYMENT','BP05-D03:INCIDENT-DEPLOYMENT'
+  FROM sw_incident.incident i WHERE i.incident_id=v_bp12_incident_id;
+
+  INSERT INTO sw_police.unit_deployment_member(
+    deployment_id,membership_id,assigned_tick,role_code,source_ref
+  ) VALUES(v_bp08_incident_deployment,v_bp08_incident_membership,0,
+    'incident_crew','BP05-D03:INCIDENT-DEPLOYMENT');
+
   v_bp12_handover_document:=jsonb_build_object(
     'handover_ref','BP12-D03-HANDOVER-001',
     'incident_id',v_bp12_incident_id,
@@ -1493,6 +1525,18 @@ BEGIN
      OR (SELECT count(*) FROM sw_incident.command_handover
          WHERE incident_id=v_bp12_incident_id)<>1 THEN
     RAISE EXCEPTION 'BP12 incident command handover was not persisted in its own ledger';
+  END IF;
+  SELECT count(*)::integer INTO v_bp08_handover_rows
+  FROM sw_police.unit_deployment_command_handover
+  WHERE deployment_id=v_bp08_incident_deployment
+    AND incident_id=v_bp12_incident_id
+    AND handover_ref='BP12-D03-HANDOVER-001'
+    AND outgoing_commander_ref='personnel:'||v_candidate1::text
+    AND incoming_commander_ref='personnel:'||v_candidate4::text
+    AND deployment_status='active' AND assigned_crew_count=1
+    AND effective_tick=0;
+  IF v_bp08_handover_rows<>1 THEN
+    RAISE EXCEPTION 'BP12 command handover must reconcile the active BP08 incident deployment and assigned crew';
   END IF;
   IF (SELECT count(*) FROM sw_police.organisation_command_handover)<>v_bp05_handover_count
      OR (SELECT count(*) FROM sw_police.career_post_appointment)<>v_bp05_post_appointment_count
