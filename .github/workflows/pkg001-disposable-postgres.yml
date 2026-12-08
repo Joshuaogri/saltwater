@@ -16,6 +16,13 @@ on:
       - main
     paths:
       - ".github/workflows/pkg001-disposable-postgres.yml"
+      - "db/proposals/*_bp08_*.sql"
+      - "db/migrations/*_bp08_*.sql"
+      - "tests/pkg001/bp08_*.sql"
+      - "tests/pkg001/bp08_*.py"
+      - "docs/blueprint/divisions/BP-08-UNITS-AND-DEPLOYMENT.md"
+      - "docs/implementation/BP08-*.md"
+      - "docs/decisions/BP08-*.md"
       - "db/proposals/015*_bp09_*.sql"
       - "db/proposals/016*_bp09_*.sql"
       - "db/proposals/017*_bp09_*.sql"
