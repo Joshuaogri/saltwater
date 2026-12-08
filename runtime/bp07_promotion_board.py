@@ -128,6 +128,8 @@ def record_promotion_board_proceeding(
 
     members = tuple(voting_members)
     member_refs = tuple(req(m.member_ref, "Board member") for m in members)
+    if any(not ref.startswith("npc:") for ref in member_refs):
+        raise PromotionBoardError("all Board members must be NPCs")
     if len(members) != 5 or len(set(member_refs)) != 5:
         raise PromotionBoardError("the Board must have exactly five distinct voting members")
     if chair_ref not in member_refs:
@@ -254,6 +256,19 @@ def record_promotion_board_proceeding(
         "meeting_tick": meeting_tick,
         "chair_ref": chair_ref,
         "voting_members": list(member_refs),
+        "member_appointments": [
+            {"member_ref": m.member_ref,
+             "substantive_rank_order": m.substantive_rank_order,
+             "police_chief_rank_order": m.police_chief_rank_order,
+             "appointment_start_tick": m.appointment_start_tick,
+             "appointment_end_tick": m.appointment_end_tick,
+             "renewal_count": m.renewal_count,
+             "unit_ref": m.unit_ref,
+             "expertise": list(m.expertise),
+             "serving": m.serving,
+             "substantive": m.substantive}
+            for m in members
+        ],
         "secretary_ref": secretary,
         "adviser_refs": list(adviser_refs),
         "attendance_refs": sorted(attendance),
@@ -276,6 +291,28 @@ def record_promotion_board_proceeding(
              "reasons_by_criterion": dict(d.reasons_by_criterion),
              "evidence_refs": list(d.evidence_refs)}
             for d in canonical_decisions
+        ],
+        "candidate_fairness_records": [
+            {"candidate_ref": candidate.candidate_ref,
+             "mandatory_gates_met": candidate.mandatory_gates_met,
+             "notice_tick": candidate.notice_tick,
+             "representation_deadline_tick": candidate.representation_deadline_tick,
+             "response_status": candidate.response_status,
+             "representation_refs": list(candidate.representation_refs),
+             "factual_correction_refs": list(candidate.factual_correction_refs),
+             "accessibility_arrangement_ref": candidate.accessibility_arrangement_ref,
+             "evidence": [
+                 {"evidence_ref": e.evidence_ref, "source_owner": e.source_owner,
+                  "verified": e.verified, "final": e.final, "relevant": e.relevant,
+                  "permitted_for_promotion": e.permitted_for_promotion,
+                  "protected_or_irrelevant_personal_data": e.protected_or_irrelevant_personal_data}
+                 for e in candidate.evidence
+             ]}
+            for candidate in candidate_pool
+        ],
+        "votes": [
+            {"candidate_ref": candidate_ref, "member_votes": dict(candidate_votes)}
+            for candidate_ref, candidate_votes in votes.items()
         ],
         "npc_response_silence_is_consent": False,
         "automatic_scoring": False,
