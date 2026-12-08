@@ -1015,6 +1015,33 @@ BEGIN
     'simulation:personnel-availability','Restore NPC from disposable leave test'
   );
 
+  -- UNIT-029: reject a task whose location cannot resolve within the single
+  -- canonical Saltwater BP02 geography; leave no order, event or crew rows.
+  v_rejected:=false;
+  BEGIN
+    PERFORM * FROM sw_police.propose_unit_deployment_order(
+      '00000000-0000-4000-8000-000000000875','SWPS-UNIT-PATROL','planned_operation',
+      'BP08-UNIT-029-EXTERNAL','external:outside-saltwater:district-1',
+      'Attempt to task a Saltwater unit to a location outside Saltwater.',
+      3::smallint,v_patrol_memberships,v_patrol_capabilities,
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      1,10,'BP08:UNIT-029:EXTERNAL','BP08:UNIT-029:EXTERNAL'
+    );
+    RAISE EXCEPTION 'UNIT-029 accepted a deployment outside Saltwater';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_error=MESSAGE_TEXT;
+    IF v_error='UNIT-029 accepted a deployment outside Saltwater' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment
+       WHERE deployment_id='00000000-0000-4000-8000-000000000875')
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment_event
+       WHERE source_ref='BP08:UNIT-029:EXTERNAL')
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment_member
+       WHERE deployment_id='00000000-0000-4000-8000-000000000875') THEN
+    RAISE EXCEPTION 'UNIT-029 external-location rejection left deployment, event or crew records';
+  END IF;
 
   SELECT membership_id INTO STRICT v_patrol_membership
   FROM sw_police.unit_membership
