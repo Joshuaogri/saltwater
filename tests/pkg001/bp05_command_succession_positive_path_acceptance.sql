@@ -1394,6 +1394,8 @@ DECLARE
 BEGIN
   SELECT person_id INTO STRICT v_candidate1_person_id
   FROM bp05_fixture_officer WHERE role_code='candidate1';
+  SELECT person_id INTO STRICT v_candidate7_person_id
+  FROM bp05_fixture_officer WHERE role_code='candidate7';
   v_attachment_day_ticks:=sw_police.bp08_attachment_ticks_per_day();
   v_attachment_due_tick:=5+v_attachment_day_ticks;
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
