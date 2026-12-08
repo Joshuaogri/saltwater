@@ -246,6 +246,19 @@ def award_opening_qualification(
     )
     cur.execute(
         """
+        SELECT sw_training.record_opening_baseline_qualification_evidence(
+          %s,%s,%s,'1.0',%s,%s,%s,%s
+        )
+        """,
+        (
+            evidence_ref, personnel_id, qualification_ref, award_decision, ACTOR_REF,
+            f"BP32:OPENING-BASELINE:EVIDENCE-SOURCE:{candidate_ref}:{qualification_ref}",
+            f"BP32:OPENING-BASELINE:EVIDENCE-IDEM:{candidate_ref}:{qualification_ref}",
+        ),
+    )
+    cur.fetchone()
+    cur.execute(
+        """
         SELECT sw_training.record_qualification_award(
           %s,%s,%s,'1.0',%s,%s,%s,0,NULL,%s,%s,%s
         )
