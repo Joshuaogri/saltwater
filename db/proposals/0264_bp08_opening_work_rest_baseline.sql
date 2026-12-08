@@ -39,8 +39,8 @@ BEGIN
     JOIN sw_hr.employment employment ON employment.employment_id=c.employment_id
   ),
   policy_counts AS (
-    SELECT c.shift_instance_id,count(w.work_rest_policy_id) AS policy_count,
-           (array_agg(w.work_rest_policy_id ORDER BY w.policy_ref,w.policy_version))[1] AS policy_id
+    SELECT c.shift_instance_id,count(DISTINCT w.work_rest_policy_id) AS policy_count,
+           (array_agg(DISTINCT w.work_rest_policy_id ORDER BY w.work_rest_policy_id))[1] AS policy_id
     FROM candidates c
     LEFT JOIN sw_hr.work_rest_policy_version w
       ON w.policy_ref=c.work_rest_policy_ref
