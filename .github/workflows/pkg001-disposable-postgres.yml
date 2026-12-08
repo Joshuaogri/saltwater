@@ -1,4 +1,5 @@
 name: PKG-001 disposable PostgreSQL validation
+# BP08 integrated coverage, attachment, deployment, unit lifecycle and staffing regressions are included below.
 # BP06 opening-cohort and BP07 CAREER-009 acceptance run against disposable PostgreSQL only; production Neon is never targeted.
 # Re-run the full SQL chain whenever an acceptance assertion or proposal changes.
 # BP11 COM-039 now uses the current 11-argument capability-aware writer and a qualified, staffed disposable crew.
