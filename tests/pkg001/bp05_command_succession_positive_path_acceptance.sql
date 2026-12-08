@@ -1767,6 +1767,29 @@ BEGIN
     RAISE EXCEPTION 'BP37 attachment expiry replay processed the same attachment twice';
   END IF;
 
+  -- Exercise the live operational-status writer and its exact idempotent replay.
+  PERFORM * FROM sw_police.set_unit_operational_status(
+    'SWPS-UNIT-TRAFFIC','unavailable',
+    'officer-person:'||v_candidate7_person_id::text,
+    'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+    'Traffic unit temporarily unavailable during the lifecycle test',
+    NULL,'BP08:TEST:TRAFFIC-STATUS','BP08:TEST:TRAFFIC-STATUS',
+    v_attachment_due_tick
+  );
+  PERFORM * FROM sw_police.set_unit_operational_status(
+    'SWPS-UNIT-TRAFFIC','unavailable',
+    'officer-person:'||v_candidate7_person_id::text,
+    'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+    'Traffic unit temporarily unavailable during the lifecycle test',
+    NULL,'BP08:TEST:TRAFFIC-STATUS','BP08:TEST:TRAFFIC-STATUS',
+    v_attachment_due_tick
+  );
+  IF (SELECT count(*) FROM sw_police.unit_status_event
+      WHERE unit_id='SWPS-UNIT-TRAFFIC' AND status='unavailable'
+        AND source_ref='BP08:TEST:TRAFFIC-STATUS')<>1 THEN
+    RAISE EXCEPTION 'unit operational status idempotent replay must append exactly one status event';
+  END IF;
+
   -- UNIT-033: suspend Traffic after all temporary work is resolved, then prove
   -- a correctly identified unit commander still cannot create new tasking.
   PERFORM * FROM sw_police.change_unit_lifecycle_state(
