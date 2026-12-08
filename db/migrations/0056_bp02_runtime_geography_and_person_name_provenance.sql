@@ -4,6 +4,8 @@
 BEGIN;
 
 DO $preflight$
+DECLARE
+  has_population_activity boolean:=false;
 BEGIN
   IF to_regclass('sw_geo.bp02_district') IS NULL
      OR to_regclass('sw_geo.bp02_neighbourhood') IS NULL
@@ -53,9 +55,21 @@ BEGIN
      OR EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND (world_tick<>0 OR state<>0)) THEN
     RAISE EXCEPTION '0056 requires exactly one stopped runtime singleton at world tick zero';
   END IF;
-  IF EXISTS (SELECT 1 FROM sw_people.person_routine)
-     OR EXISTS (SELECT 1 FROM sw_people.person_movement_event) THEN
-    RAISE EXCEPTION '0056 must be installed before person routines or movement are recorded';
+  -- BP03 routine/movement relations are optional in this minimal opening
+  -- fixture. If present, they must be empty before provenance backfill.
+  IF to_regclass('sw_people.person_routine') IS NOT NULL THEN
+    EXECUTE 'SELECT EXISTS (SELECT 1 FROM sw_people.person_routine)'
+      INTO has_population_activity;
+    IF has_population_activity THEN
+      RAISE EXCEPTION '0056 must be installed before person routines are recorded';
+    END IF;
+  END IF;
+  IF to_regclass('sw_people.person_movement_event') IS NOT NULL THEN
+    EXECUTE 'SELECT EXISTS (SELECT 1 FROM sw_people.person_movement_event)'
+      INTO has_population_activity;
+    IF has_population_activity THEN
+      RAISE EXCEPTION '0056 must be installed before person movement is recorded';
+    END IF;
   END IF;
   IF to_regclass('sw_runtime.bp02_identity_map') IS NOT NULL THEN
     RAISE EXCEPTION '0056 bridge map already exists; reconcile before applying';
