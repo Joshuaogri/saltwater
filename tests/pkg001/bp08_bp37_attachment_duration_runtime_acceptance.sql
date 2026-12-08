@@ -48,7 +48,7 @@ BEGIN
   RAISE EXCEPTION 'second attachment extension unexpectedly accepted';
  EXCEPTION WHEN raise_exception THEN
   GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
-  IF v_error<>'BP08 attachment extension exceeds 30 additional days or 60 days total' THEN
+  IF v_error<>'BP08 attachment permits one forward extension only' THEN
    RAISE;
   END IF;
  END;
