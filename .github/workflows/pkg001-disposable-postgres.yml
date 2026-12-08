@@ -19,6 +19,7 @@ on:
       - ".github/workflows/pkg001-disposable-postgres.yml"
       - "db/proposals/*_bp08_*.sql"
       - "db/proposals/0261_bp05_chief_position_qualification_policy.sql"
+      - "db/proposals/0260_bp05_opening_chief_event_guard.sql"
       - "db/migrations/*_bp08_*.sql"
       - "tests/pkg001/bp08_*.sql"
       - "tests/pkg001/bp10_field_activity_acceptance.sql"
