@@ -43,6 +43,7 @@ New disposable acceptance files:
 - `bp08_unit_status_and_dissolution_acceptance.sql`
 - `bp08_paused_writer_freeze_acceptance.sql` — UNIT-037 runtime test for coverage, temporary attachment, operational status and unit lifecycle writers.
 - BP05/BP07 `bp05_command_succession_positive_path_acceptance.sql` now also attempts an appointment to an unregistered extra post and proves UNIT-007 rejection without changing establishment count or leaving an event/appointment.
+- The standalone BP05 disposable workflow now installs BP06 qualification requirements before BP08's fail-closed qualification-policy gate; BP07 retirement and Patrol-supervisor fixtures declare their own disposable-only qualification policies. The standalone BP05 acceptance passed in [run #48065692583](https://github.com/Joshuaogri/saltwater/actions/runs/48065692583) with 57 successful steps and zero failures.
 - `bp08_controlled_unit_deployment_order_acceptance.sql` explicitly confirms Patrol has no substantive or acting commander in the empty opening fixture and rejects tasking without BP05 command authority (UNIT-017).
 
 These tests check installed functions, ACLs, authority/cross-owner contracts, append-only history, empty-opening safeguards and selected runtime paths. The new paused-writer test rejects four classes of BP08 state change while paused and confirms no partial rows. They do not yet substitute for positive-path end-to-end fixtures for every original UNIT scenario.
