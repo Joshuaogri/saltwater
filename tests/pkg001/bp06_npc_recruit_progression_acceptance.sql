@@ -339,6 +339,17 @@ BEGIN
     AND ap.authorised_tick<=t
     AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,t,NULL)='vacant'
   ORDER BY ap.post_id LIMIT 1;
+  -- Test-only policy row: this synthetic recruited Constable is used to
+  -- exercise the BP07/BP08 post lifecycle. The real opening Patrol policy
+  -- remains not_configured and fail-closed; this row rolls back with the fixture.
+  INSERT INTO sw_police.position_qualification_policy(
+    position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason
+  ) VALUES (
+    v_position_id,'not_required',t,'BP06-AT01:TEST-ONLY',
+    'BP06-AT01:TEST:PATROL-NO-EXTRA-QUALIFICATION',
+    'Disposable recruit-to-post integration fixture only; no production policy decision.'
+  );
+
 
   -- CAREER-003: a rank-qualified NPC still cannot be appointed to a post
   -- absent from BP05's authorised establishment.
