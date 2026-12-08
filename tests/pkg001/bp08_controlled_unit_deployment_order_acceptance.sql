@@ -62,6 +62,24 @@ BEGIN
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM<>'deployment order not found' THEN RAISE; END IF;
  END;
+ BEGIN
+  PERFORM * FROM sw_police.propose_unit_deployment_order(
+   gen_random_uuid(),'SWPS-UNIT-PATROL','beat','BP08-UNAUTHORISED-TEST',
+   NULL,'Unauthorised deployment authority test',3,
+   ARRAY[gen_random_uuid()]::uuid[],ARRAY['patrol']::text[],
+   'officer-person:999999','BP08-TEST-NO-COMMAND-AUTHORITY',
+   v_tick,v_tick+60,'BP08:TEST:UNAUTHORISED-DEPLOYMENT',
+   'BP08:TEST:UNAUTHORISED-DEPLOYMENT:'||v_tick::text
+  );
+  RAISE EXCEPTION 'unauthorised unit deployment was accepted';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM<>'actor does not hold BP05 command authority for this unit' THEN RAISE; END IF;
+ END;
+ IF (SELECT count(*) FROM sw_police.unit_deployment)<>0
+ OR (SELECT count(*) FROM sw_police.unit_deployment_event)<>0
+ OR (SELECT count(*) FROM sw_police.unit_deployment_member)<>0 THEN
+  RAISE EXCEPTION 'rejected unauthorised deployment left persistent order, event or crew records';
+ END IF;
 END
 $bp08_deployment_orders$;
 SELECT 'BP08 controlled deployment order acceptance passed' AS result;
