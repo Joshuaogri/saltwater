@@ -45,6 +45,7 @@ DECLARE
   v_candidate6 uuid;
   v_candidate7 uuid;
   v_candidate1_person_id integer;
+  v_candidate5_person_id integer;
   v_candidate7_person_id integer;
   v_attachment_home_return uuid;
   v_attachment_expiry uuid;
@@ -55,6 +56,16 @@ DECLARE
   v_deployment_fixture uuid:='00000000-0000-4000-8000-000000000821';
   v_deployment_event bigint;
   v_patrol_membership uuid;
+  v_patrol_memberships uuid[];
+  v_patrol_capabilities text[];
+  v_minimum_crew_size integer;
+  v_capability_code text;
+  v_qualification_personnel_id uuid;
+  v_qualification_evidence_ref text;
+  v_qualification_award_ref text;
+  v_qualification_source_ref text;
+  v_bp12_incident_ref text;
+  v_bp15_case_id text;
   v_transition_event bigint;
   v_transition_replay bigint;
   v_area_ref text;
@@ -819,55 +830,175 @@ BEGIN
     RAISE EXCEPTION 'acting command appointment must not alter substantive rank or post';
   END IF;
 
-  -- UNIT-023/024: a synthetic active training deployment exercises the
-  -- transition writer independently of the still fail-closed dispatch gates.
+  -- Opening-baseline foundation credential fixture. This is an explicit
+  -- BP30-approved pre-game credential, not a fabricated gameplay assessment.
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,effective_to_tick,subdelegation_allowed,
+    source_decision_ref,source_ref
+  ) VALUES
+   ('BP30:BP05TEST:GRANT:QUALDEF:PATROL','player:bp05-test','domain:bp05-test',
+    'BP05_TEST_OPENING_BASELINE','qualification_definition','qualification',
+    'SWPS-QUAL-PATROL-OPERATIONS',0,NULL,false,'BP30:BP05TEST:BASELINE',
+    'BP30:BP05TEST:GRANT:QUALDEF:PATROL'),
+   ('BP30:BP05TEST:GRANT:QUALAWARD:PATROL','player:bp05-test','domain:bp05-test',
+    'BP05_TEST_OPENING_BASELINE','qualification_award','qualification',
+    'SWPS-QUAL-PATROL-OPERATIONS',0,NULL,false,'BP30:BP05TEST:BASELINE',
+    'BP30:BP05TEST:GRANT:QUALAWARD:PATROL');
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,expires_tick,
+    rationale,conditions,source_ref,idempotency_key
+  ) VALUES
+   ('BP30:BP05TEST:DECISION:QUALDEF:PATROL','qualification_definition','approved',
+    'player:bp05-test','domain:bp05-test','BP30:BP05TEST:GRANT:QUALDEF:PATROL',
+    'qualification','SWPS-QUAL-PATROL-OPERATIONS',0,NULL,
+    'Disposable BP05 acceptance fixture: approved opening Patrol foundation.',
+    '{"provenance":"opening_baseline","effective_tick":0}'::jsonb,
+    'BP30:BP05TEST:DECISION:QUALDEF:PATROL','BP30:BP05TEST:DECISION:QUALDEF:PATROL'),
+   ('BP30:BP05TEST:DECISION:QUALAWARD:PATROL','qualification_award','approved',
+    'player:bp05-test','domain:bp05-test','BP30:BP05TEST:GRANT:QUALAWARD:PATROL',
+    'qualification','SWPS-QUAL-PATROL-OPERATIONS',0,NULL,
+    'Disposable BP05 acceptance fixture: approved opening Patrol foundation awards.',
+    '{"provenance":"opening_baseline","effective_tick":0}'::jsonb,
+    'BP30:BP05TEST:DECISION:QUALAWARD:PATROL','BP30:BP05TEST:DECISION:QUALAWARD:PATROL');
+
+  PERFORM sw_training.register_qualification_definition(
+    'SWPS-QUAL-PATROL-OPERATIONS','1.0','Patrol Operations — Foundation',
+    'SWPS-ACADEMY-OPENING-ISSUER',
+    '{"provenance":"opening_baseline","competencies":["patrol safety","first response","public contact","task handover"],"explicit_limits":["no independent investigative command","no specialist tactical powers"]}'::jsonb,
+    'BP30:BP05TEST:DECISION:QUALDEF:PATROL','domain:bp05-test',0,NULL,
+    'BP32:BP05TEST:DEFINITION:PATROL'
+  );
+
+  FOREACH v_qualification_personnel_id IN ARRAY ARRAY[
+    v_candidate1,v_candidate2,v_candidate3,v_candidate4
+  ] LOOP
+    v_qualification_evidence_ref:=
+      'BP32:OPENING-BASELINE:EVIDENCE:BP05TEST:'||
+      upper(replace(v_qualification_personnel_id::text,'-',''))||':PATROL';
+    v_qualification_award_ref:=
+      'BP32:OPENING-BASELINE:BP05TEST:'||
+      upper(replace(v_qualification_personnel_id::text,'-',''))||
+      ':SWPS-QUAL-PATROL-OPERATIONS';
+    v_qualification_source_ref:=
+      'BP32:OPENING-BASELINE:AWARD:BP05TEST:'||
+      upper(replace(v_qualification_personnel_id::text,'-',''))||
+      ':SWPS-QUAL-PATROL-OPERATIONS';
+
+    PERFORM sw_training.record_opening_baseline_qualification_evidence(
+      v_qualification_evidence_ref,v_qualification_personnel_id,
+      'SWPS-QUAL-PATROL-OPERATIONS','1.0',
+      'BP30:BP05TEST:DECISION:QUALAWARD:PATROL','domain:bp05-test',
+      'BP32:OPENING-BASELINE:EVIDENCE-SOURCE:BP05TEST:'||
+        upper(replace(v_qualification_personnel_id::text,'-','')),
+      'BP32:OPENING-BASELINE:EVIDENCE-IDEM:BP05TEST:'||
+        upper(replace(v_qualification_personnel_id::text,'-',''))
+    );
+    PERFORM sw_training.record_qualification_award(
+      v_qualification_award_ref,v_qualification_personnel_id,
+      'SWPS-QUAL-PATROL-OPERATIONS','1.0',
+      'SWPS-ACADEMY-OPENING-ISSUER',
+      'BP30:BP05TEST:DECISION:QUALAWARD:PATROL','domain:bp05-test',
+      0,NULL,v_qualification_evidence_ref,
+      v_qualification_source_ref,v_qualification_source_ref
+    );
+    PERFORM sw_training.publish_qualification_award_to_bp06(
+      v_qualification_award_ref,
+      'Disposable BP05 fixture: player-approved opening-baseline Patrol credential.',
+      'BP32:OPENING-BASELINE:PUBLISH:BP05TEST:'||
+        upper(replace(v_qualification_personnel_id::text,'-',''))
+    );
+  END LOOP;
+
+  SELECT array_agg(m.membership_id ORDER BY m.membership_id)
+  INTO STRICT v_patrol_memberships
+  FROM sw_police.unit_membership m
+  WHERE m.personnel_id=ANY(ARRAY[v_candidate1,v_candidate2,v_candidate3,v_candidate4]::uuid[])
+    AND m.unit_id='SWPS-UNIT-PATROL'
+    AND m.membership_type='primary'
+    AND m.actual_end_tick IS NULL;
+  IF cardinality(v_patrol_memberships)<>4 THEN
+    RAISE EXCEPTION 'qualified Patrol fixture requires all four active primary members';
+  END IF;
+  SELECT minimum_crew_size,capability_codes
+  INTO STRICT v_minimum_crew_size,v_patrol_capabilities
+  FROM sw_police.unit_profile WHERE unit_id='SWPS-UNIT-PATROL';
+
+  FOREACH v_capability_code IN ARRAY v_patrol_capabilities LOOP
+    INSERT INTO sw_police.unit_capability_qualification_requirement(
+      unit_id,capability_code,qualification_ref,minimum_qualified_members,
+      effective_from_tick,effective_to_tick,approval_ref,source_ref
+    ) VALUES(
+      'SWPS-UNIT-PATROL',v_capability_code,'SWPS-QUAL-PATROL-OPERATIONS',
+      v_minimum_crew_size,0,NULL,'BP30:BP05TEST:DECISION:QUALDEF:PATROL',
+      'BP08:BP05TEST:CAPABILITY:'||v_capability_code
+    );
+  END LOOP;
+
+  SELECT person_id INTO STRICT v_candidate5_person_id
+  FROM sw_police.personnel_service_current WHERE personnel_id=v_candidate5;
+  PERFORM * FROM sw_police.set_unit_operational_status(
+    'SWPS-UNIT-PATROL','available',
+    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'Opening Patrol status verified for the disposable qualified-crew acceptance.',
+    NULL,'BP08:TEST:PATROL-STATUS-AVAILABLE',
+    'BP08:TEST:PATROL-STATUS-AVAILABLE',0
+  );
+
   SELECT membership_id INTO STRICT v_patrol_membership
   FROM sw_police.unit_membership
   WHERE personnel_id=v_candidate1 AND unit_id='SWPS-UNIT-PATROL'
     AND membership_type='primary' AND actual_end_tick IS NULL
   ORDER BY effective_from_tick DESC LIMIT 1;
-  v_deployment_event:=sw_runtime.submit_event_work(
-    'UNIT_DEPLOYMENT_CHANGED','police','bp08:deployment:transition',1,1,
-    5,0,'BP08:TEST:DEPLOYMENT:START',
-    'officer-person:'||v_candidate1_person_id::text,'bp08',
-    'BP08:TEST:DEPLOYMENT:START',NULL,v_deployment_fixture,
-    'police_operational',5
-  );
-  INSERT INTO sw_police.unit_deployment(
-    deployment_id,unit_id,deployment_type,task_ref,location_ref,geographic_scope,
-    objective,issuing_personnel_id,authority_ref,start_tick,planned_end_tick,
-    actual_end_tick,status,priority,source_event_id,idempotency_key,source_ref,
-    bp08_request_fingerprint
-  ) VALUES(
+
+  -- Positive controlled qualified-crew deployment path: proposal, authority,
+  -- issue, acknowledgement, mobilisation, activation and stand-down.
+  SELECT event_id INTO STRICT v_deployment_event
+  FROM sw_police.propose_unit_deployment_order(
     v_deployment_fixture,'SWPS-UNIT-PATROL','training_exercise',
-    'BP08-TEST-TRAINING-DEPLOYMENT',NULL,'SALTWATER_CITY_STATE',
-    'Synthetic deployment transition fixture',v_candidate1,'BP05:CI:AUTHORITY',
-    5,10,NULL,'active',3,v_deployment_event,
-    'BP08:TEST:DEPLOYMENT:START','BP08:TEST:DEPLOYMENT:START',
-    md5(concat_ws('|',
-      v_deployment_fixture::text,'SWPS-UNIT-PATROL','training_exercise',
-      'BP08-TEST-TRAINING-DEPLOYMENT','',
-      'Synthetic deployment transition fixture',3::smallint,
-      ARRAY[v_patrol_membership]::uuid[]::text,
-      ARRAY['patrol']::text[]::text,
-      'officer-person:'||v_candidate1_person_id::text,
-      'BP05:CI:AUTHORITY',5::bigint,'10',
-      'BP08:TEST:DEPLOYMENT:START'
-    ))
-  );
-  INSERT INTO sw_police.unit_deployment_member(
-    deployment_id,membership_id,assigned_tick,released_tick,role_code,source_ref
-  ) VALUES(
-    v_deployment_fixture,v_patrol_membership,5,NULL,'task_crew',
-    'BP08:TEST:DEPLOYMENT:START'
-  );
-  INSERT INTO sw_police.unit_deployment_event(
-    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
-    effective_tick,actor_ref,authority_ref,reason,source_ref
-  ) VALUES(
-    v_deployment_fixture,v_deployment_event,'started','mobilising','active',5,
+    'BP08-TEST-TRAINING-DEPLOYMENT',NULL,
+    'Qualified Patrol crew completes a controlled training deployment.',3::smallint,
+    v_patrol_memberships,v_patrol_capabilities,
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-    'Synthetic active deployment transition fixture','BP08:TEST:DEPLOYMENT:START'
+    5,10,'BP08:TEST:DEPLOYMENT:START','BP08:TEST:DEPLOYMENT:START'
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_deployment_fixture,'proposed','awaiting_approval',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Submit the qualified-crew order for command approval.',
+    'BP08:TEST:DEPLOYMENT:AWAITING','BP08:TEST:DEPLOYMENT:AWAITING',5
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_deployment_fixture,'awaiting_approval','authorised',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Approve the qualified-crew training order.',
+    'BP08:TEST:DEPLOYMENT:AUTHORISE','BP08:TEST:DEPLOYMENT:AUTHORISE',5
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_deployment_fixture,'authorised','issued',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Issue the approved training deployment.',
+    'BP08:TEST:DEPLOYMENT:ISSUE','BP08:TEST:DEPLOYMENT:ISSUE',5
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_deployment_fixture,'issued','acknowledged',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Crew acknowledges the training deployment.',
+    'BP08:TEST:DEPLOYMENT:ACK','BP08:TEST:DEPLOYMENT:ACK',5
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_deployment_fixture,'acknowledged','mobilising',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Qualified crew mobilises.',
+    'BP08:TEST:DEPLOYMENT:MOBILISE','BP08:TEST:DEPLOYMENT:MOBILISE',5
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_deployment_fixture,'mobilising','active',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Qualified crew deployment is active.',
+    'BP08:TEST:DEPLOYMENT:ACTIVE','BP08:TEST:DEPLOYMENT:ACTIVE',5
   );
 
   -- Exact proposal replay must return the existing order before readiness
