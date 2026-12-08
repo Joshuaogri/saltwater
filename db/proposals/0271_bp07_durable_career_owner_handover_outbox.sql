@@ -119,7 +119,11 @@ BEGIN
   IF NEW.event_kind='career_ended' THEN
     v_kind:='career_closure';
   ELSIF NEW.event_kind='career_opened'
-        AND NEW.source_ref LIKE 'SW-BP07:CAREER-REENTRY:%' THEN
+        AND EXISTS(
+          SELECT 1 FROM sw_core.simulation_event e
+          WHERE e.event_id=NEW.event_id
+            AND e.source_ref LIKE 'SW-BP07:CAREER-REENTRY:%'
+        ) THEN
     v_kind:='career_reentry';
   ELSE
     RETURN NEW;
