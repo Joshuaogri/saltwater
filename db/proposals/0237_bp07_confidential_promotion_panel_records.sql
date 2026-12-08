@@ -177,7 +177,7 @@ BEGIN
     decided_at,principal_id,session_id,action,resource,purpose,
     allowed,reason,policy_version,correlation_id
   ) VALUES(
-    statement_timestamp(),v_session.principal_id,p_session_id,
+    statement_timestamp(),v_session.principal_id,v_session.session_id,
     'read_promotion_panel_record',v_resource,p_purpose,
     coalesce(v_allow AND NOT v_deny,false),
     CASE
