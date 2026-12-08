@@ -65,6 +65,14 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                 self.assertEqual(cur.fetchone()[0], 418)
                 cur.execute("SELECT count(*) FROM sw_police.chief_term")
                 self.assertEqual(cur.fetchone()[0], 0)
+                cur.execute("""
+                    SELECT policy_status
+                    FROM sw_police.position_qualification_policy
+                    WHERE position_id='SWPS-POS-CHIEF'
+                      AND effective_from_tick=0
+                      AND effective_to_tick IS NULL
+                """)
+                self.assertEqual(cur.fetchone()[0], "not_required")
 
         result = appointment.appoint(opening_initialisation=True)
         self.assertIsNone(result.selection_cycle_id)
