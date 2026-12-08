@@ -41,6 +41,31 @@ FROM sw_police.career_promotion_panel_record r
 WHERE r.record_type='promotion_review_event'
 ORDER BY r.record_content->>'review_id',r.recorded_tick DESC,r.recorded_at DESC,r.panel_record_id DESC;
 
+
+CREATE FUNCTION sw_police.reject_career_closure_during_promotion_review()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path=pg_catalog,sw_police
+AS $closure_guard$
+BEGIN
+  IF OLD.career_status='active' AND NEW.career_status='ended'
+     AND EXISTS (
+       SELECT 1
+       FROM sw_police.career_promotion_review_current r
+       JOIN sw_police.career_eligibility_snapshot s
+         ON s.eligibility_snapshot_id=r.eligibility_snapshot_id
+       WHERE s.career_id=OLD.career_id
+         AND r.status IN ('filed','stayed','handover_pending')
+     ) THEN
+    RAISE EXCEPTION 'career closure is blocked while a linked BP07 promotion review or owner handover remains open';
+  END IF;
+  RETURN NEW;
+END
+$closure_guard$;
+CREATE TRIGGER career_closure_waits_for_promotion_review
+BEFORE UPDATE OF career_status ON sw_police.career_episode
+FOR EACH ROW EXECUTE FUNCTION sw_police.reject_career_closure_during_promotion_review();
+
 CREATE FUNCTION sw_police.record_bp07_promotion_review(
   p_review_id text,
   p_promotion_decision_id uuid,
