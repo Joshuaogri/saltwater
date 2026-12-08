@@ -2606,8 +2606,8 @@ BEGIN
   INTO STRICT v_bp08_separation_memberships
   FROM sw_police.unit_membership m
   WHERE m.personnel_id IN (
-    (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate1'),
-    v_bp08_separation_person
+    v_bp08_separation_person,
+    (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate3')
   ) AND m.unit_id='SWPS-UNIT-PATROL'
     AND m.membership_type='primary' AND m.actual_end_tick IS NULL;
   IF cardinality(v_bp08_separation_memberships)<>2 THEN
@@ -2625,7 +2625,7 @@ BEGIN
     'Two-person Patrol task used to verify safe service-separation drain-down.',
     3::smallint,v_bp08_separation_memberships,v_bp08_separation_capabilities,
     'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-    2,20,'BP08:UNIT-034:DEPLOYMENT','BP08:UNIT-034:DEPLOYMENT'
+    11,20,'BP08:UNIT-034:DEPLOYMENT','BP08:UNIT-034:DEPLOYMENT'
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_separation_deployment,'proposed','awaiting_approval',
