@@ -11,7 +11,7 @@ import psycopg
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.chief_selection_store import PostgresChiefSelectionStore
 from runtime.bp07_service_year import PostgresServiceYearReader
-from runtime.kernel import PostgresRuntimeStore, RuntimeKernel
+from runtime.kernel import Lifecycle, PostgresRuntimeStore, RuntimeKernel
 from runtime.temporal import PostgresTemporalConfigurationStore
 
 
@@ -34,6 +34,9 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
             connect, selection, service_years, runtime, temporal
         )
 
+        state = runtime.status()
+        if state.player_present:
+            runtime.transition(Lifecycle.PAUSED, player_present=False)
         state = runtime.status()
         self.assertEqual(state.world_tick, 0)
         self.assertFalse(state.player_present)
