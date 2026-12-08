@@ -367,4 +367,5 @@ GRANT EXECUTE ON FUNCTION sw_police.assign_unit_geographic_responsibility(uuid,t
  sw_police.end_unit_temporary_attachment(uuid,text,text,text,text,text,bigint)
  TO sw_game_command;
 
+COMMENT ON COLUMN sw_police.unit_temporary_attachment.extension_count IS 'At most one approved extension; BP37 remains the authority for mapping simulation-day policy to effective ticks.';
 COMMIT;
