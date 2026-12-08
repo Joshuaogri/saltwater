@@ -169,6 +169,23 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                 candidates = [row[0] for row in cur.fetchall() if row[0] != chief_id]
                 self.assertGreaterEqual(len(candidates), len(units))
                 self.assertEqual(len(units), 31)
+                cur.execute("""
+                    SELECT unit_id
+                    FROM sw_police.unit_establishment
+                    WHERE filled_posts>0
+                    ORDER BY unit_id
+                """)
+                staffed_units = [row[0] for row in cur.fetchall()]
+                unstaffed_units = [unit_id for unit_id in units if unit_id not in set(staffed_units)]
+                self.assertEqual(len(staffed_units), 14)
+                self.assertEqual(len(unstaffed_units), 17)
+                cur.execute("""
+                    SELECT COALESCE(sum(authorised_posts),0),
+                           COALESCE(sum(filled_posts),0),
+                           COALESCE(sum(vacant_posts),0)
+                    FROM sw_police.unit_establishment
+                """)
+                self.assertEqual(cur.fetchone(), (480, 370, 110))
 
                 authority_codes = (
                     "roster_submit",
@@ -308,7 +325,7 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
 
                 published = []
                 expected_assignments = 0
-                for unit_id in units:
+                for unit_id in staffed_units:
                     delegate_id = delegates_by_unit[unit_id]
                     source_ref = f"BP08:OPENING:ROSTER:{unit_id}"
                     idempotency_key = source_ref
@@ -422,9 +439,17 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                     self.assertGreater(assigned, 0)
                     published.append((unit_id, plan_id, assigned))
 
-                self.assertEqual(len(published), len(units))
+                self.assertEqual(len(published), len(staffed_units))
+                self.assertEqual(len(published), 14)
                 self.assertEqual(sum(row[2] for row in published), expected_assignments)
-                self.assertGreater(expected_assignments, 0)
+                self.assertEqual(expected_assignments, 370)
+                cur.execute("""
+                    SELECT count(*)
+                    FROM sw_police.duty_roster_plan
+                    WHERE plan_ref LIKE 'BP08-OPENING-%'
+                      AND unit_id = ANY(%s)
+                """, (unstaffed_units,))
+                self.assertEqual(cur.fetchone()[0], 0)
 
                 cur.execute("""
                     SELECT sw_police.materialise_bp08_opening_geographic_responsibilities(
