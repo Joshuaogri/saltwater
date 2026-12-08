@@ -38,6 +38,8 @@ DECLARE
   v_separation_event_id bigint;
   v_correction_id uuid;
   v_correction_replay uuid;
+  v_permission_grant_count_before bigint;
+  v_principal_role_count_before bigint;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
@@ -351,6 +353,10 @@ BEGIN
     RAISE EXCEPTION 'career current-post projection did not switch to the transfer destination';
   END IF;
 
+  -- CAREER-037: acting rank must not create BP42 permissions or clearance grants.
+  SELECT count(*) INTO v_permission_grant_count_before FROM sw_auth.permission_grant;
+  SELECT count(*) INTO v_principal_role_count_before FROM sw_auth.principal_role;
+
   -- A temporary acting rank overlays, but never rewrites, the substantive rank.
   v_acting_rank_assignment_id:=sw_police.appoint_npc_acting_rank(
     v_personnel_id,'SERGEANT',v_tick+1,v_tick+2,
@@ -368,6 +374,10 @@ BEGIN
     'Disposable acting-rank interval for continuity acceptance',
     'BP06-AT03:ACTING-RANK','bp06-at03-acting-rank-0001'
   );
+  IF (SELECT count(*) FROM sw_auth.permission_grant)<>v_permission_grant_count_before
+     OR (SELECT count(*) FROM sw_auth.principal_role)<>v_principal_role_count_before THEN
+    RAISE EXCEPTION 'acting-rank appointment created or changed BP42 permission grants or principal roles';
+  END IF;
   IF v_acting_rank_assignment_id<>v_acting_rank_replay
      OR NOT EXISTS(SELECT 1 FROM sw_police.career_current_acting_rank
                    WHERE career_id=v_career_id AND rank_code='SERGEANT')
