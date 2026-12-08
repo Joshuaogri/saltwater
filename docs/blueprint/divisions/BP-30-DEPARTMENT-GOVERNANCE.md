@@ -37,3 +37,20 @@ BP30 records institutional decisions that grant, approve, suspend or revoke gove
 - No hidden-truth access, off-screen progression, real-world identity checks or media.
 - Existing BP30 authority-grant and institutional-agreement database proposals remain reference designs only; this work performs no migration or Neon write.
 - No Neon writes or database persistence in this compact runtime baseline.
+
+
+## BP07 promotion review service — NPC-only operating rule
+
+BP30 supplies the independent review interface required by BP07 §33. It is a bounded in-game governance service, not a second government simulator.
+
+- **Notice and filing:** the original BP07 decision must have a confidential notice reference and delivery tick. The affected candidate may file within 10 in-game calendar days of notice delivery. BP37 converts that calendar deadline to an absolute simulation tick; a late filing is rejected. The NPC Director may file for an NPC candidate. Only the player may request review of the player's own decision.
+- **Determination:** the independent reviewer should issue a reasoned determination within 15 in-game calendar days after filing. BP37 supplies the absolute deadline tick; an overdue case remains pending and does not silently change the promotion decision.
+- **Reviewer:** the NPC Director appoints an NPC reviewer who was not the candidate, original panel member, board secretary, candidate advocate or materially involved/conflicted participant. If no independent reviewer is available, the case remains deferred until one is appointed.
+- **Grounds:** material procedural error; misapplication of policy; material factual/evidential error; bias/conflict; unreasoned or irrational outcome; or new material evidence. Disagreement with a properly reasoned comparative judgement alone is insufficient.
+- **Stay:** filing does not automatically stay a promotion. An authorised, reasoned, time-limited stay may be ordered where a material error could cause irreversible or unfair consequences. It must expire no later than the review determination deadline unless a fresh BP30 authority decision extends it.
+- **Remedies:** uphold; correct a record/procedural error; remit to a newly constituted unconflicted Board; or substitute an outcome only where BP30 expressly delegates that power. The review service never writes rank, post, qualification, unit membership or access records itself.
+- **Finality and escalation:** one independent internal review is the normal final route. A later challenge is accepted only for genuinely new material evidence or a material defect in the review itself, as a new BP30 case with a different reviewer and fresh authority. It is not a second attempt to argue the same merits.
+- **Handover:** an outcome requiring downstream action is not closed until each affected owner acknowledges its linked reference. The supported owner set is BP05 (promotion/post decision), BP06 (personnel service dossier), BP08 (unit membership/roster), BP32 (qualification state), BP42 (access boundary) and BP44 (change/evidence record). Only affected owners are required for a given remedy.
+- **Player/NPC boundary:** all institutional participants are NPCs. The NPC Director administers NPC requests, reviewer appointments, notices and owner acknowledgements. The player remains the only human-controlled actor and may initiate only their own review.
+
+The compact runtime in `runtime/bp30_governance.py` records review filing, reviewer independence, stay, determination and owner acknowledgements as immutable in-memory events. It does not advance time, alter promotion state, or claim durable database persistence. Database-backed persistence remains outside this compact runtime baseline.
