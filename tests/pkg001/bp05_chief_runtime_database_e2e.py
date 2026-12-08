@@ -364,9 +364,83 @@ def main():
             else:
                 raise AssertionError("Chief database guard allowed the same incumbent a third term")
 
+    # CAREER-025: at the end of the second five-year term, the incumbent leaves
+    # the Chief post but remains an active police officer with an active career.
+    second_term_final_tick = int(player_ends) - 1
+    advance_to(
+        application, second_term_final_tick,
+        f"BP05-E2E:SECOND-TERM-FINAL:{player_term_id}",
+    )
+    status = application.commands.execute("chief status")
+    if not status.ok or "renewal offer" not in status.message.lower():
+        raise AssertionError("the incumbent did not receive the final-term renewal decision")
+    rejection = application.commands.execute("chief reject")
+    if not rejection.ok or "reject" not in rejection.message.lower():
+        raise AssertionError(f"player rejection of the final permitted renewal failed: {rejection.message}")
+    application.advance_one_tick(
+        idempotency_key=f"BP05-E2E:SECOND-TERM-EXIT:{player_term_id}"
+    )
+    tenure_exit_tick = application.kernel.status().world_tick
+    if tenure_exit_tick != int(player_ends):
+        raise AssertionError("the Chief post did not reach the exact ten-year exclusive boundary")
+
+    cycle_id = application.chief_selection_cycle.open_for_current_outgoing_term()
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT shortlist FROM sw_police.chief_selection_cycle
+                WHERE cycle_id=%s AND outgoing_term_id=%s AND opened_tick=%s
+                """,
+                (cycle_id,player_term_id,tenure_exit_tick),
+            )
+            cycle_row = cur.fetchone()
+            cur.execute(
+                """
+                SELECT c.career_id,c.career_status,s.service_state,
+                       sw_police.authorised_post_occupancy_at_tick(%s,%s,NULL)
+                FROM sw_police.career_episode c
+                JOIN sw_police.personnel_service_current s
+                  ON s.personnel_id=c.personnel_id
+                WHERE c.personnel_id=%s AND c.career_status='active'
+                  AND s.is_primary
+                """,
+                (post_id,tenure_exit_tick,expected_successor),
+            )
+            serving_state = cur.fetchone()
+            cur.execute(
+                "SELECT count(*) FROM sw_police.chief_term WHERE personnel_id=%s",
+                (expected_successor,),
+            )
+            term_count = int(cur.fetchone()[0])
+            cur.execute(
+                """
+                SELECT event_kind,effective_tick,actor_ref
+                FROM sw_police.chief_term_event
+                WHERE term_id=%s AND event_kind='renewal_rejected'
+                """,
+                (player_term_id,),
+            )
+            final_decision = cur.fetchone()
+    if cycle_row is None:
+        raise AssertionError("Chief succession cycle did not open at the ten-year boundary")
+    if any(item.get("personnel_id") == str(expected_successor) for item in cycle_row[0]):
+        raise AssertionError("ten-year-capped incumbent remained eligible for another Chief selection")
+    if (
+        serving_state is None
+        or serving_state[1] != "active"
+        or serving_state[2] != "active"
+        or serving_state[3] != "vacant"
+        or term_count != 2
+        or final_decision is None
+        or int(final_decision[1]) != second_term_final_tick
+        or final_decision[2] != str(fixture_principal_id)
+    ):
+        raise AssertionError("ten-year tenure exit did not leave the incumbent in ordinary active police service")
+
     print(
-        "BP05 runtime/database E2E passed: frozen succession appointment -> "
-        f"authenticated player first renewal ({player_term_id}) -> third-term rejection."
+        "BP05 runtime/database E2E passed: five-year Chief term -> one player renewal -> "
+        "third-term rejection -> exact ten-year Chief-post exit with ordinary service retained."
     )
 
 
