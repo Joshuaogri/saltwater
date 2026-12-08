@@ -1,54 +1,72 @@
 \set ON_ERROR_STOP on
 DO $bp07_player_decline$
 DECLARE
-  v_fixture sw_test.bp07_npc_post_concurrency_fixture%ROWTYPE;
+  v_binding sw_player.identity_binding%ROWTYPE;
+  v_principal sw_auth.principal%ROWTYPE;
   v_personnel sw_police.personnel%ROWTYPE;
   v_career sw_police.career_episode%ROWTYPE;
-  v_player_id uuid:=gen_random_uuid();
-  v_principal_id uuid:=gen_random_uuid();
-  v_session_id uuid:=gen_random_uuid();
+  v_session uuid:=gen_random_uuid();
   v_policy text;
   v_current_rank text;
   v_target_rank text;
   v_tick bigint;
+  v_event_type smallint;
+  v_event_id bigint;
   v_decision uuid;
   v_post_before text;
   v_post_after text;
 BEGIN
-  -- Bind a disposable player identity to an established NPC officer. This
-  -- mirrors the canonical player/person binding without creating a duplicate
-  -- personnel career or mutating the NPC's existing rank history.
-  SELECT * INTO STRICT v_fixture
-  FROM sw_test.bp07_npc_post_concurrency_fixture
-  WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
+  SELECT binding.* INTO STRICT v_binding
+  FROM sw_player.identity_binding binding
+  JOIN sw_auth.principal principal
+    ON principal.principal_id=binding.principal_id
+   AND principal.person_id=binding.person_id
+  WHERE principal.principal_kind='player' AND principal.status='active'
+  ORDER BY binding.bound_at DESC LIMIT 1;
+  SELECT * INTO STRICT v_principal
+  FROM sw_auth.principal WHERE principal_id=v_binding.principal_id;
   SELECT * INTO STRICT v_personnel
   FROM sw_police.personnel
-  WHERE personnel_id=v_fixture.retry_personnel_id;
+  WHERE person_id=v_binding.person_id;
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+  -- The player's binding controls this canonical officer identity. The
+  -- underlying career episode may remain NPC-originated (player_id NULL).
   SELECT * INTO STRICT v_career
   FROM sw_police.career_episode
   WHERE personnel_id=v_personnel.personnel_id AND career_status='active'
   ORDER BY episode_no DESC LIMIT 1;
-
-  INSERT INTO sw_player.profile(player_id,display_name)
-  VALUES(v_player_id,'BP07 Promotion Decline Test Player');
-  INSERT INTO sw_auth.principal(
-    principal_id,issuer,subject,principal_kind,status,person_id
-  ) VALUES(
-    v_principal_id,'saltwater-test','bp07-promotion-decline-player',
-    'player','active',v_personnel.person_id
-  );
-  INSERT INTO sw_player.identity_binding(
-    principal_id,player_id,person_id,source_code
-  ) VALUES(
-    v_principal_id,v_player_id,v_personnel.person_id,'accepted_recruit_career'
-  );
-
-  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
   SELECT policy_version INTO v_policy FROM sw_auth.policy_version WHERE active;
   IF NOT FOUND THEN
     v_policy:='BP07-PLAYER-DECLINE-TEST-v1';
     INSERT INTO sw_auth.policy_version(policy_version,description,active)
     VALUES(v_policy,'Disposable player promotion-decline acceptance policy',true);
+  END IF;
+
+  -- A disposable player career may not yet have a substantive rank. Seed the
+  -- minimum existing rank only inside this isolated acceptance database.
+  IF NOT EXISTS(
+    SELECT 1 FROM sw_police.career_current_rank
+    WHERE career_id=v_career.career_id AND assignment_type='substantive'
+  ) THEN
+    SELECT event_type_id INTO STRICT v_event_type
+    FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED';
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    ) VALUES(
+      v_event_type,clock_timestamp(),v_tick,'person',v_personnel.person_id,
+      'BP07:PLAYER-DECLINE:FIXTURE:RANK',
+      jsonb_build_object('rank_code','CONSTABLE','assignment_type','substantive','fixture',true),
+      'BP07:PLAYER-DECLINE:FIXTURE:RANK'
+    ) RETURNING event_id INTO v_event_id;
+    INSERT INTO sw_police.career_rank_assignment(
+      rank_assignment_id,career_id,personnel_id,rank_code,assignment_type,
+      effective_from_tick,source_event_id,decision_ref,idempotency_key
+    ) VALUES(
+      gen_random_uuid(),v_career.career_id,v_personnel.personnel_id,
+      'CONSTABLE','substantive',v_tick,v_event_id,
+      'Disposable player promotion-decline fixture','BP07-PLAYER-DECLINE-FIXTURE-RANK'
+    );
   END IF;
 
   SELECT rank_code INTO STRICT v_current_rank
@@ -64,21 +82,21 @@ BEGIN
     session_id,principal_id,credential_digest,status,issued_at,expires_at,
     active_person_id,policy_version
   ) VALUES(
-    v_session_id,v_principal_id,gen_random_bytes(32),'active',
+    v_session,v_principal.principal_id,gen_random_bytes(32),'active',
     clock_timestamp(),clock_timestamp()+interval '1 hour',
-    v_personnel.person_id,v_policy
+    v_binding.person_id,v_policy
   );
 
   SELECT post_id INTO v_post_before
   FROM sw_police.career_current_post WHERE career_id=v_career.career_id;
   v_decision:=sw_police.record_player_promotion_decline(
-    v_session_id,v_target_rank,v_policy,'player:self',
+    v_session,v_target_rank,v_policy,'player:self',
     'I decline this promotion offer; I wish to remain in my current role.',
     'BP07:PLAYER-DECLINE:ACCEPTANCE','bp07-player-decline-acceptance-0001'
   );
 
   IF sw_police.record_player_promotion_decline(
-    v_session_id,v_target_rank,v_policy,'player:self',
+    v_session,v_target_rank,v_policy,'player:self',
     'I decline this promotion offer; I wish to remain in my current role.',
     'BP07:PLAYER-DECLINE:ACCEPTANCE','bp07-player-decline-acceptance-0001'
   )<>v_decision THEN
@@ -89,7 +107,7 @@ BEGIN
   FROM sw_police.career_current_post WHERE career_id=v_career.career_id;
   IF (SELECT count(*) FROM sw_police.career_promotion_decision
       WHERE promotion_decision_id=v_decision
-        AND player_id=v_player_id
+        AND player_id=v_binding.player_id
         AND decision_code='player_declined'
         AND authority_ref='player:self')<>1
      OR (SELECT count(*) FROM sw_police.career_current_rank
