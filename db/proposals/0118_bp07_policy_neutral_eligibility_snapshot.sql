@@ -52,7 +52,7 @@ CREATE FUNCTION sw_police.record_npc_eligibility_snapshot(
 ) RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path=pg_catalog,sw_police,sw_runtime,sw_core
+SET search_path=pg_catalog,sw_police,sw_professional_standards,sw_runtime,sw_core
 AS $bp07$
 DECLARE
   v_personnel sw_police.personnel%ROWTYPE;
@@ -63,6 +63,7 @@ DECLARE
   v_event_id bigint;
   v_snapshot_id uuid;
   v_item jsonb;
+  v_final_finding_refs jsonb;
 BEGIN
   IF p_personnel_id IS NULL
      OR length(btrim(coalesce(p_target_rank_code,''))) NOT BETWEEN 1 AND 80
@@ -130,6 +131,28 @@ BEGIN
      OR v_personnel.personnel_category<>'sworn_officer' THEN
     RAISE EXCEPTION 'eligibility snapshot requires active sworn personnel';
   END IF;
+
+  -- A final BP31 finding (including its current overturned outcome) must be
+  -- disclosed in the eligibility evidence. It is not an automatic promotion
+  -- bar: the criterion remains not_assessed until the governing policy and
+  -- competent authority determine its effect.
+  SELECT coalesce(
+    jsonb_agg(f.finding_id||':'||f.outcome ORDER BY f.effective_tick,f.finding_id),
+    '[]'::jsonb
+  ) INTO v_final_finding_refs
+  FROM sw_professional_standards.bp31_downstream_finding_reference f
+  WHERE f.subject_person_id=v_personnel.person_id
+    AND f.effective_tick<=p_assessed_tick;
+  IF jsonb_array_length(v_final_finding_refs)>0
+     AND NOT EXISTS (
+       SELECT 1 FROM jsonb_array_elements(p_criterion_results) x
+       WHERE x->>'criterion_code'='professional_standards_final_finding'
+         AND x->>'outcome'='not_assessed'
+         AND (x->'evidence_refs') @> v_final_finding_refs
+     ) THEN
+    RAISE EXCEPTION 'current final BP31 finding(s) must be included as not_assessed eligibility evidence; no automatic bar is applied';
+  END IF;
+
   IF EXISTS(SELECT 1 FROM sw_player.identity_binding WHERE person_id=v_personnel.person_id) THEN
     RAISE EXCEPTION 'player-bound candidates require a separately approved player-agency pathway';
   END IF;
