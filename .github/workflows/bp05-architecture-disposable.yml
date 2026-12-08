@@ -1,3 +1,4 @@
+# BP05 disposable architecture validation is intentionally isolated from production Neon.
 name: BP05 police architecture disposable acceptance
 
 on:
@@ -18,6 +19,7 @@ on:
       - "db/proposals/0219_bp07_player_own_career_reader.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
       - "tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql"
+      - "runtime/bp05_chief_selection_cycle.py"
       - "runtime/bp07_retirement_scheduler.py"
       - "runtime/scheduling.py"
       - "runtime/bp07_retirement_scheduler.py"
