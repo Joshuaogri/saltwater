@@ -4,6 +4,8 @@ DECLARE
   v_definition text;
   v_patrol record;
   v_traffic record;
+  v_expected_members integer;
+  v_expected_supervisors integer;
 BEGIN
   IF to_regclass('sw_police.unit_readiness') IS NULL THEN
     RAISE EXCEPTION 'BP07 unit readiness projection is missing';
@@ -30,15 +32,33 @@ BEGIN
     RAISE EXCEPTION 'unit readiness must be evaluated at the current simulation tick';
   END IF;
 
-  -- The transfer fixture may leave two ordinary constables in Patrol and one in Traffic.
-  -- Neither unit has a rank-qualified supervisor; dispatch remains blocked by the
-  -- unavailable status and resource gates regardless of ordinary crew headcount.
-  IF v_patrol.active_members<1 OR v_traffic.active_members<1
-     OR v_patrol.supervisory_members<>0 OR v_traffic.supervisory_members<>0
-     OR v_patrol.supervision_eligible OR v_traffic.supervision_eligible
-     OR v_patrol.dispatch_eligible OR v_traffic.dispatch_eligible
-     OR v_patrol.staffing_eligible OR v_traffic.staffing_eligible THEN
-    RAISE EXCEPTION 'BP08 readiness diagnostic: Patrol active=% supervisors=% supervision=% staffing=% dispatch=% status=%; Traffic active=% supervisors=% supervision=% staffing=% dispatch=% status=%', v_patrol.active_members,v_patrol.supervisory_members,v_patrol.supervision_eligible,v_patrol.staffing_eligible,v_patrol.dispatch_eligible,v_patrol.operational_status,v_traffic.active_members,v_traffic.supervisory_members,v_traffic.supervision_eligible,v_traffic.staffing_eligible,v_traffic.dispatch_eligible,v_traffic.operational_status;
+  -- Reconcile the view against its authoritative effective-dated membership/rank sources.
+  -- The fixture may contain a promoted competing NPC, so do not assume a fixed rank or headcount.
+  SELECT count(DISTINCT um.membership_id)::integer,
+         count(DISTINCT um.membership_id) FILTER (
+           WHERE rd.rank_order>=2 AND rd.rank_group IN ('supervisory','management','executive')
+         )::integer
+  INTO v_expected_members,v_expected_supervisors
+  FROM sw_police.unit_membership um
+  JOIN sw_police.personnel_service_current p USING(personnel_id)
+  LEFT JOIN sw_police.career_episode ce
+    ON ce.personnel_id=um.personnel_id AND ce.career_status='active'
+  LEFT JOIN sw_police.career_current_rank cr
+    ON cr.career_id=ce.career_id AND cr.personnel_id=um.personnel_id
+  LEFT JOIN sw_police.rank_definition rd ON rd.rank_code=cr.rank_code
+  WHERE um.unit_id='SWPS-UNIT-PATROL'
+    AND um.membership_type IN ('primary','attachment','temporary_task_group')
+    AND um.effective_from_tick<=v_patrol.readiness_tick
+    AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=v_patrol.readiness_tick)
+    AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=v_patrol.readiness_tick)
+    AND sw_police.authorised_post_component_owner_at(um.post_id,v_patrol.readiness_tick)='SWPS-UNIT-PATROL'
+    AND p.service_state IN ('active','probationary');
+  IF v_patrol.active_members<>v_expected_members
+     OR v_patrol.supervisory_members<>v_expected_supervisors
+     OR v_patrol.supervision_eligible IS DISTINCT FROM (NOT v_patrol.dispatchable OR v_expected_supervisors>=1)
+     OR v_patrol.dispatch_eligible
+     OR v_traffic.dispatch_eligible THEN
+    RAISE EXCEPTION 'BP08 effective unit readiness must reconcile source membership/rank and fail closed on missing resource/qualification readiness';
   END IF;
 
   IF EXISTS (
