@@ -8,11 +8,17 @@ DECLARE
   v_rank_fit_without_qualification_policy integer;
   v_mapped_posts integer;
   v_definitions integer;
+  v_policy_count integer;
+  v_civilian_not_required_posts integer;
+  v_investigator_required_posts integer;
+  v_unconfigured_rank_fit_posts integer;
   v_writer_definition text;
+  v_qualification_guard_definition text;
 BEGIN
   IF to_regclass('sw_police.civilian_classification_definition') IS NULL
      OR to_regclass('sw_police.position_civilian_classification_requirement') IS NULL
      OR to_regclass('sw_police.personnel_civilian_classification') IS NULL
+     OR to_regclass('sw_police.position_qualification_policy') IS NULL
      OR to_regprocedure('sw_police.record_npc_civilian_classification(uuid,text,bigint,text,text,text,text,text)') IS NULL
      OR to_regprocedure('sw_police.enforce_civilian_classification_for_post()') IS NULL THEN
     RAISE EXCEPTION 'BP08 civilian classification gate is incomplete';
@@ -37,6 +43,72 @@ BEGIN
   IF v_definitions<>6 THEN
     RAISE EXCEPTION 'expected six canonical civilian classification families, found %',v_definitions;
   END IF;
+  SELECT count(*) INTO v_policy_count
+  FROM sw_police.position_qualification_policy;
+  IF v_policy_count<>7 THEN
+    RAISE EXCEPTION 'expected six civilian not-required policies and one investigator required policy, found %',v_policy_count;
+  END IF;
+
+  SELECT count(*) INTO v_civilian_not_required_posts
+  FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
+  JOIN sw_police.position_definition position USING(position_id)
+  JOIN sw_police.position_qualification_policy policy
+    ON policy.position_id=position.position_id
+   AND policy.policy_status='not_required'
+   AND policy.effective_from_tick<=0
+   AND (policy.effective_to_tick IS NULL OR policy.effective_to_tick>=0)
+  WHERE position.position_type='civilian';
+  IF v_civilian_not_required_posts<>82 THEN
+    RAISE EXCEPTION 'all 82 civilian entry posts must have an explicit not-required BP32 policy plus classification gate; found %',v_civilian_not_required_posts;
+  END IF;
+
+  SELECT count(*) INTO v_investigator_required_posts
+  FROM sw_police.authorised_post post
+  JOIN sw_police.position_qualification_policy policy
+    ON policy.position_id=post.position_id
+   AND policy.policy_status='required'
+   AND policy.effective_from_tick<=0
+   AND (policy.effective_to_tick IS NULL OR policy.effective_to_tick>=0)
+  WHERE post.position_id='SWPS-POS-INVESTIGATOR';
+  IF v_investigator_required_posts<>48 THEN
+    RAISE EXCEPTION 'all 48 investigator posts must retain an explicit required qualification policy; found %',v_investigator_required_posts;
+  END IF;
+
+  SELECT count(*) INTO v_unconfigured_rank_fit_posts
+  FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
+  JOIN sw_police.position_definition position USING(position_id)
+  WHERE position.position_type IN ('sworn','mixed')
+    AND position.minimum_rank_order<=1 AND position.maximum_rank_order>=1
+    AND NOT EXISTS (
+      SELECT 1 FROM sw_police.position_qualification_policy policy
+      WHERE policy.position_id=position.position_id
+        AND policy.effective_from_tick<=0
+        AND (policy.effective_to_tick IS NULL OR policy.effective_to_tick>=0)
+    );
+  IF v_unconfigured_rank_fit_posts<>240 THEN
+    RAISE EXCEPTION 'the 240 non-investigator Constable-rank-fit posts must remain fail-closed until qualification policy is approved; found %',v_unconfigured_rank_fit_posts;
+  END IF;
+
+  SELECT pg_get_functiondef('sw_police.enforce_personnel_qualification_for_post()'::regprocedure)
+  INTO v_qualification_guard_definition;
+  IF position('qualification policy is not configured for position' IN v_qualification_guard_definition)=0
+     OR position('required qualification policy has no effective requirements' IN v_qualification_guard_definition)=0 THEN
+    RAISE EXCEPTION 'BP07 appointment qualification guard does not fail closed on missing or empty policy';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname='position_qualification_policy_immutable'
+      AND tgrelid='sw_police.position_qualification_policy'::regclass
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'position qualification policy must be immutable';
+  END IF;
+
 
   SELECT count(*) INTO v_civilian_posts
   FROM sw_police.authorised_post post
