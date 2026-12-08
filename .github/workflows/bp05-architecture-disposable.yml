@@ -13,6 +13,7 @@ on:
       - "tests/pkg001/bp07_npc_rank_transition_acceptance.sql"
       - "tests/pkg001/bp07_npc_post_transfer_acceptance.sql"
       - "tests/pkg001/bp07_player_own_career_read_acceptance.sql"
+      - "tests/pkg001/bp07_player_promotion_decline_acceptance.sql"
       - "tests/pkg001/bp05_chief_runtime_database_e2e.py"
       - "tests/pkg001/bp05_chief_retirement_runtime_database_e2e.py"
       - "db/proposals/0236_bp07_controlled_occupied_post_abolition.sql"
@@ -174,6 +175,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0219_bp07_player_own_career_reader.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0110_bp31_minimum_professional_standards_interface.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0118_bp07_policy_neutral_eligibility_snapshot.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0238_bp07_manual_promotion_decisions.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql
@@ -295,3 +299,5 @@ jobs:
       # CAREER-044 runs after the authenticated player identity is established by the E2E fixture.
       - name: Verify player-facing own-career read and identity confidentiality
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_player_own_career_read_acceptance.sql
+      - name: Verify player promotion decline and no-adverse-inference outcome
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_player_promotion_decline_acceptance.sql
