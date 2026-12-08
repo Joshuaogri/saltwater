@@ -17,6 +17,16 @@ on:
       - 'tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql'
       - 'db/proposals/0026_bp08_unit_deployment.sql'
       - 'db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql'
+      - 'db/proposals/0042_bp05_command_succession_and_acting_command.sql'
+      - 'db/migrations/0076_bp08_unit_command_role_reconciliation.sql'
+      - 'db/proposals/0051_bp37_temporal_configuration_persistence.sql'
+      - 'db/proposals/0055_bp05_chief_term_ledger.sql'
+      - 'db/proposals/0056_bp05_chief_term_lifecycle_writer.sql'
+      - 'db/proposals/0155_bp08_opening_command_delegation.sql'
+      - 'db/proposals/0156_bp08_opening_delegation_command_reader_integration.sql'
+      - 'db/proposals/0157_bp08_opening_delegation_expiry_writer.sql'
+      - 'tests/pkg001/test_opening_chief_appointment_postgres.py'
+      - 'tests/pkg001/temporal_runtime_reader_fixture.sql'
       - 'db/proposals/0043_bp05_controlled_structure_change_writer.sql'
       - 'db/proposals/0059_bp05_reorganisation_ownership_history.sql'
       - 'db/proposals/0027_bp09_police_resource_readiness.sql'
@@ -116,11 +126,13 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f db/proposals/0026_bp08_unit_deployment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0043_bp05_controlled_structure_change_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0059_bp05_reorganisation_ownership_history.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0027_bp09_police_resource_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0047_bp07_sequential_post_occupancy.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0048_bp08_effective_unit_membership.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0076_bp08_unit_command_role_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0088_bp07_position_rank_eligibility_guard.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0089_bp07_controlled_npc_post_appointment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0096_bp06_controlled_npc_substantive_rank_assignment.sql
@@ -155,3 +167,20 @@ jobs:
         run: python runtime/assign_opening_police_staffing_allocation.py
       - name: Run integrated 500-person BP08 opening allocation acceptance
         run: psql -v ON_ERROR_STOP=1 -f tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql
+      - name: Apply BP37 calendar and BP05 Chief term ledgers for tick-zero opening selection
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0051_bp37_temporal_configuration_persistence.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0055_bp05_chief_term_ledger.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0056_bp05_chief_term_lifecycle_writer.sql
+      - name: Apply scoped BP08 opening delegation and command reader
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0155_bp08_opening_command_delegation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0156_bp08_opening_delegation_command_reader_integration.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0157_bp08_opening_delegation_expiry_writer.sql
+      - name: Activate disposable BP37 calendar and restore pre-player opening state
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
+          psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=1,player_present=false WHERE singleton=1 AND world_tick=0 AND state=2 AND player_present=true"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND state=1 AND player_present=false AND bootstrap_open=false AND world_tick=0) THEN RAISE EXCEPTION 'tick-zero opening runtime state not restored'; END IF; END \$\$;"
+      - name: Select and appoint the opening Chief and delegate approved BP08 opening authorities
+        run: python -m unittest tests.pkg001.test_opening_chief_appointment_postgres -v
