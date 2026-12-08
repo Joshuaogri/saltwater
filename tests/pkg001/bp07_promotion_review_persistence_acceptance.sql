@@ -65,7 +65,7 @@ BEGIN
   -- A conflicted reviewer is rejected before a case is recorded.
   BEGIN
     PERFORM sw_police.record_bp07_promotion_review(
-      v_review_id||'-BAD',v_decision.promotion_decision_id,'BP07:TEST:NOTICE',
+      v_review_id||'-BAD',v_decision.promotion_decision_id,'BP07:TEST:NOTICE','BP41:DELIVERY:BAD-RECEIPT',
       v_tick,v_tick+10,v_tick+15,'npc:panel:chair',
       '["npc:panel:chair","npc:panel:member"]'::jsonb,
       '["npc:board-secretary","npc:candidate-advocate"]'::jsonb,
@@ -83,7 +83,7 @@ BEGIN
   v_rejected:=false;
   BEGIN
     PERFORM sw_police.record_bp07_promotion_review(
-      v_review_id||'-LATE',v_decision.promotion_decision_id,'BP07:TEST:NOTICE',
+      v_review_id||'-LATE',v_decision.promotion_decision_id,'BP07:TEST:NOTICE','BP41:DELIVERY:LATE-RECEIPT',
       v_tick,v_tick-1,v_tick+15,'npc:independent-reviewer',
       '["npc:panel:chair","npc:panel:member"]'::jsonb,
       '["npc:board-secretary","npc:candidate-advocate"]'::jsonb,
@@ -100,7 +100,7 @@ BEGIN
 
   v_record:=sw_police.record_bp07_promotion_review(
     v_review_id,v_decision.promotion_decision_id,'BP07:TEST:NOTICE:'||v_review_id,
-    v_tick,v_tick+10,v_tick+15,'npc:independent-reviewer',
+    'BP41:DELIVERY:RECEIPT:'||v_review_id,v_tick,v_tick+10,v_tick+15,'npc:independent-reviewer',
     '["npc:panel:chair","npc:panel:member"]'::jsonb,
     '["npc:board-secretary","npc:candidate-advocate"]'::jsonb,
     '["material_procedural_error","misapplication_of_policy"]'::jsonb,
@@ -115,7 +115,8 @@ BEGIN
   IF v_content->>'status'<>'filed'
      OR v_content->>'promotion_decision_id'<>v_decision.promotion_decision_id::text
      OR v_content->>'reviewer_ref'<>'npc:independent-reviewer'
-     OR v_content->>'notice_ref'<>'BP07:TEST:NOTICE:'||v_review_id THEN
+     OR v_content->>'notice_ref'<>'BP07:TEST:NOTICE:'||v_review_id
+     OR v_content->>'notice_delivery_ref'<>'BP41:DELIVERY:RECEIPT:'||v_review_id THEN
     RAISE EXCEPTION 'durable BP07 review filing did not preserve the original decision, notice and independent reviewer';
   END IF;
 
@@ -182,7 +183,7 @@ BEGIN
   IF has_table_privilege('sw_game_command','sw_police.career_promotion_panel_record','INSERT')
      OR has_table_privilege('sw_game_command','sw_police.career_promotion_panel_record','UPDATE')
      OR has_function_privilege('sw_game_readonly',
-       'sw_police.record_bp07_promotion_review(text,uuid,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text)',
+       'sw_police.record_bp07_promotion_review(text,uuid,text,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text)',
        'EXECUTE')
      OR NOT has_function_privilege('sw_game_command',
        'sw_police.record_bp07_promotion_review(text,uuid,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text)',
