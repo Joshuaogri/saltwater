@@ -316,6 +316,8 @@ BEGIN
   FROM bp05_fixture_officer WHERE role_code='candidate1';
   SELECT person_id INTO STRICT v_candidate7_person_id
   FROM bp05_fixture_officer WHERE role_code='candidate7';
+  SELECT person_id INTO STRICT v_director_person_id
+  FROM bp05_fixture_person WHERE role_code='director';
   SELECT person_id INTO STRICT v_candidate7_person_id
   FROM bp05_fixture_officer WHERE role_code='candidate7';
 
@@ -2257,6 +2259,10 @@ DECLARE
   v_attachment_day_ticks bigint;
   v_attachment_due_tick bigint;
   v_expired_count integer;
+  v_director_person_id integer;
+  v_traffic_coverage_to_end uuid;
+  v_traffic_supervisor_appointment uuid;
+  v_traffic_close_event bigint;
   v_bp08_geo_area_ref text;
   v_bp08_geo_coverage_v1 uuid:='00000000-0000-4000-8000-000000000872';
   v_bp08_geo_coverage_v2 uuid:='00000000-0000-4000-8000-000000000873';
@@ -2973,6 +2979,60 @@ BEGIN
        WHERE unit_id='SWPS-UNIT-TRAFFIC' AND resulting_state='closed'
          AND source_ref='BP08:TEST:TRAFFIC-CLOSE-BLOCKED') THEN
     RAISE EXCEPTION 'blocked unit dissolution must preserve suspended state and append no closure event';
+  END IF;
+
+  -- UNIT-039: clear the remaining operational dependencies, vacate the
+  -- incumbent command post through BP07, then let the parent division
+  -- commander authorise the final dissolution.
+  SELECT responsibility_id INTO STRICT v_traffic_coverage_to_end
+  FROM sw_police.unit_geographic_responsibility
+  WHERE unit_id='SWPS-UNIT-TRAFFIC' AND lifecycle_state='active';
+  PERFORM * FROM sw_police.end_unit_geographic_responsibility(
+    v_traffic_coverage_to_end,
+    'officer-person:'||v_candidate7_person_id::text,
+    'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+    'Clear Traffic primary geographic responsibility before dissolution.',
+    'BP08:UNIT-039:COVERAGE-END','BP08:UNIT-039:COVERAGE-END',
+    v_attachment_due_tick
+  );
+  SELECT position_appointment_id INTO STRICT v_traffic_supervisor_appointment
+  FROM bp05_fixture_officer WHERE role_code='candidate7';
+  PERFORM sw_police.vacate_npc_authorised_post(
+    v_traffic_supervisor_appointment,v_attachment_due_tick+1,
+    'officer-person:'||v_candidate7_person_id::text,
+    'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+    'Vacate the incumbent Traffic command post as the final dissolution prerequisite.',
+    'BP08:UNIT-039:COMMAND-POST-VACATED','BP08:UNIT-039:COMMAND-POST-VACATED'
+  );
+  SELECT event_id INTO STRICT v_traffic_close_event
+  FROM sw_police.change_unit_lifecycle_state(
+    'SWPS-UNIT-TRAFFIC','closed',
+    'officer-person:'||v_director_person_id::text,
+    'SWPS-POST-SWPS-DIV-UNIFORM-SWPS-POS-DIVDIRECTOR-001',
+    'Dissolve Traffic after all deployments, attachments, geographic responsibilities, rosters and filled posts are cleared.',
+    'BP08:UNIT-039:CLOSE','BP08:UNIT-039:CLOSE',
+    v_attachment_due_tick+1
+  );
+  IF (SELECT lifecycle_state FROM sw_police.unit_profile
+      WHERE unit_id='SWPS-UNIT-TRAFFIC')<>'closed'
+     OR NOT EXISTS(SELECT 1 FROM sw_police.unit_lifecycle_event
+      WHERE unit_id='SWPS-UNIT-TRAFFIC' AND resulting_state='closed'
+        AND source_event_id=v_traffic_close_event
+        AND effective_tick=v_attachment_due_tick+1)
+     OR EXISTS(SELECT 1 FROM sw_police.authorised_post ap
+      WHERE sw_police.authorised_post_component_owner_at(ap.post_id,v_attachment_due_tick+1)='SWPS-UNIT-TRAFFIC'
+        AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,v_attachment_due_tick+1,NULL)='filled')
+     OR EXISTS(SELECT 1 FROM sw_police.unit_geographic_responsibility
+      WHERE unit_id='SWPS-UNIT-TRAFFIC' AND lifecycle_state='active')
+     OR EXISTS(SELECT 1 FROM sw_police.unit_temporary_attachment
+      WHERE (home_unit_id='SWPS-UNIT-TRAFFIC' OR host_unit_id='SWPS-UNIT-TRAFFIC')
+        AND lifecycle_state IN ('active','suspended'))
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment
+      WHERE unit_id='SWPS-UNIT-TRAFFIC'
+        AND status IN ('proposed','awaiting_approval','authorised','issued','acknowledged','mobilising','active','paused'))
+     OR EXISTS(SELECT 1 FROM sw_police.duty_roster_plan
+      WHERE unit_id='SWPS-UNIT-TRAFFIC' AND lifecycle_state IN ('authorised','published')) THEN
+    RAISE EXCEPTION 'UNIT-039 successful dissolution must leave no active dependencies or filled posts';
   END IF;
 END
 $bp05_selection$;
