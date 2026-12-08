@@ -1091,9 +1091,9 @@ BEGIN
       '00000000-0000-4000-8000-000000000863','SWPS-UNIT-PATROL',
       'emergency_redeployment',v_emergency_incident_ref,NULL,
       'Attempt emergency order without its own risk and displacement assessment',
-      1,ARRAY[v_patrol_membership]::uuid[],ARRAY['patrol']::text[],
+      1::smallint,ARRAY[v_patrol_membership]::uuid[],ARRAY['patrol']::text[],
       'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-      10,15,'BP05-D03:EMERGENCY-MISSING-ASSESSMENT',
+      10::bigint,15::bigint,'BP05-D03:EMERGENCY-MISSING-ASSESSMENT',
       'BP05-D03:EMERGENCY-MISSING-ASSESSMENT'
     );
     RAISE EXCEPTION 'emergency redeployment was accepted without a matching assessment and displaced-task record';
