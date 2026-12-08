@@ -33,7 +33,7 @@ BEGIN
  OR p_actor_ref IS NULL OR p_authority_ref IS NULL OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000
  OR p_source_ref IS NULL OR p_idempotency_key IS NULL OR p_effective_tick IS NULL OR p_effective_tick<0
  THEN RAISE EXCEPTION 'invalid BP08 unit status command'; END IF;
- SELECT * INTO v_unit FROM sw_police.unit_profile WHERE unit_id=p_unit_id FOR UPDATE;
+ SELECT * INTO v_unit FROM sw_police.unit_profile u WHERE u.unit_id=p_unit_id FOR UPDATE;
  IF NOT FOUND OR v_unit.lifecycle_state='closed' THEN RAISE EXCEPTION 'unit is not operationally active'; END IF;
  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present OR p_effective_tick<v_runtime.world_tick
@@ -70,7 +70,7 @@ BEGIN
  OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000 OR p_source_ref IS NULL
  OR p_idempotency_key IS NULL OR p_effective_tick IS NULL OR p_effective_tick<0
  THEN RAISE EXCEPTION 'invalid BP08 unit lifecycle command'; END IF;
- SELECT * INTO v_unit FROM sw_police.unit_profile WHERE unit_id=p_unit_id FOR UPDATE;
+ SELECT * INTO v_unit FROM sw_police.unit_profile u WHERE u.unit_id=p_unit_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'unit not found'; END IF;
  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present OR p_effective_tick<v_runtime.world_tick
@@ -103,7 +103,7 @@ BEGIN
  v_code:=CASE p_new_state WHEN 'suspended' THEN 'UNIT_SUSPENDED' WHEN 'active' THEN 'UNIT_REACTIVATED' ELSE 'UNIT_CLOSED' END;
  v_event:=sw_runtime.submit_event_work(v_code,'police','bp08:unit-lifecycle:change',1,1,
   p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp08',p_source_ref,NULL,p_unit_id,'police_operational',5);
- UPDATE sw_police.unit_profile SET lifecycle_state=p_new_state WHERE unit_id=p_unit_id;
+ UPDATE sw_police.unit_profile u SET lifecycle_state=p_new_state WHERE u.unit_id=p_unit_id;
  INSERT INTO sw_police.unit_lifecycle_event(
   unit_id,source_event_id,event_kind,prior_state,resulting_state,effective_tick,
   actor_ref,authority_ref,reason,source_ref
