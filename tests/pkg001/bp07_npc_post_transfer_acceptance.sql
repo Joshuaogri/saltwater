@@ -183,6 +183,9 @@ BEGIN
     'Disposable acceptance: transfer the incumbent before abolishing the occupied authorised post',
     'BP07:NPC-POST-ABOLITION:ACCEPTANCE','bp07-npc-post-abolition-acceptance-0001'
   );
+  UPDATE sw_runtime.state SET world_tick=v_tick+2
+  WHERE singleton=1 AND world_tick=v_tick+1;
+  IF NOT FOUND THEN RAISE EXCEPTION 'could not advance to occupied-post abolition boundary'; END IF;
   IF v_abolished_appointment<>v_abolition_replay
      OR NOT EXISTS(
        SELECT 1 FROM sw_police.career_current_post
@@ -212,7 +215,7 @@ BEGIN
   v_abolition_rejected:=false;
   BEGIN
     PERFORM sw_police.appoint_npc_to_authorised_post(
-      v_fixture.retry_personnel,v_destination,'substantive',v_tick+2,
+      v_fixture.retry_personnel_id,v_destination,'substantive',v_tick+3,
       'test:bp07-post-abolition-negative','test:bp07-post-abolition-authority',
       'An abolished post must never accept another appointment',
       'BP07:NPC-POST-ABOLITION:NEGATIVE','bp07-npc-post-abolition-negative-0001'
