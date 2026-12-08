@@ -395,6 +395,8 @@ class PostgresChiefAppointmentService:
                         (post_id,),
                     )
                     term_number = cur.fetchone()[0]
+                    if opening_initialisation and term_number != 1:
+                        raise ChiefAppointmentError("opening Chief initialisation is permitted only before any Chief term has ever been recorded")
                     cur.execute(
                         """
                         INSERT INTO sw_police.chief_term(
