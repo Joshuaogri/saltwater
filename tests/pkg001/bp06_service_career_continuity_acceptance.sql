@@ -38,8 +38,8 @@ DECLARE
   v_separation_event_id bigint;
   v_correction_id uuid;
   v_correction_replay uuid;
-  v_permission_grant_count_before bigint;
-  v_principal_role_count_before bigint;
+  v_permission_grant_snapshot_before text;
+  v_principal_role_snapshot_before text;
 BEGIN
   UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
   UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND bootstrap_open;
@@ -354,8 +354,10 @@ BEGIN
   END IF;
 
   -- CAREER-037: acting rank must not create BP42 permissions or clearance grants.
-  SELECT count(*) INTO v_permission_grant_count_before FROM sw_auth.permission_grant;
-  SELECT count(*) INTO v_principal_role_count_before FROM sw_auth.principal_role;
+  SELECT md5(coalesce(string_agg(row_json,E'\\n' ORDER BY row_json),'')) INTO v_permission_grant_snapshot_before
+  FROM (SELECT to_jsonb(g)::text AS row_json FROM sw_auth.permission_grant g) grants_before;
+  SELECT md5(coalesce(string_agg(row_json,E'\\n' ORDER BY row_json),'')) INTO v_principal_role_snapshot_before
+  FROM (SELECT to_jsonb(r)::text AS row_json FROM sw_auth.principal_role r) roles_before;
 
   -- A temporary acting rank overlays, but never rewrites, the substantive rank.
   v_acting_rank_assignment_id:=sw_police.appoint_npc_acting_rank(
@@ -374,8 +376,12 @@ BEGIN
     'Disposable acting-rank interval for continuity acceptance',
     'BP06-AT03:ACTING-RANK','bp06-at03-acting-rank-0001'
   );
-  IF (SELECT count(*) FROM sw_auth.permission_grant)<>v_permission_grant_count_before
-     OR (SELECT count(*) FROM sw_auth.principal_role)<>v_principal_role_count_before THEN
+  IF (SELECT md5(coalesce(string_agg(row_json,E'\\n' ORDER BY row_json),'')) 
+      FROM (SELECT to_jsonb(g)::text AS row_json FROM sw_auth.permission_grant g) grants_after)
+       <>v_permission_grant_snapshot_before
+     OR (SELECT md5(coalesce(string_agg(row_json,E'\\n' ORDER BY row_json),'')) 
+         FROM (SELECT to_jsonb(r)::text AS row_json FROM sw_auth.principal_role r) roles_after)
+       <>v_principal_role_snapshot_before THEN
     RAISE EXCEPTION 'acting-rank appointment created or changed BP42 permission grants or principal roles';
   END IF;
   IF v_acting_rank_assignment_id<>v_acting_rank_replay
