@@ -302,7 +302,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_police,sw_runtim
 AS $bp08$
 DECLARE v_row sw_police.unit_temporary_attachment%ROWTYPE; v_runtime sw_runtime.state%ROWTYPE; v_event bigint;
 BEGIN
- SELECT * INTO v_row FROM sw_police.unit_temporary_attachment WHERE attachment_id=p_id FOR UPDATE;
+ SELECT * INTO v_row FROM sw_police.unit_temporary_attachment a WHERE a.attachment_id=p_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'attachment not found'; END IF;
  IF p_actor IS NULL OR p_authority IS NULL OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000
  OR p_source IS NULL OR p_key IS NULL OR p_tick IS NULL OR p_tick<0 THEN
@@ -320,7 +320,7 @@ BEGIN
  IF v_row.lifecycle_state NOT IN ('active','suspended') THEN RAISE EXCEPTION 'attachment is not active'; END IF;
  v_event:=sw_runtime.submit_event_work('UNIT_ATTACHMENT_RETURNED','police','bp08:attachment:return',1,1,
   p_tick,0,p_key,p_actor,'bp08',p_source,NULL,p_id,'police_operational',5);
- UPDATE sw_police.unit_temporary_attachment SET lifecycle_state='ended',actual_end_tick=p_tick WHERE attachment_id=p_id;
+ UPDATE sw_police.unit_temporary_attachment a SET lifecycle_state='ended',actual_end_tick=p_tick WHERE a.attachment_id=p_id;
  INSERT INTO sw_police.unit_temporary_attachment_event(
   attachment_id,source_event_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
  ) VALUES(p_id,v_event,'returned',p_tick,p_actor,p_authority,p_reason,p_source);
