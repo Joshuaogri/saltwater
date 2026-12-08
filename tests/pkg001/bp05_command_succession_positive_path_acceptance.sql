@@ -61,6 +61,7 @@ DECLARE
   v_bp12_handover_count bigint;
   v_bp12_handover_document jsonb;
   v_unit_membership_rows bigint;
+  v_authorised_post_count_before bigint;
   v_unit_members_tick0 bigint;
   v_unit_members_tick10 bigint;
   v_unit_active_members integer;
@@ -417,6 +418,36 @@ BEGIN
   IF v_unit_membership_rows<>6 THEN
     RAISE EXCEPTION 'NPC substantive post appointments must create six linked Patrol unit membership records; found %',
       v_unit_membership_rows;
+  END IF;
+
+  -- UNIT-007: no post can be invented to exceed the authorised establishment.
+  -- Candidate6 has a future-dated post beginning at tick 10, so is free at tick 5.
+  -- Without an explicit BP05/BP34 temporary-establishment exception, an
+  -- unregistered extra post must be rejected and leave no event or appointment.
+  SELECT count(*) INTO v_authorised_post_count_before
+  FROM sw_police.authorised_post;
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_candidate6,'SWPS-POST-BP08-UNAUTHORISED-OVERSTRENGTH-001',
+      'substantive',5,'domain:bp08-overstrength-test',
+      'BP08:TEST:NO-OVERSTRENGTH-EXCEPTION',
+      'Reject additional unit post without BP05 establishment and BP34 budget authority',
+      'BP08:TEST:UNAUTHORISED-OVERSTRENGTH',
+      'BP08:TEST:UNAUTHORISED-OVERSTRENGTH'
+    );
+    RAISE EXCEPTION 'BP08 accepted a post outside the authorised establishment';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM<>'unknown authorised post' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR (SELECT count(*) FROM sw_police.authorised_post)<>v_authorised_post_count_before
+     OR EXISTS(SELECT 1 FROM sw_police.career_post_appointment
+       WHERE idempotency_key='BP08:TEST:UNAUTHORISED-OVERSTRENGTH')
+     OR EXISTS(SELECT 1 FROM sw_core.simulation_event
+       WHERE idempotency_key='BP08:TEST:UNAUTHORISED-OVERSTRENGTH') THEN
+    RAISE EXCEPTION 'unauthorised over-strength attempt changed establishment or left an appointment/event';
   END IF;
 
   SELECT count(*) INTO v_unit_members_tick0
