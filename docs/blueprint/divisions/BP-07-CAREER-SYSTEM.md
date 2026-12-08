@@ -180,6 +180,21 @@ The Police Chief is subject to exactly the same compulsory retirement rule as ev
 ### 8.3 Calculation integrity
 Expose a reproducible calculation: service commencement, approved credits, excluded intervals, adjustments, governing policy version and result. No manual override without authorised adjustment event, reason and provenance. The same events and policy version must produce the same result.
 
+### 8.4 Prior-service and interruption credit policy (SW-POL-001)
+
+The default rule is **no automatic prior-service or interruption credit**.
+
+- Prior police service may be credited only when the exact period is independently verified from an authoritative former-employer/personnel record and formally approved by a competent, separately authorised adjudicator under an identified policy version.
+- Evidence must establish identity, sworn-police status, employing authority, exact commencement/end dates, any required full-time-equivalent basis, and any already credited or overlapping service. Applicant/NPC assertion, former rank, service number or narrative alone is insufficient.
+- The verifier must be separate from the applicant/NPC and the person supplying the evidence. The decision records verifier, adjudicator/authority, evidence reference, policy/version, exact interval, credited service ticks, reason and effective date.
+- Unverified, disputed, incomplete or conflicting periods remain unresolved and contribute **zero** credited service until resolved.
+- A career break, service gap, unpaid/non-service interval, suspension or other interruption receives **zero automatic credit**. Periods before and after a break may be assessed separately; the break itself is excluded. A different treatment for a legally continuous-service interval requires its own explicit, approved policy rule.
+- The same service tick/day cannot be credited twice across employers or career episodes. Overlapping claims are rejected or held for reconciliation.
+- Corrections append a linked reversal/replacement decision with provenance; original decisions are never overwritten.
+- If an unresolved/conflicting/unauthorised decision could change the retirement boundary, the service-year projection holds at the last defensible result rather than guessing.
+
+The 35-year mandatory-retirement threshold is unchanged. This policy defines what may enter the calculation; it does not permit discretionary extension.
+
 ## 9. Separation, re-entry and post-service
 
 Retirement, resignation, dismissal, death in service and other configured separation require an authoritative BP-06/BP-33 outcome and effective date. Separation closes active appointment and future duty eligibility; triggers access revocation and return of resources through owning systems; emits finance/records workflows; and preserves person, career, historical assignments and relevant records.
@@ -913,7 +928,7 @@ The system must distinguish:
 - a transfer or secondment that preserves the underlying service relationship;
 - resignation, dismissal, retirement or other termination, which ends the relevant career episode under BP06.
 
-A career break must not be treated as termination unless the authorised BP06 process says so. Time-in-rank and service-credit treatment during each interruption is determined only by the applicable approved policy. BP07 must not assume that all leave counts, or that all interruptions pause or reset service. The applicable rule and policy version must be visible in any eligibility assessment.
+A career break must not be treated as termination unless the authorised BP06 process says so. Time-in-rank and service-credit treatment during each interruption is determined only by the applicable approved policy. BP07 must not assume that all leave counts, or that all interruptions pause or reset service. The applicable rule and policy version must be visible in any eligibility assessment. Under SW-POL-001, the interruption interval itself receives no automatic service credit; only separately verified and expressly approved service intervals may contribute.
 
 A break does not erase prior substantive rank, completed qualifications, prior service or immutable career events. Expiry of a time-limited qualification during a break remains governed by BP32's validity rules; a break does not silently extend it.
 
