@@ -43,7 +43,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-024 | Chief attempts third term | **Verified** | A concurrency-safe guard locks the canonical Chief post and rejects any third term for the same incumbent after two terms. The revised database E2E preserves one player-approved renewal, then attempts a third term directly and asserts the database rejects it. BP05 disposable workflow [47960305965](https://github.com/Joshuaogri/saltwater/actions/runs/47960305965) passed. |
 | CAREER-025 | Chief tenure ends before 35 service years | **Partial** | Chief-term and succession primitives exist, but no acceptance proves a non-retiring incumbent leaves the Chief post at the term limit, continues ordinary police service, and cannot obtain a third term. The current E2E's term-3 path also prevents treating the ten-year exit as verified. |
 | CAREER-026 | Chief tenure ends after 35 service years | **Verified** | The same exact-boundary retirement writer retires the Police Chief; positive-path disposable acceptance [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012). |
-| CAREER-027 | Approved service calculation correction | **Partial** | Proposal `0054` supplies an append-only service-credit decision/reversal ledger, and the retirement positive-path acceptance tests credit, exclusion, unresolved and reversal records. A corrected service-year projection with before/after recalculation and provenance is not yet directly asserted. Workflow [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012) passed for the ledger slice. |
+| CAREER-027 | Approved service calculation correction | **Verified** | The BP05 retirement runtime/database E2E captures a resolved baseline, records an authorised erroneous credit decision, proves the service-year reader holds as unresolved, reverses the decision with provenance, and proves the same completed-service-years and 35th-anniversary projection are deterministically restored. BP05 disposable workflow [47961584639](https://github.com/Joshuaogri/saltwater/actions/runs/47961584639), step 38 passed. |
 | CAREER-028 | Duplicate service-credit event | **Verified** | Proposal 0054 append-only decision ledger; positive-path fixture proves exact replay, conflict detection and reversal in [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012). |
 | CAREER-029 | Resignation | **Verified** | BP07 proposal `0235_bp07_authoritative_career_closure_and_reentry.sql` closes an NPC career only from the corrected authoritative BP06 `separated` service event, preserves the old episode, closes BP08 membership and releases its occupied post. Exact replay is tested in `bp06_service_career_continuity_acceptance.sql`. PKG-001 disposable workflow [47961089818](https://github.com/Joshuaogri/saltwater/actions/runs/47961089818) passed. |
 | CAREER-030 | Re-entry after separation | **Verified** | The same proposal creates a new recruit-stage episode after an authorised BP06 rehire, retaining the same person/personnel identity but not restoring the prior rank or post. The integrated PKG-001 acceptance proves episode 2 is active and has no inherited rank/post assignment. PKG-001 workflow [47961089818](https://github.com/Joshuaogri/saltwater/actions/runs/47961089818) passed. |
@@ -95,8 +95,8 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 33 |
-| Partial | 9 |
+| Verified | 34 |
+| Partial | 8 |
 | Not evidenced | 2 |
 | Total | 44 |
 
