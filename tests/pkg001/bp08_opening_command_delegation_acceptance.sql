@@ -31,6 +31,14 @@ BEGIN
     RAISE EXCEPTION 'opening delegation authority allow-list is missing or incomplete';
   END IF;
 
+  SELECT pg_get_functiondef('sw_runtime.guard_event_insert()'::regprocedure)
+    INTO v_definition;
+  IF position('BP05:chief-opening-initialisation:v1' IN v_definition)=0
+     OR position('opening_initialisation' IN v_definition)=0
+     OR position('runtime_state IN (1,3)' IN v_definition)=0 THEN
+    RAISE EXCEPTION 'event guard must permit only the validated tick-zero opening Chief appointment before player entry';
+  END IF;
+
   SELECT pg_get_functiondef('sw_police.unit_command_roles_at_tick(bigint)'::regprocedure)
     INTO v_definition;
   IF position('OPENING_DELEGATION' IN v_definition)=0
