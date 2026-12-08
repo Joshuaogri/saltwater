@@ -8,6 +8,7 @@ DECLARE
   v_initial_sworn_fit_posts integer;
   v_mapped_posts integer;
   v_definitions integer;
+  v_writer_definition text;
 BEGIN
   IF to_regclass('sw_police.civilian_classification_definition') IS NULL
      OR to_regclass('sw_police.position_civilian_classification_requirement') IS NULL
@@ -15,6 +16,20 @@ BEGIN
      OR to_regprocedure('sw_police.record_npc_civilian_classification(uuid,text,bigint,text,text,text,text,text)') IS NULL
      OR to_regprocedure('sw_police.enforce_civilian_classification_for_post()') IS NULL THEN
     RAISE EXCEPTION 'BP08 civilian classification gate is incomplete';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'sw_police.record_npc_civilian_classification(uuid,text,bigint,text,text,text,text,text)'::regprocedure
+  ) INTO v_writer_definition;
+  IF position('BP06:%' IN v_writer_definition)=0
+     OR position('BP33:%' IN v_writer_definition)=0
+     OR NOT EXISTS (
+       SELECT 1 FROM information_schema.columns
+       WHERE table_schema='sw_police'
+         AND table_name='personnel_civilian_classification'
+         AND column_name='source_event_id'
+     ) THEN
+    RAISE EXCEPTION 'civilian classification writer must enforce BP06/BP33 authority provenance and retain source event linkage';
   END IF;
 
   SELECT count(*) INTO v_definitions
