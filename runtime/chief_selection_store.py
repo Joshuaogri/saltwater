@@ -27,6 +27,75 @@ class PostgresChiefSelectionStore:
         self._service_year_reader = service_year_reader
         self._runtime = runtime
 
+    def select_opening(self) -> ChiefSelection:
+        """Select the opening Chief from the actual tick-zero BP03/BP06/BP07 snapshot.
+
+        The opening route uses no fabricated selection cycle or interview score.
+        BP05's below-30 fallback applies when the authoritative service history
+        contains no officer in the 30–35 year interview cohorts.
+        """
+        tick = self._runtime.status().world_tick
+        if tick != 0:
+            raise ChiefSelectionError("opening Chief selection is available only at world tick zero")
+
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT p.personnel_id,
+                               sn.service_number,
+                               rd.rank_order
+                        FROM sw_police.personnel p
+                        JOIN LATERAL sw_police.personnel_service_at_tick(p.personnel_id,%s) ps
+                          ON ps.personnel_category='sworn_officer'
+                         AND ps.service_state IN ('active','probationary','leave','notice')
+                        JOIN sw_police.career_episode ce
+                          ON ce.personnel_id=p.personnel_id
+                         AND ce.career_status='active'
+                         AND ce.started_tick<=%s
+                        JOIN sw_police.career_rank_assignment ra
+                          ON ra.career_id=ce.career_id
+                         AND ra.personnel_id=ce.personnel_id
+                         AND ra.assignment_type='substantive'
+                         AND ra.effective_from_tick<=%s
+                         AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>%s)
+                        JOIN sw_police.rank_definition rd ON rd.rank_code=ra.rank_code
+                        JOIN LATERAL (
+                          SELECT h.service_number,h.event_kind
+                          FROM sw_police.service_number_history h
+                          WHERE h.personnel_id=p.personnel_id
+                            AND h.effective_tick<=%s
+                          ORDER BY h.effective_tick DESC,h.service_number_event_id DESC
+                          LIMIT 1
+                        ) sn ON sn.event_kind IN ('issued','changed')
+                        ORDER BY p.personnel_id
+                        """,
+                        (tick, tick, tick, tick, tick),
+                    )
+                    rows = cur.fetchall()
+        finally:
+            conn.close()
+
+        if not rows:
+            raise ChiefSelectionError("no serving sworn officers have complete opening career and service-number records")
+
+        records = []
+        readings = {}
+        for personnel_id, service_number, rank_order in rows:
+            if not isinstance(personnel_id, UUID):
+                personnel_id = UUID(str(personnel_id))
+            reading = self._service_year_reader.read(personnel_id, tick)
+            records.append({
+                "personnel_id": personnel_id,
+                "service_number": service_number,
+                "rank_order": rank_order,
+            })
+            readings[personnel_id] = reading
+
+        return select_chief_from_verified_records(records, readings, {})
+
     def select(self, selection_cycle_id: UUID) -> ChiefSelection:
         if not isinstance(selection_cycle_id, UUID):
             raise TypeError("selection_cycle_id must be a UUID")
