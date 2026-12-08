@@ -97,16 +97,18 @@ CREATE FUNCTION sw_police.bp08_command_authority_holds_unit(
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path=pg_catalog,sw_police
 AS $bp08$
- SELECT EXISTS (
-  SELECT 1
-  FROM sw_police.personnel_service_current p
-  JOIN sw_police.unit_command_roles_at_tick(p_tick) r
-    ON r.unit_id=p_unit_id
-   AND (r.substantive_holder_personnel_id=p.personnel_id
-     OR r.acting_command_holder_personnel_id=p.personnel_id)
-  WHERE p.person_id=CASE
-    WHEN p_actor_ref ~ '^officer-person:[1-9][0-9]*
- )
+ SELECT CASE
+  WHEN p_actor_ref ~ '^officer-person:[1-9][0-9]*$' THEN EXISTS (
+   SELECT 1
+   FROM sw_police.personnel_service_current p
+   JOIN sw_police.unit_command_roles_at_tick(p_tick) r
+     ON r.unit_id=p_unit_id
+    AND (r.substantive_holder_personnel_id=p.personnel_id
+      OR r.acting_command_holder_personnel_id=p.personnel_id)
+   WHERE p.person_id=substring(p_actor_ref from length('officer-person:')+1)::integer
+  )
+  ELSE false
+ END
 $bp08$;
 
 CREATE FUNCTION sw_police.assign_unit_geographic_responsibility(
