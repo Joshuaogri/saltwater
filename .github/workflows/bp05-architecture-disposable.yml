@@ -176,6 +176,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0069_bp05_coordinated_reporting_graph.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0070_bp08_temporal_post_ownership_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0124_bp08_unit_post_staffing_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0247_bp08_position_qualification_policy_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0219_bp07_player_own_career_reader.sql
