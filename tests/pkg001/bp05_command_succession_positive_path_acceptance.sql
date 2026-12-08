@@ -966,37 +966,37 @@ BEGIN
     v_deployment_fixture,'proposed','awaiting_approval',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Submit the qualified-crew order for command approval.',
-    'BP08:TEST:DEPLOYMENT:AWAITING','BP08:TEST:DEPLOYMENT:AWAITING',5
+    'BP08:TEST:DEPLOYMENT:AWAITING','BP08:TEST:DEPLOYMENT:AWAITING',1
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_deployment_fixture,'awaiting_approval','authorised',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Approve the qualified-crew training order.',
-    'BP08:TEST:DEPLOYMENT:AUTHORISE','BP08:TEST:DEPLOYMENT:AUTHORISE',5
+    'BP08:TEST:DEPLOYMENT:AUTHORISE','BP08:TEST:DEPLOYMENT:AUTHORISE',1
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_deployment_fixture,'authorised','issued',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Issue the approved training deployment.',
-    'BP08:TEST:DEPLOYMENT:ISSUE','BP08:TEST:DEPLOYMENT:ISSUE',5
+    'BP08:TEST:DEPLOYMENT:ISSUE','BP08:TEST:DEPLOYMENT:ISSUE',1
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_deployment_fixture,'issued','acknowledged',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Crew acknowledges the training deployment.',
-    'BP08:TEST:DEPLOYMENT:ACK','BP08:TEST:DEPLOYMENT:ACK',5
+    'BP08:TEST:DEPLOYMENT:ACK','BP08:TEST:DEPLOYMENT:ACK',1
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_deployment_fixture,'acknowledged','mobilising',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Qualified crew mobilises.',
-    'BP08:TEST:DEPLOYMENT:MOBILISE','BP08:TEST:DEPLOYMENT:MOBILISE',5
+    'BP08:TEST:DEPLOYMENT:MOBILISE','BP08:TEST:DEPLOYMENT:MOBILISE',1
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_deployment_fixture,'mobilising','active',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Qualified crew deployment is active.',
-    'BP08:TEST:DEPLOYMENT:ACTIVE','BP08:TEST:DEPLOYMENT:ACTIVE',5
+    'BP08:TEST:DEPLOYMENT:ACTIVE','BP08:TEST:DEPLOYMENT:ACTIVE',1
   );
 
   -- Exact proposal replay must return the existing order before readiness
@@ -1028,7 +1028,7 @@ BEGIN
       'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
       'Reject out-of-order deployment transition',
       'BP08:TEST:DEPLOYMENT:OUT-OF-ORDER',
-      'BP08:TEST:DEPLOYMENT:OUT-OF-ORDER',5
+      'BP08:TEST:DEPLOYMENT:OUT-OF-ORDER',1
     );
     RAISE EXCEPTION 'out-of-order deployment transition was accepted';
   EXCEPTION WHEN raise_exception THEN
@@ -1046,7 +1046,7 @@ BEGIN
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Stand down the qualified training deployment',
     'BP08:TEST:DEPLOYMENT:STAND-DOWN',
-    'BP08:TEST:DEPLOYMENT:STAND-DOWN',6
+    'BP08:TEST:DEPLOYMENT:STAND-DOWN',2
   );
   SELECT event_id INTO STRICT v_transition_replay
   FROM sw_police.transition_bp08_unit_deployment_order(
@@ -1054,17 +1054,17 @@ BEGIN
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Stand down the qualified training deployment',
     'BP08:TEST:DEPLOYMENT:STAND-DOWN',
-    'BP08:TEST:DEPLOYMENT:STAND-DOWN',6
+    'BP08:TEST:DEPLOYMENT:STAND-DOWN',2
   );
   IF v_transition_replay<>v_transition_event
      OR (SELECT status FROM sw_police.unit_deployment
        WHERE deployment_id=v_deployment_fixture)<>'stood_down'
      OR (SELECT actual_end_tick FROM sw_police.unit_deployment
-       WHERE deployment_id=v_deployment_fixture)<>6
+       WHERE deployment_id=v_deployment_fixture)<>2
      OR (SELECT released_tick FROM sw_police.unit_deployment_member
-       WHERE deployment_id=v_deployment_fixture AND membership_id=v_patrol_membership)<>6
+       WHERE deployment_id=v_deployment_fixture AND membership_id=v_patrol_membership)<>2
      OR (SELECT count(*) FROM sw_police.unit_deployment_member
-       WHERE deployment_id=v_deployment_fixture AND released_tick=6)<>4
+       WHERE deployment_id=v_deployment_fixture AND released_tick=2)<>4
      OR (SELECT count(*) FROM sw_police.unit_deployment_event
        WHERE deployment_id=v_deployment_fixture)<>8 THEN
     RAISE EXCEPTION 'stand-down must release assigned crew, append one event and replay idempotently';
@@ -1097,43 +1097,43 @@ BEGIN
     'Routine Patrol task to be displaced by the allocated major event.',
     4::smallint,v_patrol_memberships,v_patrol_capabilities,
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-    7,15,'BP05-D03:EMERGENCY-DISPLACED','BP05-D03:EMERGENCY-DISPLACED'
+    3,15,'BP05-D03:EMERGENCY-DISPLACED','BP05-D03:EMERGENCY-DISPLACED'
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_displaced_deployment_id,'proposed','awaiting_approval',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Submit routine Patrol task for approval.',
-    'BP05-D03:DISPLACED-AWAITING','BP05-D03:DISPLACED-AWAITING',7
+    'BP05-D03:DISPLACED-AWAITING','BP05-D03:DISPLACED-AWAITING',3
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_displaced_deployment_id,'awaiting_approval','authorised',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Authorise routine Patrol task.',
-    'BP05-D03:DISPLACED-AUTHORISE','BP05-D03:DISPLACED-AUTHORISE',7
+    'BP05-D03:DISPLACED-AUTHORISE','BP05-D03:DISPLACED-AUTHORISE',3
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_displaced_deployment_id,'authorised','issued',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Issue routine Patrol task.',
-    'BP05-D03:DISPLACED-ISSUE','BP05-D03:DISPLACED-ISSUE',7
+    'BP05-D03:DISPLACED-ISSUE','BP05-D03:DISPLACED-ISSUE',3
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_displaced_deployment_id,'issued','acknowledged',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Crew acknowledges routine Patrol task.',
-    'BP05-D03:DISPLACED-ACK','BP05-D03:DISPLACED-ACK',7
+    'BP05-D03:DISPLACED-ACK','BP05-D03:DISPLACED-ACK',3
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_displaced_deployment_id,'acknowledged','mobilising',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Routine Patrol crew mobilises.',
-    'BP05-D03:DISPLACED-MOBILISE','BP05-D03:DISPLACED-MOBILISE',7
+    'BP05-D03:DISPLACED-MOBILISE','BP05-D03:DISPLACED-MOBILISE',3
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_displaced_deployment_id,'mobilising','active',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Routine Patrol task becomes active.',
-    'BP05-D03:DISPLACED-ACTIVE','BP05-D03:DISPLACED-ACTIVE',7
+    'BP05-D03:DISPLACED-ACTIVE','BP05-D03:DISPLACED-ACTIVE',3
   );
 
   SELECT * INTO STRICT v_emergency_assessment
@@ -1141,10 +1141,10 @@ BEGIN
     v_emergency_deployment_id,v_displaced_deployment_id,v_emergency_incident_ref,
     'SWPS-UNIT-PATROL','BP05-D03:RISK-001','high',
     'Major-event response will leave the routine patrol task uncovered.',
-    'Transfer the patrol task to the relief queue, notify dispatch and review the emergency unit at tick 12.',
+    'Transfer the patrol task to the relief queue, notify dispatch and review the emergency unit at tick 6.',
     'officer-person:'||v_candidate1_person_id::text,
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-    8,12,'BP05-D03:EMERGENCY-ASSESSMENT','BP05-D03:EMERGENCY-ASSESSMENT-IDEM'
+    3,6,'BP05-D03:EMERGENCY-ASSESSMENT','BP05-D03:EMERGENCY-ASSESSMENT-IDEM'
   );
   IF v_emergency_assessment.risk_assessment_ref<>'BP05-D03:RISK-001'
      OR v_emergency_assessment.review_due_tick<>10
@@ -1155,7 +1155,7 @@ BEGIN
   SELECT * INTO STRICT v_emergency_displacement
   FROM sw_police.confirm_unit_emergency_redeployment_displacement(
     v_emergency_deployment_id,'officer-person:'||v_candidate1_person_id::text,
-    'BP05:CI:AUTHORITY',8,
+    'BP05:CI:AUTHORITY',3,
     'Displace routine patrol task to the relief queue for the allocated major event.',
     'BP05-D03:EMERGENCY-DISPLACEMENT','BP05-D03:EMERGENCY-DISPLACEMENT-IDEM'
   );
@@ -1163,7 +1163,7 @@ BEGIN
      OR (SELECT status FROM sw_police.unit_deployment
          WHERE deployment_id=v_displaced_deployment_id)<>'reassigned'
      OR (SELECT released_tick FROM sw_police.unit_deployment_member
-         WHERE deployment_id=v_displaced_deployment_id AND membership_id=v_patrol_membership)<>8 THEN
+         WHERE deployment_id=v_displaced_deployment_id AND membership_id=v_patrol_membership)<>3 THEN
     RAISE EXCEPTION 'emergency redeployment must explicitly reassign the displaced task and release its crew';
   END IF;
 
@@ -1174,48 +1174,48 @@ BEGIN
     'Respond to the allocated fictional major event with a qualified Patrol crew.',
     1::smallint,v_patrol_memberships,v_patrol_capabilities,
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-    9,15,'BP05-D03:EMERGENCY-REPLACEMENT','BP05-D03:EMERGENCY-REPLACEMENT'
+    4,15,'BP05-D03:EMERGENCY-REPLACEMENT','BP05-D03:EMERGENCY-REPLACEMENT'
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_emergency_deployment_id,'proposed','awaiting_approval',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Submit emergency deployment for command approval.',
-    'BP05-D03:EMERGENCY-AWAITING','BP05-D03:EMERGENCY-AWAITING',9
+    'BP05-D03:EMERGENCY-AWAITING','BP05-D03:EMERGENCY-AWAITING',4
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_emergency_deployment_id,'awaiting_approval','authorised',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Authorise emergency deployment.',
-    'BP05-D03:EMERGENCY-AUTHORISE','BP05-D03:EMERGENCY-AUTHORISE',9
+    'BP05-D03:EMERGENCY-AUTHORISE','BP05-D03:EMERGENCY-AUTHORISE',4
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_emergency_deployment_id,'authorised','issued',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Issue emergency deployment.',
-    'BP05-D03:EMERGENCY-ISSUE','BP05-D03:EMERGENCY-ISSUE',9
+    'BP05-D03:EMERGENCY-ISSUE','BP05-D03:EMERGENCY-ISSUE',4
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_emergency_deployment_id,'issued','acknowledged',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Emergency crew acknowledges deployment.',
-    'BP05-D03:EMERGENCY-ACK','BP05-D03:EMERGENCY-ACK',9
+    'BP05-D03:EMERGENCY-ACK','BP05-D03:EMERGENCY-ACK',4
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_emergency_deployment_id,'acknowledged','mobilising',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Emergency crew mobilises.',
-    'BP05-D03:EMERGENCY-MOBILISE','BP05-D03:EMERGENCY-MOBILISE',9
+    'BP05-D03:EMERGENCY-MOBILISE','BP05-D03:EMERGENCY-MOBILISE',4
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_emergency_deployment_id,'mobilising','active',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Emergency deployment becomes active.',
-    'BP05-D03:EMERGENCY-ACTIVE','BP05-D03:EMERGENCY-ACTIVE',9
+    'BP05-D03:EMERGENCY-ACTIVE','BP05-D03:EMERGENCY-ACTIVE',4
   );
 
   SELECT * INTO STRICT v_emergency_review
   FROM sw_police.record_unit_emergency_redeployment_review(
-    v_emergency_deployment_id,12,'stand_down',NULL,
+    v_emergency_deployment_id,6,'stand_down',NULL,
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Major-event surge has ended; stand down and return the crew to normal readiness.',
     'BP05-D03:EMERGENCY-REVIEW','BP05-D03:EMERGENCY-REVIEW-IDEM'
@@ -1225,14 +1225,14 @@ BEGIN
      OR (SELECT status FROM sw_police.unit_deployment
          WHERE deployment_id=v_emergency_deployment_id)<>'stood_down'
      OR (SELECT actual_end_tick FROM sw_police.unit_deployment
-         WHERE deployment_id=v_emergency_deployment_id)<>12
+         WHERE deployment_id=v_emergency_deployment_id)<>6
      OR (SELECT released_tick FROM sw_police.unit_deployment_member
-         WHERE deployment_id=v_emergency_deployment_id AND membership_id=v_patrol_membership)<>12 THEN
+         WHERE deployment_id=v_emergency_deployment_id AND membership_id=v_patrol_membership)<>6 THEN
     RAISE EXCEPTION 'emergency redeployment timed review must stand down the task and release crew';
   END IF;
   SELECT * INTO STRICT v_emergency_review
   FROM sw_police.record_unit_emergency_redeployment_review(
-    v_emergency_deployment_id,12,'stand_down',NULL,
+    v_emergency_deployment_id,6,'stand_down',NULL,
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Major-event surge has ended; stand down and return the crew to normal readiness.',
     'BP05-D03:EMERGENCY-REVIEW','BP05-D03:EMERGENCY-REVIEW-IDEM'
@@ -1257,7 +1257,7 @@ BEGIN
       'Attempt emergency order without its own risk and displacement assessment',
       1::smallint,v_patrol_memberships,v_patrol_capabilities,
       'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-      13::bigint,15::bigint,'BP05-D03:EMERGENCY-MISSING-ASSESSMENT',
+      7::bigint,15::bigint,'BP05-D03:EMERGENCY-MISSING-ASSESSMENT',
       'BP05-D03:EMERGENCY-MISSING-ASSESSMENT'
     );
     RAISE EXCEPTION 'emergency redeployment was accepted without a matching assessment and displaced-task record';
@@ -1279,7 +1279,7 @@ BEGIN
       'Attempt case-support task without a persistent BP15 case',
       1::smallint,ARRAY[v_patrol_membership]::uuid[],ARRAY['patrol']::text[],
       'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-      13::bigint,15::bigint,'BP05-D03:CASE-SUPPORT-MISSING',
+      7::bigint,15::bigint,'BP05-D03:CASE-SUPPORT-MISSING',
       'BP05-D03:CASE-SUPPORT-MISSING'
     );
     RAISE EXCEPTION 'case-support order was accepted without a persistent BP15 case';
@@ -1843,16 +1843,16 @@ BEGIN
     'officer-person:'||v_candidate1_person_id::text,
     ARRAY[v_bp12_incident_ref]::text[],
     'BP15:TEST:CLASSIFICATION:BP05',
-    'domain:bp05-test',0,
+    'domain:bp05-test',7,
     'BP15:BP05TEST:CASE-REGISTER','BP15:BP05TEST:CASE-REGISTER'
   );
   PERFORM * FROM sw_police.change_case_state(
-    v_bp15_case_id,'REGISTERED','ALLOCATED','domain:bp05-test',0,
+    v_bp15_case_id,'REGISTERED','ALLOCATED','domain:bp05-test',7,
     'Allocate the BP15 case to its recorded owner.',
     'BP15:BP05TEST:CASE-ALLOCATE','BP15:BP05TEST:CASE-ALLOCATE'
   );
   PERFORM * FROM sw_police.change_case_state(
-    v_bp15_case_id,'ALLOCATED','ACTIVE','domain:bp05-test',0,
+    v_bp15_case_id,'ALLOCATED','ACTIVE','domain:bp05-test',7,
     'Activate the BP15 case for unit case-support.',
     'BP15:BP05TEST:CASE-ACTIVATE','BP15:BP05TEST:CASE-ACTIVATE'
   );
@@ -1867,50 +1867,50 @@ BEGIN
     'Provide qualified Patrol support to the active BP15 case linked to this BP12 incident.',
     2::smallint,v_patrol_memberships,v_patrol_capabilities,
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-    0,20,'BP05-D03:CASE-SUPPORT-DEPLOYMENT','BP05-D03:CASE-SUPPORT-DEPLOYMENT'
+    7,20,'BP05-D03:CASE-SUPPORT-DEPLOYMENT','BP05-D03:CASE-SUPPORT-DEPLOYMENT'
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'proposed','awaiting_approval',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Submit case-support deployment for command approval.',
-    'BP05-D03:CASE-SUPPORT-AWAITING','BP05-D03:CASE-SUPPORT-AWAITING',0
+    'BP05-D03:CASE-SUPPORT-AWAITING','BP05-D03:CASE-SUPPORT-AWAITING',7
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'awaiting_approval','authorised',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Authorise case-support deployment.',
-    'BP05-D03:CASE-SUPPORT-AUTHORISE','BP05-D03:CASE-SUPPORT-AUTHORISE',0
+    'BP05-D03:CASE-SUPPORT-AUTHORISE','BP05-D03:CASE-SUPPORT-AUTHORISE',7
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'authorised','issued',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Issue case-support deployment.',
-    'BP05-D03:CASE-SUPPORT-ISSUE','BP05-D03:CASE-SUPPORT-ISSUE',0
+    'BP05-D03:CASE-SUPPORT-ISSUE','BP05-D03:CASE-SUPPORT-ISSUE',7
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'issued','acknowledged',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Case-support crew acknowledges the task.',
-    'BP05-D03:CASE-SUPPORT-ACK','BP05-D03:CASE-SUPPORT-ACK',0
+    'BP05-D03:CASE-SUPPORT-ACK','BP05-D03:CASE-SUPPORT-ACK',7
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'acknowledged','mobilising',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Case-support crew mobilises.',
-    'BP05-D03:CASE-SUPPORT-MOBILISE','BP05-D03:CASE-SUPPORT-MOBILISE',0
+    'BP05-D03:CASE-SUPPORT-MOBILISE','BP05-D03:CASE-SUPPORT-MOBILISE',7
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'mobilising','active',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Case-support deployment becomes active.',
-    'BP05-D03:CASE-SUPPORT-ACTIVE','BP05-D03:CASE-SUPPORT-ACTIVE',0
+    'BP05-D03:CASE-SUPPORT-ACTIVE','BP05-D03:CASE-SUPPORT-ACTIVE',7
   );
 
   SELECT * INTO STRICT v_preference_result
   FROM sw_police.record_player_unit_preference(
     'BP05-D03:PLAYER-PREFERENCE-001','SWPS-UNIT-PATROL',
     'player:preferred-patrol-task','Player requests a different patrol priority',
-    0,'BP05-D03:PLAYER-PREFERENCE','BP05-D03:PLAYER-PREFERENCE-IDEM-001'
+    8,'BP05-D03:PLAYER-PREFERENCE','BP05-D03:PLAYER-PREFERENCE-IDEM-001'
   );
   IF v_preference_result.decision<>'refused_conflict'
      OR v_preference_result.blocking_deployment_id<>v_bp08_incident_deployment
@@ -1922,7 +1922,7 @@ BEGIN
   FROM sw_police.record_player_unit_preference(
     'BP05-D03:PLAYER-PREFERENCE-001','SWPS-UNIT-PATROL',
     'player:preferred-patrol-task','Player requests a different patrol priority',
-    0,'BP05-D03:PLAYER-PREFERENCE','BP05-D03:PLAYER-PREFERENCE-IDEM-001'
+    8,'BP05-D03:PLAYER-PREFERENCE','BP05-D03:PLAYER-PREFERENCE-IDEM-001'
   );
   IF NOT v_preference_replay.replayed OR
      v_preference_replay.preference_event_id<>v_preference_result.preference_event_id THEN
@@ -1935,7 +1935,7 @@ BEGIN
       'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
       'Attempt suspension with active incident deployment',
       'BP05-D03:ACTIVE-DEPLOYMENT-SUSPEND-TEST',
-      'BP05-D03:ACTIVE-DEPLOYMENT-SUSPEND-TEST',5
+      'BP05-D03:ACTIVE-DEPLOYMENT-SUSPEND-TEST',8
     );
     RAISE EXCEPTION 'unit suspension was accepted while an incident deployment remained active';
   EXCEPTION WHEN raise_exception THEN
@@ -1952,7 +1952,7 @@ BEGIN
     'prepared_by_ref','test:bp12-command-room',
     'authority_ref','test:bp12-incident-command-authority',
     'source_ref','BP05-D03:INCIDENT-HANDOVER',
-    'effective_world_tick',0,
+    'effective_world_tick',8,
     'record_status','PROJECTED_NOT_PERSISTED',
     'read_only',true,
     'assignment_reconciliation',jsonb_build_object(
@@ -1976,7 +1976,7 @@ BEGIN
     v_bp12_incident_id,'BP12-D03-HANDOVER-001',
     'personnel:'||v_candidate1::text,'personnel:'||v_candidate4::text,
     'test:bp12-command-room','test:bp12-incident-command-authority',
-    'BP05-D03:INCIDENT-HANDOVER',0,v_bp12_handover_document,
+    'BP05-D03:INCIDENT-HANDOVER',8,v_bp12_handover_document,
     'BP12-D03-HANDOVER-IDEM-001'
   );
 
@@ -1993,7 +1993,7 @@ BEGIN
     AND outgoing_commander_ref='personnel:'||v_candidate1::text
     AND incoming_commander_ref='personnel:'||v_candidate4::text
     AND deployment_status='active' AND assigned_crew_count=4
-    AND effective_tick=0;
+    AND effective_tick=8;
   IF v_bp08_handover_rows<>1 THEN
     RAISE EXCEPTION 'BP12 command handover must reconcile the active BP08 incident deployment and assigned crew';
   END IF;
