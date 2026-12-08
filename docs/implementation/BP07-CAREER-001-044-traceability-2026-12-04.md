@@ -302,3 +302,16 @@ CAREER-021 is **Verified**. The BP07 retirement acceptance anchors the formal Ch
 ### CAREER-022 acting-only Chief boundary — 2026-12-07
 
 CAREER-022 is **Verified**. The BP05 acting-command validator rejects an acting appointment targeting the canonical Chief post and requires the dedicated formal Chief selection procedure. The disposable acceptance proves the attempt leaves no acting appointment row. Full BP05 disposable PostgreSQL workflow [47818355673](https://github.com/Joshuaogri/saltwater/actions/runs/47818355673), step 9 passed. No Neon writes were made.
+
+
+### 2026-12-08 service-credit and review closeout evidence
+
+The user-approved SW-POL-001 prior-service rule is now enforced at the existing BP07 append-only ledger boundary by proposal `0269_bp07_independent_service_credit_authority_guard.sql`. The insert trigger requires a current BP30 decision authorising the exact BP07 decision and scope. A credit additionally requires a separate NPC verifier attestation matching personnel, engagement, exact interval, evidence and policy. The disposable E2E acceptance exercises a valid credit; missing, expired and revoked BP30 approval rejection; missing verification; verifier collisions with proposer, approver and subject; proposer/approver self-approval; and overlapping credit/exclusion conflict detection. PKG-001 disposable PostgreSQL run [48172365105](https://github.com/Joshuaogri/saltwater/actions/runs/48172365105) passed. The test runs after the manual promotion fixture advances the disposable BP37 tick, so expiry is tested through the actual service-credit writer. No production Neon write was made.
+
+The existing BP30 runtime now includes NPC-only promotion review filing, independent reviewer separation, permitted grounds/outcomes, explicit stay, BP37 deadline boundaries, and required acknowledgements from affected BP05/BP06/BP08/BP32/BP42/BP44 owners. The database-free governance regression passed at [job 147854937932](https://github.com/Joshuaogri/saltwater/actions/runs/48172809531/job/147854937932). This is an in-memory runtime interface only. Durable review records, notice delivery/acknowledgement and transactional cross-owner outbox remain Partial and are not claimed as complete.
+
+The normalized 73-criterion register and non-released candidate manifest are recorded separately:
+- [BP07 criterion-to-evidence register](BP07-criterion-evidence-register-2026-12-08.md)
+- [BP07 release candidate manifest](BP07-release-candidate-manifest-2026-12-08.md)
+
+These records do not convert the 44 scenario catalogue into a criterion denominator and do not mark BP07 released.
