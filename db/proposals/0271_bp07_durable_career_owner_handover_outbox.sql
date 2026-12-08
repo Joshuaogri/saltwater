@@ -52,7 +52,7 @@ CREATE TABLE sw_police.career_owner_handover_reconciliation (
 CREATE TABLE sw_police.career_owner_handover_acknowledgement (
   acknowledgement_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   handover_id uuid NOT NULL REFERENCES sw_police.career_owner_handover(handover_id),
-  owner_code text NOT NULL CHECK(owner_code IN ('BP05','BP06','BP08','BP09','BP32','BP42')),
+  owner_code text NOT NULL CHECK(owner_code IN ('BP05','BP06','BP08','BP09','BP32','BP42','BP44')),
   actor_ref text NOT NULL,
   authority_ref text NOT NULL,
   reason text NOT NULL,
@@ -332,7 +332,7 @@ DECLARE
   v_existing sw_police.career_owner_handover_acknowledgement%ROWTYPE;
   v_id bigint;
 BEGIN
-  IF p_handover_id IS NULL OR p_owner_code NOT IN ('BP05','BP06','BP08','BP09','BP32','BP42')
+  IF p_handover_id IS NULL OR p_owner_code NOT IN ('BP05','BP06','BP08','BP09','BP32','BP42','BP44')
      OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 120
      OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 1 AND 200
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 500
