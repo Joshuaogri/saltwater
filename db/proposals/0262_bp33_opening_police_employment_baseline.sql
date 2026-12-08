@@ -22,8 +22,8 @@ DECLARE
 BEGIN
   IF p_chief_personnel_id IS NULL
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 1000
-     OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 3 AND 200
-     OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 180 THEN
+     OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 3 AND 140
+     OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 140 THEN
     RAISE EXCEPTION 'opening employment baseline requires the initial Chief and complete provenance';
   END IF;
 
@@ -104,8 +104,8 @@ BEGIN
     ORDER BY p.personnel_id
   LOOP
     v_employment_id:='SWPS-EMP-OPENING-'||v_row.personnel_id::text;
-    v_source:='BP33:OPENING:POLICE-EMPLOYMENT:'||v_row.personnel_id::text;
-    v_key:='BP33:OPENING:POLICE-EMPLOYMENT:'||v_row.personnel_id::text;
+    v_source:=p_source_ref||':'||v_row.personnel_id::text;
+    v_key:=p_idempotency_key||':'||v_row.personnel_id::text;
 
     SELECT * INTO v_existing FROM sw_hr.employment
     WHERE employment_id=v_employment_id;
@@ -138,7 +138,7 @@ BEGIN
       source_ref,idempotency_key,event_payload
     ) VALUES (
       v_employment_id,'employment_started',0,0,v_actor,v_source,
-      'BP33:OPENING:EMPLOYMENT-START:'||v_row.personnel_id::text,
+      p_idempotency_key||':START:'||v_row.personnel_id::text,
       jsonb_build_object('personnel_id',v_row.personnel_id,
         'personnel_category',v_row.personnel_category,
         'employer_organisation_id','SWPS-DEP-001',
