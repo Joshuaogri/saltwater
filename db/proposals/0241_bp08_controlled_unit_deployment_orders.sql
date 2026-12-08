@@ -63,6 +63,15 @@ BEGIN
  IF NOT sw_police.bp08_command_authority_matches_unit(p_unit_id,p_actor_ref,p_authority_ref,p_start_tick) THEN
   RAISE EXCEPTION 'actor does not hold BP05 command authority for this unit';
  END IF;
+ IF p_deployment_type='case_support' THEN
+  IF p_task_ref IS NULL OR NOT EXISTS(
+   SELECT 1 FROM sw_police.case_record c
+   WHERE c.case_id=p_task_ref AND c.case_state IN ('ALLOCATED','ACTIVE')
+     AND c.owner_ref IS NOT NULL
+  ) THEN
+   RAISE EXCEPTION 'case-support deployment requires an active, allocated BP15 case with a current owner';
+  END IF;
+ END IF;
  IF NOT p_required_capabilities <@ v_unit.capability_codes THEN
   RAISE EXCEPTION 'requested capability is outside the unit mandate';
  END IF;
