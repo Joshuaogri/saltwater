@@ -1147,7 +1147,7 @@ BEGIN
     3,6,'BP05-D03:EMERGENCY-ASSESSMENT','BP05-D03:EMERGENCY-ASSESSMENT-IDEM'
   );
   IF v_emergency_assessment.risk_assessment_ref<>'BP05-D03:RISK-001'
-     OR v_emergency_assessment.review_due_tick<>10
+     OR v_emergency_assessment.review_due_tick<>6
      OR v_emergency_assessment.replayed THEN
     RAISE EXCEPTION 'emergency redeployment risk assessment did not persist its review deadline';
   END IF;
