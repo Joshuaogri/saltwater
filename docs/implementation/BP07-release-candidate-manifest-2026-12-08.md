@@ -3,7 +3,7 @@
 **Status:** NOT RELEASED — disposable QA evidence package only  
 **Prepared:** 2026-12-08  
 **Branch:** `main`  
-**Source commit:** `0b939fdbb26f78a7241438a1f270cc812da7b7ee`  
+**Source commit:** `69c85b708df9e29aaeab689b4b732da4863cf192`  
 **Production Neon:** NOT TOUCHED
 
 ## 1. Scope
@@ -29,11 +29,11 @@ Excluded:
 ## 2. Criterion acceptance
 
 The normalized §43 register contains 73 criteria:
-- 63 Verified
-- 10 Partial
+- 64 Verified
+- 9 Partial
 - 0 Not evidenced
 
-Verified rate: 86.3%. This is not a release pass. The 44 CAREER scenarios remain a separate scenario catalogue and are not substituted for the criterion denominator.
+Verified rate: 87.7%. This is not a release pass. The 44 CAREER scenarios remain a separate scenario catalogue and are not substituted for the criterion denominator.
 
 Register: [BP07 criterion-to-evidence register](BP07-criterion-evidence-register-2026-12-08.md).
 
@@ -60,7 +60,7 @@ The BP07 SQL acceptance runs in a disposable PostgreSQL service. Its test transa
 - The review runtime never directly changes rank, post, qualification, unit membership or access records.
 - Affected BP05/BP06/BP08/BP32/BP42/BP44 owners must acknowledge the linked handover before the runtime case closes.
 
-**Integration boundary:** BP30 review filing, stay, determination and owner acknowledgements are durable in the existing confidential BP42-protected panel-record ledger. BP41 delivers in-game notices and records recipient acknowledgement separately from delivery; notification IDs and delivery receipt references are stored in the review record. The BP41 provider receipt itself remains in-memory, and a transactional delivery-to-review/cross-owner outbox remains Partial. The compact Python runtime is an in-memory game interface; the database acceptance is disposable QA only.
+**Integration boundary:** BP30 review filing, stay, determination and owner acknowledgements are durable in the existing confidential BP42-protected panel-record ledger. BP41 delivers in-game notices and records recipient acknowledgement separately from delivery; notification IDs and delivery receipt references are stored in the review record. The BP41 provider receipt itself remains in-memory, and a transactional delivery-to-review/cross-owner outbox remains Partial. The durable BP07 review record stores the BP41 notification ID and delivery receipt reference. The compact Python runtime is an in-memory game interface; the database acceptance is disposable QA only.
 
 ## 5. Dependency and ownership map
 
@@ -92,7 +92,7 @@ The BP30 review ledger persists six-owner acknowledgements. BP41 notifications a
 ## 7. Release blockers
 
 This candidate is **not releasable** while:
-1. 10 criteria remain Partial; no criterion in the current 73-criterion register is Not evidenced.
+1. 9 criteria remain Partial; no criterion in the current 73-criterion register is Not evidenced.
 2. Durable BP41 provider-receipt persistence and an atomic delivery-to-review/cross-owner outbox remain open; in-game delivery/acknowledgement references and six-owner acknowledgements are recorded.
 3. Review/stay state is integrated with the career-closure gate: proposal 0270 blocks closure while a review, stay or required owner handover remains open. The broader BP08/BP09/BP32/BP42 closure-referral reconciliation remains Partial.
 4. Full Board composition/quorum/recusal and comparative-selection acceptance remain partial.
