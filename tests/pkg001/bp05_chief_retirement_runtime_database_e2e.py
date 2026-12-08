@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import psycopg
 
@@ -51,6 +51,82 @@ def main():
     expected_successor = UUID(str(expected_successor))
     if runtime.status().world_tick != target_tick:
         raise AssertionError("runtime is not at the exact mandatory-retirement boundary")
+
+    # CAREER-027: capture a deterministic baseline, introduce an explicitly
+    # authorised but erroneous service-credit record, then reverse it. The
+    # reader must hold while the decision is unresolved and reproduce the
+    # original service-year projection after the approved reversal.
+    baseline = service_years.read(expected_successor, int(target_tick))
+    if baseline.status != "resolved" or baseline.projection is None:
+        raise AssertionError("service-year baseline for the serving successor is not resolved")
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT e.appointment_id,c.career_id,e.effective_from_tick
+                FROM sw_police.personnel_service_engagement e
+                JOIN sw_police.career_episode c
+                  ON c.personnel_id=e.personnel_id AND c.career_status='active'
+                WHERE e.personnel_id=%s AND e.is_primary
+                  AND e.service_state='active'
+                """,
+                (expected_successor,),
+            )
+            service = cur.fetchone()
+    if service is None:
+        raise AssertionError("serving successor has no canonical engagement/career for service correction")
+    service_appointment, service_career, service_start_tick = service
+    erroneous_credit_id = uuid4()
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT sw_police.record_service_credit_decision(
+                  %s,%s,%s,%s,'credit',%s,NULL,5,NULL,
+                  'BP07-E2E:CORRECTION','test-v1',
+                  'BP07-E2E:ERRONEOUS-CREDIT','BP05:AUTHORITY:SERVICE-CORRECTION',
+                  'fixture:evidence:erroneous-credit','BP07-E2E:ERRONEOUS-CREDIT',
+                  'Test-only incorrect credit, to be reversed by the approved correction',
+                  'bp07-e2e-erroneous-credit-0001'
+                )
+                """,
+                (
+                    erroneous_credit_id,expected_successor,service_appointment,
+                    service_career,service_start_tick,
+                ),
+            )
+            cur.fetchone()
+    unresolved = service_years.read(expected_successor, int(target_tick))
+    if unresolved.status != "unresolved" or "service-credit decisions" not in (unresolved.reason or ""):
+        raise AssertionError("service-year reader did not hold on the unapproved credit calculation")
+    reversal_id = uuid4()
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT sw_police.record_service_credit_decision(
+                  %s,%s,%s,%s,'reverse',%s,NULL,NULL,%s,
+                  'BP07-E2E:CORRECTION','test-v1',
+                  'BP07-E2E:ERRONEOUS-CREDIT-REVERSAL','BP05:AUTHORITY:SERVICE-CORRECTION',
+                  'fixture:evidence:approved-credit-reversal','BP07-E2E:ERRONEOUS-CREDIT-REVERSAL',
+                  'Approved correction reverses the erroneous credit and restores the verified base calculation',
+                  'bp07-e2e-erroneous-credit-reversal-0001'
+                )
+                """,
+                (
+                    reversal_id,expected_successor,service_appointment,
+                    service_career,service_start_tick,erroneous_credit_id,
+                ),
+            )
+            cur.fetchone()
+    corrected = service_years.read(expected_successor, int(target_tick))
+    if (
+        corrected.status != "resolved" or corrected.projection is None
+        or corrected.projection.completed_service_years != baseline.projection.completed_service_years
+        or corrected.projection.thirty_fifth_anniversary_tick != baseline.projection.thirty_fifth_anniversary_tick
+        or corrected.projection.retirement_due != baseline.projection.retirement_due
+    ):
+        raise AssertionError("approved service-credit reversal did not deterministically restore the baseline service calculation")
 
     result = appointments.appoint(cycle_id)
     if (
