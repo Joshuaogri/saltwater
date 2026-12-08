@@ -176,6 +176,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0062_bp05_coordinated_reorganisation_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0069_bp05_coordinated_reporting_graph.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0070_bp08_temporal_post_ownership_readers.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0123_bp08_unit_command_role_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0124_bp08_unit_post_staffing_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0242_bp08_geographic_attachment_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0245_bp08_bp37_attachment_duration_guard.sql
