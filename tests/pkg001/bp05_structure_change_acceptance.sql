@@ -265,6 +265,41 @@ BEGIN
     RAISE EXCEPTION 'closing a component with authorised posts was not blocked';
   END IF;
 
+  -- BP05 deliberately does not implement atomic unit merger/split. Such a
+  -- change requires a separately designed multi-component migration plan; BP08
+  -- must fail closed rather than partially moving posts, staff or coverage.
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.apply_organisation_component_change(
+      'SWPS-UNIT-PERF','component_merged',30,NULL,NULL,NULL,
+      'npc:structure-test','BP30:TEST-AUTHORITY','Merger is not an approved single-component operation',
+      v_manifest,'BP05:TEST:MERGE','BP05-MERGE-UNSUPPORTED'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM LIKE 'unsupported single-component change kind%' THEN
+      v_rejected:=true;
+    ELSE
+      RAISE;
+    END IF;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'unsupported unit merger was not rejected'; END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.apply_organisation_component_change(
+      'SWPS-UNIT-PERF','component_split',30,NULL,NULL,NULL,
+      'npc:structure-test','BP30:TEST-AUTHORITY','Split is not an approved single-component operation',
+      v_manifest,'BP05:TEST:SPLIT','BP05-SPLIT-UNSUPPORTED'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM LIKE 'unsupported single-component change kind%' THEN
+      v_rejected:=true;
+    ELSE
+      RAISE;
+    END IF;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'unsupported unit split was not rejected'; END IF;
+
   -- Future-effective requests are rejected even while running.
   v_rejected:=false;
   BEGIN
