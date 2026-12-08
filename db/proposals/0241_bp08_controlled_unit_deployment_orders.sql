@@ -5,6 +5,115 @@ BEGIN;
 
 ALTER TABLE sw_police.unit_deployment ADD COLUMN bp08_request_fingerprint text;
 
+CREATE TABLE sw_police.unit_deployment_geography_event (
+ geography_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
+ source_event_id bigint NOT NULL REFERENCES sw_core.simulation_event(event_id),
+ event_kind text NOT NULL CHECK(event_kind IN ('bound','invalidated','boundary_changed','reapproved')),
+ responsibility_id uuid NOT NULL REFERENCES sw_police.unit_geographic_responsibility(responsibility_id),
+ boundary_version text NOT NULL,
+ effective_tick bigint NOT NULL CHECK(effective_tick>=0),
+ actor_ref text NOT NULL,
+ authority_ref text,
+ reason text NOT NULL,
+ source_ref text NOT NULL
+);
+CREATE INDEX unit_deployment_geography_history_idx
+ ON sw_police.unit_deployment_geography_event(deployment_id,effective_tick,geography_event_id);
+CREATE TRIGGER unit_deployment_geography_event_immutable
+ BEFORE UPDATE OR DELETE ON sw_police.unit_deployment_geography_event
+ FOR EACH ROW EXECUTE FUNCTION sw_police.reject_unit_history_mutation();
+
+CREATE FUNCTION sw_police.handle_bp08_beat_deployment_geography_change()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_runtime,sw_core
+AS $bp08$
+DECLARE
+ v_coverage sw_police.unit_geographic_responsibility%ROWTYPE;
+ v_deployment record;
+ v_event bigint;
+ v_source text;
+ v_key text;
+BEGIN
+ SELECT * INTO STRICT v_coverage
+ FROM sw_police.unit_geographic_responsibility
+ WHERE responsibility_id=NEW.responsibility_id;
+
+ IF NEW.event_kind='ended' THEN
+  FOR v_deployment IN
+   SELECT d.deployment_id,d.unit_id,d.status
+   FROM sw_police.unit_deployment d
+   WHERE d.deployment_type='beat' AND d.unit_id=v_coverage.unit_id
+     AND d.location_ref=v_coverage.canonical_area_ref AND d.status='active'
+   FOR UPDATE
+  LOOP
+   v_source:='BP08:GEO-INVALIDATED:'||NEW.responsibility_event_id::text||
+     ':'||v_deployment.deployment_id::text;
+   v_key:=v_source;
+   v_event:=sw_runtime.submit_event_work(
+    'UNIT_DEPLOYMENT_CHANGED','police','bp08:deployment:geography',1,1,
+    NEW.effective_tick,0,v_key,'system:bp02-geography-revision','bp08',
+    v_source,NULL,v_deployment.deployment_id,'police_operational',5
+   );
+   UPDATE sw_police.unit_deployment SET status='paused'
+   WHERE deployment_id=v_deployment.deployment_id AND status='active';
+   INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+   ) VALUES(
+    v_deployment.deployment_id,v_event,'paused','active','paused',
+    NEW.effective_tick,'system:bp02-geography-revision','BP02:GEOMETRY-VERSION',
+    'Pause beat deployment because its effective BP02 boundary responsibility ended.',
+    v_source
+   );
+   INSERT INTO sw_police.unit_deployment_geography_event(
+    deployment_id,source_event_id,event_kind,responsibility_id,boundary_version,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+   ) VALUES(
+    v_deployment.deployment_id,v_event,'invalidated',v_coverage.responsibility_id,
+    v_coverage.boundary_version,NEW.effective_tick,'system:bp02-geography-revision',
+    'BP02:GEOMETRY-VERSION','Prior geography binding invalidated by boundary handover.',v_source
+   );
+  END LOOP;
+ ELSIF NEW.event_kind='assigned' THEN
+  FOR v_deployment IN
+   SELECT d.deployment_id,d.unit_id
+   FROM sw_police.unit_deployment d
+   WHERE d.deployment_type='beat' AND d.unit_id=v_coverage.unit_id
+     AND d.location_ref=v_coverage.canonical_area_ref AND d.status='paused'
+     AND EXISTS(
+      SELECT 1 FROM sw_police.unit_deployment_geography_event h
+      WHERE h.deployment_id=d.deployment_id AND h.event_kind='invalidated'
+       AND NOT EXISTS(
+        SELECT 1 FROM sw_police.unit_deployment_geography_event r
+        WHERE r.deployment_id=d.deployment_id AND r.event_kind='reapproved'
+         AND r.effective_tick>h.effective_tick
+       )
+     )
+   FOR UPDATE
+  LOOP
+   INSERT INTO sw_police.unit_deployment_geography_event(
+    deployment_id,source_event_id,event_kind,responsibility_id,boundary_version,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+   ) VALUES(
+    v_deployment.deployment_id,NEW.source_event_id,'boundary_changed',
+    v_coverage.responsibility_id,v_coverage.boundary_version,NEW.effective_tick,
+    NEW.actor_ref,NEW.authority_ref,
+    'New effective BP02 boundary responsibility recorded; deployment remains paused pending command reapproval.',
+    NEW.source_ref
+   );
+  END LOOP;
+ END IF;
+ RETURN NEW;
+END
+$bp08$;
+
+CREATE TRIGGER bp08_beat_deployment_geography_change
+AFTER INSERT ON sw_police.unit_geographic_responsibility_event
+FOR EACH ROW EXECUTE FUNCTION sw_police.handle_bp08_beat_deployment_geography_change();
+
+
 CREATE FUNCTION sw_police.propose_unit_deployment_order(
  p_deployment_id uuid,p_unit_id text,p_deployment_type text,p_task_ref text,
  p_location_ref text,p_objective text,p_priority smallint,p_membership_ids uuid[],
@@ -17,7 +126,7 @@ AS $bp08$
 DECLARE
  v_runtime sw_runtime.state%ROWTYPE; v_unit sw_police.unit_profile%ROWTYPE;
  v_existing sw_police.unit_deployment%ROWTYPE; v_event bigint; v_count integer;
- v_fingerprint text;
+ v_fingerprint text; v_coverage sw_police.unit_geographic_responsibility%ROWTYPE;
 BEGIN
  IF p_deployment_id IS NULL OR p_unit_id IS NULL
  OR p_deployment_type NOT IN ('beat','shift','case_support','planned_operation','public_event',
@@ -188,6 +297,22 @@ BEGIN
   actor_ref,authority_ref,reason,source_ref
  ) VALUES(p_deployment_id,v_event,'proposed',NULL,'proposed',p_start_tick,
   p_actor_ref,p_authority_ref,p_objective,p_source_ref);
+ IF p_deployment_type='beat' THEN
+  SELECT * INTO STRICT v_coverage
+  FROM sw_police.unit_geographic_responsibility r
+  WHERE r.unit_id=p_unit_id AND r.canonical_area_ref=p_location_ref
+    AND r.responsibility_type='primary' AND r.lifecycle_state='active'
+    AND r.effective_from_tick<=p_start_tick
+    AND (r.effective_to_tick IS NULL OR r.effective_to_tick>=p_start_tick);
+  INSERT INTO sw_police.unit_deployment_geography_event(
+   deployment_id,source_event_id,event_kind,responsibility_id,boundary_version,
+   effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES(
+   p_deployment_id,v_event,'bound',v_coverage.responsibility_id,v_coverage.boundary_version,
+   p_start_tick,p_actor_ref,p_authority_ref,
+   'Capture the BP02 primary boundary version governing this beat deployment.',p_source_ref
+  );
+ END IF;
  INSERT INTO sw_police.unit_deployment_member(
   deployment_id,membership_id,assigned_tick,role_code,source_ref
  )
@@ -207,7 +332,8 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_runtime,sw_core
 AS $bp08$
 DECLARE v_deployment sw_police.unit_deployment%ROWTYPE; v_runtime sw_runtime.state%ROWTYPE;
- v_event bigint; v_kind text;
+ v_event bigint; v_kind text; v_coverage sw_police.unit_geographic_responsibility%ROWTYPE;
+ v_reapproval_required boolean:=false;
 BEGIN
  IF p_deployment_id IS NULL OR p_expected_status IS NULL OR p_resulting_status IS NULL
  OR p_actor_ref IS NULL OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
@@ -246,6 +372,29 @@ BEGIN
  END IF;
  IF NOT sw_police.bp08_command_authority_matches_unit(v_deployment.unit_id,p_actor_ref,p_authority_ref,p_effective_tick) THEN
   RAISE EXCEPTION 'actor does not hold BP05 command authority for the deployed unit';
+ END IF;
+
+ IF v_deployment.deployment_type='beat'
+    AND p_expected_status='paused' AND p_resulting_status='active'
+    AND EXISTS(SELECT 1 FROM sw_police.unit_deployment_geography_event
+      WHERE deployment_id=p_deployment_id AND event_kind='invalidated') THEN
+  SELECT * INTO v_coverage
+  FROM sw_police.unit_geographic_responsibility r
+  WHERE r.unit_id=v_deployment.unit_id AND r.canonical_area_ref=v_deployment.location_ref
+    AND r.responsibility_type='primary' AND r.lifecycle_state='active'
+    AND r.effective_from_tick<=p_effective_tick
+    AND (r.effective_to_tick IS NULL OR r.effective_to_tick>=p_effective_tick)
+  ORDER BY r.effective_from_tick DESC LIMIT 1;
+  IF NOT FOUND OR NOT EXISTS(
+    SELECT 1 FROM sw_police.unit_deployment_geography_event h
+    WHERE h.deployment_id=p_deployment_id AND h.event_kind='boundary_changed'
+      AND h.responsibility_id=v_coverage.responsibility_id
+      AND h.boundary_version=v_coverage.boundary_version
+      AND h.effective_tick<=p_effective_tick
+  ) THEN
+   RAISE EXCEPTION 'beat deployment requires current BP02 boundary handover and command reapproval';
+  END IF;
+  v_reapproval_required:=true;
  END IF;
  IF NOT (
   (p_expected_status='proposed' AND p_resulting_status IN ('awaiting_approval','cancelled','rejected'))
@@ -299,6 +448,17 @@ BEGIN
   actor_ref,authority_ref,reason,source_ref
  ) VALUES(p_deployment_id,v_event,v_kind,p_expected_status,p_resulting_status,
   p_effective_tick,p_actor_ref,p_authority_ref,p_reason,p_source_ref);
+ IF v_reapproval_required THEN
+  INSERT INTO sw_police.unit_deployment_geography_event(
+   deployment_id,source_event_id,event_kind,responsibility_id,boundary_version,
+   effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES(
+   p_deployment_id,v_event,'reapproved',v_coverage.responsibility_id,v_coverage.boundary_version,
+   p_effective_tick,p_actor_ref,p_authority_ref,
+   'BP05 unit command reapproved beat deployment against the current BP02 boundary version.',
+   p_source_ref
+  );
+ END IF;
  RETURN QUERY SELECT p_deployment_id,p_resulting_status,v_event;
 END
 $bp08$;
