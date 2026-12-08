@@ -90,6 +90,8 @@ on:
       - "tests/pkg001/bp11_dispatch_lifecycle_acceptance.sql"
       - "runtime/bp11_dispatch_lifecycle.py"
       - "runtime/postgres_deployment_port.py"
+      - "runtime/postgres_case_port.py"
+      - "tests/pkg001/test_postgres_case_port.py"
       - "db/proposals/0028_bp12_incident_management.sql"
       - "db/proposals/0029_bp12_command_handover.sql"
       - "db/proposals/0144_bp12_bp10_handover_timeline_projection.sql"
@@ -642,6 +644,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_controlled_unit_deployment_order_acceptance.sql
       - name: Verify BP15 persistent cases and BP08 case-support integration
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_bp15_case_support_acceptance.sql
+      - name: Verify BP15 PostgreSQL case adapter
+        run: python -m unittest tests.pkg001.test_postgres_case_port -v
       - name: Verify BP08 unit status and dissolution controls
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_unit_status_and_dissolution_acceptance.sql
       - name: Verify BP08 state-changing writers freeze while simulation is paused
