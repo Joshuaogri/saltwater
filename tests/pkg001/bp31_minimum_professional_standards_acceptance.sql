@@ -453,6 +453,10 @@ BEGIN
     RAISE EXCEPTION 'BP07 snapshots did not preserve versioned current conduct evidence across BP31 overturn';
   END IF;
 
+  -- Include the deliberately created BP07 career/snapshot fixture in the
+  -- baseline; the remaining BP31 assertions must not mutate it.
+  SELECT count(*) INTO v_before_career FROM sw_police.career_event;
+
   IF (SELECT count(*) FROM sw_police.personnel_conduct_outcome_at_tick(gen_random_uuid(),v_subject,v_tick))<>0
      OR has_function_privilege('sw_game_readonly',
        'sw_police.personnel_conduct_outcome_at_tick(uuid,integer,bigint)','EXECUTE')
