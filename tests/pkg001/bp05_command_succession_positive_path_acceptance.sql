@@ -3006,7 +3006,8 @@ BEGIN
   -- command closure. Skip this integrated positive path in narrower BP05-only
   -- runs that do not install those owning interfaces.
   IF to_regprocedure('sw_police.vacate_npc_authorised_post(uuid,bigint,text,text,text,text,text)') IS NOT NULL
-     AND to_regprocedure('sw_police.bp08_parent_command_authority_matches_unit(text,text,text,bigint)') IS NOT NULL THEN
+     AND to_regprocedure('sw_police.bp08_parent_command_authority_matches_unit(text,text,text,bigint)') IS NOT NULL
+     AND to_regclass('sw_runtime.bp02_identity_map') IS NOT NULL THEN
     -- UNIT-039: clear the remaining operational dependencies, vacate the
     -- incumbent command post through BP07, then let the parent division
     -- commander authorise the final dissolution.
