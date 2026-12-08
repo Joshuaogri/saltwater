@@ -61,6 +61,31 @@ BEGIN
     RAISE EXCEPTION 'BP08 effective unit readiness must reconcile source membership/rank and fail closed on missing resource/qualification readiness';
   END IF;
 
+  SELECT count(DISTINCT um.membership_id)::integer,
+         count(DISTINCT um.membership_id) FILTER (
+           WHERE rd.rank_order>=2 AND rd.rank_group IN ('supervisory','management','executive')
+         )::integer
+  INTO v_expected_members,v_expected_supervisors
+  FROM sw_police.unit_membership um
+  JOIN sw_police.personnel_service_current p USING(personnel_id)
+  LEFT JOIN sw_police.career_episode ce
+    ON ce.personnel_id=um.personnel_id AND ce.career_status='active'
+  LEFT JOIN sw_police.career_current_rank cr
+    ON cr.career_id=ce.career_id AND cr.personnel_id=um.personnel_id
+  LEFT JOIN sw_police.rank_definition rd ON rd.rank_code=cr.rank_code
+  WHERE um.unit_id='SWPS-UNIT-TRAFFIC'
+    AND um.membership_type IN ('primary','attachment','temporary_task_group')
+    AND um.effective_from_tick<=v_traffic.readiness_tick
+    AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=v_traffic.readiness_tick)
+    AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=v_traffic.readiness_tick)
+    AND sw_police.authorised_post_component_owner_at(um.post_id,v_traffic.readiness_tick)='SWPS-UNIT-TRAFFIC'
+    AND p.service_state IN ('active','probationary');
+  IF v_traffic.active_members<>v_expected_members
+     OR v_traffic.supervisory_members<>v_expected_supervisors
+     OR v_traffic.supervision_eligible IS DISTINCT FROM (NOT v_traffic.dispatchable OR v_expected_supervisors>=1) THEN
+    RAISE EXCEPTION 'BP08 Traffic readiness must reconcile source membership/rank at the effective tick';
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM sw_police.unit_readiness
     WHERE dispatch_eligible IS DISTINCT FROM false
