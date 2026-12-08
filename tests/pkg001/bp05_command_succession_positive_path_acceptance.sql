@@ -927,6 +927,36 @@ BEGIN
   v_attachment_day_ticks:=sw_police.bp08_attachment_ticks_per_day();
   v_attachment_due_tick:=5+(30*v_attachment_day_ticks);
 
+  -- UNIT-018: a valid commander with the wrong unit's authority reference
+  -- cannot approve the home side of a cross-unit attachment.
+  v_rejected:=false;
+  BEGIN
+    PERFORM * FROM sw_police.create_unit_temporary_attachment(
+      '00000000-0000-4000-8000-000000000813'::uuid,v_candidate2,
+      'SWPS-UNIT-PATROL','SWPS-UNIT-TRAFFIC',
+      'Reject a mismatched home-unit authority reference',
+      'BP08:TEST:TRAFFIC-SUPPORT',v_candidate7,
+      5,v_attachment_due_tick,
+      'officer-person:'||v_candidate1_person_id::text,
+      'officer-person:'||v_candidate7_person_id::text,
+      'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+      'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+      'BP08:TEST:ATTACHMENT:WRONG-AUTHORITY',
+      'BP08:TEST:ATTACHMENT:WRONG-AUTHORITY'
+    );
+    RAISE EXCEPTION 'attachment accepted a host-unit authority reference for the home unit';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM<>'both home and host BP05 command approvals are required' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR EXISTS(SELECT 1 FROM sw_police.unit_temporary_attachment
+       WHERE attachment_id='00000000-0000-4000-8000-000000000813'::uuid)
+     OR EXISTS(SELECT 1 FROM sw_police.unit_temporary_attachment_event
+       WHERE source_ref='BP08:TEST:ATTACHMENT:WRONG-AUTHORITY') THEN
+    RAISE EXCEPTION 'mismatched BP05 home authority left an attachment or lifecycle event';
+  END IF;
+
   SELECT attachment_id INTO STRICT v_attachment_home_return
   FROM sw_police.create_unit_temporary_attachment(
     '00000000-0000-4000-8000-000000000811'::uuid,v_candidate2,
