@@ -43,13 +43,17 @@ These tests check installed functions, ACLs, authority/cross-owner contracts, ap
 1. **Opening staffing:** the 500-person police cohort still has no approved substantive rank/post allocation. The 480 authorised posts remain unfilled in the verified opening fixture. The 20-person difference is an unposted reserve by policy, not additional posts or roster capacity.
 2. **Opening roster:** no approved/published opening roster or staffed shift coverage is materialised. Existing roster plan, shift, slot, attendance and assignment systems do not prove opening coverage.
 3. **Geographic data:** the writer now supports effective-dated BP02 primary/support responsibility and rejects overlapping primary claims, but no approved opening area-to-unit assignments or verified BP02 boundary-version inputs have been materialised.
-4. **Attachment duration:** one extension is enforced, and BP37-tick expiry processing exists. The 30-day initial/30-day extension policy is recorded, but the active BP37 temporal model has not supplied a verified simulation-days-to-ticks conversion. The SQL does not invent one or claim the 30-day maximum is enforced.
+4. **Attachment duration:** proposal `0245` now reads `ticks_per_day` from the active BP37 temporal configuration and enforces a maximum 30-day initial attachment, one extension of up to 30 additional days, and a 60-day total. Structural acceptance passed in run #2460. A direct runtime trigger test was added; run #2467 exposed an assertion-message mismatch and the test was corrected. Run #2469 is validating the corrected test. The authorised create/extend/return/expiry command lifecycle still needs positive-path end-to-end acceptance.
 5. **Integrated UNIT acceptance:** complete positive and negative coverage for all 40 original scenarios, including concurrency, paused simulation, effective-time history, permissions, cross-owner boundaries and projection rebuild, remains outstanding.
 6. **Final CI evidence:** full PKG-001 disposable PostgreSQL run [#2458](https://github.com/Joshuaogri/saltwater/actions/runs/48041390346) passed on the latest initial-opening policy reconciliation commit [01f42b3](https://github.com/Joshuaogri/saltwater/commit/01f42b359afcfb5bfd6eb050db65fefc50ec0f4f). The run includes geographic/attachment, deployment-order, unit-status/dissolution, unit-profile integrity, effective BP07/BP08 staffing-readiness, NPC post appointment/concurrency/transfer and BP05 fail-closed merger/split boundary acceptance. This proves the currently wired chain, not all 40 original UNIT scenarios, atomic merger/split capability or opening operating data.
 
 ## Completion rule
 
 Do not mark BP08 COMPLETE until the 40 original UNIT scenarios have a criterion-to-test map, all material opening inputs are either approved and materialised or explicitly excluded by an approved specification change, and the full disposable PostgreSQL chain passes after the final code changes.
+
+## Latest runtime-test update
+
+The BP37 duration trigger's direct runtime acceptance is now included in the PKG-001 workflow. The first attempt correctly reached the trigger's single-extension rejection but expected the wrong error text; the assertion was corrected to match the canonical guard message. See [run #2467](https://github.com/Joshuaogri/saltwater/actions/runs/48043344707) (failed test assertion) and [run #2469](https://github.com/Joshuaogri/saltwater/actions/runs/48043954758) (corrected full run, pending at the time of this update). Do not treat runtime verification as passed until #2469 succeeds.
 
 ## Production boundary
 
