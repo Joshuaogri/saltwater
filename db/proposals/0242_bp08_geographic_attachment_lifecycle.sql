@@ -50,6 +50,7 @@ CREATE TABLE sw_police.unit_temporary_attachment (
  home_authority_ref text NOT NULL, host_authority_ref text NOT NULL,
  home_approved_by text NOT NULL, host_approved_by text NOT NULL,
  extension_count smallint NOT NULL DEFAULT 0 CHECK(extension_count BETWEEN 0 AND 1),
+ request_fingerprint text NOT NULL,
  source_ref text NOT NULL, idempotency_key text NOT NULL UNIQUE,
  CHECK(home_unit_id<>host_unit_id),
  CHECK(actual_end_tick IS NULL OR actual_end_tick>=effective_from_tick)
@@ -198,7 +199,7 @@ CREATE FUNCTION sw_police.create_unit_temporary_attachment(
 ) RETURNS TABLE(attachment_id uuid,lifecycle_state text,event_id bigint)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_police,sw_runtime,sw_core
 AS $bp08$
-DECLARE v_runtime sw_runtime.state%ROWTYPE; v_event bigint; v_old sw_police.unit_temporary_attachment%ROWTYPE;
+DECLARE v_runtime sw_runtime.state%ROWTYPE; v_event bigint; v_old sw_police.unit_temporary_attachment%ROWTYPE; v_fingerprint text;
 BEGIN
  IF p_id IS NULL OR p_person IS NULL OR p_home IS NULL OR p_host IS NULL OR p_home=p_host
  OR p_purpose IS NULL OR length(btrim(p_purpose)) NOT BETWEEN 3 AND 1000
@@ -206,10 +207,24 @@ BEGIN
  OR p_start IS NULL OR p_end IS NULL OR p_end<=p_start OR p_home_actor IS NULL OR p_host_actor IS NULL
  OR p_home_authority IS NULL OR p_host_authority IS NULL OR p_source IS NULL OR p_key IS NULL
  THEN RAISE EXCEPTION 'invalid BP08 temporary attachment request'; END IF;
+ v_fingerprint:=md5(concat_ws('|',p_id::text,p_person::text,p_home,p_host,p_purpose,p_scope,
+  p_supervisor::text,p_start,p_end,p_home_actor,p_host_actor,p_home_authority,p_host_authority,p_source,p_key));
  PERFORM pg_advisory_xact_lock(hashtextextended('BP08:ATTACHMENT:'||p_person::text,0));
  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present OR p_start<v_runtime.world_tick
  THEN RAISE EXCEPTION 'attachment requires running simulation and current tick'; END IF;
+ SELECT * INTO v_old FROM sw_police.unit_temporary_attachment
+ WHERE idempotency_key=p_key FOR UPDATE;
+ IF FOUND THEN
+  IF v_old.request_fingerprint IS DISTINCT FROM v_fingerprint THEN
+   RAISE EXCEPTION 'attachment idempotency key conflicts with previous request';
+  END IF;
+  RETURN QUERY SELECT v_old.attachment_id,v_old.lifecycle_state,
+   (SELECT e.source_event_id FROM sw_police.unit_temporary_attachment_event e
+    WHERE e.attachment_id=v_old.attachment_id AND e.event_kind='created'
+    ORDER BY e.attachment_event_id LIMIT 1);
+  RETURN;
+ END IF;
  IF NOT EXISTS(SELECT 1 FROM sw_police.unit_profile WHERE unit_id=p_home AND lifecycle_state='active')
  OR NOT EXISTS(SELECT 1 FROM sw_police.unit_profile WHERE unit_id=p_host AND lifecycle_state='active')
  THEN RAISE EXCEPTION 'home and host units must be active'; END IF;
@@ -239,24 +254,14 @@ BEGIN
  IF NOT sw_police.bp08_command_authority_matches_unit(p_home,p_home_actor,p_home_authority,p_start)
  OR NOT sw_police.bp08_command_authority_matches_unit(p_host,p_host_actor,p_host_authority,p_start)
  THEN RAISE EXCEPTION 'both home and host BP05 command approvals are required'; END IF;
- SELECT * INTO v_old FROM sw_police.unit_temporary_attachment WHERE idempotency_key=p_key;
- IF FOUND THEN
-  IF v_old.attachment_id<>p_id OR v_old.personnel_id<>p_person OR v_old.home_unit_id<>p_home
-   OR v_old.host_unit_id<>p_host OR v_old.effective_from_tick<>p_start OR v_old.planned_end_tick<>p_end
-   OR v_old.purpose<>p_purpose OR v_old.scope_ref<>p_scope
-  THEN RAISE EXCEPTION 'attachment idempotency key conflicts with previous request'; END IF;
-  RETURN QUERY SELECT v_old.attachment_id,v_old.lifecycle_state,
-   (SELECT e.source_event_id FROM sw_police.unit_temporary_attachment_event e
-    WHERE e.attachment_id=v_old.attachment_id ORDER BY e.attachment_event_id LIMIT 1); RETURN;
- END IF;
  v_event:=sw_runtime.submit_event_work('UNIT_ATTACHMENT_CREATED','police','bp08:attachment:create',1,1,
   p_start,0,p_key,p_host_actor,'bp08',p_source,NULL,p_id,'police_operational',5);
  INSERT INTO sw_police.unit_temporary_attachment(
   attachment_id,personnel_id,home_unit_id,host_unit_id,purpose,scope_ref,supervisor_personnel_id,
   effective_from_tick,planned_end_tick,lifecycle_state,home_authority_ref,host_authority_ref,
-  home_approved_by,host_approved_by,source_ref,idempotency_key
+  home_approved_by,host_approved_by,request_fingerprint,source_ref,idempotency_key
  ) VALUES(p_id,p_person,p_home,p_host,p_purpose,p_scope,p_supervisor,p_start,p_end,'active',
-  p_home_authority,p_host_authority,p_home_actor,p_host_actor,p_source,p_key);
+  p_home_authority,p_host_authority,p_home_actor,p_host_actor,v_fingerprint,p_source,p_key);
  INSERT INTO sw_police.unit_temporary_attachment_event(
   attachment_id,source_event_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
  ) VALUES(p_id,v_event,'created',p_start,p_host_actor,p_host_authority,p_purpose,p_source);
