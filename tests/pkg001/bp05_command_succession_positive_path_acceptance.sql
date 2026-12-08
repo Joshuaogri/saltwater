@@ -2280,6 +2280,10 @@ DECLARE
   v_bp08_separation_deployment uuid:='00000000-0000-4000-8000-000000000871';
   v_bp08_separation_event bigint;
   v_bp08_separation_career_event bigint;
+  v_bp08_separation_service_event_count integer;
+  v_bp08_separation_deployment_event_count integer;
+  v_bp08_separation_career_event_count integer;
+  v_bp08_geo_event_count integer;
 BEGIN
   SELECT person_id INTO STRICT v_candidate1_person_id
   FROM bp05_fixture_officer WHERE role_code='candidate1';
@@ -2722,6 +2726,22 @@ BEGIN
       'Complete live beat geometry-version acceptance after reapproval.',
       'BP08:UNIT-028:STAND-DOWN','BP08:UNIT-028:STAND-DOWN',10
     );
+    -- UNIT-040: replay the terminal deployment transition and prove the
+    -- deployment event and geography-version ledgers remain unchanged.
+    SELECT count(*) INTO v_bp08_geo_event_count
+    FROM sw_police.unit_deployment_event WHERE deployment_id=v_bp08_geo_deployment;
+    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+      v_bp08_geo_deployment,'active','stood_down',
+      'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
+      'Complete live beat geometry-version acceptance after reapproval.',
+      'BP08:UNIT-028:STAND-DOWN','BP08:UNIT-028:STAND-DOWN',10
+    );
+    IF (SELECT count(*) FROM sw_police.unit_deployment_event
+        WHERE deployment_id=v_bp08_geo_deployment)<>v_bp08_geo_event_count
+       OR (SELECT count(*) FROM sw_police.unit_deployment_geography_event
+        WHERE deployment_id=v_bp08_geo_deployment)<>4 THEN
+      RAISE EXCEPTION 'UNIT-040 geography/deployment replay must not duplicate lifecycle or boundary history';
+    END IF;
   
   
   END IF;
@@ -2903,6 +2923,36 @@ BEGIN
       'BP08:UNIT-034:CAREER-CLOSE'
     )<>v_bp08_separation_career_event THEN
       RAISE EXCEPTION 'UNIT-034 career closure replay must return the original event';
+    END IF;
+    -- UNIT-040: replay BP06 service separation and BP07 career closure,
+    -- then verify BP06, BP07 and BP08 ledgers have identical cardinalities.
+    SELECT count(*) INTO v_bp08_separation_service_event_count
+    FROM sw_police.personnel_service_event
+    WHERE personnel_id=v_bp08_separation_person;
+    SELECT count(*) INTO v_bp08_separation_deployment_event_count
+    FROM sw_police.unit_deployment_event
+    WHERE deployment_id=v_bp08_separation_deployment;
+    SELECT count(*) INTO v_bp08_separation_career_event_count
+    FROM sw_police.career_event
+    WHERE personnel_id=v_bp08_separation_person;
+    PERFORM sw_police.transition_personnel_service_engagement(
+      v_bp08_separation_appointment,'separated','BP08:UNIT-034:SERVICE-SEPARATED',
+      'simulation:personnel-separation','NPC separation during an active BP08 deployment'
+    );
+    PERFORM sw_police.close_npc_career_on_terminal_service(
+      v_bp08_separation_appointment,'system:bp08-acceptance','BP07:TERMINAL-SERVICE',
+      'Close NPC career after authoritative separation during active deployment',
+      'BP08:UNIT-034:CAREER-CLOSE'
+    );
+    IF (SELECT count(*) FROM sw_police.personnel_service_event
+        WHERE personnel_id=v_bp08_separation_person)<>v_bp08_separation_service_event_count
+       OR (SELECT count(*) FROM sw_police.career_event
+        WHERE personnel_id=v_bp08_separation_person)<>v_bp08_separation_career_event_count
+       OR (SELECT count(*) FROM sw_police.unit_deployment_event
+        WHERE deployment_id=v_bp08_separation_deployment)<>v_bp08_separation_deployment_event_count
+       OR (SELECT status FROM sw_police.unit_deployment
+        WHERE deployment_id=v_bp08_separation_deployment)<>'stood_down' THEN
+      RAISE EXCEPTION 'UNIT-040 cross-ledger BP06/BP07/BP08 replay must not duplicate events or reopen deployment';
     END IF;
   
   
