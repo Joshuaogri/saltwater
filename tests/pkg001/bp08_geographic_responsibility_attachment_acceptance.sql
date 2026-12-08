@@ -58,7 +58,9 @@ BEGIN
   RAISE EXCEPTION 'BP08 attachment expiry must close due attachments through immutable BP37-tick events';
  END IF;
 
- IF position('both home and host BP05 command approvals are required' IN v_attachment_definition)=0
+ IF position('request_fingerprint' IN v_attachment_definition)=0
+ OR position('authorised_post_component_owner_at' IN v_attachment_definition)=0
+ OR position('both home and host BP05 command approvals are required' IN v_attachment_definition)=0
  OR position('active NPC primary home-unit post' IN v_attachment_definition)=0
  OR position('attachment supervisor must be an active NPC primary member' IN v_attachment_definition)=0 THEN
   RAISE EXCEPTION 'BP08 attachment writer must preserve home unit, require host supervision and dual command approvals';
