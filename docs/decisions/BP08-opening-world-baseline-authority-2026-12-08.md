@@ -9,21 +9,14 @@
 The opening police cohort remains exactly 500 NPCs: 418 sworn and 82 civilian.
 
 - The 20-person sworn reserve remains unposted and unavailable for operational roster coverage.
-- The other 198 sworn NPCs currently labelled progression pool are to be allocated to the 198 currently vacant authorised unit posts during opening initialisation.
+- Of the 198 sworn NPCs currently labelled progression pool, 88 are assigned to the 48 Investigator and 40 mixed Safeguarding/Training/Custody posts after the four opening foundation credentials are defined and awarded; the remaining 110 stay unposted because their authorised posts require substantive rank above Constable.
 - The 82 civilian appointments and 200 existing sworn appointments are preserved.
 - The target opening result is 480 filled authorised unit posts, 20 unposted sworn reserves, no duplicate post occupancy, and no duplicate primary posting.
 - Assignment is deterministic, reproducible, and based on the authorised post's actual eligibility requirements, not candidate sequence or personal attributes.
 
 ## 2. Opening substantive rank baseline
 
-The earlier “all 418 sworn start as Constable” rule is superseded for opening initialisation. It is replaced by the following rule:
-
-- Each sworn NPC receives the lowest substantive rank that satisfies the minimum rank requirement of the authorised opening post to which that NPC is allocated.
-- The rank is effective at opening tick 0 and is recorded as an initial substantive appointment, not a promotion, career progression event, or reward earned during play.
-- Where several candidates can fill a post, use the existing deterministic allocation lottery and stable candidate references.
-- No NPC receives a rank higher than the post requires merely for prestige or to fill an executive vacancy.
-- The 20 reserve officers remain at Constable unless an approved reserve post requires otherwise; no reserve is silently treated as command cover.
-- BP05 remains authoritative for rank catalogue, post eligibility, command authority and substantive appointment records. The opening seed must use BP05/BP07 writers and must fail if the post/rank catalogue cannot support the proposed assignment.
+The established opening rule that all 418 sworn NPCs start at substantive Constable is preserved without exception. This opening baseline does not create any higher substantive ranks, acting ranks, command authority or promotions. Posts whose minimum rank exceeds Constable remain vacant at tick 0; the 110 such authorised posts are not filled by rank inflation or temporary acting appointments. The 20 reserves remain Constables and unposted. BP05/BP07 remain authoritative for all later rank progression and post eligibility.
 
 ## 3. Opening qualification baseline
 
@@ -31,11 +24,12 @@ Opening credentials are fictional prior-to-game-start training outcomes, not qua
 
 The opening qualification set is limited to requirements needed by the existing authorised posts:
 
-1. **Investigative Practice — Foundation (SWPS-QUAL-INVESTIGATIVE-PRACTICE):** initial credential for the 48 authorised Investigator posts. It covers lawful investigative practice, evidence continuity, interview planning, disclosure duties, case recording and supervisory referral. It does not grant specialist forensic, covert, firearms, digital-forensics or other unlisted powers.
-2. **Safeguarding and Custody Practice — Foundation:** initial credential for the 40 existing mixed Safeguarding/Training/Custody posts. It covers safeguarding referral, detainee welfare, custody record integrity, risk escalation, and training-support boundaries. It does not itself grant custody authorisation or trainer assessor authority where BP05/BP32 specifies an additional requirement.
-3. Any further qualification requirement already explicitly defined by an authorised post must be satisfied only by its corresponding opening credential and only within its stated scope. No blanket qualification is inferred from unit membership or job title.
+1. **Investigative Practice — Foundation (SWPS-QUAL-INVESTIGATIVE-PRACTICE):** 48 Investigator posts. Covers lawful investigative practice, evidence continuity, interview planning, disclosure duties, case recording and supervisory referral; it grants no forensic, covert, firearms or digital-forensics powers.
+2. **Safeguarding Practice — Foundation:** 20 Safeguarding Officer posts. Covers safeguarding referral, vulnerability-aware contact, risk escalation and referral boundaries.
+3. **Training Delivery — Foundation:** 10 Training Officer posts. Covers supervised instruction, lesson preparation, training records and referral to an authorised assessor; it does not grant independent assessor authority.
+4. **Custody Practice — Foundation:** 10 Custody Officer posts. Covers detainee welfare, custody record integrity, risk escalation and referral to an authorised custody decision-maker; it does not itself grant detention/release authority.
 
-All 88 opening credentials must have a versioned definition, a BP30 approval decision, a named fictional issuer, an opening-baseline evidence reference, an effective tick of 0, and a BP32 award published to BP06. The record must clearly identify its provenance as `opening_baseline`, not a gameplay assessment. If the current BP32 award writer prevents tick-zero awards before player activation, the bootstrap may use a separately controlled one-time opening-import path with the same BP30 approval, immutable ledger, recipient, scope and audit checks; it must not weaken ordinary gameplay award controls.
+All 88 awards must have a versioned definition, a BP30 approval decision, named fictional issuer, opening-baseline evidence reference, effective tick 0, and BP32 award published to BP06. Qualification scopes remain limited to these foundation competencies. The record must clearly identify its provenance as `opening_baseline`, not a gameplay assessment. If the current BP32 award writer prevents tick-zero awards before player activation, the bootstrap may use a separately controlled one-time opening-import path with the same BP30 approval, immutable ledger, recipient, scope and audit checks; it must not weaken ordinary gameplay award controls.
 
 ## 4. Opening command and roster
 
@@ -63,7 +57,7 @@ The opening baseline is considered usable only after disposable PostgreSQL accep
 - active deployment remains historically valid across a BP02 boundary-version revision and is revalidated or handed over before further tasking;
 - unit suspension drains or stands down active deployments;
 - unit dissolution succeeds after all deployments, attachments, coverage, filled posts and published rosters are resolved;
-- opening staffing reconciles to 480 authorised posts + 20 unposted reserves;
+- opening staffing reconciles to 370 filled unit posts (288 sworn, including the 88 credentialed foundation appointments, plus 82 civilian), 110 higher-rank vacancies and 20 unposted sworn reserves; all 500 people remain accounted for;
 - opening roster and geographic responsibility assignments are complete, versioned, authorised and reproducible.
 
 ## 7. Authority and limits
@@ -71,3 +65,7 @@ The opening baseline is considered usable only after disposable PostgreSQL accep
 This is an explicit player-approved fictional simulation baseline. It is not a claim about real-world qualifications, real people, legal police powers or historical training. BP05, BP06, BP07, BP09, BP12, BP15, BP30, BP32, BP33 and BP37 retain their domain ownership. Normal gameplay qualification, promotion, command, attendance and deployment controls remain unchanged after tick 0.
 
 **Production boundary:** This decision authorises repository design, deterministic seed data and disposable PostgreSQL tests only. It does not authorise uploading, importing, migrating or writing any data to production Neon.
+
+## Corrective clarification
+
+This decision does **not** override the canonical rule that all 418 sworn NPCs begin as Constables. The opening personnel ledger's 198 progression-pool disposition is refined into 88 qualification-gated opening appointments and 110 rank-gated vacancies. The 110 higher-rank posts remain vacant. No rank is assigned above Constable at tick 0. The 40 mixed posts are split into 20 Safeguarding, 10 Training and 10 Custody posts, each with its own narrowly scoped foundation qualification. This correction is authoritative over the initial draft wording above.
