@@ -38,6 +38,8 @@ DECLARE
   v_actor text:='npc-director:bp07-review';
   v_authority text;
   v_record uuid;
+  v_review_event_id bigint;
+  v_handover_count integer;
   v_content jsonb;
   v_owner text;
   v_index integer:=0;
@@ -156,6 +158,19 @@ BEGIN
     'BP07:TEST:REVIEW:DETERMINED:'||v_review_id,
     'BP07:TEST:REVIEW:DETERMINED:'||v_review_id
   );
+
+  SELECT source_event_id INTO STRICT v_review_event_id
+  FROM sw_police.career_promotion_panel_record
+  WHERE record_type='promotion_review_event'
+    AND record_content->>'review_id'=v_review_id
+    AND record_content->>'event_kind'='determined';
+  SELECT count(*) INTO v_handover_count
+  FROM sw_police.career_owner_handover
+  WHERE source_event_id=v_review_event_id
+    AND handover_kind='promotion_review';
+  IF v_handover_count<>6 THEN
+    RAISE EXCEPTION 'BP07 review determination did not create six durable downstream owner handovers';
+  END IF;
   FOREACH v_owner IN ARRAY ARRAY['BP05','BP06','BP08','BP32','BP42','BP44'] LOOP
     v_index:=v_index+1;
     PERFORM sw_police.record_bp07_promotion_review_event(
