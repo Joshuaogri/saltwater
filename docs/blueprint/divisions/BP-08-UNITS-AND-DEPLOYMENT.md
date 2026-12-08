@@ -478,7 +478,7 @@ Source: proposal/migration 0070. Acceptance: the BP05 coordinated-reorganisation
 
 ## 20. Final implementation and acceptance reconciliation (2026-12-08)
 
-<badge>COMPLETE</badge>
+**COMPLETE**
 
 **Final status:** BP08 is COMPLETE at the original UNIT-001–UNIT-040 acceptance boundary. All 40 scenarios have current, mapped evidence in the [BP08 traceability matrix](../../implementation/BP08-UNIT-001-040-traceability-2026-12-08.md). The final integrated disposable PostgreSQL acceptance [PKG-001 run #48157754172](https://github.com/Joshuaogri/saltwater/actions/runs/48157754172) completed successfully with 113 successful steps, 2 conditional skips and zero failures.
 
