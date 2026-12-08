@@ -15,6 +15,11 @@ DECLARE
   v_abolished_appointment uuid;
   v_abolition_replay uuid;
   v_abolition_rejected boolean;
+  v_rank_projection_first text;
+  v_rank_projection_second text;
+  v_post_projection_first text;
+  v_post_projection_second text;
+  v_projection_views integer;
 BEGIN
   SELECT * INTO STRICT v_fixture FROM sw_test.bp07_npc_post_concurrency_fixture
   WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
@@ -211,6 +216,38 @@ BEGIN
            AND unit_id='SWPS-UNIT-TRAFFIC'
            AND effective_from_tick=v_tick+2)<>1 THEN
     RAISE EXCEPTION 'CAREER-042 occupied-post abolition did not preserve rank/career and hand over BP08 membership';
+  END IF;
+
+  -- CAREER-038: both current projections are ordinary views over append-only
+  -- rank/post history. There is no mutable cache to rebuild; each read recomputes
+  -- from the source ledger, and repeated reads at the same tick must be identical.
+  SELECT count(*) INTO v_projection_views
+  FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+  WHERE n.nspname='sw_police'
+    AND c.relname IN ('career_current_rank','career_current_post')
+    AND c.relkind='v';
+  IF v_projection_views<>2
+     OR position('career_rank_assignment' IN pg_get_viewdef('sw_police.career_current_rank'::regclass,true))=0
+     OR position('career_post_appointment' IN pg_get_viewdef('sw_police.career_current_post'::regclass,true))=0
+     OR position('career_event' IN pg_get_viewdef('sw_police.career_current_post'::regclass,true))=0 THEN
+    RAISE EXCEPTION 'career projections are not rebuildable view-backed reads over immutable source history';
+  END IF;
+  SELECT rank_code||':'||assignment_type||':'||effective_from_tick::text
+  INTO STRICT v_rank_projection_first
+  FROM sw_police.career_current_rank WHERE career_id=v_old.career_id;
+  SELECT rank_code||':'||assignment_type||':'||effective_from_tick::text
+  INTO STRICT v_rank_projection_second
+  FROM sw_police.career_current_rank WHERE career_id=v_old.career_id;
+  SELECT position_appointment_id::text||':'||post_id
+  INTO STRICT v_post_projection_first
+  FROM sw_police.career_current_post WHERE career_id=v_old.career_id;
+  SELECT position_appointment_id::text||':'||post_id
+  INTO STRICT v_post_projection_second
+  FROM sw_police.career_current_post WHERE career_id=v_old.career_id;
+  IF v_rank_projection_first<>v_rank_projection_second
+     OR v_post_projection_first<>v_post_projection_second
+     OR v_post_projection_first<>v_abolished_appointment::text||':'||v_abolition_destination THEN
+    RAISE EXCEPTION 'view-backed career projections are not deterministic after immutable rank/post event history changes';
   END IF;
 
   v_abolition_rejected:=false;
