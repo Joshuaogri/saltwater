@@ -2677,12 +2677,12 @@ BEGIN
   INTO STRICT v_bp08_geo_memberships
   FROM sw_police.unit_membership m
   WHERE m.personnel_id IN (
-    (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate1'),
-    (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate2')
+    (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate3'),
+    (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate4')
   ) AND m.unit_id='SWPS-UNIT-PATROL'
     AND m.membership_type='primary' AND m.actual_end_tick IS NULL;
   IF cardinality(v_bp08_geo_memberships)<>2 THEN
-    RAISE EXCEPTION 'UNIT-028 requires two active Patrol primary crew members';
+    RAISE EXCEPTION 'UNIT-028 requires two active Patrol primary crew members outside the separate UNIT-034 deployment';
   END IF;
   SELECT capability_codes INTO STRICT v_bp08_geo_capabilities
   FROM sw_police.unit_profile WHERE unit_id='SWPS-UNIT-PATROL';
