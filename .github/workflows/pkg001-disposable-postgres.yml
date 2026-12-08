@@ -108,6 +108,7 @@ on:
       - "db/proposals/0269_bp07_independent_service_credit_authority_guard.sql"
       - "db/proposals/0270_bp07_promotion_review_persistence.sql"
       - "db/proposals/0271_bp07_durable_career_owner_handover_outbox.sql"
+      - "db/proposals/0272_bp07_enforced_promotion_board_governance.sql"
       - "tests/pkg001/bp07_career_handover_outbox_acceptance.sql"
       - "tests/pkg001/bp07_dependency_compatibility_acceptance.sql"
       - "tests/pkg001/bp07_service_credit_authority_acceptance.sql"
@@ -576,6 +577,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0238_bp07_manual_promotion_decisions.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0270_bp07_promotion_review_persistence.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0271_bp07_durable_career_owner_handover_outbox.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0272_bp07_enforced_promotion_board_governance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
