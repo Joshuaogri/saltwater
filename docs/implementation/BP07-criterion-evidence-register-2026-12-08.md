@@ -101,6 +101,6 @@ Evidence references: [CAREER-001–044 scenario traceability](BP07-CAREER-001-04
 
 - The 44-scenario catalogue remains 44/44 Verified for its recorded scenario boundaries; this does not override the 73 normalized criterion results above.
 - The service-credit database writer and negative-path E2E now pass in disposable PostgreSQL. At tick zero, expiry is verified at the future BP37 tick; the current PKG-001 fixture advances the tick before this test, so the expired decision is also rejected by the actual writer.
-- BP30 promotion review currently has a passing database-free NPC runtime test, but not durable PostgreSQL persistence or a transactional outbox. Criteria AC-036–040 therefore remain Partial.
+- BP30 promotion review now has durable filing, stay, determination and owner acknowledgements in the existing confidential BP42-protected panel-record ledger. PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65, passed the positive and negative review paths; AC-036–040 are Verified. The separate notice-delivery/acknowledgement channel and transactional cross-owner outbox remain Partial.
 - BP07 is not release-ready while 17 criteria remain Partial and AC-035 is Not evidenced.
 - No production Neon operation was performed.
