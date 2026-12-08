@@ -88,7 +88,7 @@ BEGIN
     scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
   ) VALUES(
     v_authority||':GRANT','npc-director:governance','simulation:board-of-promotions',
-    'BP07_PROMOTION_BOARD','BP07_PROMOTION_BOARD_DECIDE',
+    'BP07_PROMOTION_BOARD_DECIDE','BP07_PROMOTION_BOARD_DECIDE',
     'promotion_board','SW-BP07-BOARD-001',v_tick,v_authority,v_authority||':GRANT'
   );
   INSERT INTO sw_governance.governance_decision(
