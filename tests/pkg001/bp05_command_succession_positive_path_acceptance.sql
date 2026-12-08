@@ -808,7 +808,7 @@ BEGIN
     reason,source_ref,idempotency_key
   )
   SELECT 'BP05-CI-ACTING-001',v_command_post,v_candidate1,o.post_id,
-    o.position_appointment_id,v_director_personnel,v_director_post,5,20,
+    o.position_appointment_id,v_director_personnel,v_director_post,0,20,
     'SWPS-UNIT-PATROL',ARRAY['UNIT_COMMAND'],ARRAY['NO_SUBSTANTIVE_RANK_CHANGE'],
     'BP05-CI-HANDOVER-001','npc:director','BP05:CI:AUTHORITY',
     'Positive-path acting command appointment','BP05:CI:ACTING','BP05-CI-ACTING-001'
@@ -937,11 +937,9 @@ BEGIN
     );
   END LOOP;
 
-  SELECT person_id INTO STRICT v_candidate5_person_id
-  FROM sw_police.personnel_service_current WHERE personnel_id=v_candidate5;
   PERFORM * FROM sw_police.set_unit_operational_status(
     'SWPS-UNIT-PATROL','available',
-    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Opening Patrol status verified for the disposable qualified-crew acceptance.',
     NULL,'BP08:TEST:PATROL-STATUS-AVAILABLE',
     'BP08:TEST:PATROL-STATUS-AVAILABLE',0
@@ -1868,42 +1866,42 @@ BEGIN
     v_bp15_case_id,NULL,
     'Provide qualified Patrol support to the active BP15 case linked to this BP12 incident.',
     2::smallint,v_patrol_memberships,v_patrol_capabilities,
-    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     0,20,'BP05-D03:CASE-SUPPORT-DEPLOYMENT','BP05-D03:CASE-SUPPORT-DEPLOYMENT'
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'proposed','awaiting_approval',
-    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Submit case-support deployment for command approval.',
     'BP05-D03:CASE-SUPPORT-AWAITING','BP05-D03:CASE-SUPPORT-AWAITING',0
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'awaiting_approval','authorised',
-    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Authorise case-support deployment.',
     'BP05-D03:CASE-SUPPORT-AUTHORISE','BP05-D03:CASE-SUPPORT-AUTHORISE',0
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'authorised','issued',
-    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Issue case-support deployment.',
     'BP05-D03:CASE-SUPPORT-ISSUE','BP05-D03:CASE-SUPPORT-ISSUE',0
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'issued','acknowledged',
-    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Case-support crew acknowledges the task.',
     'BP05-D03:CASE-SUPPORT-ACK','BP05-D03:CASE-SUPPORT-ACK',0
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'acknowledged','mobilising',
-    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Case-support crew mobilises.',
     'BP05-D03:CASE-SUPPORT-MOBILISE','BP05-D03:CASE-SUPPORT-MOBILISE',0
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'mobilising','active',
-    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Case-support deployment becomes active.',
     'BP05-D03:CASE-SUPPORT-ACTIVE','BP05-D03:CASE-SUPPORT-ACTIVE',0
   );
