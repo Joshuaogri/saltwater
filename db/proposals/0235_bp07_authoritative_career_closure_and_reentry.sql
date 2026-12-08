@@ -152,13 +152,15 @@ BEGIN
     AND effective_from_tick<v_service_event.effective_tick;
 
   FOR v_post IN
-    SELECT DISTINCT p.post_id
+    SELECT p.post_id
     FROM sw_police.authorised_post p
-    JOIN sw_police.career_post_appointment a ON a.post_id=p.post_id
-    WHERE a.career_id=v_career.career_id
-      AND p.post_status='filled'
-      AND a.effective_from_tick<=v_service_event.effective_tick
-      AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=v_service_event.effective_tick)
+    WHERE p.post_status='filled'
+      AND EXISTS (
+        SELECT 1 FROM sw_police.career_post_appointment a
+        WHERE a.post_id=p.post_id AND a.career_id=v_career.career_id
+          AND a.effective_from_tick<=v_service_event.effective_tick
+          AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=v_service_event.effective_tick)
+      )
       AND sw_police.authorised_post_occupancy_at_tick(
         p.post_id,v_service_event.effective_tick,NULL
       )='vacant'
@@ -230,21 +232,6 @@ BEGIN
   IF EXISTS (SELECT 1 FROM sw_player.identity_binding WHERE person_id=v_personnel.person_id) THEN
     RAISE EXCEPTION 'NPC re-entry pathway cannot create a career for a player-bound identity';
   END IF;
-  IF EXISTS (
-    SELECT 1 FROM sw_police.career_episode
-    WHERE personnel_id=v_engagement.personnel_id
-      AND player_id IS NULL AND career_status IN ('active','suspended')
-  ) THEN
-    RAISE EXCEPTION 'NPC re-entry requires the previous career episode to be closed';
-  END IF;
-  SELECT count(*),coalesce(max(episode_no),0)+1
-    INTO v_prior_count,v_episode_no
-  FROM sw_police.career_episode
-  WHERE personnel_id=v_engagement.personnel_id AND player_id IS NULL;
-  IF v_prior_count<1 THEN
-    RAISE EXCEPTION 'NPC re-entry requires a preserved prior career episode';
-  END IF;
-
   SELECT * INTO v_existing
   FROM sw_core.simulation_event
   WHERE idempotency_key='SW-BP07:CAREER-REENTRY:'||p_source_ref;
@@ -259,6 +246,21 @@ BEGIN
       RAISE EXCEPTION 'NPC re-entry replay conflicts with a different or incomplete career episode';
     END IF;
     RETURN v_career_id;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM sw_police.career_episode
+    WHERE personnel_id=v_engagement.personnel_id
+      AND player_id IS NULL AND career_status IN ('active','suspended')
+  ) THEN
+    RAISE EXCEPTION 'NPC re-entry requires the previous career episode to be closed';
+  END IF;
+  SELECT count(*),coalesce(max(episode_no),0)+1
+    INTO v_prior_count,v_episode_no
+  FROM sw_police.career_episode
+  WHERE personnel_id=v_engagement.personnel_id AND player_id IS NULL;
+  IF v_prior_count<1 THEN
+    RAISE EXCEPTION 'NPC re-entry requires a preserved prior career episode';
   END IF;
 
   SELECT event_type_id INTO STRICT v_event_type
