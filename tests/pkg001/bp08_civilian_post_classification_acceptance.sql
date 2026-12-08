@@ -161,6 +161,6 @@ SELECT
   'BP08 civilian classification gate passed' AS result,
   82 AS civilian_posts_classified_by_position,
   240 AS constable_rank_fit_posts_without_recorded_qualification_policy,
-  48 AS constable_rank_fit_posts_with_explicit_qualification_requirement,
+  48 AS constable_fit_posts_with_qualification,
   110 AS higher_rank_posts_not_constable_compatible,
-  158 AS sworn_posts_not_assignable_without_progression_or_qualification_evidence;
+  158 AS sworn_posts_blocked_by_rank_or_qualification;
