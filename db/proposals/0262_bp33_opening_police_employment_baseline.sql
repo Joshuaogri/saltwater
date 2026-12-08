@@ -133,17 +133,15 @@ BEGIN
       );
     END IF;
 
-    INSERT INTO sw_hr.employment_event(
-      employment_id,event_type,effective_tick,recorded_tick,actor_ref,
-      source_ref,idempotency_key,event_payload
-    ) VALUES (
-      v_employment_id,'employment_started',0,0,v_actor,v_source,
-      p_idempotency_key||':START:'||v_row.personnel_id::text,
-      jsonb_build_object('personnel_id',v_row.personnel_id,
-        'personnel_category',v_row.personnel_category,
-        'employer_organisation_id','SWPS-DEP-001',
-        'opening_baseline',true,'reason',p_reason,'chief_term_id',v_term_id)
-    ) ON CONFLICT(employment_id,idempotency_key) DO NOTHING;
+    IF NOT EXISTS(
+      SELECT 1 FROM sw_hr.employment_event event
+      WHERE event.employment_id=v_employment_id
+        AND event.event_type='employment_started'
+        AND event.idempotency_key=v_key
+        AND event.source_ref=v_source
+    ) THEN
+      RAISE EXCEPTION 'opening BP33 employment start event missing for personnel %',v_row.personnel_id;
+    END IF;
 
     v_count:=v_count+1;
   END LOOP;
