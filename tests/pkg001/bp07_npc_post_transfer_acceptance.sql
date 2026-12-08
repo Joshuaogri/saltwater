@@ -1,3 +1,4 @@
+-- CAREER-042 integrated post-abolition acceptance extends the controlled transfer path.
 \set ON_ERROR_STOP on
 DO $bp07_npc_transfer$
 DECLARE
