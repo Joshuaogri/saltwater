@@ -185,7 +185,12 @@ BEGIN
 END
 $bp08_assigned_roster_candidates$;
 
-CREATE OR REPLACE FUNCTION sw_police.roster_slot_npc_candidates_at_tick(p_tick bigint)
+-- 0128 created the earlier candidate projection with a shorter RETURNS TABLE.
+-- PostgreSQL cannot change a function's table return shape with CREATE OR REPLACE.
+-- Drop this read-only projection before recreating it with BP33 availability fields.
+DROP FUNCTION sw_police.roster_slot_npc_candidates_at_tick(bigint);
+
+CREATE FUNCTION sw_police.roster_slot_npc_candidates_at_tick(p_tick bigint)
 RETURNS TABLE (
   roster_plan_id uuid,
   shift_instance_id uuid,
