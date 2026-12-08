@@ -57,6 +57,14 @@ BP09 is now reconciled as **COMPLETE** in the project-wide dashboard, consistent
 
 **Production boundary:** GitHub documentation only; no production Neon migration, import or write was performed.
 
+## 2026-12-08 BP02–BP10 completion reconciliation
+
+The current evidence supports **COMPLETE** for BP02, BP03, BP04, BP05, BP06, BP08, BP09 and BP10. Their division records and acceptance evidence remain authoritative; the dashboard entries preserve their individual completion boundaries and do not imply production Neon deployment.
+
+**BP07 is the sole exception in this range and remains PARTIAL.** Its 44/44 CAREER scenario traceability results do not establish completion of the original specification. BP07 sections 43–44 explicitly state that full implementation, testing and release readiness are not established. The previous dashboard COMPLETE label was therefore inconsistent with the authoritative division specification and has been corrected. Do not mark BP07 complete until its remaining original-specification implementation, criterion-level acceptance and release gates have evidence.
+
+No production Neon write, migration, import or upload was performed.
+
 ## Division dashboard
 
 | BP | Division | Explicit criteria total | Passed | Partial | Failed | Unverified | Completion | Acceptance catalogue / evidence note |
