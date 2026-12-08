@@ -3,7 +3,7 @@
 **Status:** NOT RELEASED — disposable QA evidence package only  
 **Prepared:** 2026-12-08  
 **Branch:** `main`  
-**Source commit:** `b07916c8d37c4c60102aab7ca40f3967d5019f39`  
+**Source commit:** `88212097ec023d393aed3d289e0fc2b095cd6337`  
 **Production Neon:** NOT TOUCHED
 
 ## 1. Scope
