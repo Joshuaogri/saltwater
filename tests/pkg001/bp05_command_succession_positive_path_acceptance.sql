@@ -1826,6 +1826,9 @@ BEGIN
     'Disposable BP05/BP12 command-boundary acceptance incident.',
     'test:bp05-d03','BP05-D03:INCIDENT-001'
   );
+  SELECT incident_ref INTO STRICT v_bp12_incident_ref
+  FROM sw_incident.incident WHERE incident_id=v_bp12_incident_id;
+
   SELECT membership_id INTO STRICT v_bp08_incident_membership
   FROM sw_police.unit_membership
   WHERE personnel_id=v_candidate1 AND unit_id='SWPS-UNIT-PATROL'
@@ -1833,26 +1836,77 @@ BEGIN
     AND (actual_end_tick IS NULL OR actual_end_tick>=0)
   ORDER BY effective_from_tick DESC LIMIT 1;
 
-  v_bp08_incident_deployment_event:=sw_runtime.submit_event_work(
-    'UNIT_DEPLOYMENT_PROPOSED','police','bp08:deployment:propose',1,1,
-    0,2,'BP05-D03:INCIDENT-DEPLOYMENT','npc-director:bp05-d03',
-    'bp08','BP05-D03:INCIDENT-DEPLOYMENT',NULL,
-    v_bp08_incident_deployment,'police_operational',5
+  -- BP15 owns the case and its incident linkage; BP08 owns the case-support
+  -- deployment. The BP12 handover must reconcile this active BP08 order.
+  v_bp15_case_id:='SW-CASE-BP05-HANDOVER-001';
+  PERFORM * FROM sw_police.register_case_record(
+    v_bp15_case_id,'BP05/BP12 case-support handover acceptance',
+    'Player-approved disposable opening-baseline case fixture',
+    'officer-person:'||v_candidate1_person_id::text,
+    ARRAY[v_bp12_incident_ref]::text[],
+    'BP15:TEST:CLASSIFICATION:BP05',
+    'domain:bp05-test',0,
+    'BP15:BP05TEST:CASE-REGISTER','BP15:BP05TEST:CASE-REGISTER'
   );
-  INSERT INTO sw_police.unit_deployment(
-    deployment_id,unit_id,deployment_type,task_ref,objective,issuing_personnel_id,
-    authority_ref,start_tick,status,priority,source_event_id,idempotency_key,source_ref
-  )
-  SELECT v_bp08_incident_deployment,'SWPS-UNIT-PATROL','incident',i.incident_ref,
-    'Active incident response for BP12 handover fixture',v_candidate1,
-    'BP05-D03:INCIDENT-COMMAND',0,'active',2,v_bp08_incident_deployment_event,
-    'BP05-D03:INCIDENT-DEPLOYMENT','BP05-D03:INCIDENT-DEPLOYMENT'
-  FROM sw_incident.incident i WHERE i.incident_id=v_bp12_incident_id;
+  PERFORM * FROM sw_police.change_case_state(
+    v_bp15_case_id,'REGISTERED','ALLOCATED','domain:bp05-test',0,
+    'Allocate the BP15 case to its recorded owner.',
+    'BP15:BP05TEST:CASE-ALLOCATE','BP15:BP05TEST:CASE-ALLOCATE'
+  );
+  PERFORM * FROM sw_police.change_case_state(
+    v_bp15_case_id,'ALLOCATED','ACTIVE','domain:bp05-test',0,
+    'Activate the BP15 case for unit case-support.',
+    'BP15:BP05TEST:CASE-ACTIVATE','BP15:BP05TEST:CASE-ACTIVATE'
+  );
+  IF NOT sw_police.bp08_case_support_case_is_valid(v_bp15_case_id) THEN
+    RAISE EXCEPTION 'BP15 case must be active, allocated and owned before BP08 case-support deployment';
+  END IF;
 
-  INSERT INTO sw_police.unit_deployment_member(
-    deployment_id,membership_id,assigned_tick,role_code,source_ref
-  ) VALUES(v_bp08_incident_deployment,v_bp08_incident_membership,0,
-    'incident_crew','BP05-D03:INCIDENT-DEPLOYMENT');
+  SELECT event_id INTO STRICT v_bp08_incident_deployment_event
+  FROM sw_police.propose_unit_deployment_order(
+    v_bp08_incident_deployment,'SWPS-UNIT-PATROL','case_support',
+    v_bp15_case_id,NULL,
+    'Provide qualified Patrol support to the active BP15 case linked to this BP12 incident.',
+    2::smallint,v_patrol_memberships,v_patrol_capabilities,
+    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    0,20,'BP05-D03:CASE-SUPPORT-DEPLOYMENT','BP05-D03:CASE-SUPPORT-DEPLOYMENT'
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_incident_deployment,'proposed','awaiting_approval',
+    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'Submit case-support deployment for command approval.',
+    'BP05-D03:CASE-SUPPORT-AWAITING','BP05-D03:CASE-SUPPORT-AWAITING',0
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_incident_deployment,'awaiting_approval','authorised',
+    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'Authorise case-support deployment.',
+    'BP05-D03:CASE-SUPPORT-AUTHORISE','BP05-D03:CASE-SUPPORT-AUTHORISE',0
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_incident_deployment,'authorised','issued',
+    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'Issue case-support deployment.',
+    'BP05-D03:CASE-SUPPORT-ISSUE','BP05-D03:CASE-SUPPORT-ISSUE',0
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_incident_deployment,'issued','acknowledged',
+    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'Case-support crew acknowledges the task.',
+    'BP05-D03:CASE-SUPPORT-ACK','BP05-D03:CASE-SUPPORT-ACK',0
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_incident_deployment,'acknowledged','mobilising',
+    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'Case-support crew mobilises.',
+    'BP05-D03:CASE-SUPPORT-MOBILISE','BP05-D03:CASE-SUPPORT-MOBILISE',0
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_incident_deployment,'mobilising','active',
+    'officer-person:'||v_candidate5_person_id::text,'BP05:CI:AUTHORITY',
+    'Case-support deployment becomes active.',
+    'BP05-D03:CASE-SUPPORT-ACTIVE','BP05-D03:CASE-SUPPORT-ACTIVE',0
+  );
 
   SELECT * INTO STRICT v_preference_result
   FROM sw_police.record_player_unit_preference(
@@ -1940,7 +1994,7 @@ BEGIN
     AND handover_ref='BP12-D03-HANDOVER-001'
     AND outgoing_commander_ref='personnel:'||v_candidate1::text
     AND incoming_commander_ref='personnel:'||v_candidate4::text
-    AND deployment_status='active' AND assigned_crew_count=1
+    AND deployment_status='active' AND assigned_crew_count=4
     AND effective_tick=0;
   IF v_bp08_handover_rows<>1 THEN
     RAISE EXCEPTION 'BP12 command handover must reconcile the active BP08 incident deployment and assigned crew';
