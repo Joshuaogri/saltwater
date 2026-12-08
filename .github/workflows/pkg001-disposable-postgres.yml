@@ -26,6 +26,7 @@ on:
       - "tests/pkg001/bp08_npc_appointment_writer_acceptance.sql"
       - "tests/pkg001/bp07_effective_unit_supervisory_readiness_acceptance.sql"
       - "tests/pkg001/bp05_structure_change_acceptance.sql"
+      - "tests/pkg001/bp05_command_succession_positive_path_acceptance.sql"
       - "tests/pkg001/bp08_*.py"
       - "docs/blueprint/divisions/BP-08-UNITS-AND-DEPLOYMENT.md"
       - "docs/implementation/BP08-*.md"
