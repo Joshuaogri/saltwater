@@ -22,6 +22,43 @@ PERSON_SOURCE_PREFIX = "SW-OPENING-POLICE-PERSON-SEED-V1:"
 ACTOR_REF = "domain:opening-establishment"
 AUTHORITY_REF = "BP06:OPENING-STAFFING-ALLOCATION-V1"
 METHOD = "SHA256_DETERMINISTIC_LOTTERY_V1"
+ISSUER_REF = "SWPS-ACADEMY-OPENING-ISSUER"
+OPENING_DECISION_SOURCE = "BP30:OPENING-WORLD-BASELINE:BP08:2026-12-08"
+
+QUALIFICATIONS: dict[str, tuple[str, dict[str, Any]]] = {
+    "SWPS-QUAL-PATROL-OPERATIONS": ("Patrol Operations — Foundation", {
+        "scope": ["patrol safety", "first response", "public contact", "task handover"],
+        "limits": ["no independent investigative command", "no specialist tactical powers"],
+    }),
+    "SWPS-QUAL-TRAFFIC-OPERATIONS": ("Traffic Operations — Foundation", {
+        "scope": ["road safety", "traffic enforcement boundaries", "collision response", "scene preservation"],
+        "limits": ["no powers beyond the officer's authorised role"],
+    }),
+    "SWPS-QUAL-PORT-OPERATIONS": ("Port Operations — Foundation", {
+        "scope": ["port and facility safety", "cargo-interface awareness", "maritime boundaries", "referral"],
+        "limits": ["no external jurisdiction or specialist maritime powers"],
+    }),
+    "SWPS-QUAL-PUBLIC-ORDER": ("Public Order — Foundation", {
+        "scope": ["crowd safety", "communication", "de-escalation", "supervised event support"],
+        "limits": ["no specialist tactical powers or independent public-order command"],
+    }),
+    "SWPS-QUAL-INVESTIGATIVE-PRACTICE": ("Investigative Practice — Foundation", {
+        "scope": ["lawful investigative practice", "evidence continuity", "interview planning", "disclosure duties", "case recording", "supervisory referral"],
+        "limits": ["no forensic", "no covert", "no firearms", "no digital-forensics authority"],
+    }),
+    "SWPS-QUAL-SAFEGUARDING-PRACTICE": ("Safeguarding Practice — Foundation", {
+        "scope": ["safeguarding referral", "vulnerability-aware contact", "risk escalation", "referral boundaries"],
+        "limits": ["no diagnosis or authority beyond the post mandate"],
+    }),
+    "SWPS-QUAL-TRAINING-DELIVERY": ("Training Delivery — Foundation", {
+        "scope": ["supervised instruction", "lesson preparation", "training records", "assessor referral"],
+        "limits": ["no independent assessor authority"],
+    }),
+    "SWPS-QUAL-CUSTODY-PRACTICE": ("Custody Practice — Foundation", {
+        "scope": ["detainee welfare", "custody record integrity", "risk escalation", "referral to custody decision-maker"],
+        "limits": ["no independent detention or release authority"],
+    }),
+}
 
 
 def sha(salt: str, candidate_ref: str) -> str:
@@ -39,9 +76,13 @@ def expected_mapping(category_data: dict[str, Any], salts: dict[str, str]) -> di
     civilian_order = sorted(civilian, key=lambda ref: (sha(salts["civilian_posts"], ref), ref))
     result: dict[str, dict[str, Any]] = {}
 
-    def assign_posts(candidates: list[str], category: str, groups: list[tuple[str, str, int, str | None]]) -> None:
+    def assign_posts(
+        candidates: list[str],
+        category: str,
+        groups: list[tuple[str, str, int, str | None, str | None, str]],
+    ) -> None:
         offset = 0
-        for position_id, unit_id, count, classification_code in groups:
+        for position_id, unit_id, count, classification_code, qualification_ref, salt_key in groups:
             for slot_no in range(1, count + 1):
                 ref = candidates[offset]
                 offset += 1
@@ -53,6 +94,8 @@ def expected_mapping(category_data: dict[str, Any], salts: dict[str, str]) -> di
                     "unit_id": unit_id,
                     "slot_no": slot_no,
                     "classification_code": classification_code,
+                    "opening_qualification_ref": qualification_ref,
+                    "allocation_salt_key": salt_key,
                 }
         if offset != len(candidates):
             raise SystemExit("Allocation quota does not consume the candidate group exactly")
@@ -61,10 +104,10 @@ def expected_mapping(category_data: dict[str, Any], salts: dict[str, str]) -> di
         sworn_order[:200],
         "sworn_officer",
         [
-            ("SWPS-POS-PATROL", "SWPS-UNIT-PATROL", 150, None),
-            ("SWPS-POS-TRAFFIC", "SWPS-UNIT-TRAFFIC", 20, None),
-            ("SWPS-POS-PORT", "SWPS-UNIT-PORT", 15, None),
-            ("SWPS-POS-PUBLICORDER", "SWPS-UNIT-PUBLICORDER", 15, None),
+            ("SWPS-POS-PATROL", "SWPS-UNIT-PATROL", 150, None, "SWPS-QUAL-PATROL-OPERATIONS", "sworn_posts"),
+            ("SWPS-POS-TRAFFIC", "SWPS-UNIT-TRAFFIC", 20, None, "SWPS-QUAL-TRAFFIC-OPERATIONS", "sworn_posts"),
+            ("SWPS-POS-PORT", "SWPS-UNIT-PORT", 15, None, "SWPS-QUAL-PORT-OPERATIONS", "sworn_posts"),
+            ("SWPS-POS-PUBLICORDER", "SWPS-UNIT-PUBLICORDER", 15, None, "SWPS-QUAL-PUBLIC-ORDER", "sworn_posts"),
         ],
     )
 
@@ -75,27 +118,248 @@ def expected_mapping(category_data: dict[str, Any], salts: dict[str, str]) -> di
             "candidate_ref": ref, "personnel_category": "sworn_officer",
             "allocation_role": "reserve", "position_id": None, "unit_id": None,
             "slot_no": None, "classification_code": None,
+            "allocation_salt_key": "sworn_reserve",
         }
-    for ref in reserve_order[20:]:
+
+    progression_order = sorted(
+        reserve_order[20:],
+        key=lambda ref: (sha(salts["sworn_qualification_posts"], ref), ref),
+    )
+    assign_posts(
+        progression_order[:88],
+        "sworn_officer",
+        [
+            ("SWPS-POS-INVESTIGATOR", "SWPS-UNIT-GENINV", 48, None, "SWPS-QUAL-INVESTIGATIVE-PRACTICE", "sworn_qualification_posts"),
+            ("SWPS-POS-SAFEGUARD", "SWPS-UNIT-SAFE", 20, None, "SWPS-QUAL-SAFEGUARDING-PRACTICE", "sworn_qualification_posts"),
+            ("SWPS-POS-TRAINING", "SWPS-UNIT-ACADEMY", 10, None, "SWPS-QUAL-TRAINING-DELIVERY", "sworn_qualification_posts"),
+            ("SWPS-POS-CUSTODY", "SWPS-UNIT-CUSTODY", 10, None, "SWPS-QUAL-CUSTODY-PRACTICE", "sworn_qualification_posts"),
+        ],
+    )
+    for ref in progression_order[88:]:
         result[ref] = {
             "candidate_ref": ref, "personnel_category": "sworn_officer",
             "allocation_role": "progression_pool", "position_id": None, "unit_id": None,
             "slot_no": None, "classification_code": None,
+            "allocation_salt_key": "sworn_reserve",
         }
 
     assign_posts(
         civilian_order,
         "civilian_employee",
         [
-            ("SWPS-POS-CALLHANDLER", "SWPS-UNIT-CALLTAKE", 20, "CALL_HANDLER"),
-            ("SWPS-POS-DISPATCHER", "SWPS-UNIT-DISPATCH", 20, "DISPATCHER"),
-            ("SWPS-POS-ANALYST", "SWPS-UNIT-CRIMEAN", 25, "INTELLIGENCE_ANALYST"),
-            ("SWPS-POS-RECRUIT", "SWPS-UNIT-RECRUIT", 5, "RECRUITMENT_OFFICER"),
-            ("SWPS-POS-RESOURCE", "SWPS-UNIT-FLEET", 7, "RESOURCE_OFFICER"),
-            ("SWPS-POS-RECORDS", "SWPS-UNIT-RECORDS", 5, "RECORDS_OFFICER"),
+            ("SWPS-POS-CALLHANDLER", "SWPS-UNIT-CALLTAKE", 20, "CALL_HANDLER", None, "civilian_posts"),
+            ("SWPS-POS-DISPATCHER", "SWPS-UNIT-DISPATCH", 20, "DISPATCHER", None, "civilian_posts"),
+            ("SWPS-POS-ANALYST", "SWPS-UNIT-CRIMEAN", 25, "INTELLIGENCE_ANALYST", None, "civilian_posts"),
+            ("SWPS-POS-RECRUIT", "SWPS-UNIT-RECRUIT", 5, "RECRUITMENT_OFFICER", None, "civilian_posts"),
+            ("SWPS-POS-RESOURCE", "SWPS-UNIT-FLEET", 7, "RESOURCE_OFFICER", None, "civilian_posts"),
+            ("SWPS-POS-RECORDS", "SWPS-UNIT-RECORDS", 5, "RECORDS_OFFICER", None, "civilian_posts"),
         ],
     )
     return result
+
+
+
+def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
+    """Seed player-approved BP30 decisions and register eight BP32 foundations."""
+    for qualification_ref, (title, standard) in QUALIFICATIONS.items():
+        for action in ("qualification_definition", "qualification_award"):
+            grant_id = f"BP30:OPENING:GRANT:{action.upper()}:{qualification_ref}"
+            decision_id = f"BP30:OPENING:DECISION:{action.upper()}:{qualification_ref}"
+            rationale = (
+                f"Player-approved fictional opening-baseline authority for {title}; "
+                "effective only at tick zero and not a gameplay-earned credential."
+            )
+            cur.execute(
+                """
+                INSERT INTO sw_governance.authority_grant(
+                  authority_grant_id,grantor_ref,recipient_ref,authority_code,
+                  permitted_action,scope_kind,scope_ref,effective_from_tick,
+                  effective_to_tick,subdelegation_allowed,source_decision_ref,source_ref
+                ) VALUES (%s,%s,%s,%s,%s,'qualification',%s,0,NULL,false,%s,%s)
+                ON CONFLICT(authority_grant_id) DO NOTHING
+                """,
+                (
+                    grant_id, "player:world-creator", ACTOR_REF,
+                    "OPENING_WORLD_BASELINE_APPROVAL", action, qualification_ref,
+                    OPENING_DECISION_SOURCE, grant_id,
+                ),
+            )
+            cur.execute(
+                """
+                INSERT INTO sw_governance.governance_decision(
+                  decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+                  authority_grant_id,scope_kind,scope_ref,effective_tick,expires_tick,
+                  rationale,conditions,source_ref,idempotency_key
+                ) VALUES (
+                  %s,%s,'approved',%s,%s,%s,'qualification',%s,0,NULL,%s,%s::jsonb,%s,%s
+                )
+                ON CONFLICT(decision_id) DO NOTHING
+                """,
+                (
+                    decision_id, action, "player:world-creator", ACTOR_REF,
+                    grant_id, qualification_ref, rationale,
+                    json.dumps({
+                        "provenance": "opening_baseline",
+                        "player_approved": True,
+                        "effective_tick": 0,
+                        "qualification_ref": qualification_ref,
+                        "normal_gameplay_award_controls_unchanged": True,
+                    }),
+                    decision_id, decision_id,
+                ),
+            )
+            cur.execute(
+                "SELECT sw_governance.decision_authorises(%s,%s,%s,'qualification',%s,0)",
+                (decision_id, ACTOR_REF, action, qualification_ref),
+            )
+            if cur.fetchone()[0] is not True:
+                raise SystemExit(f"BP30 opening decision failed authority validation: {decision_id}")
+
+        definition_decision = f"BP30:OPENING:DECISION:QUALIFICATION_DEFINITION:{qualification_ref}"
+        cur.execute(
+            """
+            SELECT sw_training.register_qualification_definition(
+              %s,'1.0',%s,%s,%s::jsonb,%s,%s,0,NULL,%s
+            )
+            """,
+            (
+                qualification_ref, title, ISSUER_REF,
+                json.dumps({
+                    "provenance": "opening_baseline",
+                    "standard_version": "1.0",
+                    "competencies": standard["scope"],
+                    "explicit_limits": standard["limits"],
+                    "effective_tick": 0,
+                    "not_gameplay_earned": True,
+                }),
+                definition_decision, ACTOR_REF,
+                f"BP32:OPENING-BASELINE:DEFINITION:{qualification_ref}",
+            ),
+        )
+        cur.fetchone()
+
+    mixed_positions = {
+        "SWPS-POS-SAFEGUARD": "SWPS-QUAL-SAFEGUARDING-PRACTICE",
+        "SWPS-POS-TRAINING": "SWPS-QUAL-TRAINING-DELIVERY",
+        "SWPS-POS-CUSTODY": "SWPS-QUAL-CUSTODY-PRACTICE",
+        "SWPS-POS-INVESTIGATOR": "SWPS-QUAL-INVESTIGATIVE-PRACTICE",
+    }
+    for position_id, qualification_ref in mixed_positions.items():
+        decision_ref = f"BP30:OPENING:DECISION:QUALIFICATION_DEFINITION:{qualification_ref}"
+        cur.execute(
+            """
+            INSERT INTO sw_police.position_qualification_policy(
+              position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason
+            ) VALUES (%s,'required',0,%s,%s,%s)
+            ON CONFLICT DO NOTHING
+            """,
+            (
+                position_id, decision_ref,
+                f"BP08:OPENING-QUALIFICATION-POLICY:{position_id}",
+                "Player-approved tick-zero opening foundation qualification required for this post.",
+            ),
+        )
+        cur.execute(
+            """
+            INSERT INTO sw_police.position_qualification_requirement(
+              position_id,qualification_ref,effective_from_tick,effective_to_tick,source_ref
+            ) VALUES (%s,%s,0,NULL,%s)
+            ON CONFLICT DO NOTHING
+            """,
+            (
+                position_id, qualification_ref,
+                f"BP08:OPENING-QUALIFICATION-REQUIREMENT:{position_id}",
+            ),
+        )
+        cur.execute(
+            """
+            SELECT count(*) FROM sw_police.position_qualification_requirement
+            WHERE position_id=%s AND qualification_ref=%s
+              AND effective_from_tick<=0
+              AND (effective_to_tick IS NULL OR effective_to_tick>=0)
+            """,
+            (position_id, qualification_ref),
+        )
+        if cur.fetchone()[0] != 1:
+            raise SystemExit(f"Opening post qualification requirement missing: {position_id}")
+
+    unit_foundations = {
+        "SWPS-UNIT-PATROL": "SWPS-QUAL-PATROL-OPERATIONS",
+        "SWPS-UNIT-TRAFFIC": "SWPS-QUAL-TRAFFIC-OPERATIONS",
+        "SWPS-UNIT-PORT": "SWPS-QUAL-PORT-OPERATIONS",
+        "SWPS-UNIT-PUBLICORDER": "SWPS-QUAL-PUBLIC-ORDER",
+    }
+    for unit_id, qualification_ref in unit_foundations.items():
+        cur.execute(
+            "SELECT minimum_crew_size,capability_codes FROM sw_police.unit_profile WHERE unit_id=%s",
+            (unit_id,),
+        )
+        unit = cur.fetchone()
+        if not unit:
+            raise SystemExit(f"Opening operational unit is missing: {unit_id}")
+        minimum_crew_size, capability_codes = unit
+        approval_ref = f"BP30:OPENING:DECISION:QUALIFICATION_DEFINITION:{qualification_ref}"
+        for capability_code in capability_codes:
+            cur.execute(
+                """
+                INSERT INTO sw_police.unit_capability_qualification_requirement(
+                  unit_id,capability_code,qualification_ref,minimum_qualified_members,
+                  effective_from_tick,effective_to_tick,approval_ref,source_ref
+                ) VALUES (%s,%s,%s,%s,0,NULL,%s,%s)
+                ON CONFLICT DO NOTHING
+                """,
+                (
+                    unit_id, capability_code, qualification_ref, minimum_crew_size,
+                    approval_ref,
+                    f"BP08:OPENING-CAPABILITY-QUALIFICATION:{unit_id}:{capability_code}",
+                ),
+            )
+        cur.execute(
+            """
+            SELECT count(*) FROM sw_police.unit_capability_qualification_requirement
+            WHERE unit_id=%s AND qualification_ref=%s
+              AND effective_from_tick<=0
+              AND (effective_to_tick IS NULL OR effective_to_tick>=0)
+            """,
+            (unit_id, qualification_ref),
+        )
+        if cur.fetchone()[0] != len(capability_codes):
+            raise SystemExit(f"Opening capability qualification matrix is incomplete for {unit_id}")
+
+
+def award_opening_qualification(
+    cur: psycopg.Cursor[Any], personnel_id: str, candidate_ref: str, qualification_ref: str
+) -> None:
+    if qualification_ref not in QUALIFICATIONS:
+        raise SystemExit(f"Unknown opening qualification reference: {qualification_ref}")
+    award_ref = f"BP32:OPENING-BASELINE:{candidate_ref}:{qualification_ref}"
+    award_decision = f"BP30:OPENING:DECISION:QUALIFICATION_AWARD:{qualification_ref}"
+    evidence_ref = f"BP32:OPENING-BASELINE:EVIDENCE:{candidate_ref}:{qualification_ref}"
+    source_ref = f"BP32:OPENING-BASELINE:AWARD:{candidate_ref}:{qualification_ref}"
+    reason = (
+        "Fictional pre-game opening-baseline foundation credential established under "
+        "the player-approved BP30 decision; not a qualification earned during gameplay."
+    )
+    cur.execute(
+        """
+        SELECT sw_training.record_qualification_award(
+          %s,%s,%s,'1.0',%s,%s,%s,0,NULL,%s,%s,%s
+        )
+        """,
+        (
+            award_ref, personnel_id, qualification_ref, ISSUER_REF,
+            award_decision, ACTOR_REF, evidence_ref, source_ref, source_ref,
+        ),
+    )
+    cur.fetchone()
+    cur.execute(
+        "SELECT sw_training.publish_qualification_award_to_bp06(%s,%s,%s)",
+        (
+            award_ref, reason,
+            f"BP32:OPENING-BASELINE:PUBLISH:{candidate_ref}:{qualification_ref}",
+        ),
+    )
+    cur.fetchone()
 
 
 def main() -> None:
