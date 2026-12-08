@@ -19,6 +19,12 @@ BEGIN
  OR position('displaced.status=''reassigned''' IN v_def)=0 THEN
   RAISE EXCEPTION 'BP08 emergency deployment proposal is missing risk, displacement and timed-review gates';
  END IF;
+ IF NOT EXISTS(
+  SELECT 1 FROM information_schema.columns
+  WHERE table_schema='sw_police'
+    AND table_name='unit_emergency_redeployment_displacement'
+    AND column_name='authority_ref'
+ ) THEN RAISE EXCEPTION 'BP08 emergency displacement must preserve the accepting command authority'; END IF;
  IF NOT has_function_privilege('sw_game_command',
   'sw_police.record_unit_emergency_redeployment_assessment(uuid,uuid,text,text,text,text,text,text,text,text,text,bigint,bigint,text,text)','EXECUTE')
  OR NOT has_function_privilege('sw_game_command',
