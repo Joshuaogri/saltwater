@@ -101,7 +101,7 @@ jobs:
             tests: "tests.pkg001.test_bp29_corrections"
           - name: department-governance
             # BP30 institutional decisions, authority references and status lifecycle.
-            tests: "tests.pkg001.test_bp30_governance"
+            tests: "tests.pkg001.test_bp30_governance tests.pkg001.test_bp07_promotion_board"
           - name: professional-standards
             # BP31 complaint matters, allegations, source-linked findings and outcomes.
             tests: "tests.pkg001.test_bp31_professional_standards"
