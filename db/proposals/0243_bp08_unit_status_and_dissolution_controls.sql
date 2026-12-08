@@ -39,11 +39,7 @@ BEGIN
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present OR p_effective_tick<v_runtime.world_tick
  THEN RAISE EXCEPTION 'unit status changes require running simulation and current tick'; END IF;
  IF NOT sw_police.bp08_command_authority_matches_unit(p_unit_id,p_actor_ref,p_authority_ref,p_effective_tick)
-    AND NOT (p_new_state='closed' AND sw_police.bp08_parent_command_authority_matches_unit(
-      p_unit_id,p_actor_ref,p_authority_ref,p_effective_tick
-    )) THEN
-  RAISE EXCEPTION 'unit lifecycle change requires current BP05 unit command or parent division command authority';
- END IF;
+ THEN RAISE EXCEPTION 'actor and authority reference do not match current BP05 unit command'; END IF;
  IF p_location_ref IS NOT NULL THEN PERFORM sw_runtime.resolve_bp02_location(p_location_ref); END IF;
  SELECT e.* INTO v_prior FROM sw_police.unit_status_event e
  JOIN sw_runtime.event_work w ON w.event_id=e.source_event_id
@@ -125,7 +121,11 @@ BEGIN
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present OR p_effective_tick<v_runtime.world_tick
  THEN RAISE EXCEPTION 'unit lifecycle changes require running simulation and current tick'; END IF;
  IF NOT sw_police.bp08_command_authority_matches_unit(p_unit_id,p_actor_ref,p_authority_ref,p_effective_tick)
- THEN RAISE EXCEPTION 'actor and authority reference do not match current BP05 unit command'; END IF;
+    AND NOT (p_new_state='closed' AND sw_police.bp08_parent_command_authority_matches_unit(
+      p_unit_id,p_actor_ref,p_authority_ref,p_effective_tick
+    )) THEN
+  RAISE EXCEPTION 'unit lifecycle change requires current BP05 unit command or parent division command authority';
+ END IF;
  IF v_unit.lifecycle_state=p_new_state THEN
   RETURN QUERY SELECT p_unit_id,p_new_state,
    (SELECT e.source_event_id FROM sw_police.unit_lifecycle_event e
