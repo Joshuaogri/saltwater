@@ -925,6 +925,25 @@ BEGIN
   INTO STRICT v_minimum_crew_size,v_patrol_capabilities
   FROM sw_police.unit_profile WHERE unit_id='SWPS-UNIT-PATROL';
 
+  FOREACH v_capability_code IN ARRAY v_patrol_capabilities LOOP
+    INSERT INTO sw_police.unit_capability_qualification_requirement(
+      unit_id,capability_code,qualification_ref,minimum_qualified_members,
+      effective_from_tick,effective_to_tick,approval_ref,source_ref
+    ) VALUES(
+      'SWPS-UNIT-PATROL',v_capability_code,'SWPS-QUAL-PATROL-OPERATIONS',
+      v_minimum_crew_size,0,NULL,'BP30:BP05TEST:DECISION:QUALDEF:PATROL',
+      'BP08:BP05TEST:CAPABILITY:'||v_capability_code
+    );
+  END LOOP;
+
+  PERFORM * FROM sw_police.set_unit_operational_status(
+    'SWPS-UNIT-PATROL','available',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Opening Patrol status verified for the disposable qualified-crew acceptance.',
+    NULL,'BP08:TEST:PATROL-STATUS-AVAILABLE',
+    'BP08:TEST:PATROL-STATUS-AVAILABLE',0
+  );
+
   -- UNIT-020: populated negative path. Candidate5 is an active Patrol primary
   -- member but has no Patrol Operations award. Keep the crew at four so the
   -- failure proves the qualification gate, not minimum crew size.
@@ -996,24 +1015,6 @@ BEGIN
     'simulation:personnel-availability','Restore NPC from disposable leave test'
   );
 
-  FOREACH v_capability_code IN ARRAY v_patrol_capabilities LOOP
-    INSERT INTO sw_police.unit_capability_qualification_requirement(
-      unit_id,capability_code,qualification_ref,minimum_qualified_members,
-      effective_from_tick,effective_to_tick,approval_ref,source_ref
-    ) VALUES(
-      'SWPS-UNIT-PATROL',v_capability_code,'SWPS-QUAL-PATROL-OPERATIONS',
-      v_minimum_crew_size,0,NULL,'BP30:BP05TEST:DECISION:QUALDEF:PATROL',
-      'BP08:BP05TEST:CAPABILITY:'||v_capability_code
-    );
-  END LOOP;
-
-  PERFORM * FROM sw_police.set_unit_operational_status(
-    'SWPS-UNIT-PATROL','available',
-    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-    'Opening Patrol status verified for the disposable qualified-crew acceptance.',
-    NULL,'BP08:TEST:PATROL-STATUS-AVAILABLE',
-    'BP08:TEST:PATROL-STATUS-AVAILABLE',0
-  );
 
   SELECT membership_id INTO STRICT v_patrol_membership
   FROM sw_police.unit_membership
