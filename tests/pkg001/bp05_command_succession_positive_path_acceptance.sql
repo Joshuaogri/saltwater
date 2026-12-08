@@ -1009,14 +1009,14 @@ BEGIN
   FROM sw_police.propose_unit_deployment_order(
     v_deployment_fixture,'SWPS-UNIT-PATROL','training_exercise',
     'BP08-TEST-TRAINING-DEPLOYMENT',NULL,
-    'Synthetic deployment transition fixture',3::smallint,
-    ARRAY[v_patrol_membership]::uuid[],ARRAY['patrol']::text[],
+    'Qualified Patrol crew completes a controlled training deployment.',3::smallint,
+    v_patrol_memberships,v_patrol_capabilities,
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     5,10,'BP08:TEST:DEPLOYMENT:START','BP08:TEST:DEPLOYMENT:START'
   );
   IF v_proposal_replay<>v_deployment_fixture
      OR v_proposal_replay_status<>'active'
-     OR v_proposal_replay_members<>1
+     OR v_proposal_replay_members<>4
      OR v_proposal_replay_event<>v_deployment_event
      OR (SELECT count(*) FROM sw_police.unit_deployment
        WHERE idempotency_key='BP08:TEST:DEPLOYMENT:START')<>1 THEN
@@ -1062,11 +1062,11 @@ BEGIN
      OR (SELECT status FROM sw_police.unit_deployment
        WHERE deployment_id=v_deployment_fixture)<>'stood_down'
      OR (SELECT actual_end_tick FROM sw_police.unit_deployment
-       WHERE deployment_id=v_deployment_fixture)<>5
+       WHERE deployment_id=v_deployment_fixture)<>6
      OR (SELECT released_tick FROM sw_police.unit_deployment_member
-       WHERE deployment_id=v_deployment_fixture AND membership_id=v_patrol_membership)<>5
+       WHERE deployment_id=v_deployment_fixture AND membership_id=v_patrol_membership)<>6
      OR (SELECT count(*) FROM sw_police.unit_deployment_event
-       WHERE deployment_id=v_deployment_fixture)<>2 THEN
+       WHERE deployment_id=v_deployment_fixture)<>8 THEN
     RAISE EXCEPTION 'stand-down must release assigned crew, append one event and replay idempotently';
   END IF;
 
