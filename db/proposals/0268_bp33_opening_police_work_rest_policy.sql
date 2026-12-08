@@ -67,7 +67,7 @@ BEGIN
 
   IF NOT EXISTS(
     SELECT 1 FROM sw_hr.work_rest_policy_version w
-    WHERE w.policy_id=v_policy_id
+    WHERE w.work_rest_policy_id=v_policy_id
       AND w.policy_ref='SWPS-POLICE-OPENING-8H'
       AND w.policy_version=1
       AND w.lifecycle_state='approved'
