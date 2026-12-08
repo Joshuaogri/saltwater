@@ -684,6 +684,10 @@ BEGIN
       OR EXISTS(SELECT 1 FROM sw_police.career_rank_assignment
                 WHERE career_id=v_reentry_career_id)
       OR EXISTS(SELECT 1 FROM sw_police.career_post_appointment
+                WHERE career_id=v_reentry_career_id)
+      OR EXISTS(SELECT 1 FROM sw_police.service_credit_decision
+                WHERE career_id=v_reentry_career_id)
+      OR EXISTS(SELECT 1 FROM sw_police.service_credit_decision_current
                 WHERE career_id=v_reentry_career_id) THEN
      RAISE EXCEPTION 'CAREER-030 re-entry restored prior rank/post or failed to open a new linked episode';
    END IF;
