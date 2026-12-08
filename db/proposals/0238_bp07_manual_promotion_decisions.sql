@@ -190,9 +190,11 @@ BEGIN
   ) RETURNING promotion_decision_id INTO v_decision_id;
 
   IF p_decision_code='approved' THEN
-    SELECT rank_assignment_id INTO STRICT v_current_rank_assignment
-    FROM sw_police.career_current_rank
-    WHERE career_id=v_snapshot.career_id AND assignment_type='substantive';
+    SELECT assignment.rank_assignment_id INTO STRICT v_current_rank_assignment
+    FROM sw_police.career_rank_assignment assignment
+    WHERE assignment.source_event_id=v_current_rank.source_event_id
+      AND assignment.career_id=v_snapshot.career_id
+      AND assignment.assignment_type='substantive';
     PERFORM sw_police.close_npc_substantive_rank(
       v_current_rank_assignment,p_effective_tick,p_actor_ref,p_authority_ref,
       'Promotion decision '||v_decision_id::text,
@@ -233,6 +235,7 @@ END
 $decision$;
 
 CREATE FUNCTION sw_police.record_player_promotion_decline(
+  p_session_id uuid,
   p_target_rank_code text,
   p_policy_version_ref text,
   p_actor_ref text,
@@ -245,6 +248,7 @@ SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_player,sw_runtime,sw_core
 AS $decline$
 DECLARE
+  v_session sw_auth.session%ROWTYPE;
   v_binding sw_player.identity_binding%ROWTYPE;
   v_personnel sw_police.personnel%ROWTYPE;
   v_career sw_police.career_episode%ROWTYPE;
@@ -269,9 +273,18 @@ BEGIN
   IF v_runtime.state<>2 OR NOT v_runtime.player_present THEN
     RAISE EXCEPTION 'player promotion response requires a running player-present simulation';
   END IF;
-  SELECT * INTO STRICT v_binding
-  FROM sw_player.identity_binding
-  WHERE principal_id=sw_auth.current_principal_id();
+  SELECT * INTO STRICT v_session
+  FROM sw_auth.session
+  WHERE session_id=p_session_id AND status='active'
+    AND revoked_at IS NULL AND expires_at>statement_timestamp();
+  SELECT binding.* INTO STRICT v_binding
+  FROM sw_player.identity_binding binding
+  JOIN sw_auth.principal principal
+    ON principal.principal_id=binding.principal_id
+   AND principal.person_id=binding.person_id
+  WHERE binding.principal_id=v_session.principal_id
+    AND principal.principal_kind='player'
+    AND principal.status='active';
   SELECT * INTO STRICT v_personnel
   FROM sw_police.personnel WHERE person_id=v_binding.person_id AND service_status='active';
   SELECT * INTO STRICT v_career
@@ -338,20 +351,20 @@ REVOKE ALL ON FUNCTION sw_police.record_npc_promotion_board_decision(
   uuid,text,text,bigint,text,text,text,text,text
 ) FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_police.record_player_promotion_decline(
-  text,text,text,text,text,text
+  uuid,text,text,text,text,text,text
 ) FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.record_npc_promotion_board_decision(
   uuid,text,text,bigint,text,text,text,text,text
 ) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.record_player_promotion_decline(
-  text,text,text,text,text,text
+  uuid,text,text,text,text,text,text
 ) TO sw_game_command;
 
 COMMENT ON TABLE sw_police.career_promotion_decision IS
   'Immutable manual Board decisions and player promotion declines. Decisions are bound to an immutable policy-versioned eligibility snapshot; approvals create future-effective substantive rank history only, never a post appointment.';
 COMMENT ON FUNCTION sw_police.record_npc_promotion_board_decision(uuid,text,text,bigint,text,text,text,text,text) IS
   'Records an explicit manual Board decision against an immutable eligibility snapshot. Approved rank-only promotions take effect at a future tick; post appointments remain separate and require their own vacant authorised post decision.';
-COMMENT ON FUNCTION sw_police.record_player_promotion_decline(text,text,text,text,text,text) IS
+COMMENT ON FUNCTION sw_police.record_player_promotion_decline(uuid,text,text,text,text,text,text) IS
   'Records the bound player declining a higher-rank offer, with no adverse inference and no change to career, rank or post.';
 
 COMMIT;
