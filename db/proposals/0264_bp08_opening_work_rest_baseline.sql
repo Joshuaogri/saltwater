@@ -271,16 +271,16 @@ BEGIN
         AND e.event_kind IN ('term_ended_retirement','term_ended_terminal'));
   v_approval_ref:='BP05:CHIEF-TERM:'||v_term_id::text||':BP33:OPENING-WORK-REST';
 
-  INSERT INTO sw_hr.work_rest_policy_version(
-    policy_ref,policy_version,lifecycle_state,effective_from_tick,effective_to_tick,
-    maximum_consecutive_work_ticks,minimum_rest_between_shifts_ticks,
-    rolling_window_ticks,maximum_work_in_rolling_window_ticks,
-    approval_ref,approved_by_person_id,approved_tick,source_ref
-  ) VALUES (
+  PERFORM sw_hr.record_work_rest_policy_version(
     'SWPS-POLICE-OPENING-8H',1,'approved',0,NULL,
     480,660,10080,2880,
-    v_approval_ref,v_chief_person_id,0,'BP33:OPENING:POLICE:WORK-REST:V1'
-  ) ON CONFLICT(policy_ref,policy_version) DO NOTHING;
+    v_chief_person_id,
+    'BP05:CHIEF-TERM:'||v_term_id::text||':BP33:WORK-REST',
+    v_approval_ref,
+    p_reason,
+    'BP33:OPENING:POLICE:WORK-REST:V1',
+    'BP33:OPENING:POLICE:WORK-REST:V1'
+  );
 
   SELECT * INTO STRICT v_existing FROM sw_hr.work_rest_policy_version
   WHERE policy_ref='SWPS-POLICE-OPENING-8H' AND policy_version=1;
