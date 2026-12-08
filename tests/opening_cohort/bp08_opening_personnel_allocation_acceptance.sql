@@ -105,10 +105,34 @@ BEGIN
     RAISE EXCEPTION 'all eight opening foundation qualification definitions must be versioned and registered';
   END IF;
 
+  IF NOT sw_governance.decision_authorises(
+       'BP30:OPENING-WORLD-BASELINE:BP08:2026-12-08',
+       'domain:opening-establishment','opening_world_baseline','blueprint','BP08',0
+     ) THEN
+    RAISE EXCEPTION 'the parent player-approved BP30 opening-world decision must remain effective at tick zero';
+  END IF;
+
   IF (SELECT count(*) FROM sw_training.qualification_award_authority
       WHERE award_ref LIKE 'BP32:OPENING-BASELINE:%'
         AND effective_from_tick=0)<>288 THEN
     RAISE EXCEPTION 'opening baseline must retain 288 immutable BP32 qualification awards';
+  END IF;
+
+  IF (SELECT count(*) FROM sw_training.opening_baseline_qualification_evidence evidence
+      JOIN sw_training.qualification_award_authority award USING(evidence_ref)
+      WHERE award.award_ref LIKE 'BP32:OPENING-BASELINE:%'
+        AND evidence.provenance='opening_baseline'
+        AND evidence.effective_tick=0)<>288 THEN
+    RAISE EXCEPTION 'all 288 opening awards must reference explicit tick-zero opening-baseline evidence';
+  END IF;
+
+  IF EXISTS(
+    SELECT 1 FROM sw_training.qualification_award_authority award
+    JOIN sw_training.qualification_assessment_outcome assessment
+      ON assessment.assessment_ref=award.evidence_ref
+    WHERE award.award_ref LIKE 'BP32:OPENING-BASELINE:%'
+  ) THEN
+    RAISE EXCEPTION 'opening-baseline credentials must not be misrepresented as gameplay assessment passes';
   END IF;
 
   IF (SELECT count(*) FROM sw_police.unit_capability_qualification_requirement
