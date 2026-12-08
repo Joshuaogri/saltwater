@@ -463,3 +463,8 @@ Default deny and explicit-deny precedence apply. A denied decision raises the BP
 Focused regression in `tests/pkg001/test_simulation_director.py` proves the authorised cycle, denial-before-dispatch behaviour, audit attributes, and rejection of a non-Director actor. Existing BP-42 actor separation, default-deny, explicit-deny and exact `bingo` tests remain unchanged.
 
 **Boundary:** this is the compact single-player game-runtime integration. Its default policy and audit adapter are in-memory; it is not a claim of durable policy administration, provider-backed account authentication, durable audit retention, full domain-by-domain authorization integration or completion of BP-42's 142-criterion acceptance set. The broader BP-42 status remains PARTIAL. No production Neon operation was performed.
+
+
+### BP11 emergency-override permission integration
+
+BP11 now has a focused consumer-side gate in `runtime/bp11_emergency_override.py`. It requires both an active BP30 `BP11_EMERGENCY_OVERRIDE` decision for the exact scope and an explicit BP42 `bp11.emergency_override.invoke` allow for the actor, resource and purpose. The permit captures the authority reference, actor, reason, scope, tick and policy version; post-event review must be independent and is recorded once. The operational CAD mutation remains disabled until BP11 wires this permit into an existing priority/assignment command. This narrow integration does not close BP42's wider acceptance.
