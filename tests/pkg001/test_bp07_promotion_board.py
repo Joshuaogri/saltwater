@@ -3,7 +3,7 @@ import unittest
 from runtime.bp07_promotion_board import (
     BoardConflict, BoardMember, CandidateBoardDecision, CandidateEvidence,
     PromotionBoardError, PromotionCandidate, PublishedCriterion,
-    record_promotion_board_proceeding,
+    promotion_board_record_for_candidate, record_promotion_board_proceeding,
 )
 
 
@@ -138,6 +138,21 @@ class BP07PromotionBoardTests(unittest.TestCase):
         candidates = (bad_candidate,) + self.candidates[1:]
         with self.assertRaises(PromotionBoardError):
             self._record(candidate_pool=candidates)
+
+    def test_candidate_specific_payload_is_ready_for_confidential_panel_ledger(self):
+        result = self._record()
+        payload = promotion_board_record_for_candidate(
+            result,
+            candidate_ref="npc:candidate-a",
+            candidate_personnel_id="personnel-uuid-a",
+            eligibility_snapshot_id="snapshot-uuid-a",
+        )
+        self.assertEqual(payload["candidate_ref"], "npc:candidate-a")
+        self.assertEqual(payload["candidate_personnel_id"], "personnel-uuid-a")
+        self.assertEqual(payload["eligibility_snapshot_id"], "snapshot-uuid-a")
+        self.assertEqual(len(payload["candidate_decisions"]), 1)
+        self.assertEqual(payload["candidate_fairness_records"][0]["personnel_id"], "personnel-uuid-a")
+        self.assertEqual(len(payload["votes"]), 1)
 
     def test_candidate_notice_and_response_silence_are_explicit(self):
         result = self._record()
