@@ -165,7 +165,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_police,sw_runtim
 AS $bp08$
 DECLARE v_row sw_police.unit_geographic_responsibility%ROWTYPE; v_runtime sw_runtime.state%ROWTYPE; v_event bigint;
 BEGIN
- SELECT * INTO v_row FROM sw_police.unit_geographic_responsibility WHERE responsibility_id=p_id FOR UPDATE;
+ SELECT * INTO v_row FROM sw_police.unit_geographic_responsibility WHERE unit_geographic_responsibility.responsibility_id=p_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'geographic responsibility not found'; END IF;
  IF p_actor IS NULL OR p_authority IS NULL OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000
  OR p_source IS NULL OR p_key IS NULL OR p_tick IS NULL OR p_tick<0
@@ -182,8 +182,8 @@ BEGIN
  IF v_row.lifecycle_state<>'active' THEN RAISE EXCEPTION 'geographic responsibility is not active'; END IF;
  v_event:=sw_runtime.submit_event_work('UNIT_COVERAGE_ENDED','police','bp08:coverage:end',1,1,
   p_tick,0,p_key,p_actor,'bp08',p_source,NULL,p_id,'police_operational',5);
- UPDATE sw_police.unit_geographic_responsibility SET lifecycle_state='ended',effective_to_tick=p_tick
- WHERE responsibility_id=p_id;
+ UPDATE sw_police.unit_geographic_responsibility r SET lifecycle_state='ended',effective_to_tick=p_tick
+ WHERE r.responsibility_id=p_id;
  INSERT INTO sw_police.unit_geographic_responsibility_event
   (responsibility_id,source_event_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref)
  VALUES(p_id,v_event,'ended',p_tick,p_actor,p_authority,p_reason,p_source);
@@ -271,7 +271,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_police,sw_runtim
 AS $bp08$
 DECLARE v_row sw_police.unit_temporary_attachment%ROWTYPE; v_runtime sw_runtime.state%ROWTYPE; v_event bigint;
 BEGIN
- SELECT * INTO v_row FROM sw_police.unit_temporary_attachment WHERE attachment_id=p_id FOR UPDATE;
+ SELECT * INTO v_row FROM sw_police.unit_temporary_attachment WHERE unit_temporary_attachment.attachment_id=p_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'attachment not found'; END IF;
  IF p_new_end IS NULL OR p_new_end<=v_row.planned_end_tick OR p_actor IS NULL OR p_authority IS NULL
  OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000 OR p_source IS NULL OR p_key IS NULL
@@ -287,7 +287,7 @@ BEGIN
  v_event:=sw_runtime.submit_event_work('UNIT_ATTACHMENT_EXTENDED','police','bp08:attachment:extend',1,1,
   p_tick,0,p_key,p_actor,'bp08',p_source,NULL,p_id,'police_operational',5);
  UPDATE sw_police.unit_temporary_attachment SET planned_end_tick=p_new_end,extension_count=1
- WHERE attachment_id=p_id;
+ WHERE unit_temporary_attachment.attachment_id=p_id;
  INSERT INTO sw_police.unit_temporary_attachment_event(
   attachment_id,source_event_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
  ) VALUES(p_id,v_event,'extended',p_tick,p_actor,p_authority,p_reason,p_source);
