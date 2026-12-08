@@ -376,8 +376,8 @@ BEGIN
 
  IF v_deployment.deployment_type='beat'
     AND p_expected_status='paused' AND p_resulting_status='active'
-    AND EXISTS(SELECT 1 FROM sw_police.unit_deployment_geography_event
-      WHERE deployment_id=p_deployment_id AND event_kind='invalidated') THEN
+    AND EXISTS(SELECT 1 FROM sw_police.unit_deployment_geography_event h
+      WHERE h.deployment_id=p_deployment_id AND h.event_kind='invalidated') THEN
   SELECT * INTO v_coverage
   FROM sw_police.unit_geographic_responsibility r
   WHERE r.unit_id=v_deployment.unit_id AND r.canonical_area_ref=v_deployment.location_ref
