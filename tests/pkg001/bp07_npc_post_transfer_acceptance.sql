@@ -247,7 +247,7 @@ BEGIN
   FROM sw_police.career_current_post WHERE career_id=v_old.career_id;
   IF v_rank_projection_first<>v_rank_projection_second
      OR v_post_projection_first<>v_post_projection_second
-     OR v_post_projection_first<>v_abolition_destination||':'||(v_tick+2)::text THEN
+     OR v_post_projection_first<>(v_abolition_destination||':'||(v_tick+2)::text) THEN
     RAISE EXCEPTION 'view-backed career projections are not deterministic after immutable rank/post event history changes';
   END IF;
 
