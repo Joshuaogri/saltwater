@@ -292,6 +292,19 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                     "Initial Chief approval of the opening eight-hour duty shift and BP33 work/rest limits.",
                 ))
                 self.assertEqual(cur.fetchone()[0], "SWPS-POLICE-OPENING-8H")
+                cur.execute("""
+                    SELECT count(*)
+                    FROM sw_hr.work_rest_policy_version policy
+                    JOIN sw_core.simulation_event event
+                      ON event.source_ref=policy.source_ref
+                    JOIN sw_core.event_type event_type
+                      ON event_type.event_type_id=event.event_type_id
+                    WHERE policy.policy_ref='SWPS-POLICE-OPENING-8H'
+                      AND event_type.event_code='HR_WORK_REST_POLICY_VERSION_RECORDED'
+                      AND event.subject_kind='employment'
+                      AND event.subject_id=policy.approved_by_person_id
+                """)
+                self.assertEqual(cur.fetchone()[0], 1)
 
                 published = []
                 expected_assignments = 0
