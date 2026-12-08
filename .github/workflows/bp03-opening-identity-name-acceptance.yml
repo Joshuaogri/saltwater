@@ -11,6 +11,9 @@ on:
       - 'data/people/saltwater-opening-police-person-seed-v1.json'
       - 'data/people/saltwater-opening-police-person-category-allocation-v1.json'
       - 'runtime/assign_opening_police_initial_constable_ranks.py'
+      - 'runtime/assign_opening_police_staffing_allocation.py'
+      - 'data/people/saltwater-opening-police-initial-staffing-allocation-v1.json'
+      - 'tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql'
       - 'db/proposals/0026_bp08_unit_deployment.sql'
       - 'db/proposals/0027_bp09_police_resource_readiness.sql'
       - 'db/proposals/0047_bp07_sequential_post_occupancy.sql'
@@ -21,6 +24,7 @@ on:
       - 'db/proposals/0098_bp06_qualification_reference_and_role_gate.sql'
       - 'db/proposals/0246_bp08_civilian_post_classification_gate.sql'
       - 'db/proposals/0247_bp08_position_qualification_policy_gate.sql'
+      - 'db/proposals/0248_bp08_opening_personnel_allocation_ledger.sql'
       - 'tests/pkg001/bp08_civilian_post_classification_acceptance.sql'
       - 'tests/pkg001/bp08_civilian_post_classification_runtime_acceptance.sql'
 
@@ -107,6 +111,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0246_bp08_civilian_post_classification_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0247_bp08_position_qualification_policy_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0248_bp08_opening_personnel_allocation_ledger.sql
       - name: Activate disposable runtime for initial rank assignment
         run: |
           psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=2, player_present=true, bootstrap_open=false WHERE singleton=1 AND state=1 AND player_present=false AND bootstrap_open=true AND world_tick=0"
@@ -119,3 +124,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_civilian_post_classification_runtime_acceptance.sql
       - name: Verify BP08 civilian post classification and opening staffing ceilings
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_civilian_post_classification_acceptance.sql
+      - name: Materialise all 500 opening personnel allocations in disposable PostgreSQL
+        run: python runtime/assign_opening_police_staffing_allocation.py
+      - name: Verify opening personnel allocation idempotent replay
+        run: python runtime/assign_opening_police_staffing_allocation.py
+      - name: Run integrated 500-person BP08 opening allocation acceptance
+        run: psql -v ON_ERROR_STOP=1 -f tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql
