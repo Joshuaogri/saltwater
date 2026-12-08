@@ -14,7 +14,7 @@ Included:
 - Existing BP07 append-only service-credit ledger: proposal `0054_bp07_service_credit_decision_ledger.sql`.
 - Existing BP30 governance authority resolver: proposal `0061_bp30_governance_authority_records.sql`.
 - BP07 independent verification and BP30 exact-scope approval guard: proposal `0269_bp07_independent_service_credit_authority_guard.sql`.
-- BP30 NPC-only promotion review, stay, determination and owner-handover runtime in `runtime/bp30_governance.py`.
+- BP30 NPC-only promotion review runtime in `runtime/bp30_governance.py` plus durable review filing, stay, determination and owner handovers in proposal `0270_bp07_promotion_review_persistence.sql`, reusing the existing confidential BP42 panel-record ledger.
 - Criterion register: `docs/implementation/BP07-criterion-evidence-register-2026-12-08.md`.
 - Existing BP07 controlled rank/post, career closure, re-entry, qualification and BP42 interfaces.
 
@@ -27,11 +27,11 @@ Excluded:
 ## 2. Criterion acceptance
 
 The normalized §43 register contains 73 criteria:
-- 56 Verified
-- 16 Partial
+- 61 Verified
+- 11 Partial
 - 1 Not evidenced
 
-Verified rate: 76.7%. This is not a release pass. The 44 CAREER scenarios remain a separate scenario catalogue and are not substituted for the criterion denominator.
+Verified rate: 83.6%. This is not a release pass. The 44 CAREER scenarios remain a separate scenario catalogue and are not substituted for the criterion denominator.
 
 Register: [BP07 criterion-to-evidence register](BP07-criterion-evidence-register-2026-12-08.md).
 
@@ -78,6 +78,7 @@ The owner acknowledgement mechanism exists in the BP30 in-memory review runtime;
 ## 6. Migration and rollback record
 
 - Proposal `0269` is additive and depends on the existing BP06 service engagement, BP07 ledger, BP30 governance records and runtime tick.
+- Proposal `0270` is additive and reuses the existing BP07 confidential promotion-panel record table, BP30 authority resolver and BP42 audited session reader; it creates no second promotion/review/personnel ledger.
 - It was exercised only in the disposable PKG-001 PostgreSQL workflow.
 - The workflow transaction/database is disposable; test fixtures are rolled back.
 - No production migration identifier was applied and no production schema version changed.
@@ -88,8 +89,8 @@ The owner acknowledgement mechanism exists in the BP30 in-memory review runtime;
 ## 7. Release blockers
 
 This candidate is **not releasable** while:
-1. 16 criteria remain Partial and one criterion (comparative tie handling) is Not evidenced.
-2. BP30 review records, notice delivery and cross-owner handover acknowledgements are not durable.
+1. 11 criteria remain Partial and one criterion (comparative tie handling) is Not evidenced.
+2. Notice delivery/acknowledgement and a transactional cross-owner outbox are not implemented; review event records and six-owner acknowledgements are durable in the existing confidential panel ledger.
 3. Review/stay state is not yet integrated with irreversible BP07 career closure.
 4. Full Board composition/quorum/recusal and comparative-selection acceptance remain partial.
 5. Full BP07 dependency compatibility and partial-failure reconciliation are not complete.
