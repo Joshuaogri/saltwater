@@ -446,3 +446,20 @@ Focused regression coverage is in `tests/pkg001/test_bp42_game_access.py`. The m
 **Explicitly not performed:** no Neon connection, migration, schema application, credential change, production policy deployment, database write or upload.
 
 **BP42 compact baseline status:** IMPLEMENTED for the single-player/NPC Director game actor boundary and focused regression contract. Broader security integration and full verification remain PARTIAL; automated CI is pending.
+
+## 30. BP-42 authorization of the shared Simulation Director (2026-12-09)
+
+BP-42 now supplies the game-actor authorization boundary used by the existing `runtime/simulation_director.py`. This connects BP-42 to the already-approved SW-CANON-004 Simulation Director; it does not create a second Director, scheduler, clock, event queue or NPC identity store.
+
+Before a running/player-present Director cycle dispatches any BP-35 event work or BP-37 scheduled NPC activity, it must obtain a BP-42 authorization decision for the canonical `npc-director:main` actor:
+
+- action: `npc.act`
+- resource: `npc/simulation/activity`
+- purpose: `simulation_cycle`
+- policy version: `bp42-director-baseline-1` for the compact in-memory baseline.
+
+Default deny and explicit-deny precedence apply. A denied decision raises the BP-42 access error and no event or scheduled activity is dispatched. A player actor cannot be substituted for the NPC Director actor. Paused or absent-player cycles continue to dispatch no NPC activity. The Director still never advances the canonical clock, invents NPC eligibility, makes player-reserved decisions, or writes domain outcomes; each owning blueprint continues to validate and commit its own outcomes.
+
+Focused regression in `tests/pkg001/test_simulation_director.py` proves the authorised cycle, denial-before-dispatch behaviour, audit attributes, and rejection of a non-Director actor. Existing BP-42 actor separation, default-deny, explicit-deny and exact `bingo` tests remain unchanged.
+
+**Boundary:** this is the compact single-player game-runtime integration. Its default policy and audit adapter are in-memory; it is not a claim of durable policy administration, provider-backed account authentication, durable audit retention, full domain-by-domain authorization integration or completion of BP-42's 142-criterion acceptance set. The broader BP-42 status remains PARTIAL. No production Neon operation was performed.
