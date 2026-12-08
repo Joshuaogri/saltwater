@@ -47,6 +47,17 @@ BEGIN
  OR p_start_tick<v_runtime.world_tick THEN
   RAISE EXCEPTION 'unit deployment requires running simulation and current effective tick';
  END IF;
+ SELECT * INTO v_existing FROM sw_police.unit_deployment WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+ IF FOUND THEN
+  IF v_existing.bp08_request_fingerprint IS DISTINCT FROM v_fingerprint THEN
+   RAISE EXCEPTION 'deployment idempotency key conflicts with earlier request';
+  END IF;
+  RETURN QUERY SELECT v_existing.deployment_id,v_existing.status,
+    (SELECT count(*)::integer FROM sw_police.unit_deployment_member m WHERE m.deployment_id=v_existing.deployment_id),
+    v_existing.source_event_id;
+  RETURN;
+ END IF;
+
  SELECT * INTO v_unit FROM sw_police.unit_profile WHERE unit_id=p_unit_id FOR SHARE;
  IF NOT FOUND OR v_unit.lifecycle_state<>'active' THEN RAISE EXCEPTION 'unit is not active'; END IF;
  IF NOT sw_police.bp08_command_authority_matches_unit(p_unit_id,p_actor_ref,p_authority_ref,p_start_tick) THEN
@@ -125,17 +136,6 @@ BEGIN
   WHERE d.unit_id=p_unit_id AND d.status IN
    ('authorised','issued','acknowledged','mobilising','active','paused')
  ) THEN RAISE EXCEPTION 'unit already has an active deployment order'; END IF;
-
- SELECT * INTO v_existing FROM sw_police.unit_deployment WHERE idempotency_key=p_idempotency_key FOR UPDATE;
- IF FOUND THEN
-  IF v_existing.bp08_request_fingerprint IS DISTINCT FROM v_fingerprint THEN
-   RAISE EXCEPTION 'deployment idempotency key conflicts with earlier request';
-  END IF;
-  RETURN QUERY SELECT v_existing.deployment_id,v_existing.status,
-    (SELECT count(*)::integer FROM sw_police.unit_deployment_member m WHERE m.deployment_id=v_existing.deployment_id),
-    v_existing.source_event_id;
-  RETURN;
- END IF;
 
  v_event:=sw_runtime.submit_event_work(
   'UNIT_DEPLOYMENT_PROPOSED','police','bp08:deployment:propose',1,1,
