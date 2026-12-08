@@ -8,7 +8,7 @@ DECLARE
   runtime_state smallint;
   present boolean;
   current_tick bigint;
-  bootstrap_open boolean;
+  v_bootstrap_open boolean;
   event_code text;
   v_personnel_id uuid;
   v_temporal_id text;
@@ -16,10 +16,10 @@ DECLARE
   v_term_end bigint;
   v_retirement_tick bigint;
 BEGIN
-  SELECT state,player_present,world_tick,bootstrap_open
-    INTO runtime_state,present,current_tick,bootstrap_open
-  FROM sw_runtime.state
-  WHERE singleton=1
+  SELECT r.state,r.player_present,r.world_tick,r.bootstrap_open
+    INTO runtime_state,present,current_tick,v_bootstrap_open
+  FROM sw_runtime.state r
+  WHERE r.singleton=1
   FOR SHARE;
 
   IF NOT FOUND THEN
@@ -52,7 +52,7 @@ BEGIN
   -- after bootstrap closes and before a player enters. This does not open a
   -- general-purpose event-writing window.
   IF runtime_state IN (1,3) AND current_tick=0 AND NOT present
-     AND NOT bootstrap_open
+     AND NOT v_bootstrap_open
      AND event_code='CAREER_POST_APPOINTED'
      AND NEW.source_ref='BP05:chief-opening-initialisation:v1'
      AND NEW.idempotency_key='BP05:chief-opening-initialisation:v1'
@@ -102,8 +102,8 @@ BEGIN
         ON post.post_id=NEW.attributes->>'post_id'
        AND post.position_id='SWPS-POS-CHIEF'
        AND post.component_id='SWPS-DIV-EXEC'
-      JOIN sw_police.position_definition position
-        ON position.position_id=post.position_id
+      JOIN sw_police.position_definition chief_position
+        ON chief_position.position_id=post.position_id
       JOIN LATERAL (
         SELECT count(*) AS rank_count,max(rank.rank_order) AS rank_order
         FROM sw_police.career_rank_assignment assignment
@@ -115,7 +115,7 @@ BEGIN
           AND assignment.effective_from_tick<=0
           AND (assignment.effective_to_tick IS NULL OR assignment.effective_to_tick>0)
       ) substantive ON substantive.rank_count=1
-        AND substantive.rank_order BETWEEN position.minimum_rank_order AND position.maximum_rank_order
+        AND substantive.rank_order BETWEEN chief_position.minimum_rank_order AND chief_position.maximum_rank_order
       WHERE p.personnel_id=v_personnel_id
         AND p.service_status='active'
         AND NOT EXISTS(
