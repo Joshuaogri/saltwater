@@ -21,6 +21,7 @@ DECLARE
   v_post_projection_first text;
   v_post_projection_second text;
   v_projection_views integer;
+  v_rank_count_before integer;
 BEGIN
   SELECT * INTO STRICT v_fixture FROM sw_test.bp07_npc_post_concurrency_fixture
   WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
@@ -36,6 +37,9 @@ BEGIN
   )
   ORDER BY cpa.position_appointment_id
   LIMIT 1;
+
+  SELECT count(*)::integer INTO v_rank_count_before
+  FROM sw_police.career_rank_assignment WHERE career_id=v_old.career_id;
 
   -- Move from Patrol into Traffic: different operational unit and compatible
   -- constable-level sworn position, so both unit membership histories are exercised.
@@ -98,11 +102,9 @@ BEGIN
     RAISE EXCEPTION 'NPC transfer must close old membership and create destination membership exactly once';
   END IF;
 
-  IF EXISTS (SELECT 1 FROM sw_police.career_rank_assignment
-             WHERE career_id=v_old.career_id
-               AND rank_code NOT IN (SELECT rank_code FROM sw_police.career_current_rank
-                                     WHERE career_id=v_old.career_id)) THEN
-    RAISE EXCEPTION 'NPC transfer unexpectedly altered rank history';
+  IF (SELECT count(*) FROM sw_police.career_rank_assignment
+      WHERE career_id=v_old.career_id)<>v_rank_count_before THEN
+    RAISE EXCEPTION 'NPC transfer unexpectedly added or removed rank-history records';
   END IF;
   IF (SELECT count(*) FROM sw_police.career_current_rank
       WHERE career_id=v_old.career_id)<>1 THEN
