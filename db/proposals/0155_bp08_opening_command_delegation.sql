@@ -124,7 +124,7 @@ BEGIN
       WHERE ce.personnel_id=p.personnel_id AND ce.player_id IS NULL AND ce.career_status='active');
 
   IF NOT EXISTS(
-    SELECT 1 FROM sw_police.personnel_service_at_tick(p_delegate_personnel_id,0) s
+    SELECT 1 FROM sw_police.personnel_service_at_tick(p_delegate_personnel_id,0::bigint) s
     WHERE s.personnel_category='sworn_officer' AND s.service_state='active'
   ) THEN
     RAISE EXCEPTION 'delegate must be an active sworn NPC at opening tick';
