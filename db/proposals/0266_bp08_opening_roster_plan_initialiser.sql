@@ -22,7 +22,9 @@ BEGIN
      OR p_authority_ref<>'BP08-OPENING:'||p_unit_id||':roster_submit'
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 10 AND 1000
      OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 3 AND 200
-     OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 180 THEN
+     OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 8 AND 180
+     OR p_source_ref<>'BP08:OPENING:ROSTER:'||p_unit_id
+     OR p_idempotency_key<>'BP08:OPENING:ROSTER:'||p_unit_id THEN
     RAISE EXCEPTION 'opening roster plan requires exact unit-scoped submit delegation and complete provenance';
   END IF;
 
