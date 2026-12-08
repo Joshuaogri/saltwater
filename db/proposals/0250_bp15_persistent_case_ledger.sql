@@ -19,6 +19,19 @@ CREATE TABLE sw_police.case_record (
  created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 
+CREATE FUNCTION sw_police.bp08_case_support_case_is_valid(p_case_id text)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path=pg_catalog,sw_police
+AS $bp08_case_gate$
+ SELECT EXISTS(
+  SELECT 1 FROM sw_police.case_record c
+  WHERE c.case_id=p_case_id
+    AND c.case_state IN ('ALLOCATED','ACTIVE')
+    AND c.owner_ref IS NOT NULL
+ )
+$bp08_case_gate$;
+
 CREATE TABLE sw_police.case_event (
  case_event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  case_id text NOT NULL REFERENCES sw_police.case_record(case_id),
@@ -167,6 +180,10 @@ $bp15$;
 
 REVOKE ALL ON sw_police.case_record,sw_police.case_event FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT SELECT ON sw_police.case_record,sw_police.case_event TO sw_game_readonly,sw_game_command;
+REVOKE ALL ON FUNCTION sw_police.bp08_case_support_case_is_valid(text)
+ FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.bp08_case_support_case_is_valid(text)
+ TO sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_police.register_case_record(text,text,text,text,text[],text,text,bigint,text,text),
  sw_police.change_case_state(text,text,text,text,bigint,text,text,text),
  sw_police.assign_case_owner(text,text,text,text,bigint,text,text,text)
