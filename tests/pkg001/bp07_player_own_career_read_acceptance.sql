@@ -44,7 +44,7 @@ BEGIN
   END IF;
 
   BEGIN
-    PERFORM * FROM sw_police.player_own_career(gen_random_uuid());
+    PERFORM 1 FROM sw_police.player_own_career(gen_random_uuid());
     RAISE EXCEPTION 'unbound player unexpectedly read a career';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='unbound player unexpectedly read a career' THEN RAISE; END IF;
@@ -59,7 +59,8 @@ BEGIN
      OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid=v_proc AND prosecdef)
      OR NOT has_function_privilege('sw_game_command',v_proc,'EXECUTE')
      OR has_function_privilege('sw_game_readonly',v_proc,'EXECUTE')
-     OR has_function_privilege('PUBLIC',v_proc,'EXECUTE') THEN
+     OR EXISTS (SELECT 1 FROM pg_proc p, LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+               WHERE p.oid=v_proc AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN
     RAISE EXCEPTION 'player own-career reader security-definer or execution grants are incorrect';
   END IF;
 END
