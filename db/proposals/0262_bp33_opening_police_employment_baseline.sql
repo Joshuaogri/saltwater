@@ -56,10 +56,12 @@ BEGIN
         AND e.event_kind IN ('term_ended_retirement','term_ended_terminal'));
 
   INSERT INTO sw_property.organisation(
-    organisation_id,display_name,organisation_type,registered_city,status,source_dataset
+    organisation_id,display_name,organisation_type,registered_city,status,source_dataset,source_record
   ) VALUES (
     'SWPS-DEP-001','Saltwater Police Service','public_safety_agency',
-    'Saltwater','active','saltwater-fictional-canon'
+    'Saltwater','active','saltwater-fictional-canon',
+    jsonb_build_object('organisation_id','SWPS-DEP-001','canonical_police_department',true,
+      'source_ref',p_source_ref,'chief_term_id',v_term_id,'fictional_world',true)
   ) ON CONFLICT(organisation_id) DO NOTHING;
 
   IF NOT EXISTS(
