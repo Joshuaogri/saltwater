@@ -75,6 +75,33 @@ class CandidateBoardDecision:
     evidence_refs: tuple[str, ...]
 
 
+
+def promotion_board_record_for_candidate(
+    proceeding: PromotionBoardProceeding,
+    *,
+    candidate_ref: str,
+    candidate_personnel_id: str,
+    eligibility_snapshot_id: str,
+) -> Mapping[str, object]:
+    """Create the one-candidate confidential ledger payload for an eligibility snapshot."""
+    if not candidate_personnel_id.strip() or not eligibility_snapshot_id.strip():
+        raise PromotionBoardError("candidate personnel and eligibility snapshot references are required")
+    record = dict(proceeding.record_content)
+    decisions = [d for d in record["candidate_decisions"] if d["candidate_ref"] == candidate_ref]
+    fairness = [f for f in record["candidate_fairness_records"] if f["candidate_ref"] == candidate_ref]
+    votes = [v for v in record["votes"] if v["candidate_ref"] == candidate_ref]
+    if len(decisions) != 1 or len(fairness) != 1:
+        raise PromotionBoardError("candidate must have one Board decision and one fairness record")
+    record["candidate_ref"] = candidate_ref
+    record["candidate_personnel_id"] = candidate_personnel_id
+    record["eligibility_snapshot_id"] = eligibility_snapshot_id
+    fairness[0] = {**fairness[0], "personnel_id": candidate_personnel_id}
+    record["candidate_decisions"] = decisions
+    record["candidate_fairness_records"] = fairness
+    record["votes"] = votes
+    return record
+
+
 @dataclass(frozen=True, slots=True)
 class PromotionBoardProceeding:
     board_ref: str
