@@ -107,6 +107,8 @@ on:
       - "db/proposals/0054_bp07_service_credit_decision_ledger.sql"
       - "db/proposals/0269_bp07_independent_service_credit_authority_guard.sql"
       - "db/proposals/0270_bp07_promotion_review_persistence.sql"
+      - "db/proposals/0271_bp07_durable_career_owner_handover_outbox.sql"
+      - "tests/pkg001/bp07_career_handover_outbox_acceptance.sql"
       - "tests/pkg001/bp07_service_credit_authority_acceptance.sql"
       - "tests/pkg001/bp07_promotion_review_persistence_acceptance.sql"
       - "tests/pkg001/bp07_comparative_tie_acceptance.sql"
@@ -572,6 +574,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0237_bp07_confidential_promotion_panel_records.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0238_bp07_manual_promotion_decisions.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0270_bp07_promotion_review_persistence.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0271_bp07_durable_career_owner_handover_outbox.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
@@ -633,6 +636,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp32_academy_admission_age_guard_acceptance.sql
       - name: Verify BP06 service and career continuity/history
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_service_career_continuity_acceptance.sql
+      - name: Verify BP07 durable career closure and re-entry owner handovers
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_career_handover_outbox_acceptance.sql
       - name: Verify BP06 personnel history survives BP39 recovery without duplication
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_bp39_personnel_restore_acceptance.sql
       - name: Verify BP06 admission cannot bypass the BP03 10,000-person ceiling
