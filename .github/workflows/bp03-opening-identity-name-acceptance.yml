@@ -27,10 +27,10 @@ on:
       - 'db/proposals/0051_bp37_temporal_configuration_persistence.sql'
       - 'db/proposals/0055_bp05_chief_term_ledger.sql'
       - 'db/proposals/0056_bp05_chief_term_lifecycle_writer.sql'
-      - 'db/proposals/0160_bp08_opening_command_delegation.sql'
-      - 'db/proposals/0161_bp08_opening_delegation_command_reader_integration.sql'
-      - 'db/proposals/0162_bp08_opening_delegation_expiry_writer.sql'
-      - 'db/proposals/0163_bp05_opening_chief_event_guard.sql'
+      - 'db/proposals/0170_bp08_opening_command_delegation.sql'
+      - 'db/proposals/0171_bp08_opening_delegation_command_reader_integration.sql'
+      - 'db/proposals/0172_bp08_opening_delegation_expiry_writer.sql'
+      - 'db/proposals/0173_bp05_opening_chief_event_guard.sql'
       - 'tests/pkg001/test_opening_chief_appointment_postgres.py'
       - 'runtime/chief_selection_store.py'
       - 'runtime/chief_appointment.py'
@@ -189,10 +189,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0056_bp05_chief_term_lifecycle_writer.sql
       - name: Apply scoped BP08 opening delegation and command reader
         run: |
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0160_bp08_opening_command_delegation.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0161_bp08_opening_delegation_command_reader_integration.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0162_bp08_opening_delegation_expiry_writer.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0163_bp05_opening_chief_event_guard.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0170_bp08_opening_command_delegation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0171_bp08_opening_delegation_command_reader_integration.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0172_bp08_opening_delegation_expiry_writer.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0173_bp05_opening_chief_event_guard.sql
       - name: Activate disposable BP37 calendar for tick-zero opening selection
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
       - name: Select and appoint the opening Chief and delegate approved BP08 opening authorities
