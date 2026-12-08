@@ -10,12 +10,12 @@
 
 | Status | Count |
 |---|---:|
-| Verified | 61 |
-| Partial | 11 |
-| Not evidenced | 1 |
+| Verified | 63 |
+| Partial | 10 |
+| Not evidenced | 0 |
 | **Total normalized criteria** | **73** |
 
-**Verified rate:** 83.6% (61/73). Partial and not-evidenced criteria are not counted as passed. This register is the working criterion-level decomposition of §43; BP44 approval is still required before treating its denominator as the final release denominator.
+**Verified rate:** 86.3% (63/73). Partial and not-evidenced criteria are not counted as passed. This register is the working criterion-level decomposition of §43; BP44 approval is still required before treating its denominator as the final release denominator.
 
 ## Criterion register
 
@@ -57,7 +57,7 @@ Evidence references: [CAREER-001–044 scenario traceability](BP07-CAREER-001-04
 | BP07-AC-032 | Mandatory eligibility gates are distinct from comparative merit | Partial | Eligibility snapshots and manual Board decisions exist; complete comparative-selection acceptance remains open |
 | BP07-AC-033 | Comparative decision uses only pre-published criteria | Partial | Snapshot version lock exists; full comparative-selection workflow not evidenced |
 | BP07-AC-034 | No invented scoring or quota is used | Verified | CAREER-008/010; manual Board decision design |
-| BP07-AC-035 | Unresolved comparative tie is deferred or resolved under an explicit rule | Not evidenced | No approved tie-resolution rule or acceptance path |
+| BP07-AC-035 | Unresolved comparative tie is deferred or resolved under an explicit rule | Verified | Proposal 0270 records a published-criteria tie deferral and blocks approval under the tied eligibility snapshots until a new snapshot; PKG-001 run [48177394038](https://github.com/Joshuaogri/saltwater/actions/runs/48177394038), tie-deferral step passed. |
 | BP07-AC-036 | A directly affected candidate can request review of a final decision | Verified | Proposal 0270 persists an NPC candidate review against the original promotion decision; PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65. |
 | BP07-AC-037 | Reviewer is an independent NPC outside the original panel and excluded participants | Verified | Proposal 0270 rejects panel-member reviewers and records the independent NPC reviewer; PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65. |
 | BP07-AC-038 | Permitted review grounds and remedies are constrained | Verified | Proposal 0270 persists constrained grounds and review outcomes; substituted outcomes require separate BP30 delegation; PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65. |
@@ -80,7 +80,7 @@ Evidence references: [CAREER-001–044 scenario traceability](BP07-CAREER-001-04
 | BP07-AC-055 | Prior service credit requires independent verification and BP30 approval | Verified | SW-POL-001; proposal 0269; positive NPC credit and BP30 approval acceptance, run 48172365105 |
 | BP07-AC-056 | Overlapping/conflicting credit decisions cannot yield a resolved service projection | Verified | Proposal 0054 conflict view; E2E overlapping credit/exclusion acceptance; existing service-year reader fails closed |
 | BP07-AC-057 | Career closure requires authoritative BP06 terminal service event | Verified | CAREER-029/031; proposal 0235 |
-| BP07-AC-058 | Open review/stay is considered before irreversible career closure | Partial | Review runtime supports stay; durable closure-to-review gate is not yet integrated |
+| BP07-AC-058 | Open review/stay is considered before irreversible career closure | Verified | Proposal 0270 blocks career-episode closure while a linked review is filed, stayed or awaiting owner acknowledgements; PKG-001 run [48177394038](https://github.com/Joshuaogri/saltwater/actions/runs/48177394038), durable review step passed. |
 | BP07-AC-059 | Closure preserves immutable career and service history | Verified | CAREER-029/031; closure and death acceptance |
 | BP07-AC-060 | Closure/re-entry sends required dependent-owner referrals | Partial | BP08 membership/post release is integrated; full BP09/BP32/BP42 referral reconciliation remains incomplete |
 | BP07-AC-061 | Re-entry creates a linked episode without automatic rank/post/service restoration | Verified | CAREER-030/043; proposal 0235 and re-entry acceptance |
