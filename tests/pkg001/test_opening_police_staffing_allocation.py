@@ -5,7 +5,7 @@ import json
 import unittest
 from pathlib import Path
 
-from runtime.assign_opening_police_staffing_allocation import expected_mapping
+from runtime.opening_police_staffing_mapping import expected_mapping
 
 
 ROOT = Path(__file__).resolve().parents[2]
