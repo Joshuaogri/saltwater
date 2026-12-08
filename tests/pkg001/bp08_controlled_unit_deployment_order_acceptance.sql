@@ -54,6 +54,26 @@ BEGIN
  OR position('BP11/BP12' IN v_transition_definition)=0 THEN
   RAISE EXCEPTION 'BP08 deployment transition must enforce legal states, append history, release crew and preserve BP11/BP12 ownership';
  END IF;
+
+ -- UNIT-022/023: competing proposals and transitions serialize on the unit/order
+ -- row and advisory idempotency key; stale concurrent transitions cannot both win.
+ IF position('FOR UPDATE' IN v_create_definition)=0
+ OR position('pg_advisory_xact_lock' IN v_create_definition)=0
+ OR position('FOR UPDATE' IN v_transition_definition)=0
+ OR position('pg_advisory_xact_lock' IN v_transition_definition)=0 THEN
+  RAISE EXCEPTION 'BP08 competing deployment proposals and transitions must use row and transaction advisory locks';
+ END IF;
+ -- UNIT-028: beat orders retain immutable BP02 boundary snapshots and pause on
+ -- boundary invalidation until a new version is recorded and command-reapproved.
+ IF to_regclass('sw_police.unit_deployment_geography_event') IS NULL
+ OR to_regprocedure('sw_police.handle_bp08_beat_deployment_geography_change()') IS NULL
+ OR NOT EXISTS(SELECT 1 FROM pg_trigger
+   WHERE tgname='bp08_beat_deployment_geography_change' AND NOT tgisinternal)
+ OR NOT EXISTS(SELECT 1 FROM pg_trigger
+   WHERE tgname='unit_deployment_geography_event_immutable' AND NOT tgisinternal)
+ OR position('beat deployment requires current BP02 boundary handover and command reapproval' IN v_transition_definition)=0 THEN
+  RAISE EXCEPTION 'BP08 live beat geography changes must pause, preserve immutable versions and require command reapproval';
+ END IF;
  IF has_function_privilege('sw_game_readonly',
   'sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text)','EXECUTE')
  OR has_function_privilege('sw_game_readonly',
