@@ -18,6 +18,7 @@ on:
       - 'db/proposals/0026_bp08_unit_deployment.sql'
       - 'db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql'
       - 'db/proposals/0042_bp05_command_succession_and_acting_command.sql'
+      - 'db/proposals/0045_bp05_historical_command_authority_resolution.sql'
       - 'db/migrations/0076_bp08_unit_command_role_reconciliation.sql'
       - 'db/proposals/0006_bp37_tick_scheduling.sql'
       - 'db/proposals/0007_bp35_event_dispatch.sql'
@@ -130,6 +131,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0026_bp08_unit_deployment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0042_bp05_command_succession_and_acting_command.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0045_bp05_historical_command_authority_resolution.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0043_bp05_controlled_structure_change_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0059_bp05_reorganisation_ownership_history.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0027_bp09_police_resource_readiness.sql
