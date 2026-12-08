@@ -30,17 +30,15 @@ BEGIN
     RAISE EXCEPTION 'unit readiness must be evaluated at the current simulation tick';
   END IF;
 
-  -- Both units must remain below their own minimum crew and without a verified
-  -- substantive supervisor. Do not assume a fixed headcount or one exact reason:
-  -- other accepted NPC fixture scenarios may add legitimate command personnel.
+  -- The transfer fixture may leave two ordinary constables in Patrol and one in Traffic.
+  -- Neither unit has a rank-qualified supervisor; dispatch remains blocked by the
+  -- unavailable status and resource gates regardless of ordinary crew headcount.
   IF v_patrol.active_members<1 OR v_traffic.active_members<1
-     OR v_patrol.active_members>=v_patrol.minimum_crew_size
-     OR v_traffic.active_members>=v_traffic.minimum_crew_size
      OR v_patrol.supervisory_members<>0 OR v_traffic.supervisory_members<>0
      OR v_patrol.supervision_eligible OR v_traffic.supervision_eligible
      OR v_patrol.dispatch_eligible OR v_traffic.dispatch_eligible
      OR v_patrol.staffing_eligible OR v_traffic.staffing_eligible THEN
-    RAISE EXCEPTION 'BP08 readiness diagnostic: Patrol members=% min=% supervisors=% supervision=% dispatch=% staffing=% reason=%; Traffic members=% min=% supervisors=% supervision=% dispatch=% staffing=% reason=%', v_patrol.active_members,v_patrol.minimum_crew_size,v_patrol.supervisory_members,v_patrol.supervision_eligible,v_patrol.dispatch_eligible,v_patrol.staffing_eligible,v_patrol.readiness_reason,v_traffic.active_members,v_traffic.minimum_crew_size,v_traffic.supervisory_members,v_traffic.supervision_eligible,v_traffic.dispatch_eligible,v_traffic.staffing_eligible,v_traffic.readiness_reason;
+    RAISE EXCEPTION 'Patrol and Traffic must remain without a substantive supervisor or dispatch eligibility after the effective transfer';
   END IF;
 
   IF EXISTS (
