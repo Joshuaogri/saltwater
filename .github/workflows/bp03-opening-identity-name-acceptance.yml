@@ -10,6 +10,15 @@ on:
       - 'db/seed/bp03_opening_police_identity_materialisation.sql'
       - 'data/people/saltwater-opening-police-person-seed-v1.json'
       - 'data/people/saltwater-opening-police-person-category-allocation-v1.json'
+      - 'runtime/assign_opening_police_initial_constable_ranks.py'
+      - 'db/proposals/0026_bp08_unit_deployment.sql'
+      - 'db/proposals/0048_bp08_effective_unit_membership.sql'
+      - 'db/proposals/0088_bp07_position_rank_eligibility_guard.sql'
+      - 'db/proposals/0089_bp07_controlled_npc_post_appointment.sql'
+      - 'db/proposals/0096_bp06_controlled_npc_substantive_rank_assignment.sql'
+      - 'db/proposals/0098_bp06_qualification_reference_and_role_gate.sql'
+      - 'db/proposals/0246_bp08_civilian_post_classification_gate.sql'
+      - 'tests/pkg001/bp08_civilian_post_classification_acceptance.sql'
 
 permissions:
   contents: read
@@ -80,5 +89,22 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0025_bp07_career_rank_and_post_history.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0044_bp07_npc_career_episodes.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0087_bp07_opening_npc_career_episode_materialisation.sql
-      - name: Open and verify 500 established NPC career episodes without inventing ranks or posts
+      - name: Open and verify 500 established NPC career episodes
         run: python runtime/opening_police_npc_career_episodes.py
+      - name: Apply BP08 opening establishment and controlled rank/qualification guards (disposable only)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0026_bp08_unit_deployment.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0048_bp08_effective_unit_membership.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0088_bp07_position_rank_eligibility_guard.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0089_bp07_controlled_npc_post_appointment.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0096_bp06_controlled_npc_substantive_rank_assignment.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0246_bp08_civilian_post_classification_gate.sql
+      - name: Activate disposable runtime for initial rank assignment
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=2, player_present=true, bootstrap_open=false WHERE singleton=1 AND state=1 AND player_present=false AND bootstrap_open=true AND world_tick=0"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND state=2 AND player_present=true AND bootstrap_open=false AND world_tick=0) THEN RAISE EXCEPTION 'disposable opening runtime did not enter running/player-present tick-zero state'; END IF; END \$\$;"
+      - name: Assign and reconcile initial Constable ranks for all 418 sworn opening NPCs
+        run: python runtime/assign_opening_police_initial_constable_ranks.py
+      - name: Verify BP08 civilian post classification and opening staffing ceilings
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_civilian_post_classification_acceptance.sql
