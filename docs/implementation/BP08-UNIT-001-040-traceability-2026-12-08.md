@@ -8,7 +8,7 @@
 |---|---|---|---|
 | UNIT-001 | Create valid unit with mandate and parent | **Partial** | The 31 canonical profiles are seeded and `0244` enforces meaningful type, mandate, prohibited-function and capability fields; hierarchy parent ownership remains BP05 and needs its own unit-boundary acceptance. |
 | UNIT-002 | Create unit without mandate/type | **Implemented/tested slice** | `0244_bp08_unit_profile_integrity.sql` adds bounded non-empty checks for type, mandate, prohibited functions and capability codes; `bp08_unit_profile_integrity_acceptance.sql` verifies all 31 canonical profiles and constraints. |
-| UNIT-003 | Parent-child cycle | **Not evidenced** | Acyclic hierarchy mutation acceptance not identified. |
+| UNIT-003 | Parent-child cycle | **Partial** | BP05 `apply_organisation_component_change` has recursive ancestor-cycle rejection and reporting-relationship cycle guards; BP05 structure-change acceptance covers safe/unsafe reparenting, but a dedicated multi-node cycle test is still absent. |
 | UNIT-004 | Unit has no staff | **Implemented/tested slice** | `unit_deployment_acceptance.sql` verifies 480 posts vacant, 0 filled, 31 unavailable and 0 staffing/dispatch eligible. |
 | UNIT-005 | Unit has no commander | **Implemented/tested slice** | `bp08_unit_command_role_reconciliation_acceptance.sql` verifies 65 command posts (20 Branch Head, 45 Unit Supervisor) remain unfilled in the empty opening fixture. |
 | UNIT-006 | Create approved establishment | **Implemented/tested slice** | `unit_deployment_acceptance.sql` reconciles 31 units and 480 authorised posts; `bp08_temporal_post_ownership_acceptance.sql` verifies effective ownership. |
@@ -19,7 +19,7 @@
 | UNIT-011 | Add temporary attachment | **Partial** | `0242` creates dual-authorised NPC attachments, retains home posting, checks host supervision and records immutable history; positive-path authority fixture remains open. |
 | UNIT-012 | Attachment expires | **Partial** | `0242` supports one extension, return and BP37-tick expiry processing; 30-day duration enforcement awaits a verified BP37 days-to-ticks conversion. |
 | UNIT-013 | Transfer primary unit | **Implemented/tested slice** | BP07 post-vacate/transfer acceptance and BP08 effective post-owner readers cover career-post membership handover; broader manual transfer workflow remains to be reconciled. |
-| UNIT-014 | Unit rename | **Not evidenced** | Stable-ID rename and historical-name preservation test not identified. |
+| UNIT-014 | Unit rename | **Implemented/tested slice** | BP05 `bp05_structure_change_acceptance.sql` verifies effective-dated rename, historical snapshot preservation, idempotent replay and conflicting-key rejection. BP08 keeps the same stable unit ID. |
 | UNIT-015 | Unit merger/split | **Not evidenced** | Successor relationship and merger/split history acceptance not identified. |
 | UNIT-016 | Acting commander appointed | **Implemented/tested slice** | Command-role reader consumes BP05 acting appointment, scope and authority; BP05 succession/acting-command acceptance is a supporting owner test. |
 | UNIT-017 | Commander absent with no approved successor | **Partial** | Vacant command posts are not filled by inference; dedicated BP08 blocked-tasking acceptance is not identified. |
