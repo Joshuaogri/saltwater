@@ -3131,23 +3131,23 @@ BEGIN
         FROM sw_police.unit_deployment d), '[]'::jsonb),
       'deployment_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.deployment_event_id)
         FROM sw_police.unit_deployment_event e), '[]'::jsonb),
-      'deployment_geography',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.deployment_geography_event_id)
+      'deployment_geography',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.geography_event_id)
         FROM sw_police.unit_deployment_geography_event e), '[]'::jsonb),
       'geographic_responsibility',coalesce((SELECT jsonb_agg(to_jsonb(g) ORDER BY g.responsibility_id)
         FROM sw_police.unit_geographic_responsibility g), '[]'::jsonb),
-      'geographic_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.geographic_event_id)
+      'geographic_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.responsibility_event_id)
         FROM sw_police.unit_geographic_responsibility_event e), '[]'::jsonb),
       'attachments',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.attachment_id)
         FROM sw_police.unit_temporary_attachment a), '[]'::jsonb),
       'attachment_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.attachment_event_id)
         FROM sw_police.unit_temporary_attachment_event e), '[]'::jsonb),
-      'status_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.status_event_id)
+      'status_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.unit_status_event_id)
         FROM sw_police.unit_status_event e), '[]'::jsonb),
-      'lifecycle_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.lifecycle_event_id)
+      'lifecycle_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.unit_lifecycle_event_id)
         FROM sw_police.unit_lifecycle_event e), '[]'::jsonb),
       'resource_assets',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.asset_id)
         FROM sw_police.resource_asset a), '[]'::jsonb),
-      'resource_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.resource_asset_event_id)
+      'resource_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.asset_event_id)
         FROM sw_police.resource_asset_event e), '[]'::jsonb),
       'unit_readiness',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.unit_id)
         FROM sw_police.unit_readiness r), '[]'::jsonb),
@@ -3162,23 +3162,23 @@ BEGIN
         FROM sw_police.unit_deployment d), '[]'::jsonb),
       'deployment_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.deployment_event_id)
         FROM sw_police.unit_deployment_event e), '[]'::jsonb),
-      'deployment_geography',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.deployment_geography_event_id)
+      'deployment_geography',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.geography_event_id)
         FROM sw_police.unit_deployment_geography_event e), '[]'::jsonb),
       'geographic_responsibility',coalesce((SELECT jsonb_agg(to_jsonb(g) ORDER BY g.responsibility_id)
         FROM sw_police.unit_geographic_responsibility g), '[]'::jsonb),
-      'geographic_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.geographic_event_id)
+      'geographic_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.responsibility_event_id)
         FROM sw_police.unit_geographic_responsibility_event e), '[]'::jsonb),
       'attachments',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.attachment_id)
         FROM sw_police.unit_temporary_attachment a), '[]'::jsonb),
       'attachment_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.attachment_event_id)
         FROM sw_police.unit_temporary_attachment_event e), '[]'::jsonb),
-      'status_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.status_event_id)
+      'status_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.unit_status_event_id)
         FROM sw_police.unit_status_event e), '[]'::jsonb),
-      'lifecycle_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.lifecycle_event_id)
+      'lifecycle_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.unit_lifecycle_event_id)
         FROM sw_police.unit_lifecycle_event e), '[]'::jsonb),
       'resource_assets',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.asset_id)
         FROM sw_police.resource_asset a), '[]'::jsonb),
-      'resource_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.resource_asset_event_id)
+      'resource_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.asset_event_id)
         FROM sw_police.resource_asset_event e), '[]'::jsonb),
       'unit_readiness',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.unit_id)
         FROM sw_police.unit_readiness r), '[]'::jsonb),
