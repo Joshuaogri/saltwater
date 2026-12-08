@@ -10,12 +10,12 @@
 
 | Status | Count |
 |---|---:|
-| Verified | 56 |
-| Partial | 16 |
+| Verified | 61 |
+| Partial | 11 |
 | Not evidenced | 1 |
 | **Total normalized criteria** | **73** |
 
-**Verified rate:** 76.7% (56/73). Partial and not-evidenced criteria are not counted as passed. This register is the working criterion-level decomposition of §43; BP44 approval is still required before treating its denominator as the final release denominator.
+**Verified rate:** 83.6% (61/73). Partial and not-evidenced criteria are not counted as passed. This register is the working criterion-level decomposition of §43; BP44 approval is still required before treating its denominator as the final release denominator.
 
 ## Criterion register
 
@@ -58,11 +58,11 @@ Evidence references: [CAREER-001–044 scenario traceability](BP07-CAREER-001-04
 | BP07-AC-033 | Comparative decision uses only pre-published criteria | Partial | Snapshot version lock exists; full comparative-selection workflow not evidenced |
 | BP07-AC-034 | No invented scoring or quota is used | Verified | CAREER-008/010; manual Board decision design |
 | BP07-AC-035 | Unresolved comparative tie is deferred or resolved under an explicit rule | Not evidenced | No approved tie-resolution rule or acceptance path |
-| BP07-AC-036 | A directly affected candidate can request review of a final decision | Partial | NPC review runtime supports filing; durable DB-backed request/notice integration remains open |
-| BP07-AC-037 | Reviewer is an independent NPC outside the original panel and excluded participants | Partial | BP30 runtime validates reviewer separation; durable BP30 authority/delegation integration remains open |
-| BP07-AC-038 | Permitted review grounds and remedies are constrained | Partial | BP30 runtime validates six grounds and five outcomes; persistent governance decision integration remains open |
-| BP07-AC-039 | A stay is explicit, reasoned, time-limited and never automatic | Partial | BP30 runtime enforces explicit authority and expiry; durable BP37/BP30 stay persistence remains open |
-| BP07-AC-040 | Review outcome remains linked to original decision and affected owners acknowledge handover | Partial | Runtime tracks original decision and BP05/BP06/BP08/BP32/BP42/BP44 acknowledgements; durable cross-owner outbox remains open |
+| BP07-AC-036 | A directly affected candidate can request review of a final decision | Verified | Proposal 0270 persists an NPC candidate review against the original promotion decision; PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65. |
+| BP07-AC-037 | Reviewer is an independent NPC outside the original panel and excluded participants | Verified | Proposal 0270 rejects panel-member reviewers and records the independent NPC reviewer; PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65. |
+| BP07-AC-038 | Permitted review grounds and remedies are constrained | Verified | Proposal 0270 persists constrained grounds and review outcomes; substituted outcomes require separate BP30 delegation; PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65. |
+| BP07-AC-039 | A stay is explicit, reasoned, time-limited and never automatic | Verified | Proposal 0270 appends a BP30-authorised stay with an expiry no later than the determination deadline; PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65. |
+| BP07-AC-040 | Review outcome remains linked to original decision and affected owners acknowledge handover | Verified | Proposal 0270 reuses the confidential BP42-protected record ledger and requires acknowledgements from all configured affected owners; six-owner completion passed in PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65. |
 | BP07-AC-041 | Candidate receives confidential notice, reasons and review route | Partial | Review filing requires notice reference/tick; durable notification delivery and acknowledgement are not implemented |
 | BP07-AC-042 | Promotion conditions and authority are revalidated before effective tick | Verified | CAREER-010; controlled future-effective rank transition |
 | BP07-AC-043 | Paused simulation time blocks career progression | Verified | CAREER-005/033; BP37 pause acceptance |
