@@ -12,6 +12,7 @@ on:
       - "tests/pkg001/bp07_npc_rank_transition_acceptance.sql"
       - "tests/pkg001/bp07_player_own_career_read_acceptance.sql"
       - "tests/pkg001/bp05_chief_runtime_database_e2e.py"
+      - "tests/pkg001/bp05_chief_retirement_runtime_database_e2e.py"
       - "db/proposals/0055_bp05_chief_term_ledger.sql"
       - "db/migrations/0061_bp05_chief_term_ledger.sql"
       - "db/proposals/0219_bp07_player_own_career_reader.sql"
