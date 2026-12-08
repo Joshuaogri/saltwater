@@ -328,10 +328,13 @@ BEGIN
  IF NOT sw_police.bp08_command_authority_matches_unit(v_row.home_unit_id,p_actor,p_authority,p_tick)
  AND NOT sw_police.bp08_command_authority_matches_unit(v_row.host_unit_id,p_actor,p_authority,p_tick)
  THEN RAISE EXCEPTION 'attachment return requires home or host command authority'; END IF;
- IF v_row.lifecycle_state='ended' AND v_row.actual_end_tick=p_tick THEN
-  RETURN QUERY SELECT p_id,'ended'::text,(SELECT e.source_event_id FROM sw_police.unit_temporary_attachment_event e
-   WHERE e.attachment_id=p_id AND e.event_kind='returned' ORDER BY e.attachment_event_id DESC LIMIT 1); RETURN;
- END IF;
+ SELECT e.source_event_id INTO v_event
+ FROM sw_police.unit_temporary_attachment_event e
+ JOIN sw_runtime.event_work w ON w.event_id=e.source_event_id
+ WHERE e.attachment_id=p_id AND e.event_kind='returned' AND w.idempotency_key=p_key
+  AND e.actor_ref=p_actor AND e.authority_ref=p_authority AND e.reason=p_reason
+  AND e.source_ref=p_source AND e.effective_tick=p_tick;
+ IF FOUND THEN RETURN QUERY SELECT p_id,'ended'::text,v_event; RETURN; END IF;
  IF v_row.lifecycle_state NOT IN ('active','suspended') THEN RAISE EXCEPTION 'attachment is not active'; END IF;
  v_event:=sw_runtime.submit_event_work('UNIT_ATTACHMENT_RETURNED','police','bp08:attachment:return',1,1,
   p_tick,0,p_key,p_actor,'bp08',p_source,NULL,p_id,'police_operational',5);
