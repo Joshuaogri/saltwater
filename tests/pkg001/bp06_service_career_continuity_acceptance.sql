@@ -1,3 +1,4 @@
+-- BP07 re-entry explicitly receives no automatic prior-service credit.
 \set ON_ERROR_STOP on
 BEGIN;
 DO $bp06_at03$
