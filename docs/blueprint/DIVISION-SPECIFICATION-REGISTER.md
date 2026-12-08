@@ -1,7 +1,7 @@
 # Saltwater Division Specification Register
 
 **Version:** 1.2  
-**Date:** 2026-12-01 (restoration update)  
+**Date:** 2026-12-08 (evidence reconciliation update)  
 **Active structure:** BP01–BP44, restored 2026-12-01 under SW-CANON-003.  
 **Purpose:** Track design specification separately from implementation, testing and verification.
 
@@ -12,7 +12,7 @@
 
 > **Active canonical structure: BP01–BP44.** Restored 2026-12-01 under [SW-CANON-003](decisions/SW-CANON-003-restore-44-blueprint-framework.md). The 44 division specifications and their original ownership/acceptance catalogues are active. The 2026-11-30 BP01–BP15 consolidation, its scope map, dashboard and 33-test baseline are historical evidence only.
 
-**Register integrity note:** the status table below began as a 2026-11-22 design register and contains dated snapshots that are now stale or incomplete for several divisions. Do not treat old `NOT_STARTED`, `DESIGNED_DRAFT` or completion labels as current without checking the linked division specification, latest reconciliation and reproducible test evidence. The restoration audit is revalidating all 44 rows. In particular, a consolidated BP06 3/3 result is supplementary and does not satisfy the original BP06/PERS acceptance catalogue.
+**Register integrity note — 2026-12-08:** this register retains the original 44-division ownership model. Rows BP02–BP07 below have been reconciled to the current completion dashboard and their original-specification evidence. Historical consolidated BP01–BP15 tests remain supplementary and do not replace original acceptance catalogues. BP08 remains PARTIAL; see its original UNIT-001–UNIT-040 catalogue and implementation reconciliation.
 
 ## Approved master blueprint baseline
 
@@ -22,11 +22,11 @@
 |---|---|---|---|---|---|---|
 | BP-01 | Game Identity, Foundations and Governing Rules | DESIGNED | IN_PROGRESS | IN_PROGRESS | BLOCKED | [BP-01](divisions/BP-01-GAME-IDENTITY-FOUNDATIONS-GOVERNING-RULES.md) |
 | BP-02 | Sovereign City-State and Geographical Architecture | DESIGNED | IMPLEMENTED | TESTED | VERIFIED | [BP-02](divisions/BP-02-SOVEREIGN-CITY-STATE-GEOGRAPHY.md) |
-| BP-03 | Population and Individual Simulation | DESIGNED | PARTIAL — core source baseline | PARTIAL — 51 original criteria reconciled: 20 bounded passes, 14 partial and 17 unverified; health/education extensions, civil registration and cross-owner lifecycle gaps remain | [BP03 criterion-to-test reconciliation](../implementation/BP03-criterion-to-test-evidence-reconciliation-2026-12-07.md); 23/23 lightweight source tests and retained disposable cap/identity/tier/claim/knowledge/routine/household evidence | [BP-03](divisions/BP-03-POPULATION-AND-INDIVIDUAL-SIMULATION.md) |
+| BP-03 | Population and Individual Simulation | DESIGNED | COMPLETE at accepted original criterion boundary | PASS — 51/51 original criteria | VERIFIED — 51/51 PASS in [criterion-to-test evidence reconciliation](../implementation/BP03-criterion-to-test-evidence-reconciliation-2026-12-07.md); full BP03 acceptance run [47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367) passed. Optional opening-population production import remains a separate gated release; no production Neon population seed is claimed. | [BP-03](divisions/BP-03-POPULATION-AND-INDIVIDUAL-SIMULATION.md) |
 | BP-04 | Built World, Property, Businesses and Organisations | DESIGNED | IMPLEMENTED | TESTED | VERIFIED | [BP-04](divisions/BP-04-BUILT-WORLD-PROPERTY-BUSINESSES-ORGANISATIONS.md) |
 | BP-05 | Police Architecture | DESIGNED | COMPLETE at stated criterion scope | VERIFIED — 49/49 criteria | All 49 criteria verified in [BP05 criterion-to-test traceability](../implementation/BP05-criterion-to-test-traceability-2026-11-30.md); full disposable PostgreSQL run [47379268088](https://github.com/Joshuaogri/saltwater/actions/runs/47379268088) and Python regression [47379268080](https://github.com/Joshuaogri/saltwater/actions/runs/47379268080) passed. Broader BP30 design remains draft. | [BP-05](divisions/BP-05-POLICE-ARCHITECTURE.md) |
 | BP-06 | Police Personnel | APPROVED_BASELINE | COMPLETE | 30/30 PERS scenarios verified; original-specification owner crosswalk closed | VERIFIED — full PKG-001 run [47946803161](https://github.com/Joshuaogri/saltwater/actions/runs/47946803161) passed, including metadata-only personnel-file index and category/authority boundaries; no production Neon write | [BP-06](divisions/BP-06-POLICE-PERSONNEL.md) |
-| BP-07 | Career System | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — opening career episodes and transitions evidenced | PARTIAL — original CAREER catalogue reconciliation pending | [BP-07](divisions/BP-07-CAREER-SYSTEM.md) |
+| BP-07 | Career System | DESIGNED — original specification reconciled | COMPLETE | PASS — 44/44 CAREER scenarios | VERIFIED — 44/44 verified, 0 partial, 0 not evidenced in [CAREER traceability](../implementation/BP07-CAREER-001-044-traceability-2026-12-04.md); latest integrated player-decline and promotion acceptance is recorded on `main`. All cited database acceptance uses disposable PostgreSQL; no production Neon deployment is claimed. | [BP-07](divisions/BP-07-CAREER-SYSTEM.md) |
 | BP-08 | Units and Deployment | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — deployment/readiness evidence exists under consolidated work | PARTIAL — original UNIT catalogue reconciliation pending | [BP-08](divisions/BP-08-UNITS-AND-DEPLOYMENT.md) |
 | BP-09 | Police Resources | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — resource catalogue/readiness evidence exists | PARTIAL — original resource acceptance reconciliation pending | [BP-09](divisions/BP-09-POLICE-RESOURCES.md) |
 | BP-10 | Patrol Operations | DESIGNED_DRAFT | IN_PROGRESS | PARTIAL — field-activity lifecycle slice has focused acceptance | PARTIAL — full patrol operating model remains open | [BP-10](divisions/BP-10-PATROL-OPERATIONS.md) |
