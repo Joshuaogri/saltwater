@@ -244,6 +244,7 @@ BEGIN
   JOIN sw_police.unit_membership m ON m.personnel_id=s.personnel_id AND m.unit_id=p_host AND m.membership_type='primary'
    AND m.effective_from_tick<=p_start AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=p_start)
    AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=p_start)
+   AND sw_police.authorised_post_component_owner_at(m.post_id,p_start)=p_host
   WHERE s.personnel_id=p_supervisor AND s.is_primary AND s.service_state='active'
    AND s.effective_from_tick<=p_start AND (s.effective_to_tick IS NULL OR s.effective_to_tick>=p_start)
  ) THEN RAISE EXCEPTION 'attachment supervisor must be an active NPC primary member of the host unit'; END IF;
