@@ -40,7 +40,7 @@ BEGIN
      OR v_patrol.supervision_eligible OR v_traffic.supervision_eligible
      OR v_patrol.dispatch_eligible OR v_traffic.dispatch_eligible
      OR v_patrol.staffing_eligible OR v_traffic.staffing_eligible THEN
-    RAISE EXCEPTION 'Patrol and Traffic must remain below minimum crew and supervisor readiness after the effective transfer';
+    RAISE EXCEPTION 'BP08 readiness diagnostic: Patrol members=% min=% supervisors=% supervision=% dispatch=% staffing=% reason=%; Traffic members=% min=% supervisors=% supervision=% dispatch=% staffing=% reason=%', v_patrol.active_members,v_patrol.minimum_crew_size,v_patrol.supervisory_members,v_patrol.supervision_eligible,v_patrol.dispatch_eligible,v_patrol.staffing_eligible,v_patrol.readiness_reason,v_traffic.active_members,v_traffic.minimum_crew_size,v_traffic.supervisory_members,v_traffic.supervision_eligible,v_traffic.dispatch_eligible,v_traffic.staffing_eligible,v_traffic.readiness_reason;
   END IF;
 
   IF EXISTS (
