@@ -363,7 +363,8 @@ def main():
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT post_id,ends_at_tick_exclusive-starts_at_tick,
+                SELECT post_id,position_appointment_id,
+                       ends_at_tick_exclusive-starts_at_tick,
                        temporal_configuration_id,temporal_configuration_version,
                        source_event_id
                 FROM sw_police.chief_term WHERE term_id=%s
@@ -373,7 +374,7 @@ def main():
             term_basis = cur.fetchone()
             if term_basis is None:
                 raise AssertionError("second Chief term disappeared before cap check")
-            post_id, term_length, temporal_id, temporal_version, source_event_id = term_basis
+            post_id, appointment_id, term_length, temporal_id, temporal_version, source_event_id = term_basis
             try:
                 with conn.transaction():
                     cur.execute(
@@ -390,7 +391,7 @@ def main():
                         (
                             UUID("8f050000-0000-4000-8000-000000000099"),
                             expected_successor,
-                            player_term_id,
+                            appointment_id,
                             post_id,
                             player_term_id,
                             int(player_ends),
