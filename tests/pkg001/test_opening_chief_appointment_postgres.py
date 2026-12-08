@@ -168,7 +168,7 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                 """)
                 candidates = [row[0] for row in cur.fetchall() if row[0] != chief_id]
                 self.assertGreaterEqual(len(candidates), len(units))
-                self.assertGreater(len(units), 0)
+                self.assertEqual(len(units), 31)
 
                 authority_codes = (
                     "roster_submit",
