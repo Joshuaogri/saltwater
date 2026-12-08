@@ -528,7 +528,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0244_bp08_unit_profile_integrity.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0246_bp08_civilian_post_classification_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0247_bp08_position_qualification_policy_gate.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0261_bp05_chief_position_qualification_policy.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0248_bp08_opening_personnel_allocation_ledger.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_civilian_post_classification_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_coverage_shortfall_reader_acceptance.sql
@@ -643,6 +642,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_acceptance.sql
       - name: Verify BP05 positive-path NPC succession, acting command and organisational handover
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0261_bp05_chief_position_qualification_policy.sql
       - name: Verify BP08 unit catalogue, establishment and readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/unit_deployment_acceptance.sql
       - name: Verify BP08 controlled NPC appointment security and membership integration
