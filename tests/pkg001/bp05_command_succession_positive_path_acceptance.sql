@@ -60,10 +60,6 @@ DECLARE
   v_patrol_capabilities text[];
   v_minimum_crew_size integer;
   v_capability_code text;
-  v_traffic_memberships uuid[];
-  v_traffic_capabilities text[];
-  v_traffic_minimum_crew_size integer;
-  v_traffic_capability_code text;
   v_qualification_personnel_id uuid;
   v_qualification_evidence_ref text;
   v_qualification_award_ref text;
@@ -915,125 +911,6 @@ BEGIN
         upper(replace(v_qualification_personnel_id::text,'-',''))
     );
   END LOOP;
-
-  -- A separate Traffic unit foundation allows BP12 case-support handover
-  -- acceptance without interfering with Patrol's emergency-deployment fixture.
-  INSERT INTO sw_governance.authority_grant(
-    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
-    scope_kind,scope_ref,effective_from_tick,effective_to_tick,subdelegation_allowed,
-    source_decision_ref,source_ref
-  ) VALUES
-   ('BP30:BP05TEST:GRANT:QUALDEF:TRAFFIC','player:bp05-test','domain:bp05-test',
-    'BP05_TEST_OPENING_BASELINE','qualification_definition','qualification',
-    'SWPS-QUAL-TRAFFIC-OPERATIONS',0,NULL,false,'BP30:BP05TEST:BASELINE',
-    'BP30:BP05TEST:GRANT:QUALDEF:TRAFFIC'),
-   ('BP30:BP05TEST:GRANT:QUALAWARD:TRAFFIC','player:bp05-test','domain:bp05-test',
-    'BP05_TEST_OPENING_BASELINE','qualification_award','qualification',
-    'SWPS-QUAL-TRAFFIC-OPERATIONS',0,NULL,false,'BP30:BP05TEST:BASELINE',
-    'BP30:BP05TEST:GRANT:QUALAWARD:TRAFFIC');
-
-  INSERT INTO sw_governance.governance_decision(
-    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
-    authority_grant_id,scope_kind,scope_ref,effective_tick,expires_tick,
-    rationale,conditions,source_ref,idempotency_key
-  ) VALUES
-   ('BP30:BP05TEST:DECISION:QUALDEF:TRAFFIC','qualification_definition','approved',
-    'player:bp05-test','domain:bp05-test','BP30:BP05TEST:GRANT:QUALDEF:TRAFFIC',
-    'qualification','SWPS-QUAL-TRAFFIC-OPERATIONS',0,NULL,
-    'Disposable BP05 acceptance fixture: approved opening Traffic foundation.',
-    '{"provenance":"opening_baseline","effective_tick":0}'::jsonb,
-    'BP30:BP05TEST:DECISION:QUALDEF:TRAFFIC','BP30:BP05TEST:DECISION:QUALDEF:TRAFFIC'),
-   ('BP30:BP05TEST:DECISION:QUALAWARD:TRAFFIC','qualification_award','approved',
-    'player:bp05-test','domain:bp05-test','BP30:BP05TEST:GRANT:QUALAWARD:TRAFFIC',
-    'qualification','SWPS-QUAL-TRAFFIC-OPERATIONS',0,NULL,
-    'Disposable BP05 acceptance fixture: approved opening Traffic foundation awards.',
-    '{"provenance":"opening_baseline","effective_tick":0}'::jsonb,
-    'BP30:BP05TEST:DECISION:QUALAWARD:TRAFFIC','BP30:BP05TEST:DECISION:QUALAWARD:TRAFFIC');
-
-  PERFORM sw_training.register_qualification_definition(
-    'SWPS-QUAL-TRAFFIC-OPERATIONS','1.0','Traffic Operations — Foundation',
-    'SWPS-ACADEMY-OPENING-ISSUER',
-    '{"provenance":"opening_baseline","competencies":["road policing","traffic control","collision scene safety","road user assistance"],"explicit_limits":["no specialist collision reconstruction","no independent major incident command"]}'::jsonb,
-    'BP30:BP05TEST:DECISION:QUALDEF:TRAFFIC','domain:bp05-test',0,NULL,
-    'BP32:BP05TEST:DEFINITION:TRAFFIC'
-  );
-
-  FOREACH v_qualification_personnel_id IN ARRAY ARRAY[
-    v_candidate5,v_candidate6,v_candidate7
-  ] LOOP
-    v_qualification_evidence_ref:=
-      'BP32:OPENING-BASELINE:EVIDENCE:BP05TEST:'||
-      upper(replace(v_qualification_personnel_id::text,'-',''))||':TRAFFIC';
-    v_qualification_award_ref:=
-      'BP32:OPENING-BASELINE:BP05TEST:'||
-      upper(replace(v_qualification_personnel_id::text,'-',''))||
-      ':SWPS-QUAL-TRAFFIC-OPERATIONS';
-    v_qualification_source_ref:=
-      'BP32:OPENING-BASELINE:AWARD:BP05TEST:'||
-      upper(replace(v_qualification_personnel_id::text,'-',''))||
-      ':SWPS-QUAL-TRAFFIC-OPERATIONS';
-
-    PERFORM sw_training.record_opening_baseline_qualification_evidence(
-      v_qualification_evidence_ref,v_qualification_personnel_id,
-      'SWPS-QUAL-TRAFFIC-OPERATIONS','1.0',
-      'BP30:BP05TEST:DECISION:QUALAWARD:TRAFFIC','domain:bp05-test',
-      'BP32:OPENING-BASELINE:EVIDENCE-SOURCE:BP05TEST:TRAFFIC:'||
-        upper(replace(v_qualification_personnel_id::text,'-','')),
-      'BP32:OPENING-BASELINE:EVIDENCE-IDEM:BP05TEST:TRAFFIC:'||
-        upper(replace(v_qualification_personnel_id::text,'-',''))
-    );
-    PERFORM sw_training.record_qualification_award(
-      v_qualification_award_ref,v_qualification_personnel_id,
-      'SWPS-QUAL-TRAFFIC-OPERATIONS','1.0',
-      'SWPS-ACADEMY-OPENING-ISSUER',
-      'BP30:BP05TEST:DECISION:QUALAWARD:TRAFFIC','domain:bp05-test',
-      0,NULL,v_qualification_evidence_ref,
-      v_qualification_source_ref,v_qualification_source_ref
-    );
-    PERFORM sw_training.publish_qualification_award_to_bp06(
-      v_qualification_award_ref,
-      'Disposable BP05 fixture: player-approved opening-baseline Traffic credential.',
-      'BP32:OPENING-BASELINE:PUBLISH:BP05TEST:TRAFFIC:'||
-        upper(replace(v_qualification_personnel_id::text,'-',''))
-    );
-  END LOOP;
-
-  SELECT array_agg(m.membership_id ORDER BY m.membership_id)
-  INTO STRICT v_traffic_memberships
-  FROM sw_police.unit_membership m
-  WHERE m.personnel_id=ANY(ARRAY[v_candidate5,v_candidate6,v_candidate7]::uuid[])
-    AND m.unit_id='SWPS-UNIT-TRAFFIC'
-    AND m.membership_type='primary' AND m.actual_end_tick IS NULL;
-  IF cardinality(v_traffic_memberships)<>3 THEN
-    RAISE EXCEPTION 'Traffic handover fixture requires all three active primary members';
-  END IF;
-  SELECT minimum_crew_size,capability_codes
-  INTO STRICT v_traffic_minimum_crew_size,v_traffic_capabilities
-  FROM sw_police.unit_profile WHERE unit_id='SWPS-UNIT-TRAFFIC';
-  FOREACH v_traffic_capability_code IN ARRAY v_traffic_capabilities LOOP
-    INSERT INTO sw_police.unit_capability_qualification_requirement(
-      unit_id,capability_code,qualification_ref,minimum_qualified_members,
-      effective_from_tick,effective_to_tick,approval_ref,source_ref
-    ) VALUES(
-      'SWPS-UNIT-TRAFFIC',v_traffic_capability_code,'SWPS-QUAL-TRAFFIC-OPERATIONS',
-      v_traffic_minimum_crew_size,0,NULL,'BP30:BP05TEST:DECISION:QUALDEF:TRAFFIC',
-      'BP08:BP05TEST:TRAFFIC-CAPABILITY:'||v_traffic_capability_code
-    );
-  END LOOP;
-  PERFORM * FROM sw_police.set_unit_operational_status(
-    'SWPS-UNIT-TRAFFIC','available',
-    'officer-person:'||v_candidate7_person_id::text,'BP05:CI:AUTHORITY',
-    'Opening Traffic status verified for the disposable BP12 handover acceptance.',
-    NULL,'BP08:TEST:TRAFFIC-STATUS-AVAILABLE',
-    'BP08:TEST:TRAFFIC-STATUS-AVAILABLE',0
-  );
-  IF NOT EXISTS(
-    SELECT 1 FROM sw_police.unit_readiness
-    WHERE unit_id='SWPS-UNIT-TRAFFIC'
-      AND dispatch_eligible=true AND resources_ready=true
-  ) THEN
-    RAISE EXCEPTION 'Traffic must be fully ready before BP12 case-support handover acceptance';
-  END IF;
 
   SELECT array_agg(m.membership_id ORDER BY m.membership_id)
   INTO STRICT v_patrol_memberships
@@ -1952,7 +1829,7 @@ BEGIN
 
   SELECT membership_id INTO STRICT v_bp08_incident_membership
   FROM sw_police.unit_membership
-  WHERE personnel_id=v_candidate7 AND unit_id='SWPS-UNIT-TRAFFIC'
+  WHERE personnel_id=v_candidate1 AND unit_id='SWPS-UNIT-PATROL'
     AND membership_type='primary' AND effective_from_tick<=0
     AND (actual_end_tick IS NULL OR actual_end_tick>=0)
   ORDER BY effective_from_tick DESC LIMIT 1;
@@ -1963,7 +1840,7 @@ BEGIN
   PERFORM * FROM sw_police.register_case_record(
     v_bp15_case_id,'BP05/BP12 case-support handover acceptance',
     'Player-approved disposable opening-baseline case fixture',
-    'officer-person:'||v_candidate7_person_id::text,
+    'officer-person:'||v_candidate1_person_id::text,
     ARRAY[v_bp12_incident_ref]::text[],
     'BP15:TEST:CLASSIFICATION:BP05',
     'domain:bp05-test',0,
@@ -1985,46 +1862,46 @@ BEGIN
 
   SELECT event_id INTO STRICT v_bp08_incident_deployment_event
   FROM sw_police.propose_unit_deployment_order(
-    v_bp08_incident_deployment,'SWPS-UNIT-TRAFFIC','case_support',
+    v_bp08_incident_deployment,'SWPS-UNIT-PATROL','case_support',
     v_bp15_case_id,NULL,
-    'Provide qualified Traffic support to the active BP15 case linked to this BP12 incident.',
-    2::smallint,v_traffic_memberships,v_traffic_capabilities,
-    'officer-person:'||v_candidate7_person_id::text,'BP05:CI:AUTHORITY',
+    'Provide qualified Patrol support to the active BP15 case linked to this BP12 incident.',
+    2::smallint,v_patrol_memberships,v_patrol_capabilities,
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     0,20,'BP05-D03:CASE-SUPPORT-DEPLOYMENT','BP05-D03:CASE-SUPPORT-DEPLOYMENT'
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'proposed','awaiting_approval',
-    'officer-person:'||v_candidate7_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Submit case-support deployment for command approval.',
     'BP05-D03:CASE-SUPPORT-AWAITING','BP05-D03:CASE-SUPPORT-AWAITING',0
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'awaiting_approval','authorised',
-    'officer-person:'||v_candidate7_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Authorise case-support deployment.',
     'BP05-D03:CASE-SUPPORT-AUTHORISE','BP05-D03:CASE-SUPPORT-AUTHORISE',0
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'authorised','issued',
-    'officer-person:'||v_candidate7_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Issue case-support deployment.',
     'BP05-D03:CASE-SUPPORT-ISSUE','BP05-D03:CASE-SUPPORT-ISSUE',0
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'issued','acknowledged',
-    'officer-person:'||v_candidate7_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Case-support crew acknowledges the task.',
     'BP05-D03:CASE-SUPPORT-ACK','BP05-D03:CASE-SUPPORT-ACK',0
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'acknowledged','mobilising',
-    'officer-person:'||v_candidate7_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Case-support crew mobilises.',
     'BP05-D03:CASE-SUPPORT-MOBILISE','BP05-D03:CASE-SUPPORT-MOBILISE',0
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'mobilising','active',
-    'officer-person:'||v_candidate7_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Case-support deployment becomes active.',
     'BP05-D03:CASE-SUPPORT-ACTIVE','BP05-D03:CASE-SUPPORT-ACTIVE',0
   );
@@ -2054,8 +1931,8 @@ BEGIN
 
   BEGIN
     PERFORM * FROM sw_police.change_unit_lifecycle_state(
-      'SWPS-UNIT-TRAFFIC','suspended',
-      'officer-person:'||v_candidate7_person_id::text,'BP05:CI:AUTHORITY',
+      'SWPS-UNIT-PATROL','suspended',
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
       'Attempt suspension with active incident deployment',
       'BP05-D03:ACTIVE-DEPLOYMENT-SUSPEND-TEST',
       'BP05-D03:ACTIVE-DEPLOYMENT-SUSPEND-TEST',0
@@ -2115,8 +1992,8 @@ BEGIN
     AND handover_ref='BP12-D03-HANDOVER-001'
     AND outgoing_commander_ref='personnel:'||v_candidate1::text
     AND incoming_commander_ref='personnel:'||v_candidate4::text
-    AND unit_id='SWPS-UNIT-TRAFFIC'
-    AND deployment_status='active' AND assigned_crew_count=3
+    AND unit_id='SWPS-UNIT-PATROL'
+    AND deployment_status='active' AND assigned_crew_count=4
     AND effective_tick=0;
   IF v_bp08_handover_rows<>1 THEN
     RAISE EXCEPTION 'BP12 command handover must reconcile the active BP08 case-support deployment and assigned crew';
@@ -2126,15 +2003,15 @@ BEGIN
   -- stood down through its own lifecycle writer before the acting authority expires.
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_incident_deployment,'active','stood_down',
-    'officer-person:'||v_candidate7_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Stand down case-support deployment after the BP12 handover is accepted.',
     'BP05-D03:CASE-SUPPORT-STAND-DOWN','BP05-D03:CASE-SUPPORT-STAND-DOWN',1
   );
   IF (SELECT status FROM sw_police.unit_deployment
       WHERE deployment_id=v_bp08_incident_deployment)<>'stood_down'
      OR (SELECT count(*) FROM sw_police.unit_deployment_member
-      WHERE deployment_id=v_bp08_incident_deployment AND released_tick=1)<>3 THEN
-    RAISE EXCEPTION 'BP08 case-support deployment must release all three crew members after BP12 handover';
+      WHERE deployment_id=v_bp08_incident_deployment AND released_tick=1)<>4 THEN
+    RAISE EXCEPTION 'BP08 case-support deployment must release all four crew members after BP12 handover';
   END IF;
   IF (SELECT count(*) FROM sw_police.organisation_command_handover)<>v_bp05_handover_count
      OR (SELECT count(*) FROM sw_police.career_post_appointment)<>v_bp05_post_appointment_count
