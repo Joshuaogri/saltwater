@@ -94,8 +94,8 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 21 |
-| Partial | 5 |
+| Verified | 22 |
+| Partial | 6 |
 | Not evidenced | 16 |
 | Total | 44 |
 
@@ -105,8 +105,8 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 1. CAREER-008–010 and CAREER-034: promotion case/decision lifecycle after the open policy choices in BP-07 section 18 are resolved. Do not invent scoring, panel composition, minimum service or promotion quotas.
 2. CAREER-027–028 and CAREER-043: complete service-credit calculation policy before applying unresolved intervals to service totals. The existing ledger is persistence, not a policy engine.
-4. CAREER-029–031: separation, death-in-service and re-entry with BP06/BP33 ownership preserved.
-5. CAREER-038–044: projection rebuild, ordering, permission and player read acceptance.
+3. CAREER-029–031: separation, death-in-service and re-entry with BP06/BP33 ownership preserved.
+4. CAREER-035–037 and CAREER-039–044: population-cap, clearance, reconstruction, ordering, permission and player-read acceptance.
 
 Existing successful work is retained. No production Neon change was made by this reconciliation.
 
