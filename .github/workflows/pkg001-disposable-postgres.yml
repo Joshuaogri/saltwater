@@ -109,6 +109,7 @@ on:
       - "db/proposals/0270_bp07_promotion_review_persistence.sql"
       - "tests/pkg001/bp07_service_credit_authority_acceptance.sql"
       - "tests/pkg001/bp07_promotion_review_persistence_acceptance.sql"
+      - "tests/pkg001/bp07_comparative_tie_acceptance.sql"
       - "db/proposals/0053_bp07_exact_boundary_retirement.sql"
       - "db/proposals/0235_bp07_authoritative_career_closure_and_reentry.sql"
       - "tests/pkg001/bp06_bp39_personnel_restore_acceptance.sql"
@@ -707,6 +708,8 @@ jobs:
         run: bash tests/pkg001/bp07_npc_post_concurrency_acceptance.sh
       - name: Verify manual BP07 promotion decisions, policy locking and future-effective rank change
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_manual_promotion_decision_acceptance.sql
+      - name: Verify BP07 published-criteria tie deferral and no automatic selection
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_comparative_tie_acceptance.sql
       - name: Verify durable BP07 NPC promotion review and owner handovers
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_promotion_review_persistence_acceptance.sql
       - name: Verify BP07 independent service-credit verification and BP30 authority guard
