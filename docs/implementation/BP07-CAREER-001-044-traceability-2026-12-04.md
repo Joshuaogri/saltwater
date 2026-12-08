@@ -57,7 +57,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-038 | Rebuild projection from events | Not evidenced | Deterministic rebuild/reconciliation test remains. |
 | CAREER-039 | Unauthorised panel-record access | Not evidenced | BP42 permission test for confidential career/panel records remains. |
 | CAREER-040 | Out-of-order career event | **Verified** | `bp06_service_career_continuity_acceptance.sql` inserts a late historical rank event with an earlier effective tick, proves it remains in append-only career history, and proves current substantive-rank and post projections do not regress. PKG-001 run [47956113366](https://github.com/Joshuaogri/saltwater/actions/runs/47956113366), step 13 passed. |
-| CAREER-041 | Specialist move without promotion | Not evidenced | Specialist qualification/post move with unchanged rank needs acceptance. |
+| CAREER-041 | Specialist move without promotion | **Verified** | `bp07_npc_post_transfer_acceptance.sql` transfers the same NPC career from Patrol to Traffic (the BP07 specialist-pathway example of roads policing), preserves the substantive rank, records the new authorised post/effective tick, and proves BP08 membership handover plus exact replay. BP05 disposable workflow [47957242263](https://github.com/Joshuaogri/saltwater/actions/runs/47957242263), step 50 passed. Scope: this verifies the roads-policing assignment pathway; it does not claim a separate specialist qualification is required or that every specialist discipline is implemented. |
 | CAREER-042 | Occupied position abolished | Not evidenced | Preserve incumbent history and route controlled transition through BP05/BP08/BP33. |
 | CAREER-043 | Break and re-entry | Not evidenced | Service-credit policy for breaks/re-entry remains an explicit open decision. |
 | CAREER-044 | Player views own career | Not evidenced | Authorised player-facing career read and confidentiality filter remain. |
@@ -95,9 +95,9 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 26 |
+| Verified | 27 |
 | Partial | 5 |
-| Not evidenced | 13 |
+| Not evidenced | 12 |
 | Total | 44 |
 
 **No completion percentage is assigned.** The 44 scenarios are test cases, not an independently normalised acceptance-criteria denominator.
@@ -107,7 +107,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 1. CAREER-008–010 and CAREER-034: promotion case/decision lifecycle after the open policy choices in BP-07 section 18 are resolved. Do not invent scoring, panel composition, minimum service or promotion quotas.
 2. CAREER-027–028 and CAREER-043: complete service-credit calculation policy before applying unresolved intervals to service totals. The existing ledger is persistence, not a policy engine.
 3. CAREER-029–031: separation, death-in-service and re-entry with BP06/BP33 ownership preserved.
-4. CAREER-038–039 and CAREER-041–044: deterministic projection rebuild, confidential-record permissions, specialist movement, occupied-position abolition, break/re-entry policy and player-facing career read.
+4. CAREER-038–039 and CAREER-042–044: deterministic projection rebuild, confidential-record permissions, occupied-position abolition, break/re-entry policy and player-facing career read.
 
 Existing successful work is retained. No production Neon change was made by this reconciliation.
 
