@@ -24,6 +24,16 @@ BEGIN
  OR (SELECT count(*) FROM sw_police.unit_deployment_member)<>0 THEN
   RAISE EXCEPTION 'empty opening fixture must not invent deployment orders or crews';
  END IF;
+
+ -- UNIT-017: an unfilled command post must not imply a commander or authority.
+ IF EXISTS(
+   SELECT 1 FROM sw_police.unit_command_roles_at_tick(v_tick) r
+   WHERE r.unit_id='SWPS-UNIT-PATROL'
+     AND (r.substantive_holder_personnel_id IS NOT NULL
+       OR r.acting_command_holder_personnel_id IS NOT NULL)
+ ) THEN
+  RAISE EXCEPTION 'empty opening Patrol fixture unexpectedly has a substantive or acting commander';
+ END IF;
  SELECT pg_get_functiondef('sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text)'::regprocedure)
  INTO v_create_definition;
  IF position('bp08_command_authority_matches_unit' IN v_create_definition)=0
