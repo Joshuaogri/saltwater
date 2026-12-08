@@ -41,8 +41,9 @@ New disposable acceptance files:
 - `bp08_geographic_responsibility_attachment_acceptance.sql`
 - `bp08_controlled_unit_deployment_order_acceptance.sql`
 - `bp08_unit_status_and_dissolution_acceptance.sql`
+- `bp08_paused_writer_freeze_acceptance.sql` — UNIT-037 runtime test for coverage, temporary attachment, operational status and unit lifecycle writers.
 
-These tests check installed functions, ACLs, authority/cross-owner contracts, append-only history and empty-opening safeguards. They do not yet substitute for positive-path end-to-end fixtures for every original UNIT scenario.
+These tests check installed functions, ACLs, authority/cross-owner contracts, append-only history, empty-opening safeguards and selected runtime paths. The new paused-writer test rejects four classes of BP08 state change while paused and confirms no partial rows. They do not yet substitute for positive-path end-to-end fixtures for every original UNIT scenario.
 
 ## Remaining closure blockers
 
@@ -50,8 +51,8 @@ These tests check installed functions, ACLs, authority/cross-owner contracts, ap
 2. **Opening roster:** no approved/published opening roster or staffed shift coverage is materialised. Existing roster plan, shift, slot, attendance and assignment systems do not prove opening coverage.
 3. **Geographic data:** the writer now supports effective-dated BP02 primary/support responsibility and rejects overlapping primary claims, but no approved opening area-to-unit assignments or verified BP02 boundary-version inputs have been materialised.
 4. **Attachment duration:** proposal `0245` reads `ticks_per_day` from the active BP37 temporal configuration and enforces a maximum 30-day initial attachment, one extension of up to 30 additional days, and a 60-day total. Structural and direct runtime trigger acceptance passed in full PKG-001 run [#48063098335](https://github.com/Joshuaogri/saltwater/actions/runs/48063098335). The authorised create/extend/return/expiry command lifecycle still needs positive-path end-to-end acceptance.
-5. **Integrated UNIT acceptance:** complete positive and negative coverage for all 40 original scenarios, including concurrency, paused simulation, effective-time history, permissions, cross-owner boundaries and projection rebuild, remains outstanding.
-6. **Final CI evidence:** full PKG-001 disposable PostgreSQL run [#2458](https://github.com/Joshuaogri/saltwater/actions/runs/48041390346) passed on the latest initial-opening policy reconciliation commit [01f42b3](https://github.com/Joshuaogri/saltwater/commit/01f42b359afcfb5bfd6eb050db65fefc50ec0f4f). The run includes geographic/attachment, deployment-order, unit-status/dissolution, unit-profile integrity, effective BP07/BP08 staffing-readiness, NPC post appointment/concurrency/transfer and BP05 fail-closed merger/split boundary acceptance. This proves the currently wired chain, not all 40 original UNIT scenarios, atomic merger/split capability or opening operating data.
+5. **Integrated UNIT acceptance:** complete positive and negative coverage for all 40 original scenarios remains outstanding. UNIT-037 now has a passing runtime slice for paused coverage, attachment creation, status and lifecycle writes, plus the existing paused deployment rejection; roster publication/assignment and every time-based membership/attachment transition still need explicit pause-boundary coverage. Other open scenarios include authorised positive-path coverage/attachment/deployment, concurrency, effective-time history, permissions, cross-owner boundaries and projection rebuild.
+6. **Final CI evidence:** latest full PKG-001 disposable PostgreSQL run [#48063684327](https://github.com/Joshuaogri/saltwater/actions/runs/48063684327) passed with 108 successful steps and zero failures. It includes the BP08 UNIT-001 active BP05 division-parent check, UNIT-037 paused-writer freeze acceptance, BP37 attachment-duration runtime guard, opening cohort/staffing and cross-blueprint integrations. This proves the currently wired chain, not all 40 original UNIT scenarios, atomic merger/split capability or production opening operating data.
 
 ## Completion rule
 
@@ -59,7 +60,7 @@ Do not mark BP08 COMPLETE until the 40 original UNIT scenarios have a criterion-
 
 ## Latest runtime-test update
 
-The BP37 duration trigger's direct runtime acceptance is now included in the PKG-001 workflow. The first attempt correctly reached the trigger's single-extension rejection but expected the wrong error text; the assertion was corrected to match the canonical guard message. See [run #2467](https://github.com/Joshuaogri/saltwater/actions/runs/48043344707) (failed test assertion) and [run #2469](https://github.com/Joshuaogri/saltwater/actions/runs/48043954758) (corrected full run passed). The runtime duration invariant is now verified in disposable PostgreSQL; the full authorised attachment lifecycle remains open.
+The BP37 duration trigger's direct runtime acceptance is included in PKG-001 and passed in [run #48063098335](https://github.com/Joshuaogri/saltwater/actions/runs/48063098335). UNIT-037 paused-writer runtime acceptance subsequently passed in full run [#48063684327](https://github.com/Joshuaogri/saltwater/actions/runs/48063684327). Both are disposable PostgreSQL evidence; the full authorised attachment lifecycle and remaining pause-sensitive roster/membership operations remain open.
 
 ## Production boundary
 
