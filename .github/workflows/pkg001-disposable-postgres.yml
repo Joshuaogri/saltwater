@@ -641,6 +641,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_controlled_unit_deployment_order_acceptance.sql
       - name: Verify BP08 unit status and dissolution controls
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_unit_status_and_dissolution_acceptance.sql
+      - name: Verify BP08 state-changing writers freeze while simulation is paused
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_paused_writer_freeze_acceptance.sql
       - name: Verify BP08 unit profile mandate and type integrity
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_unit_profile_integrity_acceptance.sql
       - name: Verify BP08 unit post staffing reconciliation
