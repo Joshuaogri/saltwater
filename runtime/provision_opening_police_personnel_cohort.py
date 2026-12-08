@@ -39,6 +39,14 @@ def main() -> None:
         raise SystemExit(f"Approved personnel category totals mismatch: {dict(totals)}")
 
     dsn = os.environ.get("DATABASE_URL", "")
+    authorised_by = os.environ.get("OPENING_COHORT_AUTHORISED_BY_PRINCIPAL_ID", "").strip()
+    if not dsn:
+        raise SystemExit("DATABASE_URL is required")
+    if not authorised_by:
+        raise SystemExit(
+            "OPENING_COHORT_AUTHORISED_BY_PRINCIPAL_ID is required; "
+            "the BP06 provisioner requires an explicit active authorised principal"
+        )
 
     with psycopg.connect(dsn) as conn:
         with conn.cursor() as cur:
@@ -67,8 +75,8 @@ def main() -> None:
                 })
 
             cur.execute(
-                "SELECT sw_police.provision_opening_personnel_cohort(%s::jsonb, %s)",
-                (json.dumps(members), COHORT_SOURCE),
+                "SELECT sw_police.provision_opening_personnel_cohort(%s::jsonb, %s, %s::uuid)",
+                (json.dumps(members), COHORT_SOURCE, authorised_by),
             )
             provisioned = cur.fetchone()[0]
             if provisioned != 500:
