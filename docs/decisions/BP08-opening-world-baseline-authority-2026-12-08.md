@@ -91,3 +91,17 @@ Implementation constraints:
 - This is a design/repository/disposable-test authorisation only. Production Neon remains untouched.
 
 This approval supersedes the earlier sentence in section 2 that prohibited all tick-zero temporary command delegation, but does not alter the prohibition on substantive rank inflation or higher-rank post occupancy.
+
+## 9. Explicit approval — initial NPC Chief selection and opening service facts
+
+The player explicitly authorised the NPC Director to establish the initial Police Chief using the existing BP05 selection rules and fictional opening service-history facts, while preserving substantive Constable rank for every sworn NPC.
+
+Implementation constraints:
+
+- Select only from the 418 actual opening sworn personnel after BP03 identity, BP06 service engagement, BP07 substantive rank and BP37 temporal records are available and mutually consistent.
+- Use each officer's authoritative BP06 service commencement tick as the opening service-history fact. Do not invent pre-opening service, service-credit adjustments, age, date of birth or retirement history. The BP07 service-year projection must use the active BP37 calendar; unresolved or conflicting records fail closed.
+- Preserve all 418 substantive Constable ranks. Appointment to the Chief position is a BP05 position appointment and does not itself promote the appointee or change substantive rank. The Chief post's existing BP05 minimum rank remains authoritative.
+- Apply the existing BP05 cohort/shortlist/interview rules exactly. If no officer qualifies for the 30–35 service-year interview cohorts, use the existing below-30 fallback; do not fabricate interview scores. Stable personnel identity remains the final deterministic tie-breaker.
+- Create the initial Chief appointment and five-year term through a narrowly scoped, attributable, idempotent BP05 opening-initialisation writer. Do not misuse the outgoing-term succession-cycle writer for initial appointment.
+- Derive the previously approved tick-zero temporary unit delegations from the resulting valid Chief authority. Delegations remain limited to roster submit/authorise/publish and BP02 geographic responsibility assignment, with exact unit scope and expiry at completion of opening initialisation.
+- This authorisation covers repository implementation and disposable PostgreSQL acceptance only. Production Neon remains untouched.
