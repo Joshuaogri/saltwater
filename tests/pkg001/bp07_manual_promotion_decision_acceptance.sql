@@ -10,6 +10,9 @@ DECLARE
   v_tick bigint;
   v_snapshot uuid;
   v_decision uuid;
+  v_authority text;
+  v_board_record uuid;
+  v_board_content jsonb;
   v_rejected boolean:=false;
   v_count integer;
   v_post_before text;
@@ -77,9 +80,157 @@ BEGIN
     RAISE EXCEPTION 'promotion decision accepted a policy version different from its eligibility snapshot';
   END IF;
 
+  -- The NPC Director convenes the five-member Board and records its validated
+  -- proceeding in the existing confidential BP42 panel ledger.
+  v_authority:='BP07:BOARD:AUTH:'||gen_random_uuid()::text;
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES(
+    v_authority||':GRANT','npc-director:governance','simulation:board-of-promotions',
+    'BP07_PROMOTION_BOARD','BP07_PROMOTION_BOARD_DECIDE',
+    'promotion_board','SW-BP07-BOARD-001',v_tick,v_authority,v_authority||':GRANT'
+  );
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES(
+    v_authority,'BP07_PROMOTION_BOARD_DECIDE','approved','npc-director:policy',
+    'simulation:board-of-promotions',v_authority||':GRANT',
+    'promotion_board','SW-BP07-BOARD-001',v_tick,
+    'NPC Director authority for the five-member promotion Board proceeding',
+    v_authority||':SOURCE',v_authority||':IDEMPOTENCY'
+  );
+
+  v_board_content:=jsonb_build_object(
+    'record_type','board_proceeding',
+    'eligibility_snapshot_id',v_snapshot,
+    'candidate_personnel_id',v_personnel,
+    'candidate_ref','npc:personnel:'||v_personnel::text,
+    'board_ref','SW-BP07-BOARD-001',
+    'meeting_ref','SW-BP07-MEETING-001',
+    'policy_version_ref','BP07-PROMOTION-POLICY-v1',
+    'assessment_start_tick',v_tick+1,
+    'meeting_tick',v_tick+1,
+    'chair_ref','npc:board-chair',
+    'voting_members',jsonb_build_array(
+      'npc:board-chair','npc:board-member-1','npc:board-member-2',
+      'npc:board-member-3','npc:board-member-4'
+    ),
+    'member_appointments',jsonb_build_array(
+      jsonb_build_object('member_ref','npc:board-chair','substantive_rank_order',8,
+        'police_chief_rank_order',9,'appointment_start_tick',greatest(0,v_tick-1),
+        'appointment_end_tick',v_tick+100,'renewal_count',0,'unit_ref','command',
+        'expertise',jsonb_build_array('command','professional'),'serving',true,'substantive',true),
+      jsonb_build_object('member_ref','npc:board-member-1','substantive_rank_order',7,
+        'police_chief_rank_order',9,'appointment_start_tick',greatest(0,v_tick-1),
+        'appointment_end_tick',v_tick+100,'renewal_count',0,'unit_ref','operations-a',
+        'expertise',jsonb_build_array('operational'),'serving',true,'substantive',true),
+      jsonb_build_object('member_ref','npc:board-member-2','substantive_rank_order',7,
+        'police_chief_rank_order',9,'appointment_start_tick',greatest(0,v_tick-1),
+        'appointment_end_tick',v_tick+100,'renewal_count',0,'unit_ref','professional-a',
+        'expertise',jsonb_build_array('professional'),'serving',true,'substantive',true),
+      jsonb_build_object('member_ref','npc:board-member-3','substantive_rank_order',6,
+        'police_chief_rank_order',9,'appointment_start_tick',greatest(0,v_tick-1),
+        'appointment_end_tick',v_tick+100,'renewal_count',0,'unit_ref','operations-b',
+        'expertise',jsonb_build_array('operational'),'serving',true,'substantive',true),
+      jsonb_build_object('member_ref','npc:board-member-4','substantive_rank_order',6,
+        'police_chief_rank_order',9,'appointment_start_tick',greatest(0,v_tick-1),
+        'appointment_end_tick',v_tick+100,'renewal_count',1,'unit_ref','command-b',
+        'expertise',jsonb_build_array('command'),'serving',true,'substantive',true)
+    ),
+    'secretary_ref','npc:board-secretary',
+    'adviser_refs',jsonb_build_array('npc:legal-adviser'),
+    'attendance_refs',jsonb_build_array(
+      'npc:board-chair','npc:board-member-1','npc:board-member-2',
+      'npc:board-member-3','npc:board-member-4'
+    ),
+    'conflicts','[]'::jsonb,
+    'recused_refs','[]'::jsonb,
+    'quorum',5,
+    'criteria',jsonb_build_array(jsonb_build_object(
+      'criterion_code','board_assessment',
+      'policy_version_ref','BP07-PROMOTION-POLICY-v1',
+      'published_tick',v_tick,
+      'description','Evidence-backed Board assessment under the published policy'
+    )),
+    'candidate_decisions',jsonb_build_array(jsonb_build_object(
+      'candidate_ref','npc:personnel:'||v_personnel::text,
+      'decision','approved',
+      'reasons_by_criterion',jsonb_build_object(
+        'board_assessment','The Board finds the candidate meets the published criterion on verified evidence'
+      ),
+      'evidence_refs',jsonb_build_array('BP07:MANUAL-BOARD:FIXTURE')
+    )),
+    'candidate_fairness_records',jsonb_build_array(jsonb_build_object(
+      'candidate_ref','npc:personnel:'||v_personnel::text,
+      'personnel_id',v_personnel,
+      'mandatory_gates_met',true,
+      'notice_tick',v_tick,
+      'representation_deadline_tick',v_tick+1,
+      'response_status','submitted',
+      'representation_refs',jsonb_build_array('BP07:MANUAL-BOARD:REPRESENTATION'),
+      'factual_correction_refs',jsonb_build_array(),
+      'accessibility_arrangement_ref',NULL,
+      'evidence',jsonb_build_array(jsonb_build_object(
+        'evidence_ref','BP07:MANUAL-BOARD:FIXTURE','source_owner','BP31',
+        'verified',true,'final',true,'relevant',true,'permitted_for_promotion',true,
+        'protected_or_irrelevant_personal_data',false
+      ))
+    )),
+    'votes',jsonb_build_array(jsonb_build_object(
+      'candidate_ref','npc:personnel:'||v_personnel::text,
+      'member_votes',jsonb_build_object(
+        'npc:board-chair','approve','npc:board-member-1','approve',
+        'npc:board-member-2','approve','npc:board-member-3','not_approve',
+        'npc:board-member-4','approve'
+      )
+    )),
+    'npc_response_silence_is_consent',false,
+    'automatic_scoring',false,
+    'automatic_quota',false,
+    'chair_casting_vote',false
+  );
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.record_career_promotion_panel_record(
+      v_snapshot,'board_proceeding',
+      v_board_content||jsonb_build_object('voting_members',jsonb_build_array('npc:board-chair')),
+      'simulation:board-of-promotions',v_authority,
+      'Invalid four-member Board composition must be rejected',
+      'BP07:MANUAL-BOARD:INVALID','bp07-manual-board-invalid-0001'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'BP07 accepted a Board proceeding without five distinct voting members';
+  END IF;
+
+  v_board_record:=sw_police.record_career_promotion_panel_record(
+    v_snapshot,'board_proceeding',v_board_content,
+    'simulation:board-of-promotions',v_authority,
+    'Five-member NPC Board with quorum, published criteria, fairness record and reasoned vote',
+    'BP07:MANUAL-BOARD:PROCEEDING','bp07-manual-board-proceeding-0001'
+  );
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.record_npc_promotion_board_decision(
+      v_snapshot,'approved','BP07-PROMOTION-POLICY-v1',v_tick+1,
+      'simulation:board-of-promotions',v_authority,
+      'A promotion decision without a validated Board proceeding must be rejected',
+      'BP07:MANUAL-PROMOTION:NO-BOARD','bp07-manual-promotion-no-board-0001'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'BP07 allowed an NPC promotion decision without a validated Board proceeding';
+  END IF;
+
   v_decision:=sw_police.record_npc_promotion_board_decision(
     v_snapshot,'approved','BP07-PROMOTION-POLICY-v1',v_tick+1,
-    'simulation:board-of-promotions','BP07:BOARD-OF-PROMOTIONS',
+    'simulation:board-of-promotions',v_authority,
     'Board manually approves rank-only promotion; authorised post appointment remains separate',
     'BP07:MANUAL-PROMOTION:APPROVED','bp07-manual-promotion-approved-0001'
   );
