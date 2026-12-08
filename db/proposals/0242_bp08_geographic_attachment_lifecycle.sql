@@ -130,7 +130,7 @@ BEGIN
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present OR p_tick<v_runtime.world_tick
  THEN RAISE EXCEPTION 'coverage assignment requires running simulation and current tick'; END IF;
  PERFORM sw_runtime.resolve_bp02_location(p_area);
- IF NOT EXISTS(SELECT 1 FROM sw_police.unit_profile u WHERE u.unit_id=p_unit AND u.lifecycle_state='active')
+ IF NOT EXISTS(SELECT 1 FROM sw_police.unit_profile AS unit_row WHERE unit_row.unit_id=p_unit AND unit_row.lifecycle_state='active')
  THEN RAISE EXCEPTION 'coverage unit must be an active canonical unit'; END IF;
  IF NOT sw_police.bp08_command_authority_matches_unit(p_unit,p_actor,p_authority,p_tick)
  THEN RAISE EXCEPTION 'actor and authority reference do not match current BP05 unit command'; END IF;
