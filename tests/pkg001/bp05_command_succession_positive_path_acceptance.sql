@@ -2718,7 +2718,7 @@ BEGIN
     END IF;
     PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
       v_bp08_geo_deployment,'active','stood_down',
-      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       'Complete live beat geometry-version acceptance after reapproval.',
       'BP08:UNIT-028:STAND-DOWN','BP08:UNIT-028:STAND-DOWN',10
     );
