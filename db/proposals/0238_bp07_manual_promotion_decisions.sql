@@ -290,10 +290,14 @@ BEGIN
   -- records only the player's decline; it never changes service standing.
   SELECT * INTO STRICT v_personnel
   FROM sw_police.personnel WHERE person_id=v_binding.person_id;
+  -- The bound player controls the canonical personnel identity. Its career
+  -- episode may have been opened as an NPC episode (player_id IS NULL); the
+  -- identity binding, not a duplicate episode, establishes player agency.
   SELECT * INTO STRICT v_career
   FROM sw_police.career_episode
-  WHERE personnel_id=v_personnel.personnel_id AND player_id=v_binding.player_id
-    AND career_status='active';
+  WHERE personnel_id=v_personnel.personnel_id
+    AND career_status='active'
+  ORDER BY episode_no DESC LIMIT 1;
   SELECT * INTO STRICT v_current_rank
   FROM sw_police.career_current_rank
   WHERE career_id=v_career.career_id AND assignment_type='substantive';
