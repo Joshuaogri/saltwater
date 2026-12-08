@@ -53,7 +53,7 @@ BEGIN
     ) VALUES(
       gen_random_uuid(),v_binding.player_id,v_personnel.personnel_id,
       coalesce((SELECT max(episode_no)+1 FROM sw_police.career_episode
-                WHERE player_id=v_binding.player_id),1),
+                WHERE personnel_id=v_personnel.personnel_id),1),
       CASE WHEN v_personnel.service_standing='recruit' THEN 'recruit' ELSE 'established' END,
       'active',v_tick,v_event_id
     ) RETURNING * INTO v_career;
