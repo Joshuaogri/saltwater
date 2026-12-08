@@ -25,6 +25,8 @@ BEGIN
 
   SELECT count(*) INTO v_civilian_posts
   FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
   JOIN sw_police.position_definition position USING(position_id)
   WHERE position.position_type='civilian';
   IF v_civilian_posts<>82 THEN
@@ -33,6 +35,8 @@ BEGIN
 
   SELECT count(*) INTO v_mapped_posts
   FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
   JOIN sw_police.position_civilian_classification_requirement requirement
     ON requirement.position_id=post.position_id
    AND requirement.effective_from_tick<=0
@@ -54,6 +58,8 @@ BEGIN
     LEFT JOIN (
       SELECT post.position_id,count(*)::integer AS actual_count
       FROM sw_police.authorised_post post
+      JOIN sw_police.organisation_component component
+        ON component.component_id=post.component_id AND component.component_type='unit'
       JOIN sw_police.position_civilian_classification_requirement requirement
         ON requirement.position_id=post.position_id
        AND requirement.effective_from_tick<=0
@@ -67,24 +73,32 @@ BEGIN
 
   SELECT count(*) INTO v_sworn_mixed_posts
   FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
   JOIN sw_police.position_definition position USING(position_id)
   WHERE position.position_type IN ('sworn','mixed');
+  RAISE NOTICE 'BP08 unit-scope sworn/mixed post count: %',v_sworn_mixed_posts;
   IF v_sworn_mixed_posts<>398 THEN
     RAISE EXCEPTION 'expected 398 sworn/mixed posts, found %',v_sworn_mixed_posts;
   END IF;
 
   SELECT count(*) INTO v_constable_rank_fit_posts
   FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
   JOIN sw_police.position_definition position USING(position_id)
   WHERE position.position_type IN ('sworn','mixed')
     AND position.minimum_rank_order<=1
     AND position.maximum_rank_order>=1;
+  RAISE NOTICE 'BP08 unit-scope Constable-rank-fit post count: %',v_constable_rank_fit_posts;
   IF v_constable_rank_fit_posts<>288 THEN
     RAISE EXCEPTION 'expected 288 sworn/mixed posts whose rank range includes Constable, found %',v_constable_rank_fit_posts;
   END IF;
 
   SELECT count(DISTINCT post.post_id) INTO v_qualification_blocked_posts
   FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
   JOIN sw_police.position_definition position USING(position_id)
   JOIN sw_police.position_qualification_requirement requirement
     ON requirement.position_id=position.position_id
@@ -93,6 +107,7 @@ BEGIN
   WHERE position.position_type IN ('sworn','mixed')
     AND position.minimum_rank_order<=1
     AND position.maximum_rank_order>=1;
+  RAISE NOTICE 'BP08 unit-scope Constable-rank-fit posts with qualification requirements: %',v_qualification_blocked_posts;
   IF v_qualification_blocked_posts<>48 THEN
     RAISE EXCEPTION 'expected 48 Constable-rank-fit posts blocked by verified qualification requirements, found %',v_qualification_blocked_posts;
   END IF;
