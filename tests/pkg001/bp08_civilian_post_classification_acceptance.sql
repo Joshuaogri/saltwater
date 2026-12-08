@@ -5,7 +5,7 @@ DECLARE
   v_sworn_mixed_posts integer;
   v_constable_rank_fit_posts integer;
   v_qualification_blocked_posts integer;
-  v_initial_sworn_fit_posts integer;
+  v_rank_fit_without_qualification_policy integer;
   v_mapped_posts integer;
   v_definitions integer;
   v_writer_definition text;
@@ -157,5 +157,7 @@ $bp08_civilian_classification$;
 SELECT
   'BP08 civilian classification gate passed' AS result,
   82 AS civilian_posts_classified_by_position,
-  240 AS initial_constable_rank_and_qualification_fit_sworn_posts,
-  158 AS sworn_posts_reserved_for_progression;
+  240 AS constable_rank_fit_posts_without_recorded_qualification_policy,
+  48 AS constable_rank_fit_posts_with_explicit_qualification_requirement,
+  110 AS higher_rank_posts_not_constable_compatible,
+  158 AS sworn_posts_not_assignable_without_progression_or_qualification_evidence;
