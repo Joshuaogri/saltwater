@@ -48,7 +48,7 @@ BEGIN
   AND e.source_ref=p_source_ref;
  IF FOUND THEN RETURN QUERY SELECT p_unit_id,p_status,v_prior.source_event_id; RETURN; END IF;
  v_event:=sw_runtime.submit_event_work('UNIT_STATUS_CHANGED','police','bp08:unit-status:set',1,1,
-  p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp08',p_source_ref,NULL,p_unit_id,'police_operational',5);
+  p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp08',p_source_ref,NULL,NULL::uuid,'police_operational',5);
  INSERT INTO sw_police.unit_status_event(
   unit_id,status,effective_tick,source_event_id,actor_ref,reason,location_ref,source_ref
  ) VALUES(p_unit_id,p_status,p_effective_tick,v_event,p_actor_ref,p_reason,p_location_ref,p_source_ref);
@@ -102,7 +102,7 @@ BEGIN
  v_kind:=CASE p_new_state WHEN 'suspended' THEN 'suspended' WHEN 'active' THEN 'reactivated' ELSE 'closed' END;
  v_code:=CASE p_new_state WHEN 'suspended' THEN 'UNIT_SUSPENDED' WHEN 'active' THEN 'UNIT_REACTIVATED' ELSE 'UNIT_CLOSED' END;
  v_event:=sw_runtime.submit_event_work(v_code,'police','bp08:unit-lifecycle:change',1,1,
-  p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp08',p_source_ref,NULL,p_unit_id,'police_operational',5);
+  p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp08',p_source_ref,NULL,NULL::uuid,'police_operational',5);
  UPDATE sw_police.unit_profile u SET lifecycle_state=p_new_state WHERE u.unit_id=p_unit_id;
  INSERT INTO sw_police.unit_lifecycle_event(
   unit_id,source_event_id,event_kind,prior_state,resulting_state,effective_tick,
