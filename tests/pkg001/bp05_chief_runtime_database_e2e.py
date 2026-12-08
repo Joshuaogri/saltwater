@@ -184,73 +184,9 @@ def main():
     if UUID(str(first_personnel_id)) != expected_successor:
         raise AssertionError("successor term incumbent differs from the selected candidate")
 
-    # NPC path: the scheduler offers renewal on the final tick, evaluates the
-    # evidence-backed review and intention, then schedules same-incumbent renewal.
-    record_npc_review_and_intention(
-        first_term_id, expected_successor, application.kernel.status().world_tick
-    )
-    npc_final_tick = int(first_term_end) - 1
-    advance_to(application, npc_final_tick, f"BP05-E2E:NPC-CLOCK:{first_term_id}")
-
-    with connect() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT outcome,evaluated_tick,policy_version
-                FROM sw_police.npc_chief_renewal_decision
-                WHERE term_id=%s
-                """,
-                (first_term_id,),
-            )
-            npc_decision = cur.fetchone()
-            cur.execute(
-                """
-                SELECT count(*) FROM sw_police.chief_term_event
-                WHERE term_id=%s AND event_kind='renewal_accepted'
-                  AND effective_tick=%s
-                """,
-                (first_term_id, npc_final_tick),
-            )
-            npc_lifecycle_count = int(cur.fetchone()[0])
-    if npc_decision is None or npc_decision[0] != "renewal_accepted" or int(npc_decision[2]) != 1:
-        raise AssertionError("NPC Chief scheduler did not apply the evidence-backed renewal policy")
-    if int(npc_decision[1]) != npc_final_tick or npc_lifecycle_count != 1:
-        raise AssertionError("NPC renewal decision was not recorded at the exact final tick")
-
-    application.advance_one_tick(
-        idempotency_key=f"BP05-E2E:NPC-RENEWAL-BOUNDARY:{first_term_id}"
-    )
-    npc_boundary = application.kernel.status().world_tick
-    if npc_boundary != int(first_term_end):
-        raise AssertionError("NPC renewal scheduler did not reach the exact next-term boundary")
-
-    with connect() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT term_id,personnel_id,term_number,renewal_of_term_id,
-                       starts_at_tick,ends_at_tick_exclusive
-                FROM sw_police.chief_term
-                WHERE renewal_of_term_id=%s
-                """,
-                (first_term_id,),
-            )
-            npc_next_term = cur.fetchone()
-    if npc_next_term is None:
-        raise AssertionError("NPC accepted renewal did not create the next Chief term")
-    npc_term_id, npc_personnel_id, npc_term_number, npc_renewal_of, npc_starts, npc_ends = npc_next_term
-    npc_term_id = UUID(str(npc_term_id))
-    if (
-        UUID(str(npc_personnel_id)) != expected_successor
-        or UUID(str(npc_renewal_of)) != first_term_id
-        or int(npc_term_number) != int(first_term_number) + 1
-        or int(npc_starts) != npc_boundary
-        or int(npc_ends) <= int(npc_starts)
-    ):
-        raise AssertionError("NPC renewal appointment failed same-incumbent contiguous-term checks")
-
-    # Bind the same serving incumbent to the player. The next offer must now
-    # remain undecided by NPC policy until the player issues a Chief command.
+    # Bind the selected incumbent to the player before the first renewal offer.
+    # This proves player agency while ensuring the same incumbent receives only
+    # one renewal, not an NPC renewal followed by a second player renewal.
     with connect() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -277,8 +213,8 @@ def main():
                 (fixture_principal_id, fixture_player_id, person_id),
             )
 
-    player_final_tick = int(npc_ends) - 1
-    advance_to(application, player_final_tick, f"BP05-E2E:PLAYER-CLOCK:{npc_term_id}")
+    player_final_tick = int(first_term_end) - 1
+    advance_to(application, player_final_tick, f"BP05-E2E:PLAYER-CLOCK:{first_term_id}")
 
     status = application.commands.execute("chief status")
     if not status.ok or "renewal offer" not in status.message.lower():
@@ -305,7 +241,7 @@ def main():
     if application.chief_renewal.pending_offer() is not None:
         raise AssertionError("accepted player renewal offer remained pending")
 
-    player_source_ref = f"bp05:chief-term-player-decision:{npc_term_id}:accept"
+    player_source_ref = f"bp05:chief-term-player-decision:{first_term_id}:accept"
     with connect() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -314,7 +250,7 @@ def main():
                 FROM sw_police.chief_term_event
                 WHERE term_id=%s AND source_ref=%s
                 """,
-                (npc_term_id, player_source_ref),
+                (first_term_id, player_source_ref),
             )
             player_decision = cur.fetchone()
     if (
@@ -326,10 +262,10 @@ def main():
         raise AssertionError("player renewal command did not persist the authenticated principal as decision actor")
 
     application.advance_one_tick(
-        idempotency_key=f"BP05-E2E:PLAYER-RENEWAL-BOUNDARY:{npc_term_id}"
+        idempotency_key=f"BP05-E2E:PLAYER-RENEWAL-BOUNDARY:{first_term_id}"
     )
     player_boundary = application.kernel.status().world_tick
-    if player_boundary != int(npc_ends):
+    if player_boundary != int(first_term_end):
         raise AssertionError("player accepted renewal did not advance to the exact term boundary")
 
     with connect() as conn:
@@ -341,16 +277,17 @@ def main():
                 FROM sw_police.chief_term
                 WHERE renewal_of_term_id=%s
                 """,
-                (npc_term_id,),
+                (first_term_id,),
             )
             player_next_term = cur.fetchone()
     if player_next_term is None:
-        raise AssertionError("player accepted renewal did not create its next Chief term")
+        raise AssertionError("player accepted renewal did not create the second Chief term")
     player_term_id, player_personnel_id, player_term_number, player_renewal_of, player_starts, player_ends = player_next_term
+    player_term_id = UUID(str(player_term_id))
     if (
         UUID(str(player_personnel_id)) != expected_successor
-        or UUID(str(player_renewal_of)) != npc_term_id
-        or int(player_term_number) != int(npc_term_number) + 1
+        or UUID(str(player_renewal_of)) != first_term_id
+        or int(player_term_number) != int(first_term_number) + 1
         or int(player_starts) != player_boundary
         or int(player_ends) <= int(player_starts)
     ):
@@ -410,8 +347,7 @@ def main():
 
     print(
         "BP05 runtime/database E2E passed: frozen succession appointment -> "
-        f"NPC first renewal ({npc_term_id}) -> authenticated player second-term renewal "
-        f"({player_term_id}) -> third-term rejection."
+        f"authenticated player first renewal ({player_term_id}) -> third-term rejection."
     )
 
 
