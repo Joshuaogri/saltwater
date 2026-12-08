@@ -2264,6 +2264,7 @@ DECLARE
   v_traffic_coverage_to_end uuid;
   v_traffic_supervisor_appointment uuid;
   v_traffic_close_event bigint;
+  v_dissolution_invariants_failed boolean;
   v_bp08_geo_area_ref text;
   v_bp08_geo_coverage_v1 uuid:='00000000-0000-4000-8000-000000000872';
   v_bp08_geo_coverage_v2 uuid:='00000000-0000-4000-8000-000000000873';
@@ -3042,25 +3043,28 @@ BEGIN
       'BP08:UNIT-039:CLOSE','BP08:UNIT-039:CLOSE',
       v_attachment_due_tick+1
     );
-    IF (SELECT lifecycle_state FROM sw_police.unit_profile
+    SELECT
+      (SELECT lifecycle_state FROM sw_police.unit_profile
         WHERE unit_id='SWPS-UNIT-TRAFFIC')<>'closed'
-       OR NOT EXISTS(SELECT 1 FROM sw_police.unit_lifecycle_event
+      OR NOT EXISTS(SELECT 1 FROM sw_police.unit_lifecycle_event
         WHERE unit_id='SWPS-UNIT-TRAFFIC' AND resulting_state='closed'
           AND source_event_id=v_traffic_close_event
           AND effective_tick=v_attachment_due_tick+1)
-       OR EXISTS(SELECT 1 FROM sw_police.authorised_post ap
+      OR EXISTS(SELECT 1 FROM sw_police.authorised_post ap
         WHERE sw_police.authorised_post_component_owner_at(ap.post_id,v_attachment_due_tick+1)='SWPS-UNIT-TRAFFIC'
           AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,v_attachment_due_tick+1,NULL)='filled')
-       OR EXISTS(SELECT 1 FROM sw_police.unit_geographic_responsibility
+      OR EXISTS(SELECT 1 FROM sw_police.unit_geographic_responsibility
         WHERE unit_id='SWPS-UNIT-TRAFFIC' AND lifecycle_state='active')
-       OR EXISTS(SELECT 1 FROM sw_police.unit_temporary_attachment
+      OR EXISTS(SELECT 1 FROM sw_police.unit_temporary_attachment
         WHERE (home_unit_id='SWPS-UNIT-TRAFFIC' OR host_unit_id='SWPS-UNIT-TRAFFIC')
           AND lifecycle_state IN ('active','suspended'))
-       OR EXISTS(SELECT 1 FROM sw_police.unit_deployment
+      OR EXISTS(SELECT 1 FROM sw_police.unit_deployment
         WHERE unit_id='SWPS-UNIT-TRAFFIC'
           AND status IN ('proposed','awaiting_approval','authorised','issued','acknowledged','mobilising','active','paused'))
-       OR EXISTS(SELECT 1 FROM sw_police.duty_roster_plan
-        WHERE unit_id='SWPS-UNIT-TRAFFIC' AND lifecycle_state IN ('authorised','published')) THEN
+      OR EXISTS(SELECT 1 FROM sw_police.duty_roster_plan
+        WHERE unit_id='SWPS-UNIT-TRAFFIC' AND lifecycle_state IN ('authorised','published'))
+    INTO v_dissolution_invariants_failed;
+    IF v_dissolution_invariants_failed THEN
       RAISE EXCEPTION 'UNIT-039 successful dissolution must leave no active dependencies or filled posts';
     END IF;
   END IF;
