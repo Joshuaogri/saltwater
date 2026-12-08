@@ -75,9 +75,10 @@ BEGIN
    )
  ) THEN RAISE EXCEPTION 'beat order requires this unit primary geographic responsibility at the effective tick'; END IF;
  IF v_unit.dispatchable AND NOT EXISTS(
-  SELECT 1 FROM sw_police.unit_current_status s
-  WHERE s.unit_id=p_unit_id AND s.operational_status='available'
- ) THEN RAISE EXCEPTION 'dispatchable unit is not verified available'; END IF;
+  SELECT 1 FROM sw_police.unit_readiness readiness
+  WHERE readiness.unit_id=p_unit_id AND readiness.dispatch_eligible=true
+    AND readiness.resources_ready=true
+ ) THEN RAISE EXCEPTION 'dispatchable unit is not fully verified ready for personnel, supervision, resources and qualifications'; END IF;
 
  SELECT count(*)::integer INTO v_count
  FROM sw_police.unit_membership m
