@@ -34,6 +34,9 @@ BEGIN
  OR position('substantive_holder_personnel_id' IN v_helper_definition)=0 THEN
   RAISE EXCEPTION 'BP08 coverage and attachment authority must resolve BP05 substantive or acting command roles';
  END IF;
+ IF to_regprocedure('sw_police.bp08_command_authority_matches_unit(text,text,text,bigint)') IS NULL THEN
+  RAISE EXCEPTION 'BP08 command approval reference matcher missing';
+ END IF;
  SELECT pg_get_functiondef('sw_police.assign_unit_geographic_responsibility(uuid,text,text,text,text,bigint,text,text,text,text,text)'::regprocedure)
  INTO v_assign_definition;
  IF position('resolve_bp02_location' IN v_assign_definition)=0
