@@ -7,7 +7,8 @@ BEGIN
   IF to_regclass('sw_police.bp08_opening_command_delegation') IS NULL
      OR to_regclass('sw_police.bp08_opening_command_delegation_event') IS NULL
      OR to_regprocedure('sw_police.record_bp08_opening_command_delegation(uuid,text,uuid,uuid,text,text,text,text,text)') IS NULL
-     OR to_regprocedure('sw_police.bp08_opening_command_authority_at_tick(text,uuid,text,bigint)') IS NULL THEN
+     OR to_regprocedure('sw_police.bp08_opening_command_authority_at_tick(text,uuid,text,bigint)') IS NULL
+     OR to_regprocedure('sw_police.end_bp08_opening_command_delegation(uuid,uuid,text,text,text,text,text,text)') IS NULL THEN
     RAISE EXCEPTION 'BP08 opening delegation ledger, writer or authority reader is missing';
   END IF;
 
