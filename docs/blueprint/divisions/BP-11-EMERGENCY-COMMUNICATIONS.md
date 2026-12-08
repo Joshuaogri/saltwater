@@ -809,3 +809,10 @@ BP11's approved playable implementation scope is complete and its operational ac
 ## 29. BP-11 source-mapping closeout — 2026-12-07
 
 The direct BP-11 mappings in the 52→44 crosswalk have been checked against the original source JSON and the current BP-11 specification. Each mapped item has an explicit BP-11 behavior, named upstream/downstream owner and acceptance evidence in section 24. Requirements assigned to other BPs remain their responsibility; BP-11 does not reproduce their registries, staffing, taxonomy, incident command, legal authority or evidence systems. This closes the BP-11 portion of the source semantic reconciliation. The whole-blueprint audit remains a separate project-wide activity.
+
+
+## Emergency override integration boundary
+
+The reusable gate in `runtime/bp11_emergency_override.py` joins BP30's active, exact-scope `BP11_EMERGENCY_OVERRIDE` decision with BP42's explicit `bp11.emergency_override.invoke` permission. It fails closed for missing, wrong-scope, inactive or revoked authority and for BP42 default-deny. The returned record retains the authority decision/reference, actor, scope, purpose, reason, effective tick and policy version. A separate independent post-event review is required and can be recorded once.
+
+This is an authorisation boundary only. BP11 does not expose a CAD priority/assignment mutation command that consumes the permit, so the operational override remains safely disabled. Focused unit tests cover positive approval, scope mismatch, inactive/revoked approval, BP42 denial and independent review. This does not claim durable production audit storage or a completed BP42 security catalogue.
