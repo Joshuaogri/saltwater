@@ -39,7 +39,11 @@ BEGIN
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present OR p_effective_tick<v_runtime.world_tick
  THEN RAISE EXCEPTION 'unit status changes require running simulation and current tick'; END IF;
  IF NOT sw_police.bp08_command_authority_matches_unit(p_unit_id,p_actor_ref,p_authority_ref,p_effective_tick)
- THEN RAISE EXCEPTION 'actor and authority reference do not match current BP05 unit command'; END IF;
+    AND NOT (p_new_state='closed' AND sw_police.bp08_parent_command_authority_matches_unit(
+      p_unit_id,p_actor_ref,p_authority_ref,p_effective_tick
+    )) THEN
+  RAISE EXCEPTION 'unit lifecycle change requires current BP05 unit command or parent division command authority';
+ END IF;
  IF p_location_ref IS NOT NULL THEN PERFORM sw_runtime.resolve_bp02_location(p_location_ref); END IF;
  SELECT e.* INTO v_prior FROM sw_police.unit_status_event e
  JOIN sw_runtime.event_work w ON w.event_id=e.source_event_id
@@ -53,6 +57,51 @@ BEGIN
   unit_id,status,effective_tick,source_event_id,actor_ref,reason,location_ref,source_ref
  ) VALUES(p_unit_id,p_status,p_effective_tick,v_event,p_actor_ref,p_reason,p_location_ref,p_source_ref);
  RETURN QUERY SELECT p_unit_id,p_status,v_event;
+END
+$bp08$;
+
+CREATE FUNCTION sw_police.bp08_parent_command_authority_matches_unit(
+ p_unit_id text,p_actor_ref text,p_authority_ref text,p_tick bigint
+) RETURNS boolean
+LANGUAGE plpgsql STABLE
+SET search_path=pg_catalog,sw_police
+AS $bp08$
+DECLARE
+ v_parent_component_id text;
+ v_actor_person_id integer;
+BEGIN
+ IF p_unit_id IS NULL OR p_actor_ref IS NULL
+    OR p_actor_ref !~ '^officer-person:[1-9][0-9]*$'
+    OR p_authority_ref IS NULL OR p_tick IS NULL OR p_tick<0 THEN
+  RETURN false;
+ END IF;
+ v_actor_person_id:=substring(p_actor_ref FROM length('officer-person:')+1)::integer;
+ SELECT parent_component_id INTO v_parent_component_id
+ FROM sw_police.current_organisation_component
+ WHERE component_id=p_unit_id AND component_type='unit';
+ IF v_parent_component_id IS NULL THEN RETURN false; END IF;
+
+ RETURN EXISTS(
+  SELECT 1
+  FROM sw_police.authorised_post ap
+  JOIN sw_police.career_post_appointment cpa ON cpa.post_id=ap.post_id
+  JOIN sw_police.career_episode ce ON ce.career_id=cpa.career_id
+   AND ce.personnel_id=cpa.personnel_id AND ce.player_id IS NULL
+   AND ce.career_status='active'
+  JOIN sw_police.personnel_service_engagement service
+   ON service.personnel_id=cpa.personnel_id AND service.is_primary
+   AND service.service_state='active'
+   AND service.effective_from_tick<=p_tick
+   AND (service.effective_to_tick IS NULL OR service.effective_to_tick>=p_tick)
+  JOIN sw_police.personnel personnel ON personnel.personnel_id=cpa.personnel_id
+  WHERE ap.position_id='SWPS-POS-DIVDIRECTOR'
+    AND sw_police.authorised_post_component_owner_at(ap.post_id,p_tick)=v_parent_component_id
+    AND ap.post_id=p_authority_ref
+    AND personnel.person_id=v_actor_person_id
+    AND cpa.appointment_type='substantive'
+    AND cpa.effective_from_tick<=p_tick
+    AND (cpa.effective_to_tick IS NULL OR cpa.effective_to_tick>=p_tick)
+ );
 END
 $bp08$;
 
