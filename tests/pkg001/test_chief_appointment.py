@@ -132,6 +132,17 @@ class FakeSelectionStore:
         self.cycles.append(cycle_id)
         return self.result
 
+    def select_opening(self):
+        return ChiefSelection(
+            selected_personnel_id=self.result.selected_personnel_id,
+            selected_service_number=self.result.selected_service_number,
+            selected_service_year=1,
+            selection_route="highest_rank_below_30_years",
+            cohort_year=None,
+            shortlist_personnel_ids=(self.result.selected_personnel_id,),
+            interview_scores=(),
+        )
+
 
 class FakeServiceReader:
     def __init__(self, result):
@@ -154,6 +165,62 @@ class ChiefAppointmentTests(unittest.TestCase):
             FakeTemporalStore(),
         )
         return service, store, service_reader, selected
+
+    def test_opening_initialisation_appoints_rank_compatible_officer_at_tick_zero(self):
+        person_id = uuid4()
+        cursor = FakeCursor(
+            runtime_row=(0, 1, False),
+            careers=[(uuid4(), 1, 1, 9)],
+            posts=[("chief-post", "SWPS-POS-CHIEF", "vacant")],
+        )
+        service, store, service_reader, _ = self.make_service(cursor, person_id)
+        service_reader.result = ServiceYearReading(
+            status="resolved", personnel_id=person_id, appointment_id=uuid4(),
+            service_state="active",
+            projection=ServiceYearProjection(
+                status="resolved", service_start_tick=0, evaluation_tick=0,
+                service_start_date=None, evaluation_date=None,
+                completed_service_years=0, thirty_fifth_anniversary_tick=350,
+                retirement_due=False,
+            ),
+            configuration_id="test-calendar", configuration_version=1,
+            appointment_source_ref="BP06:opening",
+        )
+
+        result = service.appoint(opening_initialisation=True)
+
+        self.assertIsNone(result.selection_cycle_id)
+        self.assertEqual(result.effective_tick, 0)
+        self.assertEqual(result.selection.selection_route, "highest_rank_below_30_years")
+        self.assertEqual(store.cycles, [])
+        self.assertTrue(any("BP05:chief-opening-initialisation:v1" in str(params)
+                            for query, params in cursor.calls
+                            if "INSERT INTO sw_core.simulation_event" in query))
+        term_call = next((q, p) for q, p in cursor.calls if "INSERT INTO sw_police.chief_term(" in q)
+        self.assertIsNone(term_call[1][5])
+        self.assertEqual(term_call[1][6], 0)
+
+    def test_opening_initialisation_rejects_player_present_or_nonzero_tick(self):
+        person_id = uuid4()
+        for runtime_row in ((0, 2, True), (1, 1, False)):
+            cursor = FakeCursor(runtime_row=runtime_row)
+            service, _, service_reader, _ = self.make_service(cursor, person_id)
+            service_reader.result = ServiceYearReading(
+                status="resolved", personnel_id=person_id, appointment_id=uuid4(),
+                service_state="active",
+                projection=ServiceYearProjection(
+                    status="resolved", service_start_tick=0, evaluation_tick=0,
+                    service_start_date=None, evaluation_date=None,
+                    completed_service_years=0, thirty_fifth_anniversary_tick=350,
+                    retirement_due=False,
+                ),
+                configuration_id="test-calendar", configuration_version=1,
+                appointment_source_ref="BP06:opening",
+            )
+            with self.assertRaises(ChiefAppointmentError):
+                service.appoint(opening_initialisation=True)
+            self.assertFalse(any("INSERT INTO sw_core.simulation_event" in q
+                                 for q, _ in cursor.calls))
 
     def test_selected_officer_is_appointed_to_the_canonical_vacant_post(self):
         person_id = uuid4()
