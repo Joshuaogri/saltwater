@@ -128,7 +128,7 @@ No production Neon write, migration, import or upload was performed.
 | BP-39 | Persistence and Recovery | N/A | — | — | — | — | N/A | 151 numbered AT scenarios; BP39-01 checkpoint/recovery slice has focused evidence; full backup, restore and continuity acceptance remains open. |
 | BP-40 | Interface | N/A | — | — | — | — | N/A | 134 numbered AT scenarios; player command interface, application composition and 44-division website navigation prototype exist; trusted runtime integration and complete text workflows remain open. |
 | BP-41 | Notifications and Reporting | N/A | — | — | — | — | N/A | 189 numbered AT test scenarios; full criterion/test ownership and acceptance not yet reconciled. |
-| BP-42 | Security and Permissions | N/A | — | — | — | — | N/A | 142 numbered AT scenarios; permission-reader, auth/persistence and hidden-truth boundaries have focused evidence; full security catalogue remains unverified. |
+| BP-42 | Security and Permissions | N/A | — | — | — | — | N/A | 142 numbered AT scenarios; permission-reader, auth/persistence and hidden-truth boundaries have focused evidence; shared Simulation Director now passes BP42 authorization before NPC activity (fast feedback 48189823292); full security catalogue remains unverified. |
 | BP-43 | Testing and Quality Assurance | N/A | — | — | — | — | N/A | 143 numbered AT scenarios plus naming integration reference; CI, disposable PostgreSQL, Python and domain acceptance infrastructure exist; full cross-division criterion/evidence coverage remains open. |
 | BP-44 | Configuration and Change Control | N/A | — | — | — | — | N/A | 160 numbered AT test scenarios plus naming/change-control references; full acceptance not yet reconciled. |
 
