@@ -208,6 +208,7 @@ CREATE FUNCTION sw_police.record_bp07_promotion_review_event(
   p_handover_ref text,
   p_actor_ref text,
   p_authority_ref text,
+  p_substitution_authority_ref text,
   p_reason text,
   p_source_ref text,
   p_idempotency_key text
@@ -285,7 +286,7 @@ BEGIN
       RAISE EXCEPTION 'review remedy reference is required for this outcome';
     END IF;
     IF p_outcome='substituted' AND NOT sw_governance.decision_authorises(
-      p_authority_ref,p_actor_ref,'BP07_PROMOTION_REVIEW_SUBSTITUTE',
+      p_substitution_authority_ref,p_actor_ref,'BP07_PROMOTION_REVIEW_SUBSTITUTE',
       'promotion_review',p_review_id,v_tick
     ) THEN
       RAISE EXCEPTION 'substituted review outcome requires express BP30 delegation';
@@ -339,13 +340,13 @@ $review_event$;
 
 REVOKE ALL ON FUNCTION sw_police.reject_promotion_panel_record_mutation(),
   sw_police.record_bp07_promotion_review(text,uuid,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text),
-  sw_police.record_bp07_promotion_review_event(text,text,text,text,text,bigint,text,text,text,text,text,text,text)
+  sw_police.record_bp07_promotion_review_event(text,text,text,text,text,bigint,text,text,text,text,text,text,text,text)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.record_bp07_promotion_review(
   text,uuid,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text
 ) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.record_bp07_promotion_review_event(
-  text,text,text,text,text,bigint,text,text,text,text,text,text,text
+  text,text,text,text,text,bigint,text,text,text,text,text,text,text,text
 ) TO sw_game_command;
 
 COMMENT ON VIEW sw_police.career_promotion_review_current IS
