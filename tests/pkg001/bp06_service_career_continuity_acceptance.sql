@@ -38,6 +38,9 @@ DECLARE
   v_separation_event_id bigint;
   v_correction_id uuid;
   v_correction_replay uuid;
+  v_career_close_event_id bigint;
+  v_career_close_replay bigint;
+  v_reentry_career_id uuid;
   v_permission_grant_snapshot_before text;
   v_principal_role_snapshot_before text;
 BEGIN
@@ -596,6 +599,35 @@ BEGIN
      v_rejected:=true;
    END;
    IF NOT v_rejected THEN RAISE EXCEPTION 'conflicting second backdated correction was accepted'; END IF;
+
+   -- CAREER-029: authoritative BP06 separation closes the current BP07 career.
+   v_career_close_event_id:=sw_police.close_npc_career_on_terminal_service(
+     v_service_appointment,'simulation:npc-director','BP05:AUTHORITY:PERSONNEL-SEPARATION',
+     'Close the NPC career on the corrected authoritative BP06 separation event',
+     'BP06-AT03:CAREER-RESIGNATION-CLOSE'
+   );
+   v_career_close_replay:=sw_police.close_npc_career_on_terminal_service(
+     v_service_appointment,'simulation:npc-director','BP05:AUTHORITY:PERSONNEL-SEPARATION',
+     'Close the NPC career on the corrected authoritative BP06 separation event',
+     'BP06-AT03:CAREER-RESIGNATION-CLOSE'
+   );
+   IF v_career_close_event_id<>v_career_close_replay
+      OR (SELECT career_status FROM sw_police.career_episode WHERE career_id=v_career_id)<>'ended'
+      OR NOT EXISTS(
+        SELECT 1 FROM sw_police.career_event
+        WHERE event_id=v_career_close_event_id AND career_id=v_career_id
+          AND event_kind='career_ended' AND effective_tick=v_tick+2
+          AND prior_status='active' AND resulting_status='ended'
+      )
+      OR EXISTS(SELECT 1 FROM sw_police.career_current_post WHERE career_id=v_career_id)
+      OR EXISTS(
+        SELECT 1 FROM sw_police.unit_membership
+        WHERE position_appointment_id=v_new_appointment AND actual_end_tick IS NULL
+      )
+      OR (SELECT post_status FROM sw_police.authorised_post WHERE post_id=v_new_post)<>'vacant' THEN
+     RAISE EXCEPTION 'CAREER-029 separation did not close the career and release its active post/membership';
+   END IF;
+
    UPDATE sw_runtime.state SET world_tick=v_tick+4
    WHERE singleton=1 AND world_tick=v_tick+3;
    IF NOT FOUND THEN RAISE EXCEPTION 'could not advance to the rehire effective tick'; END IF;
@@ -633,6 +665,29 @@ BEGIN
           WHERE personnel_id=v_personnel_id)<>1 THEN
      RAISE EXCEPTION 'rehire did not create one new active service appointment on the existing canonical person and personnel dossier';
    END IF;
+
+   -- CAREER-030/043: authorised re-entry opens a new linked episode without
+   -- restoring the former rank, post or unadjudicated service credit.
+   v_reentry_career_id:=sw_police.open_npc_reentry_career(
+     v_rehire_appointment,'simulation:npc-director','BP05:AUTHORITY:PERSONNEL-REHIRE',
+     'Open a new recruit-stage career episode after authorised re-entry',
+     'BP06-AT03:CAREER-REENTRY'
+   );
+   IF (SELECT count(*) FROM sw_police.career_episode
+       WHERE personnel_id=v_personnel_id AND player_id IS NULL)<>2
+      OR NOT EXISTS(
+        SELECT 1 FROM sw_police.career_episode
+        WHERE career_id=v_reentry_career_id AND episode_no=2
+          AND career_stage='recruit' AND career_status='active'
+          AND started_tick=v_tick+4
+      )
+      OR EXISTS(SELECT 1 FROM sw_police.career_rank_assignment
+                WHERE career_id=v_reentry_career_id)
+      OR EXISTS(SELECT 1 FROM sw_police.career_post_appointment
+                WHERE career_id=v_reentry_career_id) THEN
+     RAISE EXCEPTION 'CAREER-030 re-entry restored prior rank/post or failed to open a new linked episode';
+   END IF;
+
    v_rejected:=false;
    BEGIN
      PERFORM sw_police.rehire_personnel_service(
@@ -659,6 +714,24 @@ BEGIN
      v_person_id,'BP06-AT03:DEATH','simulation:population-authority',
      'Record canonical NPC death while preserving person and personnel history'
    );
+   -- CAREER-031: canonical BP03 death and BP06 terminal service close BP07.
+   v_career_close_event_id:=sw_police.close_npc_career_on_terminal_service(
+     v_rehire_appointment,'simulation:npc-director','BP05:AUTHORITY:PERSONNEL-DEATH',
+     'Close the NPC career on the authoritative BP06 death service event',
+     'BP06-AT03:CAREER-DEATH-CLOSE'
+   );
+   IF (SELECT career_status FROM sw_police.career_episode
+       WHERE career_id=v_reentry_career_id)<>'ended'
+      OR NOT EXISTS(
+        SELECT 1 FROM sw_police.career_event
+        WHERE event_id=v_career_close_event_id
+          AND career_id=v_reentry_career_id AND event_kind='career_ended'
+          AND effective_tick=v_tick+4
+      )
+      OR EXISTS(SELECT 1 FROM sw_police.career_current_post
+                WHERE career_id=v_reentry_career_id) THEN
+     RAISE EXCEPTION 'CAREER-031 death did not close the active BP07 career episode';
+   END IF;
    SELECT living_included INTO STRICT v_living_after
    FROM sw_people.population_counter WHERE singleton=1;
    IF v_living_after<>v_living_before-1
