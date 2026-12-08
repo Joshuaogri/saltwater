@@ -1,0 +1,64 @@
+\set ON_ERROR_STOP on
+DO $bp08_deployment_orders$
+DECLARE
+ v_tick bigint;
+ v_create_definition text;
+ v_transition_definition text;
+BEGIN
+ SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+ IF to_regprocedure('sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text)') IS NULL
+ OR to_regprocedure('sw_police.transition_bp08_unit_deployment_order(uuid,text,text,text,text,text,text,text,bigint)') IS NULL THEN
+  RAISE EXCEPTION 'BP08 controlled non-incident deployment order writers missing';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM information_schema.columns
+   WHERE table_schema='sw_police' AND table_name='unit_deployment'
+    AND column_name='bp08_request_fingerprint') THEN
+  RAISE EXCEPTION 'BP08 deployment request fingerprint missing';
+ END IF;
+ IF (SELECT count(*) FROM sw_police.unit_deployment)<>0
+ OR (SELECT count(*) FROM sw_police.unit_deployment_event)<>0
+ OR (SELECT count(*) FROM sw_police.unit_deployment_member)<>0 THEN
+  RAISE EXCEPTION 'empty opening fixture must not invent deployment orders or crews';
+ END IF;
+ SELECT pg_get_functiondef('sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text)'::regprocedure)
+ INTO v_create_definition;
+ IF position('bp08_command_authority_matches_unit' IN v_create_definition)=0
+ OR position('unit_capability_qualification_requirement' IN v_create_definition)=0
+ OR position('personnel_qualification_current' IN v_create_definition)=0
+ OR position('authorised_post_component_owner_at' IN v_create_definition)=0
+ OR position('unit_geographic_responsibility_at_tick' IN v_create_definition)=0
+ OR position('bp08_request_fingerprint' IN v_create_definition)=0 THEN
+  RAISE EXCEPTION 'BP08 deployment proposal must enforce command authority, qualification, post ownership, beat coverage and idempotency';
+ END IF;
+ SELECT pg_get_functiondef('sw_police.transition_bp08_unit_deployment_order(uuid,text,text,text,text,text,text,text,bigint)'::regprocedure)
+ INTO v_transition_definition;
+ IF position('invalid BP08 deployment order state transition' IN v_transition_definition)=0
+ OR position('unit_deployment_event' IN v_transition_definition)=0
+ OR position('released_tick' IN v_transition_definition)=0
+ OR position('BP11/BP12' IN v_transition_definition)=0 THEN
+  RAISE EXCEPTION 'BP08 deployment transition must enforce legal states, append history, release crew and preserve BP11/BP12 ownership';
+ END IF;
+ IF has_function_privilege('sw_game_readonly',
+  'sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text)','EXECUTE')
+ OR has_function_privilege('sw_game_readonly',
+  'sw_police.transition_bp08_unit_deployment_order(uuid,text,text,text,text,text,text,text,bigint)','EXECUTE') THEN
+  RAISE EXCEPTION 'read-only role must not execute BP08 deployment writers';
+ END IF;
+ IF NOT has_function_privilege('sw_game_command',
+  'sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text)','EXECUTE')
+ OR NOT has_function_privilege('sw_game_command',
+  'sw_police.transition_bp08_unit_deployment_order(uuid,text,text,text,text,text,text,text,bigint)','EXECUTE') THEN
+  RAISE EXCEPTION 'command role must have only the controlled BP08 deployment writer entry points';
+ END IF;
+ BEGIN
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+   gen_random_uuid(),'proposed','active','officer-person:1','authority',
+   'invalid transition test','bp08-test','bp08-test:invalid',v_tick
+  );
+  RAISE EXCEPTION 'nonexistent deployment order was accepted';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM<>'deployment order not found' THEN RAISE; END IF;
+ END;
+END
+$bp08_deployment_orders$;
+SELECT 'BP08 controlled deployment order acceptance passed' AS result;
