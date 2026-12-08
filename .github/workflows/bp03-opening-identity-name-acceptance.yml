@@ -2,6 +2,14 @@ name: BP03 Opening Identity Registry Acceptance
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/bp03-opening-identity-name-acceptance.yml'
+      - 'runtime/provision_opening_police_personnel_cohort.py'
+      - 'db/seed/bp03_opening_police_identity_materialisation.sql'
+      - 'data/people/saltwater-opening-police-person-seed-v1.json'
+      - 'data/people/saltwater-opening-police-person-category-allocation-v1.json'
 
 permissions:
   contents: read
