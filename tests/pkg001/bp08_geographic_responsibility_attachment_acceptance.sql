@@ -6,6 +6,7 @@ DECLARE
  v_helper_definition text;
  v_assign_definition text;
  v_attachment_definition text;
+ v_expiry_definition text;
 BEGIN
  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
  IF to_regclass('sw_police.unit_geographic_responsibility') IS NULL
@@ -46,6 +47,17 @@ BEGIN
  END IF;
  SELECT pg_get_functiondef('sw_police.create_unit_temporary_attachment(uuid,uuid,text,text,text,text,uuid,bigint,bigint,text,text,text,text,text,text)'::regprocedure)
  INTO v_attachment_definition;
+ IF to_regprocedure('sw_police.expire_due_unit_temporary_attachments(bigint,text)') IS NULL THEN
+  RAISE EXCEPTION 'BP08 BP37-driven attachment expiry handler missing';
+ END IF;
+ SELECT pg_get_functiondef('sw_police.expire_due_unit_temporary_attachments(bigint,text)'::regprocedure)
+ INTO v_expiry_definition;
+ IF position('planned_end_tick<=p_effective_tick' IN v_expiry_definition)=0
+ OR position('UNIT_ATTACHMENT_EXPIRED' IN v_expiry_definition)=0
+ OR position('lifecycle_state=''expired''' IN v_expiry_definition)=0 THEN
+  RAISE EXCEPTION 'BP08 attachment expiry must close due attachments through immutable BP37-tick events';
+ END IF;
+
  IF position('both home and host BP05 command approvals are required' IN v_attachment_definition)=0
  OR position('active NPC primary home-unit post' IN v_attachment_definition)=0
  OR position('attachment supervisor must be an active NPC primary member' IN v_attachment_definition)=0 THEN
