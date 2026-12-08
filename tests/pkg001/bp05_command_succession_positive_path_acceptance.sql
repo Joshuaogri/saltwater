@@ -769,7 +769,7 @@ BEGIN
 
   SELECT attachment_id INTO STRICT v_attachment_home_return
   FROM sw_police.create_unit_temporary_attachment(
-    'BP08-TEST-ATTACHMENT-HOME-RETURN'::uuid,v_candidate2,
+    '00000000-0000-4000-8000-000000000811'::uuid,v_candidate2,
     'SWPS-UNIT-PATROL','SWPS-UNIT-TRAFFIC',
     'Temporary Traffic support for a planned operational exercise',
     'BP08:TEST:TRAFFIC-SUPPORT',v_candidate7,
@@ -821,7 +821,7 @@ BEGIN
 
   SELECT attachment_id INTO STRICT v_attachment_expiry
   FROM sw_police.create_unit_temporary_attachment(
-    'BP08-TEST-ATTACHMENT-EXPIRY'::uuid,v_candidate3,
+    '00000000-0000-4000-8000-000000000812'::uuid,v_candidate3,
     'SWPS-UNIT-PATROL','SWPS-UNIT-TRAFFIC',
     'Temporary Traffic support to exercise automatic expiry',
     'BP08:TEST:TRAFFIC-EXPIRY',v_candidate7,
