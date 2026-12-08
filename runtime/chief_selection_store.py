@@ -163,7 +163,7 @@ class PostgresChiefSelectionStore:
                             SELECT p.person_id,h.life_status,h.scope_status,h.effective_tick
                             FROM sw_police.personnel p
                             CROSS JOIN LATERAL sw_people.population_state_at_tick(
-                              p.person_id,%s
+                              p.person_id,%s::bigint
                             ) h
                             WHERE p.personnel_id=%s
                             """,
