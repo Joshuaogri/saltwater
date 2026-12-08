@@ -2798,11 +2798,7 @@ BEGIN
     RAISE EXCEPTION 'UNIT-034 deployment did not reach active state before separation';
   END IF;
 
-  -- The BP05-only architecture workflow has no BP02 identity map; the
-  -- integrated PKG-001 run does. Exercise UNIT-028 only where the canonical
-  -- BP02 map is installed, never with a fabricated location reference.
-  IF to_regclass('sw_runtime.bp02_identity_map') IS NOT NULL THEN
-    -- Advance only after the BP05 tick-0/1/2 succession assertions are complete.
+  -- Advance only after the BP05 tick-0/1/2 succession assertions are complete.
   WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<6 LOOP
     UPDATE sw_runtime.state SET world_tick=world_tick+1
     WHERE singleton=1 AND state=2 AND player_present=true;
