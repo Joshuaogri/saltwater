@@ -185,8 +185,8 @@ BEGIN
  OR p_authority_ref IS NULL OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 1000
  OR p_source_ref IS NULL OR p_idempotency_key IS NULL OR p_effective_tick IS NULL OR p_effective_tick<0
  THEN RAISE EXCEPTION 'invalid BP08 deployment transition'; END IF;
- SELECT * INTO v_deployment FROM sw_police.unit_deployment
- WHERE deployment_id=p_deployment_id FOR UPDATE;
+ SELECT * INTO v_deployment FROM sw_police.unit_deployment d
+ WHERE d.deployment_id=p_deployment_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'deployment order not found'; END IF;
  IF v_deployment.deployment_type='incident' THEN
   RAISE EXCEPTION 'incident deployment lifecycle belongs to BP11/BP12';
@@ -254,11 +254,11 @@ BEGIN
  SET status=p_resulting_status,
   actual_end_tick=CASE WHEN p_resulting_status IN ('completed','cancelled','stood_down','expired','rejected')
    THEN p_effective_tick ELSE actual_end_tick END
- WHERE deployment_id=p_deployment_id;
+ WHERE unit_deployment.deployment_id=p_deployment_id;
  IF p_resulting_status IN ('completed','cancelled','stood_down','expired','rejected') THEN
   UPDATE sw_police.unit_deployment_member
   SET released_tick=p_effective_tick
-  WHERE deployment_id=p_deployment_id AND released_tick IS NULL;
+  WHERE unit_deployment_member.deployment_id=p_deployment_id AND released_tick IS NULL;
  END IF;
  INSERT INTO sw_police.unit_deployment_event(
   deployment_id,source_event_id,event_kind,prior_status,resulting_status,effective_tick,
