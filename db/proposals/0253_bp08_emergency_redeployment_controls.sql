@@ -30,6 +30,7 @@ CREATE TABLE sw_police.unit_emergency_redeployment_displacement (
  prior_status text NOT NULL CHECK(prior_status IN ('acknowledged','mobilising','active','paused')),
  resulting_status text NOT NULL DEFAULT 'reassigned' CHECK(resulting_status='reassigned'),
  actor_ref text NOT NULL CHECK(length(btrim(actor_ref)) BETWEEN 1 AND 200),
+ authority_ref text NOT NULL CHECK(length(btrim(authority_ref)) BETWEEN 1 AND 200),
  reason text NOT NULL CHECK(length(btrim(reason)) BETWEEN 3 AND 1000),
  source_ref text NOT NULL CHECK(length(btrim(source_ref)) BETWEEN 1 AND 200),
  source_event_id bigint NOT NULL REFERENCES sw_core.simulation_event(event_id),
@@ -207,9 +208,9 @@ BEGIN
  );
  INSERT INTO sw_police.unit_emergency_redeployment_displacement(
   replacement_deployment_id,displaced_deployment_id,effective_tick,prior_status,
-  actor_ref,reason,source_ref,source_event_id,idempotency_key
+  actor_ref,authority_ref,reason,source_ref,source_event_id,idempotency_key
  ) VALUES(p_replacement_deployment_id,v_displaced.deployment_id,p_effective_tick,
-  v_displaced.status,p_actor_ref,p_reason,p_source_ref,v_event,p_idempotency_key);
+  v_displaced.status,p_actor_ref,p_authority_ref,p_reason,p_source_ref,v_event,p_idempotency_key);
  RETURN QUERY SELECT p_replacement_deployment_id,v_displaced.deployment_id,
   'reassigned'::text,v_event,false;
 END
