@@ -90,13 +90,24 @@ BEGIN
   FROM sw_police.authorised_post
   WHERE post_id=v_old.post_id FOR UPDATE;
 
-  IF v_old_post.post_status<>'vacant'
-     OR sw_police.authorised_post_occupancy_at_tick(
+  IF sw_police.authorised_post_occupancy_at_tick(
        v_old.post_id,p_effective_tick,NULL
-     )<>'vacant' THEN
-    RAISE EXCEPTION 'source post must be vacated by the controlled transfer before abolition';
+     )<>'vacant'
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_police.authorised_post_event
+       WHERE post_id=v_old.post_id
+         AND event_code='vacated' AND new_status='vacant'
+         AND effective_tick=p_effective_tick
+         AND source_ref='BP07:post-vacated:'||p_source_appointment_id::text
+     ) THEN
+    RAISE EXCEPTION 'source post must have the controlled transfer vacating event before abolition';
   END IF;
 
+  -- The existing vacate event is authoritative. Reconcile the post's current
+  -- status field to its recorded vacant state before applying abolition.
+  UPDATE sw_police.authorised_post
+  SET post_status='vacant'
+  WHERE post_id=v_old.post_id AND post_status='filled';
   UPDATE sw_police.authorised_post
   SET post_status='abolished'
   WHERE post_id=v_old.post_id AND post_status='vacant';
