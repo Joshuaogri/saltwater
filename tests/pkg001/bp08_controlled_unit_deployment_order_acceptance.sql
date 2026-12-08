@@ -28,6 +28,8 @@ BEGIN
  OR position('personnel_qualification_current' IN v_create_definition)=0
  OR position('authorised_post_component_owner_at' IN v_create_definition)=0
  OR position('unit_geographic_responsibility_at_tick' IN v_create_definition)=0
+ OR position('unit_readiness' IN v_create_definition)=0
+ OR position('resources_ready=true' IN v_create_definition)=0
  OR position('bp08_request_fingerprint' IN v_create_definition)=0 THEN
   RAISE EXCEPTION 'BP08 deployment proposal must enforce command authority, qualification, post ownership, beat coverage and idempotency';
  END IF;
