@@ -29,6 +29,8 @@ jobs:
       PGUSER: saltwater_test
       PGPASSWORD: test-only
       PGDATABASE: saltwater_test
+      DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
+      OPENING_COHORT_AUTHORISED_BY_PRINCIPAL_ID: 00000000-0000-4000-8000-000000000033
     steps:
       - uses: actions/checkout@v4
       - name: Apply canonical person and SW-UNS foundations
@@ -57,6 +59,12 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0023_bp05_police_architecture.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0024_bp06_personnel_service_records.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0033_bp06_opening_personnel_cohort.sql
+      - name: Create explicit disposable-only BP06 authorising principal
+        run: >-
+          psql -v ON_ERROR_STOP=1 -c
+          "INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+          VALUES ('00000000-0000-4000-8000-000000000033',
+          'saltwater:disposable-test','bp06-opening-cohort-workflow','test','active')"
       - name: Provision and verify all 500 BP06 personnel dossiers from BP03 identities
         run: python runtime/provision_opening_police_personnel_cohort.py
       - name: Apply BP07 career history and NPC career support
