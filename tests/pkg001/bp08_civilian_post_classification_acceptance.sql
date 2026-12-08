@@ -5,12 +5,13 @@ DECLARE
   v_sworn_mixed_posts integer;
   v_constable_rank_fit_posts integer;
   v_qualification_blocked_posts integer;
-  v_rank_fit_without_qualification_policy integer;
+  v_rank_fit_with_explicit_not_required_policy integer;
   v_mapped_posts integer;
   v_definitions integer;
   v_policy_count integer;
   v_civilian_not_required_posts integer;
   v_investigator_required_posts integer;
+  v_sworn_not_required_posts integer;
   v_unconfigured_rank_fit_posts integer;
   v_writer_definition text;
   v_qualification_guard_definition text;
@@ -45,8 +46,8 @@ BEGIN
   END IF;
   SELECT count(*) INTO v_policy_count
   FROM sw_police.position_qualification_policy;
-  IF v_policy_count<>7 THEN
-    RAISE EXCEPTION 'expected six civilian not-required policies and one investigator required policy, found %',v_policy_count;
+  IF v_policy_count<>11 THEN
+    RAISE EXCEPTION 'expected six civilian, four sworn-entry not-required policies and one investigator required policy, found %',v_policy_count;
   END IF;
 
   SELECT count(*) INTO v_civilian_not_required_posts
@@ -76,6 +77,22 @@ BEGIN
     RAISE EXCEPTION 'all 48 investigator posts must retain an explicit required qualification policy; found %',v_investigator_required_posts;
   END IF;
 
+  SELECT count(*) INTO v_sworn_not_required_posts
+  FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
+  JOIN sw_police.position_definition position USING(position_id)
+  JOIN sw_police.position_qualification_policy policy
+    ON policy.position_id=position.position_id
+   AND policy.policy_status='not_required'
+   AND policy.effective_from_tick<=0
+   AND (policy.effective_to_tick IS NULL OR policy.effective_to_tick>=0)
+  WHERE position.position_type='sworn'
+    AND position.minimum_rank_order<=1 AND position.maximum_rank_order>=1;
+  IF v_sworn_not_required_posts<>200 THEN
+    RAISE EXCEPTION 'expected 200 sworn Constable-entry posts with explicit no-additional-qualification policy, found %',v_sworn_not_required_posts;
+  END IF;
+
   SELECT count(*) INTO v_unconfigured_rank_fit_posts
   FROM sw_police.authorised_post post
   JOIN sw_police.organisation_component component
@@ -89,8 +106,8 @@ BEGIN
         AND policy.effective_from_tick<=0
         AND (policy.effective_to_tick IS NULL OR policy.effective_to_tick>=0)
     );
-  IF v_unconfigured_rank_fit_posts<>240 THEN
-    RAISE EXCEPTION 'the 240 non-investigator Constable-rank-fit posts must remain fail-closed until qualification policy is approved; found %',v_unconfigured_rank_fit_posts;
+  IF v_unconfigured_rank_fit_posts<>40 THEN
+    RAISE EXCEPTION 'the 40 mixed Constable-rank-fit posts must remain fail-closed pending specialist policy; found %',v_unconfigured_rank_fit_posts;
   END IF;
 
   SELECT pg_get_functiondef('sw_police.enforce_personnel_qualification_for_post()'::regprocedure)
@@ -199,14 +216,18 @@ BEGIN
     RAISE EXCEPTION 'expected 48 Constable-rank-fit posts blocked by verified qualification requirements, found %',v_qualification_blocked_posts;
   END IF;
 
-  v_rank_fit_without_qualification_policy:=v_constable_rank_fit_posts-v_qualification_blocked_posts;
-  IF v_rank_fit_without_qualification_policy<>240
+  v_rank_fit_with_explicit_not_required_policy:=v_sworn_not_required_posts;
+  IF v_rank_fit_with_explicit_not_required_policy<>200
+     OR v_unconfigured_rank_fit_posts<>40
+     OR v_qualification_blocked_posts<>48
      OR v_sworn_mixed_posts-v_constable_rank_fit_posts<>110
-     OR v_sworn_mixed_posts-v_rank_fit_without_qualification_policy<>158 THEN
-    RAISE EXCEPTION 'opening Constable rank/qualification boundary is inconsistent: no-policy rank-fit %, higher-rank %, total explicit blockers %',
-      v_rank_fit_without_qualification_policy,
-      v_sworn_mixed_posts-v_constable_rank_fit_posts,
-      v_sworn_mixed_posts-v_rank_fit_without_qualification_policy;
+     OR v_sworn_mixed_posts-(v_rank_fit_with_explicit_not_required_policy
+          +v_unconfigured_rank_fit_posts+v_qualification_blocked_posts)<>110 THEN
+    RAISE EXCEPTION 'opening Constable rank/qualification boundary is inconsistent: approved no-extra-qualification %, unconfigured mixed %, investigator qualification %, higher-rank %',
+      v_rank_fit_with_explicit_not_required_policy,
+      v_unconfigured_rank_fit_posts,
+      v_qualification_blocked_posts,
+      v_sworn_mixed_posts-v_constable_rank_fit_posts;
   END IF;
 
   IF EXISTS(SELECT 1 FROM sw_police.personnel_civilian_classification) THEN
@@ -232,7 +253,8 @@ $bp08_civilian_classification$;
 SELECT
   'BP08 civilian classification gate passed' AS result,
   82 AS civilian_posts_classified_by_position,
-  240 AS constable_rank_fit_posts_without_recorded_qualification_policy,
-  48 AS constable_fit_posts_with_qualification,
+  200 AS sworn_constable_entry_posts_with_no_additional_qualification,
+  40 AS mixed_constable_rank_fit_posts_pending_specialist_policy,
+  48 AS investigator_posts_requiring_verified_qualification,
   110 AS higher_rank_posts_not_constable_compatible,
-  158 AS sworn_posts_blocked_by_rank_or_qualification;
+  198 AS sworn_posts_not_assignable_at_opening;
