@@ -2271,6 +2271,7 @@ DECLARE
   v_bp08_geo_capabilities text[];
   v_bp08_geo_event bigint;
   v_bp08_separation_person uuid;
+  v_candidate5_person_id integer;
   v_bp08_separation_appointment uuid;
   v_bp08_separation_memberships uuid[];
   v_bp08_separation_capabilities text[];
@@ -2282,6 +2283,8 @@ BEGIN
   FROM bp05_fixture_officer WHERE role_code='candidate1';
   SELECT person_id INTO STRICT v_candidate7_person_id
   FROM bp05_fixture_officer WHERE role_code='candidate7';
+  SELECT person_id INTO STRICT v_candidate5_person_id
+  FROM bp05_fixture_officer WHERE role_code='candidate5';
   SELECT person_id INTO STRICT v_director_person_id
   FROM bp05_fixture_person WHERE role_code='director';
   v_attachment_day_ticks:=sw_police.bp08_attachment_ticks_per_day();
@@ -2613,52 +2616,52 @@ BEGIN
   SELECT array_agg(capability_code ORDER BY capability_code)
   INTO STRICT v_bp08_separation_capabilities
   FROM sw_police.unit_capability_qualification_requirement
-  WHERE unit_id='SWPS-UNIT-PATROL' AND effective_from_tick<=2
-    AND (effective_to_tick IS NULL OR effective_to_tick>=2);
+  WHERE unit_id='SWPS-UNIT-PATROL' AND effective_from_tick<=11
+    AND (effective_to_tick IS NULL OR effective_to_tick>=11);
   SELECT event_id INTO STRICT v_bp08_separation_event
   FROM sw_police.propose_unit_deployment_order(
     v_bp08_separation_deployment,'SWPS-UNIT-PATROL','training_exercise',
     'BP08-UNIT-034-SEPARATION',NULL,
     'Two-person Patrol task used to verify safe service-separation drain-down.',
     3::smallint,v_bp08_separation_memberships,v_bp08_separation_capabilities,
-    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
     2,20,'BP08:UNIT-034:DEPLOYMENT','BP08:UNIT-034:DEPLOYMENT'
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_separation_deployment,'proposed','awaiting_approval',
-    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
     'Submit separation test deployment for approval.',
-    'BP08:UNIT-034:AWAITING','BP08:UNIT-034:AWAITING',2
+    'BP08:UNIT-034:AWAITING','BP08:UNIT-034:AWAITING',11
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_separation_deployment,'awaiting_approval','authorised',
-    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
     'Authorise separation test deployment.',
-    'BP08:UNIT-034:AUTHORISE','BP08:UNIT-034:AUTHORISE',2
+    'BP08:UNIT-034:AUTHORISE','BP08:UNIT-034:AUTHORISE',11
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_separation_deployment,'authorised','issued',
-    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
     'Issue separation test deployment.',
-    'BP08:UNIT-034:ISSUE','BP08:UNIT-034:ISSUE',2
+    'BP08:UNIT-034:ISSUE','BP08:UNIT-034:ISSUE',11
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_separation_deployment,'issued','acknowledged',
-    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
     'Crew acknowledges separation test deployment.',
-    'BP08:UNIT-034:ACK','BP08:UNIT-034:ACK',2
+    'BP08:UNIT-034:ACK','BP08:UNIT-034:ACK',11
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_separation_deployment,'acknowledged','mobilising',
-    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
     'Crew mobilises for separation test deployment.',
-    'BP08:UNIT-034:MOBILISE','BP08:UNIT-034:MOBILISE',2
+    'BP08:UNIT-034:MOBILISE','BP08:UNIT-034:MOBILISE',11
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_bp08_separation_deployment,'mobilising','active',
-    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
     'Separation test deployment becomes active.',
-    'BP08:UNIT-034:ACTIVE','BP08:UNIT-034:ACTIVE',2
+    'BP08:UNIT-034:ACTIVE','BP08:UNIT-034:ACTIVE',11
   );
   IF (SELECT status FROM sw_police.unit_deployment
       WHERE deployment_id=v_bp08_separation_deployment)<>'active' THEN
@@ -2693,7 +2696,7 @@ BEGIN
     SELECT event_id INTO STRICT v_bp08_geo_event
     FROM sw_police.assign_unit_geographic_responsibility(
       v_bp08_geo_coverage_v1,'SWPS-UNIT-PATROL',v_bp08_geo_area_ref,'SW-GEO-V1',
-      'primary',5,'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'primary',5,'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       'Patrol assumes a second BP02 neighbourhood for live geometry-version acceptance.',
       'BP08:UNIT-028:COVERAGE-V1','BP08:UNIT-028:COVERAGE-V1'
     );
@@ -2703,48 +2706,48 @@ BEGIN
       'BP08-UNIT-028-LIVE-GEOMETRY',v_bp08_geo_area_ref,
       'Live beat deployment spanning a BP02 boundary-version change.',
       2::smallint,v_bp08_geo_memberships,v_bp08_geo_capabilities,
-      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       5,20,'BP08:UNIT-028:DEPLOYMENT','BP08:UNIT-028:DEPLOYMENT'
     );
     PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
       v_bp08_geo_deployment,'proposed','awaiting_approval',
-      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       'Submit live beat deployment for approval.',
       'BP08:UNIT-028:AWAITING','BP08:UNIT-028:AWAITING',5
     );
     PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
       v_bp08_geo_deployment,'awaiting_approval','authorised',
-      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       'Authorise live beat deployment.',
       'BP08:UNIT-028:AUTHORISE','BP08:UNIT-028:AUTHORISE',5
     );
     PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
       v_bp08_geo_deployment,'authorised','issued',
-      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       'Issue live beat deployment.',
       'BP08:UNIT-028:ISSUE','BP08:UNIT-028:ISSUE',5
     );
     PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
       v_bp08_geo_deployment,'issued','acknowledged',
-      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       'Crew acknowledges live beat deployment.',
       'BP08:UNIT-028:ACK','BP08:UNIT-028:ACK',5
     );
     PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
       v_bp08_geo_deployment,'acknowledged','mobilising',
-      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       'Crew mobilises for live beat deployment.',
       'BP08:UNIT-028:MOBILISE','BP08:UNIT-028:MOBILISE',5
     );
     PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
       v_bp08_geo_deployment,'mobilising','active',
-      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       'Live beat deployment becomes active.',
       'BP08:UNIT-028:ACTIVE','BP08:UNIT-028:ACTIVE',5
     );
     PERFORM * FROM sw_police.end_unit_geographic_responsibility(
-      v_bp08_geo_coverage_v1,'officer-person:'||v_candidate1_person_id::text,
-      'BP05:CI:AUTHORITY','BP02 boundary version V1 is superseded by V2.',
+      v_bp08_geo_coverage_v1,'officer-person:'||v_candidate5_person_id::text,
+      'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001','BP02 boundary version V1 is superseded by V2.',
       'BP08:UNIT-028:COVERAGE-END-V1','BP08:UNIT-028:COVERAGE-END-V1',9
     );
     IF (SELECT status FROM sw_police.unit_deployment
@@ -2756,7 +2759,7 @@ BEGIN
     END IF;
     PERFORM * FROM sw_police.assign_unit_geographic_responsibility(
       v_bp08_geo_coverage_v2,'SWPS-UNIT-PATROL',v_bp08_geo_area_ref,'SW-GEO-V2',
-      'primary',9,'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'primary',9,'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       'Patrol reaccepts the same neighbourhood against the revised BP02 geometry boundary.',
       'BP08:UNIT-028:COVERAGE-V2','BP08:UNIT-028:COVERAGE-V2'
     );
@@ -2768,7 +2771,7 @@ BEGIN
     END IF;
     PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
       v_bp08_geo_deployment,'paused','active',
-      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       'Reapprove beat deployment against the revised BP02 geometry boundary.',
       'BP08:UNIT-028:REAPPROVE','BP08:UNIT-028:REAPPROVE',9
     );
@@ -2784,13 +2787,14 @@ BEGIN
     END IF;
     PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
       v_bp08_geo_deployment,'active','stood_down',
-      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'officer-person:'||v_candidate5_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
       'Complete live beat geometry-version acceptance after reapproval.',
       'BP08:UNIT-028:STAND-DOWN','BP08:UNIT-028:STAND-DOWN',10
     );
   
   
   END IF;
+
 
   -- Advance only after the BP05 tick-0/1/2 succession assertions are complete.
   WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<6 LOOP
