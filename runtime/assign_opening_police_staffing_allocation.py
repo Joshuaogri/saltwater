@@ -13,7 +13,11 @@ from typing import Any
 
 import psycopg
 
-from runtime.opening_police_staffing_mapping import expected_mapping, sha
+try:
+    from runtime.opening_police_staffing_mapping import expected_mapping, sha
+except ModuleNotFoundError:
+    # Direct script execution places runtime/ rather than the repository root on sys.path.
+    from opening_police_staffing_mapping import expected_mapping, sha
 
 
 ROOT = Path(__file__).resolve().parents[1]
