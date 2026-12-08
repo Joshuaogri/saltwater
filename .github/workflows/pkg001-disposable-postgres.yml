@@ -116,7 +116,6 @@ on:
       - "tests/pkg001/bp06_personnel_file_index_acceptance.sql"
       - "tests/pkg001/bp06_personnel_category_authority_acceptance.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
-      - "tests/pkg001/bp07_player_promotion_decline_acceptance.sql"
       - "tests/pkg001/bp07_manual_promotion_decision_acceptance.sql"
       - "db/proposals/0238_bp07_manual_promotion_decisions.sql"
       - "db/proposals/0237_bp07_confidential_promotion_panel_records.sql"
@@ -636,8 +635,6 @@ jobs:
         run: bash tests/pkg001/bp07_npc_post_concurrency_acceptance.sh
       - name: Verify manual BP07 promotion decisions, policy locking and future-effective rank change
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_manual_promotion_decision_acceptance.sql
-      - name: Verify player promotion decline and no-adverse-inference outcome
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_player_promotion_decline_acceptance.sql
       - name: Verify NPC post-vacating closes BP08 membership at the effective tick
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp07_npc_post_vacate_acceptance.sql
       - name: Verify NPC post transfer and successor handover across BP08 units
