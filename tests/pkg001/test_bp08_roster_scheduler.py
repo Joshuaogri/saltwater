@@ -79,7 +79,7 @@ class BP08RosterPlanScheduleHandlerTests(unittest.TestCase):
         self.assertIn("unit_command_roles_at_tick", cursor.executed[1][0])
         self.assertIn("publish_duty_roster_plan_automatically", cursor.executed[2][0])
         self.assertEqual(cursor.executed[2][1], (
-            plan_id, actor_id, "appointment-1",
+            plan_id, actor_id, "appointment-1", "appointment-1", "appointment-1",
             f"saltwater:bp08:roster:{plan_id}",
             f"saltwater:bp08:roster:{plan_id}",
         ))
