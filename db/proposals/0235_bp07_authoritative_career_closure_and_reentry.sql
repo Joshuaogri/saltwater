@@ -20,7 +20,8 @@ AS $bp07$
 DECLARE
   v_runtime sw_runtime.state%ROWTYPE;
   v_engagement sw_police.personnel_service_engagement%ROWTYPE;
-  v_service_event sw_police.personnel_service_event%ROWTYPE;
+  v_service_event_id bigint;
+  v_service_effective_tick bigint;
   v_personnel sw_police.personnel%ROWTYPE;
   v_career sw_police.career_episode%ROWTYPE;
   v_event_type smallint;
@@ -49,15 +50,16 @@ BEGIN
     RAISE EXCEPTION 'career closure requires an authoritative BP06 separation or death service state';
   END IF;
 
-  SELECT * INTO STRICT v_service_event
-  FROM sw_police.personnel_service_event
+  SELECT service_event_id,effective_tick
+    INTO STRICT v_service_event_id,v_service_effective_tick
+  FROM sw_police.personnel_service_event_current
   WHERE appointment_id=p_appointment_id
     AND new_state=v_engagement.service_state
     AND event_kind='service_state_changed'
   ORDER BY effective_tick DESC,service_event_id DESC
   LIMIT 1;
-  IF v_service_event.effective_tick<>v_engagement.effective_to_tick
-     OR v_service_event.effective_tick>v_runtime.world_tick THEN
+  IF v_service_effective_tick<>v_engagement.effective_to_tick
+     OR v_service_effective_tick>v_runtime.world_tick THEN
     RAISE EXCEPTION 'career closure requires the current effective BP06 terminal service event no later than the committed tick';
   END IF;
 
@@ -76,7 +78,7 @@ BEGIN
   WHERE idempotency_key='SW-BP07:CAREER-CLOSE:'||p_source_ref;
   IF FOUND THEN
     IF v_existing.attributes->>'appointment_id'<>p_appointment_id::text
-       OR v_existing.attributes->>'service_event_id'<>v_service_event.service_event_id::text
+       OR v_existing.attributes->>'service_event_id'<>v_service_event_id::text
        OR v_existing.attributes->>'service_state'<>v_engagement.service_state
        OR v_existing.source_ref<>p_source_ref
        OR NOT EXISTS (
@@ -119,9 +121,9 @@ BEGIN
       'personnel_id',v_engagement.personnel_id,
       'career_id',v_career.career_id,
       'appointment_id',p_appointment_id,
-      'service_event_id',v_service_event.service_event_id,
+      'service_event_id',v_service_event_id,
       'service_state',v_engagement.service_state,
-      'effective_tick',v_service_event.effective_tick,
+      'effective_tick',v_service_effective_tick,
       'actor_ref',p_actor_ref,'authority_ref',p_authority_ref,
       'reason',p_reason,'player_controlled',false
     ),
@@ -142,19 +144,19 @@ BEGIN
   ) VALUES (
     v_event_id,v_career.career_id,v_engagement.personnel_id,'career_ended',
     v_career.career_stage,v_career.career_stage,'active','ended',
-    v_service_event.effective_tick,p_actor_ref,p_authority_ref,
+    v_service_effective_tick,p_actor_ref,p_authority_ref,
     p_source_ref,p_reason
   );
 
   -- End linked BP08 memberships and release posts without deleting immutable appointments.
   UPDATE sw_police.unit_membership
   SET actual_end_tick=least(
-    coalesce(planned_end_tick,v_service_event.effective_tick-1),
-    v_service_event.effective_tick-1
+    coalesce(planned_end_tick,v_service_effective_tick-1),
+    v_service_effective_tick-1
   )
   WHERE personnel_id=v_engagement.personnel_id
     AND actual_end_tick IS NULL
-    AND effective_from_tick<v_service_event.effective_tick;
+    AND effective_from_tick<v_service_effective_tick;
 
   FOR v_post IN
     SELECT p.post_id
@@ -163,11 +165,11 @@ BEGIN
       AND EXISTS (
         SELECT 1 FROM sw_police.career_post_appointment a
         WHERE a.post_id=p.post_id AND a.career_id=v_career.career_id
-          AND a.effective_from_tick<=v_service_event.effective_tick
-          AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=v_service_event.effective_tick)
+          AND a.effective_from_tick<=v_service_effective_tick
+          AND (a.effective_to_tick IS NULL OR a.effective_to_tick>=v_service_effective_tick)
       )
       AND sw_police.authorised_post_occupancy_at_tick(
-        p.post_id,v_service_event.effective_tick,NULL
+        p.post_id,v_service_effective_tick,NULL
       )='vacant'
     FOR UPDATE OF p
   LOOP
@@ -178,7 +180,7 @@ BEGIN
       post_id,event_code,prior_status,new_status,effective_tick,
       source_ref,actor_ref,reason
     ) VALUES (
-      v_post.post_id,'vacated','filled','vacant',v_service_event.effective_tick,
+      v_post.post_id,'vacated','filled','vacant',v_service_effective_tick,
       p_source_ref||':post-vacated:'||v_post.post_id,
       p_actor_ref,p_reason
     );
