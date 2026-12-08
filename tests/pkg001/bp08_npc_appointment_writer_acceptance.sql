@@ -8,6 +8,9 @@ DECLARE
   v_acl text;
   v_trigger_definition text;
   v_qualification_definition text;
+  v_missing_personnel_id uuid;
+  v_post_id text;
+  v_rejected boolean:=false;
 BEGIN
   -- Resolve the exact declared signature directly. Text formatting from
   -- pg_get_function_identity_arguments is not a stable lookup contract.
@@ -61,6 +64,32 @@ BEGIN
   IF position('unit_membership' IN v_trigger_definition)=0
      OR position('authorised_post_component_owner_at' IN v_trigger_definition)=0 THEN
     RAISE EXCEPTION 'NPC post appointment must flow through the BP08 effective-dated membership integration';
+  END IF;
+  -- Runtime negative path: a random UUID with no BP06 personnel dossier
+  -- must be rejected before creating an event, appointment or membership.
+  v_missing_personnel_id:=gen_random_uuid();
+  SELECT post_id INTO STRICT v_post_id
+  FROM sw_police.authorised_post
+  WHERE position_id='SWPS-POS-PATROL' AND post_status='vacant'
+  ORDER BY post_id LIMIT 1;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_missing_personnel_id,v_post_id,'substantive',0,
+      'test:bp08-invalid-bp06-identity','BP08:TEST:INVALID-BP06-IDENTITY',
+      'Reject appointment without an authoritative BP06 personnel dossier',
+      'BP08:TEST:INVALID-BP06-IDENTITY','BP08:TEST:INVALID-BP06-IDENTITY'
+    );
+    RAISE EXCEPTION 'BP08 accepted a post appointment without a BP06 personnel identity';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM<>'NPC post appointment requires active established BP06 personnel' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR EXISTS(SELECT 1 FROM sw_police.career_post_appointment WHERE personnel_id=v_missing_personnel_id)
+     OR EXISTS(SELECT 1 FROM sw_police.unit_membership WHERE personnel_id=v_missing_personnel_id)
+     OR EXISTS(SELECT 1 FROM sw_core.simulation_event
+               WHERE idempotency_key='BP08:TEST:INVALID-BP06-IDENTITY') THEN
+    RAISE EXCEPTION 'invalid BP06 identity rejection left a partial event, appointment or membership';
   END IF;
 END
 $bp08_npc_appointment$;
