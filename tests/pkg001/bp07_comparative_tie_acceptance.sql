@@ -117,6 +117,8 @@ BEGIN
     'bp07-tie-deferred-'||v_snapshots[1]::text
   );
 
+  -- An unresolved tie must be rejected before the general Board-proceeding gate;
+  -- this proves no approval can bypass the published-criteria deferral.
   BEGIN
     PERFORM sw_police.record_npc_promotion_board_decision(
       v_snapshots[1],'approved','BP07-PROMOTION-POLICY-v1',v_tick+1,
