@@ -53,7 +53,7 @@ DECLARE
 BEGIN
   IF p_eligibility_snapshot_id IS NULL
      OR length(btrim(coalesce(p_record_type,''))) NOT BETWEEN 1 AND 80
-     OR jsonb_typeof(p_record_content)<>'object'
+     OR jsonb_typeof(coalesce(p_record_content,'null'::jsonb))<>'object'
      OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 120
      OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 1 AND 200
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 500
@@ -138,6 +138,7 @@ DECLARE
   v_allow boolean:=false;
   v_deny boolean:=false;
   v_resource text;
+  v_audit_policy_version text;
 BEGIN
   IF p_session_id IS NULL OR p_panel_record_id IS NULL
      OR length(btrim(coalesce(p_purpose,''))) NOT BETWEEN 1 AND 120 THEN
@@ -161,6 +162,15 @@ BEGIN
     ) g;
   END IF;
 
+  v_audit_policy_version:=v_session.policy_version;
+  IF v_audit_policy_version IS NULL THEN
+    SELECT policy_version INTO v_audit_policy_version
+    FROM sw_auth.policy_version WHERE active;
+  END IF;
+  IF v_audit_policy_version IS NULL THEN
+    RAISE EXCEPTION 'BP42 audit cannot proceed without an active policy version';
+  END IF;
+
   INSERT INTO sw_auth.audit(
     decided_at,principal_id,session_id,action,resource,purpose,
     allowed,reason,policy_version,correlation_id
@@ -174,7 +184,7 @@ BEGIN
       WHEN NOT v_allow THEN 'no matching BP42 allow grant'
       ELSE 'BP42 allow grant'
     END,
-    v_session.policy_version,p_panel_record_id
+    v_audit_policy_version,p_panel_record_id
   );
 
   IF NOT coalesce(v_allow AND NOT v_deny,false) THEN
