@@ -1,3 +1,4 @@
+-- Full BP08 disposable acceptance includes this integrated deployment-order contract.
 \set ON_ERROR_STOP on
 DO $bp08_deployment_orders$
 DECLARE
