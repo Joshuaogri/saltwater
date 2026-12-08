@@ -41,7 +41,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 | CAREER-022 | Acting Chief only | **Verified** | BP05 acting-command acceptance attempts an acting appointment against the canonical Chief post and proves the database rejects it with the dedicated formal Chief selection-procedure guard; no acting appointment row is created. Chief succession cannot be obtained through acting-only command. Full BP05 disposable workflow [47818355673](https://github.com/Joshuaogri/saltwater/actions/runs/47818355673), step 9 passed. |
 | CAREER-023 | Chief five-year term and one valid renewal | **Verified** | The BP05 runtime/database E2E asserts the initial Chief term ends on the exact fifth BP37 calendar anniversary and a player-approved renewal creates a contiguous second term for the same incumbent. BP05 disposable workflow [47960305965](https://github.com/Joshuaogri/saltwater/actions/runs/47960305965) passed. |
 | CAREER-024 | Chief attempts third term | **Verified** | A concurrency-safe guard locks the canonical Chief post and rejects any third term for the same incumbent after two terms. The revised database E2E preserves one player-approved renewal, then attempts a third term directly and asserts the database rejects it. BP05 disposable workflow [47960305965](https://github.com/Joshuaogri/saltwater/actions/runs/47960305965) passed. |
-| CAREER-025 | Chief tenure ends before 35 service years | **Partial** | Chief-term and succession primitives exist, but no acceptance proves a non-retiring incumbent leaves the Chief post at the term limit, continues ordinary police service, and cannot obtain a third term. The current E2E's term-3 path also prevents treating the ten-year exit as verified. |
+| CAREER-025 | Chief tenure ends before 35 service years | **Verified** | The revised runtime/database E2E serves one player-approved renewal, rejects a third term, records the player's rejection of further renewal at the second term's final tick, opens succession at the exact ten-year boundary, excludes the capped incumbent from the new shortlist, and proves the career and BP06 service remain active while the Chief post is vacant. BP05 disposable workflow [47961584639](https://github.com/Joshuaogri/saltwater/actions/runs/47961584639) passed. |
 | CAREER-026 | Chief tenure ends after 35 service years | **Verified** | The same exact-boundary retirement writer retires the Police Chief; positive-path disposable acceptance [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012). |
 | CAREER-027 | Approved service calculation correction | **Verified** | The BP05 retirement runtime/database E2E captures a resolved baseline, records an authorised erroneous credit decision, proves the service-year reader holds as unresolved, reverses the decision with provenance, and proves the same completed-service-years and 35th-anniversary projection are deterministically restored. BP05 disposable workflow [47961584639](https://github.com/Joshuaogri/saltwater/actions/runs/47961584639), step 38 passed. |
 | CAREER-028 | Duplicate service-credit event | **Verified** | Proposal 0054 append-only decision ledger; positive-path fixture proves exact replay, conflict detection and reversal in [46269484012](https://github.com/Joshuaogri/saltwater/actions/runs/46269484012). |
@@ -95,8 +95,8 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 | Status | Scenarios |
 |---|---:|
-| Verified | 34 |
-| Partial | 8 |
+| Verified | 35 |
+| Partial | 7 |
 | Not evidenced | 2 |
 | Total | 44 |
 
