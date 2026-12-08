@@ -403,8 +403,8 @@ BEGIN
     v_session,v_panel_record_id,'promotion_board'
   );
   IF v_panel_allowed_count<>1
-     OR NOT has_table_privilege('sw_game_readonly','sw_police.career_promotion_panel_record','SELECT')=false
-     OR NOT has_table_privilege('sw_game_command','sw_police.career_promotion_panel_record','SELECT')=false THEN
+     OR has_table_privilege('sw_game_readonly','sw_police.career_promotion_panel_record','SELECT')
+     OR has_table_privilege('sw_game_command','sw_police.career_promotion_panel_record','SELECT') THEN
     RAISE EXCEPTION 'BP42 did not protect and permit authorised promotion panel access';
   END IF;
 
