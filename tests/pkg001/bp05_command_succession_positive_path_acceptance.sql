@@ -90,6 +90,8 @@ DECLARE
   v_bp08_incident_deployment uuid:='00000000-0000-4000-8000-000000000851';
   v_bp08_incident_deployment_event bigint;
   v_bp08_incident_membership uuid;
+  v_preference_result record;
+  v_preference_replay record;
   v_bp08_handover_rows integer;
   v_unit_membership_rows bigint;
   v_authorised_post_count_before bigint;
@@ -1484,6 +1486,29 @@ BEGIN
     deployment_id,membership_id,assigned_tick,role_code,source_ref
   ) VALUES(v_bp08_incident_deployment,v_bp08_incident_membership,0,
     'incident_crew','BP05-D03:INCIDENT-DEPLOYMENT');
+
+  SELECT * INTO STRICT v_preference_result
+  FROM sw_police.record_player_unit_preference(
+    'BP05-D03:PLAYER-PREFERENCE-001','SWPS-UNIT-PATROL',
+    'player:preferred-patrol-task','Player requests a different patrol priority',
+    0,'BP05-D03:PLAYER-PREFERENCE','BP05-D03:PLAYER-PREFERENCE-IDEM-001'
+  );
+  IF v_preference_result.decision<>'refused_conflict'
+     OR v_preference_result.blocking_deployment_id<>v_bp08_incident_deployment
+     OR (SELECT status FROM sw_police.unit_deployment
+         WHERE deployment_id=v_bp08_incident_deployment)<>'active' THEN
+    RAISE EXCEPTION 'player preference must be refused while an authorised incident deployment remains active';
+  END IF;
+  SELECT * INTO STRICT v_preference_replay
+  FROM sw_police.record_player_unit_preference(
+    'BP05-D03:PLAYER-PREFERENCE-001','SWPS-UNIT-PATROL',
+    'player:preferred-patrol-task','Player requests a different patrol priority',
+    0,'BP05-D03:PLAYER-PREFERENCE','BP05-D03:PLAYER-PREFERENCE-IDEM-001'
+  );
+  IF NOT v_preference_replay.replayed OR
+     v_preference_replay.preference_event_id<>v_preference_result.preference_event_id THEN
+    RAISE EXCEPTION 'player preference refusal must replay idempotently';
+  END IF;
 
   BEGIN
     PERFORM * FROM sw_police.change_unit_lifecycle_state(

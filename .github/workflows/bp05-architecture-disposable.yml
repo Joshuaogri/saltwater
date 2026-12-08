@@ -24,6 +24,7 @@ on:
       - "db/proposals/0247_bp08_position_qualification_policy_gate.sql"
       - "db/proposals/0241_bp08_controlled_unit_deployment_orders.sql"
       - "db/proposals/0251_bp08_bp12_handover_accountability.sql"
+      - "db/proposals/0252_bp08_player_preference_conflict_gate.sql"
       - "db/proposals/0242_bp08_geographic_attachment_lifecycle.sql"
       - "db/proposals/0243_bp08_unit_status_and_dissolution_controls.sql"
       - "db/proposals/0245_bp08_bp37_attachment_duration_guard.sql"
@@ -196,6 +197,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0241_bp08_controlled_unit_deployment_orders.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0251_bp08_bp12_handover_accountability.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0252_bp08_player_preference_conflict_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0243_bp08_unit_status_and_dissolution_controls.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0127_bp08_roster_planning_foundation.sql
