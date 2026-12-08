@@ -167,7 +167,7 @@ BEGIN
   FROM jsonb_array_elements(v_decisions) d
   WHERE d->>'candidate_ref'=v_candidate_ref;
   IF v_decision IS NULL OR v_decision NOT IN ('approved','not_approved','deferred')
-     OR jsonb_object_length(v_reasons)<>v_criterion_count
+     OR (SELECT count(*) FROM jsonb_object_keys(v_reasons))<>v_criterion_count
      OR EXISTS(SELECT 1 FROM jsonb_array_elements(v_criteria) c WHERE NOT (v_reasons ? (c->>'criterion_code')))
      OR coalesce(jsonb_array_length((SELECT d->'evidence_refs' FROM jsonb_array_elements(v_decisions) d WHERE d->>'candidate_ref'=v_candidate_ref)),0)=0 THEN
     RAISE EXCEPTION 'BP07 Board decision must be reasoned against every pre-published criterion and cite evidence';
