@@ -238,15 +238,15 @@ BEGIN
   SELECT rank_code||':'||assignment_type||':'||effective_from_tick::text
   INTO STRICT v_rank_projection_second
   FROM sw_police.career_current_rank WHERE career_id=v_old.career_id;
-  SELECT position_appointment_id::text||':'||post_id
+  SELECT post_id||':'||effective_from_tick::text
   INTO STRICT v_post_projection_first
   FROM sw_police.career_current_post WHERE career_id=v_old.career_id;
-  SELECT position_appointment_id::text||':'||post_id
+  SELECT post_id||':'||effective_from_tick::text
   INTO STRICT v_post_projection_second
   FROM sw_police.career_current_post WHERE career_id=v_old.career_id;
   IF v_rank_projection_first<>v_rank_projection_second
      OR v_post_projection_first<>v_post_projection_second
-     OR v_post_projection_first<>v_abolished_appointment::text||':'||v_abolition_destination THEN
+     OR v_post_projection_first<>v_abolition_destination||':'||(v_tick+2)::text THEN
     RAISE EXCEPTION 'view-backed career projections are not deterministic after immutable rank/post event history changes';
   END IF;
 
