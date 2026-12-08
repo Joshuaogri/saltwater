@@ -2005,12 +2005,12 @@ BEGIN
     v_bp08_incident_deployment,'active','stood_down',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
     'Stand down case-support deployment after the BP12 handover is accepted.',
-    'BP05-D03:CASE-SUPPORT-STAND-DOWN','BP05-D03:CASE-SUPPORT-STAND-DOWN',1
+    'BP05-D03:CASE-SUPPORT-STAND-DOWN','BP05-D03:CASE-SUPPORT-STAND-DOWN',0
   );
   IF (SELECT status FROM sw_police.unit_deployment
       WHERE deployment_id=v_bp08_incident_deployment)<>'stood_down'
      OR (SELECT count(*) FROM sw_police.unit_deployment_member
-      WHERE deployment_id=v_bp08_incident_deployment AND released_tick=1)<>4 THEN
+      WHERE deployment_id=v_bp08_incident_deployment AND released_tick=0)<>4 THEN
     RAISE EXCEPTION 'BP08 case-support deployment must release all four crew members after BP12 handover';
   END IF;
   IF (SELECT count(*) FROM sw_police.organisation_command_handover)<>v_bp05_handover_count
