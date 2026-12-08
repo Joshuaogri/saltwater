@@ -636,14 +636,14 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_personnel_file_index_acceptance.sql
       - name: Verify BP06 personnel category and authority boundaries
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_personnel_category_authority_acceptance.sql
+      - name: Apply canonical BP05 Chief qualification policy
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0261_bp05_chief_position_qualification_policy.sql
       - name: Verify BP05 NPC Police Chief selection rules
         run: python -m unittest tests.pkg001.test_police_chief_selection -v
       - name: Verify BP05 empty-establishment command succession controls
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_acceptance.sql
       - name: Verify BP05 positive-path NPC succession, acting command and organisational handover
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp05_command_succession_positive_path_acceptance.sql
-      - name: Apply canonical BP05 Chief qualification policy
-        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0261_bp05_chief_position_qualification_policy.sql
       - name: Verify BP08 unit catalogue, establishment and readiness
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/unit_deployment_acceptance.sql
       - name: Verify BP08 controlled NPC appointment security and membership integration
