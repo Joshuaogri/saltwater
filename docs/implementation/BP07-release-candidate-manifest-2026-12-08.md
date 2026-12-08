@@ -15,6 +15,7 @@ Included:
 - Existing BP30 governance authority resolver: proposal `0061_bp30_governance_authority_records.sql`.
 - BP07 independent verification and BP30 exact-scope approval guard: proposal `0269_bp07_independent_service_credit_authority_guard.sql`.
 - BP30 NPC-only promotion review runtime in `runtime/bp30_governance.py` plus durable review filing, stay, determination and owner handovers in proposal `0270_bp07_promotion_review_persistence.sql`, reusing the existing confidential BP42 panel-record ledger.
+- BP41 in-game candidate and owner notifications, with separate delivery/acknowledgement state and idempotent replay.
 - Criterion register: `docs/implementation/BP07-criterion-evidence-register-2026-12-08.md`.
 - Existing BP07 controlled rank/post, career closure, re-entry, qualification and BP42 interfaces.
 
@@ -41,6 +42,7 @@ Register: [BP07 criterion-to-evidence register](BP07-criterion-evidence-register
 |---|---|---|
 | [PKG-001 disposable PostgreSQL run 48172365105](https://github.com/Joshuaogri/saltwater/actions/runs/48172365105) | **Success** | Applied the BP07 service-credit guard after the future-effective promotion fixture advanced BP37 time; verified valid credit, missing/revoked/expired authority rejection, verifier/proposer/approver/subject separation, self-approval rejection, and overlapping credit/exclusion conflict detection. |
 | [BP30 fast-feedback governance job 147854937932](https://github.com/Joshuaogri/saltwater/actions/runs/48172809531/job/147854937932) | **Success** | Tested NPC-only review filing, notice reference, deadline checks, reviewer independence, permitted grounds/remedies, explicit stay, determination window, and BP05/BP06/BP08/BP32/BP42/BP44 handover acknowledgements. |
+| [BP30/BP41 fast-feedback job 147865631564](https://github.com/Joshuaogri/saltwater/actions/runs/48175867942/job/147865631564) | **Success** | Tested confirmed in-game review notice delivery before filing, recipient acknowledgement, owner notifications and idempotent replay. |
 | [BP44/quality fast-feedback job](https://github.com/Joshuaogri/saltwater/actions/runs/48172809531) | **Success** | Existing quality/change-control regression group passed. |
 | [BP07 44-scenario traceability](BP07-CAREER-001-044-traceability-2026-12-04.md) | **44/44 scenario rows verified** | Scenario evidence only; not the criterion denominator. |
 
@@ -90,7 +92,7 @@ The owner acknowledgement mechanism exists in the BP30 in-memory review runtime;
 
 This candidate is **not releasable** while:
 1. 11 criteria remain Partial and one criterion (comparative tie handling) is Not evidenced.
-2. Notice delivery/acknowledgement and a transactional cross-owner outbox are not implemented; review event records and six-owner acknowledgements are durable in the existing confidential panel ledger.
+2. Durable BP41 provider-receipt persistence and an atomic delivery-to-review/cross-owner outbox remain open; review event records and six-owner acknowledgements are durable in the existing confidential panel ledger.
 3. Review/stay state is not yet integrated with irreversible BP07 career closure.
 4. Full Board composition/quorum/recusal and comparative-selection acceptance remain partial.
 5. Full BP07 dependency compatibility and partial-failure reconciliation are not complete.
