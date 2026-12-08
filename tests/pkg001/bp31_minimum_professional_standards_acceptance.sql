@@ -69,6 +69,11 @@ DECLARE
   v_snapshot_id uuid;
   v_snapshot_after_overturn uuid;
   v_snapshot_criteria jsonb;
+  v_panel_record_id uuid;
+  v_denied_principal uuid:=gen_random_uuid();
+  v_denied_session uuid:=gen_random_uuid();
+  v_panel_allowed_count integer;
+  v_panel_denied_count integer;
 BEGIN
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1
     AND state=2 AND player_present;
@@ -372,6 +377,74 @@ BEGIN
       AND x->'evidence_refs' @> '["PS-TEST-FINDING-001:inconclusive"]'::jsonb
   ) THEN
     RAISE EXCEPTION 'BP07 eligibility snapshot did not preserve the current inconclusive BP31 finding';
+  END IF;
+
+  -- CAREER-039: panel records are confidential, never directly selectable by
+  -- game roles, and are returned only through a BP42 session permission.
+  v_panel_record_id:=sw_police.record_career_promotion_panel_record(
+    v_snapshot_id,'conduct_review_note',
+    jsonb_build_object(
+      'summary','Confidential Board evidence: current final finding disclosed for consideration.',
+      'finding_ref','PS-TEST-FINDING-001',
+      'disposition','pending policy-based Board assessment'
+    ),
+    'simulation:board-of-promotions','BP07:BOARD-OF-PROMOTIONS',
+    'Disposable confidential promotion panel record',
+    'BP07:TEST:PANEL:CONDUCT:001','bp07-test-panel-conduct-0001'
+  );
+  INSERT INTO sw_auth.permission_grant(
+    action,resource_pattern,purpose,effect,principal_id,policy_version
+  ) VALUES(
+    'read_promotion_panel_record','promotion-panel/'||v_panel_record_id::text,
+    'promotion_board','allow',v_admin,v_policy
+  );
+  SELECT count(*) INTO v_panel_allowed_count
+  FROM sw_police.career_promotion_panel_record_for_session(
+    v_session,v_panel_record_id,'promotion_board'
+  );
+  IF v_panel_allowed_count<>1
+     OR NOT has_table_privilege('sw_game_readonly','sw_police.career_promotion_panel_record','SELECT')=false
+     OR NOT has_table_privilege('sw_game_command','sw_police.career_promotion_panel_record','SELECT')=false THEN
+    RAISE EXCEPTION 'BP42 did not protect and permit authorised promotion panel access';
+  END IF;
+
+  INSERT INTO sw_auth.principal(
+    principal_id,issuer,subject,principal_kind,status,person_id
+  ) VALUES(
+    v_denied_principal,'saltwater-test','bp07-panel-denied-player',
+    'player','active',v_subject
+  );
+  INSERT INTO sw_auth.session(
+    session_id,principal_id,credential_digest,status,issued_at,expires_at,
+    active_person_id,policy_version
+  ) VALUES(
+    v_denied_session,v_denied_principal,gen_random_bytes(32),'active',
+    clock_timestamp(),clock_timestamp()+interval '1 hour',v_subject,v_policy
+  );
+  SELECT count(*) INTO v_panel_denied_count
+  FROM sw_police.career_promotion_panel_record_for_session(
+    v_denied_session,v_panel_record_id,'promotion_board'
+  );
+  IF v_panel_denied_count<>0
+     OR NOT EXISTS(
+       SELECT 1 FROM sw_auth.audit
+       WHERE session_id=v_denied_session
+         AND action='read_promotion_panel_record'
+         AND resource='promotion-panel/'||v_panel_record_id::text
+         AND purpose='promotion_board' AND NOT allowed
+     )
+     OR NOT EXISTS(
+       SELECT 1 FROM sw_auth.audit
+       WHERE session_id=v_session
+         AND action='read_promotion_panel_record'
+         AND resource='promotion-panel/'||v_panel_record_id::text
+         AND purpose='promotion_board' AND allowed
+     )
+     OR has_function_privilege('sw_game_readonly',
+       'sw_police.record_career_promotion_panel_record(uuid,text,jsonb,text,text,text,text,text)','EXECUTE')
+     OR NOT has_function_privilege('sw_game_readonly',
+       'sw_police.career_promotion_panel_record_for_session(uuid,uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'BP42 promotion panel reader did not deny/audit unauthorised access or preserve authorised access';
   END IF;
 
   -- PERS-017: an independent authorised review supersedes the current outcome,
