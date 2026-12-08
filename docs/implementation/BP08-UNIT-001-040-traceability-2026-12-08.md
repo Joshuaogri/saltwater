@@ -1,0 +1,77 @@
+# BP08 UNIT-001–UNIT-040 criterion-to-evidence matrix — 2026-12-08
+
+**Authority:** Original BP08 specification, section 15. This matrix is an evidence inventory, not a pass report. "Implemented/tested slice" means the named source/test demonstrates part or all of the described behavior; it does not certify the full scenario or the complete disposable PostgreSQL chain. The current opening fixtures intentionally have 500 NPC personnel and 500 NPC career episodes but no approved rank/post allocations, 0 filled unit posts and no populated command incumbents. No staffing or deployment is invented to make a test pass.
+
+## Criterion matrix
+
+| ID | Original scenario | Evidence status | Existing evidence / remaining boundary |
+|---|---|---|---|
+| UNIT-001 | Create valid unit with mandate and parent | **Partial** | `unit_deployment_acceptance.sql` checks the 31 canonical unit profiles, type, city-state scope and non-empty capability catalog; parent/mandate lifecycle is not fully asserted. |
+| UNIT-002 | Create unit without mandate/type | **Not evidenced** | No dedicated draft/non-operational creation rejection test identified. |
+| UNIT-003 | Parent-child cycle | **Not evidenced** | Acyclic hierarchy mutation acceptance not identified. |
+| UNIT-004 | Unit has no staff | **Implemented/tested slice** | `unit_deployment_acceptance.sql` verifies 480 posts vacant, 0 filled, 31 unavailable and 0 staffing/dispatch eligible. |
+| UNIT-005 | Unit has no commander | **Implemented/tested slice** | `bp08_unit_command_role_reconciliation_acceptance.sql` verifies 65 command posts (20 Branch Head, 45 Unit Supervisor) remain unfilled in the empty opening fixture. |
+| UNIT-006 | Create approved establishment | **Implemented/tested slice** | `unit_deployment_acceptance.sql` reconciles 31 units and 480 authorised posts; `bp08_temporal_post_ownership_acceptance.sql` verifies effective ownership. |
+| UNIT-007 | Assign beyond establishment | **Partial** | Controlled NPC appointment and post occupancy guards exist; a complete authorised temporary over-strength exception scenario is not evidenced. |
+| UNIT-008 | Assign person without valid BP-06 identity | **Implemented/tested slice** | `bp08_npc_appointment_writer_acceptance.sql` inspects identity/service/career guards; full negative transaction case remains to be confirmed in the integrated run. |
+| UNIT-009 | Assign suspended employee | **Partial** | Appointment and roster eligibility consume authoritative service status; a dedicated suspended-person unit-post scenario is not identified. |
+| UNIT-010 | Assign person to two primary units | **Partial** | Effective-dated membership and post transfer protections exist; full cross-unit primary membership concurrency case is not identified. |
+| UNIT-011 | Add temporary attachment | **Not implemented/evidenced** | No full attachment writer/lifecycle or acceptance identified. |
+| UNIT-012 | Attachment expires | **Not implemented/evidenced** | No expiry/return/extension lifecycle acceptance identified. |
+| UNIT-013 | Transfer primary unit | **Implemented/tested slice** | BP07 post-vacate/transfer acceptance and BP08 effective post-owner readers cover career-post membership handover; broader manual transfer workflow remains to be reconciled. |
+| UNIT-014 | Unit rename | **Not evidenced** | Stable-ID rename and historical-name preservation test not identified. |
+| UNIT-015 | Unit merger/split | **Not evidenced** | Successor relationship and merger/split history acceptance not identified. |
+| UNIT-016 | Acting commander appointed | **Implemented/tested slice** | Command-role reader consumes BP05 acting appointment, scope and authority; BP05 succession/acting-command acceptance is a supporting owner test. |
+| UNIT-017 | Commander absent with no approved successor | **Partial** | Vacant command posts are not filled by inference; dedicated BP08 blocked-tasking acceptance is not identified. |
+| UNIT-018 | Conflicted approval authority | **Partial** | BP05 succession and authority interfaces exist; complete BP08 conflict-routing acceptance is not identified. |
+| UNIT-019 | Deployment order lacks issuer authority | **Not implemented/evidenced** | Base deployment tables/status vocabulary exist; a controlled BP08 order writer and authority rejection test are not evidenced. |
+| UNIT-020 | Deploy person without required qualification | **Partial** | Capability qualification readiness and dispatch-readiness tests block readiness on qualification gaps; BP08 deployment-order enforcement is not implemented/evidenced. |
+| UNIT-021 | Deploy unavailable person | **Partial** | Roster candidate readiness consumes BP33 availability; deployment writer enforcement is not evidenced. |
+| UNIT-022 | Duplicate deployment order | **Not implemented/evidenced** | Roster assignment is idempotent, but a distinct unit deployment-order idempotency acceptance is absent. |
+| UNIT-023 | Out-of-order deployment events | **Not implemented/evidenced** | No controlled deployment event reconciliation acceptance identified. |
+| UNIT-024 | Deployment is stood down | **Not implemented/evidenced** | No controlled BP08 stand-down/relief/closure writer acceptance identified. |
+| UNIT-025 | Incident commander changes | **Partial** | BP12/BP10 handover interfaces exist; BP08 deployment accountability update and retention test is not identified. |
+| UNIT-026 | Case support is requested | **Not evidenced** | No case-support tasking interface acceptance identified. |
+| UNIT-027 | Two units claim exclusive coverage | **Not implemented/evidenced** | No canonical BP02-linked primary coverage/secondary support ownership model or conflict acceptance identified. |
+| UNIT-028 | Coverage boundary changes | **Not implemented/evidenced** | No effective-dated BP02 coverage assignment history acceptance identified. |
+| UNIT-029 | External location task | **Implemented/tested slice** | `0026_bp08_unit_deployment.sql` constrains deployment geographic scope to `SALTWATER_CITY_STATE`; complete external task rejection test not identified. |
+| UNIT-030 | Unit resource becomes unavailable | **Partial** | BP09 resource/readiness and BP11 interfaces exist; integrated unit readiness degradation scenario not identified. |
+| UNIT-031 | Readiness data missing/stale | **Implemented/tested slice** | `bp08_capability_qualification_readiness_acceptance.sql` verifies unknown and gap states when qualification policy/evidence is absent; stale multi-source freshness aggregation remains open. |
+| UNIT-032 | Emergency surge deployment | **Not implemented/evidenced** | No authority/duration/review/displaced-risk emergency surge order workflow or test identified. |
+| UNIT-033 | Unit suspended | **Partial** | Unit status history supports unavailable/out-of-service states; suspension task-blocking and active-task resolution acceptance is not identified. |
+| UNIT-034 | Employee separates | **Implemented/tested slice** | BP07 retirement/service closure tests close BP08 membership at the effective tick; full deployment closure across separation remains unverified. |
+| UNIT-035 | Population cap reached | **Implemented/tested slice** | BP06 population-cap acceptance is the authoritative cross-owner gate; BP08 cannot create people. |
+| UNIT-036 | Player preference conflicts with organisational order | **Not evidenced** | No BP08 player preference-versus-authorised-order acceptance identified. |
+| UNIT-037 | Simulation paused | **Partial** | BP37 tick/pause guards are used by roster writers; full membership/attachment/deployment transition freeze test remains open. |
+| UNIT-038 | Unauthorised roster query | **Implemented/tested slice** | `bp08_protected_unit_roster_reader_acceptance.sql` verifies BP42-protected roster reader controls. |
+| UNIT-039 | Unit dissolved with active deployments | **Not implemented/evidenced** | No controlled dissolution gate that resolves all active deployments identified. |
+| UNIT-040 | Rebuild membership/readiness projections | **Partial** | Membership/readiness are derived from effective-dated career/post sources; deterministic full event replay/rebuild acceptance is not identified. |
+
+## Existing BP08 acceptance files wired in the disposable workflow
+
+- `tests/pkg001/unit_deployment_acceptance.sql` — catalogue, 31-unit/480-post establishment, empty staffing, unavailable/readiness baseline.
+- `tests/pkg001/bp08_npc_appointment_writer_acceptance.sql` — controlled NPC appointment writer security and career-post membership integration.
+- `tests/pkg001/bp08_unit_command_role_reconciliation_acceptance.sql` — command-role projection and vacant opening command posts.
+- `tests/pkg001/bp08_unit_post_staffing_reconciliation_acceptance.sql` — post-level staffing classification.
+- `tests/pkg001/bp08_vacancy_rank_fit_candidates_acceptance.sql` — substantive rank-fit projection.
+- `tests/pkg001/bp08_vacancy_qualification_candidates_acceptance.sql` — qualification-fit projection.
+- `tests/pkg001/bp08_protected_unit_roster_reader_acceptance.sql` — BP42 protected roster read access.
+- `tests/pkg001/bp08_temporal_post_ownership_acceptance.sql` — 31 units/480 posts reconcile to BP05 effective-dated ownership.
+- `tests/pkg001/bp08_capability_qualification_readiness_acceptance.sql` and `bp08_capability_dispatch_readiness_acceptance.sql` — unknown/gap qualification states block readiness.
+- Roster and BP33 integration tests: `bp08_roster_planning_foundation_acceptance.sql`, `bp08_roster_slot_npc_candidate_readiness_acceptance.sql`, `bp08_bp33_roster_availability_acceptance.sql`, `bp08_bp33_roster_attendance_evidence_acceptance.sql`, `bp08_completed_shift_attendance_reconciliation_acceptance.sql`, `bp08_bp33_full_shift_work_rest_readiness_acceptance.sql`, `bp08_exact_work_rest_policy_binding_acceptance.sql`, `bp08_full_shift_leave_coverage_acceptance.sql`, `bp08_consolidated_roster_eligibility_acceptance.sql`, `bp08_upcoming_shift_candidate_coverage_acceptance.sql`, `bp08_controlled_npc_roster_assignment_acceptance.sql`, `bp08_roster_assignment_lifecycle_acceptance.sql`, `bp08_roster_plan_lifecycle_acceptance.sql`, `bp08_director_roster_publication_acceptance.sql`, `bp08_roster_coverage_shortfall_reader_acceptance.sql`, and `bp08_assignment_attendance_reconciliation_acceptance.sql`.
+
+## Closure blockers
+
+The most material missing implementations remain:
+1. BP02-linked effective-dated geographic coverage and single-lead/secondary-support arbitration.
+2. Temporary attachment/task-group writer, expiry, extension and return.
+3. Controlled BP08 deployment-order command API with authority, availability, qualification, roster, conflict and idempotency guards; legal state transitions and append-only event history.
+4. Deployment acknowledgement, reassignment, relief, stand-down, completion and cross-system BP10/BP11/BP12 notifications.
+5. Approved opening post/rank/qualification allocation and approved roster inputs. Existing tests correctly assert zero filled posts and no fabricated incumbents; the 20-person reserve treatment is a policy decision, not an assignment.
+6. Integrated UNIT-001–UNIT-040 acceptance, including the currently unevidenced scenarios, followed by a successful full disposable PostgreSQL run.
+
+## CI state
+
+The full disposable PostgreSQL workflow already installs and runs the existing BP08 acceptance chain. Its push path filter has now been expanded to include BP08 proposal, migration, test, specification, implementation and decision files. This enables future BP08 changes to trigger the full isolated PostgreSQL run on `main`. No production Neon target is configured or authorised by this matrix.
+
+**Status:** BP08 remains PARTIAL. Do not convert this matrix into a percentage or mark the blueprint complete until all 40 scenarios have reproducible passing evidence and the approved operating inputs are present.
