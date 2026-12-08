@@ -46,6 +46,9 @@ DECLARE
   v_owner_actor text;
   v_owner text;
   v_attempt bigint;
+  v_attempt_replay bigint;
+  v_ack_id bigint;
+  v_ack_replay bigint;
   v_rejected boolean:=false;
 BEGIN
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
@@ -140,28 +143,52 @@ BEGIN
         'First delivery attempt failed transiently',
         'BP07:HANDOVER:BP05:FAILED','bp07-handover-bp05-failed'
       );
-      PERFORM sw_police.record_bp07_career_handover_attempt(
+      v_attempt:=sw_police.record_bp07_career_handover_attempt(
         v_handover,2,'delivered','provider:receipt:BP05:0002',v_actor,v_delivery_authority,
         'Retry delivered after transient failure',
         'BP07:HANDOVER:BP05:DELIVERED','bp07-handover-bp05-delivered'
       );
+      v_attempt_replay:=sw_police.record_bp07_career_handover_attempt(
+        v_handover,2,'delivered','provider:receipt:BP05:0002',v_actor,v_delivery_authority,
+        'Retry delivered after transient failure',
+        'BP07:HANDOVER:BP05:DELIVERED','bp07-handover-bp05-delivered'
+      );
+      IF v_attempt_replay<>v_attempt THEN
+        RAISE EXCEPTION 'BP07 delivery retry replay did not return its original attempt';
+      END IF;
     ELSE
-      PERFORM sw_police.record_bp07_career_handover_attempt(
+      v_attempt:=sw_police.record_bp07_career_handover_attempt(
         v_handover,1,'delivered','provider:receipt:'||v_owner||':0001',v_actor,v_delivery_authority,
         'Owner referral delivered',
         'BP07:HANDOVER:'||v_owner||':DELIVERED','bp07-handover-'||lower(v_owner)||'-delivered'
       );
+      v_attempt_replay:=sw_police.record_bp07_career_handover_attempt(
+        v_handover,1,'delivered','provider:receipt:'||v_owner||':0001',v_actor,v_delivery_authority,
+        'Owner referral delivered',
+        'BP07:HANDOVER:'||v_owner||':DELIVERED','bp07-handover-'||lower(v_owner)||'-delivered'
+      );
+      IF v_attempt_replay<>v_attempt THEN
+        RAISE EXCEPTION 'BP07 delivery replay did not return its original attempt';
+      END IF;
     END IF;
 
     v_owner_actor:='npc:owner:'||v_owner;
     v_ack_authority:=pg_temp.bp07_handover_authority(
       v_handover,v_owner_actor,'BP07_CAREER_HANDOVER_ACKNOWLEDGE',v_owner||'-ACK'
     );
-    PERFORM sw_police.acknowledge_bp07_career_handover(
+    v_ack_id:=sw_police.acknowledge_bp07_career_handover(
       v_handover,v_owner,v_owner_actor,v_ack_authority,
       v_owner||' NPC owner accepted the career closure referral',
       'BP07:HANDOVER:ACK:'||v_owner,'bp07-handover-ack-'||lower(v_owner)
     );
+    v_ack_replay:=sw_police.acknowledge_bp07_career_handover(
+      v_handover,v_owner,v_owner_actor,v_ack_authority,
+      v_owner||' NPC owner accepted the career closure referral',
+      'BP07:HANDOVER:ACK:'||v_owner,'bp07-handover-ack-'||lower(v_owner)
+    );
+    IF v_ack_replay<>v_ack_id THEN
+      RAISE EXCEPTION 'BP07 owner acknowledgement replay did not return its original record';
+    END IF;
   END LOOP;
 
   IF (SELECT count(*) FROM sw_police.career_owner_handover_status
