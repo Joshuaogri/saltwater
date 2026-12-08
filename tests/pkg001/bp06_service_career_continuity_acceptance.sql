@@ -709,6 +709,50 @@ BEGIN
      RAISE EXCEPTION 'CAREER-030 re-entry restored prior rank/post or failed to open a new linked episode';
    END IF;
 
+   -- BP07-AC-006: a second active career episode cannot overlap the re-entry
+   -- episode, even when a caller supplies a fresh career ID and event reference.
+   v_rejected:=false;
+   BEGIN
+     INSERT INTO sw_police.career_episode(
+       career_id,player_id,personnel_id,episode_no,career_stage,career_status,
+       started_tick,start_event_id
+     )
+     SELECT gen_random_uuid(),NULL,personnel_id,episode_no+1,'recruit','active',
+            v_tick+4,start_event_id
+     FROM sw_police.career_episode
+     WHERE career_id=v_reentry_career_id;
+     RAISE EXCEPTION 'a second overlapping active NPC career episode was accepted';
+   EXCEPTION WHEN unique_violation THEN
+     v_rejected:=true;
+   END;
+   IF NOT v_rejected
+      OR (SELECT count(*) FROM sw_police.career_episode
+          WHERE personnel_id=v_personnel_id AND player_id IS NULL
+            AND career_status IN ('active','suspended'))<>1 THEN
+     RAISE EXCEPTION 'BP07-AC-006 failed to reject a second active career episode';
+   END IF;
+
+   -- Exact re-entry replay remains idempotent; a new reference cannot open a
+   -- parallel episode against the same active rehire appointment.
+   v_rejected:=false;
+   BEGIN
+     PERFORM sw_police.open_npc_reentry_career(
+       v_rehire_appointment,'simulation:npc-director','BP05:AUTHORITY:PERSONNEL-REHIRE',
+       'Attempt a second active re-entry episode for the same NPC',
+       'BP06-AT03:REENTRY-OVERLAP-ATTEMPT'
+     );
+     RAISE EXCEPTION 'a second active re-entry episode was accepted';
+   EXCEPTION WHEN raise_exception THEN
+     IF SQLERRM='a second active re-entry episode was accepted' THEN RAISE; END IF;
+     v_rejected:=true;
+   END;
+   IF NOT v_rejected
+      OR (SELECT count(*) FROM sw_police.career_episode
+          WHERE personnel_id=v_personnel_id AND player_id IS NULL
+            AND career_status IN ('active','suspended'))<>1 THEN
+     RAISE EXCEPTION 'BP07-AC-006 failed to reject parallel re-entry';
+   END IF;
+
    v_rejected:=false;
    BEGIN
      PERFORM sw_police.rehire_personnel_service(
