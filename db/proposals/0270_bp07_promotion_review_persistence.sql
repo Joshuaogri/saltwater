@@ -45,6 +45,7 @@ CREATE FUNCTION sw_police.record_bp07_promotion_review(
   p_review_id text,
   p_promotion_decision_id uuid,
   p_notice_ref text,
+  p_notice_delivery_ref text,
   p_notice_tick bigint,
   p_filing_deadline_tick bigint,
   p_determination_deadline_tick bigint,
@@ -76,6 +77,7 @@ BEGIN
   IF length(btrim(coalesce(p_review_id,''))) NOT BETWEEN 1 AND 160
      OR p_promotion_decision_id IS NULL
      OR length(btrim(coalesce(p_notice_ref,''))) NOT BETWEEN 1 AND 200
+     OR length(btrim(coalesce(p_notice_delivery_ref,''))) NOT BETWEEN 1 AND 240
      OR p_notice_tick IS NULL OR p_filing_deadline_tick IS NULL
      OR p_determination_deadline_tick IS NULL
      OR length(btrim(coalesce(p_reviewer_ref,''))) NOT BETWEEN 1 AND 160
@@ -142,6 +144,7 @@ BEGIN
     ORDER BY recorded_tick,recorded_at,panel_record_id LIMIT 1;
     IF v_existing.record_content->>'promotion_decision_id'<>p_promotion_decision_id::text
        OR v_existing.record_content->>'notice_ref'<>p_notice_ref
+       OR v_existing.record_content->>'notice_delivery_ref'<>p_notice_delivery_ref
        OR v_existing.record_content->>'reviewer_ref'<>p_reviewer_ref THEN
       RAISE EXCEPTION 'promotion review ID is already bound to a different case';
     END IF;
@@ -170,6 +173,7 @@ BEGIN
     'personnel_id',v_decision.personnel_id,
     'candidate_ref',v_personnel_ref,
     'notice_ref',p_notice_ref,
+    'notice_delivery_ref',p_notice_delivery_ref,
     'notice_tick',p_notice_tick,
     'filed_tick',v_tick,
     'filing_deadline_tick',p_filing_deadline_tick,
@@ -339,11 +343,11 @@ END
 $review_event$;
 
 REVOKE ALL ON FUNCTION sw_police.reject_promotion_panel_record_mutation(),
-  sw_police.record_bp07_promotion_review(text,uuid,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text),
+  sw_police.record_bp07_promotion_review(text,uuid,text,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text),
   sw_police.record_bp07_promotion_review_event(text,text,text,text,text,bigint,text,text,text,text,text,text,text,text)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.record_bp07_promotion_review(
-  text,uuid,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text
+  text,uuid,text,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text
 ) TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.record_bp07_promotion_review_event(
   text,text,text,text,text,bigint,text,text,text,text,text,text,text,text
@@ -351,7 +355,7 @@ GRANT EXECUTE ON FUNCTION sw_police.record_bp07_promotion_review_event(
 
 COMMENT ON VIEW sw_police.career_promotion_review_current IS
   'Latest immutable BP07 promotion-review event per case. Source records remain confidential and are read through the existing BP42 panel-record reader.';
-COMMENT ON FUNCTION sw_police.record_bp07_promotion_review(text,uuid,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text) IS
+COMMENT ON FUNCTION sw_police.record_bp07_promotion_review(text,uuid,text,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text) IS
   'Records a candidate review request against the original immutable NPC promotion decision, with BP30 authority, independent NPC reviewer, BP37 filing/deadline ticks and affected-owner list.';
 COMMENT ON FUNCTION sw_police.record_bp07_promotion_review_event(text,text,text,text,text,bigint,text,text,text,text,text,text,text,text) IS
   'Appends a BP30-authorised stay, determination or owner handover acknowledgement to the existing confidential BP42-protected panel record ledger.';
