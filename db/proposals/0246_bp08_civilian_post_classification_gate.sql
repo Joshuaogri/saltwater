@@ -47,6 +47,7 @@ INSERT INTO sw_police.position_civilian_classification_requirement
 CREATE TABLE sw_police.personnel_civilian_classification (
   classification_assignment_id uuid PRIMARY KEY,
   personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
+  source_event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id),
   classification_code text NOT NULL REFERENCES sw_police.civilian_classification_definition(classification_code),
   effective_from_tick bigint NOT NULL CHECK(effective_from_tick>=0),
   effective_to_tick bigint,
@@ -106,6 +107,7 @@ BEGIN
      OR p_effective_from_tick IS NULL OR p_effective_from_tick<0
      OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 120
      OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 1 AND 200
+     OR (p_authority_ref NOT LIKE 'BP06:%' AND p_authority_ref NOT LIKE 'BP33:%')
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 500
      OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 1 AND 200
      OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 1 AND 200 THEN
@@ -157,7 +159,7 @@ BEGIN
   END IF;
   IF EXISTS(SELECT 1 FROM sw_police.personnel_civilian_classification
             WHERE personnel_id=p_personnel_id AND effective_to_tick IS NULL) THEN
-    RAISE EXCEPTION 'civilian employee already has a current classification; close it through the controlled HR lifecycle first';
+    RAISE EXCEPTION 'civilian employee already has a current classification; a new classification requires a separately authorised BP33 reclassification transaction';
   END IF;
 
   SELECT event_type_id INTO STRICT v_event_type FROM sw_core.event_type
@@ -177,10 +179,10 @@ BEGIN
 
   v_assignment_id:=gen_random_uuid();
   INSERT INTO sw_police.personnel_civilian_classification(
-    classification_assignment_id,personnel_id,classification_code,effective_from_tick,
+    classification_assignment_id,personnel_id,source_event_id,classification_code,effective_from_tick,
     actor_ref,authority_ref,reason,source_ref,idempotency_key
   ) VALUES (
-    v_assignment_id,p_personnel_id,p_classification_code,p_effective_from_tick,
+    v_assignment_id,p_personnel_id,v_event_id,p_classification_code,p_effective_from_tick,
     p_actor_ref,p_authority_ref,p_reason,p_source_ref,p_idempotency_key
   );
   RETURN v_assignment_id;
