@@ -34,7 +34,7 @@ BEGIN
            plan.work_rest_policy_ref,plan.work_rest_policy_version
     FROM sw_police.roster_slot_npc_candidates_at_tick(p_tick) c
     JOIN sw_police.duty_shift_instance s USING(shift_instance_id)
-    JOIN sw_police.duty_roster_plan plan USING(roster_plan_id)
+    JOIN sw_police.duty_roster_plan plan ON plan.roster_plan_id=c.roster_plan_id
     JOIN sw_police.personnel p USING(personnel_id)
     JOIN sw_hr.employment employment ON employment.employment_id=c.employment_id
   ),
