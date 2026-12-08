@@ -34,6 +34,10 @@ BEGIN
  OR position('duty_roster_plan' IN v_lifecycle_def)=0 THEN
   RAISE EXCEPTION 'unit dissolution must be blocked by active deployments, attachments, coverage, filled posts and authorised rosters';
  END IF;
+ IF to_regprocedure('sw_police.bp08_parent_command_authority_matches_unit(text,text,text,bigint)') IS NULL
+ OR position('bp08_parent_command_authority_matches_unit' IN v_lifecycle_def)=0 THEN
+  RAISE EXCEPTION 'final unit dissolution must permit the parent division commander after all unit dependencies are cleared';
+ END IF;
  IF has_function_privilege('sw_game_readonly',
   'sw_police.set_unit_operational_status(text,text,text,text,text,text,text,text,bigint)','EXECUTE')
  OR has_function_privilege('sw_game_readonly',
