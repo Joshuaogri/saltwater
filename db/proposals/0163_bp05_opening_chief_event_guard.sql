@@ -122,7 +122,7 @@ BEGIN
           SELECT 1 FROM sw_player.identity_binding binding
           WHERE binding.person_id=p.person_id
         )
-        AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant'
+        AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0::bigint,NULL)='vacant'
         AND NOT EXISTS(
           SELECT 1 FROM sw_police.chief_term prior
           WHERE prior.post_id=post.post_id
