@@ -273,6 +273,8 @@ BEGIN
   FROM bp05_fixture_officer WHERE role_code='candidate1';
   SELECT person_id INTO STRICT v_candidate7_person_id
   FROM bp05_fixture_officer WHERE role_code='candidate7';
+  SELECT person_id INTO STRICT v_candidate7_person_id
+  FROM bp05_fixture_officer WHERE role_code='candidate7';
 
   -- NPC career episodes are canonical BP07 records, not player-profile records.
   FOR v_person_id IN SELECT person_id FROM bp05_fixture_officer ORDER BY person_id LOOP
@@ -1383,6 +1385,7 @@ DECLARE
   v_assessment_result uuid;
   v_rejected boolean;
   v_candidate1_person_id integer;
+  v_candidate7_person_id integer;
   v_attachment_home_return uuid:='00000000-0000-4000-8000-000000000811';
   v_attachment_expiry uuid:='00000000-0000-4000-8000-000000000812';
   v_attachment_day_ticks bigint;
@@ -1760,6 +1763,53 @@ BEGIN
     v_attachment_due_tick,'BP08:TEST:BP37-EXPIRY-REPLAY'
   )<>0 THEN
     RAISE EXCEPTION 'BP37 attachment expiry replay processed the same attachment twice';
+  END IF;
+
+  -- UNIT-033: suspend Traffic after all temporary work is resolved, then prove
+  -- a correctly identified unit commander still cannot create new tasking.
+  PERFORM * FROM sw_police.change_unit_lifecycle_state(
+    'SWPS-UNIT-TRAFFIC','suspended',
+    'officer-person:'||v_candidate7_person_id::text,
+    'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+    'Traffic unit suspended for the lifecycle acceptance boundary',
+    'BP08:TEST:TRAFFIC-SUSPENSION','BP08:TEST:TRAFFIC-SUSPENSION',
+    v_attachment_due_tick
+  );
+  IF (SELECT lifecycle_state FROM sw_police.unit_profile
+      WHERE unit_id='SWPS-UNIT-TRAFFIC')<>'suspended'
+     OR NOT EXISTS(SELECT 1 FROM sw_police.unit_lifecycle_event
+      WHERE unit_id='SWPS-UNIT-TRAFFIC'
+        AND resulting_state='suspended'
+        AND effective_tick=v_attachment_due_tick) THEN
+    RAISE EXCEPTION 'BP08 unit suspension did not persist its effective lifecycle event';
+  END IF;
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM * FROM sw_police.propose_unit_deployment_order(
+      gen_random_uuid(),'SWPS-UNIT-TRAFFIC','beat','BP08-SUSPENDED-UNIT-TASKING',
+      NULL,'Suspended-unit tasking must fail closed',3::smallint,
+      ARRAY[gen_random_uuid()]::uuid[],ARRAY['traffic']::text[],
+      'officer-person:'||v_candidate7_person_id::text,
+      'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+      v_attachment_due_tick,v_attachment_due_tick+60,
+      'BP08:TEST:SUSPENDED-UNIT-TASKING',
+      'BP08:TEST:SUSPENDED-UNIT-TASKING'
+    );
+    RAISE EXCEPTION 'deployment order was accepted for a suspended unit';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM<>'unit is not active' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment
+       WHERE idempotency_key='BP08:TEST:SUSPENDED-UNIT-TASKING')
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment_event
+       WHERE source_ref='BP08:TEST:SUSPENDED-UNIT-TASKING')
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment_member
+       WHERE deployment_id IN (SELECT deployment_id FROM sw_police.unit_deployment
+         WHERE idempotency_key='BP08:TEST:SUSPENDED-UNIT-TASKING')) THEN
+    RAISE EXCEPTION 'suspended-unit tasking rejection left a deployment, event or crew record';
   END IF;
 END
 $bp05_selection$;
