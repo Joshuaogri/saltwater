@@ -169,11 +169,20 @@ BEGIN
 END
 $hr$;
 
-ALTER TABLE sw_property.staff_role_link
-  DROP COLUMN role_title,
-  ADD CONSTRAINT staff_role_link_bp33_employment_fk
-    FOREIGN KEY(bp33_employment_ref) REFERENCES sw_hr.employment(employment_id)
-    DEFERRABLE INITIALLY DEFERRED;
+DO $bp33_staff_role_compat$
+BEGIN
+  -- The canonical BP04 property stack does not always materialise the legacy
+  -- staff_role_link relation. Preserve its BP33 bridge when present, but do not
+  -- make the opening employment foundation depend on that optional legacy table.
+  IF to_regclass('sw_property.staff_role_link') IS NOT NULL THEN
+    ALTER TABLE sw_property.staff_role_link
+      DROP COLUMN IF EXISTS role_title,
+      ADD CONSTRAINT staff_role_link_bp33_employment_fk
+        FOREIGN KEY(bp33_employment_ref) REFERENCES sw_hr.employment(employment_id)
+        DEFERRABLE INITIALLY DEFERRED;
+  END IF;
+END
+$bp33_staff_role_compat$;
 
 CREATE OR REPLACE FUNCTION sw_property.validate_staff_role_bp03_person()
 RETURNS trigger LANGUAGE plpgsql AS $bp04$
@@ -197,18 +206,24 @@ BEGIN
   RETURN NEW;
 END
 $bp04$;
-DROP TRIGGER staff_role_bp03_person_guard ON sw_property.staff_role_link;
-CREATE TRIGGER staff_role_bp33_employment_guard
-BEFORE INSERT OR UPDATE ON sw_property.staff_role_link
-FOR EACH ROW EXECUTE FUNCTION sw_property.validate_staff_role_bp03_person();
-
 CREATE FUNCTION sw_property.reject_staff_role_link_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $bp04$
 BEGIN RAISE EXCEPTION 'BP04 staff role links are append-only references to BP33 employment'; END
 $bp04$;
-CREATE TRIGGER staff_role_link_immutable
-BEFORE UPDATE OR DELETE ON sw_property.staff_role_link
-FOR EACH ROW EXECUTE FUNCTION sw_property.reject_staff_role_link_mutation();
+
+DO $bp33_staff_role_triggers$
+BEGIN
+  IF to_regclass('sw_property.staff_role_link') IS NOT NULL THEN
+    EXECUTE 'DROP TRIGGER IF EXISTS staff_role_bp03_person_guard ON sw_property.staff_role_link';
+    EXECUTE 'CREATE TRIGGER staff_role_bp33_employment_guard
+      BEFORE INSERT OR UPDATE ON sw_property.staff_role_link
+      FOR EACH ROW EXECUTE FUNCTION sw_property.validate_staff_role_bp03_person()';
+    EXECUTE 'CREATE TRIGGER staff_role_link_immutable
+      BEFORE UPDATE OR DELETE ON sw_property.staff_role_link
+      FOR EACH ROW EXECUTE FUNCTION sw_property.reject_staff_role_link_mutation()';
+  END IF;
+END
+$bp33_staff_role_triggers$;
 
 REVOKE ALL ON FUNCTION sw_hr.validate_employment_person_and_employer() FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_hr.reject_employment_event_mutation() FROM PUBLIC;
