@@ -256,6 +256,18 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                 """)
                 self.assertEqual(cur.fetchone()[0], len(units) * len(authority_codes))
 
+        # Replay the same selection and immutable delegation identities.
+        replay = appointment.appoint(opening_initialisation=True)
+        self.assertEqual(replay.position_appointment_id, result.position_appointment_id)
+        self.assertEqual(replay.event_id, result.event_id)
+        replay = appointment.appoint(opening_initialisation=True)
+        self.assertEqual(replay.position_appointment_id, result.position_appointment_id)
+        self.assertEqual(replay.event_id, result.event_id)
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT count(*) FROM sw_police.chief_term")
+                self.assertEqual(cur.fetchone()[0], 1)
+
         # The opening Chief and four scoped delegates are now authoritative.
         # Enter the playable tick-zero runtime only after those records exist.
         runtime.transition(Lifecycle.RUNNING, player_present=True)
@@ -345,18 +357,6 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                 self.assertEqual(len(published), len(units))
                 self.assertEqual(sum(row[2] for row in published), expected_assignments)
                 self.assertGreater(expected_assignments, 0)
-
-        # Replay the same selection and immutable delegation identities.
-        replay = appointment.appoint(opening_initialisation=True)
-        self.assertEqual(replay.position_appointment_id, result.position_appointment_id)
-        self.assertEqual(replay.event_id, result.event_id)
-        replay = appointment.appoint(opening_initialisation=True)
-        self.assertEqual(replay.position_appointment_id, result.position_appointment_id)
-        self.assertEqual(replay.event_id, result.event_id)
-        with connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT count(*) FROM sw_police.chief_term")
-                self.assertEqual(cur.fetchone()[0], 1)
 
 
 if __name__ == "__main__":
