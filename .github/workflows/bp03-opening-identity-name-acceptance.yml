@@ -20,6 +20,7 @@ on:
       - 'db/proposals/0042_bp05_command_succession_and_acting_command.sql'
       - 'db/proposals/0045_bp05_historical_command_authority_resolution.sql'
       - 'db/migrations/0076_bp08_unit_command_role_reconciliation.sql'
+      - 'db/migrations/0073_bp03_historical_population_state_reader.sql'
       - 'db/proposals/0006_bp37_tick_scheduling.sql'
       - 'db/proposals/0007_bp35_event_dispatch.sql'
       - 'db/proposals/0008_bp39_checkpoint_recovery.sql'
@@ -148,6 +149,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0247_bp08_position_qualification_policy_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0248_bp08_opening_personnel_allocation_ledger.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0067_bp30_governance_authority_records.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0073_bp03_historical_population_state_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0145_bp32_qualification_award_authority_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql
