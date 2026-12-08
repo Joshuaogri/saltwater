@@ -945,16 +945,16 @@ BEGIN
   );
 
   -- UNIT-020: populated negative path. Candidate5 is an active Patrol primary
-  -- member but has no Patrol Operations award. Keep the crew at four so the
-  -- failure proves the qualification gate, not minimum crew size.
+  -- member but has no Patrol Operations award. A two-person crew ensures the
+  -- configured minimum of two qualified members makes the missing award decisive.
   SELECT array_agg(m.membership_id ORDER BY m.membership_id)
   INTO STRICT v_unqualified_memberships
   FROM sw_police.unit_membership m
-  WHERE m.personnel_id=ANY(ARRAY[v_candidate1,v_candidate2,v_candidate3,v_candidate5]::uuid[])
+  WHERE m.personnel_id=ANY(ARRAY[v_candidate1,v_candidate5]::uuid[])
     AND m.unit_id='SWPS-UNIT-PATROL' AND m.membership_type='primary'
     AND m.actual_end_tick IS NULL;
-  IF cardinality(v_unqualified_memberships)<>4 THEN
-    RAISE EXCEPTION 'UNIT-020 fixture requires four active Patrol primary members including one unqualified officer';
+  IF cardinality(v_unqualified_memberships)<>2 THEN
+    RAISE EXCEPTION 'UNIT-020 fixture requires two active Patrol primary members including one unqualified officer';
   END IF;
   v_rejected:=false;
   BEGIN
