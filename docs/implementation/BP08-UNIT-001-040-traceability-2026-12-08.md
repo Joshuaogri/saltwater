@@ -72,6 +72,6 @@ The most material missing implementations remain:
 
 ## CI state
 
-The full disposable PostgreSQL workflow already installs and runs the existing BP08 acceptance chain. Its push path filter has now been expanded to include BP08 proposal, migration, test, specification, implementation and decision files. This enables future BP08 changes to trigger the full isolated PostgreSQL run on `main`. No production Neon target is configured or authorised by this matrix.
+The full PKG-001 disposable PostgreSQL chain passed on 2026-12-08: [run #2389](https://github.com/Joshuaogri/saltwater/actions/runs/48026006208), commit [d90749f](https://github.com/Joshuaogri/saltwater/commit/d90749fb2260606c559b69dd8fa1187020a1f210). All currently wired BP08 acceptance steps passed. The workflow push path filter now includes BP08 proposal, migration, test, specification, implementation and decision files. This run proves the existing installed acceptance slices only; it does not prove the still-missing UNIT scenarios or complete the BP08 original catalogue. No production Neon target is configured or authorised by this matrix.
 
 **Status:** BP08 remains PARTIAL. Do not convert this matrix into a percentage or mark the blueprint complete until all 40 scenarios have reproducible passing evidence and the approved operating inputs are present.
