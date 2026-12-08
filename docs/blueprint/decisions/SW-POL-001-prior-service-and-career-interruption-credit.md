@@ -29,7 +29,7 @@ Prior police service is creditable only when independently verified and formally
 
 ## Acceptance boundary
 
-The policy decision is approved. The database ledger and re-entry no-auto-credit boundary exist. This record does not claim that independent verifier identity and BP30 delegation are enforced by the current service-credit writer, or that every credit/conflict/overlap path has a dedicated end-to-end acceptance test. Those remain implementation/QA gates before BP07 can be declared fully release-ready.
+The policy decision is approved. The database ledger and re-entry no-auto-credit boundary exist. Proposal `0269_bp07_independent_service_credit_authority_guard.sql` now enforces a current BP30 approval scoped to the exact decision and requires a separate verifier attestation matching the NPC, service engagement, interval, evidence and policy. The disposable PKG-001 acceptance [48172365105](https://github.com/Joshuaogri/saltwater/actions/runs/48172365105) passed positive credit, missing/revoked/expired approval rejection, verifier/proposer/approver/subject separation, self-approval rejection and overlapping credit/exclusion conflict checks. The service-year reader continues to hold unresolved when conflicting or un-applied credit decisions exist. This evidence is disposable QA only; BP07 is not released and no production Neon change is authorised.
 
 ## Production boundary
 
