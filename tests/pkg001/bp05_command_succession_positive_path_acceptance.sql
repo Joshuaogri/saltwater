@@ -7,6 +7,21 @@ UPDATE sw_runtime.state SET state=1 WHERE singleton=1 AND state=0;
 UPDATE sw_runtime.state SET bootstrap_open=false WHERE singleton=1 AND state=1 AND world_tick=0;
 UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1 AND state=1 AND bootstrap_open=false;
 
+-- Test-only qualification policy declarations for the synthetic command
+-- career/post fixtures below. These are rolled back with the test and do not
+-- create production or opening-cohort qualification policy.
+INSERT INTO sw_police.position_qualification_policy(
+  position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason
+) VALUES
+ ('SWPS-POS-DIVDIRECTOR','not_required',0,'BP05:DISPOSABLE-POSITIVE-PATH',
+  'BP05-POSITIVE:QUALPOLICY:DIVDIRECTOR','Disposable command succession fixture only.'),
+ ('SWPS-POS-PATROL','not_required',0,'BP05:DISPOSABLE-POSITIVE-PATH',
+  'BP05-POSITIVE:QUALPOLICY:PATROL','Disposable command succession fixture only.'),
+ ('SWPS-POS-BRANCHHEAD','not_required',0,'BP05:DISPOSABLE-POSITIVE-PATH',
+  'BP05-POSITIVE:QUALPOLICY:BRANCHHEAD','Disposable command succession fixture only.'),
+ ('SWPS-POS-CHIEF','not_required',0,'BP05:DISPOSABLE-POSITIVE-PATH',
+  'BP05-POSITIVE:QUALPOLICY:CHIEF','Disposable command succession fixture only.');
+
 DO $bp05$
 DECLARE
   v_admin uuid:=gen_random_uuid();
