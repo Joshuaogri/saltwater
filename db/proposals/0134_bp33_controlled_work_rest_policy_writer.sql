@@ -116,7 +116,9 @@ BEGIN
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
   ) VALUES (
-    v_event_type,clock_timestamp(),v_tick,'employment',p_policy_ref,p_source_ref,
+    -- simulation_event.subject_id is the canonical integer BP03 person ID;
+    -- the policy reference remains in source_ref and structured attributes.
+    v_event_type,clock_timestamp(),v_tick,'employment',p_actor_person_id,p_source_ref,
     jsonb_build_object('policy_ref',p_policy_ref,'policy_version',p_policy_version,
       'lifecycle_state',p_lifecycle_state,'effective_from_tick',p_effective_from_tick,
       'effective_to_tick',p_effective_to_tick,'actor_person_id',p_actor_person_id,
