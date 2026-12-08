@@ -2598,6 +2598,10 @@ BEGIN
     RAISE EXCEPTION 'accepted same-incumbent Chief renewal did not create the linked next term';
   END IF;
 
+  -- The BP05-only architecture workflow has no BP02 identity map; the
+  -- integrated PKG-001 run does. Exercise UNIT-028 only with the canonical
+  -- BP02 identity map installed.
+  IF to_regclass('sw_runtime.bp02_identity_map') IS NOT NULL THEN
   -- UNIT-028: run a live beat deployment against BP02 geometry version V1,
     -- revise the effective responsibility to V2, require an automatic pause,
     -- record the new boundary, then resume only after command reapproval.
