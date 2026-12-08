@@ -19,6 +19,9 @@ on:
       - 'db/proposals/0041_bp05_architecture_relationships_and_functional_coverage.sql'
       - 'db/proposals/0042_bp05_command_succession_and_acting_command.sql'
       - 'db/migrations/0076_bp08_unit_command_role_reconciliation.sql'
+      - 'db/proposals/0006_bp37_tick_scheduling.sql'
+      - 'db/proposals/0007_bp35_event_dispatch.sql'
+      - 'db/proposals/0008_bp39_checkpoint_recovery.sql'
       - 'db/proposals/0051_bp37_temporal_configuration_persistence.sql'
       - 'db/proposals/0055_bp05_chief_term_ledger.sql'
       - 'db/proposals/0056_bp05_chief_term_lifecycle_writer.sql'
@@ -167,6 +170,11 @@ jobs:
         run: python runtime/assign_opening_police_staffing_allocation.py
       - name: Run integrated 500-person BP08 opening allocation acceptance
         run: psql -v ON_ERROR_STOP=1 -f tests/opening_cohort/bp08_opening_personnel_allocation_acceptance.sql
+      - name: Apply BP37 scheduling, event and checkpoint foundations
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0006_bp37_tick_scheduling.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0008_bp39_checkpoint_recovery.sql
       - name: Apply BP37 calendar and BP05 Chief term ledgers for tick-zero opening selection
         run: |
           psql -v ON_ERROR_STOP=1 -f db/proposals/0051_bp37_temporal_configuration_persistence.sql
