@@ -74,6 +74,38 @@ BEGIN
   INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
   VALUES (v_authority_principal_id,'recruitment_approver',v_authority_principal_id);
 
+  -- Test-only no-extra-qualification policies for the synthetic Patrol/Traffic
+  -- concurrency fixtures. These rows are disposable and do not alter the opening
+  -- policy, where both positions remain not_configured and fail closed.
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.position_qualification_policy
+    WHERE position_id='SWPS-POS-PATROL'
+      AND effective_from_tick<=v_tick
+      AND (effective_to_tick IS NULL OR effective_to_tick>=v_tick)
+  ) THEN
+    INSERT INTO sw_police.position_qualification_policy(
+      position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason
+    ) VALUES (
+      'SWPS-POS-PATROL','not_required',v_tick,'BP07:DISPOSABLE-POST-CONCURRENCY',
+      'BP07:TEST:QUALPOLICY:PATROL',
+      'Disposable post-concurrency fixture only; not an opening staffing policy.'
+    );
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.position_qualification_policy
+    WHERE position_id='SWPS-POS-TRAFFIC'
+      AND effective_from_tick<=v_tick
+      AND (effective_to_tick IS NULL OR effective_to_tick>=v_tick)
+  ) THEN
+    INSERT INTO sw_police.position_qualification_policy(
+      position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason
+    ) VALUES (
+      'SWPS-POS-TRAFFIC','not_required',v_tick,'BP07:DISPOSABLE-POST-CONCURRENCY',
+      'BP07:TEST:QUALPOLICY:TRAFFIC',
+      'Disposable post-transfer fixture only; not an opening staffing policy.'
+    );
+  END IF;
+
   SELECT event_type_id INTO STRICT v_person_created
   FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
   SELECT event_type_id INTO STRICT v_population_changed
