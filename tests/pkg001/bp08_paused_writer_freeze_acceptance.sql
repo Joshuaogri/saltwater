@@ -56,6 +56,24 @@ BEGIN
  END;
  IF NOT v_rejected THEN RAISE EXCEPTION 'paused attachment writer did not reject'; END IF;
 
+ -- Roster assignment release/cancellation must also freeze while paused.
+ -- The writer's strict running/player-present tick lookup must fail before it
+ -- can inspect or mutate an assignment, even if a caller supplies an ID.
+ v_rejected:=false;
+ BEGIN
+  PERFORM sw_police.close_npc_roster_assignment(
+   gen_random_uuid(),'cancel',gen_random_uuid(),
+   'BP08:TEST:PAUSED-ROSTER','Paused roster closure test',
+   'BP08:TEST:PAUSED-ROSTER','BP08:TEST:PAUSED-ROSTER'
+  );
+  RAISE EXCEPTION 'paused runtime accepted roster assignment closure';
+ EXCEPTION WHEN no_data_found THEN
+  v_rejected:=true;
+ END;
+ IF NOT v_rejected THEN
+  RAISE EXCEPTION 'paused roster assignment lifecycle writer did not reject';
+ END IF;
+
  -- Operational status and dissolution controls must also freeze.
  v_rejected:=false;
  BEGIN
