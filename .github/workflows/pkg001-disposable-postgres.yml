@@ -516,10 +516,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_plan_lifecycle_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0151_bp08_director_roster_publication.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_director_roster_publication_acceptance.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0160_bp08_opening_command_delegation.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0161_bp08_opening_delegation_command_reader_integration.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0162_bp08_opening_delegation_expiry_writer.sql
-          psql -v ON_ERROR_STOP=1 -f db/proposals/0163_bp05_opening_chief_event_guard.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0170_bp08_opening_command_delegation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0171_bp08_opening_delegation_command_reader_integration.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0172_bp08_opening_delegation_expiry_writer.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0173_bp05_opening_chief_event_guard.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_opening_command_delegation_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0153_bp08_roster_coverage_shortfall_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0243_bp08_unit_status_and_dissolution_controls.sql
