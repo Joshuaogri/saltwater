@@ -220,6 +220,15 @@ DECLARE
   v_board_ref text;
 BEGIN
   IF NEW.actor_ref='player:self' THEN RETURN NEW; END IF;
+  IF EXISTS(
+    SELECT 1
+    FROM sw_police.career_promotion_panel_record tie_record
+    WHERE tie_record.record_type='comparative_tie_deferred'
+      AND tie_record.record_content->>'status'='deferred'
+      AND tie_record.record_content->'eligibility_snapshot_ids' ? NEW.eligibility_snapshot_id::text
+  ) THEN
+    RAISE EXCEPTION 'promotion approval rejected: comparative tie remains unresolved';
+  END IF;
   SELECT * INTO v_board
   FROM sw_police.career_promotion_panel_record r
   WHERE r.record_type='board_proceeding'
