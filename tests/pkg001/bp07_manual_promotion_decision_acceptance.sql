@@ -12,6 +12,8 @@ DECLARE
   v_decision uuid;
   v_rejected boolean:=false;
   v_count integer;
+  v_post_before text;
+  v_post_after text;
 BEGIN
   SELECT * INTO STRICT v_fixture
   FROM sw_test.bp07_npc_post_concurrency_fixture
@@ -22,12 +24,14 @@ BEGIN
     v_fixture.compete_personnel_a,
     v_fixture.compete_personnel_b
   ]) AS candidate(personnel_id)
-  WHERE NOT EXISTS(
+  WHERE EXISTS(
     SELECT 1 FROM sw_police.career_current_post current_post
     WHERE current_post.personnel_id=candidate.personnel_id
   )
   ORDER BY candidate.personnel_id
   LIMIT 1;
+  SELECT post_id INTO STRICT v_post_before
+  FROM sw_police.career_current_post WHERE personnel_id=v_personnel;
 
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
   SELECT career_id INTO STRICT v_career
@@ -93,12 +97,14 @@ BEGIN
     RAISE EXCEPTION 'approved promotion was not recorded as a future-effective rank-only decision';
   END IF;
 
-  IF EXISTS(
+  SELECT post_id INTO STRICT v_post_after
+  FROM sw_police.career_current_post WHERE personnel_id=v_personnel;
+  IF v_post_after<>v_post_before OR EXISTS(
     SELECT 1 FROM sw_police.career_post_appointment
     WHERE personnel_id=v_personnel AND effective_to_tick IS NULL
       AND effective_from_tick=v_tick+1
   ) THEN
-    RAISE EXCEPTION 'rank-only promotion unexpectedly created a post appointment';
+    RAISE EXCEPTION 'rank-only promotion changed the existing post or created a new appointment';
   END IF;
 
   UPDATE sw_runtime.state SET world_tick=v_tick+1
