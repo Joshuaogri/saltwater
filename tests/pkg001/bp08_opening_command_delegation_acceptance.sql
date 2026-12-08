@@ -18,7 +18,7 @@ BEGIN
   IF position('v_tick<>0 OR v_player_present' IN v_definition)=0
      OR position('rank_order=1' IN v_definition)=0
      OR position('chief_term' IN v_definition)=0
-     OR position('player_binding' IN v_definition)=0 THEN
+     OR position('identity_binding' IN v_definition)=0 THEN
     RAISE EXCEPTION 'opening delegation writer must enforce tick zero, no player entry, Constable rank, valid Chief term and NPC-only identity';
   END IF;
 
