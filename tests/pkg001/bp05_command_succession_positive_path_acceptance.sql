@@ -52,6 +52,11 @@ DECLARE
   v_attachment_day_ticks bigint;
   v_attachment_due_tick bigint;
   v_expired_count integer;
+  v_deployment_fixture uuid:='00000000-0000-4000-8000-000000000821';
+  v_deployment_event bigint;
+  v_patrol_membership uuid;
+  v_transition_event bigint;
+  v_transition_replay bigint;
   v_substantive_handover_id bigint;
   v_substantive_handover_document jsonb;
   v_command_post text:='SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-UNITSUP-001';
@@ -784,6 +789,95 @@ BEGIN
      OR (SELECT post_id FROM sw_police.career_current_post
       WHERE personnel_id=v_candidate1)<>'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-001' THEN
     RAISE EXCEPTION 'acting command appointment must not alter substantive rank or post';
+  END IF;
+
+  -- UNIT-023/024: a synthetic active training deployment exercises the
+  -- transition writer independently of the still fail-closed dispatch gates.
+  SELECT membership_id INTO STRICT v_patrol_membership
+  FROM sw_police.unit_membership
+  WHERE personnel_id=v_candidate1 AND unit_id='SWPS-UNIT-PATROL'
+    AND membership_type='primary' AND actual_end_tick IS NULL
+  ORDER BY effective_from_tick DESC LIMIT 1;
+  v_deployment_event:=sw_runtime.submit_event_work(
+    'UNIT_DEPLOYMENT_CHANGED','police','bp08:deployment:transition',1,1,
+    5,0,'BP08:TEST:DEPLOYMENT:START',
+    'officer-person:'||v_candidate1_person_id::text,'bp08',
+    'BP08:TEST:DEPLOYMENT:START',NULL,v_deployment_fixture,
+    'police_operational',5
+  );
+  INSERT INTO sw_police.unit_deployment(
+    deployment_id,unit_id,deployment_type,task_ref,location_ref,geographic_scope,
+    objective,issuing_personnel_id,authority_ref,start_tick,planned_end_tick,
+    actual_end_tick,status,priority,source_event_id,idempotency_key,source_ref,
+    bp08_request_fingerprint
+  ) VALUES(
+    v_deployment_fixture,'SWPS-UNIT-PATROL','training_exercise',
+    'BP08-TEST-TRAINING-DEPLOYMENT',NULL,'SALTWATER_CITY_STATE',
+    'Synthetic deployment transition fixture',v_candidate1,'BP05:CI:AUTHORITY',
+    5,10,NULL,'active',3,v_deployment_event,
+    'BP08:TEST:DEPLOYMENT:START','BP08:TEST:DEPLOYMENT:START',
+    md5('BP08:TEST:DEPLOYMENT:START')
+  );
+  INSERT INTO sw_police.unit_deployment_member(
+    deployment_id,membership_id,assigned_tick,released_tick,role_code,source_ref
+  ) VALUES(
+    v_deployment_fixture,v_patrol_membership,5,NULL,'task_crew',
+    'BP08:TEST:DEPLOYMENT:START'
+  );
+  INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES(
+    v_deployment_fixture,v_deployment_event,'started','mobilising','active',5,
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Synthetic active deployment transition fixture','BP08:TEST:DEPLOYMENT:START'
+  );
+
+  v_rejected:=false;
+  BEGIN
+    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+      v_deployment_fixture,'proposed','stood_down',
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Reject out-of-order deployment transition',
+      'BP08:TEST:DEPLOYMENT:OUT-OF-ORDER',
+      'BP08:TEST:DEPLOYMENT:OUT-OF-ORDER',5
+    );
+    RAISE EXCEPTION 'out-of-order deployment transition was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE 'deployment status conflict:%' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected OR (SELECT status FROM sw_police.unit_deployment
+      WHERE deployment_id=v_deployment_fixture)<>'active' THEN
+    RAISE EXCEPTION 'out-of-order transition changed active deployment state';
+  END IF;
+
+  SELECT event_id INTO STRICT v_transition_event
+  FROM sw_police.transition_bp08_unit_deployment_order(
+    v_deployment_fixture,'active','stood_down',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Stand down the synthetic training deployment',
+    'BP08:TEST:DEPLOYMENT:STAND-DOWN',
+    'BP08:TEST:DEPLOYMENT:STAND-DOWN',5
+  );
+  SELECT event_id INTO STRICT v_transition_replay
+  FROM sw_police.transition_bp08_unit_deployment_order(
+    v_deployment_fixture,'active','stood_down',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Stand down the synthetic training deployment',
+    'BP08:TEST:DEPLOYMENT:STAND-DOWN',
+    'BP08:TEST:DEPLOYMENT:STAND-DOWN',5
+  );
+  IF v_transition_replay<>v_transition_event
+     OR (SELECT status FROM sw_police.unit_deployment
+       WHERE deployment_id=v_deployment_fixture)<>'stood_down'
+     OR (SELECT actual_end_tick FROM sw_police.unit_deployment
+       WHERE deployment_id=v_deployment_fixture)<>5
+     OR (SELECT released_tick FROM sw_police.unit_deployment_member
+       WHERE deployment_id=v_deployment_fixture AND membership_id=v_patrol_membership)<>5
+     OR (SELECT count(*) FROM sw_police.unit_deployment_event
+       WHERE deployment_id=v_deployment_fixture)<>2 THEN
+    RAISE EXCEPTION 'stand-down must release assigned crew, append one event and replay idempotently';
   END IF;
 
   -- BP08 UNIT-011/012: prove dual-command temporary attachment, home-post
