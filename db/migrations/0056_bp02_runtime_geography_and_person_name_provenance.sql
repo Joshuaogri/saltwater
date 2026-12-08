@@ -303,9 +303,16 @@ BEGIN
   RETURN NEW;
 END
 $routine$;
-CREATE TRIGGER person_routine_bp02_location_guard
-BEFORE INSERT OR UPDATE OF location_ref ON sw_people.person_routine
-FOR EACH ROW EXECUTE FUNCTION sw_people.validate_person_routine_location();
+DO $bp02_optional_person_location_triggers$
+BEGIN
+  IF to_regclass('sw_people.person_routine') IS NOT NULL THEN
+    EXECUTE 'DROP TRIGGER IF EXISTS person_routine_bp02_location_guard ON sw_people.person_routine';
+    EXECUTE 'CREATE TRIGGER person_routine_bp02_location_guard
+      BEFORE INSERT OR UPDATE OF location_ref ON sw_people.person_routine
+      FOR EACH ROW EXECUTE FUNCTION sw_people.validate_person_routine_location()';
+  END IF;
+END
+$bp02_optional_person_location_triggers$;
 
 CREATE FUNCTION sw_people.validate_person_movement_locations()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
@@ -323,9 +330,16 @@ BEGIN
   RETURN NEW;
 END
 $movement$;
-CREATE TRIGGER person_movement_bp02_location_guard
-BEFORE INSERT OR UPDATE OF from_location_ref,to_location_ref ON sw_people.person_movement_event
-FOR EACH ROW EXECUTE FUNCTION sw_people.validate_person_movement_locations();
+DO $bp02_optional_movement_location_trigger$
+BEGIN
+  IF to_regclass('sw_people.person_movement_event') IS NOT NULL THEN
+    EXECUTE 'DROP TRIGGER IF EXISTS person_movement_bp02_location_guard ON sw_people.person_movement_event';
+    EXECUTE 'CREATE TRIGGER person_movement_bp02_location_guard
+      BEFORE INSERT OR UPDATE OF from_location_ref,to_location_ref ON sw_people.person_movement_event
+      FOR EACH ROW EXECUTE FUNCTION sw_people.validate_person_movement_locations()';
+  END IF;
+END
+$bp02_optional_movement_location_trigger$;
 
 -- Name reservations created by a person insert must be attributed by the
 -- controlled caller. create_person already calls reserve_name with its
