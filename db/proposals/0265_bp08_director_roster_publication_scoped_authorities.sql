@@ -147,7 +147,7 @@ BEGIN
  END IF;
 
  SELECT sw_police.transition_duty_roster_plan(
-   p_roster_plan_id,'publish',p_actor_personnel_id,p_submit_authority_ref,NULL,
+   p_roster_plan_id,'publish',p_actor_personnel_id,p_publish_authority_ref,NULL,
    'Director-managed NPC roster publication after complete eligible slot allocation',
    p_source_ref||':publish',p_idempotency_key||':publish'
  ) INTO v_result;
