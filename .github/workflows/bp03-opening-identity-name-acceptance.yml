@@ -53,6 +53,7 @@ on:
       - 'db/proposals/0264_bp08_opening_work_rest_baseline.sql'
       - 'db/proposals/0265_bp08_director_roster_publication_scoped_authorities.sql'
       - 'db/proposals/0266_bp08_opening_roster_plan_initialiser.sql'
+      - 'db/proposals/0012_bp04_canonical_property_stack.sql'
       - 'db/migrations/0030_bp33_npc_employment_population_integration.sql'
       - 'db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql'
       - 'db/proposals/0127_bp08_roster_planning_foundation.sql'
@@ -172,6 +173,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0089_bp07_controlled_npc_post_appointment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0096_bp06_controlled_npc_substantive_rank_assignment.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0098_bp06_qualification_reference_and_role_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0012_bp04_canonical_property_stack.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0030_bp33_npc_employment_population_integration.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0127_bp08_roster_planning_foundation.sql
