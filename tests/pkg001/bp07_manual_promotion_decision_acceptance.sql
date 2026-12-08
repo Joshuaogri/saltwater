@@ -14,6 +14,10 @@ DECLARE
   v_count integer;
   v_post_before text;
   v_post_after text;
+  v_position_id text;
+  v_person_id integer;
+  v_event_type smallint;
+  v_event_id bigint;
 BEGIN
   SELECT * INTO STRICT v_fixture
   FROM sw_test.bp07_npc_post_concurrency_fixture
@@ -32,6 +36,10 @@ BEGIN
   LIMIT 1;
   SELECT post_id INTO STRICT v_post_before
   FROM sw_police.career_current_post WHERE personnel_id=v_personnel;
+  SELECT position_id INTO STRICT v_position_id
+  FROM sw_police.career_current_post WHERE personnel_id=v_personnel;
+  SELECT person_id INTO STRICT v_person_id
+  FROM sw_police.personnel WHERE personnel_id=v_personnel;
 
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
   SELECT career_id INTO STRICT v_career
@@ -105,6 +113,36 @@ BEGIN
       AND effective_from_tick=v_tick+1
   ) THEN
     RAISE EXCEPTION 'rank-only promotion changed the existing post or created a new appointment';
+  END IF;
+
+  -- The separate post leg still requires a genuinely vacant authorised
+  -- post. Attempting to bundle this promotion with the already occupied post
+  -- must fail; the rank-only decision above remains valid.
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='CAREER_POST_APPOINTED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+    source_ref,attributes,idempotency_key
+  ) VALUES(
+    v_event_type,clock_timestamp(),v_tick,'person',v_person_id,
+    'BP07:MANUAL-PROMOTION:OCCUPIED-POST:EVENT',
+    jsonb_build_object('fixture',true,'promotion_decision_id',v_decision),
+    'BP07:MANUAL-PROMOTION:OCCUPIED-POST:EVENT'
+  ) RETURNING event_id INTO v_event_id;
+  v_rejected:=false;
+  BEGIN
+    INSERT INTO sw_police.career_post_appointment(
+      position_appointment_id,career_id,personnel_id,post_id,position_id,
+      appointment_type,effective_from_tick,source_event_id,authority_ref,idempotency_key
+    ) VALUES(
+      gen_random_uuid(),v_career,v_personnel,v_post_before,v_position_id,
+      'substantive',v_tick,v_event_id,'BP07:BOARD-OF-PROMOTIONS',
+      'BP07-MANUAL-PROMOTION-OCCUPIED-POST'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'bundled post appointment was allowed to claim an occupied authorised post';
   END IF;
 
   UPDATE sw_runtime.state SET world_tick=v_tick+1
