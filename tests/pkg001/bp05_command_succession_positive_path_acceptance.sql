@@ -958,7 +958,7 @@ BEGIN
   FROM sw_incident.incident WHERE incident_id=v_emergency_incident_id;
 
   v_emergency_event:=sw_runtime.submit_event_work(
-    'UNIT_DEPLOYMENT_PROPOSED','police','bp08:deployment:propose',1,1,
+    'UNIT_DEPLOYMENT_CHANGED','police','bp08:deployment:transition',1,1,
     6,4,'BP05-D03:EMERGENCY-DISPLACED','officer-person:'||v_candidate1_person_id::text,
     'bp08','BP05-D03:EMERGENCY-DISPLACED',NULL,v_displaced_deployment_id,
     'police_operational',5
@@ -980,6 +980,13 @@ BEGIN
     deployment_id,membership_id,assigned_tick,released_tick,role_code,source_ref
   ) VALUES(v_displaced_deployment_id,v_patrol_membership,6,NULL,
     'task_crew','BP05-D03:EMERGENCY-DISPLACED');
+
+  INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES(v_displaced_deployment_id,v_emergency_event,'started','mobilising','active',6,
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Synthetic task begins before emergency displacement','BP05-D03:EMERGENCY-DISPLACED');
 
   SELECT * INTO STRICT v_emergency_assessment
   FROM sw_police.record_unit_emergency_redeployment_assessment(
@@ -1013,7 +1020,7 @@ BEGIN
   END IF;
 
   v_emergency_event:=sw_runtime.submit_event_work(
-    'UNIT_DEPLOYMENT_PROPOSED','police','bp08:deployment:propose',1,1,
+    'UNIT_DEPLOYMENT_CHANGED','police','bp08:deployment:transition',1,1,
     7,1,'BP05-D03:EMERGENCY-REPLACEMENT','officer-person:'||v_candidate1_person_id::text,
     'bp08','BP05-D03:EMERGENCY-REPLACEMENT',NULL,v_emergency_deployment_id,
     'police_operational',5
@@ -1034,6 +1041,13 @@ BEGIN
     deployment_id,membership_id,assigned_tick,released_tick,role_code,source_ref
   ) VALUES(v_emergency_deployment_id,v_patrol_membership,7,NULL,
     'emergency_crew','BP05-D03:EMERGENCY-REPLACEMENT');
+
+  INSERT INTO sw_police.unit_deployment_event(
+    deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+    effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES(v_emergency_deployment_id,v_emergency_event,'started','mobilising','active',7,
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Emergency deployment starts after displaced task is reassigned','BP05-D03:EMERGENCY-REPLACEMENT');
 
   SELECT * INTO STRICT v_emergency_review
   FROM sw_police.record_unit_emergency_redeployment_review(
