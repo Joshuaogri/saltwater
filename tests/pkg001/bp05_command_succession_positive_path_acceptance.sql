@@ -960,7 +960,7 @@ BEGIN
     'Qualified Patrol crew completes a controlled training deployment.',3::smallint,
     v_patrol_memberships,v_patrol_capabilities,
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-    5,10,'BP08:TEST:DEPLOYMENT:START','BP08:TEST:DEPLOYMENT:START'
+    1,10,'BP08:TEST:DEPLOYMENT:START','BP08:TEST:DEPLOYMENT:START'
   );
   PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
     v_deployment_fixture,'proposed','awaiting_approval',
@@ -1010,7 +1010,7 @@ BEGIN
     'Qualified Patrol crew completes a controlled training deployment.',3::smallint,
     v_patrol_memberships,v_patrol_capabilities,
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-    5,10,'BP08:TEST:DEPLOYMENT:START','BP08:TEST:DEPLOYMENT:START'
+    1,10,'BP08:TEST:DEPLOYMENT:START','BP08:TEST:DEPLOYMENT:START'
   );
   IF v_proposal_replay<>v_deployment_fixture
      OR v_proposal_replay_status<>'active'
