@@ -819,6 +819,9 @@ BEGIN
     RAISE EXCEPTION 'temporary attachment must record exactly one BP37-bounded extension';
   END IF;
 
+  -- A separate one-day attachment exercises the due-expiry processor without
+  -- advancing the disposable simulation through 30+ fictional days.
+  v_attachment_due_tick:=5+v_attachment_day_ticks;
   SELECT attachment_id INTO STRICT v_attachment_expiry
   FROM sw_police.create_unit_temporary_attachment(
     '00000000-0000-4000-8000-000000000812'::uuid,v_candidate3,
@@ -1703,9 +1706,11 @@ BEGIN
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'future attachment expiry was not rejected'; END IF;
 
-  UPDATE sw_runtime.state SET world_tick=v_attachment_due_tick
-  WHERE singleton=1 AND world_tick=6 AND state=2 AND player_present=true;
-  IF NOT FOUND THEN RAISE EXCEPTION 'could not advance fixture to BP37 attachment expiry boundary'; END IF;
+  WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<v_attachment_due_tick LOOP
+    UPDATE sw_runtime.state SET world_tick=world_tick+1
+    WHERE singleton=1 AND state=2 AND player_present=true;
+    IF NOT FOUND THEN RAISE EXCEPTION 'could not advance fixture to BP37 attachment expiry boundary'; END IF;
+  END LOOP;
   v_expired_count:=sw_police.expire_due_unit_temporary_attachments(
     v_attachment_due_tick,'BP08:TEST:BP37-EXPIRY'
   );
