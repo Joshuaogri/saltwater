@@ -7,8 +7,8 @@ CREATE TABLE sw_police.career_owner_handover (
   career_id uuid NOT NULL REFERENCES sw_police.career_episode(career_id),
   personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
   source_event_id bigint NOT NULL REFERENCES sw_core.simulation_event(event_id),
-  owner_code text NOT NULL CHECK(owner_code IN ('BP05','BP06','BP08','BP09','BP32','BP42')),
-  handover_kind text NOT NULL CHECK(handover_kind IN ('career_closure','career_reentry')),
+  owner_code text NOT NULL CHECK(owner_code IN ('BP05','BP06','BP08','BP09','BP32','BP42','BP44')),
+  handover_kind text NOT NULL CHECK(handover_kind IN ('career_closure','career_reentry','promotion_review')),
   created_tick bigint NOT NULL CHECK(created_tick>=0),
   source_ref text NOT NULL UNIQUE,
   idempotency_key text NOT NULL UNIQUE,
@@ -147,6 +147,49 @@ $handover$;
 CREATE TRIGGER career_event_bp07_owner_handover
 AFTER INSERT ON sw_police.career_event
 FOR EACH ROW EXECUTE FUNCTION sw_police.create_bp07_career_owner_handovers();
+
+
+CREATE FUNCTION sw_police.create_bp07_promotion_review_owner_handovers()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_runtime
+AS $handover$
+DECLARE
+  v_decision sw_police.career_promotion_decision%ROWTYPE;
+  v_owner text;
+  v_tick bigint;
+BEGIN
+  IF NEW.record_type<>'promotion_review_event'
+     OR NEW.record_content->>'event_kind'<>'determined' THEN
+    RETURN NEW;
+  END IF;
+  SELECT * INTO STRICT v_decision
+  FROM sw_police.career_promotion_decision
+  WHERE promotion_decision_id=(NEW.record_content->>'promotion_decision_id')::uuid;
+  SELECT world_tick INTO STRICT v_tick
+  FROM sw_runtime.state WHERE singleton=1;
+  FOR v_owner IN
+    SELECT jsonb_array_elements_text(NEW.record_content->'required_handover_owners')
+  LOOP
+    IF v_owner NOT IN ('BP05','BP06','BP08','BP32','BP42','BP44') THEN
+      RAISE EXCEPTION 'unsupported BP07 promotion-review handover owner %',v_owner;
+    END IF;
+    INSERT INTO sw_police.career_owner_handover(
+      career_id,personnel_id,source_event_id,owner_code,handover_kind,
+      created_tick,source_ref,idempotency_key
+    ) VALUES(
+      v_decision.career_id,v_decision.personnel_id,NEW.source_event_id,
+      v_owner,'promotion_review',v_tick,
+      NEW.source_ref||':owner-handover:'||v_owner,
+      'BP07:promotion_review:'||NEW.source_event_id::text||':'||v_owner
+    ) ON CONFLICT(idempotency_key) DO NOTHING;
+  END LOOP;
+  RETURN NEW;
+END
+$handover$;
+
+CREATE TRIGGER promotion_review_bp07_owner_handover
+AFTER INSERT ON sw_police.career_promotion_panel_record
+FOR EACH ROW EXECUTE FUNCTION sw_police.create_bp07_promotion_review_owner_handovers();
 
 CREATE FUNCTION sw_police.record_bp07_career_handover_attempt(
   p_handover_id uuid,p_attempt_no integer,p_outcome text,p_receipt_ref text,
@@ -340,6 +383,7 @@ REVOKE ALL ON sw_police.career_owner_handover,
 FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_police.create_bp07_career_owner_handovers(),
   sw_police.reject_bp07_handover_mutation(),
+  sw_police.create_bp07_promotion_review_owner_handovers(),
   sw_police.record_bp07_career_handover_attempt(uuid,integer,text,text,text,text,text,text,text),
   sw_police.reconcile_bp07_career_handover_attempt(uuid,integer,text,text,text,text,text,text,text),
   sw_police.acknowledge_bp07_career_handover(uuid,text,text,text,text,text,text)
