@@ -357,7 +357,7 @@ BEGIN
  RETURN QUERY SELECT r.responsibility_id,r.unit_id,r.canonical_area_ref,r.boundary_version,
   r.responsibility_type,r.effective_from_tick,r.effective_to_tick
  FROM sw_police.unit_geographic_responsibility r
- WHERE r.lifecycle_state='active' AND r.effective_from_tick<=p_tick
+ WHERE r.effective_from_tick<=p_tick
   AND (r.effective_to_tick IS NULL OR r.effective_to_tick>p_tick)
  ORDER BY r.canonical_area_ref,r.responsibility_type,r.unit_id;
 END
