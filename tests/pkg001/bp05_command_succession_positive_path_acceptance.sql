@@ -54,6 +54,8 @@ DECLARE
   v_deployment_event bigint;
   v_patrol_membership uuid;
   v_patrol_memberships uuid[];
+  v_unqualified_memberships uuid[];
+  v_unavailable_appointment uuid;
   v_patrol_capabilities text[];
   v_minimum_crew_size integer;
   v_capability_code text;
@@ -922,6 +924,77 @@ BEGIN
   SELECT minimum_crew_size,capability_codes
   INTO STRICT v_minimum_crew_size,v_patrol_capabilities
   FROM sw_police.unit_profile WHERE unit_id='SWPS-UNIT-PATROL';
+
+  -- UNIT-020: populated negative path. Candidate5 is an active Patrol primary
+  -- member but has no Patrol Operations award. Keep the crew at four so the
+  -- failure proves the qualification gate, not minimum crew size.
+  SELECT array_agg(m.membership_id ORDER BY m.membership_id)
+  INTO STRICT v_unqualified_memberships
+  FROM sw_police.unit_membership m
+  WHERE m.personnel_id=ANY(ARRAY[v_candidate1,v_candidate2,v_candidate3,v_candidate5]::uuid[])
+    AND m.unit_id='SWPS-UNIT-PATROL' AND m.membership_type='primary'
+    AND m.actual_end_tick IS NULL;
+  IF cardinality(v_unqualified_memberships)<>4 THEN
+    RAISE EXCEPTION 'UNIT-020 fixture requires four active Patrol primary members including one unqualified officer';
+  END IF;
+  v_rejected:=false;
+  BEGIN
+    PERFORM * FROM sw_police.propose_unit_deployment_order(
+      '00000000-0000-4000-8000-000000000820','SWPS-UNIT-PATROL','training_exercise',
+      'BP08-UNIT-020-UNQUALIFIED',NULL,
+      'Reject a crew containing an officer without the required Patrol qualification.',
+      3::smallint,v_unqualified_memberships,v_patrol_capabilities,
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      1,10,'BP08:UNIT-020:UNQUALIFIED','BP08:UNIT-020:UNQUALIFIED'
+    );
+    RAISE EXCEPTION 'UNIT-020 accepted a crew without the required qualification';
+  EXCEPTION WHEN raise_exception THEN
+    GET STACKED DIAGNOSTICS v_error=MESSAGE_TEXT;
+    IF v_error<>'required capability qualification policy or qualified crew evidence is missing' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment WHERE deployment_id='00000000-0000-4000-8000-000000000820')
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment_event WHERE source_ref='BP08:UNIT-020:UNQUALIFIED')
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment_member WHERE deployment_id='00000000-0000-4000-8000-000000000820') THEN
+    RAISE EXCEPTION 'UNIT-020 rejection must leave no order, event or crew rows';
+  END IF;
+
+  -- UNIT-021: change one member's authoritative BP06 service state to leave,
+  -- prove the same four-person crew is rejected, then restore service.
+  SELECT appointment_id INTO STRICT v_unavailable_appointment
+  FROM sw_police.personnel_service_engagement
+  WHERE personnel_id=v_candidate4 AND is_primary AND service_state='active';
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_unavailable_appointment,'leave','BP08:UNIT-021:LEAVE',
+    'simulation:personnel-availability','Disposable UNIT-021 unavailability test'
+  );
+  v_rejected:=false;
+  BEGIN
+    PERFORM * FROM sw_police.propose_unit_deployment_order(
+      '00000000-0000-4000-8000-000000000819','SWPS-UNIT-PATROL','training_exercise',
+      'BP08-UNIT-021-UNAVAILABLE',NULL,
+      'Reject a crew containing an officer on leave.',
+      3::smallint,v_patrol_memberships,v_patrol_capabilities,
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      1,10,'BP08:UNIT-021:UNAVAILABLE','BP08:UNIT-021:UNAVAILABLE'
+    );
+    RAISE EXCEPTION 'UNIT-021 accepted an unavailable officer';
+  EXCEPTION WHEN raise_exception THEN
+    GET STACKED DIAGNOSTICS v_error=MESSAGE_TEXT;
+    IF v_error<>'deployment crew must be active NPC primary members and meet the unit minimum crew size' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment WHERE deployment_id='00000000-0000-4000-8000-000000000819')
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment_event WHERE source_ref='BP08:UNIT-021:UNAVAILABLE')
+     OR EXISTS(SELECT 1 FROM sw_police.unit_deployment_member WHERE deployment_id='00000000-0000-4000-8000-000000000819') THEN
+    RAISE EXCEPTION 'UNIT-021 rejection must leave no order, event or crew rows';
+  END IF;
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_unavailable_appointment,'active','BP08:UNIT-021:RETURN',
+    'simulation:personnel-availability','Restore NPC from disposable leave test'
+  );
 
   FOREACH v_capability_code IN ARRAY v_patrol_capabilities LOOP
     INSERT INTO sw_police.unit_capability_qualification_requirement(
