@@ -60,9 +60,23 @@ class PostgresChiefAppointmentService:
         selection_cycle_id: UUID | None = None,
         *,
         renewal_of_term_id: UUID | None = None,
+        opening_initialisation: bool = False,
     ) -> ChiefAppointmentResult:
+        if type(opening_initialisation) is not bool:
+            raise TypeError("opening_initialisation must be a boolean")
+        if opening_initialisation and (selection_cycle_id is not None or renewal_of_term_id is not None):
+            raise TypeError("opening Chief initialisation cannot use a selection cycle or renewal term")
         preloaded_reading = None
-        if renewal_of_term_id is None:
+        if opening_initialisation:
+            if not callable(getattr(self._selection_store, "select_opening", None)):
+                raise TypeError("selection_store must provide authoritative tick-zero opening selection")
+            selection = self._selection_store.select_opening()
+            try:
+                winner_id = UUID(selection.selected_personnel_id)
+            except (TypeError, ValueError) as exc:
+                raise ChiefAppointmentError("opening Chief selector returned an invalid personnel identity") from exc
+            renewal_prior_post_id = None
+        elif renewal_of_term_id is None:
             if not isinstance(selection_cycle_id, UUID):
                 raise TypeError("selection_cycle_id must be a UUID")
             selection = self._selection_store.select(selection_cycle_id)
@@ -157,14 +171,22 @@ class PostgresChiefAppointmentService:
             raise ChiefAppointmentError("Chief term has no valid interval before the retirement boundary")
         position_appointment_id = uuid4()
         term_id = uuid4()
-        appointment_reference = selection_cycle_id if renewal_of_term_id is None else renewal_of_term_id
+        appointment_reference = (
+            None if opening_initialisation
+            else selection_cycle_id if renewal_of_term_id is None
+            else renewal_of_term_id
+        )
         idempotency_key = (
-            f"BP05:chief-appointment:{selection_cycle_id}"
+            "BP05:chief-opening-initialisation:v1"
+            if opening_initialisation
+            else f"BP05:chief-appointment:{selection_cycle_id}"
             if renewal_of_term_id is None
             else f"BP05:chief-renewal-appointment:{renewal_of_term_id}"
         )
         source_ref = (
-            f"BP05:chief-selection:{selection_cycle_id}"
+            "BP05:chief-opening-initialisation:v1"
+            if opening_initialisation
+            else f"BP05:chief-selection:{selection_cycle_id}"
             if renewal_of_term_id is None
             else f"BP05:chief-renewal:{renewal_of_term_id}"
         )
@@ -189,7 +211,10 @@ class PostgresChiefAppointmentService:
                     committed_tick, runtime_state, player_present = runtime_row
                     if committed_tick != tick:
                         raise ChiefAppointmentError("world tick changed after Chief selection; rerun the selection cycle")
-                    if runtime_state != 2 or not player_present:
+                    if opening_initialisation:
+                        if committed_tick != 0 or player_present:
+                            raise ChiefAppointmentError("opening Chief initialisation requires tick zero before player entry")
+                    elif runtime_state != 2 or not player_present:
                         raise ChiefAppointmentError("Chief appointment requires the running, player-present game")
                     cur.execute(
                         """
@@ -319,6 +344,7 @@ class PostgresChiefAppointmentService:
 
                     attributes = {
                         "selection_cycle_id": str(selection_cycle_id) if selection_cycle_id is not None else None,
+                        "opening_initialisation": opening_initialisation,
                         "renewal_of_term_id": str(renewal_of_term_id) if renewal_of_term_id is not None else None,
                         "selected_personnel_id": str(winner_id),
                         "selected_service_number": selection.selected_service_number,
