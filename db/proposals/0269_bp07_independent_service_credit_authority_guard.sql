@@ -136,7 +136,8 @@ BEGIN
        OR v_verification.policy_ref<>NEW.policy_ref
        OR v_verification.policy_version<>NEW.policy_version
        OR v_verification.verifier_ref IN (v_approver_ref,v_proposer_ref)
-       OR v_verification.verifier_ref='personnel:'||NEW.personnel_id::text THEN
+       OR v_verification.verifier_ref='personnel:'||NEW.personnel_id::text
+       OR v_verification.verifier_ref=NEW.personnel_id::text THEN
       RAISE EXCEPTION 'service-credit award requires matching independent verification by a person separate from applicant, proposer and approver';
     END IF;
   END IF;
