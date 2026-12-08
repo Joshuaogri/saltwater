@@ -48,6 +48,11 @@ on:
       - 'db/proposals/0246_bp08_civilian_post_classification_gate.sql'
       - 'db/proposals/0247_bp08_position_qualification_policy_gate.sql'
       - 'db/proposals/0261_bp05_chief_position_qualification_policy.sql'
+      - 'db/proposals/0262_bp33_opening_police_employment_baseline.sql'
+      - 'db/proposals/0263_bp08_assigned_personnel_roster_candidates.sql'
+      - 'db/proposals/0264_bp08_opening_work_rest_baseline.sql'
+      - 'db/proposals/0265_bp08_director_roster_publication_scoped_authorities.sql'
+      - 'db/proposals/0266_bp08_opening_roster_plan_initialiser.sql'
       - 'db/proposals/0248_bp08_opening_personnel_allocation_ledger.sql'
       - 'db/migrations/0067_bp30_governance_authority_records.sql'
       - 'db/proposals/0119_bp08_unit_capability_qualification_readiness.sql'
@@ -196,6 +201,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0258_bp08_opening_delegation_command_reader_integration.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0259_bp08_opening_delegation_expiry_writer.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0260_bp05_opening_chief_event_guard.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0262_bp33_opening_police_employment_baseline.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0263_bp08_assigned_personnel_roster_candidates.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0264_bp08_opening_work_rest_baseline.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0265_bp08_director_roster_publication_scoped_authorities.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0266_bp08_opening_roster_plan_initialiser.sql
       - name: Activate disposable BP37 calendar for tick-zero opening selection
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
       - name: Select and appoint the opening Chief and delegate approved BP08 opening authorities
