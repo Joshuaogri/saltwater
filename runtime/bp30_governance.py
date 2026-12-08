@@ -280,3 +280,76 @@ def acknowledge_promotion_review_handover(case: PromotionReviewCase, *,
     acks = case.handover_acks + ((target, ref),)
     status = "complete" if set(dict(acks)) == set(case.required_handover_owners) else "handover_pending"
     return replace(case, handover_acks=acks, status=status, events=events)
+
+
+def issue_promotion_review_notice(notification_service, *, review_id: str,
+                                  promotion_decision_ref: str, candidate_ref: str,
+                                  filing_deadline_tick: int, notice_tick: int,
+                                  actor_ref: str):
+    """Deliver the confidential in-game BP41 notice before a review is filed."""
+    from runtime.bp41_notifications_reporting import DeliveryState, Priority
+
+    actor = _actor(actor_ref)
+    if type(notice_tick) is not int or notice_tick < 0:
+        raise GovernanceError("notice tick must be non-negative")
+    if type(filing_deadline_tick) is not int or filing_deadline_tick < notice_tick:
+        raise GovernanceError("review filing deadline must follow notice delivery")
+    recipient = _req(candidate_ref, "candidate_ref")
+    actor_for_bp41 = "player:primary" if actor == "player" else actor
+    notification = notification_service.create_notification(
+        source_ref=_req(promotion_decision_ref, "promotion decision reference"),
+        rule_id="bp07-promotion-review-notice",
+        recipient_ref=recipient,
+        priority=Priority.ADVISORY,
+        title="Promotion decision — review route",
+        body=(
+            f"Decision {promotion_decision_ref} is available for review. "
+            f"An independent NPC reviewer may consider the permitted BP07 grounds. "
+            f"File by simulation tick {filing_deadline_tick}; this notice does not stay the decision."
+        ),
+        channel="in_game",
+        actor_ref=actor_for_bp41,
+        created_tick=notice_tick,
+        idempotency_key=f"bp07-review-notice:{review_id}",
+    )
+    return notification_service.record_delivery(
+        notification.notification_id, DeliveryState.DELIVERED,
+        receipt_ref=f"in_game:bp07-review:{review_id}:{notification.notification_id}",
+    )
+
+
+def issue_promotion_review_handover_notifications(notification_service, *,
+                                                   review_id: str,
+                                                   outcome: str,
+                                                   owners: Iterable[str],
+                                                   notice_tick: int,
+                                                   actor_ref: str):
+    """Queue and confirm in-game owner notices; BP30 still records each owner acknowledgement."""
+    from runtime.bp41_notifications_reporting import DeliveryState, Priority
+
+    actor = _actor(actor_ref)
+    if type(notice_tick) is not int or notice_tick < 0:
+        raise GovernanceError("handover notification tick must be non-negative")
+    owner_values = tuple(dict.fromkeys(_req(owner, "handover owner") for owner in owners))
+    if not owner_values or not set(owner_values).issubset(PROMOTION_HANDOVER_OWNERS):
+        raise GovernanceError("handover notifications require supported BP owners")
+    actor_for_bp41 = "player:primary" if actor == "player" else actor
+    delivered = []
+    for owner in owner_values:
+        notification = notification_service.create_notification(
+            source_ref=f"BP07:promotion-review:{review_id}",
+            rule_id="bp07-promotion-review-handover",
+            recipient_ref=f"npc:owner:{owner}",
+            priority=Priority.ADVISORY,
+            title=f"BP07 promotion review handover — {owner}",
+            body=f"Review {review_id} was determined as {outcome}. Please acknowledge the linked handover.",
+            channel="in_game",
+            actor_ref=actor_for_bp41,
+            created_tick=notice_tick,
+            idempotency_key=f"bp07-review-handover:{review_id}:{owner}",
+        )
+        delivered.append(notification_service.record_delivery(
+            notification.notification_id, DeliveryState.DELIVERED,
+            receipt_ref=f"in_game:bp07-review-handover:{review_id}:{owner}:{notification.notification_id}",
+        ))
+    return tuple(delivered)
