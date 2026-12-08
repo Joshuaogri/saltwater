@@ -198,7 +198,7 @@ BEGIN
     'BP07-TEST:SOURCE:PROPOSER','BP07-TEST:VERIFY:'||v_verification
   );
   PERFORM pg_temp.bp07_expect_credit_rejection(
-    gen_random_uuid(),v_personnel,v_appointment,v_career,v_from,v_to,
+    v_decision,v_personnel,v_appointment,v_career,v_from,v_to,
     v_verification,v_authority,'BP07-TEST:EVIDENCE:PROPOSER',
     'BP07-TEST:SOURCE:VERIFIER-PROPOSER','BP07-TEST:VERIFIER-PROPOSER',
     'separate from applicant, proposer and approver'
@@ -213,7 +213,7 @@ BEGIN
     'BP07-TEST:SOURCE:APPROVER','BP07-TEST:VERIFY:'||v_verification
   );
   PERFORM pg_temp.bp07_expect_credit_rejection(
-    gen_random_uuid(),v_personnel,v_appointment,v_career,v_from,v_to,
+    v_decision,v_personnel,v_appointment,v_career,v_from,v_to,
     v_verification,v_authority,'BP07-TEST:EVIDENCE:APPROVER',
     'BP07-TEST:SOURCE:VERIFIER-APPROVER','BP07-TEST:VERIFIER-APPROVER',
     'separate from applicant, proposer and approver'
@@ -229,7 +229,7 @@ BEGIN
     'BP07-TEST:VERIFY:'||v_verification
   );
   PERFORM pg_temp.bp07_expect_credit_rejection(
-    gen_random_uuid(),v_personnel,v_appointment,v_career,v_from,v_to,
+    v_decision,v_personnel,v_appointment,v_career,v_from,v_to,
     v_verification,v_authority,'BP07-TEST:EVIDENCE:SUBJECT',
     'BP07-TEST:SOURCE:VERIFIER-SUBJECT','BP07-TEST:VERIFIER-SUBJECT',
     'separate from applicant, proposer and approver'
@@ -246,7 +246,7 @@ BEGIN
     'BP07-TEST:VERIFY:'||v_verification
   );
   PERFORM pg_temp.bp07_expect_credit_rejection(
-    gen_random_uuid(),v_personnel,v_appointment,v_career,v_from,v_to,
+    v_decision,v_personnel,v_appointment,v_career,v_from,v_to,
     v_verification,v_authority,'BP07-TEST:EVIDENCE:SELF',
     'BP07-TEST:SOURCE:SELF-APPROVAL','BP07-TEST:SELF-APPROVAL',
     'proposer and approver must be independent'
