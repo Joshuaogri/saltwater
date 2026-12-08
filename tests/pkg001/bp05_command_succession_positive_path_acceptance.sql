@@ -2597,6 +2597,131 @@ BEGIN
     RAISE EXCEPTION 'accepted same-incumbent Chief renewal did not create the linked next term';
   END IF;
 
+  -- UNIT-028: run a live beat deployment against BP02 geometry version V1,
+    -- revise the effective responsibility to V2, require an automatic pause,
+    -- record the new boundary, then resume only after command reapproval.
+    SELECT 'bp02:'||bp02_table||':'||bp02_source_id
+    INTO STRICT v_bp08_geo_area_ref
+    FROM sw_runtime.bp02_identity_map
+    WHERE bp02_table='bp02_neighbourhood'
+    ORDER BY bp02_source_id OFFSET 1 LIMIT 1;
+    SELECT array_agg(m.membership_id ORDER BY m.membership_id)
+    INTO STRICT v_bp08_geo_memberships
+    FROM sw_police.unit_membership m
+    WHERE m.personnel_id IN (
+      (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate3'),
+      (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate4')
+    ) AND m.unit_id='SWPS-UNIT-PATROL'
+      AND m.membership_type='primary' AND m.actual_end_tick IS NULL;
+    IF cardinality(v_bp08_geo_memberships)<>2 THEN
+      RAISE EXCEPTION 'UNIT-028 requires two active Patrol primary crew members outside the separate UNIT-034 deployment';
+    END IF;
+    SELECT capability_codes INTO STRICT v_bp08_geo_capabilities
+    FROM sw_police.unit_profile WHERE unit_id='SWPS-UNIT-PATROL';
+    SELECT event_id INTO STRICT v_bp08_geo_event
+    FROM sw_police.assign_unit_geographic_responsibility(
+      v_bp08_geo_coverage_v1,'SWPS-UNIT-PATROL',v_bp08_geo_area_ref,'SW-GEO-V1',
+      'primary',5,'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Patrol assumes a second BP02 neighbourhood for live geometry-version acceptance.',
+      'BP08:UNIT-028:COVERAGE-V1','BP08:UNIT-028:COVERAGE-V1'
+    );
+    SELECT event_id INTO STRICT v_bp08_geo_event
+    FROM sw_police.propose_unit_deployment_order(
+      v_bp08_geo_deployment,'SWPS-UNIT-PATROL','beat',
+      'BP08-UNIT-028-LIVE-GEOMETRY',v_bp08_geo_area_ref,
+      'Live beat deployment spanning a BP02 boundary-version change.',
+      2::smallint,v_bp08_geo_memberships,v_bp08_geo_capabilities,
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      5,20,'BP08:UNIT-028:DEPLOYMENT','BP08:UNIT-028:DEPLOYMENT'
+    );
+    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+      v_bp08_geo_deployment,'proposed','awaiting_approval',
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Submit live beat deployment for approval.',
+      'BP08:UNIT-028:AWAITING','BP08:UNIT-028:AWAITING',5
+    );
+    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+      v_bp08_geo_deployment,'awaiting_approval','authorised',
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Authorise live beat deployment.',
+      'BP08:UNIT-028:AUTHORISE','BP08:UNIT-028:AUTHORISE',5
+    );
+    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+      v_bp08_geo_deployment,'authorised','issued',
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Issue live beat deployment.',
+      'BP08:UNIT-028:ISSUE','BP08:UNIT-028:ISSUE',5
+    );
+    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+      v_bp08_geo_deployment,'issued','acknowledged',
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Crew acknowledges live beat deployment.',
+      'BP08:UNIT-028:ACK','BP08:UNIT-028:ACK',5
+    );
+    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+      v_bp08_geo_deployment,'acknowledged','mobilising',
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Crew mobilises for live beat deployment.',
+      'BP08:UNIT-028:MOBILISE','BP08:UNIT-028:MOBILISE',5
+    );
+    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+      v_bp08_geo_deployment,'mobilising','active',
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Live beat deployment becomes active.',
+      'BP08:UNIT-028:ACTIVE','BP08:UNIT-028:ACTIVE',5
+    );
+    PERFORM * FROM sw_police.end_unit_geographic_responsibility(
+      v_bp08_geo_coverage_v1,'officer-person:'||v_candidate1_person_id::text,
+      'BP05:CI:AUTHORITY','BP02 boundary version V1 is superseded by V2.',
+      'BP08:UNIT-028:COVERAGE-END-V1','BP08:UNIT-028:COVERAGE-END-V1',9
+    );
+    IF (SELECT status FROM sw_police.unit_deployment
+        WHERE deployment_id=v_bp08_geo_deployment)<>'paused'
+       OR NOT EXISTS(SELECT 1 FROM sw_police.unit_deployment_geography_event
+        WHERE deployment_id=v_bp08_geo_deployment AND event_kind='invalidated'
+          AND boundary_version='SW-GEO-V1') THEN
+      RAISE EXCEPTION 'UNIT-028 must pause the live beat and preserve its invalidated V1 boundary';
+    END IF;
+    PERFORM * FROM sw_police.assign_unit_geographic_responsibility(
+      v_bp08_geo_coverage_v2,'SWPS-UNIT-PATROL',v_bp08_geo_area_ref,'SW-GEO-V2',
+      'primary',9,'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Patrol reaccepts the same neighbourhood against the revised BP02 geometry boundary.',
+      'BP08:UNIT-028:COVERAGE-V2','BP08:UNIT-028:COVERAGE-V2'
+    );
+    IF NOT EXISTS(SELECT 1 FROM sw_police.unit_deployment_geography_event
+        WHERE deployment_id=v_bp08_geo_deployment AND event_kind='boundary_changed'
+          AND boundary_version='SW-GEO-V2'
+          AND responsibility_id=v_bp08_geo_coverage_v2) THEN
+      RAISE EXCEPTION 'UNIT-028 revised BP02 boundary version was not attached to deployment history';
+    END IF;
+    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+      v_bp08_geo_deployment,'paused','active',
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Reapprove beat deployment against the revised BP02 geometry boundary.',
+      'BP08:UNIT-028:REAPPROVE','BP08:UNIT-028:REAPPROVE',9
+    );
+    IF NOT EXISTS(SELECT 1 FROM sw_police.unit_deployment_geography_event
+        WHERE deployment_id=v_bp08_geo_deployment AND event_kind='reapproved'
+          AND boundary_version='SW-GEO-V2'
+          AND effective_tick=9)
+       OR (SELECT status FROM sw_police.unit_deployment
+        WHERE deployment_id=v_bp08_geo_deployment)<>'active'
+       OR (SELECT count(*) FROM sw_police.unit_deployment_geography_event
+        WHERE deployment_id=v_bp08_geo_deployment)<>4 THEN
+      RAISE EXCEPTION 'UNIT-028 must prove V1 binding, invalidation, V2 boundary and command reapproval history';
+    END IF;
+    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+      v_bp08_geo_deployment,'active','stood_down',
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Complete live beat geometry-version acceptance after reapproval.',
+      'BP08:UNIT-028:STAND-DOWN','BP08:UNIT-028:STAND-DOWN',10
+    );
+  
+  
+  END IF;
+
+
+
   -- UNIT-034: create a two-person active Patrol deployment while both
   -- NPCs are available. The later BP06 terminal service event must cause BP08
   -- to stand down the now-understrength deployment and release every crew row.
@@ -2672,131 +2797,7 @@ BEGIN
   -- integrated PKG-001 run does. Exercise UNIT-028 only where the canonical
   -- BP02 map is installed, never with a fabricated location reference.
   IF to_regclass('sw_runtime.bp02_identity_map') IS NOT NULL THEN
-    -- UNIT-028: run a live beat deployment against BP02 geometry version V1,
-    -- revise the effective responsibility to V2, require an automatic pause,
-    -- record the new boundary, then resume only after command reapproval.
-    SELECT 'bp02:'||bp02_table||':'||bp02_source_id
-    INTO STRICT v_bp08_geo_area_ref
-    FROM sw_runtime.bp02_identity_map
-    WHERE bp02_table='bp02_neighbourhood'
-    ORDER BY bp02_source_id OFFSET 1 LIMIT 1;
-    SELECT array_agg(m.membership_id ORDER BY m.membership_id)
-    INTO STRICT v_bp08_geo_memberships
-    FROM sw_police.unit_membership m
-    WHERE m.personnel_id IN (
-      (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate3'),
-      (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate4')
-    ) AND m.unit_id='SWPS-UNIT-PATROL'
-      AND m.membership_type='primary' AND m.actual_end_tick IS NULL;
-    IF cardinality(v_bp08_geo_memberships)<>2 THEN
-      RAISE EXCEPTION 'UNIT-028 requires two active Patrol primary crew members outside the separate UNIT-034 deployment';
-    END IF;
-    SELECT capability_codes INTO STRICT v_bp08_geo_capabilities
-    FROM sw_police.unit_profile WHERE unit_id='SWPS-UNIT-PATROL';
-    SELECT event_id INTO STRICT v_bp08_geo_event
-    FROM sw_police.assign_unit_geographic_responsibility(
-      v_bp08_geo_coverage_v1,'SWPS-UNIT-PATROL',v_bp08_geo_area_ref,'SW-GEO-V1',
-      'primary',5,'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-      'Patrol assumes a second BP02 neighbourhood for live geometry-version acceptance.',
-      'BP08:UNIT-028:COVERAGE-V1','BP08:UNIT-028:COVERAGE-V1'
-    );
-    SELECT event_id INTO STRICT v_bp08_geo_event
-    FROM sw_police.propose_unit_deployment_order(
-      v_bp08_geo_deployment,'SWPS-UNIT-PATROL','beat',
-      'BP08-UNIT-028-LIVE-GEOMETRY',v_bp08_geo_area_ref,
-      'Live beat deployment spanning a BP02 boundary-version change.',
-      2::smallint,v_bp08_geo_memberships,v_bp08_geo_capabilities,
-      'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-      5,20,'BP08:UNIT-028:DEPLOYMENT','BP08:UNIT-028:DEPLOYMENT'
-    );
-    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
-      v_bp08_geo_deployment,'proposed','awaiting_approval',
-      'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-      'Submit live beat deployment for approval.',
-      'BP08:UNIT-028:AWAITING','BP08:UNIT-028:AWAITING',5
-    );
-    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
-      v_bp08_geo_deployment,'awaiting_approval','authorised',
-      'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-      'Authorise live beat deployment.',
-      'BP08:UNIT-028:AUTHORISE','BP08:UNIT-028:AUTHORISE',5
-    );
-    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
-      v_bp08_geo_deployment,'authorised','issued',
-      'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-      'Issue live beat deployment.',
-      'BP08:UNIT-028:ISSUE','BP08:UNIT-028:ISSUE',5
-    );
-    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
-      v_bp08_geo_deployment,'issued','acknowledged',
-      'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-      'Crew acknowledges live beat deployment.',
-      'BP08:UNIT-028:ACK','BP08:UNIT-028:ACK',5
-    );
-    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
-      v_bp08_geo_deployment,'acknowledged','mobilising',
-      'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-      'Crew mobilises for live beat deployment.',
-      'BP08:UNIT-028:MOBILISE','BP08:UNIT-028:MOBILISE',5
-    );
-    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
-      v_bp08_geo_deployment,'mobilising','active',
-      'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-      'Live beat deployment becomes active.',
-      'BP08:UNIT-028:ACTIVE','BP08:UNIT-028:ACTIVE',5
-    );
-    PERFORM * FROM sw_police.end_unit_geographic_responsibility(
-      v_bp08_geo_coverage_v1,'officer-person:'||v_candidate6_person_id::text,
-      'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001','BP02 boundary version V1 is superseded by V2.',
-      'BP08:UNIT-028:COVERAGE-END-V1','BP08:UNIT-028:COVERAGE-END-V1',9
-    );
-    IF (SELECT status FROM sw_police.unit_deployment
-        WHERE deployment_id=v_bp08_geo_deployment)<>'paused'
-       OR NOT EXISTS(SELECT 1 FROM sw_police.unit_deployment_geography_event
-        WHERE deployment_id=v_bp08_geo_deployment AND event_kind='invalidated'
-          AND boundary_version='SW-GEO-V1') THEN
-      RAISE EXCEPTION 'UNIT-028 must pause the live beat and preserve its invalidated V1 boundary';
-    END IF;
-    PERFORM * FROM sw_police.assign_unit_geographic_responsibility(
-      v_bp08_geo_coverage_v2,'SWPS-UNIT-PATROL',v_bp08_geo_area_ref,'SW-GEO-V2',
-      'primary',9,'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-      'Patrol reaccepts the same neighbourhood against the revised BP02 geometry boundary.',
-      'BP08:UNIT-028:COVERAGE-V2','BP08:UNIT-028:COVERAGE-V2'
-    );
-    IF NOT EXISTS(SELECT 1 FROM sw_police.unit_deployment_geography_event
-        WHERE deployment_id=v_bp08_geo_deployment AND event_kind='boundary_changed'
-          AND boundary_version='SW-GEO-V2'
-          AND responsibility_id=v_bp08_geo_coverage_v2) THEN
-      RAISE EXCEPTION 'UNIT-028 revised BP02 boundary version was not attached to deployment history';
-    END IF;
-    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
-      v_bp08_geo_deployment,'paused','active',
-      'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-      'Reapprove beat deployment against the revised BP02 geometry boundary.',
-      'BP08:UNIT-028:REAPPROVE','BP08:UNIT-028:REAPPROVE',9
-    );
-    IF NOT EXISTS(SELECT 1 FROM sw_police.unit_deployment_geography_event
-        WHERE deployment_id=v_bp08_geo_deployment AND event_kind='reapproved'
-          AND boundary_version='SW-GEO-V2'
-          AND effective_tick=9)
-       OR (SELECT status FROM sw_police.unit_deployment
-        WHERE deployment_id=v_bp08_geo_deployment)<>'active'
-       OR (SELECT count(*) FROM sw_police.unit_deployment_geography_event
-        WHERE deployment_id=v_bp08_geo_deployment)<>4 THEN
-      RAISE EXCEPTION 'UNIT-028 must prove V1 binding, invalidation, V2 boundary and command reapproval history';
-    END IF;
-    PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
-      v_bp08_geo_deployment,'active','stood_down',
-      'officer-person:'||v_candidate6_person_id::text,'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-BRANCHHEAD-001',
-      'Complete live beat geometry-version acceptance after reapproval.',
-      'BP08:UNIT-028:STAND-DOWN','BP08:UNIT-028:STAND-DOWN',10
-    );
-  
-  
-  END IF;
-
-
-  -- Advance only after the BP05 tick-0/1/2 succession assertions are complete.
+    -- Advance only after the BP05 tick-0/1/2 succession assertions are complete.
   WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<6 LOOP
     UPDATE sw_runtime.state SET world_tick=world_tick+1
     WHERE singleton=1 AND state=2 AND player_present=true;
