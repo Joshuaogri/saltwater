@@ -161,6 +161,32 @@ BEGIN
     'BP30:TEST-AUTHORITY','test:bp05','Disposable lifecycle fixture parent'
   );
 
+  -- Reverse the child-to-parent edge: the reporting relationship trigger must
+  -- reject this multi-node cycle, not merely rely on later hierarchy readers.
+  v_rejected:=false;
+  BEGIN
+    INSERT INTO sw_police.reporting_relationship(
+      relationship_id,from_component_id,to_component_id,relationship_type,
+      effective_from_tick,relationship_scope,source_ref,authority_ref,actor_ref,reason
+    ) VALUES (
+      'BP05-TEST-LIFECYCLE-CYCLE','SWPS-DIV-EXEC','SWPS-TEST-LIFECYCLE',
+      'administrative',12,'COMPONENT','BP05:TEST:LIFECYCLE:CYCLE',
+      'BP30:TEST-AUTHORITY','test:bp05','Cycle rejection acceptance'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM LIKE 'reporting relationship would create a circular command hierarchy%' THEN
+      v_rejected:=true;
+    ELSE
+      RAISE;
+    END IF;
+  END;
+  IF NOT v_rejected OR EXISTS(
+    SELECT 1 FROM sw_police.reporting_relationship
+    WHERE relationship_id='BP05-TEST-LIFECYCLE-CYCLE'
+  ) THEN
+    RAISE EXCEPTION 'circular command hierarchy edge was not atomically rejected';
+  END IF;
+
   WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<15 LOOP
     UPDATE sw_runtime.state SET world_tick=world_tick+1 WHERE singleton=1;
   END LOOP;
