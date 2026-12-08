@@ -456,24 +456,11 @@ Proposal `db/proposals/0048_bp08_effective_unit_membership.sql` aligns unit memb
 
 Primary sources: S23 police service governance and structure; S24 police personnel/career (membership interface); S25 police duty rosters, staffing and deployment; S26 police command, policy and internal governance; S16 utilities/communications (resource interface); S17 roads/transport and S18 facilities (geographic/resource interfaces); S22 emergency services/civil protection (coordination interface); S27 call-taking/CAD/dispatch; S28 patrol/response/field operations; S30 case management/investigative command; S35 intelligence and information handling (restricted support interface); S41 time/scheduling; S42 simulation causality; S43 AI/player agency; S45 maps/diagrams; S46 persistence; S48 permissions; S49 recovery; S50 testing; S51 operations/observability; S52 canon/change control. Requirement/test IDs and exact source pointers remain in SALTWATER-52-TO-44-CROSSWALK.md and must be semantically reconciled before approval.
 
-## 18. Open decisions
+## 18. Policy decisions
 
-1. Exact police unit hierarchy, names, codes and functional catalogue (BP-05/user canon).
-2. Authorised establishment and staffing allocation by unit and shift.
-3. Which units have geographic beats versus citywide or functional remit.
-4. Command post titles, deputy structure, acting succession and span-of-control limits.
-5. Rules for primary/secondary membership and matrix reporting.
-6. Which rank, qualifications, clearance and experience prerequisites apply to each unit/function.
-7. Temporary attachment and surge maximum durations and renewal controls.
-8. Deployment priority hierarchy and conflict arbitration policy (BP-05/BP-12).
-9. Unit readiness formula, data freshness thresholds and any display score.
-10. Whether any specialist or confidential units require hidden existence as well as hidden membership.
-11. Cross-unit joint responsibility and lead-unit rules.
-12. External liaison/secondment boundaries; no external policing jurisdiction is implied.
-13. Which establishment changes require budget approval and which are command-authorised (BP-34).
-14. Final status vocabularies and event schema shared with BP-10/BP-11/BP-12/BP-37.
+The original open decisions in this section have been resolved as project defaults under the user's explicit instruction to make the BP08 decisions. The controlling decision record is [BP08 policy decisions — 2026-12-08](../../decisions/BP08-policy-decisions-2026-12-08.md). It resolves the unit hierarchy boundary, 480-post/500-person staffing treatment, geographic responsibility, command succession, membership, qualification, attachment duration, deployment priority, readiness states, confidentiality, joint coverage, external liaison, budget approval and roster/event policy.
 
-These are explicit policy decisions, not permission to invent permanent organisational canon. The architecture, boundaries and invariants above remain binding in the draft.
+These decisions select configurable defaults; they do not create new unit identities, NPC rank/post allocations, geography, command appointments, resource inventory, funded posts, shifts or production records. BP05, BP02, BP06, BP07, BP09, BP31–BP34, BP37 and BP42 remain authoritative for their respective domains. Where authoritative source data is absent, the relevant operation fails closed and remains unmaterialised.
 
 ## 19. Completion criteria
 
