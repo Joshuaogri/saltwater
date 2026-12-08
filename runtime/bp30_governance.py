@@ -134,10 +134,12 @@ class PromotionReviewCase:
     review_id: str
     promotion_decision_ref: str
     candidate_ref: str
+    notice_ref: str
     reviewer_ref: str
     notice_tick: int
     filed_tick: int
     filing_deadline_tick: int
+    determination_deadline_tick: int
     grounds: tuple[str, ...]
     evidence_refs: tuple[str, ...]
     required_handover_owners: tuple[str, ...]
@@ -162,9 +164,11 @@ def _review_event(case: PromotionReviewCase, *, event_id: str, kind: str,
 
 
 def file_promotion_review(*, review_id: str, promotion_decision_ref: str,
-                          candidate_ref: str, original_panel_refs: Iterable[str],
+                          candidate_ref: str, notice_ref: str,
+                          original_panel_refs: Iterable[str],
                           excluded_refs: Iterable[str] = (), reviewer_ref: str,
                           notice_tick: int, filed_tick: int, filing_deadline_tick: int,
+                          determination_deadline_tick: int,
                           grounds: Iterable[str], evidence_refs: Iterable[str],
                           required_handover_owners: Iterable[str],
                           actor_ref: str, event_id: str, reason: str) -> PromotionReviewCase:
@@ -172,6 +176,7 @@ def file_promotion_review(*, review_id: str, promotion_decision_ref: str,
     rid = _req(review_id, "review_id")
     decision = _req(promotion_decision_ref, "promotion_decision_ref")
     candidate = _req(candidate_ref, "candidate_ref")
+    notice = _req(notice_ref, "notice_ref")
     reviewer = _req(reviewer_ref, "reviewer_ref")
     actor = _actor(actor_ref)
     if candidate == "player":
@@ -185,10 +190,12 @@ def file_promotion_review(*, review_id: str, promotion_decision_ref: str,
     excluded = tuple(_req(item, "excluded participant") for item in excluded_refs)
     if reviewer in set(panel) | set(excluded) | {candidate}:
         raise GovernanceError("reviewer must be independent of the candidate, original panel and excluded participants")
-    if type(notice_tick) is not int or type(filed_tick) is not int or type(filing_deadline_tick) is not int:
-        raise GovernanceError("notice, filing and deadline ticks must be integers")
-    if notice_tick < 0 or filed_tick < notice_tick or filing_deadline_tick < notice_tick:
-        raise GovernanceError("review filing ticks are inconsistent")
+    if any(type(value) is not int for value in (notice_tick, filed_tick, filing_deadline_tick, determination_deadline_tick)):
+        raise GovernanceError("notice, filing and review deadline ticks must be integers")
+    if (notice_tick < 0 or filed_tick < notice_tick
+            or filing_deadline_tick < notice_tick
+            or determination_deadline_tick < filing_deadline_tick):
+        raise GovernanceError("review filing and determination ticks are inconsistent")
     if filed_tick > filing_deadline_tick:
         raise GovernanceError("promotion review filing deadline has passed")
     ground_values = tuple(dict.fromkeys(_req(item, "review ground") for item in grounds))
@@ -201,8 +208,8 @@ def file_promotion_review(*, review_id: str, promotion_decision_ref: str,
     if not set(owners).issubset(PROMOTION_HANDOVER_OWNERS):
         raise GovernanceError("review handover contains an unsupported owner")
     case = PromotionReviewCase(
-        rid, decision, candidate, reviewer, notice_tick, filed_tick,
-        filing_deadline_tick, ground_values, evidence, owners,
+        rid, decision, candidate, notice, reviewer, notice_tick, filed_tick,
+        filing_deadline_tick, determination_deadline_tick, ground_values, evidence, owners,
         "filed", None, None, None, (), (),
     )
     events = _review_event(case, event_id=event_id, kind="review_filed",
@@ -217,8 +224,8 @@ def order_promotion_review_stay(case: PromotionReviewCase, *, actor_ref: str,
     if case.status != "filed":
         raise GovernanceError("a stay can only be ordered on a filed, undetermined review")
     _req(authority_ref, "stay authority reference")
-    if type(until_tick) is not int or until_tick <= tick:
-        raise GovernanceError("review stay must have a future expiry tick")
+    if type(until_tick) is not int or until_tick <= tick or until_tick > case.determination_deadline_tick:
+        raise GovernanceError("review stay must expire after the order and no later than the determination deadline")
     events = _review_event(case, event_id=event_id, kind="stay_ordered",
         actor_ref=actor_ref, tick=tick, reason=reason, target_ref=authority_ref)
     return replace(case, status="stayed", stay_until_tick=until_tick, events=events)
@@ -237,8 +244,8 @@ def determine_promotion_review(case: PromotionReviewCase, *, reviewer_ref: str,
     _req(authority_ref, "review determination authority")
     if outcome not in PROMOTION_REVIEW_OUTCOMES:
         raise GovernanceError("unsupported promotion review outcome")
-    if type(tick) is not int or tick < case.filed_tick:
-        raise GovernanceError("review determination tick is invalid")
+    if type(tick) is not int or tick < case.filed_tick or tick > case.determination_deadline_tick:
+        raise GovernanceError("review determination is outside the permitted review window")
     if case.status == "stayed" and case.stay_until_tick is not None and tick > case.stay_until_tick:
         raise GovernanceError("review stay expired before determination")
     if outcome in {"corrected", "remitted", "substituted"}:
