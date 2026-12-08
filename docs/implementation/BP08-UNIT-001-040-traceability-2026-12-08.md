@@ -14,7 +14,7 @@ The BP05 establishment is 500 posts overall: 20 executive/command posts owned by
 
 | ID | Original scenario | Evidence status | Existing evidence / remaining boundary |
 |---|---|---|---|
-| UNIT-001 | Create valid unit with mandate and parent | **Partial** | The 31 canonical profiles are seeded and `0244` enforces meaningful type, mandate, prohibited-function and capability fields; hierarchy parent ownership remains BP05 and needs its own unit-boundary acceptance. |
+| UNIT-001 | Create valid unit with mandate and parent | **Implemented/tested slice** | The 31 canonical profiles are seeded; `0244` enforces meaningful type, mandate, prohibited-function and capability fields. The added unit-boundary acceptance verifies every BP08 unit has exactly one active administrative parent and that the parent is an active BP05 division. Full multi-component reparent migration remains deliberately restricted by BP05. Passed in PKG-001 run #48062814963. |
 | UNIT-002 | Create unit without mandate/type | **Implemented/tested slice** | `0244_bp08_unit_profile_integrity.sql` adds bounded non-empty checks for type, mandate, prohibited functions and capability codes; `bp08_unit_profile_integrity_acceptance.sql` verifies all 31 canonical profiles and constraints. |
 | UNIT-003 | Parent-child cycle | **Implemented/tested slice** | BP05 `apply_organisation_component_change` has recursive ancestor-cycle rejection and reporting-relationship cycle guards. The new multi-node cycle case in `bp05_structure_change_acceptance.sql` attempts the reverse edge and asserts atomic rejection. |
 | UNIT-004 | Unit has no staff | **Implemented/tested slice** | `unit_deployment_acceptance.sql` verifies 480 posts vacant, 0 filled, 31 unavailable and 0 staffing/dispatch eligible. |
