@@ -480,6 +480,43 @@ BEGIN
     RAISE EXCEPTION 'rank current projection/history did not preserve immutable assignment and closure ledger';
   END IF;
 
+  -- CAREER-040: a late-arriving historical career event must not rewrite
+  -- effective-dated rank or post projections.
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+    source_ref,attributes,idempotency_key
+  ) VALUES (
+    (SELECT event_type_id FROM sw_core.event_type WHERE event_code='CAREER_RANK_ASSIGNED'),
+    clock_timestamp(),v_tick+3,'person',v_person_id,
+    'BP07-CAREER-040:OUT-OF-ORDER',
+    jsonb_build_object('career_id',v_career_id,'late_historical_event',true),
+    'bp07-career-040-out-of-order-0001'
+  ) RETURNING event_id INTO v_event_id;
+  INSERT INTO sw_police.career_event(
+    event_id,career_id,personnel_id,event_kind,prior_stage,resulting_stage,
+    prior_status,resulting_status,effective_tick,actor_ref,authority_ref,
+    source_ref,reason
+  ) VALUES (
+    v_event_id,v_career_id,v_personnel_id,'rank_changed',
+    'established','established','active','active',v_tick,
+    'simulation:late-career-event','simulation:career-history-authority',
+    'BP07-CAREER-040:OUT-OF-ORDER',
+    'Late historical event retained for audit without changing effective-dated assignments'
+  );
+  IF EXISTS(
+    SELECT 1 FROM sw_police.career_current_rank WHERE career_id=v_career_id
+  ) OR NOT EXISTS(
+    SELECT 1 FROM sw_police.career_current_post
+    WHERE career_id=v_career_id AND post_id=v_new_post
+      AND position_appointment_id=v_new_appointment
+  ) OR NOT EXISTS(
+    SELECT 1 FROM sw_police.career_event
+    WHERE event_id=v_event_id AND effective_tick=v_tick
+      AND source_ref='BP07-CAREER-040:OUT-OF-ORDER'
+  ) THEN
+    RAISE EXCEPTION 'late historical career event altered the current rank/post projection or was not retained in history';
+  END IF;
+
   IF NOT EXISTS(
     SELECT 1 FROM sw_police.personnel_service_current
     WHERE personnel_id=v_personnel_id AND service_state='active'
