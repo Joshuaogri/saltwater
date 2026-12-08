@@ -212,6 +212,22 @@ BEGIN
     AND authorised_tick<=v_tick
     AND sw_police.authorised_post_occupancy_at_tick(post_id,v_tick,NULL)='vacant'
   ORDER BY post_id LIMIT 1;
+  -- Disposable BP06 career-history fixture policy only. Production Patrol
+  -- remains not_configured until its qualification policy is approved.
+  IF NOT EXISTS (
+    SELECT 1 FROM sw_police.position_qualification_policy
+    WHERE position_id='SWPS-POS-PATROL'
+      AND effective_from_tick<=v_tick
+      AND (effective_to_tick IS NULL OR effective_to_tick>=v_tick)
+  ) THEN
+    INSERT INTO sw_police.position_qualification_policy(
+      position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason
+    ) VALUES (
+      'SWPS-POS-PATROL','not_required',v_tick,'BP06-AT03:TEST-ONLY',
+      'BP06-AT03:TEST:PATROL-NO-EXTRA-QUALIFICATION',
+      'Disposable service/career continuity fixture only; not an opening staffing policy.'
+    );
+  END IF;
   v_old_appointment:=sw_police.appoint_npc_to_authorised_post(
     v_personnel_id,v_old_post,'substantive',v_tick,
     'simulation:npc-career','simulation:npc-post-authority',
