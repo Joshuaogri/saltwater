@@ -2,6 +2,12 @@
 
 **Authority:** Original BP08 specification, section 15. This matrix is an evidence inventory, not a pass report. "Implemented/tested slice" means the named source/test demonstrates part or all of the described behavior; it does not certify the full scenario or the complete disposable PostgreSQL chain. The current opening fixtures intentionally have 500 NPC personnel and 500 NPC career episodes but no approved rank/post allocations, 0 filled unit posts and no populated command incumbents. No staffing or deployment is invented to make a test pass.
 
+## Opening personnel and post reconciliation
+
+The BP05 establishment is 500 posts overall: 20 executive/command posts owned by BP05 and 480 unit posts in BP08. The 480 BP08 unit posts break down as 398 sworn/mixed posts and 82 civilian posts. The approved 500-person BP06 cohort breaks down as 418 sworn officers and 82 civilian employees. The category-consistent target is therefore 398 sworn appointments, 82 civilian appointments and 20 sworn reserve/unposted personnel. This reconciles all 500 people without creating posts or treating the BP05 executive posts as BP08 unit posts.
+
+**Materialisation remains blocked by rank evidence, not by cohort size.** No opening substantive ranks are currently assigned. BP06's controlled initial-rank writer permits only Constable; higher ranks must follow BP07's policy-locked eligibility snapshot and manual promotion decision pathway. Several BP08 sworn/mixed positions require minimum substantive ranks above Constable, and specialist appointments additionally require verified BP32 qualifications. No candidate-to-post or reserve-person ID mapping is approved by this arithmetic alone. A deterministic seed-order assignment would be arbitrary and is expressly not treated as a valid allocation.
+
 ## Criterion matrix
 
 | ID | Original scenario | Evidence status | Existing evidence / remaining boundary |
