@@ -29,11 +29,11 @@ Excluded:
 ## 2. Criterion acceptance
 
 The normalized §43 register contains 73 criteria:
-- 64 Verified
-- 9 Partial
+- 65 Verified
+- 8 Partial
 - 0 Not evidenced
 
-Verified rate: 87.7%. This is not a release pass. The 44 CAREER scenarios remain a separate scenario catalogue and are not substituted for the criterion denominator.
+Verified rate: 89.0%. This is not a release pass. The 44 CAREER scenarios remain a separate scenario catalogue and are not substituted for the criterion denominator.
 
 Register: [BP07 criterion-to-evidence register](BP07-criterion-evidence-register-2026-12-08.md).
 
@@ -42,6 +42,7 @@ Register: [BP07 criterion-to-evidence register](BP07-criterion-evidence-register
 | Evidence | Result | Scope |
 |---|---|---|
 | [PKG-001 disposable PostgreSQL run 48177394038](https://github.com/Joshuaogri/saltwater/actions/runs/48177394038) | **Success** | Passed valid credit, missing/revoked/expired BP30 rejection, verifier/proposer/approver/subject separation, self-approval rejection, overlapping credit/exclusion conflict detection, comparative tie deferral, durable review/stay/determination, six-owner handover, immutable history and review-gated career closure. |
+| [PKG-001 disposable PostgreSQL run 48179398069](https://github.com/Joshuaogri/saltwater/actions/runs/48179398069) | **In progress at manifest update; BP06 service/career continuity step passed** | Added negative proof that a second active career episode and a second parallel re-entry cannot be created for the same NPC. Do not count full PKG-001 as passed until the run completes. |
 | [BP30 fast-feedback governance job 147854937932](https://github.com/Joshuaogri/saltwater/actions/runs/48172809531/job/147854937932) | **Success** | Tested NPC-only review filing, notice reference, deadline checks, reviewer independence, permitted grounds/remedies, explicit stay, determination window, and BP05/BP06/BP08/BP32/BP42/BP44 handover acknowledgements. |
 | [BP30/BP41 fast-feedback job 147870947892](https://github.com/Joshuaogri/saltwater/actions/runs/48177394003/job/147870947892) | **Success** | Tested confirmed in-game review notice delivery before filing, recipient acknowledgement, owner notifications and idempotent replay. |
 | [BP44/quality fast-feedback job](https://github.com/Joshuaogri/saltwater/actions/runs/48172809531) | **Success** | Existing quality/change-control regression group passed. |
@@ -92,7 +93,7 @@ The BP30 review ledger persists six-owner acknowledgements. BP41 notifications a
 ## 7. Release blockers
 
 This candidate is **not releasable** while:
-1. 9 criteria remain Partial; no criterion in the current 73-criterion register is Not evidenced.
+1. 8 criteria remain Partial; no criterion in the current 73-criterion register is Not evidenced.
 2. Durable BP41 provider-receipt persistence and an atomic delivery-to-review/cross-owner outbox remain open; in-game delivery/acknowledgement references and six-owner acknowledgements are recorded.
 3. Review/stay state is integrated with the career-closure gate: proposal 0270 blocks closure while a review, stay or required owner handover remains open. The broader BP08/BP09/BP32/BP42 closure-referral reconciliation remains Partial.
 4. Full Board composition/quorum/recusal and comparative-selection acceptance remain partial.
