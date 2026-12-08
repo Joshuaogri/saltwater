@@ -1908,7 +1908,7 @@ BEGIN
 
   SELECT * INTO STRICT v_preference_result
   FROM sw_police.record_player_unit_preference(
-    'BP05-D03:PLAYER-PREFERENCE-001','SWPS-UNIT-TRAFFIC',
+    'BP05-D03:PLAYER-PREFERENCE-001','SWPS-UNIT-PATROL',
     'player:preferred-patrol-task','Player requests a different patrol priority',
     0,'BP05-D03:PLAYER-PREFERENCE','BP05-D03:PLAYER-PREFERENCE-IDEM-001'
   );
@@ -1920,7 +1920,7 @@ BEGIN
   END IF;
   SELECT * INTO STRICT v_preference_replay
   FROM sw_police.record_player_unit_preference(
-    'BP05-D03:PLAYER-PREFERENCE-001','SWPS-UNIT-TRAFFIC',
+    'BP05-D03:PLAYER-PREFERENCE-001','SWPS-UNIT-PATROL',
     'player:preferred-patrol-task','Player requests a different patrol priority',
     0,'BP05-D03:PLAYER-PREFERENCE','BP05-D03:PLAYER-PREFERENCE-IDEM-001'
   );
