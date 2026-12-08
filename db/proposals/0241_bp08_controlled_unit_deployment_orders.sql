@@ -303,6 +303,110 @@ BEGIN
 END
 $bp08$;
 
+
+-- BP06 terminal service changes must not leave a separated NPC attached to
+-- an active BP08 order. Preserve a viable crew; otherwise stand the order down.
+CREATE FUNCTION sw_police.reconcile_bp08_deployments_on_terminal_service()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_runtime,sw_core
+AS $bp08$
+DECLARE
+ v_deployment record;
+ v_remaining integer;
+ v_resulting_status text;
+ v_event_kind text;
+ v_event bigint;
+ v_reason text;
+ v_source text;
+ v_key text;
+BEGIN
+ IF NEW.event_kind<>'service_state_changed'
+    OR NEW.new_state NOT IN ('separated','retired','deceased','rescinded') THEN
+  RETURN NEW;
+ END IF;
+
+ FOR v_deployment IN
+  SELECT d.deployment_id,d.unit_id,d.status,u.minimum_crew_size
+  FROM sw_police.unit_deployment d
+  JOIN sw_police.unit_deployment_member dm ON dm.deployment_id=d.deployment_id
+   AND dm.released_tick IS NULL
+  JOIN sw_police.unit_membership m ON m.membership_id=dm.membership_id
+  JOIN sw_police.unit_profile u ON u.unit_id=d.unit_id
+  WHERE m.personnel_id=NEW.personnel_id
+    AND d.status IN ('authorised','issued','acknowledged','mobilising','active','paused')
+  ORDER BY d.deployment_id
+  FOR UPDATE OF d
+ LOOP
+  UPDATE sw_police.unit_deployment_member dm
+  SET released_tick=NEW.effective_tick
+  FROM sw_police.unit_membership m
+  WHERE dm.deployment_id=v_deployment.deployment_id
+    AND dm.membership_id=m.membership_id
+    AND m.personnel_id=NEW.personnel_id
+    AND dm.released_tick IS NULL;
+
+  SELECT count(*)::integer INTO v_remaining
+  FROM sw_police.unit_deployment_member dm
+  JOIN sw_police.unit_membership m ON m.membership_id=dm.membership_id
+  JOIN sw_police.personnel_service_engagement s
+    ON s.personnel_id=m.personnel_id AND s.is_primary
+   AND s.service_state='active'
+   AND s.effective_from_tick<=NEW.effective_tick
+   AND (s.effective_to_tick IS NULL OR s.effective_to_tick>=NEW.effective_tick)
+  JOIN sw_police.career_episode ce ON ce.personnel_id=m.personnel_id
+   AND ce.player_id IS NULL AND ce.career_status='active'
+  WHERE dm.deployment_id=v_deployment.deployment_id
+    AND dm.released_tick IS NULL
+    AND m.actual_end_tick IS NULL
+    AND m.effective_from_tick<=NEW.effective_tick
+    AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=NEW.effective_tick);
+
+  IF v_deployment.status IN ('active','paused')
+     AND v_remaining>=v_deployment.minimum_crew_size THEN
+   v_resulting_status:=v_deployment.status;
+   v_event_kind:='reassigned';
+  ELSE
+   v_resulting_status:=CASE
+     WHEN v_deployment.status IN ('active','paused') THEN 'stood_down'
+     ELSE 'cancelled' END;
+   v_event_kind:=v_resulting_status;
+   UPDATE sw_police.unit_deployment
+   SET status=v_resulting_status,actual_end_tick=NEW.effective_tick
+   WHERE deployment_id=v_deployment.deployment_id;
+   UPDATE sw_police.unit_deployment_member
+   SET released_tick=NEW.effective_tick
+   WHERE deployment_id=v_deployment.deployment_id AND released_tick IS NULL;
+  END IF;
+
+  v_reason:='BP06 terminal service state '||NEW.new_state||
+    ' reconciled deployment crew for personnel '||NEW.personnel_id::text;
+  v_source:='BP08:TERMINAL-SERVICE:'||NEW.service_event_id::text||
+    ':'||v_deployment.deployment_id::text;
+  v_key:='BP08:TERMINAL-SERVICE:'||NEW.service_event_id::text||
+    ':'||v_deployment.deployment_id::text;
+  v_event:=sw_runtime.submit_event_work(
+   'UNIT_DEPLOYMENT_CHANGED','police','bp08:deployment:terminal-service',1,1,
+   NEW.effective_tick,0,v_key,'system:bp07-service-closure',
+   'bp08',v_source,NULL,v_deployment.deployment_id,'police_operational',5
+  );
+  INSERT INTO sw_police.unit_deployment_event(
+   deployment_id,source_event_id,event_kind,prior_status,resulting_status,
+   effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES(
+   v_deployment.deployment_id,v_event,v_event_kind,v_deployment.status,
+   v_resulting_status,NEW.effective_tick,'system:bp07-service-closure',
+   'BP07:TERMINAL-SERVICE',v_reason,v_source
+  );
+ END LOOP;
+ RETURN NEW;
+END
+$bp08$;
+
+CREATE TRIGGER bp08_terminal_service_deployment_reconciliation
+AFTER INSERT ON sw_police.personnel_service_event
+FOR EACH ROW EXECUTE FUNCTION sw_police.reconcile_bp08_deployments_on_terminal_service();
+
 REVOKE ALL ON FUNCTION sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text),
  sw_police.transition_bp08_unit_deployment_order(uuid,text,text,text,text,text,text,text,bigint)
  FROM PUBLIC,sw_game_readonly,sw_game_command;
