@@ -1046,17 +1046,17 @@ BEGIN
   FROM sw_police.transition_bp08_unit_deployment_order(
     v_deployment_fixture,'active','stood_down',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-    'Stand down the synthetic training deployment',
+    'Stand down the qualified training deployment',
     'BP08:TEST:DEPLOYMENT:STAND-DOWN',
-    'BP08:TEST:DEPLOYMENT:STAND-DOWN',5
+    'BP08:TEST:DEPLOYMENT:STAND-DOWN',6
   );
   SELECT event_id INTO STRICT v_transition_replay
   FROM sw_police.transition_bp08_unit_deployment_order(
     v_deployment_fixture,'active','stood_down',
     'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
-    'Stand down the synthetic training deployment',
+    'Stand down the qualified training deployment',
     'BP08:TEST:DEPLOYMENT:STAND-DOWN',
-    'BP08:TEST:DEPLOYMENT:STAND-DOWN',5
+    'BP08:TEST:DEPLOYMENT:STAND-DOWN',6
   );
   IF v_transition_replay<>v_transition_event
      OR (SELECT status FROM sw_police.unit_deployment
@@ -1065,6 +1065,8 @@ BEGIN
        WHERE deployment_id=v_deployment_fixture)<>6
      OR (SELECT released_tick FROM sw_police.unit_deployment_member
        WHERE deployment_id=v_deployment_fixture AND membership_id=v_patrol_membership)<>6
+     OR (SELECT count(*) FROM sw_police.unit_deployment_member
+       WHERE deployment_id=v_deployment_fixture AND released_tick=6)<>4
      OR (SELECT count(*) FROM sw_police.unit_deployment_event
        WHERE deployment_id=v_deployment_fixture)<>8 THEN
     RAISE EXCEPTION 'stand-down must release assigned crew, append one event and replay idempotently';
