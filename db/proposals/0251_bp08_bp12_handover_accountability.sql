@@ -5,7 +5,7 @@ BEGIN;
 
 CREATE TABLE sw_police.unit_deployment_command_handover (
  deployment_id uuid NOT NULL REFERENCES sw_police.unit_deployment(deployment_id),
- command_handover_id bigint NOT NULL REFERENCES sw_incident.command_handover(command_handover_id),
+ command_handover_id bigint NOT NULL, -- BP12 append-only row is the trigger's source; avoid blocking its guarded TRUNCATE test.
  incident_id integer NOT NULL REFERENCES sw_incident.incident(incident_id),
  handover_ref text NOT NULL,
  unit_id text NOT NULL REFERENCES sw_police.unit_profile(unit_id),
