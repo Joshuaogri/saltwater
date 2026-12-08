@@ -263,7 +263,7 @@ DECLARE
 BEGIN
   IF length(btrim(coalesce(p_target_rank_code,''))) NOT BETWEEN 1 AND 80
      OR length(btrim(coalesce(p_policy_version_ref,''))) NOT BETWEEN 1 AND 240
-     OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 120
+     OR p_actor_ref IS DISTINCT FROM 'player:self'
      OR length(btrim(coalesce(p_reason,''))) NOT BETWEEN 1 AND 500
      OR length(btrim(coalesce(p_source_ref,''))) NOT BETWEEN 1 AND 200
      OR length(btrim(coalesce(p_idempotency_key,''))) NOT BETWEEN 1 AND 200 THEN
