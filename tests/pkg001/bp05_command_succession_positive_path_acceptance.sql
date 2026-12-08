@@ -590,8 +590,8 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM sw_police.npc_career_episode
-      WHERE personnel_id IN (SELECT personnel_id FROM bp05_fixture_officer))<>7 THEN
-    RAISE EXCEPTION 'four NPC career episodes must resolve through the canonical BP07 projection';
+      WHERE personnel_id IN (SELECT personnel_id FROM bp05_fixture_officer))<>8 THEN
+    RAISE EXCEPTION 'all eight NPC career episodes must resolve through the canonical BP07 projection';
   END IF;
   IF EXISTS (
     SELECT 1 FROM sw_police.personnel_service_current s
@@ -753,6 +753,95 @@ BEGIN
      OR (SELECT post_id FROM sw_police.career_current_post
       WHERE personnel_id=v_candidate1)<>'SWPS-POST-SWPS-UNIT-PATROL-SWPS-POS-PATROL-001' THEN
     RAISE EXCEPTION 'acting command appointment must not alter substantive rank or post';
+  END IF;
+
+  -- BP08 UNIT-011/012: prove dual-command temporary attachment, home-post
+  -- retention, one permitted extension, explicit return and BP37-driven expiry.
+  IF (SELECT substantive_holder_personnel_id
+      FROM sw_police.unit_command_roles_at_tick(5)
+      WHERE unit_id='SWPS-UNIT-TRAFFIC'
+        AND command_post_id='SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001')
+      IS DISTINCT FROM v_candidate7 THEN
+    RAISE EXCEPTION 'Traffic host unit must have the explicit substantive Sergeant supervisor fixture';
+  END IF;
+  v_attachment_day_ticks:=sw_police.bp08_attachment_ticks_per_day();
+  v_attachment_due_tick:=5+(30*v_attachment_day_ticks);
+
+  SELECT attachment_id INTO STRICT v_attachment_home_return
+  FROM sw_police.create_unit_temporary_attachment(
+    'BP08-TEST-ATTACHMENT-HOME-RETURN'::uuid,v_candidate2,
+    'SWPS-UNIT-PATROL','SWPS-UNIT-TRAFFIC',
+    'Temporary Traffic support for a planned operational exercise',
+    'BP08:TEST:TRAFFIC-SUPPORT',v_candidate7,
+    5,v_attachment_due_tick,
+    'officer-person:'||v_candidate1_person_id::text,
+    'officer-person:'||v_candidate7_person_id::text,
+    'BP05:CI:AUTHORITY',
+    'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+    'BP08:TEST:ATTACHMENT:HOME-RETURN',
+    'BP08:TEST:ATTACHMENT:HOME-RETURN'
+  );
+
+  SELECT attachment_id INTO STRICT v_attachment_replay
+  FROM sw_police.create_unit_temporary_attachment(
+    v_attachment_home_return,v_candidate2,
+    'SWPS-UNIT-PATROL','SWPS-UNIT-TRAFFIC',
+    'Temporary Traffic support for a planned operational exercise',
+    'BP08:TEST:TRAFFIC-SUPPORT',v_candidate7,
+    5,v_attachment_due_tick,
+    'officer-person:'||v_candidate1_person_id::text,
+    'officer-person:'||v_candidate7_person_id::text,
+    'BP05:CI:AUTHORITY',
+    'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+    'BP08:TEST:ATTACHMENT:HOME-RETURN',
+    'BP08:TEST:ATTACHMENT:HOME-RETURN'
+  );
+  IF v_attachment_replay<>v_attachment_home_return THEN
+    RAISE EXCEPTION 'temporary attachment exact replay did not return the original attachment identity';
+  END IF;
+
+  PERFORM * FROM sw_police.extend_unit_temporary_attachment(
+    v_attachment_home_return,5+(60*v_attachment_day_ticks),
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Approved one-time extension for continuing temporary support',
+    'BP08:TEST:ATTACHMENT:EXTEND','BP08:TEST:ATTACHMENT:EXTEND',5
+  );
+  PERFORM * FROM sw_police.extend_unit_temporary_attachment(
+    v_attachment_home_return,5+(60*v_attachment_day_ticks),
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Approved one-time extension for continuing temporary support',
+    'BP08:TEST:ATTACHMENT:EXTEND','BP08:TEST:ATTACHMENT:EXTEND',5
+  );
+  IF (SELECT extension_count FROM sw_police.unit_temporary_attachment
+      WHERE attachment_id=v_attachment_home_return)<>1
+     OR (SELECT planned_end_tick FROM sw_police.unit_temporary_attachment
+      WHERE attachment_id=v_attachment_home_return)<>5+(60*v_attachment_day_ticks) THEN
+    RAISE EXCEPTION 'temporary attachment must record exactly one BP37-bounded extension';
+  END IF;
+
+  SELECT attachment_id INTO STRICT v_attachment_expiry
+  FROM sw_police.create_unit_temporary_attachment(
+    'BP08-TEST-ATTACHMENT-EXPIRY'::uuid,v_candidate3,
+    'SWPS-UNIT-PATROL','SWPS-UNIT-TRAFFIC',
+    'Temporary Traffic support to exercise automatic expiry',
+    'BP08:TEST:TRAFFIC-EXPIRY',v_candidate7,
+    5,v_attachment_due_tick,
+    'officer-person:'||v_candidate1_person_id::text,
+    'officer-person:'||v_candidate7_person_id::text,
+    'BP05:CI:AUTHORITY',
+    'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+    'BP08:TEST:ATTACHMENT:EXPIRY',
+    'BP08:TEST:ATTACHMENT:EXPIRY'
+  );
+  IF (SELECT lifecycle_state FROM sw_police.unit_temporary_attachment
+      WHERE attachment_id=v_attachment_expiry)<>'active'
+     OR (SELECT count(*) FROM sw_police.unit_membership
+      WHERE personnel_id=v_candidate2 AND unit_id='SWPS-UNIT-PATROL'
+        AND membership_type='primary' AND actual_end_tick IS NULL)<>1
+     OR EXISTS(SELECT 1 FROM sw_police.unit_membership
+      WHERE personnel_id=v_candidate2 AND unit_id='SWPS-UNIT-TRAFFIC'
+        AND membership_type='primary') THEN
+    RAISE EXCEPTION 'temporary attachment must preserve the home primary membership without creating a host primary membership';
   END IF;
 
   -- CAREER-022: an acting-only Chief appointment is not a valid route.
@@ -1566,6 +1655,63 @@ BEGIN
       AND starts_at_tick=2 AND ends_at_tick_exclusive=3
   ) THEN
     RAISE EXCEPTION 'accepted same-incumbent Chief renewal did not create the linked next term';
+  END IF;
+
+  -- Advance only after the BP05 tick-0/1/2 succession assertions are complete.
+  UPDATE sw_runtime.state SET world_tick=6
+  WHERE singleton=1 AND world_tick=2 AND state=2 AND player_present=true;
+  IF NOT FOUND THEN RAISE EXCEPTION 'could not advance fixture to BP08 attachment return tick'; END IF;
+
+  PERFORM * FROM sw_police.end_unit_temporary_attachment(
+    v_attachment_home_return,
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Temporary support has concluded; return officer to home unit',
+    'BP08:TEST:ATTACHMENT:RETURN','BP08:TEST:ATTACHMENT:RETURN',6
+  );
+  IF (SELECT lifecycle_state FROM sw_police.unit_temporary_attachment
+      WHERE attachment_id=v_attachment_home_return)<>'ended'
+     OR (SELECT actual_end_tick FROM sw_police.unit_temporary_attachment
+      WHERE attachment_id=v_attachment_home_return)<>6
+     OR (SELECT count(*) FROM sw_police.unit_temporary_attachment_event
+      WHERE attachment_id=v_attachment_home_return
+        AND event_kind IN ('created','extended','returned'))<>3 THEN
+    RAISE EXCEPTION 'temporary attachment return must close the attachment and preserve all three lifecycle events';
+  END IF;
+
+  IF sw_police.expire_due_unit_temporary_attachments(6,'BP08:TEST:EARLY-EXPIRY')<>0 THEN
+    RAISE EXCEPTION 'attachment expiry processor expired an attachment before its planned BP37 tick';
+  END IF;
+  v_rejected:=false;
+  BEGIN
+    PERFORM sw_police.expire_due_unit_temporary_attachments(
+      v_attachment_due_tick,'BP08:TEST:FUTURE-EXPIRY'
+    );
+    RAISE EXCEPTION 'attachment expiry processor accepted a future BP37 tick';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM<>'BP08 attachment expiry requires the exact current BP37 simulation tick' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'future attachment expiry was not rejected'; END IF;
+
+  UPDATE sw_runtime.state SET world_tick=v_attachment_due_tick
+  WHERE singleton=1 AND world_tick=6 AND state=2 AND player_present=true;
+  IF NOT FOUND THEN RAISE EXCEPTION 'could not advance fixture to BP37 attachment expiry boundary'; END IF;
+  v_expired_count:=sw_police.expire_due_unit_temporary_attachments(
+    v_attachment_due_tick,'BP08:TEST:BP37-EXPIRY'
+  );
+  IF v_expired_count<>1
+     OR (SELECT lifecycle_state FROM sw_police.unit_temporary_attachment
+      WHERE attachment_id=v_attachment_expiry)<>'expired'
+     OR (SELECT actual_end_tick FROM sw_police.unit_temporary_attachment
+      WHERE attachment_id=v_attachment_expiry)<>v_attachment_due_tick
+     OR (SELECT count(*) FROM sw_police.unit_temporary_attachment_event
+      WHERE attachment_id=v_attachment_expiry AND event_kind IN ('created','expired'))<>2 THEN
+    RAISE EXCEPTION 'BP37 attachment expiry must close only the due attachment and append its expiry event';
+  END IF;
+  IF sw_police.expire_due_unit_temporary_attachments(
+    v_attachment_due_tick,'BP08:TEST:BP37-EXPIRY-REPLAY'
+  )<>0 THEN
+    RAISE EXCEPTION 'BP37 attachment expiry replay processed the same attachment twice';
   END IF;
 END
 $bp05_selection$;
