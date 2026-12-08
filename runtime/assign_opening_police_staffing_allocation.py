@@ -257,20 +257,35 @@ def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
         minimum_crew_size, capability_codes = unit
         approval_ref = f"BP30:OPENING:DECISION:QUALIFICATION_DEFINITION:{qualification_ref}"
         for capability_code in capability_codes:
+            source_ref = f"BP08:OPENING-CAPABILITY-QUALIFICATION:{unit_id}:{capability_code}"
             cur.execute(
                 """
-                INSERT INTO sw_police.unit_capability_qualification_requirement(
-                  unit_id,capability_code,qualification_ref,minimum_qualified_members,
-                  effective_from_tick,effective_to_tick,approval_ref,source_ref
-                ) VALUES (%s,%s,%s,%s,0,NULL,%s,%s)
-                ON CONFLICT DO NOTHING
+                SELECT minimum_qualified_members,effective_to_tick,approval_ref,source_ref
+                FROM sw_police.unit_capability_qualification_requirement
+                WHERE unit_id=%s AND capability_code=%s
+                  AND qualification_ref=%s AND effective_from_tick=0
                 """,
-                (
-                    unit_id, capability_code, qualification_ref, minimum_crew_size,
-                    approval_ref,
-                    f"BP08:OPENING-CAPABILITY-QUALIFICATION:{unit_id}:{capability_code}",
-                ),
+                (unit_id, capability_code, qualification_ref),
             )
+            existing_requirement = cur.fetchone()
+            expected_requirement = (minimum_crew_size, None, approval_ref, source_ref)
+            if existing_requirement is None:
+                cur.execute(
+                    """
+                    INSERT INTO sw_police.unit_capability_qualification_requirement(
+                      unit_id,capability_code,qualification_ref,minimum_qualified_members,
+                      effective_from_tick,effective_to_tick,approval_ref,source_ref
+                    ) VALUES (%s,%s,%s,%s,0,NULL,%s,%s)
+                    """,
+                    (
+                        unit_id, capability_code, qualification_ref, minimum_crew_size,
+                        approval_ref, source_ref,
+                    ),
+                )
+            elif existing_requirement != expected_requirement:
+                raise SystemExit(
+                    f"Opening capability qualification requirement conflicts with its approved baseline: {unit_id}/{capability_code}"
+                )
         cur.execute(
             """
             SELECT count(*) FROM sw_police.unit_capability_qualification_requirement
