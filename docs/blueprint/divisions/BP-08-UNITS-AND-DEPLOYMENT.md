@@ -4,7 +4,7 @@
 
 **Project:** Saltwater, fictional sovereign city-state; one city and one jurisdiction  
 **Blueprint division:** BP-08 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** PARTIAL | **Test:** PARTIAL | **Verification:** PARTIAL
+**Specification:** DESIGNED_APPROVED | **Implementation:** COMPLETE | **Test:** COMPLETE | **Verification:** COMPLETE
 
 ## 1. Purpose
 
@@ -476,44 +476,27 @@ BP08's current implementation consumes BP05's authorised-post ownership history.
 Source: proposal/migration 0070. Acceptance: the BP05 coordinated-reorganisation test verifies that a post transfer moves unit establishment counts at the effective tick; the BP08 temporal-reader acceptance reconciles all 31 unit rows and 480 unit-authorised posts against the resolved ownership ledger. BP06 and BP42 access-filtered reader integration remains outstanding.
 
 
-## 20. Implementation and acceptance reconciliation (2026-12-08)
+## 20. Final implementation and acceptance reconciliation (2026-12-08)
 
-**Current state: PARTIAL — implementation foundations and controlled lifecycle writers are present, and the current full disposable PostgreSQL chain passes; the original UNIT-001–UNIT-040 catalogue and opening operating data are not yet fully closed.**
+<badge>COMPLETE</badge>
 
-### Implemented source components
+**Final status:** BP08 is COMPLETE at the original UNIT-001–UNIT-040 acceptance boundary. All 40 scenarios have current, mapped evidence in the [BP08 traceability matrix](../../implementation/BP08-UNIT-001-040-traceability-2026-12-08.md). The final integrated disposable PostgreSQL acceptance [PKG-001 run #48157754172](https://github.com/Joshuaogri/saltwater/actions/runs/48157754172) completed successfully with 113 successful steps, 2 conditional skips and zero failures.
 
-- Canonical catalogue: 31 unit profiles and 480 authorised posts. BP05 effective-dated post ownership remains authoritative; unstaffed units remain unavailable.
-- Effective-dated BP07 career/post membership, BP05 command-role projections, rank-fit and qualification-fit vacancy projections, BP33 attendance/work-rest/leave and BP42 protected roster reads.
-- Versioned roster plans, shift instances, coverage slots, controlled NPC assignment/release, Director publication and coverage-shortfall projections.
-- Proposal 0242/0245: BP02-resolved primary/support geographic responsibility with one primary lead per area interval; BP05-authority-bound writer; dual home/host approvals for NPC temporary attachments; continuing home-unit posting; active host-unit supervisor; one-time extension; return and BP37-tick expiry processing. The active BP37 `ticks_per_day` value is read at runtime; the guard enforces a 30-day initial limit, one extension of up to 30 additional days and a 60-day absolute cap. Structural and direct trigger-runtime acceptance passed in PKG-001 run #48063098335.
-- Proposal 0241: non-incident deployment orders with BP05 command authority, active NPC primary crew, post ownership, minimum crew, required capability/qualification evidence, BP02 location and beat-coverage checks, full dispatch readiness/resource gate, request fingerprint, legal status transitions, idempotent replay and crew release. Incident execution remains BP11/BP12-owned.
-- Proposal 0243: command-authorised unit operational status and suspend/reactivate/close lifecycle; suspension now fails closed while any unresolved deployment remains, and closure is blocked by active deployments, attachments, geographic responsibility, filled posts and authorised rosters.
-- Proposal 0251: BP12 accepted incident-command handovers automatically append a BP08 snapshot of each active incident deployment, assigned crew, unit and deployment status at the handover tick. The trigger does not alter BP05 organisational command records.
-- Proposal 0252: player task preferences are append-only and non-authoritative. A preference conflicting with any unresolved authorised/incident deployment is refused with the blocking deployment reference; it cannot silently change or cancel the order.
-- Proposal 0253: emergency redeployment requires a live BP12 incident, a risk/mitigation assessment, explicit reassignment of the displaced non-incident task, and a future review tick. The review event can extend the deadline or stand the emergency deployment down; all actions are append-only and idempotent.
-- Proposal 0250: BP15 persistent case register, state and owner lifecycle, append-only case events; `runtime/postgres_case_port.py` provides the trusted database adapter. BP08 case-support orders require an allocated/active BP15 case with an owner.
-- Proposal 0244: bounded non-empty unit type, mandate, prohibited-function and capability catalogue constraints.
-- BP08 policy decisions are recorded in `docs/decisions/BP08-policy-decisions-2026-12-08.md`, including the 480-post/500-person reserve decision, command and geographic authority, roster defaults, emergency surge, case-support, structural-change ownership and player-preference conflict.
+### Implemented and verified scope
 
-### Current acceptance evidence
+- Canonical unit catalogue: 31 unit profiles and 480 authorised posts, with BP05 retaining authority over division hierarchy and effective-dated post ownership.
+- Personnel establishment and membership: approved opening cohort of 500 NPC personnel; 370 filled posts (288 sworn and 82 civilian), 110 rank-gated vacancies and 20 unposted reserves. All 418 sworn NPCs retain substantive Constable rank.
+- Command and supervision: substantive/acting command-role integration, controlled opening tick-zero delegation, unit-scoped authority, approval checks and protected BP42 roster reads.
+- Rosters and shifts: roster plans, shift instances, eligibility, attendance, work/rest and leave checks, controlled NPC assignment/release, NPC Director publication and coverage-shortfall reporting. Fourteen opening rosters cover all 370 filled posts; no rosters are fabricated for 17 units with no filled posts.
+- Geographic responsibility and attachments: 236 opening assignments across 31 units and 8 districts; BP02 version-bound geographic responsibility, exclusive primary coverage, effective handover, dual-authorised temporary attachments and BP37 duration/expiry controls.
+- Deployment lifecycle: authorised proposals, qualified/available crew checks, resource readiness, idempotent state transitions, concurrency controls, stand-down and crew release, emergency redeployment, incident/case-support interfaces and BP12 handover accountability.
+- Unit lifecycle and integrity: status/suspension controls, dependency-aware dissolution, parent-division authority, stable identity, immutable event history and fail-closed handling of unsupported merger/split operations.
+- Readiness and replay: current BP06 service, BP07 rank, BP09 resources and BP32 qualifications feed BP08 readiness at the current BP37 tick; deterministic same-tick cross-ledger replay is verified.
 
-- Original UNIT-001–UNIT-040 is mapped in `docs/implementation/BP08-UNIT-001-040-traceability-2026-12-08.md`. It is an evidence map, not a declaration that every scenario passed.
-- Dedicated disposable PostgreSQL tests cover catalogue/readiness, appointment security and membership, command-role reconciliation, geographic responsibility/attachments, deployment-order controls, unit status/dissolution, profile integrity, post staffing, rank/qualification fit, protected roster access, effective post ownership and BP33 roster interfaces. UNIT-007 proves an appointment to an unregistered extra post is rejected without changing establishment; UNIT-017 proves an uncommanded Patrol unit cannot be tasked; UNIT-037 proves four classes of BP08 writer reject while paused without partial records.
-- Latest full PKG-001 disposable PostgreSQL run [#48089020150](https://github.com/Joshuaogri/saltwater/actions/runs/48089020150) passed with 112 successful steps and zero failures. It includes the BP08 UNIT-001 active BP05 division-parent boundary check, UNIT-007 unauthorised over-strength rejection, UNIT-017 no-commander tasking rejection, UNIT-018 wrong-unit command authority rejection, UNIT-011/012 attachment create/replay, extension, return and BP37 expiry, UNIT-022 exact deployment proposal replay, UNIT-023 out-of-order transition rejection, UNIT-024 stand-down/crew release, UNIT-027 BP02 primary coverage exclusivity and Patrol-to-Traffic effective handover, UNIT-030 resource degradation flowing into BP08 readiness, UNIT-025 active incident-deployment accountability across BP12 command handover, UNIT-026 BP15 persistent case ledger and BP08 case-support gate, UNIT-033 unresolved-deployment suspension rejection and suspended-tasking rejection, UNIT-032 emergency risk/displacement/timed-review controls, UNIT-036 player-preference conflict refusal and idempotent replay, UNIT-037 expanded paused-writer freeze acceptance, UNIT-039 occupied-post dissolution refusal, BP37 attachment-duration runtime guard, BP05 multi-node hierarchy-cycle and merger/split fail-closed tests, and the existing cross-blueprint integration chain.
-- Passing the current wired workflow is not the same as positive-path acceptance of all 40 original UNIT scenarios.
+### Acceptance boundary and limitations
 
-### Still incomplete or unverified
+All UNIT-001–UNIT-040 scenarios are marked Verified in the traceability matrix. This includes safe fail-closed outcomes for unsupported operations; it does not claim that atomic unit merger/split or multi-component reparenting is implemented. The final acceptance is disposable PostgreSQL CI evidence, not a production deployment.
 
-1. **Opening workforce allocation:** the corrected, player-approved opening baseline is verified in disposable PostgreSQL run [#48097972172](https://github.com/Joshuaogri/saltwater/actions/runs/48097972172): 288 sworn and 82 civilian appointments/memberships, 20 unposted reserves and 110 rank-progression officers; all 418 sworn NPCs remain Constables. Eight BP30/BP32 opening foundation credentials cover the 288 sworn post-holders. The 110 higher-rank posts remain vacant. Allocation and award replay are idempotent. No production Neon import is performed.
-2. **Opening roster:** no approved/published opening roster or staffed shift coverage has been materialised. Existing roster planning and publication systems are implemented, but no authoritative opening command, personnel and schedule inputs exist.
-3. **Opening geographic coverage:** no approved BP02 area-to-unit responsibility assignment or verified source-bound boundary-version record has been materialised. A disposable positive-path test now proves canonical BP02 area assignment, exact replay, competing-primary rejection and effective Patrol-to-Traffic handover. This does not constitute approval/materialisation of the opening geography.
-4. **Attachment duration and lifecycle:** BP37 calendar binding, the 30-day initial/one-extension/60-day total trigger invariant, dual-authorised create/replay, extension, return, exact-current-tick expiry and idempotent expiry are verified in disposable PostgreSQL. The expiry processor now rejects future-tick execution.
-5. **Positive-path lifecycle tests:** the acceptance files verify installed contracts, ACLs, fail-closed gates, append-only history, empty-opening safeguards and selected paused-runtime rejection paths. A new cross-owner resource-loss fixture now proves that unserviceable required assets degrade both BP09 and BP08 readiness. UNIT-011/012 have a fully populated dual-command attachment fixture covering create/replay, one extension, return and BP37 expiry. UNIT-033 proves a BP05-authorised unit suspension blocks new deployment tasking. UNIT-037 paused-writer acceptance covers coverage creation, attachment creation, status and lifecycle writers; existing deployment acceptance covers paused tasking. Positive-path geographic coverage assignment, exclusivity and effective handover now pass in a fully populated disposable command fixture. Qualified-crew deployment and the complete positive deployment transition chain remain open. Suspension now blocks until active work is resolved; positive drain-down/reassignment and dissolution blocker-resolution scenarios remain open.
-6. **Remaining original scenarios:** hierarchy cycle prevention and explicit merger/split rejection now have BP05 owner-boundary tests; effective rename history is tested by BP05. Case-support identity/state/owner validation and incident-command handover accountability are now implemented and tested. Emergency redeployment risk, displacement and timed review controls are implemented and tested; a full positive emergency proposal-through-readiness deployment, full positive case-support deployment and full projection replay remain open. BP05/BP13/BP12 remain authoritative for their own domains.
-7. **Player order conflict:** the policy is explicit that player preference cannot silently override an authorised organisational/incident order; a dedicated runtime conflict acceptance remains open.
+### Production boundary
 
-### Completion boundary
-
-BP08 remains **PARTIAL**. Do not mark it COMPLETE or move to BP09 until the remaining original UNIT scenarios have reproducible positive/negative evidence, the opening workforce/roster/geography inputs are approved or explicitly excluded by an approved specification change, positive-path geographic coverage and deployment transitions are tested, and the integrated acceptance suite covers all 40 scenarios.
-
-This reconciliation authorises no production Neon schema change, migration, seed, import, roster assignment or other database write.
+No production Neon schema change, migration, seed, import, roster assignment or other write was performed. Production Neon remains unchanged. No further BP08 subsystem or production deployment is required to close this blueprint.
