@@ -328,6 +328,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0260_bp05_opening_chief_event_guard.sql
       - name: Activate disposable BP37 calendar for tick-zero opening selection
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
+      - name: Stop disposable runtime for tick-zero BP02 and property import
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=0, player_present=false, bootstrap_open=false WHERE singleton=1 AND state=2 AND player_present=true AND world_tick=0"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND state=0 AND player_present=false AND bootstrap_open=false AND world_tick=0) THEN RAISE EXCEPTION 'runtime must be stopped before BP02 import'; END IF; END \$\$;"
       - name: Materialise BP02 geography and install BP08/BP33 opening roster foundations (disposable only)
         run: |
           python scripts/migrate_bp02.py --apply --expected-database saltwater_test
@@ -375,5 +379,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0266_bp08_opening_roster_plan_initialiser.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0267_bp08_opening_geographic_responsibilities.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0268_bp33_opening_police_work_rest_policy.sql
+      - name: Restore paused tick-zero state for opening Chief selection
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=1, player_present=false, bootstrap_open=false WHERE singleton=1 AND state=0 AND player_present=false AND world_tick=0"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND state=1 AND player_present=false AND bootstrap_open=false AND world_tick=0) THEN RAISE EXCEPTION 'runtime must be paused at tick zero before opening Chief selection'; END IF; END \$\$;"
       - name: Select and appoint the opening Chief and delegate approved BP08 opening authorities
         run: python -m unittest tests.pkg001.test_opening_chief_appointment_postgres -v
