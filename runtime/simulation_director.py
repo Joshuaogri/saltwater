@@ -10,6 +10,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from runtime.kernel import Lifecycle, RuntimeKernel
+from runtime.bp42_game_access import (
+    GameAccessPolicy, GameActor, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+)
 
 if TYPE_CHECKING:
     from runtime.event_engine import DispatchResult, EventEngine
@@ -49,6 +52,8 @@ class SimulationDirector:
         *,
         max_schedules_per_cycle: int = 1,
         max_events_per_cycle: int = 1,
+        game_access_policy: GameAccessPolicy | None = None,
+        director_actor: GameActor | None = None,
     ) -> None:
         if not callable(getattr(kernel, "status", None)):
             raise TypeError("kernel must expose the canonical runtime status interface")
@@ -69,6 +74,26 @@ class SimulationDirector:
         self.event_engine = event_engine
         self.max_schedules_per_cycle = max_schedules_per_cycle
         self.max_events_per_cycle = max_events_per_cycle
+        if (game_access_policy is None) != (director_actor is None):
+            raise SimulationDirectorError(
+                "BP42 game access policy and Director actor must be supplied together"
+            )
+        if director_actor is not None and director_actor.kind != GameActorKind.NPC_DIRECTOR:
+            raise SimulationDirectorError("the shared Simulation Director requires an NPC Director actor")
+        self.game_access_audit = InMemoryGameAccessAudit()
+        self.director_actor = director_actor or GameActor(
+            "npc-director:main", GameActorKind.NPC_DIRECTOR
+        )
+        self.game_access_policy = game_access_policy or GameAccessPolicy(
+            (GameGrant(
+                GameActorKind.NPC_DIRECTOR,
+                "npc.act",
+                "npc/simulation/*",
+                "simulation_cycle",
+            ),),
+            self.game_access_audit,
+            policy_version="bp42-director-baseline-1",
+        )
 
     def run_cycle(self) -> DirectorCycleResult:
         """Run a bounded batch at the current committed tick; never advance time."""
@@ -81,6 +106,15 @@ class SimulationDirector:
                 schedule_results=(),
                 runtime_running=False,
             )
+
+        # BP42 authorizes the shared NPC Director at the execution boundary.
+        # This grants no police-command power and does not bypass domain handlers.
+        self.game_access_policy.require(
+            self.director_actor,
+            action="npc.act",
+            resource="npc/simulation/activity",
+            purpose="simulation_cycle",
+        )
 
         event_results = []
         schedules_dispatched = 0
