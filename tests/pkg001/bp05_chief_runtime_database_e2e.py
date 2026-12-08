@@ -184,6 +184,25 @@ def main():
     if UUID(str(first_personnel_id)) != expected_successor:
         raise AssertionError("successor term incumbent differs from the selected candidate")
 
+    # Verify the normal Chief term is exactly five BP37 calendar years,
+    # rather than assuming a fixed number of simulation ticks per year.
+    with connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT sw_runtime.world_date_at_tick(%s),
+                       sw_runtime.world_date_at_tick(%s)
+                """,
+                (application.kernel.status().world_tick, first_term_end),
+            )
+            term_start_date, term_end_date = cur.fetchone()
+    if (
+        int(term_end_date["year"]) != int(term_start_date["year"]) + 5
+        or int(term_end_date["month"]) != int(term_start_date["month"])
+        or int(term_end_date["day"]) != int(term_start_date["day"])
+    ):
+        raise AssertionError("normal Chief term does not end on its exact five-calendar-year BP37 anniversary")
+
     # Bind the selected incumbent to the player before the first renewal offer.
     # This proves player agency while ensuring the same incumbent receives only
     # one renewal, not an NPC renewal followed by a second player renewal.
