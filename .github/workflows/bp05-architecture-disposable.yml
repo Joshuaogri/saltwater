@@ -189,6 +189,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0238_bp07_manual_promotion_decisions.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0241_bp08_controlled_unit_deployment_orders.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0243_bp08_unit_status_and_dissolution_controls.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0111_bp33_minimum_hr_leave_attendance_interface.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0127_bp08_roster_planning_foundation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0128_bp08_roster_slot_npc_candidate_readiness.sql
