@@ -1995,7 +1995,22 @@ BEGIN
     AND deployment_status='active' AND assigned_crew_count=4
     AND effective_tick=8;
   IF v_bp08_handover_rows<>1 THEN
-    RAISE EXCEPTION 'BP12 command handover must reconcile the active BP08 incident deployment and assigned crew';
+    RAISE EXCEPTION 'BP12 command handover must reconcile the active BP08 case-support deployment and assigned crew';
+  END IF;
+
+  -- Once BP12 has recorded the handover, the BP08 case-support task can be
+  -- stood down through its own lifecycle writer before the acting authority expires.
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_incident_deployment,'active','stood_down',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Stand down case-support deployment after the BP12 handover is accepted.',
+    'BP05-D03:CASE-SUPPORT-STAND-DOWN','BP05-D03:CASE-SUPPORT-STAND-DOWN',9
+  );
+  IF (SELECT status FROM sw_police.unit_deployment
+      WHERE deployment_id=v_bp08_incident_deployment)<>'stood_down'
+     OR (SELECT count(*) FROM sw_police.unit_deployment_member
+      WHERE deployment_id=v_bp08_incident_deployment AND released_tick=9)<>4 THEN
+    RAISE EXCEPTION 'BP08 case-support deployment must release all four crew members after BP12 handover';
   END IF;
   IF (SELECT count(*) FROM sw_police.organisation_command_handover)<>v_bp05_handover_count
      OR (SELECT count(*) FROM sw_police.career_post_appointment)<>v_bp05_post_appointment_count
