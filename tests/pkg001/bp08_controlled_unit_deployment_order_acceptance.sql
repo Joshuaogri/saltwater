@@ -59,9 +59,13 @@ BEGIN
  -- row and advisory idempotency key; stale concurrent transitions cannot both win.
  IF position('FOR UPDATE' IN v_create_definition)=0
  OR position('pg_advisory_xact_lock' IN v_create_definition)=0
+ OR position('BP08:UNIT:' IN v_create_definition)=0
+ OR position('unit already has an active deployment order' IN v_create_definition)=0
  OR position('FOR UPDATE' IN v_transition_definition)=0
- OR position('pg_advisory_xact_lock' IN v_transition_definition)=0 THEN
-  RAISE EXCEPTION 'BP08 competing deployment proposals and transitions must use row and transaction advisory locks';
+ OR position('pg_advisory_xact_lock' IN v_transition_definition)=0
+ OR position('BP08:DEPLOYMENT-TRANSITION:' IN v_transition_definition)=0
+ OR position('deployment status conflict' IN v_transition_definition)=0 THEN
+  RAISE EXCEPTION 'BP08 competing proposals and stale transitions must be serialised, deduplicated and conflict-checked';
  END IF;
  -- UNIT-028: beat orders retain immutable BP02 boundary snapshots and pause on
  -- boundary invalidation until a new version is recorded and command-reapproved.
