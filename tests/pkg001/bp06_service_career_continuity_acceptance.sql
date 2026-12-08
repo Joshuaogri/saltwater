@@ -527,7 +527,7 @@ BEGIN
          WHERE career_id=v_career_id)<>2
      OR (SELECT count(*) FROM sw_police.career_event
          WHERE career_id=v_career_id
-           AND event_kind IN ('career_opened','rank_assigned','rank_changed','post_appointed','post_vacated','acting_appointed','acting_ended'))<>8
+           AND event_kind IN ('career_opened','rank_assigned','rank_changed','post_appointed','post_vacated','acting_appointed','acting_ended'))<>9
      OR NOT EXISTS(
        SELECT 1 FROM sw_core.simulation_event
        WHERE idempotency_key='bp06-at03-transfer-0001'
