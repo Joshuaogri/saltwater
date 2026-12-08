@@ -2,6 +2,10 @@
 -- Re-entry creates a new linked episode without restoring rank, post or service credit.
 BEGIN;
 
+INSERT INTO sw_core.event_type(event_code,description)
+VALUES ('CAREER_ENDED','Authoritative police career episode closed')
+ON CONFLICT(event_code) DO NOTHING;
+
 CREATE FUNCTION sw_police.close_npc_career_on_terminal_service(
   p_appointment_id uuid,
   p_actor_ref text,
@@ -52,8 +56,9 @@ BEGIN
     AND event_kind='service_state_changed'
   ORDER BY effective_tick DESC,service_event_id DESC
   LIMIT 1;
-  IF v_service_event.effective_tick<>v_engagement.effective_to_tick THEN
-    RAISE EXCEPTION 'career closure requires the current effective BP06 terminal service event';
+  IF v_service_event.effective_tick<>v_engagement.effective_to_tick
+     OR v_service_event.effective_tick>v_runtime.world_tick THEN
+    RAISE EXCEPTION 'career closure requires the current effective BP06 terminal service event no later than the committed tick';
   END IF;
 
   SELECT * INTO STRICT v_personnel
