@@ -353,3 +353,65 @@ def issue_promotion_review_handover_notifications(notification_service, *,
             receipt_ref=f"in_game:bp07-review-handover:{review_id}:{owner}:{notification.notification_id}",
         ))
     return tuple(delivered)
+
+
+def file_promotion_review_with_notice(notification_service, *, review_id: str,
+                                      promotion_decision_ref: str, candidate_ref: str,
+                                      original_panel_refs: Iterable[str],
+                                      excluded_refs: Iterable[str] = (),
+                                      reviewer_ref: str, notice_tick: int,
+                                      filed_tick: int, filing_deadline_tick: int,
+                                      determination_deadline_tick: int,
+                                      grounds: Iterable[str], evidence_refs: Iterable[str],
+                                      required_handover_owners: Iterable[str],
+                                      actor_ref: str, event_id: str,
+                                      reason: str) -> tuple[PromotionReviewCase, object]:
+    """End-to-end BP41 notice delivery followed by BP30 review filing."""
+    from runtime.bp41_notifications_reporting import DeliveryState
+
+    notice = issue_promotion_review_notice(
+        notification_service, review_id=review_id,
+        promotion_decision_ref=promotion_decision_ref,
+        candidate_ref=candidate_ref,
+        filing_deadline_tick=filing_deadline_tick,
+        notice_tick=notice_tick, actor_ref=actor_ref,
+    )
+    if notice.delivery_state != DeliveryState.DELIVERED:
+        raise GovernanceError("review cannot be filed before confirmed in-game notice delivery")
+    case = file_promotion_review(
+        review_id=review_id,
+        promotion_decision_ref=promotion_decision_ref,
+        candidate_ref=candidate_ref,
+        notice_ref=str(notice.notification_id),
+        original_panel_refs=original_panel_refs,
+        excluded_refs=excluded_refs,
+        reviewer_ref=reviewer_ref,
+        notice_tick=notice_tick,
+        filed_tick=filed_tick,
+        filing_deadline_tick=filing_deadline_tick,
+        determination_deadline_tick=determination_deadline_tick,
+        grounds=grounds,
+        evidence_refs=evidence_refs,
+        required_handover_owners=required_handover_owners,
+        actor_ref=actor_ref, event_id=event_id, reason=reason,
+    )
+    return case, notice
+
+
+def acknowledge_review_handover_with_notice(notification_service,
+                                             case: PromotionReviewCase, *,
+                                             notification_id, owner: str,
+                                             recipient_ref: str, actor_ref: str,
+                                             tick: int, event_id: str,
+                                             reason: str) -> tuple[PromotionReviewCase, object]:
+    """Record the NPC owner's BP41 acknowledgement and the linked BP30 handover ref."""
+    from runtime.bp41_notifications_reporting import InteractionState
+
+    notice = notification_service.interact(
+        notification_id, recipient_ref, InteractionState.ACKNOWLEDGED
+    )
+    updated = acknowledge_promotion_review_handover(
+        case, owner=owner, handover_ref=str(notification_id),
+        actor_ref=actor_ref, tick=tick, event_id=event_id, reason=reason,
+    )
+    return updated, notice
