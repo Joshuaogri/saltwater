@@ -10,12 +10,12 @@
 
 | Status | Count |
 |---|---:|
-| Verified | 64 |
-| Partial | 9 |
+| Verified | 65 |
+| Partial | 8 |
 | Not evidenced | 0 |
 | **Total normalized criteria** | **73** |
 
-**Verified rate:** 87.7% (64/73). Partial and not-evidenced criteria are not counted as passed. This register is the working criterion-level decomposition of §43; BP44 approval is still required before treating its denominator as the final release denominator.
+**Verified rate:** 89.0% (65/73). Partial and not-evidenced criteria are not counted as passed. This register is the working criterion-level decomposition of §43; BP44 approval is still required before treating its denominator as the final release denominator.
 
 ## Criterion register
 
@@ -28,7 +28,7 @@ Evidence references: [CAREER-001–044 scenario traceability](BP07-CAREER-001-04
 | BP07-AC-003 | Probation confirmation requires an evidence-backed review | Verified | CAREER-006; proposal 0218 acceptance |
 | BP07-AC-004 | Elapsed time alone cannot confirm probation | Verified | CAREER-007; paused/active tick acceptance |
 | BP07-AC-005 | Initial substantive rank and post remain distinct | Verified | CAREER-036; rank/post ownership acceptance |
-| BP07-AC-006 | Duplicate or overlapping active career/service episodes are rejected or held | Partial | Duplicate entry rejection exists; all overlap/rehire edge combinations are not exhaustively tested |
+| BP07-AC-006 | Duplicate or overlapping active career/service episodes are rejected or held | Verified | Extended `bp06_service_career_continuity_acceptance.sql` with negative tests for a second active career episode and a second parallel re-entry; PKG-001 run [48179398069](https://github.com/Joshuaogri/saltwater/actions/runs/48179398069), step “Verify BP06 service and career continuity/history”, passed. |
 | BP07-AC-007 | Substantive rank transitions are effective-dated | Verified | CAREER-010; manual promotion future-effective acceptance |
 | BP07-AC-008 | Rank history is append-only and corrections preserve provenance | Verified | CAREER-038/040; rank-history projection and out-of-order event acceptance |
 | BP07-AC-009 | Only one substantive rank is current at an effective tick | Verified | CAREER-010; current-rank reader acceptance |
@@ -98,6 +98,8 @@ Evidence references: [CAREER-001–044 scenario traceability](BP07-CAREER-001-04
 | BP07-AC-073 | NPC career progression stops while simulation time is paused | Verified | CAREER-005/033; BP37 pause acceptance |
 
 ## Release interpretation
+
+**2026-12-08 targeted update:** BP07-AC-006 is now Verified on `main` after the additional overlapping-career and parallel re-entry rejection assertions passed in PKG-001 run [48179398069](https://github.com/Joshuaogri/saltwater/actions/runs/48179398069). Current register: 65/73 Verified, 8 Partial, 0 Not evidenced (89.0%). The release candidate remains NOT RELEASED.
 
 - The 44-scenario catalogue remains 44/44 Verified for its recorded scenario boundaries; this does not override the 73 normalized criterion results above.
 - The service-credit database writer and negative-path E2E now pass in disposable PostgreSQL. At tick zero, expiry is verified at the future BP37 tick; the current PKG-001 fixture advances the tick before this test, so the expired decision is also rejected by the actual writer.
