@@ -2852,47 +2852,55 @@ BEGIN
   )<>0 THEN
     RAISE EXCEPTION 'BP37 attachment expiry replay processed the same attachment twice';
   END IF;
-  -- Complete UNIT-034 after the clock reaches the active deployment's
-  -- later effective tick. BP06 service history remains authoritative; BP07
-  -- closes the NPC career, while the BP08 trigger drains the active crew.
-  SELECT appointment_id INTO STRICT v_bp08_separation_appointment
-  FROM sw_police.personnel_service_engagement
-  WHERE personnel_id=v_bp08_separation_person AND is_primary AND service_state='active';
-  PERFORM sw_police.transition_personnel_service_engagement(
-    v_bp08_separation_appointment,'separated','BP08:UNIT-034:SERVICE-SEPARATED',
-    'simulation:personnel-separation','NPC separation during an active BP08 deployment'
-  );
-  v_bp08_separation_career_event:=sw_police.close_npc_career_on_terminal_service(
-    v_bp08_separation_appointment,'system:bp08-acceptance','BP07:TERMINAL-SERVICE',
-    'Close NPC career after authoritative separation during active deployment',
-    'BP08:UNIT-034:CAREER-CLOSE'
-  );
-  IF (SELECT status FROM sw_police.unit_deployment
-      WHERE deployment_id=v_bp08_separation_deployment)<>'stood_down'
-     OR (SELECT actual_end_tick FROM sw_police.unit_deployment
-      WHERE deployment_id=v_bp08_separation_deployment)<>v_attachment_due_tick
-     OR (SELECT count(*) FROM sw_police.unit_deployment_member
-      WHERE deployment_id=v_bp08_separation_deployment
-        AND released_tick=v_attachment_due_tick)<>2
-     OR NOT EXISTS(SELECT 1 FROM sw_police.unit_deployment_event
-      WHERE deployment_id=v_bp08_separation_deployment
-        AND event_kind='stood_down' AND resulting_status='stood_down'
-        AND effective_tick=v_attachment_due_tick
-        AND actor_ref='system:bp07-service-closure')
-     OR (SELECT career_status FROM sw_police.career_episode
-      WHERE personnel_id=v_bp08_separation_person AND player_id IS NULL
-      ORDER BY started_tick DESC LIMIT 1)<>'ended'
-     OR v_bp08_separation_career_event IS NULL THEN
-    RAISE EXCEPTION 'UNIT-034 terminal service must close the NPC career and stand down/release an understrength active BP08 deployment';
+  -- The BP05-only acceptance job does not install BP07 career closure.
+  -- The integrated PKG-001 job installs both owners and exercises this path.
+  IF to_regprocedure('sw_police.close_npc_career_on_terminal_service(uuid,text,text,text,text)') IS NOT NULL
+     AND EXISTS(SELECT 1 FROM pg_trigger
+       WHERE tgname='bp08_terminal_service_deployment_reconciliation' AND NOT tgisinternal) THEN
+    -- Complete UNIT-034 after the clock reaches the active deployment's
+    -- later effective tick. BP06 service history remains authoritative; BP07
+    -- closes the NPC career, while the BP08 trigger drains the active crew.
+    SELECT appointment_id INTO STRICT v_bp08_separation_appointment
+    FROM sw_police.personnel_service_engagement
+    WHERE personnel_id=v_bp08_separation_person AND is_primary AND service_state='active';
+    PERFORM sw_police.transition_personnel_service_engagement(
+      v_bp08_separation_appointment,'separated','BP08:UNIT-034:SERVICE-SEPARATED',
+      'simulation:personnel-separation','NPC separation during an active BP08 deployment'
+    );
+    v_bp08_separation_career_event:=sw_police.close_npc_career_on_terminal_service(
+      v_bp08_separation_appointment,'system:bp08-acceptance','BP07:TERMINAL-SERVICE',
+      'Close NPC career after authoritative separation during active deployment',
+      'BP08:UNIT-034:CAREER-CLOSE'
+    );
+    IF (SELECT status FROM sw_police.unit_deployment
+        WHERE deployment_id=v_bp08_separation_deployment)<>'stood_down'
+       OR (SELECT actual_end_tick FROM sw_police.unit_deployment
+        WHERE deployment_id=v_bp08_separation_deployment)<>v_attachment_due_tick
+       OR (SELECT count(*) FROM sw_police.unit_deployment_member
+        WHERE deployment_id=v_bp08_separation_deployment
+          AND released_tick=v_attachment_due_tick)<>2
+       OR NOT EXISTS(SELECT 1 FROM sw_police.unit_deployment_event
+        WHERE deployment_id=v_bp08_separation_deployment
+          AND event_kind='stood_down' AND resulting_status='stood_down'
+          AND effective_tick=v_attachment_due_tick
+          AND actor_ref='system:bp07-service-closure')
+       OR (SELECT career_status FROM sw_police.career_episode
+        WHERE personnel_id=v_bp08_separation_person AND player_id IS NULL
+        ORDER BY started_tick DESC LIMIT 1)<>'ended'
+       OR v_bp08_separation_career_event IS NULL THEN
+      RAISE EXCEPTION 'UNIT-034 terminal service must close the NPC career and stand down/release an understrength active BP08 deployment';
+    END IF;
+    IF sw_police.close_npc_career_on_terminal_service(
+      v_bp08_separation_appointment,'system:bp08-acceptance','BP07:TERMINAL-SERVICE',
+      'Close NPC career after authoritative separation during active deployment',
+      'BP08:UNIT-034:CAREER-CLOSE'
+    )<>v_bp08_separation_career_event THEN
+      RAISE EXCEPTION 'UNIT-034 career closure replay must return the original event';
+    END IF;
+  
+  
+  
   END IF;
-  IF sw_police.close_npc_career_on_terminal_service(
-    v_bp08_separation_appointment,'system:bp08-acceptance','BP07:TERMINAL-SERVICE',
-    'Close NPC career after authoritative separation during active deployment',
-    'BP08:UNIT-034:CAREER-CLOSE'
-  )<>v_bp08_separation_career_event THEN
-    RAISE EXCEPTION 'UNIT-034 career closure replay must return the original event';
-  END IF;
-
 
   -- Exercise the live operational-status writer and its exact idempotent replay.
   PERFORM * FROM sw_police.set_unit_operational_status(
