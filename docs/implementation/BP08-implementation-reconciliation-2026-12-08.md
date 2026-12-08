@@ -1,40 +1,49 @@
 # BP08 implementation reconciliation — 2026-12-08
 
-**Decision:** BP08 remains PARTIAL. Do not mark complete and do not begin BP09 on the assumption that BP08 is closed.
+**Decision:** BP08 remains PARTIAL. The new controlled components are implemented on GitHub `main`, but the original UNIT-001–UNIT-040 catalogue is not yet fully closed or fully proven.
 
-**Scope authority:** `docs/blueprint/divisions/BP-08-UNITS-AND-DEPLOYMENT.md`, especially UNIT-001–UNIT-040. Historical BP01–BP15 consolidated material is supplementary only.
+**Scope authority:** `docs/blueprint/divisions/BP-08-UNITS-AND-DEPLOYMENT.md`, especially UNIT-001–UNIT-040.
 
 ## Existing implementation retained
 
-| Capability | Source evidence | Audit result |
-|---|---|---|
-| Canonical unit catalogue | `db/proposals/0026_bp08_unit_deployment.sql` | 31 unit profiles are seeded |
-| Establishment | `unit_establishment` view and BP05 authorised-post ownership | 480 authorised posts reconcile across 31 units in `tests/pkg001/bp08_temporal_post_ownership_acceptance.sql` |
-| Career/post membership | `db/proposals/0026_bp08_unit_deployment.sql`, `0048_bp08_effective_unit_membership.sql` | Effective-dated membership and post-appointment integration exists |
-| Staffing reconciliation | `db/proposals/0124_bp08_unit_post_staffing_reconciliation.sql` | Read-only post-level occupancy projection exists; it does not allocate opening personnel |
-| Capability/qualification readiness | `0119_bp08_unit_capability_qualification_readiness.sql`, `0120_bp08_capability_qualification_dispatch_readiness.sql` | Readiness integration exists |
-| Roster planning | `0127_bp08_roster_planning_foundation.sql` | Versioned plans, shifts and coverage slots exist |
-| NPC assignment | `0128`, `0137`, `0139` | Candidate eligibility and controlled NPC assignment exist |
-| Roster lifecycle | `0140_bp08_roster_assignment_lifecycle.sql` | Audited cancellation/release exists |
-| Attendance/work-rest/leave | `0130`, `0133`, `0135`, `0136`, `0142` | BP33 evidence and eligibility reconciliation exist |
-| Coverage shortfall | `0153_bp08_roster_coverage_shortfall_reader.sql` | Read-only future/current coverage shortfall reader exists |
-| Deployment data model | `unit_deployment`, `unit_deployment_member`, `unit_deployment_event` in `0026` | Tables, status vocabulary and append-only event history exist; these do not prove controlled order writers or a complete lifecycle |
-| Geographic remit | `unit_profile.geographic_scope` in `0026` | City-state-wide scope guard exists; no verified unit beat/sector/facility coverage ownership lifecycle is established by this evidence |
+- 31 canonical unit profiles and 480 authorised posts.
+- Effective-dated career/post membership and post ownership reconciliation.
+- Unit command-role projection using BP05 substantive and acting authority.
+- Capability/qualification readiness using BP32 evidence.
+- Versioned roster plans, shifts, slots, controlled NPC assignment, lifecycle, BP33 attendance/leave/work-rest and coverage shortfall.
+- Protected roster read access through BP42.
+- BP11/BP12 incident deployment and dispatch lifecycle integration.
 
-## Blocking completion gaps
+The opening fixture still correctly has 480 vacant posts, no fabricated incumbents and no verified operational unit availability.
 
-1. **Opening staffing decision and controlled materialisation:** reconcile the 500 opening police NPC cohort against the 480 authorised posts, eligibility, substantive rank, qualifications, command succession and BP07 appointments. The 20-person difference must remain explicitly unposted/reserve/other only if an approved policy and records support that treatment. Do not fabricate assignments or ranks.
-2. **Roster publication and usable opening schedule:** prove a coherent authorised and published roster for the opening cohort, with realistic shift coverage, command approval and attendance/leave/work-rest controls. Existing plan/shift/slot and assignment primitives are not proof of an approved opening roster.
-3. **Geographic responsibility:** implement or identify canonical BP02-linked unit coverage records with effective dates, one primary responsible unit per governed function/time, backup/joint-lead rules, boundary versioning and restoration of temporary coverage. A citywide string is not a beat/sector coverage model.
-4. **Temporary attachment/task-group lifecycle:** prove controlled creation, authorisation, scope, host/home-unit accountability, expiry, extension, return and historical preservation. Membership type values alone are not a complete lifecycle.
-5. **Deployment-order lifecycle:** provide controlled, authority-checked, idempotent writers for proposal, approval, issue, acknowledgement, mobilisation, activation, pause, reassignment, stand-down, completion, cancellation, expiry and rejection; validate person/unit/resource/qualification/roster/geographic constraints; preserve event history and cross-system notifications. Existing deployment tables and event types alone are insufficient.
-6. **Integrated acceptance:** map UNIT-001–UNIT-040 to compact integrated tests covering positive and negative paths, concurrency/idempotency, effective-time history, permission boundaries, cross-owner interactions, deterministic projection rebuild and paused simulation. The current workflow's explicit BP08 test is `bp08_temporal_post_ownership_acceptance.sql`; related BP11 and BP05 tests are interface evidence, not a complete 40-scenario BP08 acceptance run.
-7. **CI proof:** add the complete BP08 acceptance to a disposable PostgreSQL workflow, run it on `main`, fix all failures and retain the successful run URL/commit as evidence. Production Neon must remain untouched unless separately authorised with upload size.
+## New implementation on GitHub main
 
-## Required acceptance boundary
+| Proposal | Implemented scope |
+|---|---|
+| `0242_bp08_geographic_attachment_lifecycle.sql` | BP02-resolved primary/support geographic responsibility; BP05 command-authority reference checks; effective-tick history; dual home/host approval for NPC temporary attachment; host supervisor must be an active NPC primary member; home post remains intact; one-time extension; return; BP37-tick expiry processor; idempotent attachment creation/extension/return |
+| `0241_bp08_controlled_unit_deployment_orders.sql` | Non-incident unit task orders; BP05 command authority; active NPC primary crew; BP05 post ownership; minimum crew; explicit capability policy and qualified crew evidence; BP02 location/primary beat coverage; request fingerprint; legal status transitions; idempotent event replay; crew release; BP11/BP12 incident ownership preserved |
+| `0243_bp08_unit_status_and_dissolution_controls.sql` | Command-authorised operational status; suspend/reactivate/close unit lifecycle; append-only lifecycle history; dissolution blocked by active deployments, attachments, geographic coverage, filled posts or authorised rosters |
 
-BP08 can be marked COMPLETE only after the original UNIT-001–UNIT-040 catalogue has a criterion-to-test map, the opening staffing/roster/geography/attachment/deployment gaps above are closed or explicitly excluded by an approved specification change, and a reproducible integrated disposable PostgreSQL run passes. A dashboard label or schema presence is not sufficient.
+New disposable acceptance files:
+- `bp08_geographic_responsibility_attachment_acceptance.sql`
+- `bp08_controlled_unit_deployment_order_acceptance.sql`
+- `bp08_unit_status_and_dissolution_acceptance.sql`
+
+These tests check installed functions, ACLs, authority/cross-owner contracts, append-only history and empty-opening safeguards. They do not yet substitute for positive-path end-to-end fixtures for every original UNIT scenario.
+
+## Remaining closure blockers
+
+1. **Opening staffing:** the 500-person police cohort still has no approved substantive rank/post allocation. The 480 authorised posts remain unfilled in the verified opening fixture. The 20-person difference is an unposted reserve by policy, not additional posts or roster capacity.
+2. **Opening roster:** no approved/published opening roster or staffed shift coverage is materialised. Existing roster plan, shift, slot, attendance and assignment systems do not prove opening coverage.
+3. **Geographic data:** the writer now supports effective-dated BP02 primary/support responsibility and rejects overlapping primary claims, but no approved opening area-to-unit assignments or verified BP02 boundary-version inputs have been materialised.
+4. **Attachment duration:** one extension is enforced, and BP37-tick expiry processing exists. The 30-day initial/30-day extension policy is recorded, but the active BP37 temporal model has not supplied a verified simulation-days-to-ticks conversion. The SQL does not invent one or claim the 30-day maximum is enforced.
+5. **Integrated UNIT acceptance:** complete positive and negative coverage for all 40 original scenarios, including concurrency, paused simulation, effective-time history, permissions, cross-owner boundaries and projection rebuild, remains outstanding.
+6. **Final CI evidence:** the latest full PKG-001 run installed and passed the new geographic/attachment, deployment-order and unit-status/dissolution acceptance steps. It then failed in the later BP07/BP08 effective-unit-readiness fixture. The assertion was revised to account for the retained competing Patrol constable, but a successful full-chain rerun after that correction and the latest migration edits has not been confirmed.
+
+## Completion rule
+
+Do not mark BP08 COMPLETE until the 40 original UNIT scenarios have a criterion-to-test map, all material opening inputs are either approved and materialised or explicitly excluded by an approved specification change, and the full disposable PostgreSQL chain passes after the final code changes.
 
 ## Production boundary
 
-This reconciliation is GitHub documentation only. It does not deploy proposals or migrations, seed opening personnel, publish rosters or write to production Neon.
+No production Neon schema change, migration, seed, import, roster assignment or other write was performed. All implementation and testing changes described here are GitHub source changes and disposable-CI work only.
