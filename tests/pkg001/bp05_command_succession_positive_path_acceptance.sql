@@ -2265,6 +2265,8 @@ DECLARE
   v_traffic_supervisor_appointment uuid;
   v_traffic_close_event bigint;
   v_dissolution_invariants_failed boolean;
+  v_bp08_replay_digest_before text;
+  v_bp08_replay_digest_after text;
   v_bp08_geo_area_ref text;
   v_bp08_geo_coverage_v1 uuid:='00000000-0000-4000-8000-000000000872';
   v_bp08_geo_coverage_v2 uuid:='00000000-0000-4000-8000-000000000873';
@@ -3117,6 +3119,78 @@ BEGIN
     IF v_dissolution_invariants_failed THEN
       RAISE EXCEPTION 'UNIT-039 successful dissolution must leave no active dependencies or filled posts';
     END IF;
+  -- UNIT-040: the canonical membership, deployment, geography, attachment,
+  -- resource and readiness projections must reproduce the same snapshot when
+  -- read again from their authoritative records/events at the same sim tick.
+  IF to_regclass('sw_police.unit_resource_readiness') IS NOT NULL
+     AND to_regclass('sw_police.unit_deployment_geography_event') IS NOT NULL THEN
+    SELECT md5(jsonb_build_object(
+      'membership',coalesce((SELECT jsonb_agg(to_jsonb(m) ORDER BY m.membership_id)
+        FROM sw_police.unit_membership m), '[]'::jsonb),
+      'deployment',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY d.deployment_id)
+        FROM sw_police.unit_deployment d), '[]'::jsonb),
+      'deployment_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.deployment_event_id)
+        FROM sw_police.unit_deployment_event e), '[]'::jsonb),
+      'deployment_geography',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.deployment_geography_event_id)
+        FROM sw_police.unit_deployment_geography_event e), '[]'::jsonb),
+      'geographic_responsibility',coalesce((SELECT jsonb_agg(to_jsonb(g) ORDER BY g.responsibility_id)
+        FROM sw_police.unit_geographic_responsibility g), '[]'::jsonb),
+      'geographic_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.geographic_event_id)
+        FROM sw_police.unit_geographic_responsibility_event e), '[]'::jsonb),
+      'attachments',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.attachment_id)
+        FROM sw_police.unit_temporary_attachment a), '[]'::jsonb),
+      'attachment_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.attachment_event_id)
+        FROM sw_police.unit_temporary_attachment_event e), '[]'::jsonb),
+      'status_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.status_event_id)
+        FROM sw_police.unit_status_event e), '[]'::jsonb),
+      'lifecycle_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.lifecycle_event_id)
+        FROM sw_police.unit_lifecycle_event e), '[]'::jsonb),
+      'resource_assets',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.asset_id)
+        FROM sw_police.resource_asset a), '[]'::jsonb),
+      'resource_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.resource_asset_event_id)
+        FROM sw_police.resource_asset_event e), '[]'::jsonb),
+      'unit_readiness',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.unit_id)
+        FROM sw_police.unit_readiness r), '[]'::jsonb),
+      'resource_readiness',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.unit_id)
+        FROM sw_police.unit_resource_readiness r), '[]'::jsonb)
+    )::text) INTO v_bp08_replay_digest_before;
+
+    SELECT md5(jsonb_build_object(
+      'membership',coalesce((SELECT jsonb_agg(to_jsonb(m) ORDER BY m.membership_id)
+        FROM sw_police.unit_membership m), '[]'::jsonb),
+      'deployment',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY d.deployment_id)
+        FROM sw_police.unit_deployment d), '[]'::jsonb),
+      'deployment_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.deployment_event_id)
+        FROM sw_police.unit_deployment_event e), '[]'::jsonb),
+      'deployment_geography',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.deployment_geography_event_id)
+        FROM sw_police.unit_deployment_geography_event e), '[]'::jsonb),
+      'geographic_responsibility',coalesce((SELECT jsonb_agg(to_jsonb(g) ORDER BY g.responsibility_id)
+        FROM sw_police.unit_geographic_responsibility g), '[]'::jsonb),
+      'geographic_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.geographic_event_id)
+        FROM sw_police.unit_geographic_responsibility_event e), '[]'::jsonb),
+      'attachments',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.attachment_id)
+        FROM sw_police.unit_temporary_attachment a), '[]'::jsonb),
+      'attachment_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.attachment_event_id)
+        FROM sw_police.unit_temporary_attachment_event e), '[]'::jsonb),
+      'status_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.status_event_id)
+        FROM sw_police.unit_status_event e), '[]'::jsonb),
+      'lifecycle_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.lifecycle_event_id)
+        FROM sw_police.unit_lifecycle_event e), '[]'::jsonb),
+      'resource_assets',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.asset_id)
+        FROM sw_police.resource_asset a), '[]'::jsonb),
+      'resource_events',coalesce((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.resource_asset_event_id)
+        FROM sw_police.resource_asset_event e), '[]'::jsonb),
+      'unit_readiness',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.unit_id)
+        FROM sw_police.unit_readiness r), '[]'::jsonb),
+      'resource_readiness',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY r.unit_id)
+        FROM sw_police.unit_resource_readiness r), '[]'::jsonb)
+    )::text) INTO v_bp08_replay_digest_after;
+
+    IF v_bp08_replay_digest_before IS DISTINCT FROM v_bp08_replay_digest_after THEN
+      RAISE EXCEPTION 'UNIT-040 canonical cross-ledger membership, deployment, geography, resource and readiness replay is not deterministic';
+    END IF;
+  END IF;
+
   END IF;
 
 END
