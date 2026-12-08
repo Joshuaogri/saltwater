@@ -16,6 +16,12 @@
 
 The opening fixture still correctly has 480 vacant posts, no fabricated incumbents and no verified operational unit availability.
 
+### Opening establishment arithmetic (reconciled)
+
+The canonical BP05 position catalogue contains 500 authorised posts in total. Its first 20 posts are the executive/command establishment (1 Chief, 1 Deputy Chief, 2 Assistant Chiefs, 4 Commanders and 12 Division Directors); these are not part of BP08's 480 unit-post establishment. The remaining 480 BP08 posts comprise **398 sworn/mixed posts and 82 civilian posts**. The approved BP06 opening cohort contains **418 sworn officers and 82 civilian employees**. Therefore the only category-consistent opening allocation is **398 sworn to BP08 sworn/mixed posts, 82 civilian to BP08 civilian posts, and 20 sworn retained as reserve/unposted**. No civilian reserve is required.
+
+This is an establishment arithmetic decision, not evidence that named personnel have been matched to posts. The opening cohort has no substantive rank assignments; BP07's initial-rank writer permits only Constable, and higher substantive ranks require the BP07 eligibility/promotion decision pathway. The BP08 sworn/mixed post catalogue includes supervisory and management posts with minimum substantive rank orders above Constable. Accordingly, the 398 individual post appointments cannot be safely materialised until the BP07 rank eligibility/promotion decisions and BP32 qualifications support each candidate. The 20 reserve personnel must be selected only after that rank-fit assessment; candidate IDs are not assigned to reserve by arbitrary seed order.
+
 ## New implementation on GitHub main
 
 | Proposal | Implemented scope |
