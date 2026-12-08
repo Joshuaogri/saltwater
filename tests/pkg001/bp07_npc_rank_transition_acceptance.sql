@@ -8,6 +8,9 @@ DECLARE
   v_personnel_id uuid;
   v_career_id uuid;
   v_person_id integer;
+  v_position_appointment_id uuid;
+  v_post_id text;
+  v_position_id text;
   v_next_rank text;
   v_next_order smallint;
   v_event_id bigint;
@@ -25,6 +28,12 @@ BEGIN
   WHERE cra.personnel_id=v_fixture.retry_personnel_id
     AND cra.assignment_type='substantive'
     AND cra.effective_to_tick IS NULL;
+
+  -- Capture the existing authorised position independently of rank history.
+  SELECT position_appointment_id,post_id,position_id
+    INTO STRICT v_position_appointment_id,v_post_id,v_position_id
+  FROM sw_police.career_current_post
+  WHERE career_id=v_career_id;
 
   SELECT rd.rank_code,rd.rank_order INTO STRICT v_next_rank,v_next_order
   FROM sw_police.rank_definition rd
@@ -112,6 +121,19 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.career_current_rank
          WHERE career_id=v_career_id AND rank_code='CONSTABLE')<>0 THEN
     RAISE EXCEPTION 'current-rank reader did not switch at the exclusive closure boundary';
+  END IF;
+
+  -- A substantive-rank transition must not silently transfer or rewrite the
+  -- separately authorised position appointment.
+  IF (SELECT count(*) FROM sw_police.career_current_post
+      WHERE career_id=v_career_id
+        AND position_appointment_id=v_position_appointment_id
+        AND post_id=v_post_id AND position_id=v_position_id)<>1
+     OR (SELECT count(*) FROM sw_police.career_post_appointment
+         WHERE position_appointment_id=v_position_appointment_id
+           AND career_id=v_career_id AND post_id=v_post_id
+           AND position_id=v_position_id)<>1 THEN
+    RAISE EXCEPTION 'substantive-rank transition unexpectedly changed the independently authorised post/position';
   END IF;
 
   IF has_function_privilege(
