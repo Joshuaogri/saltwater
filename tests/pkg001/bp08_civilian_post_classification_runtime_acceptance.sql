@@ -7,7 +7,7 @@ DECLARE
   v_person_two uuid;
   v_sworn_person uuid;
   v_call_handler_post text;
-  v_patrol_post text;
+  v_safeguard_post text;
   v_investigator_post text;
   v_dispatcher_post text;
   v_appointment uuid;
@@ -49,10 +49,10 @@ BEGIN
   ORDER BY person_id
   LIMIT 1;
 
-  SELECT post_id INTO STRICT v_patrol_post
+  SELECT post_id INTO STRICT v_safeguard_post
   FROM sw_police.authorised_post
-  WHERE position_id='SWPS-POS-PATROL'
-    AND component_id='SWPS-UNIT-PATROL'
+  WHERE position_id='SWPS-POS-SAFEGUARD'
+    AND component_id='SWPS-UNIT-SAFE'
   ORDER BY slot_no LIMIT 1;
 
   SELECT post_id INTO STRICT v_investigator_post
@@ -137,14 +137,14 @@ BEGIN
   END IF;
   BEGIN
     PERFORM sw_police.appoint_npc_to_authorised_post(
-      v_sworn_person,v_patrol_post,'substantive',0,
+      v_sworn_person,v_safeguard_post,'substantive',0,
       'test:bp08-qualification-policy',
       'BP06:DISPOSABLE-OPENING-QUALIFICATION-TEST',
-      'Expected rejection: no explicit qualification policy exists for patrol post',
+      'Expected rejection: no explicit qualification policy exists for safeguarding post',
       'BP08:TEST:QUALPOLICY-NOTCONFIGURED:'||v_sworn_person::text,
       'BP08:TEST:QUALPOLICY-NOTCONFIGURED:'||v_sworn_person::text
     );
-    RAISE EXCEPTION 'patrol appointment was accepted without an explicit qualification policy';
+    RAISE EXCEPTION 'safeguarding appointment was accepted without an explicit qualification policy';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM NOT LIKE '%qualification policy is not configured for position%' THEN
       RAISE;
