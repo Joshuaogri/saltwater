@@ -40,7 +40,7 @@ BEGIN
     JOIN sw_police.personnel personnel ON personnel.personnel_id=career.personnel_id
     WHERE personnel.person_id<>v_person_id
   ) THEN
-    RAISE EXCEPTION 'player own-career reader exposed another person's career';
+    RAISE EXCEPTION 'player own-career reader exposed another person''s career';
   END IF;
 
   BEGIN
