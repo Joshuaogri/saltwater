@@ -57,6 +57,13 @@ DECLARE
   v_patrol_membership uuid;
   v_transition_event bigint;
   v_transition_replay bigint;
+  v_area_ref text;
+  v_coverage_patrol uuid:='00000000-0000-4000-8000-000000000831';
+  v_coverage_traffic uuid:='00000000-0000-4000-8000-000000000832';
+  v_coverage_event bigint;
+  v_coverage_replay_event bigint;
+  v_coverage_owner text;
+  v_coverage_conflict boolean;
   v_proposal_replay uuid;
   v_proposal_replay_status text;
   v_proposal_replay_members integer;
@@ -926,6 +933,89 @@ BEGIN
   END IF;
   v_attachment_day_ticks:=sw_police.bp08_attachment_ticks_per_day();
   v_attachment_due_tick:=5+(30*v_attachment_day_ticks);
+
+  -- UNIT-027/028: when the disposable BP02 source map is installed (PKG-001),
+  -- use an actual canonical neighbourhood ref to prove exclusive primary
+  -- coverage, effective handover and immutable source-boundary versioning.
+  IF to_regclass('sw_runtime.bp02_identity_map') IS NOT NULL THEN
+    SELECT 'bp02:'||bp02_table||':'||bp02_source_id
+    INTO v_area_ref
+    FROM sw_runtime.bp02_identity_map
+    WHERE bp02_table='bp02_neighbourhood'
+    ORDER BY bp02_source_id LIMIT 1;
+    IF v_area_ref IS NULL THEN
+      RAISE EXCEPTION 'BP02 neighbourhood identity map is empty in integrated PKG fixture';
+    END IF;
+
+    SELECT event_id INTO STRICT v_coverage_event
+    FROM sw_police.assign_unit_geographic_responsibility(
+      v_coverage_patrol,'SWPS-UNIT-PATROL',v_area_ref,'SW-GEO-V1','primary',5,
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Patrol assumes primary responsibility for the canonical BP02 neighbourhood',
+      'BP08:TEST:COVERAGE:PATROL','BP08:TEST:COVERAGE:PATROL'
+    );
+    SELECT event_id INTO STRICT v_coverage_replay_event
+    FROM sw_police.assign_unit_geographic_responsibility(
+      v_coverage_patrol,'SWPS-UNIT-PATROL',v_area_ref,'SW-GEO-V1','primary',5,
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Patrol assumes primary responsibility for the canonical BP02 neighbourhood',
+      'BP08:TEST:COVERAGE:PATROL','BP08:TEST:COVERAGE:PATROL'
+    );
+    IF v_coverage_replay_event<>v_coverage_event THEN
+      RAISE EXCEPTION 'BP02 primary coverage exact replay did not return the original event';
+    END IF;
+
+    v_coverage_conflict:=false;
+    BEGIN
+      PERFORM * FROM sw_police.assign_unit_geographic_responsibility(
+        v_coverage_traffic,'SWPS-UNIT-TRAFFIC',v_area_ref,'SW-GEO-V1','primary',5,
+        'officer-person:'||v_candidate7_person_id::text,
+        'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+        'Reject competing primary ownership of the same BP02 neighbourhood',
+        'BP08:TEST:COVERAGE:CONFLICT','BP08:TEST:COVERAGE:CONFLICT'
+      );
+      RAISE EXCEPTION 'two units were assigned primary responsibility for the same BP02 neighbourhood at one tick';
+    EXCEPTION WHEN raise_exception THEN
+      IF SQLERRM<>'a primary unit already owns this BP02 area at the requested tick' THEN RAISE; END IF;
+      v_coverage_conflict:=true;
+    END;
+    IF NOT v_coverage_conflict
+       OR EXISTS(SELECT 1 FROM sw_police.unit_geographic_responsibility
+         WHERE responsibility_id=v_coverage_traffic)
+       OR EXISTS(SELECT 1 FROM sw_police.unit_geographic_responsibility_event
+         WHERE source_ref='BP08:TEST:COVERAGE:CONFLICT') THEN
+      RAISE EXCEPTION 'competing BP02 primary coverage left a partial assignment or event';
+    END IF;
+
+    PERFORM * FROM sw_police.end_unit_geographic_responsibility(
+      v_coverage_patrol,
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Primary responsibility handed over at the effective boundary',
+      'BP08:TEST:COVERAGE:PATROL-END','BP08:TEST:COVERAGE:PATROL-END',9
+    );
+    SELECT event_id INTO STRICT v_coverage_event
+    FROM sw_police.assign_unit_geographic_responsibility(
+      v_coverage_traffic,'SWPS-UNIT-TRAFFIC',v_area_ref,'SW-GEO-V1','primary',9,
+      'officer-person:'||v_candidate7_person_id::text,
+      'SWPS-POST-SWPS-UNIT-TRAFFIC-SWPS-POS-UNITSUP-001',
+      'Traffic assumes primary responsibility after Patrol handover',
+      'BP08:TEST:COVERAGE:TRAFFIC','BP08:TEST:COVERAGE:TRAFFIC'
+    );
+    SELECT unit_id INTO STRICT v_coverage_owner
+    FROM sw_police.unit_geographic_responsibility_at_tick(8)
+    WHERE canonical_area_ref=v_area_ref AND responsibility_type='primary';
+    IF v_coverage_owner<>'SWPS-UNIT-PATROL' THEN
+      RAISE EXCEPTION 'Patrol must remain primary owner before the handover tick';
+    END IF;
+    SELECT unit_id INTO STRICT v_coverage_owner
+    FROM sw_police.unit_geographic_responsibility_at_tick(9)
+    WHERE canonical_area_ref=v_area_ref AND responsibility_type='primary';
+    IF v_coverage_owner<>'SWPS-UNIT-TRAFFIC'
+       OR (SELECT boundary_version FROM sw_police.unit_geographic_responsibility_at_tick(9)
+           WHERE canonical_area_ref=v_area_ref AND responsibility_type='primary')<>'SW-GEO-V1' THEN
+      RAISE EXCEPTION 'BP02 primary coverage handover or boundary version was not preserved';
+    END IF;
+  END IF;
 
   -- UNIT-018: a valid commander with the wrong unit's authority reference
   -- cannot approve the home side of a cross-unit attachment.
