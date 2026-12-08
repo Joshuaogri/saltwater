@@ -2230,6 +2230,13 @@ DECLARE
   v_attachment_day_ticks bigint;
   v_attachment_due_tick bigint;
   v_expired_count integer;
+  v_bp08_separation_person uuid;
+  v_bp08_separation_appointment uuid;
+  v_bp08_separation_memberships uuid[];
+  v_bp08_separation_capabilities text[];
+  v_bp08_separation_deployment uuid:='00000000-0000-4000-8000-000000000871';
+  v_bp08_separation_event bigint;
+  v_bp08_separation_career_event bigint;
 BEGIN
   SELECT person_id INTO STRICT v_candidate1_person_id
   FROM bp05_fixture_officer WHERE role_code='candidate1';
@@ -2545,6 +2552,77 @@ BEGIN
     RAISE EXCEPTION 'accepted same-incumbent Chief renewal did not create the linked next term';
   END IF;
 
+  -- UNIT-034: create a two-person active Patrol deployment while both
+  -- NPCs are available. The later BP06 terminal service event must cause BP08
+  -- to stand down the now-understrength deployment and release every crew row.
+  SELECT personnel_id INTO STRICT v_bp08_separation_person
+  FROM bp05_fixture_officer WHERE role_code='candidate2';
+  SELECT array_agg(m.membership_id ORDER BY m.membership_id)
+  INTO STRICT v_bp08_separation_memberships
+  FROM sw_police.unit_membership m
+  WHERE m.personnel_id IN (
+    (SELECT personnel_id FROM bp05_fixture_officer WHERE role_code='candidate1'),
+    v_bp08_separation_person
+  ) AND m.unit_id='SWPS-UNIT-PATROL'
+    AND m.membership_type='primary' AND m.actual_end_tick IS NULL;
+  IF cardinality(v_bp08_separation_memberships)<>2 THEN
+    RAISE EXCEPTION 'UNIT-034 requires two active Patrol primary crew members';
+  END IF;
+  SELECT array_agg(capability_code ORDER BY capability_code)
+  INTO STRICT v_bp08_separation_capabilities
+  FROM sw_police.unit_capability_qualification_requirement
+  WHERE unit_id='SWPS-UNIT-PATROL' AND effective_from_tick<=2
+    AND (effective_to_tick IS NULL OR effective_to_tick>=2);
+  SELECT event_id INTO STRICT v_bp08_separation_event
+  FROM sw_police.propose_unit_deployment_order(
+    v_bp08_separation_deployment,'SWPS-UNIT-PATROL','training_exercise',
+    'BP08-UNIT-034-SEPARATION',NULL,
+    'Two-person Patrol task used to verify safe service-separation drain-down.',
+    3::smallint,v_bp08_separation_memberships,v_bp08_separation_capabilities,
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    2,20,'BP08:UNIT-034:DEPLOYMENT','BP08:UNIT-034:DEPLOYMENT'
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_separation_deployment,'proposed','awaiting_approval',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Submit separation test deployment for approval.',
+    'BP08:UNIT-034:AWAITING','BP08:UNIT-034:AWAITING',2
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_separation_deployment,'awaiting_approval','authorised',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Authorise separation test deployment.',
+    'BP08:UNIT-034:AUTHORISE','BP08:UNIT-034:AUTHORISE',2
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_separation_deployment,'authorised','issued',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Issue separation test deployment.',
+    'BP08:UNIT-034:ISSUE','BP08:UNIT-034:ISSUE',2
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_separation_deployment,'issued','acknowledged',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Crew acknowledges separation test deployment.',
+    'BP08:UNIT-034:ACK','BP08:UNIT-034:ACK',2
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_separation_deployment,'acknowledged','mobilising',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Crew mobilises for separation test deployment.',
+    'BP08:UNIT-034:MOBILISE','BP08:UNIT-034:MOBILISE',2
+  );
+  PERFORM * FROM sw_police.transition_bp08_unit_deployment_order(
+    v_bp08_separation_deployment,'mobilising','active',
+    'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+    'Separation test deployment becomes active.',
+    'BP08:UNIT-034:ACTIVE','BP08:UNIT-034:ACTIVE',2
+  );
+  IF (SELECT status FROM sw_police.unit_deployment
+      WHERE deployment_id=v_bp08_separation_deployment)<>'active' THEN
+    RAISE EXCEPTION 'UNIT-034 deployment did not reach active state before separation';
+  END IF;
+
   -- Advance only after the BP05 tick-0/1/2 succession assertions are complete.
   WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<6 LOOP
     UPDATE sw_runtime.state SET world_tick=world_tick+1
@@ -2605,6 +2683,47 @@ BEGIN
   )<>0 THEN
     RAISE EXCEPTION 'BP37 attachment expiry replay processed the same attachment twice';
   END IF;
+  -- Complete UNIT-034 after the clock reaches the active deployment's
+  -- later effective tick. BP06 service history remains authoritative; BP07
+  -- closes the NPC career, while the BP08 trigger drains the active crew.
+  SELECT appointment_id INTO STRICT v_bp08_separation_appointment
+  FROM sw_police.personnel_service_engagement
+  WHERE personnel_id=v_bp08_separation_person AND is_primary AND service_state='active';
+  PERFORM sw_police.transition_personnel_service_engagement(
+    v_bp08_separation_appointment,'separated','BP08:UNIT-034:SERVICE-SEPARATED',
+    'simulation:personnel-separation','NPC separation during an active BP08 deployment'
+  );
+  v_bp08_separation_career_event:=sw_police.close_npc_career_on_terminal_service(
+    v_bp08_separation_appointment,'system:bp08-acceptance','BP07:TERMINAL-SERVICE',
+    'Close NPC career after authoritative separation during active deployment',
+    'BP08:UNIT-034:CAREER-CLOSE'
+  );
+  IF (SELECT status FROM sw_police.unit_deployment
+      WHERE deployment_id=v_bp08_separation_deployment)<>'stood_down'
+     OR (SELECT actual_end_tick FROM sw_police.unit_deployment
+      WHERE deployment_id=v_bp08_separation_deployment)<>v_attachment_due_tick
+     OR (SELECT count(*) FROM sw_police.unit_deployment_member
+      WHERE deployment_id=v_bp08_separation_deployment
+        AND released_tick=v_attachment_due_tick)<>2
+     OR NOT EXISTS(SELECT 1 FROM sw_police.unit_deployment_event
+      WHERE deployment_id=v_bp08_separation_deployment
+        AND event_kind='stood_down' AND resulting_status='stood_down'
+        AND effective_tick=v_attachment_due_tick
+        AND actor_ref='system:bp07-service-closure')
+     OR (SELECT career_status FROM sw_police.career_episode
+      WHERE personnel_id=v_bp08_separation_person AND player_id IS NULL
+      ORDER BY started_tick DESC LIMIT 1)<>'ended'
+     OR v_bp08_separation_career_event IS NULL THEN
+    RAISE EXCEPTION 'UNIT-034 terminal service must close the NPC career and stand down/release an understrength active BP08 deployment';
+  END IF;
+  IF sw_police.close_npc_career_on_terminal_service(
+    v_bp08_separation_appointment,'system:bp08-acceptance','BP07:TERMINAL-SERVICE',
+    'Close NPC career after authoritative separation during active deployment',
+    'BP08:UNIT-034:CAREER-CLOSE'
+  )<>v_bp08_separation_career_event THEN
+    RAISE EXCEPTION 'UNIT-034 career closure replay must return the original event';
+  END IF;
+
 
   -- Exercise the live operational-status writer and its exact idempotent replay.
   PERFORM * FROM sw_police.set_unit_operational_status(
