@@ -446,7 +446,7 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                 cur.execute("""
                     SELECT count(*)
                     FROM sw_police.duty_roster_plan
-                    WHERE plan_ref LIKE 'BP08-OPENING-%'
+                    WHERE plan_ref LIKE 'BP08-OPENING-%%'
                       AND unit_id = ANY(%s)
                 """, (unstaffed_units,))
                 self.assertEqual(cur.fetchone()[0], 0)
