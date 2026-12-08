@@ -1,8 +1,13 @@
 import unittest
+
+from runtime.bp41_notifications_reporting import (
+    DeliveryState, InteractionState, NotificationReportService,
+)
 from runtime.bp30_governance import (
     GovernanceError, record_decision, change_decision_status, decision_is_active,
     file_promotion_review, order_promotion_review_stay,
     determine_promotion_review, acknowledge_promotion_review_handover,
+    issue_promotion_review_notice, issue_promotion_review_handover_notifications,
 )
 
 
@@ -166,6 +171,65 @@ class BP07PromotionReviewTests(unittest.TestCase):
                 actor_ref="npc-director:director", tick=16,
                 authority_ref="BP30:REVIEW-AUTH", event_id="REV-EVENT-003",
                 reason="Attempt after stay expiry",
+            )
+
+
+
+
+class BP07ReviewNotificationTests(unittest.TestCase):
+    def setUp(self):
+        self.notifications = NotificationReportService()
+
+    def test_review_notice_is_delivered_and_recipient_acknowledges_separately(self):
+        notice = issue_promotion_review_notice(
+            self.notifications, review_id="REV-NOTICE-001",
+            promotion_decision_ref="PROMOTION-DECISION-001",
+            candidate_ref="npc:officer:001", filing_deadline_tick=30,
+            notice_tick=10, actor_ref="npc-director:director",
+        )
+        self.assertEqual(notice.delivery_state, DeliveryState.DELIVERED)
+        self.assertEqual(notice.interaction_state, InteractionState.UNREAD)
+        self.assertIn("tick 30", notice.body)
+        ack = self.notifications.interact(
+            notice.notification_id, "npc:officer:001", InteractionState.ACKNOWLEDGED
+        )
+        self.assertEqual(ack.interaction_state, InteractionState.ACKNOWLEDGED)
+        replay = issue_promotion_review_notice(
+            self.notifications, review_id="REV-NOTICE-001",
+            promotion_decision_ref="PROMOTION-DECISION-001",
+            candidate_ref="npc:officer:001", filing_deadline_tick=30,
+            notice_tick=10, actor_ref="npc-director:director",
+        )
+        self.assertEqual(replay.notification_id, notice.notification_id)
+        self.assertEqual(replay.delivery_state, DeliveryState.DELIVERED)
+
+    def test_review_handover_notifications_cover_only_affected_blueprint_owners(self):
+        notices = issue_promotion_review_handover_notifications(
+            self.notifications, review_id="REV-HANDOVER-001", outcome="remitted",
+            owners=("BP05", "BP06", "BP08", "BP42"), notice_tick=20,
+            actor_ref="npc-director:director",
+        )
+        self.assertEqual(len(notices), 4)
+        self.assertTrue(all(n.delivery_state == DeliveryState.DELIVERED for n in notices))
+        self.assertEqual(
+            tuple(n.recipient_ref for n in notices),
+            ("npc:owner:BP05", "npc:owner:BP06", "npc:owner:BP08", "npc:owner:BP42"),
+        )
+        replay = issue_promotion_review_handover_notifications(
+            self.notifications, review_id="REV-HANDOVER-001", outcome="remitted",
+            owners=("BP05", "BP06", "BP08", "BP42"), notice_tick=20,
+            actor_ref="npc-director:director",
+        )
+        self.assertEqual(tuple(n.notification_id for n in replay),
+                         tuple(n.notification_id for n in notices))
+
+    def test_review_notice_requires_player_or_npc_director_actor(self):
+        with self.assertRaises(PermissionError):
+            issue_promotion_review_notice(
+                self.notifications, review_id="REV-NOTICE-002",
+                promotion_decision_ref="PROMOTION-DECISION-002",
+                candidate_ref="npc:officer:002", filing_deadline_tick=30,
+                notice_tick=10, actor_ref="npc:officer:002",
             )
 
 
