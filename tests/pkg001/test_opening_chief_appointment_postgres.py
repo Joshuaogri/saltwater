@@ -358,6 +358,49 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                 self.assertEqual(sum(row[2] for row in published), expected_assignments)
                 self.assertGreater(expected_assignments, 0)
 
+                cur.execute("""
+                    SELECT sw_police.materialise_bp08_opening_geographic_responsibilities(
+                      %s,%s,%s,%s
+                    )
+                """, (
+                    chief_id,
+                    "NPC Director allocates every active unit against the eight approved BP02 district boundaries.",
+                    "BP08:OPENING:GEOGRAPHY:SW-GEO-V1",
+                    "BP08:OPENING:GEOGRAPHY:SW-GEO-V1",
+                ))
+                self.assertEqual(cur.fetchone()[0], 236)
+                cur.execute("""
+                    SELECT count(*),
+                           count(*) FILTER (WHERE responsibility_type='primary'),
+                           count(*) FILTER (WHERE responsibility_type='support'),
+                           count(DISTINCT unit_id),
+                           count(DISTINCT canonical_area_ref)
+                    FROM sw_police.unit_geographic_responsibility
+                    WHERE lifecycle_state='active'
+                      AND effective_from_tick=0
+                      AND boundary_version='SW-GEO-V1'
+                """)
+                geography = cur.fetchone()
+                self.assertEqual(geography, (236, 8, 228, 31, 8))
+                cur.execute("""
+                    SELECT count(*)
+                    FROM sw_police.unit_geographic_responsibility
+                    WHERE responsibility_type='primary'
+                      AND unit_id='SWPS-UNIT-PATROL'
+                      AND canonical_area_ref LIKE 'bp02:bp02_district:%'
+                """)
+                self.assertEqual(cur.fetchone()[0], 8)
+                cur.execute("""
+                    SELECT count(*)
+                    FROM sw_police.unit_geographic_responsibility
+                    WHERE unit_id IN ('SWPS-UNIT-PORT','SWPS-UNIT-MARITIME')
+                      AND canonical_area_ref NOT IN (
+                        'bp02:bp02_district:SW-D04',
+                        'bp02:bp02_district:SW-D08'
+                      )
+                """)
+                self.assertEqual(cur.fetchone()[0], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
