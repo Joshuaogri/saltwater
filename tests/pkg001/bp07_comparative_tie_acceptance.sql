@@ -85,7 +85,7 @@ BEGIN
 
     v_snapshot:=sw_police.record_npc_eligibility_snapshot(
       v_person,v_target_rank,NULL,v_tick,'BP07-PROMOTION-POLICY-v1',
-      '[{"criterion_code":"published_eligibility_gate","outcome":"eligible",
+      '[{"criterion_code":"published_eligibility_gate","outcome":"met",
          "evidence_refs":["BP07:TIE:SHARED-PUBLISHED-CRITERIA"],
          "reason":"Candidates meet the same published gate; the Board records no invented comparative score."}]'::jsonb,
       'simulation:board-of-promotions','BP07:BOARD-OF-PROMOTIONS',
