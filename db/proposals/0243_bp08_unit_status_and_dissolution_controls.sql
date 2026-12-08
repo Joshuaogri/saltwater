@@ -125,6 +125,8 @@ BEGIN
 END
 $bp08$;
 
+COMMENT ON FUNCTION sw_police.change_unit_lifecycle_state(text,text,text,text,text,text,text,bigint) IS
+ 'Controlled BP08 lifecycle transition. Suspension refuses unresolved deployments. Closure refuses unresolved deployments, active temporary attachments, active geographic responsibility, filled authorised posts and authorised/published rosters. All successful transitions require current BP05 command authority, a running player-present simulation tick and append-only event provenance.';
 REVOKE ALL ON sw_police.unit_lifecycle_event FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT SELECT ON sw_police.unit_lifecycle_event TO sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_police.set_unit_operational_status(text,text,text,text,text,text,text,text,bigint),
