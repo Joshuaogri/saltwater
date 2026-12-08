@@ -207,13 +207,6 @@ BEGIN
     RAISE EXCEPTION 'BP07 accepted a Board proceeding without five distinct voting members';
   END IF;
 
-  v_board_record:=sw_police.record_career_promotion_panel_record(
-    v_snapshot,'board_proceeding',v_board_content,
-    'simulation:board-of-promotions',v_authority,
-    'Five-member NPC Board with quorum, published criteria, fairness record and reasoned vote',
-    'BP07:MANUAL-BOARD:PROCEEDING','bp07-manual-board-proceeding-0001'
-  );
-
   v_rejected:=false;
   BEGIN
     PERFORM sw_police.record_npc_promotion_board_decision(
@@ -228,6 +221,13 @@ BEGIN
     RAISE EXCEPTION 'BP07 allowed an NPC promotion decision without a validated Board proceeding';
   END IF;
 
+  v_board_record:=sw_police.record_career_promotion_panel_record(
+    v_snapshot,'board_proceeding',v_board_content,
+    'simulation:board-of-promotions',v_authority,
+    'Five-member NPC Board with quorum, published criteria, fairness record and reasoned vote',
+    'BP07:MANUAL-BOARD:PROCEEDING','bp07-manual-board-proceeding-0001'
+  );
+
   v_decision:=sw_police.record_npc_promotion_board_decision(
     v_snapshot,'approved','BP07-PROMOTION-POLICY-v1',v_tick+1,
     'simulation:board-of-promotions',v_authority,
@@ -236,7 +236,7 @@ BEGIN
   );
   IF sw_police.record_npc_promotion_board_decision(
     v_snapshot,'approved','BP07-PROMOTION-POLICY-v1',v_tick+1,
-    'simulation:board-of-promotions','BP07:BOARD-OF-PROMOTIONS',
+    'simulation:board-of-promotions',v_authority,
     'Board manually approves rank-only promotion; authorised post appointment remains separate',
     'BP07:MANUAL-PROMOTION:APPROVED','bp07-manual-promotion-approved-0001'
   )<>v_decision THEN
