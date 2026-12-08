@@ -46,7 +46,8 @@ BEGIN
     RAISE EXCEPTION 'expected six canonical civilian classification families, found %',v_definitions;
   END IF;
   SELECT count(*) INTO v_policy_count
-  FROM sw_police.position_qualification_policy;
+  FROM sw_police.position_qualification_policy
+  WHERE source_ref LIKE 'BP08:%';
   IF v_policy_count<>11 THEN
     RAISE EXCEPTION 'expected six civilian, four sworn-entry not-required and one investigator required policy, found %',v_policy_count;
   END IF;
