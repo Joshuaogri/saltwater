@@ -344,6 +344,54 @@ BEGIN
 END
 $bp08$;
 
+CREATE FUNCTION sw_police.expire_due_unit_temporary_attachments(
+ p_effective_tick bigint,p_source_ref text
+) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_police,sw_runtime,sw_core
+AS $bp08$
+DECLARE v_runtime sw_runtime.state%ROWTYPE; v_row sw_police.unit_temporary_attachment%ROWTYPE;
+ v_event bigint; v_count integer:=0; v_key text;
+BEGIN
+ IF p_effective_tick IS NULL OR p_effective_tick<0 OR p_source_ref IS NULL
+ OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200 THEN
+  RAISE EXCEPTION 'invalid BP08 attachment expiry batch'; END IF;
+ SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
+ IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
+ OR p_effective_tick<v_runtime.world_tick THEN
+  RAISE EXCEPTION 'BP08 attachment expiry requires running BP37 simulation at current tick'; END IF;
+ FOR v_row IN
+  SELECT a.* FROM sw_police.unit_temporary_attachment a
+  WHERE a.lifecycle_state IN ('active','suspended')
+   AND a.planned_end_tick<=p_effective_tick
+  ORDER BY a.planned_end_tick,a.attachment_id
+  FOR UPDATE
+ LOOP
+  v_key:='bp08:attachment-expiry:'||v_row.attachment_id::text;
+  IF EXISTS(
+   SELECT 1 FROM sw_police.unit_temporary_attachment_event e
+   JOIN sw_runtime.event_work w ON w.event_id=e.source_event_id
+   WHERE e.attachment_id=v_row.attachment_id AND e.event_kind='expired'
+    AND w.idempotency_key=v_key
+  ) THEN CONTINUE; END IF;
+  v_event:=sw_runtime.submit_event_work(
+   'UNIT_ATTACHMENT_EXPIRED','police','bp08:attachment:expire',1,1,
+   p_effective_tick,0,v_key,'system:bp37','bp37',p_source_ref,NULL,
+   v_row.attachment_id,'police_operational',5
+  );
+  UPDATE sw_police.unit_temporary_attachment a
+  SET lifecycle_state='expired',actual_end_tick=a.planned_end_tick
+  WHERE a.attachment_id=v_row.attachment_id;
+  INSERT INTO sw_police.unit_temporary_attachment_event(
+   attachment_id,source_event_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
+  ) VALUES(v_row.attachment_id,v_event,'expired',p_effective_tick,
+   'system:bp37','BP37:scheduled-attachment-expiry',
+   'Approved temporary attachment reached its effective end tick',p_source_ref);
+  v_count:=v_count+1;
+ END LOOP;
+ RETURN v_count;
+END
+$bp08$;
+
 REVOKE ALL ON sw_police.unit_geographic_responsibility,sw_police.unit_geographic_responsibility_event,
  sw_police.unit_temporary_attachment,sw_police.unit_temporary_attachment_event
  FROM PUBLIC,sw_game_readonly,sw_game_command;
@@ -356,6 +404,7 @@ REVOKE ALL ON FUNCTION sw_police.bp08_command_authority_holds_unit(text,text,big
  sw_police.create_unit_temporary_attachment(uuid,uuid,text,text,text,text,uuid,bigint,bigint,text,text,text,text,text,text),
  sw_police.extend_unit_temporary_attachment(uuid,bigint,text,text,text,text,text,bigint),
  sw_police.end_unit_temporary_attachment(uuid,text,text,text,text,text,bigint),
+ sw_police.expire_due_unit_temporary_attachments(bigint,text),
  sw_police.unit_geographic_responsibility_at_tick(bigint)
  FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.unit_geographic_responsibility_at_tick(bigint)
@@ -364,7 +413,8 @@ GRANT EXECUTE ON FUNCTION sw_police.assign_unit_geographic_responsibility(uuid,t
  sw_police.end_unit_geographic_responsibility(uuid,text,text,text,text,text,bigint),
  sw_police.create_unit_temporary_attachment(uuid,uuid,text,text,text,text,uuid,bigint,bigint,text,text,text,text,text,text),
  sw_police.extend_unit_temporary_attachment(uuid,bigint,text,text,text,text,text,bigint),
- sw_police.end_unit_temporary_attachment(uuid,text,text,text,text,text,bigint)
+ sw_police.end_unit_temporary_attachment(uuid,text,text,text,text,text,bigint),
+ sw_police.expire_due_unit_temporary_attachments(bigint,text)
  TO sw_game_command;
 
 COMMENT ON COLUMN sw_police.unit_temporary_attachment.extension_count IS 'At most one approved extension; BP37 remains the authority for mapping simulation-day policy to effective ticks.';
