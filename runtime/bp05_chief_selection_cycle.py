@@ -100,6 +100,12 @@ class PostgresChiefSelectionCycleService:
                           AND (ra.effective_to_tick IS NULL OR ra.effective_to_tick>%s)
                           AND ce.career_status='active'
                           AND ce.started_tick<=%s
+                          AND NOT EXISTS (
+                            SELECT 1 FROM sw_police.chief_term capped
+                            WHERE capped.personnel_id=ra.personnel_id
+                            GROUP BY capped.personnel_id
+                            HAVING count(*)>=2
+                          )
                         ORDER BY ra.personnel_id
                     """, (tick,tick,tick,tick,tick,tick))
                     candidates = cur.fetchall()
