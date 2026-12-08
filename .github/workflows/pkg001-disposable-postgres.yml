@@ -625,6 +625,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_geographic_responsibility_attachment_acceptance.sql
       - name: Verify BP08 BP37-backed 30-day attachment duration controls
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_bp37_attachment_duration_acceptance.sql
+      - name: Exercise BP08 attachment duration against active BP37 calendar
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_bp37_attachment_duration_runtime_acceptance.sql
       - name: Verify BP08 controlled unit deployment order lifecycle
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_controlled_unit_deployment_order_acceptance.sql
       - name: Verify BP08 unit status and dissolution controls
