@@ -229,7 +229,7 @@ DECLARE
   v_authority_action text:='BP07_PROMOTION_REVIEW_MANAGE';
 BEGIN
   IF length(btrim(coalesce(p_review_id,''))) NOT BETWEEN 1 AND 160
-     OR p_event_kind NOT IN ('stay_ordered','determined','handover_acknowledged')
+     OR coalesce(p_event_kind,'') NOT IN ('stay_ordered','determined','handover_acknowledged')
      OR length(btrim(coalesce(p_reviewer_ref,''))) NOT BETWEEN 1 AND 160
      OR length(btrim(coalesce(p_actor_ref,''))) NOT BETWEEN 1 AND 120
      OR length(btrim(coalesce(p_authority_ref,''))) NOT BETWEEN 1 AND 160
@@ -278,7 +278,7 @@ BEGIN
     IF v_review_status NOT IN ('filed','stayed')
        OR v_tick>(v_content->>'determination_deadline_tick')::bigint
        OR (v_review_status='stayed' AND v_tick>(v_content->>'stay_until_tick')::bigint)
-       OR p_outcome NOT IN ('upheld','corrected','remitted','substituted') THEN
+       OR p_outcome IS NULL OR p_outcome NOT IN ('upheld','corrected','remitted','substituted') THEN
       RAISE EXCEPTION 'review determination is outside its window or has an invalid outcome';
     END IF;
     IF p_outcome IN ('corrected','remitted','substituted')
@@ -353,7 +353,7 @@ COMMENT ON VIEW sw_police.career_promotion_review_current IS
   'Latest immutable BP07 promotion-review event per case. Source records remain confidential and are read through the existing BP42 panel-record reader.';
 COMMENT ON FUNCTION sw_police.record_bp07_promotion_review(text,uuid,text,bigint,bigint,bigint,text,jsonb,jsonb,jsonb,jsonb,jsonb,text,text,text,text,text) IS
   'Records a candidate review request against the original immutable NPC promotion decision, with BP30 authority, independent NPC reviewer, BP37 filing/deadline ticks and affected-owner list.';
-COMMENT ON FUNCTION sw_police.record_bp07_promotion_review_event(text,text,text,text,text,bigint,text,text,text,text,text,text,text) IS
+COMMENT ON FUNCTION sw_police.record_bp07_promotion_review_event(text,text,text,text,text,bigint,text,text,text,text,text,text,text,text) IS
   'Appends a BP30-authorised stay, determination or owner handover acknowledgement to the existing confidential BP42-protected panel record ledger.';
 
 COMMIT;
