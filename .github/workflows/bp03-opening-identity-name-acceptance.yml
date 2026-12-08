@@ -30,6 +30,8 @@ on:
       - 'db/proposals/0156_bp08_opening_delegation_command_reader_integration.sql'
       - 'db/proposals/0157_bp08_opening_delegation_expiry_writer.sql'
       - 'tests/pkg001/test_opening_chief_appointment_postgres.py'
+      - 'runtime/chief_selection_store.py'
+      - 'runtime/chief_appointment.py'
       - 'tests/pkg001/temporal_runtime_reader_fixture.sql'
       - 'db/proposals/0043_bp05_controlled_structure_change_writer.sql'
       - 'db/proposals/0059_bp05_reorganisation_ownership_history.sql'
