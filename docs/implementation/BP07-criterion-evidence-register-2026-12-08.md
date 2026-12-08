@@ -10,12 +10,12 @@
 
 | Status | Count |
 |---|---:|
-| Verified | 63 |
-| Partial | 10 |
+| Verified | 64 |
+| Partial | 9 |
 | Not evidenced | 0 |
 | **Total normalized criteria** | **73** |
 
-**Verified rate:** 86.3% (63/73). Partial and not-evidenced criteria are not counted as passed. This register is the working criterion-level decomposition of §43; BP44 approval is still required before treating its denominator as the final release denominator.
+**Verified rate:** 87.7% (64/73). Partial and not-evidenced criteria are not counted as passed. This register is the working criterion-level decomposition of §43; BP44 approval is still required before treating its denominator as the final release denominator.
 
 ## Criterion register
 
@@ -63,7 +63,7 @@ Evidence references: [CAREER-001–044 scenario traceability](BP07-CAREER-001-04
 | BP07-AC-038 | Permitted review grounds and remedies are constrained | Verified | Proposal 0270 persists constrained grounds and review outcomes; substituted outcomes require separate BP30 delegation; PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65. |
 | BP07-AC-039 | A stay is explicit, reasoned, time-limited and never automatic | Verified | Proposal 0270 appends a BP30-authorised stay with an expiry no later than the determination deadline; PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65. |
 | BP07-AC-040 | Review outcome remains linked to original decision and affected owners acknowledge handover | Verified | Proposal 0270 reuses the confidential BP42-protected record ledger and requires acknowledgements from all configured affected owners; six-owner completion passed in PKG-001 run [48174804397](https://github.com/Joshuaogri/saltwater/actions/runs/48174804397), step 65. |
-| BP07-AC-041 | Candidate receives confidential notice, reasons and review route | Partial | BP41 now delivers the in-game review notice and records recipient acknowledgement with idempotent replay; BP07 stores the notice reference. Durable notification receipt persistence and an integrated delivery-to-review database transaction remain open |
+| BP07-AC-041 | Candidate receives confidential notice, reasons and review route | Verified | BP41 issues the in-game notice, confirms delivery and separately records recipient acknowledgement; the BP30/BP42 review record stores the notification ID and delivery receipt reference. Fast-feedback job [147870947892](https://github.com/Joshuaogri/saltwater/actions/runs/48177394003/job/147870947892) and PKG-001 run [48177394038](https://github.com/Joshuaogri/saltwater/actions/runs/48177394038) passed. |
 | BP07-AC-042 | Promotion conditions and authority are revalidated before effective tick | Verified | CAREER-010; controlled future-effective rank transition |
 | BP07-AC-043 | Paused simulation time blocks career progression | Verified | CAREER-005/033; BP37 pause acceptance |
 | BP07-AC-044 | Rank transition uses controlled append-only history | Verified | CAREER-010; proposal 0238 and rank-assignment history |
