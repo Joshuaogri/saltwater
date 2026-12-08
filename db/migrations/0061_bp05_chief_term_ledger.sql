@@ -47,6 +47,13 @@ BEGIN
     RAISE EXCEPTION 'Chief term must reference the canonical Chief of Police post';
   END IF;
 
+  -- The canonical-post row lock above serializes all Chief-term inserts.
+  -- One incumbent may hold only the initial five-year term and one renewal.
+  IF (SELECT count(*) FROM sw_police.chief_term
+      WHERE personnel_id=NEW.personnel_id) >= 2 THEN
+    RAISE EXCEPTION 'Chief incumbent has reached the two-term (ten-year) maximum';
+  END IF;
+
   SELECT * INTO STRICT v_appointment
   FROM sw_police.career_post_appointment
   WHERE position_appointment_id=NEW.position_appointment_id;
