@@ -6,8 +6,8 @@
 
 | ID | Original scenario | Evidence status | Existing evidence / remaining boundary |
 |---|---|---|---|
-| UNIT-001 | Create valid unit with mandate and parent | **Partial** | `unit_deployment_acceptance.sql` checks the 31 canonical unit profiles, type, city-state scope and non-empty capability catalog; parent/mandate lifecycle is not fully asserted. |
-| UNIT-002 | Create unit without mandate/type | **Not evidenced** | No dedicated draft/non-operational creation rejection test identified. |
+| UNIT-001 | Create valid unit with mandate and parent | **Partial** | The 31 canonical profiles are seeded and `0244` enforces meaningful type, mandate, prohibited-function and capability fields; hierarchy parent ownership remains BP05 and needs its own unit-boundary acceptance. |
+| UNIT-002 | Create unit without mandate/type | **Implemented/tested slice** | `0244_bp08_unit_profile_integrity.sql` adds bounded non-empty checks for type, mandate, prohibited functions and capability codes; `bp08_unit_profile_integrity_acceptance.sql` verifies all 31 canonical profiles and constraints. |
 | UNIT-003 | Parent-child cycle | **Not evidenced** | Acyclic hierarchy mutation acceptance not identified. |
 | UNIT-004 | Unit has no staff | **Implemented/tested slice** | `unit_deployment_acceptance.sql` verifies 480 posts vacant, 0 filled, 31 unavailable and 0 staffing/dispatch eligible. |
 | UNIT-005 | Unit has no commander | **Implemented/tested slice** | `bp08_unit_command_role_reconciliation_acceptance.sql` verifies 65 command posts (20 Branch Head, 45 Unit Supervisor) remain unfilled in the empty opening fixture. |
@@ -31,31 +31,33 @@
 | UNIT-023 | Out-of-order deployment events | **Partial** | `0241` locks the order, requires expected prior status and permits only explicit legal transitions; integrated concurrency/replay test remains open. |
 | UNIT-024 | Deployment is stood down | **Partial** | `0241` supports stand-down, completion, cancellation and expiry, records immutable events and releases crew; positive-path transition test remains open. |
 | UNIT-025 | Incident commander changes | **Partial** | BP12/BP10 handover interfaces exist; BP08 deployment accountability update and retention test is not identified. |
-| UNIT-026 | Case support is requested | **Not evidenced** | No case-support tasking interface acceptance identified. |
+| UNIT-026 | Case support is requested | **Partial** | `0241` supports the `case_support` order type; authoritative case-reference validation and BP13 handover acceptance remain open. |
 | UNIT-027 | Two units claim exclusive coverage | **Partial** | `0242` serializes BP02-area writes and permits one active primary responsibility interval; support is explicit. Positive conflict/concurrency test remains open. |
 | UNIT-028 | Coverage boundary changes | **Partial** | `0242` stores BP02 area reference, boundary-version label and effective-tick history; binding the version to BP02 source geometry still needs acceptance. |
 | UNIT-029 | External location task | **Implemented/tested slice** | `0026_bp08_unit_deployment.sql` constrains deployment geographic scope to `SALTWATER_CITY_STATE`; complete external task rejection test not identified. |
 | UNIT-030 | Unit resource becomes unavailable | **Partial** | BP09 resource/readiness and BP11 interfaces exist; integrated unit readiness degradation scenario not identified. |
 | UNIT-031 | Readiness data missing/stale | **Implemented/tested slice** | `bp08_capability_qualification_readiness_acceptance.sql` verifies unknown and gap states when qualification policy/evidence is absent; stale multi-source freshness aggregation remains open. |
-| UNIT-032 | Emergency surge deployment | **Not implemented/evidenced** | No authority/duration/review/displaced-risk emergency surge order workflow or test identified. |
+| UNIT-032 | Emergency surge deployment | **Partial** | `0241` includes an emergency-redeployment order type and command/crew/readiness gates; explicit displaced-task, risk assessment and timed review workflow remain open. |
 | UNIT-033 | Unit suspended | **Partial** | `0243` adds command-authorised suspend/reactivate lifecycle and operational status writers; active-task handling needs positive-path acceptance. |
 | UNIT-034 | Employee separates | **Implemented/tested slice** | BP07 retirement/service closure tests close BP08 membership at the effective tick; full deployment closure across separation remains unverified. |
 | UNIT-035 | Population cap reached | **Implemented/tested slice** | BP06 population-cap acceptance is the authoritative cross-owner gate; BP08 cannot create people. |
-| UNIT-036 | Player preference conflicts with organisational order | **Not evidenced** | No BP08 player preference-versus-authorised-order acceptance identified. |
+| UNIT-036 | Player preference conflicts with organisational order | **Partial** | Adopted policy states player preference cannot silently override an authorised organisational/incident order; a conflicting instruction must be refused or issued as a separately authorised replacement order. Runtime conflict acceptance remains open. |
 | UNIT-037 | Simulation paused | **Partial** | BP37 tick/pause guards are used by roster writers; full membership/attachment/deployment transition freeze test remains open. |
 | UNIT-038 | Unauthorised roster query | **Implemented/tested slice** | `bp08_protected_unit_roster_reader_acceptance.sql` verifies BP42-protected roster reader controls. |
 | UNIT-039 | Unit dissolved with active deployments | **Partial** | `0243` blocks closure while deployments, attachments, coverage, filled posts or authorised rosters remain; positive blocker-resolution test remains open. |
-| UNIT-040 | Rebuild membership/readiness projections | **Partial** | Membership/readiness are derived from effective-dated career/post sources; deterministic full event replay/rebuild acceptance is not identified. |
+| UNIT-040 | Rebuild membership/readiness projections | **Implemented/tested slice** | Membership/readiness are view-backed over effective-dated career/post sources, not mutable caches; BP07/BP08 transfer acceptance checks deterministic repeated reads at a fixed tick. Full cross-ledger replay remains outside the current acceptance. |
 
 ## Existing BP08 acceptance files wired in the disposable workflow
 
 - `tests/pkg001/bp08_geographic_responsibility_attachment_acceptance.sql`
 - `tests/pkg001/bp08_controlled_unit_deployment_order_acceptance.sql`
 - `tests/pkg001/bp08_unit_status_and_dissolution_acceptance.sql`
+- `tests/pkg001/bp08_unit_profile_integrity_acceptance.sql`
 
 - `db/proposals/0242_bp08_geographic_attachment_lifecycle.sql` — BP02-linked primary/support geographic responsibility, dual-authorised temporary NPC attachment, one-time extension, return and append-only history.
 - `db/proposals/0241_bp08_controlled_unit_deployment_orders.sql` — controlled non-incident task order creation and lifecycle, command/crew/capability/coverage checks, request fingerprint and idempotent transitions.
 - `db/proposals/0243_bp08_unit_status_and_dissolution_controls.sql` — command-authorised unit status, suspension/reactivation and dissolution blockers.
+- `db/proposals/0244_bp08_unit_profile_integrity.sql` — non-empty bounded unit type, mandate, prohibited-function and capability constraints.
 
 - `tests/pkg001/unit_deployment_acceptance.sql` — catalogue, 31-unit/480-post establishment, empty staffing, unavailable/readiness baseline.
 - `tests/pkg001/bp08_npc_appointment_writer_acceptance.sql` — controlled NPC appointment writer security and career-post membership integration.
@@ -79,6 +81,6 @@
 
 ## CI state
 
-The full PKG-001 disposable PostgreSQL chain passed in [run #2436](https://github.com/Joshuaogri/saltwater/actions/runs/48035557380), commit [d1acb7e](https://github.com/Joshuaogri/saltwater/commit/d1acb7e604a87c3ea4054f1da6ea6965d4a6f192). The run installed and passed the new geographic/attachment, controlled deployment-order and unit status/dissolution tests, and passed the corrected BP07/BP08 effective-unit-readiness fixture. This is a successful full current workflow run; it does not mean every original UNIT-001–UNIT-040 scenario has a positive-path test or that opening personnel/roster/geography data has been materialised.
+The full PKG-001 disposable PostgreSQL chain passed in [run #2444](https://github.com/Joshuaogri/saltwater/actions/runs/48036593264), commit [c699618](https://github.com/Joshuaogri/saltwater/commit/c699618f1cd46495f99172b8379c1d716d5a00ed). The run installed and passed the new geographic/attachment, controlled deployment-order, unit status/dissolution and unit-profile integrity tests, plus the corrected BP07/BP08 effective staffing-readiness fixture. Run #2436 also passed. These are successful full workflow runs; they do not prove all 40 original UNIT scenarios have positive-path coverage or that opening personnel/roster/geography data has been materialised.
 
 **Status:** BP08 remains PARTIAL. Do not convert this matrix into a percentage or mark the blueprint complete until all 40 scenarios have reproducible passing evidence and the approved operating inputs are present.
