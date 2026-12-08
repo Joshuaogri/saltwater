@@ -3,7 +3,7 @@
 **Status:** NOT RELEASED — disposable QA evidence package only  
 **Prepared:** 2026-12-08  
 **Branch:** `main`  
-**Source commit:** `88212097ec023d393aed3d289e0fc2b095cd6337`  
+**Source commit:** `0b939fdbb26f78a7241438a1f270cc812da7b7ee`  
 **Production Neon:** NOT TOUCHED
 
 ## 1. Scope
@@ -47,7 +47,7 @@ Register: [BP07 criterion-to-evidence register](BP07-criterion-evidence-register
 | [BP44/quality fast-feedback job](https://github.com/Joshuaogri/saltwater/actions/runs/48172809531) | **Success** | Existing quality/change-control regression group passed. |
 | [BP07 44-scenario traceability](BP07-CAREER-001-044-traceability-2026-12-04.md) | **44/44 scenario rows verified** | Scenario evidence only; not the criterion denominator. |
 
-The BP07 SQL acceptance runs in a disposable PostgreSQL service. Its test transaction rolls back all synthetic credit decisions, verification records and governance fixtures.
+The BP07 SQL acceptance runs in a disposable PostgreSQL service. Its test transactions roll back all synthetic credit decisions, verification records, promotion review events, tie fixtures and governance authority records.
 
 ## 4. NPC operational procedure
 
@@ -60,7 +60,7 @@ The BP07 SQL acceptance runs in a disposable PostgreSQL service. Its test transa
 - The review runtime never directly changes rank, post, qualification, unit membership or access records.
 - Affected BP05/BP06/BP08/BP32/BP42/BP44 owners must acknowledge the linked handover before the runtime case closes.
 
-**Runtime limitation:** the review case and its events are currently in-memory only. Durable BP30 review records, notification delivery/acknowledgement and a transactional cross-owner outbox are not implemented. These criteria remain Partial; this runtime is not represented as durable production functionality.
+**Integration boundary:** BP30 review filing, stay, determination and owner acknowledgements are durable in the existing confidential BP42-protected panel-record ledger. BP41 delivers in-game notices and records recipient acknowledgement separately from delivery; notification IDs and delivery receipt references are stored in the review record. The BP41 provider receipt itself remains in-memory, and a transactional delivery-to-review/cross-owner outbox remains Partial. The compact Python runtime is an in-memory game interface; the database acceptance is disposable QA only.
 
 ## 5. Dependency and ownership map
 
@@ -76,7 +76,7 @@ The BP07 SQL acceptance runs in a disposable PostgreSQL service. Its test transa
 | BP44 | Change approval, evidence and release governance |
 | BP38/BP39 | Future durable persistence, backup and recovery |
 
-The owner acknowledgement mechanism exists in the BP30 in-memory review runtime; persistent delivery/retry/reconciliation across all owners remains open.
+The BP30 review ledger persists six-owner acknowledgements. BP41 notifications are idempotent in-game; durable provider receipts and a transactional retry/reconciliation outbox remain open.
 
 ## 6. Migration and rollback record
 
@@ -94,7 +94,7 @@ The owner acknowledgement mechanism exists in the BP30 in-memory review runtime;
 This candidate is **not releasable** while:
 1. 10 criteria remain Partial; no criterion in the current 73-criterion register is Not evidenced.
 2. Durable BP41 provider-receipt persistence and an atomic delivery-to-review/cross-owner outbox remain open; in-game delivery/acknowledgement references and six-owner acknowledgements are recorded.
-3. Review/stay state is not yet integrated with irreversible BP07 career closure.
+3. Review/stay state is integrated with the career-closure gate: proposal 0270 blocks closure while a review, stay or required owner handover remains open. The broader BP08/BP09/BP32/BP42 closure-referral reconciliation remains Partial.
 4. Full Board composition/quorum/recusal and comparative-selection acceptance remain partial.
 5. Full BP07 dependency compatibility and partial-failure reconciliation are not complete.
 6. BP44 release approval and a durable release record have not been recorded.
