@@ -1671,9 +1671,11 @@ BEGIN
   END IF;
 
   -- Advance only after the BP05 tick-0/1/2 succession assertions are complete.
-  UPDATE sw_runtime.state SET world_tick=6
-  WHERE singleton=1 AND world_tick=2 AND state=2 AND player_present=true;
-  IF NOT FOUND THEN RAISE EXCEPTION 'could not advance fixture to BP08 attachment return tick'; END IF;
+  WHILE (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<6 LOOP
+    UPDATE sw_runtime.state SET world_tick=world_tick+1
+    WHERE singleton=1 AND state=2 AND player_present=true;
+    IF NOT FOUND THEN RAISE EXCEPTION 'could not advance fixture to BP08 attachment return tick'; END IF;
+  END LOOP;
 
   PERFORM * FROM sw_police.end_unit_temporary_attachment(
     v_attachment_home_return,
