@@ -74,6 +74,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 
 
 - PKG-001 disposable PostgreSQL workflow [47792735846](https://github.com/Joshuaogri/saltwater/actions/runs/47792735846): full workflow passed; CAREER-015 verified specialist-qualification expiry blocks BP07 Investigator-post appointment after the inclusive expiry tick.
+- PKG-001 disposable PostgreSQL workflow [47956113366](https://github.com/Joshuaogri/saltwater/actions/runs/47956113366): full workflow passed. The BP06 service/career continuity step verifies CAREER-037's BP42 grant/role invariance and CAREER-040's out-of-order event projection boundary; the BP06 population-cap step verifies CAREER-035 rejection at 10,000 with no partial appointment records.
 - PKG-001 disposable PostgreSQL workflow [47795720399](https://github.com/Joshuaogri/saltwater/actions/runs/47795720399): full workflow passed; CAREER-033 paused BP37 state rejects NPC career progression without side effects.
 
 
@@ -106,7 +107,7 @@ The 44 numbered scenarios are the BP-07 acceptance catalogue. These counts are n
 1. CAREER-008–010 and CAREER-034: promotion case/decision lifecycle after the open policy choices in BP-07 section 18 are resolved. Do not invent scoring, panel composition, minimum service or promotion quotas.
 2. CAREER-027–028 and CAREER-043: complete service-credit calculation policy before applying unresolved intervals to service totals. The existing ledger is persistence, not a policy engine.
 3. CAREER-029–031: separation, death-in-service and re-entry with BP06/BP33 ownership preserved.
-4. CAREER-035–037 and CAREER-039–044: population-cap, clearance, reconstruction, ordering, permission and player-read acceptance.
+4. CAREER-036, CAREER-038–039 and CAREER-041–044: independent rank/position lifecycle, projection rebuild, confidential-record permissions, specialist movement, occupied-position abolition, break/re-entry policy and player-facing career read.
 
 Existing successful work is retained. No production Neon change was made by this reconciliation.
 
