@@ -1,0 +1,122 @@
+\set ON_ERROR_STOP on
+DO $bp07_manual_promotion$
+DECLARE
+  v_fixture sw_test.bp07_npc_post_concurrency_fixture%ROWTYPE;
+  v_personnel uuid;
+  v_career uuid;
+  v_current_rank text;
+  v_target_rank text;
+  v_target_order smallint;
+  v_tick bigint;
+  v_snapshot uuid;
+  v_decision uuid;
+  v_rejected boolean:=false;
+  v_count integer;
+BEGIN
+  SELECT * INTO STRICT v_fixture
+  FROM sw_test.bp07_npc_post_concurrency_fixture
+  WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
+  v_personnel:=v_fixture.retry_personnel_id;
+
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+  SELECT career_id INTO STRICT v_career
+  FROM sw_police.career_episode
+  WHERE personnel_id=v_personnel AND player_id IS NULL AND career_status='active';
+  SELECT rank_code INTO STRICT v_current_rank
+  FROM sw_police.career_current_rank
+  WHERE career_id=v_career AND assignment_type='substantive';
+  SELECT rd.rank_code,rd.rank_order INTO STRICT v_target_rank,v_target_order
+  FROM sw_police.rank_definition rd
+  JOIN sw_police.rank_definition current_rank ON current_rank.rank_code=v_current_rank
+  WHERE rd.rank_order>current_rank.rank_order
+  ORDER BY rd.rank_order LIMIT 1;
+
+  v_snapshot:=sw_police.record_npc_eligibility_snapshot(
+    v_personnel,v_target_rank,NULL,v_tick,'BP07-PROMOTION-POLICY-v1',
+    '[{"criterion_code":"board_assessment","outcome":"not_assessed",
+       "evidence_refs":["BP07:MANUAL-BOARD:FIXTURE"],
+       "reason":"The Board makes an explicit manual decision; no automatic score or threshold is inferred."}]'::jsonb,
+    'simulation:board-of-promotions','BP07:BOARD-OF-PROMOTIONS',
+    'Disposable manual Board decision fixture',
+    'BP07:MANUAL-PROMOTION:ELIGIBILITY','bp07-manual-promotion-eligibility-0001'
+  );
+
+  BEGIN
+    PERFORM sw_police.record_npc_promotion_board_decision(
+      v_snapshot,'approved','BP07-PROMOTION-POLICY-v2',v_tick+1,
+      'simulation:board-of-promotions','BP07:BOARD-OF-PROMOTIONS',
+      'Mismatched policy version must be rejected',
+      'BP07:MANUAL-PROMOTION:BAD-POLICY','bp07-manual-promotion-bad-policy-0001'
+    );
+  EXCEPTION WHEN OTHERS THEN v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'promotion decision accepted a policy version different from its eligibility snapshot';
+  END IF;
+
+  v_decision:=sw_police.record_npc_promotion_board_decision(
+    v_snapshot,'approved','BP07-PROMOTION-POLICY-v1',v_tick+1,
+    'simulation:board-of-promotions','BP07:BOARD-OF-PROMOTIONS',
+    'Board manually approves rank-only promotion; authorised post appointment remains separate',
+    'BP07:MANUAL-PROMOTION:APPROVED','bp07-manual-promotion-approved-0001'
+  );
+  IF sw_police.record_npc_promotion_board_decision(
+    v_snapshot,'approved','BP07-PROMOTION-POLICY-v1',v_tick+1,
+    'simulation:board-of-promotions','BP07:BOARD-OF-PROMOTIONS',
+    'Board manually approves rank-only promotion; authorised post appointment remains separate',
+    'BP07:MANUAL-PROMOTION:APPROVED','bp07-manual-promotion-approved-0001'
+  )<>v_decision THEN
+    RAISE EXCEPTION 'manual promotion decision replay did not return the original decision';
+  END IF;
+
+  IF (SELECT count(*) FROM sw_police.career_current_rank
+      WHERE career_id=v_career AND rank_code=v_current_rank)<>1
+     OR (SELECT count(*) FROM sw_police.career_rank_assignment
+         WHERE career_id=v_career AND rank_code=v_target_rank
+           AND effective_from_tick=v_tick+1)<>1
+     OR (SELECT count(*) FROM sw_police.career_promotion_decision
+         WHERE promotion_decision_id=v_decision
+           AND decision_code='approved'
+           AND policy_version_ref='BP07-PROMOTION-POLICY-v1'
+           AND effective_tick=v_tick+1)<>1 THEN
+    RAISE EXCEPTION 'approved promotion was not recorded as a future-effective rank-only decision';
+  END IF;
+
+  IF EXISTS(
+    SELECT 1 FROM sw_police.career_post_appointment
+    WHERE personnel_id=v_personnel AND effective_to_tick IS NULL
+      AND effective_from_tick=v_tick+1
+  ) THEN
+    RAISE EXCEPTION 'rank-only promotion unexpectedly created a post appointment';
+  END IF;
+
+  UPDATE sw_runtime.state SET world_tick=v_tick+1
+  WHERE singleton=1 AND world_tick=v_tick;
+  IF NOT FOUND THEN RAISE EXCEPTION 'could not advance disposable tick to promotion effective boundary'; END IF;
+
+  SELECT count(*) INTO v_count
+  FROM sw_police.career_current_rank
+  WHERE career_id=v_career AND rank_code=v_target_rank;
+  IF v_count<>1 OR EXISTS(
+    SELECT 1 FROM sw_police.career_current_rank
+    WHERE career_id=v_career AND rank_code=v_current_rank
+  ) THEN
+    RAISE EXCEPTION 'current-rank reader did not apply the approved promotion at its future effective tick';
+  END IF;
+
+  IF has_function_privilege(
+       'sw_game_readonly',
+       'sw_police.record_npc_promotion_board_decision(uuid,text,text,bigint,text,text,text,text,text)',
+       'EXECUTE')
+     OR NOT has_function_privilege(
+       'sw_game_command',
+       'sw_police.record_npc_promotion_board_decision(uuid,text,text,bigint,text,text,text,text,text)',
+       'EXECUTE')
+     OR has_table_privilege('sw_game_command','sw_police.career_promotion_decision','INSERT')
+     OR has_table_privilege('sw_game_command','sw_police.career_promotion_decision','UPDATE') THEN
+    RAISE EXCEPTION 'manual promotion decision function and append-only table privileges are incorrect';
+  END IF;
+END
+$bp07_manual_promotion$;
+
+SELECT 'BP07 manual Board approval, policy-version lock, rank-only promotion and future-effective rank transition passed' AS result;
