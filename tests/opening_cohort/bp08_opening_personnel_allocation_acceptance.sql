@@ -1,0 +1,152 @@
+\set ON_ERROR_STOP on
+DO $bp08_opening_personnel_allocation$
+DECLARE
+  v_allocated integer;
+  v_sworn_posts integer;
+  v_civilian_posts integer;
+  v_reserve integer;
+  v_progression integer;
+  v_appointments integer;
+  v_memberships integer;
+  v_vacant integer;
+  v_constables integer;
+  v_civilian_classifications integer;
+  v_mixed_vacant integer;
+  v_investigator_vacant integer;
+  v_higher_rank_vacant integer;
+BEGIN
+  SELECT count(*) INTO v_allocated
+  FROM sw_police.opening_personnel_allocation
+  WHERE cohort_code='OPENING-POLICE-500';
+  IF v_allocated<>500 THEN
+    RAISE EXCEPTION 'opening allocation ledger must account for all 500 personnel; found %',v_allocated;
+  END IF;
+
+  SELECT count(*) INTO v_sworn_posts
+  FROM sw_police.opening_personnel_allocation
+  WHERE allocation_role='unit_post' AND personnel_category='sworn_officer';
+  SELECT count(*) INTO v_civilian_posts
+  FROM sw_police.opening_personnel_allocation
+  WHERE allocation_role='unit_post' AND personnel_category='civilian_employee';
+  SELECT count(*) INTO v_reserve
+  FROM sw_police.opening_personnel_allocation
+  WHERE allocation_role='reserve' AND personnel_category='sworn_officer';
+  SELECT count(*) INTO v_progression
+  FROM sw_police.opening_personnel_allocation
+  WHERE allocation_role='progression_pool' AND personnel_category='sworn_officer';
+  IF (v_sworn_posts,v_civilian_posts,v_reserve,v_progression)<>(200,82,20,198) THEN
+    RAISE EXCEPTION 'opening category allocation mismatch: sworn posts %, civilian posts %, reserve %, progression %',
+      v_sworn_posts,v_civilian_posts,v_reserve,v_progression;
+  END IF;
+
+  SELECT count(*) INTO v_appointments
+  FROM sw_police.career_post_appointment appointment
+  JOIN sw_police.opening_personnel_allocation allocation
+    ON allocation.personnel_id=appointment.personnel_id
+   AND allocation.post_id=appointment.post_id
+  WHERE allocation.allocation_role='unit_post';
+  SELECT count(DISTINCT membership.personnel_id) INTO v_memberships
+  FROM sw_police.unit_membership membership
+  JOIN sw_police.opening_personnel_allocation allocation
+    ON allocation.personnel_id=membership.personnel_id
+  WHERE allocation.allocation_role='unit_post'
+    AND membership.membership_type='primary'
+    AND membership.effective_from_tick=0;
+  IF (v_appointments,v_memberships)<>(282,282) THEN
+    RAISE EXCEPTION 'opening appointments/memberships mismatch: appointments %, primary memberships %',
+      v_appointments,v_memberships;
+  END IF;
+
+  SELECT count(*) INTO v_vacant
+  FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
+  WHERE sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant';
+  IF v_vacant<>198 THEN
+    RAISE EXCEPTION 'expected 198 opening unit-post vacancies after controlled allocation, found %',v_vacant;
+  END IF;
+
+  SELECT count(*) INTO v_constables
+  FROM sw_police.opening_personnel_allocation allocation
+  JOIN sw_police.career_rank_assignment rank USING(personnel_id)
+  WHERE allocation.personnel_category='sworn_officer'
+    AND rank.rank_code='CONSTABLE'
+    AND rank.assignment_type='substantive'
+    AND rank.effective_from_tick=0;
+  IF v_constables<>418 THEN
+    RAISE EXCEPTION 'all 418 opening sworn personnel must retain initial Constable rank; found %',v_constables;
+  END IF;
+
+  SELECT count(*) INTO v_civilian_classifications
+  FROM sw_police.opening_personnel_allocation allocation
+  JOIN sw_police.personnel_civilian_classification classification USING(personnel_id)
+  JOIN sw_police.position_civilian_classification_requirement requirement
+    ON requirement.position_id=allocation.position_id
+   AND requirement.classification_code=classification.classification_code
+   AND requirement.effective_from_tick<=0
+   AND (requirement.effective_to_tick IS NULL OR requirement.effective_to_tick>=0)
+  WHERE allocation.personnel_category='civilian_employee'
+    AND allocation.allocation_role='unit_post'
+    AND classification.effective_from_tick=0;
+  IF v_civilian_classifications<>82 THEN
+    RAISE EXCEPTION 'all 82 civilian employees must hold the classification matching their appointed position; found %',v_civilian_classifications;
+  END IF;
+
+  SELECT count(*) INTO v_mixed_vacant
+  FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
+  JOIN sw_police.position_definition position USING(position_id)
+  WHERE position.position_type='mixed'
+    AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant';
+  SELECT count(*) INTO v_investigator_vacant
+  FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
+  WHERE post.position_id='SWPS-POS-INVESTIGATOR'
+    AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant';
+  SELECT count(*) INTO v_higher_rank_vacant
+  FROM sw_police.authorised_post post
+  JOIN sw_police.organisation_component component
+    ON component.component_id=post.component_id AND component.component_type='unit'
+  JOIN sw_police.position_definition position USING(position_id)
+  WHERE position.position_type IN ('sworn','mixed')
+    AND position.minimum_rank_order>1
+    AND sw_police.authorised_post_occupancy_at_tick(post.post_id,0,NULL)='vacant';
+  IF (v_mixed_vacant,v_investigator_vacant,v_higher_rank_vacant)<>(40,48,110) THEN
+    RAISE EXCEPTION 'opening vacancies must reconcile to 40 mixed qualification-policy gaps, 48 investigator qualification gaps and 110 higher-rank posts; found %, %, %',
+      v_mixed_vacant,v_investigator_vacant,v_higher_rank_vacant;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM sw_police.opening_personnel_allocation allocation
+    WHERE allocation.allocation_role IN ('reserve','progression_pool')
+      AND (
+        EXISTS(SELECT 1 FROM sw_police.career_post_appointment appointment
+               WHERE appointment.personnel_id=allocation.personnel_id)
+        OR EXISTS(SELECT 1 FROM sw_police.unit_membership membership
+                  WHERE membership.personnel_id=allocation.personnel_id
+                    AND membership.membership_type='primary')
+      )
+  ) THEN
+    RAISE EXCEPTION 'reserve and progression-pool personnel must remain unposted and without primary unit membership';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM sw_police.opening_personnel_allocation
+    WHERE allocation_role='unit_post'
+    GROUP BY post_id HAVING count(*)<>1
+  ) THEN
+    RAISE EXCEPTION 'an authorised unit post has duplicate opening personnel allocations';
+  END IF;
+END
+$bp08_opening_personnel_allocation$;
+
+SELECT
+  'BP08 opening personnel allocation passed' AS result,
+  500 AS personnel_accounted_for,
+  282 AS unit_post_appointments,
+  20 AS reserve_unposted,
+  198 AS progression_pool_unposted,
+  198 AS unit_posts_vacant;
