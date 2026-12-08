@@ -446,6 +446,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0070_bp08_temporal_post_ownership_readers.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0122_bp08_bp42_protected_unit_roster_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0123_bp08_unit_command_role_reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0240_bp08_geographic_responsibility_and_temporary_attachments.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0124_bp08_unit_post_staffing_reconciliation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0125_bp08_vacancy_rank_fit_candidates.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0126_bp08_vacancy_qualification_candidates.sql
@@ -613,6 +614,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_npc_appointment_writer_acceptance.sql
       - name: Verify BP08 unit command-role reconciliation
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_unit_command_role_reconciliation_acceptance.sql
+      - name: Verify BP08 geographic responsibility and temporary attachment controls
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_geographic_responsibility_attachment_acceptance.sql
       - name: Verify BP08 unit post staffing reconciliation
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_unit_post_staffing_reconciliation_acceptance.sql
       - name: Verify BP08 vacancy rank-fit candidate projection
