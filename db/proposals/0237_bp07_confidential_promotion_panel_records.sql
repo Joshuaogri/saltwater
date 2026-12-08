@@ -2,12 +2,10 @@
 -- player-facing career history and is readable only through BP42 session grants.
 BEGIN;
 
-INSERT INTO sw_core.event_type(event_code,description,subject_kind,domain)
+INSERT INTO sw_core.event_type(event_code,description)
 VALUES(
   'CAREER_PROMOTION_PANEL_RECORD_RECORDED',
-  'Confidential promotion panel evidence recorded',
-  'person',
-  'police'
+  'Confidential promotion panel evidence recorded'
 )
 ON CONFLICT(event_code) DO NOTHING;
 
