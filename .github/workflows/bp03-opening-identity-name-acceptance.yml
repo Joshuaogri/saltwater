@@ -1,4 +1,5 @@
 name: BP03 Opening Identity Registry Acceptance
+# Disposable end-to-end validation of BP05 opening Chief and BP08 temporary delegation.
 
 on:
   workflow_dispatch:
