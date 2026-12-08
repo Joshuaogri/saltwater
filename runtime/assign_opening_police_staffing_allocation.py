@@ -69,6 +69,55 @@ QUALIFICATIONS: dict[str, tuple[str, dict[str, Any]]] = {
 
 def ensure_opening_qualification_foundations(cur: psycopg.Cursor[Any]) -> None:
     """Seed player-approved BP30 decisions and register eight BP32 foundations."""
+    baseline_grant = "BP30:OPENING:GRANT:WORLD_BASELINE:BP08"
+    cur.execute(
+        """
+        INSERT INTO sw_governance.authority_grant(
+          authority_grant_id,grantor_ref,recipient_ref,authority_code,
+          permitted_action,scope_kind,scope_ref,effective_from_tick,
+          effective_to_tick,subdelegation_allowed,source_decision_ref,source_ref
+        ) VALUES (%s,%s,%s,%s,%s,'blueprint','BP08',0,NULL,false,%s,%s)
+        ON CONFLICT(authority_grant_id) DO NOTHING
+        """,
+        (
+            baseline_grant, "player:world-creator", ACTOR_REF,
+            "OPENING_WORLD_BASELINE_APPROVAL", "opening_world_baseline",
+            "PLAYER:EXPLICIT-OPENING-BASELINE-APPROVAL:2026-12-08",
+            baseline_grant,
+        ),
+    )
+    cur.execute(
+        """
+        INSERT INTO sw_governance.governance_decision(
+          decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+          authority_grant_id,scope_kind,scope_ref,effective_tick,expires_tick,
+          rationale,conditions,source_ref,idempotency_key
+        ) VALUES (
+          %s,'opening_world_baseline','approved','player:world-creator',%s,
+          %s,'blueprint','BP08',0,NULL,%s,%s::jsonb,%s,%s
+        )
+        ON CONFLICT(decision_id) DO NOTHING
+        """,
+        (
+            OPENING_DECISION_SOURCE, ACTOR_REF, baseline_grant,
+            "Player-approved one-time fictional BP08 opening-world baseline; all initial credentials are pre-game opening conditions, not gameplay-earned qualifications.",
+            json.dumps({
+                "provenance": "opening_baseline",
+                "player_approved": True,
+                "player_instruction": "Create the missing initial conditions rather than leave the simulation permanently blocked.",
+                "effective_tick": 0,
+                "production_neon_write_authorized": False,
+            }),
+            OPENING_DECISION_SOURCE, OPENING_DECISION_SOURCE,
+        ),
+    )
+    cur.execute(
+        "SELECT sw_governance.decision_authorises(%s,%s,'opening_world_baseline','blueprint','BP08',0)",
+        (OPENING_DECISION_SOURCE, ACTOR_REF),
+    )
+    if cur.fetchone()[0] is not True:
+        raise SystemExit("BP30 parent opening-world baseline decision failed authority validation")
+
     for qualification_ref, (title, standard) in QUALIFICATIONS.items():
         for action in ("qualification_definition", "qualification_award"):
             grant_id = f"BP30:OPENING:GRANT:{action.upper()}:{qualification_ref}"
