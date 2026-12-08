@@ -423,19 +423,18 @@ def main() -> None:
             if set(personnel_by_ref) != set(expected):
                 raise SystemExit("Disposable BP03/BP06 cohort identities do not match the approved candidate set")
 
+            ensure_opening_qualification_foundations(cur)
+
             for ref in sorted(expected):
                 row = expected[ref]
                 personnel_id, category = personnel_by_ref[ref]
                 if category != row["personnel_category"]:
                     raise SystemExit(f"Personnel category mismatch for {ref}")
 
-                allocation_hash = (
-                    sha(allocation["lottery_salts"]["sworn_posts"], ref)
-                    if category == "sworn_officer" and row["allocation_role"] == "unit_post"
-                    else sha(allocation["lottery_salts"]["civilian_posts"], ref)
-                    if category == "civilian_employee"
-                    else sha(allocation["lottery_salts"]["sworn_reserve"], ref)
-                )
+                salt_key = row["allocation_salt_key"]
+                if salt_key not in allocation["lottery_salts"]:
+                    raise SystemExit(f"Unknown opening allocation salt key {salt_key!r} for {ref}")
+                allocation_hash = sha(allocation["lottery_salts"][salt_key], ref)
                 allocation_source = f"BP08:OPENING-STAFFING-ALLOCATION-V1:{ref}"
                 allocation_key = allocation_source
                 post_id = None
@@ -490,6 +489,12 @@ def main() -> None:
                             ),
                         )
                         cur.fetchone()
+
+                    if category == "sworn_officer":
+                        qualification_ref = row.get("opening_qualification_ref")
+                        if not qualification_ref:
+                            raise SystemExit(f"Sworn opening post-holder lacks a foundation qualification: {ref}")
+                        award_opening_qualification(cur, personnel_id, ref, qualification_ref)
 
                     appointment_source = f"BP08:OPENING-POST-APPOINTMENT-V1:{ref}"
                     cur.execute(
@@ -554,10 +559,10 @@ def main() -> None:
             )
             allocation_counts = cur.fetchall()
             expected_counts = {
-                ("unit_post","sworn_officer"):200,
+                ("unit_post","sworn_officer"):288,
                 ("unit_post","civilian_employee"):82,
                 ("reserve","sworn_officer"):20,
-                ("progression_pool","sworn_officer"):198,
+                ("progression_pool","sworn_officer"):110,
             }
             if {(a,b):n for a,b,n in allocation_counts} != expected_counts:
                 raise SystemExit(f"Opening allocation role/category counts mismatch: {allocation_counts}")
@@ -584,7 +589,7 @@ def main() -> None:
                 """
             )
             allocated,appointments,memberships,vacant_posts=cur.fetchone()
-            if (allocated,appointments,memberships,vacant_posts)!=(500,282,282,198):
+            if (allocated,appointments,memberships,vacant_posts)!=(500,370,370,110):
                 raise SystemExit(
                     "Opening staffing reconciliation failed: "
                     f"allocated={allocated}, appointments={appointments}, "
@@ -620,6 +625,30 @@ def main() -> None:
 
             cur.execute(
                 """
+                SELECT count(DISTINCT allocation.personnel_id)
+                FROM sw_police.opening_personnel_allocation allocation
+                JOIN sw_police.personnel_qualification_current qualification
+                  ON qualification.personnel_id=allocation.personnel_id
+                 AND qualification.verification_status='verified'
+                 AND qualification.currently_valid
+                WHERE allocation.personnel_category='sworn_officer'
+                  AND allocation.allocation_role='unit_post'
+                  AND qualification.qualification_ref IN (
+                    'SWPS-QUAL-PATROL-OPERATIONS','SWPS-QUAL-TRAFFIC-OPERATIONS',
+                    'SWPS-QUAL-PORT-OPERATIONS','SWPS-QUAL-PUBLIC-ORDER',
+                    'SWPS-QUAL-INVESTIGATIVE-PRACTICE','SWPS-QUAL-SAFEGUARDING-PRACTICE',
+                    'SWPS-QUAL-TRAINING-DELIVERY','SWPS-QUAL-CUSTODY-PRACTICE'
+                  )
+                """
+            )
+            qualified_opening_officers=cur.fetchone()[0]
+            if qualified_opening_officers!=288:
+                raise SystemExit(
+                    f"Expected 288 sworn opening foundation awards published to BP06, found {qualified_opening_officers}"
+                )
+
+            cur.execute(
+                """
                 SELECT count(*) FROM sw_police.opening_personnel_allocation allocation
                 WHERE allocation.allocation_role IN ('reserve','progression_pool')
                   AND (
@@ -639,11 +668,11 @@ def main() -> None:
                 "result":"PASS",
                 "opening_personnel_accounted_for":allocated,
                 "sworn_initial_constable_ranks":sworn_ranked,
-                "sworn_unit_post_appointments":200,
+                "sworn_unit_post_appointments":288,
                 "civilian_unit_post_appointments":82,
                 "civilian_classifications":civilian_classified,
                 "reserve_unposted":20,
-                "progression_pool_unposted":198,
+                "progression_pool_unposted":110,
                 "authorised_unit_posts":480,
                 "filled_unit_posts":appointments,
                 "vacant_unit_posts":vacant_posts,
