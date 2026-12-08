@@ -47,7 +47,7 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                 cur.execute("""
                     SELECT count(*)
                     FROM sw_police.personnel p
-                    JOIN sw_police.personnel_service_at_tick(p.personnel_id,0) s
+                    JOIN sw_police.personnel_service_at_tick(p.personnel_id,0::bigint) s
                       ON s.personnel_category='sworn_officer'
                      AND s.service_state='active'
                     JOIN sw_police.career_episode ce
@@ -102,7 +102,7 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                 cur.execute("""
                     SELECT count(*)
                     FROM sw_police.career_rank_assignment ra
-                    JOIN sw_police.personnel_service_at_tick(ra.personnel_id,0) s
+                    JOIN sw_police.personnel_service_at_tick(ra.personnel_id,0::bigint) s
                       ON s.personnel_category='sworn_officer'
                     JOIN sw_police.rank_definition rd ON rd.rank_code=ra.rank_code
                     WHERE ra.assignment_type='substantive'
