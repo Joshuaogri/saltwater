@@ -185,10 +185,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0155_bp08_opening_command_delegation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0156_bp08_opening_delegation_command_reader_integration.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0157_bp08_opening_delegation_expiry_writer.sql
-      - name: Activate disposable BP37 calendar and restore pre-player opening state
-        run: |
-          psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
-          psql -v ON_ERROR_STOP=1 -c "UPDATE sw_runtime.state SET state=1,player_present=false WHERE singleton=1 AND world_tick=0 AND state=2 AND player_present=true"
-          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM sw_runtime.state WHERE singleton=1 AND state=1 AND player_present=false AND bootstrap_open=false AND world_tick=0) THEN RAISE EXCEPTION 'tick-zero opening runtime state not restored'; END IF; END \$\$;"
+      - name: Activate disposable BP37 calendar for tick-zero opening selection
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/temporal_runtime_reader_fixture.sql
       - name: Select and appoint the opening Chief and delegate approved BP08 opening authorities
         run: python -m unittest tests.pkg001.test_opening_chief_appointment_postgres -v
