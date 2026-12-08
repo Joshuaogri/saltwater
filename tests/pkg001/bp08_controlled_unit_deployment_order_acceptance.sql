@@ -3,6 +3,9 @@
 DO $bp08_deployment_orders$
 DECLARE
  v_tick bigint;
+ v_runtime_state smallint;
+ v_player_present boolean;
+ v_bootstrap_open boolean;
  v_create_definition text;
  v_transition_definition text;
 BEGIN
@@ -62,6 +65,26 @@ BEGIN
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM<>'deployment order not found' THEN RAISE; END IF;
  END;
+ SELECT state,player_present,bootstrap_open
+ INTO v_runtime_state,v_player_present,v_bootstrap_open
+ FROM sw_runtime.state WHERE singleton=1;
+ UPDATE sw_runtime.state SET state=1,player_present=false,bootstrap_open=false WHERE singleton=1;
+ BEGIN
+  PERFORM * FROM sw_police.propose_unit_deployment_order(
+   gen_random_uuid(),'SWPS-UNIT-PATROL','beat','BP08-PAUSED-RUNTIME-TEST',
+   NULL,'Paused runtime deployment test',3,
+   ARRAY[gen_random_uuid()]::uuid[],ARRAY['patrol']::text[],
+   'officer-person:999999','BP08-TEST-NO-COMMAND-AUTHORITY',
+   v_tick,v_tick+60,'BP08:TEST:PAUSED-DEPLOYMENT',
+   'BP08:TEST:PAUSED-DEPLOYMENT:'||v_tick::text
+  );
+  RAISE EXCEPTION 'deployment was accepted while simulation was not running';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM<>'unit deployment requires running simulation and current effective tick' THEN RAISE; END IF;
+ END;
+ UPDATE sw_runtime.state
+ SET state=v_runtime_state,player_present=v_player_present,bootstrap_open=v_bootstrap_open
+ WHERE singleton=1;
  BEGIN
   PERFORM * FROM sw_police.propose_unit_deployment_order(
    gen_random_uuid(),'SWPS-UNIT-PATROL','beat','BP08-UNAUTHORISED-TEST',
