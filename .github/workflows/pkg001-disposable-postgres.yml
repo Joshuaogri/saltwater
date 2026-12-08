@@ -18,6 +18,7 @@ on:
     paths:
       - ".github/workflows/pkg001-disposable-postgres.yml"
       - "db/proposals/*_bp08_*.sql"
+      - "db/proposals/0261_bp05_chief_position_qualification_policy.sql"
       - "db/migrations/*_bp08_*.sql"
       - "tests/pkg001/bp08_*.sql"
       - "tests/pkg001/bp10_field_activity_acceptance.sql"
@@ -526,6 +527,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0244_bp08_unit_profile_integrity.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0246_bp08_civilian_post_classification_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0247_bp08_position_qualification_policy_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0261_bp05_chief_position_qualification_policy.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0248_bp08_opening_personnel_allocation_ledger.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_civilian_post_classification_acceptance.sql
           psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_roster_coverage_shortfall_reader_acceptance.sql
