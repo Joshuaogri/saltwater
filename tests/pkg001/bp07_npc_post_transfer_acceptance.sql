@@ -5,11 +5,15 @@ DECLARE
   v_old sw_police.career_post_appointment%ROWTYPE;
   v_new sw_police.career_post_appointment%ROWTYPE;
   v_destination text;
+  v_abolition_destination text;
   v_tick bigint;
   v_new_id uuid;
   v_replay uuid;
   v_successor_personnel uuid;
   v_successor_appointment uuid;
+  v_abolished_appointment uuid;
+  v_abolition_replay uuid;
+  v_abolition_rejected boolean;
 BEGIN
   SELECT * INTO STRICT v_fixture FROM sw_test.bp07_npc_post_concurrency_fixture
   WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
@@ -153,6 +157,73 @@ BEGIN
        'sw_police.transfer_npc_between_authorised_posts(uuid,text,bigint,text,text,text,text,text)',
        'EXECUTE') THEN
     RAISE EXCEPTION 'NPC transfer writer privileges are incorrectly scoped';
+  END IF;
+
+  -- CAREER-042: move the incumbent to another same-position vacancy before
+  -- abolishing the now-vacant authorised post. Rank and career are retained.
+  SELECT ap.post_id INTO STRICT v_abolition_destination
+  FROM sw_police.authorised_post ap
+  WHERE ap.position_id='SWPS-POS-TRAFFIC'
+    AND ap.component_id='SWPS-UNIT-TRAFFIC'
+    AND ap.post_id<>v_destination
+    AND ap.post_status='vacant'
+    AND ap.authorised_tick<=v_tick+2
+    AND sw_police.authorised_post_occupancy_at_tick(ap.post_id,v_tick+2,NULL)='vacant'
+  ORDER BY ap.post_id LIMIT 1;
+
+  v_abolished_appointment:=sw_police.abolish_occupied_npc_authorised_post(
+    v_new_id,v_abolition_destination,v_tick+2,
+    'test:bp07-post-abolition','test:bp07-post-abolition-authority',
+    'Disposable acceptance: transfer the incumbent before abolishing the occupied authorised post',
+    'BP07:NPC-POST-ABOLITION:ACCEPTANCE','bp07-npc-post-abolition-acceptance-0001'
+  );
+  v_abolition_replay:=sw_police.abolish_occupied_npc_authorised_post(
+    v_new_id,v_abolition_destination,v_tick+2,
+    'test:bp07-post-abolition','test:bp07-post-abolition-authority',
+    'Disposable acceptance: transfer the incumbent before abolishing the occupied authorised post',
+    'BP07:NPC-POST-ABOLITION:ACCEPTANCE','bp07-npc-post-abolition-acceptance-0001'
+  );
+  IF v_abolished_appointment<>v_abolition_replay
+     OR NOT EXISTS(
+       SELECT 1 FROM sw_police.career_current_post
+       WHERE career_id=v_old.career_id
+         AND position_appointment_id=v_abolished_appointment
+         AND post_id=v_abolition_destination
+     )
+     OR (SELECT post_status FROM sw_police.authorised_post WHERE post_id=v_destination)<>'abolished'
+     OR sw_police.authorised_post_occupancy_at_tick(v_destination,v_tick+2,NULL)<>'abolished'
+     OR sw_police.authorised_post_occupancy_at_tick(v_abolition_destination,v_tick+2,NULL)<>'filled'
+     OR (SELECT count(*) FROM sw_police.authorised_post_event
+         WHERE post_id=v_destination AND event_code='abolished'
+           AND source_ref='BP07:NPC-POST-ABOLITION:ACCEPTANCE:ABOLISHED')<>1
+     OR (SELECT count(*) FROM sw_police.career_current_rank
+         WHERE career_id=v_old.career_id)<>1
+     OR EXISTS(
+       SELECT 1 FROM sw_police.unit_membership
+       WHERE position_appointment_id=v_new_id AND actual_end_tick IS NULL
+     )
+     OR (SELECT count(*) FROM sw_police.unit_membership
+         WHERE position_appointment_id=v_abolished_appointment
+           AND unit_id='SWPS-UNIT-TRAFFIC'
+           AND effective_from_tick=v_tick+2)<>1 THEN
+    RAISE EXCEPTION 'CAREER-042 occupied-post abolition did not preserve rank/career and hand over BP08 membership';
+  END IF;
+
+  v_abolition_rejected:=false;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_fixture.retry_personnel,v_destination,'substantive',v_tick+2,
+      'test:bp07-post-abolition-negative','test:bp07-post-abolition-authority',
+      'An abolished post must never accept another appointment',
+      'BP07:NPC-POST-ABOLITION:NEGATIVE','bp07-npc-post-abolition-negative-0001'
+    );
+    RAISE EXCEPTION 'abolished authorised post accepted a new NPC appointment';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='abolished authorised post accepted a new NPC appointment' THEN RAISE; END IF;
+    v_abolition_rejected:=true;
+  END;
+  IF NOT v_abolition_rejected THEN
+    RAISE EXCEPTION 'abolished authorised post was not protected against a new appointment';
   END IF;
 END
 $bp07_npc_transfer$;
