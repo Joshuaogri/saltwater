@@ -225,8 +225,8 @@ BEGIN
     ORDER BY e.attachment_event_id LIMIT 1);
   RETURN;
  END IF;
- IF NOT EXISTS(SELECT 1 FROM sw_police.unit_profile WHERE unit_id=p_home AND lifecycle_state='active')
- OR NOT EXISTS(SELECT 1 FROM sw_police.unit_profile WHERE unit_id=p_host AND lifecycle_state='active')
+ IF NOT EXISTS(SELECT 1 FROM sw_police.unit_profile u WHERE u.unit_id=p_home AND u.lifecycle_state='active')
+ OR NOT EXISTS(SELECT 1 FROM sw_police.unit_profile u WHERE u.unit_id=p_host AND u.lifecycle_state='active')
  THEN RAISE EXCEPTION 'home and host units must be active'; END IF;
  IF NOT EXISTS(
   SELECT 1 FROM sw_police.unit_membership m
