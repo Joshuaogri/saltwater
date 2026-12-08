@@ -27,6 +27,14 @@ on:
       - "db/proposals/0251_bp08_bp12_handover_accountability.sql"
       - "db/proposals/0252_bp08_player_preference_conflict_gate.sql"
       - "db/proposals/0253_bp08_emergency_redeployment_controls.sql"
+      - "db/proposals/0145_bp32_qualification_award_authority_gate.sql"
+      - "db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql"
+      - "db/proposals/0148_bp32_publish_award_to_bp06.sql"
+      - "db/proposals/0149_bp32_assessment_outcome_evidence_gate.sql"
+      - "db/proposals/0150_bp32_assessment_authority_gate.sql"
+      - "db/proposals/0217_bp06_bp30_qualification_approval_reference_support.sql"
+      - "db/proposals/0255_bp32_opening_baseline_qualification_evidence.sql"
+      - "db/proposals/0256_bp08_bp12_case_support_handover_integration.sql"
       - "db/proposals/0242_bp08_geographic_attachment_lifecycle.sql"
       - "db/proposals/0243_bp08_unit_status_and_dissolution_controls.sql"
       - "db/proposals/0245_bp08_bp37_attachment_duration_guard.sql"
@@ -198,8 +206,16 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0250_bp15_persistent_case_ledger.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0145_bp32_qualification_award_authority_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0149_bp32_assessment_outcome_evidence_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0150_bp32_assessment_authority_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0217_bp06_bp30_qualification_approval_reference_support.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0255_bp32_opening_baseline_qualification_evidence.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0148_bp32_publish_award_to_bp06.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0241_bp08_controlled_unit_deployment_orders.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0251_bp08_bp12_handover_accountability.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0256_bp08_bp12_case_support_handover_integration.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0252_bp08_player_preference_conflict_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0253_bp08_emergency_redeployment_controls.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0243_bp08_unit_status_and_dissolution_controls.sql
