@@ -383,6 +383,11 @@ REVOKE ALL ON FUNCTION sw_police.bp08_command_authority_holds_unit(text,text,big
  FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.unit_geographic_responsibility_at_tick(bigint)
  TO sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.assign_unit_geographic_responsibility(uuid,text,text,text,text,bigint,text,text,text,text,text),
+ sw_police.end_unit_geographic_responsibility(uuid,text,text,text,text,text,bigint),
+ sw_police.create_unit_temporary_attachment(uuid,uuid,text,text,text,text,uuid,bigint,bigint,text,text,text,text,text,text),
+ sw_police.end_unit_temporary_attachment(uuid,text,text,text,text,text,bigint)
+ TO sw_game_command;
 
 COMMENT ON TABLE sw_police.unit_geographic_responsibility IS
  'Effective-dated BP02 canonical district/neighbourhood responsibility. Exactly one primary lead is permitted for an area and overlapping tick interval; support is explicitly secondary. Geometry and boundary identity remain BP02-authoritative.';
