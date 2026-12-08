@@ -376,8 +376,8 @@ BEGIN
   RAISE EXCEPTION 'invalid BP08 attachment expiry batch'; END IF;
  SELECT * INTO v_runtime FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
  IF NOT FOUND OR v_runtime.state<>2 OR NOT v_runtime.player_present
- OR p_effective_tick<v_runtime.world_tick THEN
-  RAISE EXCEPTION 'BP08 attachment expiry requires running BP37 simulation at current tick'; END IF;
+ OR p_effective_tick<>v_runtime.world_tick THEN
+  RAISE EXCEPTION 'BP08 attachment expiry requires the exact current BP37 simulation tick'; END IF;
  FOR v_row IN
   SELECT a.* FROM sw_police.unit_temporary_attachment a
   WHERE a.lifecycle_state IN ('active','suspended')
