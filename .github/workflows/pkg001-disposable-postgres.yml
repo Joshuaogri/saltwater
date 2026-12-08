@@ -125,6 +125,7 @@ on:
       - "db/proposals/0233_bp06_personnel_file_reference_index.sql"
       - "db/proposals/0218_bp07_npc_probation_review_gate.sql"
       - "db/proposals/0145_bp32_qualification_award_authority_gate.sql"
+      - "db/proposals/0255_bp32_opening_baseline_qualification_evidence.sql"
       - "db/proposals/0146_bp32_controlled_qualification_definition_and_award.sql"
       - "db/proposals/0147_bp32_exact_award_to_bp06_binding.sql"
       - "db/proposals/0148_bp32_publish_award_to_bp06.sql"
@@ -422,6 +423,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0217_bp06_bp30_qualification_approval_reference_support.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0149_bp32_assessment_outcome_evidence_gate.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0150_bp32_assessment_authority_gate.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0255_bp32_opening_baseline_qualification_evidence.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0110_bp31_minimum_professional_standards_interface.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0209_bp06_bp31_authorised_conduct_outcome_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0210_bp31_finding_overturn_and_current_reference.sql
