@@ -10,12 +10,12 @@
 
 | Status | Count |
 |---|---:|
-| Verified | 55 |
-| Partial | 17 |
+| Verified | 56 |
+| Partial | 16 |
 | Not evidenced | 1 |
 | **Total normalized criteria** | **73** |
 
-**Verified rate:** 75.3% (55/73). Partial and not-evidenced criteria are not counted as passed. This register is the working criterion-level decomposition of §43; BP44 approval is still required before treating its denominator as the final release denominator.
+**Verified rate:** 76.7% (56/73). Partial and not-evidenced criteria are not counted as passed. This register is the working criterion-level decomposition of §43; BP44 approval is still required before treating its denominator as the final release denominator.
 
 ## Criterion register
 
