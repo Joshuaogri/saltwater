@@ -5,7 +5,10 @@ DO $bp08_civilian_classification_runtime$
 DECLARE
   v_person_one uuid;
   v_person_two uuid;
+  v_sworn_person uuid;
   v_call_handler_post text;
+  v_patrol_post text;
+  v_investigator_post text;
   v_dispatcher_post text;
   v_appointment uuid;
   v_memberships integer;
@@ -37,6 +40,24 @@ BEGIN
   FROM sw_police.authorised_post
   WHERE position_id='SWPS-POS-DISPATCHER'
     AND component_id='SWPS-UNIT-DISPATCH'
+  ORDER BY slot_no LIMIT 1;
+
+  SELECT personnel_id INTO STRICT v_sworn_person
+  FROM sw_police.opening_personnel_cohort_member
+  WHERE cohort_code='OPENING-POLICE-500'
+    AND personnel_category='sworn_officer'
+  ORDER BY person_id
+  LIMIT 1;
+
+  SELECT post_id INTO STRICT v_patrol_post
+  FROM sw_police.authorised_post
+  WHERE position_id='SWPS-POS-PATROL'
+    AND component_id='SWPS-UNIT-PATROL'
+  ORDER BY slot_no LIMIT 1;
+
+  SELECT post_id INTO STRICT v_investigator_post
+  FROM sw_police.authorised_post
+  WHERE position_id='SWPS-POS-INVESTIGATOR'
   ORDER BY slot_no LIMIT 1;
 
   PERFORM sw_police.record_npc_civilian_classification(
@@ -113,6 +134,47 @@ BEGIN
     WHERE personnel_id=v_person_two AND post_id=v_dispatcher_post
   ) THEN
     RAISE EXCEPTION 'mismatched civilian appointment left a persistent post record';
+  END IF;
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_sworn_person,v_patrol_post,'substantive',0,
+      'test:bp08-qualification-policy',
+      'BP06:DISPOSABLE-OPENING-QUALIFICATION-TEST',
+      'Expected rejection: no explicit qualification policy exists for patrol post',
+      'BP08:TEST:QUALPOLICY-NOTCONFIGURED:'||v_sworn_person::text,
+      'BP08:TEST:QUALPOLICY-NOTCONFIGURED:'||v_sworn_person::text
+    );
+    RAISE EXCEPTION 'patrol appointment was accepted without an explicit qualification policy';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%qualification policy is not configured for position%' THEN
+      RAISE;
+    END IF;
+  END;
+
+  BEGIN
+    PERFORM sw_police.appoint_npc_to_authorised_post(
+      v_sworn_person,v_investigator_post,'substantive',0,
+      'test:bp08-qualification-policy',
+      'BP06:DISPOSABLE-OPENING-QUALIFICATION-TEST',
+      'Expected rejection: no verified investigative-practice qualification exists',
+      'BP08:TEST:QUALPOLICY-INVESTIGATOR-GAP:'||v_sworn_person::text,
+      'BP08:TEST:QUALPOLICY-INVESTIGATOR-GAP:'||v_sworn_person::text
+    );
+    RAISE EXCEPTION 'investigator appointment was accepted without verified qualification';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%personnel lacks a current verified qualification SWPS-QUAL-INVESTIGATIVE-PRACTICE%' THEN
+      RAISE;
+    END IF;
+  END;
+
+  IF EXISTS(
+    SELECT 1 FROM sw_police.career_post_appointment
+    WHERE personnel_id=v_sworn_person
+  ) OR EXISTS(
+    SELECT 1 FROM sw_police.unit_membership
+    WHERE personnel_id=v_sworn_person
+  ) THEN
+    RAISE EXCEPTION 'rejected sworn qualification attempts left a persistent appointment or membership';
   END IF;
 END
 $bp08_civilian_classification_runtime$;
