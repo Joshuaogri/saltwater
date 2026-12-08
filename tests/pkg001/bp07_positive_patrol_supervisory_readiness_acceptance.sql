@@ -20,6 +20,17 @@ BEGIN
   WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
 
+  -- Disposable Sergeant-supervisor fixture only: the command position's rank
+  -- requirement is tested separately; no additional BP32 award is required
+  -- for this synthetic post in this transaction-scoped acceptance.
+  INSERT INTO sw_police.position_qualification_policy(
+    position_id,policy_status,effective_from_tick,authority_ref,source_ref,reason
+  ) VALUES(
+    'SWPS-POS-UNITSUP','not_required',0,'BP07:DISPOSABLE-PATROL-SUPERVISOR',
+    'BP07:TEST:PATROL-SUPERVISOR:QUALIFICATION-POLICY',
+    'Synthetic Patrol supervision fixture; Sergeant rank and BP05 command authority remain independently enforced.'
+  ) ON CONFLICT DO NOTHING;
+
   SELECT p.person_id,ce.career_id,cr.rank_code
     INTO STRICT v_person_id,v_career_id,v_rank
   FROM sw_police.personnel p
