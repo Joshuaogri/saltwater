@@ -22,6 +22,7 @@ on:
       - "db/proposals/0219_bp07_player_own_career_reader.sql"
       - "db/proposals/0238_bp07_manual_promotion_decisions.sql"
       - "db/proposals/0118_bp07_policy_neutral_eligibility_snapshot.sql"
+      - "db/proposals/0237_bp07_confidential_promotion_panel_records.sql"
       - "db/proposals/0110_bp31_minimum_professional_standards_interface.sql"
       - "tests/pkg001/bp31_minimum_professional_standards_acceptance.sql"
       - "tests/pkg001/bp06_effective_tick_workforce_reconciliation_acceptance.sql"
@@ -179,6 +180,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0093_bp07_effective_unit_supervisory_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0219_bp07_player_own_career_reader.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0118_bp07_policy_neutral_eligibility_snapshot.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0237_bp07_confidential_promotion_panel_records.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0238_bp07_manual_promotion_decisions.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0119_bp08_unit_capability_qualification_readiness.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0120_bp08_capability_qualification_dispatch_readiness.sql
