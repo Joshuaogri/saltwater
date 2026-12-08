@@ -75,3 +75,19 @@ This is an explicit player-approved fictional simulation baseline. It is not a c
 ## Corrective clarification
 
 This decision does **not** override the canonical rule that all 418 sworn NPCs begin as Constables. The opening personnel ledger's 198 progression-pool disposition is refined into 88 qualification-gated opening appointments and 110 rank-gated vacancies. The 110 higher-rank posts remain vacant. No rank is assigned above Constable at tick 0. The 40 mixed posts are split into 20 Safeguarding, 10 Training and 10 Custody posts, each with its own narrowly scoped foundation qualification. This correction is authoritative over the initial draft wording above.
+
+
+## 8. Explicit approval — temporary opening command delegation
+
+The player subsequently gave explicit approval for the NPC Director to select initial Constables for **temporary, opening-only command delegation**, without changing substantive Constable rank or creating promotions. This approval is limited to the minimum authority required to establish tick-zero opening rosters and assign BP02 geographic responsibilities. The NPC Director selects the eligible NPCs; selection is not a substantive rank appointment.
+
+Implementation constraints:
+
+- Preserve every existing BP05 substantive rank minimum and all 418 Constable ranks.
+- Record the delegator, delegate, exact unit/scope, authority codes, effective tick 0, expiry/termination condition, reason and immutable source/idempotency references.
+- The delegation must be derived from the valid Chief of Police authority and must not be treated as an ordinary substantive or acting appointment.
+- It may authorise only opening roster publication and opening geographic responsibility assignment; it does not authorise ordinary unit command, promotion, discipline, arrest/custody decisions, or operational deployment approval beyond the existing controlled writers.
+- The one-time baseline delegation must be explicitly represented in the command-role/authority readers used by the existing BP08 writers, with negative tests proving it cannot be reused outside its scope or after expiry.
+- This is a design/repository/disposable-test authorisation only. Production Neon remains untouched.
+
+This approval supersedes the earlier sentence in section 2 that prohibited all tick-zero temporary command delegation, but does not alter the prohibition on substantive rank inflation or higher-rank post occupancy.
