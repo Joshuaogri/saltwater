@@ -16,7 +16,18 @@ BEGIN
   SELECT * INTO STRICT v_fixture
   FROM sw_test.bp07_npc_post_concurrency_fixture
   WHERE fixture_id='BP07-NPC-POST-CONCURRENCY';
-  v_personnel:=v_fixture.retry_personnel_id;
+  SELECT candidate.personnel_id INTO STRICT v_personnel
+  FROM unnest(ARRAY[
+    v_fixture.retry_personnel_id,
+    v_fixture.compete_personnel_a,
+    v_fixture.compete_personnel_b
+  ]) AS candidate(personnel_id)
+  WHERE NOT EXISTS(
+    SELECT 1 FROM sw_police.career_current_post current_post
+    WHERE current_post.personnel_id=candidate.personnel_id
+  )
+  ORDER BY candidate.personnel_id
+  LIMIT 1;
 
   SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
   SELECT career_id INTO STRICT v_career
