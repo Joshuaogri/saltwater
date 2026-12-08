@@ -81,6 +81,13 @@ class BP07PromotionBoardTests(unittest.TestCase):
         self.assertEqual(result.record_content["adviser_refs"], ["npc:legal-adviser"])
         self.assertFalse(result.record_content["automatic_scoring"])
         self.assertEqual(result.decisions[2].decision, "ineligible")
+        self.assertEqual(len(result.record_content["member_appointments"]), 5)
+        self.assertEqual(len(result.record_content["candidate_fairness_records"]), 3)
+        self.assertEqual(len(result.record_content["votes"]), 2)
+        self.assertEqual(
+            result.record_content["candidate_fairness_records"][1]["response_status"],
+            "no_response",
+        )
 
     def test_conflicted_member_must_be_recused_and_does_not_count_toward_quorum(self):
         conflict = BoardConflict("npc:member-1", ("direct_supervisor",), 1, 2)
