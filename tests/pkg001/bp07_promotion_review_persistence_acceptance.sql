@@ -120,6 +120,20 @@ BEGIN
     RAISE EXCEPTION 'durable BP07 review filing did not preserve the original decision, notice and independent reviewer';
   END IF;
 
+  -- An open appeal/stay must block irreversible career closure.
+  v_rejected:=false;
+  BEGIN
+    UPDATE sw_police.career_episode
+    SET career_status='ended'
+    WHERE career_id=v_decision.career_id AND career_status='active';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%promotion review or owner handover remains open%' THEN RAISE; END IF;
+    v_rejected:=true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'career closure bypassed an open BP07 promotion review';
+  END IF;
+
   PERFORM sw_police.record_bp07_promotion_review_event(
     v_review_id,'stay_ordered','npc:independent-reviewer',NULL,NULL,v_tick+1,
     NULL,NULL,v_actor,v_authority,NULL,
