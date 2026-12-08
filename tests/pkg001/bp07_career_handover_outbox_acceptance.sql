@@ -176,7 +176,7 @@ BEGIN
   BEGIN
     PERFORM sw_police.acknowledge_bp07_career_handover(
       v_handover,'BP08','npc:owner:BP08','not-authorised',
-      'Attempt to acknowledge another owner's referral',
+      'Attempt to acknowledge a referral assigned to another owner',
       'BP07:HANDOVER:WRONG-OWNER','bp07-handover-wrong-owner'
     );
   EXCEPTION WHEN OTHERS THEN v_rejected:=true;
