@@ -346,7 +346,62 @@ class OpeningChiefPostgresAcceptance(unittest.TestCase):
                         source_ref,
                         idempotency_key,
                     ))
-                    self.assertEqual(cur.fetchone()[0], plan_id)
+                    published_plan_id = cur.fetchone()[0]
+                    if published_plan_id is None:
+                        cur.execute("""
+                            SELECT slot.slot_ref,slot.required_count,
+                                   count(candidate.personnel_id) AS candidate_count,
+                                   count(candidate.personnel_id) FILTER (
+                                     WHERE candidate.eligibility_state='eligible_for_controlled_assignment_only'
+                                       AND NOT EXISTS (
+                                         SELECT 1
+                                         FROM sw_police.duty_roster_assignment existing_assignment
+                                         JOIN sw_police.duty_shift_instance existing_shift
+                                           ON existing_shift.shift_instance_id=existing_assignment.shift_instance_id
+                                         WHERE existing_assignment.personnel_id=candidate.personnel_id
+                                           AND existing_assignment.assignment_state='assigned'
+                                           AND existing_assignment.effective_from_tick<shift.end_tick
+                                           AND existing_assignment.effective_to_tick>shift.start_tick
+                                       )
+                                   ) AS eligible_unassigned_count,
+                                   jsonb_agg(jsonb_build_object(
+                                     'personnel_id',candidate.personnel_id,
+                                     'qualification',candidate.qualification_state,
+                                     'availability',candidate.employment_availability_state,
+                                     'leave',candidate.leave_coverage_state,
+                                     'work_rest',candidate.work_rest_state,
+                                     'blockers',candidate.blocker_codes
+                                   )) FILTER (WHERE candidate.personnel_id IS NOT NULL) AS candidate_diagnostics
+                            FROM sw_police.duty_shift_instance shift
+                            JOIN sw_police.duty_roster_coverage_slot slot
+                              ON slot.shift_instance_id=shift.shift_instance_id
+                            LEFT JOIN LATERAL sw_police.roster_slot_eligibility_at_tick(0) candidate
+                              ON candidate.shift_instance_id=shift.shift_instance_id
+                             AND candidate.coverage_slot_id=slot.coverage_slot_id
+                            WHERE shift.roster_plan_id=%s
+                            GROUP BY slot.coverage_slot_id,slot.slot_ref,slot.required_count,
+                                     shift.start_tick,shift.end_tick
+                            HAVING count(candidate.personnel_id) FILTER (
+                              WHERE candidate.eligibility_state='eligible_for_controlled_assignment_only'
+                                AND NOT EXISTS (
+                                  SELECT 1
+                                  FROM sw_police.duty_roster_assignment existing_assignment
+                                  JOIN sw_police.duty_shift_instance existing_shift
+                                    ON existing_shift.shift_instance_id=existing_assignment.shift_instance_id
+                                  WHERE existing_assignment.personnel_id=candidate.personnel_id
+                                    AND existing_assignment.assignment_state='assigned'
+                                    AND existing_assignment.effective_from_tick<shift.end_tick
+                                    AND existing_assignment.effective_to_tick>shift.start_tick
+                                )
+                            ) < slot.required_count
+                            ORDER BY slot.slot_ref
+                        """, (plan_id,))
+                        blocked_slots = cur.fetchall()
+                        self.fail(
+                            f"NPC Director could not publish opening roster for {unit_id}; "
+                            f"unfilled slots and eligibility blockers: {blocked_slots}"
+                        )
+                    self.assertEqual(published_plan_id, plan_id)
                     cur.execute("""
                         SELECT lifecycle_state
                         FROM sw_police.duty_roster_plan
