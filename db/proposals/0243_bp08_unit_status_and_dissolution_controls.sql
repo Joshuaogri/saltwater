@@ -84,6 +84,13 @@ BEGIN
     ORDER BY e.unit_lifecycle_event_id DESC LIMIT 1); RETURN;
  END IF;
  IF v_unit.lifecycle_state='closed' THEN RAISE EXCEPTION 'closed unit cannot be reactivated'; END IF;
+ IF p_new_state='suspended' AND EXISTS(
+  SELECT 1 FROM sw_police.unit_deployment d
+  WHERE d.unit_id=p_unit_id AND d.status IN
+   ('proposed','awaiting_approval','authorised','issued','acknowledged','mobilising','active','paused')
+ ) THEN
+  RAISE EXCEPTION 'unit cannot suspend while unresolved deployments remain; stand down, cancel or reassign them first';
+ END IF;
  IF p_new_state='closed' THEN
   IF EXISTS(SELECT 1 FROM sw_police.unit_deployment d WHERE d.unit_id=p_unit_id
     AND d.status IN ('proposed','awaiting_approval','authorised','issued','acknowledged','mobilising','active','paused'))

@@ -1485,6 +1485,21 @@ BEGIN
   ) VALUES(v_bp08_incident_deployment,v_bp08_incident_membership,0,
     'incident_crew','BP05-D03:INCIDENT-DEPLOYMENT');
 
+  BEGIN
+    PERFORM * FROM sw_police.change_unit_lifecycle_state(
+      'SWPS-UNIT-PATROL','suspended',
+      'officer-person:'||v_candidate1_person_id::text,'BP05:CI:AUTHORITY',
+      'Attempt suspension with active incident deployment',
+      'BP05-D03:ACTIVE-DEPLOYMENT-SUSPEND-TEST',
+      'BP05-D03:ACTIVE-DEPLOYMENT-SUSPEND-TEST',5
+    );
+    RAISE EXCEPTION 'unit suspension was accepted while an incident deployment remained active';
+  EXCEPTION WHEN raise_exception THEN
+    GET STACKED DIAGNOSTICS v_error=MESSAGE_TEXT;
+    IF v_error<>'unit cannot suspend while unresolved deployments remain; stand down, cancel or reassign them first'
+    THEN RAISE; END IF;
+  END;
+
   v_bp12_handover_document:=jsonb_build_object(
     'handover_ref','BP12-D03-HANDOVER-001',
     'incident_id',v_bp12_incident_id,
