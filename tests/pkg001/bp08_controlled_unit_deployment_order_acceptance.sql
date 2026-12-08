@@ -72,7 +72,7 @@ BEGIN
  BEGIN
   PERFORM * FROM sw_police.propose_unit_deployment_order(
    gen_random_uuid(),'SWPS-UNIT-PATROL','beat','BP08-PAUSED-RUNTIME-TEST',
-   NULL,'Paused runtime deployment test',3,
+   NULL,'Paused runtime deployment test',3::smallint,
    ARRAY[gen_random_uuid()]::uuid[],ARRAY['patrol']::text[],
    'officer-person:999999','BP08-TEST-NO-COMMAND-AUTHORITY',
    v_tick,v_tick+60,'BP08:TEST:PAUSED-DEPLOYMENT',
@@ -88,7 +88,7 @@ BEGIN
  BEGIN
   PERFORM * FROM sw_police.propose_unit_deployment_order(
    gen_random_uuid(),'SWPS-UNIT-PATROL','beat','BP08-UNAUTHORISED-TEST',
-   NULL,'Unauthorised deployment authority test',3,
+   NULL,'Unauthorised deployment authority test',3::smallint,
    ARRAY[gen_random_uuid()]::uuid[],ARRAY['patrol']::text[],
    'officer-person:999999','BP08-TEST-NO-COMMAND-AUTHORITY',
    v_tick,v_tick+60,'BP08:TEST:UNAUTHORISED-DEPLOYMENT',
