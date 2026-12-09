@@ -1,6 +1,8 @@
-"""Compact BP18 suspect/offender role records for fictional Saltwater.
-References BP03 people and BP15 cases; never creates either. Suspicion is not
-proof. BP17 victim/witness roles remain independent. No hidden-truth access.
+"""Compact, reference-only BP18 role records for fictional Saltwater.
+
+BP03 owns identity, BP15 cases, BP16 investigations, BP27 charges and BP28
+findings. This module records case-specific roles only; it never creates people,
+cases, charges, findings, evidence, or reads generator truth.
 """
 from dataclasses import dataclass, replace
 
@@ -13,6 +15,9 @@ _ALLOWED = {
     "EXCLUDED": {"REOPENED", "ENDED"}, "WITHDRAWN": {"REOPENED", "ENDED"},
     "ENDED": {"REOPENED"}, "REOPENED": {"ACTIVE", "DISPUTED", "ENDED"},
 }
+_FORBIDDEN_BASIS = ("because of race", "because of religion", "because of ethnicity",
+                    "family association", "friendship", "same address", "group membership",
+                    "prior unrelated case", "rumour only", "anonymous rumour only")
 
 
 class SuspectError(ValueError):
@@ -40,6 +45,13 @@ class SuspectRole:
     created_actor: str
     created_tick: int
     events: tuple[RoleEvent, ...]
+    identity_kind: str = "BP03_PERSON"
+    confidence: str = "UNASSESSED"
+    limitations: tuple[str, ...] = ()
+    scope: str = ""
+    sensitivity: str = "STANDARD"
+    restricted_to: tuple[str, ...] = ()
+    alternatives: tuple[str, ...] = ()
 
 
 def _actor(value):
@@ -47,29 +59,59 @@ def _actor(value):
         raise SuspectError("actor must be player or NPC Director")
 
 
-def create_role(*, role_id, person_ref, case_id, role, basis, source_refs, actor, tick, event_id):
+def _tick(value, minimum=0):
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise SuspectError("tick must be a valid non-negative integer")
+
+
+def _event_id(value, events=()):
+    if not isinstance(value, str) or not value.strip() or value in {e.event_id for e in events}:
+        raise SuspectError("event ID must be new and non-empty")
+
+
+def create_role(*, role_id, person_ref, case_id, role, basis, source_refs,
+                actor, tick, event_id, identity_kind="BP03_PERSON",
+                confidence="UNASSESSED", limitations=(), scope="",
+                sensitivity="STANDARD", restricted_to=()):
     _actor(actor)
     if not all(isinstance(x, str) and x.strip() for x in (role_id, person_ref, case_id, basis, event_id)):
         raise SuspectError("stable IDs and documented basis are required")
     if role not in ROLES:
         raise SuspectError("unknown role")
-    if isinstance(tick, bool) or not isinstance(tick, int) or tick < 0:
-        raise SuspectError("tick must be a non-negative integer")
+    if identity_kind not in {"BP03_PERSON", "UNRESOLVED"}:
+        raise SuspectError("identity must be BP03 canonical or explicitly unresolved")
+    if identity_kind == "UNRESOLVED" and not source_refs:
+        raise SuspectError("unresolved identity requires source-backed reference")
+    if confidence not in {"UNASSESSED", "LOW", "MODERATE", "HIGH", "DISPUTED"}:
+        raise SuspectError("confidence must use the controlled vocabulary")
+    if sensitivity not in {"STANDARD", "RESTRICTED", "SEALED"}:
+        raise SuspectError("unknown sensitivity level")
+    if not isinstance(scope, str) or not isinstance(basis, str):
+        raise SuspectError("basis and scope must be text")
+    if any(term in basis.casefold() for term in _FORBIDDEN_BASIS):
+        raise SuspectError("association or protected-trait basis cannot establish suspicion")
+    _tick(tick)
     refs = tuple(source_refs)
     if not refs or any(not isinstance(x, str) or not x.strip() for x in refs) or len(set(refs)) != len(refs):
         raise SuspectError("unique source references are required")
+    limits = tuple(limitations)
+    recipients = tuple(restricted_to)
+    if any(not isinstance(x, str) or not x.strip() for x in limits + recipients):
+        raise SuspectError("limitations and access principals must be non-empty text")
+    if sensitivity != "STANDARD" and not recipients:
+        raise SuspectError("restricted records require an explicit authorised audience")
     event = RoleEvent(event_id, actor, tick, "CREATED", basis)
-    return SuspectRole(role_id, person_ref, case_id, role, "PROPOSED", basis, refs, actor, tick, (event,))
+    return SuspectRole(role_id, person_ref, case_id, role, "PROPOSED", basis, refs,
+                       actor, tick, (event,), identity_kind, confidence, limits, scope,
+                       sensitivity, recipients, ())
 
 
 def transition(role_record, *, state, actor, tick, event_id, source_refs=(), detail=""):
     _actor(actor)
     if state not in STATES or state not in _ALLOWED.get(role_record.state, set()):
         raise SuspectError("invalid role-state transition")
-    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= role_record.events[-1].tick:
-        raise SuspectError("event tick must increase")
-    if not isinstance(event_id, str) or not event_id.strip() or event_id in {e.event_id for e in role_record.events}:
-        raise SuspectError("event ID must be new and non-empty")
+    _tick(tick, role_record.events[-1].tick + 1)
+    _event_id(event_id, role_record.events)
     refs = tuple(source_refs)
     if any(not isinstance(x, str) or not x.strip() for x in refs) or len(set(refs)) != len(refs):
         raise SuspectError("source references must be unique non-empty IDs")
@@ -82,9 +124,52 @@ def add_source(role_record, *, source_ref, actor, tick, event_id, detail=""):
     _actor(actor)
     if not isinstance(source_ref, str) or not source_ref.strip() or source_ref in role_record.source_refs:
         raise SuspectError("source must be new and non-empty")
-    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= role_record.events[-1].tick:
-        raise SuspectError("event tick must increase")
-    if not isinstance(event_id, str) or not event_id.strip() or event_id in {e.event_id for e in role_record.events}:
-        raise SuspectError("event ID must be new and non-empty")
+    _tick(tick, role_record.events[-1].tick + 1)
+    _event_id(event_id, role_record.events)
     event = RoleEvent(event_id, actor, tick, "SOURCE_ADDED", detail or source_ref)
     return replace(role_record, source_refs=role_record.source_refs + (source_ref,), events=role_record.events + (event,))
+
+
+def add_alternative(role_record, *, explanation, actor, tick, event_id, source_ref=None):
+    """Append an exculpatory, contradictory or uncertain explanation; never overwrites basis."""
+    _actor(actor)
+    if not isinstance(explanation, str) or not explanation.strip():
+        raise SuspectError("alternative explanation is required")
+    _tick(tick, role_record.events[-1].tick + 1)
+    _event_id(event_id, role_record.events)
+    if source_ref is not None and (not isinstance(source_ref, str) or not source_ref.strip()):
+        raise SuspectError("source reference must be non-empty")
+    refs = role_record.source_refs + ((source_ref,) if source_ref and source_ref not in role_record.source_refs else ())
+    event = RoleEvent(event_id, actor, tick, "ALTERNATIVE_RECORDED", explanation)
+    return replace(role_record, source_refs=refs, alternatives=role_record.alternatives + (explanation,),
+                   events=role_record.events + (event,))
+
+
+def correct_role(role_record, *, correction, actor, tick, event_id, source_ref):
+    """Record a correction as a new event while retaining the original assertion."""
+    _actor(actor)
+    if not isinstance(correction, str) or not correction.strip() or not isinstance(source_ref, str) or not source_ref.strip():
+        raise SuspectError("correction and source reference are required")
+    _tick(tick, role_record.events[-1].tick + 1)
+    _event_id(event_id, role_record.events)
+    event = RoleEvent(event_id, actor, tick, "CORRECTION_RECORDED", correction)
+    refs = role_record.source_refs + ((source_ref,) if source_ref not in role_record.source_refs else ())
+    return replace(role_record, source_refs=refs, events=role_record.events + (event,))
+
+
+def authorised_role_view(role_record, *, case_id, principal, include_restricted=False):
+    """Return a fixed allow-list view; sealed/restricted records fail closed."""
+    if case_id != role_record.case_id:
+        raise SuspectError("role is not in the requested case")
+    if role_record.sensitivity != "STANDARD":
+        if not include_restricted or principal not in role_record.restricted_to:
+            raise SuspectError("role access denied")
+    return {
+        "role_id": role_record.role_id, "person_ref": role_record.person_ref,
+        "case_id": role_record.case_id, "role": role_record.role,
+        "state": role_record.state, "basis": role_record.basis,
+        "source_refs": role_record.source_refs, "identity_kind": role_record.identity_kind,
+        "confidence": role_record.confidence, "limitations": role_record.limitations,
+        "scope": role_record.scope, "alternatives": role_record.alternatives,
+        "history": role_record.events,
+    }
