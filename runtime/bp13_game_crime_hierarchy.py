@@ -8,8 +8,8 @@ with _PATH.open("r", encoding="utf-8") as handle:
     _DATA = json.load(handle)
 _CATEGORIES = tuple(_DATA["categories"])
 _BY_CODE = {item["saltwater_code"]: item for item in _CATEGORIES}
-if len(_BY_CODE) != 24:
-    raise ValueError("Saltwater game crime hierarchy must cover exactly 24 operational crime categories")
+if len(_BY_CODE) != 29:
+    raise ValueError("Saltwater game crime hierarchy must cover exactly 29 operational crime categories")
 _family_codes = [family["code"] for category in _CATEGORIES for family in category["families"]]
 if len(_family_codes) != len(set(_family_codes)):
     raise ValueError("Saltwater game crime family codes must be unique")
