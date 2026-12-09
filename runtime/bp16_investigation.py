@@ -380,7 +380,9 @@ def add_work_item(inv: Investigation, *, record_id: str, kind: str,
                   actor_ref: str, tick: int, reason: str,
                   attributes: Mapping[str, Any], status: str = "OPEN",
                   source_refs: tuple[str, ...] = (), event_id: str | None = None,
-                  authority_register: Any | None = None) -> Investigation:
+                  authority_register: Any | None = None,
+                  bp21_anonymous_item: Any | None = None,
+                  source_limitations: tuple[str, ...] = ()) -> Investigation:
     """Create a workstream, objective, lead, hypothesis, decision, request, review or handover."""
     if inv.status == "CLOSED" and not (kind == "REVIEW" and isinstance(attributes, Mapping) and attributes.get("scope") == "REOPENING"):
         raise InvestigationError("closed investigation accepts only a reopening review")
@@ -394,6 +396,27 @@ def add_work_item(inv: Investigation, *, record_id: str, kind: str,
             authority_ref=_required(attributes.get("authority_ref", ""), "authority_ref"),
             actor_ref=actor_ref, action="investigative_decision",
             investigation=inv, tick=tick)
+    anonymous_bp21_refs = tuple(ref for ref in source_refs
+        if isinstance(ref, str) and ref.upper().startswith(("BP21:ANON-", "BP21:ANON:")))
+    if kind == "LEAD" and (anonymous_bp21_refs or bp21_anonymous_item is not None):
+        from runtime.bp21_intelligence import IntelligenceItem
+        if not isinstance(bp21_anonymous_item, IntelligenceItem):
+            raise InvestigationError("anonymous BP21 leads require the actual BP21 owner record")
+        if (bp21_anonymous_item.source_type.strip().upper() != "ANONYMOUS"
+            or bp21_anonymous_item.source_ref not in source_refs
+            or bp21_anonymous_item.handling not in {"INTERNAL", "RESTRICTED", "COMPARTMENTED"}):
+            raise InvestigationError("BP21 anonymous owner record does not match the lead source")
+        limits = tuple(_required(x, "source limitation") for x in source_limitations)
+        if not limits:
+            raise InvestigationError("anonymous BP21 leads require explicit source limitations")
+        values = dict(attributes)
+        if (values.get("source_owner") != "BP21"
+            or values.get("bp21_item_ref") != bp21_anonymous_item.item_id
+            or values.get("source_type") != "ANONYMOUS"
+            or values.get("anonymous_source") is not True
+            or values.get("handling") != bp21_anonymous_item.handling
+            or tuple(values.get("source_limitations", ())) != limits):
+            raise InvestigationError("anonymous BP21 owner metadata must be preserved on the lead")
     record_id = _required(record_id, "record_id")
     if any(x.record_id == record_id for x in inv.items) or any(x.task_id == record_id for x in inv.tasks):
         raise InvestigationError("record IDs must be unique within an investigation")
@@ -995,7 +1018,9 @@ def add_lead(inv: Investigation, *, lead_id: str, description: str,
              source_versions: Mapping[str, str] | None = None,
              disposition: str = "UNASSESSED",
              priority: str = "NORMAL",
-             evidential_direction: str = "NEUTRAL") -> Investigation:
+             evidential_direction: str = "NEUTRAL",
+             bp21_anonymous_item: Any | None = None,
+             source_limitations: tuple[str, ...] = ()) -> Investigation:
     if priority not in {"LOW", "NORMAL", "HIGH", "URGENT"}:
         raise InvestigationError("lead priority must be LOW, NORMAL, HIGH or URGENT")
     if evidential_direction not in {"NEUTRAL", "SUPPORTING", "CONTRARY", "EXCULPATORY", "MIXED"}:
@@ -1003,12 +1028,21 @@ def add_lead(inv: Investigation, *, lead_id: str, description: str,
     versions = dict(source_versions or {})
     if source_refs and set(versions) != set(source_refs):
         raise InvestigationError("source_versions must identify the exact version of every lead source")
+    attributes = {"description": _required(description, "description"),
+        "basis": _required(basis, "basis"), "priority": priority,
+        "evidential_direction": evidential_direction,
+        "source_refs": source_refs, "source_versions": versions}
+    if bp21_anonymous_item is not None:
+        attributes.update({"source_owner":"BP21",
+            "bp21_item_ref":bp21_anonymous_item.item_id,
+            "source_type":"ANONYMOUS","anonymous_source":True,
+            "handling":bp21_anonymous_item.handling,
+            "source_limitations":tuple(source_limitations)})
     return add_work_item(inv, record_id=lead_id, kind="LEAD",
         actor_ref=actor_ref, tick=tick, reason=reason, source_refs=source_refs,
-        status=disposition, attributes={"description": _required(description, "description"),
-                                        "basis": _required(basis, "basis"),
-                                        "priority": priority, "evidential_direction": evidential_direction,
-                                        "source_refs": source_refs, "source_versions": versions})
+        status=disposition, attributes=attributes,
+        bp21_anonymous_item=bp21_anonymous_item,
+        source_limitations=source_limitations)
 
 
 def add_bp21_anonymous_lead(inv: Investigation, *, lead_id: str,
@@ -1043,23 +1077,10 @@ def add_bp21_anonymous_lead(inv: Investigation, *, lead_id: str,
             event_id=f"{lead_id}:BP21-SOURCE")
     elif dict(existing.attributes).get("source_version") != version:
         raise InvestigationError("BP21 source is already linked at a different immutable version")
-    updated = add_lead(updated, lead_id=lead_id, description=description,
+    return add_lead(updated, lead_id=lead_id, description=description,
         basis=basis, actor_ref=actor_ref, tick=tick, reason=reason,
-        source_refs=(source_ref,), source_versions={source_ref: version})
-    lead = next(x for x in updated.items if x.record_id == lead_id)
-    attributes = {**dict(lead.attributes),
-        "source_owner": "BP21",
-        "bp21_item_ref": intelligence_item.item_id,
-        "source_type": "ANONYMOUS",
-        "anonymous_source": True,
-        "handling": intelligence_item.handling,
-        "source_limitations": limits,
-    }
-    return update_work_item(updated, record_id=lead_id, status=lead.status,
-        actor_ref=actor_ref, tick=tick,
-        reason="Preserve BP21 anonymous-source handling and limitations",
-        event_id=f"{lead_id}:BP21-METADATA", attributes=attributes,
-        source_refs=(source_ref,))
+        source_refs=(source_ref,), source_versions={source_ref: version},
+        bp21_anonymous_item=intelligence_item, source_limitations=limits)
 
 
 def add_hypothesis(inv: Investigation, *, hypothesis_id: str, proposition: str,
