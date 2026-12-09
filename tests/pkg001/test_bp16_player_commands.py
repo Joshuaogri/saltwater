@@ -149,5 +149,51 @@ class BP16PlayerCommandTests(unittest.TestCase):
             'investigation dispatch INV-1 REQ-1 "[]"'
         ).ok)
 
+    def test_player_service_uses_database_record_version_for_task_and_specialist_request(self):
+        class FakePort:
+            def __init__(self, connect):
+                self.current = create_investigation(investigation_id='INV-VERSIONED',
+                    case_id='CASE-1', title='Versioned enquiry', actor_ref='player', tick=1)
+                self.saved = None
+            def get_versioned(self, investigation_id):
+                return self.current, 7
+            def save(self, investigation, **kwargs):
+                self.saved = (investigation, kwargs)
+                return {'record_version':8,'replayed':False}
+        kernel = Mock()
+        kernel.status.return_value.world_tick = 44
+        with patch('runtime.bp16_player_service.PostgresInvestigationPort', FakePort):
+            service = PostgresBP16PlayerService(lambda: None, kernel, 'P-1')
+            service.add_task('INV-VERSIONED','TASK-VERSIONED','Review a supplied source')
+            self.assertEqual(service._port.saved[1]['expected_version'], 7)
+            service.request_specialist('INV-VERSIONED','REQ-VERSIONED','BP19',
+                'Interview','PERSON-1','Clarify account','AUTH-1')
+            changed, kwargs = service._port.saved
+            self.assertEqual(kwargs['expected_version'], 7)
+            self.assertEqual(changed.items[-1].kind, 'SPECIALIST_REQUEST')
+
+    def test_player_service_dispatches_json_through_atomic_specialist_workflow(self):
+        class FakePort:
+            def __init__(self, connect): pass
+            def get_versioned(self, investigation_id):
+                return create_investigation(investigation_id='INV-1',
+                    case_id='CASE-1', title='Enquiry', actor_ref='player', tick=1), 3
+        workflow = Mock()
+        workflow.dispatch.return_value = {
+            'owner_division':'BP19','owner_record_ref':'INT-1',
+            'owner_record_version':1,'replayed':False,
+        }
+        kernel = Mock()
+        kernel.status.return_value.world_tick = 45
+        with patch('runtime.bp16_player_service.PostgresInvestigationPort', FakePort):
+            service = PostgresBP16PlayerService(lambda: None, kernel, 'P-1',
+                specialist_workflow=workflow)
+            payload = '{"interview_id":"INT-1","participants":["PERSON-1"],"purpose":"Interview"}'
+            result = service.dispatch_specialist('INV-1','REQ-1',payload)
+        self.assertIn('INT-1', result)
+        workflow.dispatch.assert_called_once()
+        self.assertEqual(workflow.dispatch.call_args.args[:3],
+            ('INV-1','REQ-1',{'interview_id':'INT-1','participants':['PERSON-1'],'purpose':'Interview'}))
+
 if __name__ == "__main__":
     unittest.main()
