@@ -27,6 +27,7 @@ from runtime.bp07_retirement_scheduler import RetirementTickCoordinator
 from runtime.bp11_readiness_adapters import PostgresBP11Readiness
 from runtime.bp11_recovery import PostgresBP11RecoveryReader
 from runtime.simulation_director import SimulationDirector
+from runtime.bp16_npc_task_result_service import PostgresBP16NPCTaskResultService
 from runtime.event_engine import HandlerSpec, HandlerReceipt
 
 
@@ -124,6 +125,48 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         self.assertIsInstance(result.chief_term_schedule_registrar, PostgresChiefTermScheduleRegistrar)
         self.assertIn("police", result.retirement_tick_coordinator.scheduler.handlers)
         self.assertIn("police_chief", result.retirement_tick_coordinator.scheduler.handlers)
+
+    def test_factory_composes_bp16_npc_assignment_start_and_result_lifecycle(self):
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        connect = lambda: None
+        assignment_proposals = lambda tick: None
+        context_provider = lambda investigation_id, npc_ref, tick: {
+            "personnel_id": "PERS-NPC", "capabilities": (),
+            "authorities": (), "known_source_refs": (),
+            "simulation_paused": False,
+        }
+        task_action_proposals = lambda tick: None
+        result = create_postgres_player_application(
+            connect, profile,
+            npc_investigation_proposal_provider=assignment_proposals,
+            npc_investigation_context_provider=context_provider,
+            npc_investigation_task_action_provider=task_action_proposals,
+        )
+        self.assertIsInstance(
+            result.npc_investigation_task_service,
+            PostgresBP16NPCTaskResultService,
+        )
+        self.assertIsNotNone(result.npc_investigation_supervisor)
+        self.assertIs(
+            result.npc_investigation_supervisor._task_service,
+            result.npc_investigation_task_service,
+        )
+        self.assertIs(
+            result.npc_investigation_supervisor._next_task_action,
+            task_action_proposals,
+        )
+        self.assertIs(
+            result.simulation_director.investigation_supervisor,
+            result.npc_investigation_supervisor,
+        )
+
+    def test_factory_rejects_task_action_provider_without_assignment_and_context(self):
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        with self.assertRaisesRegex(ValueError, "requires the assignment and context providers"):
+            create_postgres_player_application(
+                lambda: None, profile,
+                npc_investigation_task_action_provider=lambda tick: None,
+            )
 
     def test_factory_registers_npc_deployment_progression_on_shared_scheduler(self):
         connect = lambda: None
