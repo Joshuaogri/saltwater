@@ -152,8 +152,10 @@ class PostgresBP16SpecialistWorkflowService:
             call_args.update({
                 "request_id": request_id, "actor_ref": actor_ref,
                 "tick": tick, "access_policy": self._access,
-                "event_id": event_id, "reason": reason,
+                "event_id": event_id,
             })
+            if owner_workflow != "INTERVIEW":
+                call_args["reason"] = reason
             if owner_workflow != "ARREST":
                 if operation is None:
                     raise SpecialistDispatchError("specialist owner operation is required")
