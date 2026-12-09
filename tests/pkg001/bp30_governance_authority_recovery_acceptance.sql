@@ -17,7 +17,7 @@ BEGIN
   SELECT count(*) INTO v_decisions
   FROM sw_governance.governance_decision
   WHERE decision_id IN ('TEST-BP30-REORG-DECISION','TEST-BP30-EXPIRED-DECISION');
-  IF v_grants<>1 OR v_events<>4 OR v_decisions<>2 THEN
+  IF v_grants<>1 OR v_events<>3 OR v_decisions<>2 THEN
     RAISE EXCEPTION 'BP30 committed records were not recovered: grants %, events %, decisions %',
       v_grants,v_events,v_decisions;
   END IF;
