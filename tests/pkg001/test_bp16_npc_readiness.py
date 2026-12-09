@@ -39,10 +39,17 @@ class BP16NPCReadinessTests(unittest.TestCase):
         self.assertEqual(result.personnel_id, "PERSONNEL-1")
         self.assertEqual(result.roster_state, "eligible_for_controlled_assignment_only")
         self.assertEqual(cursor.params, (44, 44, 44, 44, "PERSONNEL-1"))
-        self.assertIn("personnel_service", cursor.query) if False else None
-        self.assertIn("career_episode", cursor.query)
+        # Guard every authoritative predicate used by the SQL readiness decision.
+        self.assertIn("p.service_status", cursor.query)
+        self.assertIn("sw_player.identity_binding", cursor.query)
+        self.assertIn("ce.player_id IS NULL", cursor.query)
+        self.assertIn("ce.career_status='active'", cursor.query)
+        self.assertIn("ce.started_tick<=%s", cursor.query)
         self.assertIn("roster_slot_eligibility_at_tick", cursor.query)
-        self.assertIn("duty_roster_assignment", cursor.query)
+        self.assertIn("a.assignment_state='assigned'", cursor.query)
+        self.assertIn("a.effective_from_tick<=%s", cursor.query)
+        self.assertIn("a.effective_to_tick>%s", cursor.query)
+        self.assertIn("e.eligibility_state='eligible_for_controlled_assignment_only'", cursor.query)
 
     def test_rejects_inactive_or_unverified_personnel_and_roster(self):
         for row in (
