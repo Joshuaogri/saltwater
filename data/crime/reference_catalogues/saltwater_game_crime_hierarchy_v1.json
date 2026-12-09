@@ -1,0 +1,540 @@
+{
+  "catalogue_id": "SW-GAME-CRIME-HIERARCHY-V1",
+  "title": "Saltwater Unified Gameplay Crime Classification",
+  "version": "1.0",
+  "status": "INITIAL_PLAYABLE_EXPANSION",
+  "purpose": "Game-facing descriptive taxonomy expanding the existing Saltwater operational crime categories into consistent incident families. This is fictional gameplay content, not real-world criminal legislation.",
+  "design_rules": [
+    "Existing 16 Saltwater operational category codes remain authoritative and unchanged.",
+    "Families are selectable incident classifications; NPC Director may propose them from reported facts, while the player may review or change the recorded classification.",
+    "A family is a gameplay description, not proof that an offence occurred or that any person is responsible.",
+    "Non-crime incident types remain outside this crime taxonomy.",
+    "ICCS is retained as a separate reference and crosswalk layer; this gameplay taxonomy does not claim to reproduce ICCS Level 3 groups or Level 4 classes."
+  ],
+  "categories": [
+    {
+      "saltwater_code": "THEFT",
+      "families": [
+        {
+          "code": "THEFT-F01",
+          "label": "Retail theft"
+        },
+        {
+          "code": "THEFT-F02",
+          "label": "Residential theft"
+        },
+        {
+          "code": "THEFT-F03",
+          "label": "Vehicle theft"
+        },
+        {
+          "code": "THEFT-F04",
+          "label": "Cargo and freight theft"
+        },
+        {
+          "code": "THEFT-F05",
+          "label": "Maritime theft"
+        },
+        {
+          "code": "THEFT-F06",
+          "label": "Livestock and agricultural theft"
+        },
+        {
+          "code": "THEFT-F07",
+          "label": "Pickpocketing and personal-property theft"
+        },
+        {
+          "code": "THEFT-F08",
+          "label": "Digital asset theft"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "BURGLARY",
+      "families": [
+        {
+          "code": "BURGLARY-F01",
+          "label": "Residential burglary"
+        },
+        {
+          "code": "BURGLARY-F02",
+          "label": "Commercial burglary"
+        },
+        {
+          "code": "BURGLARY-F03",
+          "label": "Industrial premises burglary"
+        },
+        {
+          "code": "BURGLARY-F04",
+          "label": "Warehouse burglary"
+        },
+        {
+          "code": "BURGLARY-F05",
+          "label": "Port and terminal burglary"
+        },
+        {
+          "code": "BURGLARY-F06",
+          "label": "Public-institution burglary"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "ROBBERY",
+      "families": [
+        {
+          "code": "ROBBERY-F01",
+          "label": "Street robbery"
+        },
+        {
+          "code": "ROBBERY-F02",
+          "label": "Commercial robbery"
+        },
+        {
+          "code": "ROBBERY-F03",
+          "label": "Vehicle robbery"
+        },
+        {
+          "code": "ROBBERY-F04",
+          "label": "Residential robbery"
+        },
+        {
+          "code": "ROBBERY-F05",
+          "label": "Cargo robbery"
+        },
+        {
+          "code": "ROBBERY-F06",
+          "label": "Maritime robbery"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "FRAUD",
+      "families": [
+        {
+          "code": "FRAUD-F01",
+          "label": "Payment and card fraud"
+        },
+        {
+          "code": "FRAUD-F02",
+          "label": "Online marketplace fraud"
+        },
+        {
+          "code": "FRAUD-F03",
+          "label": "Investment and securities fraud"
+        },
+        {
+          "code": "FRAUD-F04",
+          "label": "Insurance fraud"
+        },
+        {
+          "code": "FRAUD-F05",
+          "label": "Procurement and contract fraud"
+        },
+        {
+          "code": "FRAUD-F06",
+          "label": "Advance-fee fraud"
+        },
+        {
+          "code": "FRAUD-F07",
+          "label": "Charity and fundraising fraud"
+        },
+        {
+          "code": "FRAUD-F08",
+          "label": "Consumer and service fraud"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "EMBEZZLEMENT",
+      "families": [
+        {
+          "code": "EMBEZZLEMENT-F01",
+          "label": "Public-funds embezzlement"
+        },
+        {
+          "code": "EMBEZZLEMENT-F02",
+          "label": "Corporate-funds embezzlement"
+        },
+        {
+          "code": "EMBEZZLEMENT-F03",
+          "label": "Trust and fiduciary misappropriation"
+        },
+        {
+          "code": "EMBEZZLEMENT-F04",
+          "label": "Payroll and wage diversion"
+        },
+        {
+          "code": "EMBEZZLEMENT-F05",
+          "label": "Inventory and asset diversion"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "EXTORTION",
+      "families": [
+        {
+          "code": "EXTORTION-F01",
+          "label": "Blackmail"
+        },
+        {
+          "code": "EXTORTION-F02",
+          "label": "Protection demands"
+        },
+        {
+          "code": "EXTORTION-F03",
+          "label": "Ransom demands"
+        },
+        {
+          "code": "EXTORTION-F04",
+          "label": "Cyber-enabled extortion"
+        },
+        {
+          "code": "EXTORTION-F05",
+          "label": "Coercive debt collection"
+        },
+        {
+          "code": "EXTORTION-F06",
+          "label": "Threat-based business extortion"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "ASSAULT",
+      "families": [
+        {
+          "code": "ASSAULT-F01",
+          "label": "Minor physical assault"
+        },
+        {
+          "code": "ASSAULT-F02",
+          "label": "Serious physical assault"
+        },
+        {
+          "code": "ASSAULT-F03",
+          "label": "Assault involving a weapon"
+        },
+        {
+          "code": "ASSAULT-F04",
+          "label": "Group assault"
+        },
+        {
+          "code": "ASSAULT-F05",
+          "label": "Domestic or household assault"
+        },
+        {
+          "code": "ASSAULT-F06",
+          "label": "Assault on a public servant"
+        },
+        {
+          "code": "ASSAULT-F07",
+          "label": "Threats of physical harm"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "HOMICIDE",
+      "families": [
+        {
+          "code": "HOMICIDE-F01",
+          "label": "Intentional homicide"
+        },
+        {
+          "code": "HOMICIDE-F02",
+          "label": "Attempted intentional homicide"
+        },
+        {
+          "code": "HOMICIDE-F03",
+          "label": "Non-intentional homicide"
+        },
+        {
+          "code": "HOMICIDE-F04",
+          "label": "Negligent death"
+        },
+        {
+          "code": "HOMICIDE-F05",
+          "label": "Vehicular homicide"
+        },
+        {
+          "code": "HOMICIDE-F06",
+          "label": "Suspicious or unexplained death referral"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "UNLAWFUL_RESTRAINT",
+      "families": [
+        {
+          "code": "UNLAWFUL_RESTRAINT-F01",
+          "label": "Kidnapping"
+        },
+        {
+          "code": "UNLAWFUL_RESTRAINT-F02",
+          "label": "Abduction"
+        },
+        {
+          "code": "UNLAWFUL_RESTRAINT-F03",
+          "label": "False imprisonment"
+        },
+        {
+          "code": "UNLAWFUL_RESTRAINT-F04",
+          "label": "Hostage-taking"
+        },
+        {
+          "code": "UNLAWFUL_RESTRAINT-F05",
+          "label": "Unlawful detention"
+        },
+        {
+          "code": "UNLAWFUL_RESTRAINT-F06",
+          "label": "Parental or family abduction"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "ARSON",
+      "families": [
+        {
+          "code": "ARSON-F01",
+          "label": "Residential fire-setting"
+        },
+        {
+          "code": "ARSON-F02",
+          "label": "Commercial fire-setting"
+        },
+        {
+          "code": "ARSON-F03",
+          "label": "Vehicle arson"
+        },
+        {
+          "code": "ARSON-F04",
+          "label": "Vessel or port arson"
+        },
+        {
+          "code": "ARSON-F05",
+          "label": "Industrial fire-setting"
+        },
+        {
+          "code": "ARSON-F06",
+          "label": "Wildland fire-setting"
+        },
+        {
+          "code": "ARSON-F07",
+          "label": "Critical-infrastructure fire-setting"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "SABOTAGE",
+      "families": [
+        {
+          "code": "SABOTAGE-F01",
+          "label": "Transport-network sabotage"
+        },
+        {
+          "code": "SABOTAGE-F02",
+          "label": "Port and shipping sabotage"
+        },
+        {
+          "code": "SABOTAGE-F03",
+          "label": "Energy infrastructure sabotage"
+        },
+        {
+          "code": "SABOTAGE-F04",
+          "label": "Water-system sabotage"
+        },
+        {
+          "code": "SABOTAGE-F05",
+          "label": "Industrial sabotage"
+        },
+        {
+          "code": "SABOTAGE-F06",
+          "label": "Communications sabotage"
+        },
+        {
+          "code": "SABOTAGE-F07",
+          "label": "Public-service disruption sabotage"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "CYBER_INTRUSION",
+      "families": [
+        {
+          "code": "CYBER_INTRUSION-F01",
+          "label": "Unauthorised system access"
+        },
+        {
+          "code": "CYBER_INTRUSION-F02",
+          "label": "Credential compromise"
+        },
+        {
+          "code": "CYBER_INTRUSION-F03",
+          "label": "Data exfiltration"
+        },
+        {
+          "code": "CYBER_INTRUSION-F04",
+          "label": "Network intrusion"
+        },
+        {
+          "code": "CYBER_INTRUSION-F05",
+          "label": "Ransomware incident"
+        },
+        {
+          "code": "CYBER_INTRUSION-F06",
+          "label": "Service disruption attack"
+        },
+        {
+          "code": "CYBER_INTRUSION-F07",
+          "label": "Account takeover"
+        },
+        {
+          "code": "CYBER_INTRUSION-F08",
+          "label": "Malicious insider access"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "IDENTITY_DOCUMENT_ABUSE",
+      "families": [
+        {
+          "code": "IDENTITY_DOCUMENT_ABUSE-F01",
+          "label": "Identity impersonation"
+        },
+        {
+          "code": "IDENTITY_DOCUMENT_ABUSE-F02",
+          "label": "Identity-document forgery"
+        },
+        {
+          "code": "IDENTITY_DOCUMENT_ABUSE-F03",
+          "label": "Counterfeit official documents"
+        },
+        {
+          "code": "IDENTITY_DOCUMENT_ABUSE-F04",
+          "label": "Credential and access-card abuse"
+        },
+        {
+          "code": "IDENTITY_DOCUMENT_ABUSE-F05",
+          "label": "Document trafficking"
+        },
+        {
+          "code": "IDENTITY_DOCUMENT_ABUSE-F06",
+          "label": "Digital identity misuse"
+        },
+        {
+          "code": "IDENTITY_DOCUMENT_ABUSE-F07",
+          "label": "False registration records"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "EXPLOITATION",
+      "families": [
+        {
+          "code": "EXPLOITATION-F01",
+          "label": "Human trafficking"
+        },
+        {
+          "code": "EXPLOITATION-F02",
+          "label": "Forced labour"
+        },
+        {
+          "code": "EXPLOITATION-F03",
+          "label": "Debt bondage"
+        },
+        {
+          "code": "EXPLOITATION-F04",
+          "label": "Sexual exploitation"
+        },
+        {
+          "code": "EXPLOITATION-F05",
+          "label": "Child exploitation"
+        },
+        {
+          "code": "EXPLOITATION-F06",
+          "label": "Domestic servitude"
+        },
+        {
+          "code": "EXPLOITATION-F07",
+          "label": "Coerced criminal activity"
+        },
+        {
+          "code": "EXPLOITATION-F08",
+          "label": "Workplace exploitation"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "CORRUPTION",
+      "families": [
+        {
+          "code": "CORRUPTION-F01",
+          "label": "Bribery"
+        },
+        {
+          "code": "CORRUPTION-F02",
+          "label": "Abuse of public office"
+        },
+        {
+          "code": "CORRUPTION-F03",
+          "label": "Procurement corruption"
+        },
+        {
+          "code": "CORRUPTION-F04",
+          "label": "Kickbacks and secret commissions"
+        },
+        {
+          "code": "CORRUPTION-F05",
+          "label": "Illicit enrichment"
+        },
+        {
+          "code": "CORRUPTION-F06",
+          "label": "Nepotism and favouritism"
+        },
+        {
+          "code": "CORRUPTION-F07",
+          "label": "Misuse of confidential information"
+        },
+        {
+          "code": "CORRUPTION-F08",
+          "label": "Obstruction through corrupt influence"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "SMUGGLING",
+      "families": [
+        {
+          "code": "SMUGGLING-F01",
+          "label": "Contraband goods smuggling"
+        },
+        {
+          "code": "SMUGGLING-F02",
+          "label": "Drug smuggling"
+        },
+        {
+          "code": "SMUGGLING-F03",
+          "label": "Weapons smuggling"
+        },
+        {
+          "code": "SMUGGLING-F04",
+          "label": "People smuggling"
+        },
+        {
+          "code": "SMUGGLING-F05",
+          "label": "Wildlife smuggling"
+        },
+        {
+          "code": "SMUGGLING-F06",
+          "label": "Cultural-property smuggling"
+        },
+        {
+          "code": "SMUGGLING-F07",
+          "label": "Waste smuggling"
+        },
+        {
+          "code": "SMUGGLING-F08",
+          "label": "Maritime cargo concealment"
+        }
+      ]
+    }
+  ]
+}
