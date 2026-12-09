@@ -41,18 +41,20 @@ BP36 records who is connected to whom, the type and source of that connection, a
 ## Compact implementation
 
 - `runtime/bp36_social_context.py`: sourced relationship assertions/transitions, household creation, membership addition and ending.
-- `tests/pkg001/test_bp36_social_context.py`: thirteen focused acceptance tests, including BP42 protected-read allow/deny/failure cases.
+- `tests/pkg001/test_bp36_social_context.py`: sixteen focused acceptance tests, including BP42 protected-read allow/deny/failure cases.
 - `read_relationship`, `read_household` and `read_household_membership` delegate each protected read to an injected BP42 authorization adapter using actor, action, exact resource and purpose; missing, failing, false or non-boolean decisions fail closed.
+- `PostgresBP03PersonKnowledgeReader` reuses the existing BP03 `sw_people.person_knowledge_item` table, gates reads through the actual BP42 `GameAccessPolicy`, scopes queries to one canonical person, and excludes knowledge acquired or recorded after the requested simulation tick.
+- The knowledge projection exposes source and confidence metadata, not the referenced information content; authorization is checked before opening the database connection.
 - Immutable records and append-only event history.
 - No database access, migration, Neon write, import or upload.
 
 ## Deferred integrations
 
-Detailed social groups, support networks, household split/merge, specialised safeguarding, full BP42 policy/provider composition, cross-domain NPC knowledge projection and BP38/BP39 persistence are deferred to their owning integrations. The new BP42 hook protects the compact read functions but is not yet composed with a durable policy provider or a player/NPC dialogue projection. They do not require a second person registry or a duplicate simulation engine.
+Detailed social groups, support networks, household split/merge, specialised safeguarding, durable BP42 policy-provider composition, NPC Director task/dialogue consumption, and BP38/BP39 recovery remain deferred to their owning integrations. The BP03 knowledge reader is a bounded authorized read adapter, not a complete NPC reasoning engine and not a new knowledge store. They do not require a second person registry or a duplicate simulation engine.
 
 ## Completion boundary
 
-The compact BP36 baseline is implemented with fail-closed BP42 hooks on its explicit protected-read functions. This does not yet establish complete search, aggregation, generated-dialogue or NPC-knowledge enforcement. Automated verification remains pending until the current main-branch workflow completes successfully.
+The compact BP36 baseline now has fail-closed BP42 hooks on its explicit protected-read functions and a bounded read adapter for the existing BP03 per-person knowledge ledger. This does not yet establish complete search, aggregation, generated-dialogue, NPC Director task or all-domain knowledge enforcement. Automated verification remains pending until the current main-branch workflow completes successfully.
 
 
 ---
