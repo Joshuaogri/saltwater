@@ -292,6 +292,30 @@ class BP36PostgresWriterTests(unittest.TestCase):
         self.assertIn("HOUSEHOLD_MEMBER_ADDED", cursor.calls[6][0])
         self.assertTrue(conn.committed)
 
+    def test_household_reentry_continues_ended_membership_chain(self):
+        cursor = Cursor(fetch_results=[
+            None,
+            ("ACTIVE",),
+            ("membership-ended-36", "ENDED", 10),
+            ("membership-rejoined-36",),
+        ])
+        conn = Connection(cursor)
+        writer = BP36PostgresWriter(lambda: conn, lambda *args: True)
+        result = writer.add_household_member(
+            household_id="00000000-0000-0000-0000-000000000036",
+            person_id=202, role="resident", source_ref="membership:source:rejoin",
+            actor_kind="player", actor_ref="player:1",
+            tick=15, idempotency_key="bp36:membership:rejoin:1",
+        )
+        self.assertEqual(result, "membership-rejoined-36")
+        insert = cursor.calls[5]
+        self.assertIn("supersedes_membership_id", insert[0])
+        self.assertEqual(insert[1], (
+            "00000000-0000-0000-0000-000000000036", 202, "resident",
+            "membership:source:rejoin", "membership-ended-36", 15,
+        ))
+        self.assertTrue(conn.committed)
+
     def test_add_household_member_exact_replay_returns_existing_id_without_mutation(self):
         event = (
             "HOUSEHOLD_MEMBER_ADDED", "membership-36", "npc_director", "npc-director:director",
