@@ -3,8 +3,8 @@
 **Project:** Saltwater  
 **Division:** BP-18 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — consolidated 12-criterion formal acceptance catalogue adopted; detailed legacy requirements retained for traceability  
-**Implementation:** ADDITIVE_BASELINE_STRENGTHENED — case-scoped role records, source/uncertainty fields, alternative explanations, append-only correction events and fail-closed restricted views  
-**Test execution:** 12 focused acceptance regressions authored; local execution passed; GitHub Actions verification pending  
+**Implementation:** ADDITIVE_BASELINE_STRENGTHENED — case-scoped role records, source/uncertainty fields, alternative explanations, append-only correction events, BP27 charge-link validation, BP42 field-authorised read adapter and BP38 typed in-memory snapshot adapter  
+**Test execution:** 15 focused acceptance regressions authored; GitHub Actions verification pending  
 **Verification:** PARTIAL — core BP18 behaviour strengthened; canonical owner validation, integrated BP42/BP27 enforcement, NPC knowledge boundary and durable BP39 recovery remain unverified  
 **Authority:** Derived from the unchanged 52-division source blueprint and 52→44 crosswalk. This draft does not approve canon or structural changes.
 
@@ -618,3 +618,13 @@ The compact module has been strengthened without changing its ownership boundari
 - The player-facing projection is an explicit allow-list and has no generator-truth, culprit-rank or hidden-relevance fields.
 
 These are local domain safeguards. They do not establish BP03 identity matching, BP27 legal state, BP42 global permissions, NPC knowledge isolation, pause integration, or BP39 durable recovery. The BP18 evidence register records these boundaries as PARTIAL until owner-level integration and reproducible CI evidence exist.
+
+
+## 2026-12-10 integration progress
+
+BP18 now exposes three additive owner adapters:
+- `link_bp27_legal_process`: accepts only a BP27 charge-authorised/filed process matching the exact BP18 person and case. BP18 does not create or decide charges.
+- `authorised_role_view_bp42`: requires BP42 field-level authorisation before projecting the BP18 allow-list.
+- `persist_role_bp38`: writes a typed, idempotent BP38 snapshot through an injected record-store adapter. The currently implemented BP38 adapter is in-memory preview/test storage only; this is not durable persistence.
+
+The expanded 15-test focused suite is committed, with GitHub Actions execution pending. Remaining blockers are BP03 canonical identity materialisation/resolution, application-wide BP42/BP27 wiring, NPC Director knowledge/output-channel proof, durable BP38 Postgres storage and BP39 checkpoint/restore/replay. BP18 remains **PARTIAL**; no production Neon write or migration was performed.
