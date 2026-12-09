@@ -13,7 +13,10 @@ from runtime.bp18_suspects_offenders import (
     bind_bp03_identity_from_postgres, authorised_role_view_bp42,
 )
 from runtime.bp38_record_store import PostgresRecordStore
-from runtime.bp42_game_access import (\n    GameAccessPolicy, GameActor, GameActorKind, GameGrant,\n    InMemoryGameAccessAudit, validate_hidden_truth_restore_gate,\n)
+from runtime.bp42_game_access import (
+    GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+    InMemoryGameAccessAudit, validate_hidden_truth_restore_gate,
+)
 from runtime.recovery import CheckpointSource, PostgresRecoveryStore
 
 
