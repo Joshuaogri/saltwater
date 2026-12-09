@@ -550,8 +550,7 @@ def bp36_social_context_restore_validator(connect, checkpoint_tick: int):
                           (SELECT count(*) FROM all_issues)
                         """,
                         (checkpoint_tick, checkpoint_tick, checkpoint_tick,
-                         checkpoint_tick, checkpoint_tick, checkpoint_tick,
-                         checkpoint_tick),
+                         checkpoint_tick, checkpoint_tick, checkpoint_tick),
                     )
                     row = cur.fetchone()
             relationship_count, version_count, party_count, household_count, membership_count, event_count, invalid = map(int, row)
