@@ -41,17 +41,18 @@ BP36 records who is connected to whom, the type and source of that connection, a
 ## Compact implementation
 
 - `runtime/bp36_social_context.py`: sourced relationship assertions/transitions, household creation, membership addition and ending.
-- `tests/pkg001/test_bp36_social_context.py`: eight focused acceptance tests.
+- `tests/pkg001/test_bp36_social_context.py`: eleven focused acceptance tests, including BP42 protected-read allow/deny/failure cases.
+- `read_relationship`, `read_household` and `read_household_membership` delegate each protected read to an injected BP42 authorization adapter using actor, action, exact resource and purpose; missing, failing, false or non-boolean decisions fail closed.
 - Immutable records and append-only event history.
 - No database access, migration, Neon write, import or upload.
 
 ## Deferred integrations
 
-Detailed social groups, support networks, household split/merge, specialised safeguarding, full BP42 permissions, cross-domain NPC knowledge projection and BP38/BP39 persistence are deferred to their owning integrations. They do not require a second person registry or a duplicate simulation engine.
+Detailed social groups, support networks, household split/merge, specialised safeguarding, full BP42 policy/provider composition, cross-domain NPC knowledge projection and BP38/BP39 persistence are deferred to their owning integrations. The new BP42 hook protects the compact read functions but is not yet composed with a durable policy provider or a player/NPC dialogue projection. They do not require a second person registry or a duplicate simulation engine.
 
 ## Completion boundary
 
-The compact BP36 baseline is implemented. Automated verification remains pending until the main GitHub Actions test group completes successfully.
+The compact BP36 baseline is implemented with fail-closed BP42 hooks on its explicit protected-read functions. This does not yet establish complete search, aggregation, generated-dialogue or NPC-knowledge enforcement. Automated verification remains pending until the current main-branch workflow completes successfully.
 
 
 ---
