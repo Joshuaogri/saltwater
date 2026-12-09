@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-38 of the fixed 44-division master structure  
 **Version:** 1.0  
-**Specification status:** IMPLEMENTED_COMPACT_BASELINE — detailed database rollout intentionally deferred  
+**Specification status:** PARTIAL — bounded registry, retention-policy and reference-adapter slices exist; overall database rollout and 14-criterion acceptance remain incomplete  
 **Implementation / test execution / verification:** Compact append-only record contract implemented; automated CI run pending. No durable database rollout or Neon write.  
 **Authoritative source:** Fixed Saltwater BP-01–BP-44 blueprint, unchanged 52-division source and current 52→44 crosswalk.  
 **Database authority:** Neon PostgreSQL is the intended persistent game database; GitHub is the source-control and schema/migration history authority; ChatGPT is the user-facing AI partner/interface.  
@@ -658,7 +658,7 @@ These statuses are conservative snapshots, not promotion by documentation. The i
 
 
 - Specification: DESIGNED_DRAFT; review/approval pending.
-- Implementation: Bounded SW-NAM-001 registry persistence and PostgreSQL adapter slice implemented; remainder of BP-38 not started.
+- Implementation: Bounded SW-NAM-001 registry persistence, BP11 text-record retention-policy contract and the in-memory canonical record reference adapter are implemented; overall BP-38 remains incomplete.
 - Test execution: SW-NAM-001 bounded SQL/concurrency/restore tests passed in run `45409845359`; the remaining BP-38 acceptance criteria are not executed evidence.
 - Verification: Bounded SW-NAM-001 slice passed; BP-38 overall remains incomplete.
 - Neon connectivity: not newly tested by this specification task; no connectivity claim is made.
