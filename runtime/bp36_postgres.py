@@ -157,6 +157,15 @@ class BP36PostgresWriter:
                         )
                     cur.execute(
                         """
+                        INSERT INTO sw_social.relationship_state_version
+                          (relationship_id,status,verification,effective_tick,
+                           actor_kind,actor_ref,source_ref,reason)
+                        VALUES (%s::uuid,'ASSERTED','UNVERIFIED',%s,%s,%s,%s,%s)
+                        """,
+                        (relationship_id, tick, actor_kind, actor_ref, source_ref, basis),
+                    )
+                    cur.execute(
+                        """
                         INSERT INTO sw_social.social_context_event
                           (aggregate_kind,aggregate_id,event_kind,effective_tick,
                            actor_kind,actor_ref,source_ref,reason,idempotency_key,
@@ -180,6 +189,116 @@ class BP36PostgresWriter:
             raise
         except Exception as exc:
             raise BP36PostgresError("BP36 relationship transaction failed") from exc
+
+
+    def transition_relationship(
+        self, *, relationship_id: str, status: str, source_ref: str,
+        reason: str, actor_kind: str, actor_ref: str, tick: int,
+        idempotency_key: str, verification: str | None = None,
+    ) -> str:
+        """Append a verified/disputed/ended successor; never rewrite prior state."""
+        relationship_id = _required(relationship_id, "relationship ID", 64)
+        status = _required(status, "relationship status", 16).upper()
+        source_ref = _required(source_ref, "source reference")
+        reason = _required(reason, "transition reason", 500)
+        actor_ref = _required(actor_ref, "actor reference")
+        idempotency_key = _required(idempotency_key, "idempotency key", 128)
+        tick = _tick(tick)
+        if status not in {"ACTIVE", "DISPUTED", "ENDED", "SUPERSEDED"}:
+            raise SocialContextError("invalid relationship transition status")
+        if verification is not None:
+            verification = _required(verification, "verification state", 16).upper()
+            if verification not in {"UNVERIFIED", "VERIFIED", "DISPUTED"}:
+                raise SocialContextError("invalid relationship verification state")
+        if status == "ACTIVE" and verification != "VERIFIED":
+            raise SocialContextError("activating a relationship requires explicit VERIFIED status")
+        if status == "DISPUTED" and verification != "DISPUTED":
+            raise SocialContextError("disputing a relationship requires explicit DISPUTED verification")
+        require_social_context_access(
+            authorize=self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            action="social_context.relationship.transition",
+            resource=f"relationship:{relationship_id}",
+            purpose="social_context_recording",
+        )
+        event_kind = f"RELATIONSHIP_{status}"
+        payload = {"relationship_id": relationship_id, "status": status,
+                   "verification": verification, "reason": reason}
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    replay = _existing_event(
+                        cur, idempotency_key=idempotency_key,
+                        event_kind=event_kind, actor_kind=actor_kind,
+                        actor_ref=actor_ref, source_ref=source_ref,
+                        tick=tick, payload=payload,
+                    )
+                    if replay is not None:
+                        return replay
+                    cur.execute(
+                        "SELECT relationship_id FROM sw_social.relationship_record "
+                        "WHERE relationship_id=%s::uuid FOR UPDATE",
+                        (relationship_id,),
+                    )
+                    if not cur.fetchone():
+                        raise BP36PostgresError("relationship does not exist")
+                    cur.execute(
+                        """
+                        SELECT version_id::text,status,verification,effective_tick
+                        FROM sw_social.relationship_state_version v
+                        WHERE relationship_id=%s::uuid
+                          AND NOT EXISTS (
+                            SELECT 1 FROM sw_social.relationship_state_version s
+                            WHERE s.supersedes_version_id=v.version_id
+                          )
+                        FOR UPDATE
+                        """,
+                        (relationship_id,),
+                    )
+                    prior = cur.fetchone()
+                    if not prior:
+                        raise BP36PostgresError("relationship has no current state version")
+                    prior_id, prior_status, prior_verification, prior_tick = prior
+                    allowed = {
+                        "ASSERTED": {"ACTIVE", "DISPUTED", "ENDED", "SUPERSEDED"},
+                        "ACTIVE": {"DISPUTED", "ENDED", "SUPERSEDED"},
+                        "DISPUTED": {"ACTIVE", "ENDED", "SUPERSEDED"},
+                        "ENDED": {"SUPERSEDED"},
+                        "SUPERSEDED": set(),
+                    }
+                    if status not in allowed.get(prior_status, set()):
+                        raise BP36PostgresError("invalid relationship state transition")
+                    if tick < prior_tick:
+                        raise SocialContextError("relationship transition tick cannot move backwards")
+                    next_verification = verification or prior_verification
+                    if status == "ACTIVE" and next_verification != "VERIFIED":
+                        raise SocialContextError("active relationship requires VERIFIED status")
+                    if status == "DISPUTED" and next_verification != "DISPUTED":
+                        raise SocialContextError("disputed relationship requires DISPUTED verification")
+                    cur.execute(
+                        """
+                        INSERT INTO sw_social.relationship_state_version
+                          (relationship_id,status,verification,effective_tick,
+                           actor_kind,actor_ref,source_ref,reason,supersedes_version_id)
+                        VALUES (%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s::uuid)
+                        """,
+                        (relationship_id, status, next_verification, tick,
+                         actor_kind, actor_ref, source_ref, reason, prior_id),
+                    )
+                    cur.execute(
+                        """
+                        INSERT INTO sw_social.social_context_event
+                          (aggregate_kind,aggregate_id,event_kind,effective_tick,
+                           actor_kind,actor_ref,source_ref,reason,idempotency_key,event_payload)
+                        VALUES ('relationship',%s::uuid,%s,%s,%s,%s,%s,%s,%s,%s::jsonb)
+                        """,
+                        (relationship_id, event_kind, tick, actor_kind, actor_ref,
+                         source_ref, reason, idempotency_key, json.dumps(payload)),
+                    )
+            return relationship_id
+        except (SocialContextError, BP36PostgresError):
+            raise
+        except Exception as exc:
+            raise BP36PostgresError("BP36 relationship transition transaction failed") from exc
 
     def add_household_member(
         self, *, household_id: str, person_id: int, role: str,
@@ -378,11 +497,17 @@ class BP36PostgresWriter:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        SELECT relationship_id::text,relationship_type,directionality,
-                               status,verification,confidence,visibility,basis,
-                               source_ref,created_tick,last_tick
-                        FROM sw_social.relationship_record
-                        WHERE relationship_id=%s::uuid
+                        SELECT r.relationship_id::text,r.relationship_type,r.directionality,
+                               v.status,v.verification,r.confidence,r.visibility,r.basis,
+                               r.source_ref,r.created_tick,v.effective_tick
+                        FROM sw_social.relationship_record r
+                        JOIN sw_social.relationship_state_version v
+                          ON v.relationship_id=r.relationship_id
+                         AND NOT EXISTS (
+                           SELECT 1 FROM sw_social.relationship_state_version successor
+                           WHERE successor.supersedes_version_id=v.version_id
+                         )
+                        WHERE r.relationship_id=%s::uuid
                         """,
                         (relationship_id,),
                     )
