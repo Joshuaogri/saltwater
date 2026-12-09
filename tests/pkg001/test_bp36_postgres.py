@@ -98,6 +98,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
             )
         self.assertEqual(len(cursor.calls), 2)
         self.assertFalse(conn.committed)
+        self.assertTrue(conn.rolled_back)
         self.assertEqual(len(decisions), 2)
 
     def test_relationship_read_authorizes_before_connection_and_returns_canonical_parties(self):
