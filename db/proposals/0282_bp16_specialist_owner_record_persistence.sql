@@ -46,6 +46,7 @@ CREATE TABLE sw_police.investigation_specialist_owner_event (
   snapshot jsonb NOT NULL CHECK(jsonb_typeof(snapshot)='object'),
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY(investigation_id,request_id,record_version),
+  UNIQUE(investigation_id,request_id,event_id),
   FOREIGN KEY(investigation_id,request_id)
     REFERENCES sw_police.investigation_specialist_owner_record(investigation_id,request_id)
     DEFERRABLE INITIALLY DEFERRED
@@ -192,6 +193,9 @@ BEGIN
   ELSE
     IF v_row.record_version<>p_expected_version THEN
       RAISE EXCEPTION 'BP16 specialist owner optimistic version conflict';
+    END IF;
+    IF p_tick<v_row.updated_tick THEN
+      RAISE EXCEPTION 'BP16 specialist owner event tick must be monotonic';
     END IF;
     IF v_row.owner_division<>p_owner_division
        OR v_row.record_ref<>p_record_ref
