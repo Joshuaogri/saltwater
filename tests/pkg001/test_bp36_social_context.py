@@ -117,6 +117,29 @@ class BP36SocialContextTests(unittest.TestCase):
                 authorize=lambda *args: None,
             )
 
+    def test_membership_read_authorizes_exact_membership_not_entire_household(self):
+        household = create_household(
+            source_ref="source:household:scope", actor_kind="player",
+            actor_ref="player:1", tick=1, premises_ref="premises:scope",
+        )
+        membership = add_household_member(
+            household, person_ref="bp03:person:scope", role="resident",
+            source_ref="source:membership:scope", actor_kind="player",
+            actor_ref="player:1", tick=2,
+        )
+        calls = []
+        result = read_household_membership(
+            membership, actor_kind="npc_director",
+            actor_ref="npc-director:director",
+            authorize=lambda *args: calls.append(args) or True,
+        )
+        self.assertIs(result, membership)
+        self.assertEqual(calls[0][2:], (
+            "social_context.membership.read",
+            f"membership:{membership.membership_id}",
+            "social_context_access",
+        ))
+
     def test_bp42_read_authorizer_receives_actor_action_resource_and_purpose(self):
         relationship = self.relationship()
         calls = []
