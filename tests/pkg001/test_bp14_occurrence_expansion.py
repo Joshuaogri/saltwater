@@ -34,8 +34,9 @@ class BP14ExpansionTests(unittest.TestCase):
         required = {
             "setting_contexts", "relationship_contexts", "impact_profiles",
             "reporting_paths", "witness_contexts", "uncertainty_factors",
-            "aftermath_profiles", "recurrence_profiles", "chronology_profiles",
-            "discovery_stages",
+            "aftermath_profiles", "recurrence_profiles", "environmental_contexts",
+            "economic_contexts", "affected_party_contexts", "institutional_contexts",
+            "chronology_profiles", "discovery_stages",
         }
         self.assertTrue(required.issubset(catalogue))
         for key in required:
@@ -113,6 +114,26 @@ class BP14ExpansionTests(unittest.TestCase):
         later = expanded_player_occurrence_view(result, current_tick=108)
         self.assertEqual(len(later["uncertainty_factors"]), 2)
         self.assertIsNotNone(later["recurrence_profile"])
+
+    def test_new_world_context_dimensions_are_time_gated(self):
+        result = self.generate()
+        early = expanded_player_occurrence_view(result, current_tick=100)
+        self.assertIsNone(early["environmental_context"])
+        self.assertIsNone(early["economic_context"])
+        self.assertIsNone(early["affected_party_context"])
+        self.assertIsNone(early["institutional_context"])
+        later = expanded_player_occurrence_view(result, current_tick=104)
+        self.assertIsNotNone(later["environmental_context"])
+        self.assertIsNotNone(later["economic_context"])
+        self.assertIsNotNone(later["affected_party_context"])
+        self.assertIsNotNone(later["institutional_context"])
+
+    def test_possible_recurrence_never_claims_a_confirmed_criminal_series(self):
+        catalogue = load_expansion_catalogue()
+        labels = " ".join(row["label"].lower() for row in catalogue["recurrence_profiles"])
+        self.assertNotIn("confirmed series", labels)
+        self.assertNotIn("known contextual link", labels)
+        self.assertIn("not linked", labels)
 
     def test_contextual_timeline_progresses_by_tick(self):
         result = self.generate()
