@@ -61,6 +61,11 @@ class PostgresBP16PlayerService:
         self._port = PostgresInvestigationPort(connect)
         self._policy = access_policy or player_investigation_access_policy()
 
+    @property
+    def access_policy(self) -> GameAccessPolicy:
+        """Expose the same BP42 policy to trusted composed BP16 services."""
+        return self._policy
+
     def _tick(self) -> int:
         state = self._kernel.status()
         tick = getattr(state, "world_tick", None)
