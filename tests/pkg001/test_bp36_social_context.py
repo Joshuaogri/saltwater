@@ -361,7 +361,7 @@ class BP36SocialContextTests(unittest.TestCase):
             def __enter__(self): return self
             def __exit__(self, *args): return False
             def execute(self, query, params): pass
-            def fetchone(self): return (3, 3, 4, 1, 2, 7, 2, {\"membership_event\": 2})
+            def fetchone(self): return (3, 3, 4, 1, 2, 7, 2, {"membership_event": 2})
         class Connection:
             def __init__(self): self.closed = False
             def __enter__(self): return self
