@@ -43,6 +43,11 @@ from runtime.bp07_retirement_scheduler import (
 )
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
+from runtime.bp12_incident_operational_events import PostgresIncidentCommandHandoverWriter
+from runtime.bp12_incident_supervision import (
+    BP12IncidentSupervisor, PostgresIncidentAssessmentWriter,
+    PostgresIncidentDecisionWriter,
+)
 from runtime.event_engine import EventEngine, HandlerSpec, PostgresEventWorkStore
 from runtime.bp10_field_activity_operations_read import (PostgresAuthorisedFieldActivityOperationsReader, PostgresFieldActivityOperationsReadPort)
 from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort,
@@ -260,6 +265,8 @@ def create_postgres_player_application(
     npc_dispatch_authorization: AuthorizationService | None = None,
     npc_dispatch_principal_id: UUID | None = None,
     npc_dispatch_principal_credential: str | None = None,
+    incident_supervision_provider: Callable[[int], dict] | None = None,
+    npc_commander_selector: Callable[..., str] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -274,6 +281,21 @@ def create_postgres_player_application(
         raise TypeError("profile must be a PlayerProfile")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
+    if (incident_supervision_provider is None) != (npc_commander_selector is None):
+        raise ValueError(
+            "incident_supervision_provider and npc_commander_selector must be supplied together"
+        )
+    incident_supervisor = None
+    if incident_supervision_provider is not None:
+        if not callable(incident_supervision_provider) or not callable(npc_commander_selector):
+            raise TypeError("BP12 supervision provider and NPC commander selector must be callable")
+        incident_supervisor = BP12IncidentSupervisor(
+            assessment_writer=PostgresIncidentAssessmentWriter(connect),
+            decision_writer=PostgresIncidentDecisionWriter(connect),
+            handover_writer=PostgresIncidentCommandHandoverWriter(connect),
+            select_commander=npc_commander_selector,
+            cycle_provider=incident_supervision_provider,
+        )
     if isinstance(dispatch_console, NPCDispatchConsole):
         raise ValueError(
             "the in-memory NPC dispatch simulator is test-only; production dispatch uses the PostgreSQL dispatcher application"
@@ -446,6 +468,7 @@ def create_postgres_player_application(
     simulation_director = SimulationDirector(
         kernel, scheduler, event_engine,
         max_schedules_per_cycle=100,
+        incident_supervisor=incident_supervisor,
     )
     retirement_tick_coordinator = RetirementTickCoordinator(
         kernel, scheduler, retirement_registrar, director=simulation_director,
