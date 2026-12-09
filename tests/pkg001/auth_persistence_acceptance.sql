@@ -4,21 +4,28 @@ DO $$
 DECLARE
   pid uuid := '00000000-0000-4000-8000-000000000001';
   sid uuid := '00000000-0000-4000-8000-000000000002';
+  v_policy text;
   rid bigint;
   denied boolean := false;
 BEGIN
-  INSERT INTO sw_auth.policy_version(policy_version,description,active)
-    VALUES ('test-policy-1','Disposable acceptance policy',true);
+  SELECT policy_version INTO v_policy
+  FROM sw_auth.policy_version WHERE active=true;
+  IF v_policy IS NULL THEN
+    v_policy := 'test-policy-1';
+    INSERT INTO sw_auth.policy_version(policy_version,description,active)
+      VALUES (v_policy,'Disposable acceptance policy',true);
+  END IF;
+
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind)
     VALUES (pid,'saltwater-test','player-1','player');
   INSERT INTO sw_auth.session(session_id,principal_id,credential_digest,issued_at,expires_at,policy_version)
-    VALUES (sid,pid,decode(repeat('ab',32),'hex'),now(),now()+interval '1 hour','test-policy-1');
+    VALUES (sid,pid,decode(repeat('ab',32),'hex'),now(),now()+interval '1 hour',v_policy);
   INSERT INTO sw_auth.principal_role(principal_id,role_code) VALUES(pid,'player');
   INSERT INTO sw_auth.permission_grant(action,resource_pattern,purpose,effect,principal_kind,policy_version)
-    VALUES ('read_case','case/*','active_play','allow','player','test-policy-1')
+    VALUES ('read_case','case/*','active_play','allow','player',v_policy)
     RETURNING grant_id INTO rid;
   INSERT INTO sw_auth.audit(decided_at,principal_id,session_id,action,resource,purpose,allowed,reason,policy_version)
-    VALUES (now(),pid,sid,'read_case','case/test','active_play',true,'explicit_allow','test-policy-1');
+    VALUES (now(),pid,sid,'read_case','case/test','active_play',true,'explicit_allow',v_policy);
 
   IF (SELECT count(*) FROM sw_auth.principal_role WHERE principal_id=pid AND revoked_at IS NULL)<>1
     THEN RAISE EXCEPTION 'role assignment missing'; END IF;
