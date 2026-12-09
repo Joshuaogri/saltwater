@@ -182,5 +182,54 @@ class AuthorizationTests(unittest.TestCase):
         self.assertEqual(decision.reason, "audit_unavailable")
 
 
+    def test_session_authorization_filters_each_output_field_independently(self):
+        grants = (
+            Grant("read_field", "case/SM-TEST-1/field/summary", "case_view",
+                  Effect.ALLOW, principal_kind=PrincipalKind.PLAYER),
+            Grant("read_field", "case/SM-TEST-1/field/private_notes", "case_view",
+                  Effect.DENY, principal_kind=PrincipalKind.PLAYER),
+        )
+        auth = AuthorizationService(FakeVerifier(self.session), self.audit, grants)
+        visible = auth.filter_fields(
+            "opaque-valid-session",
+            {"summary": "visible", "private_notes": "secret"},
+            action="read_field", resource="case/SM-TEST-1",
+            purpose="case_view", now=self.now,
+        )
+        self.assertEqual(visible, {"summary": "visible"})
+        self.assertEqual(
+            [record.resource for record in self.audit.records[-2:]],
+            ["case/SM-TEST-1/field/summary", "case/SM-TEST-1/field/private_notes"],
+        )
+        self.assertEqual([record.allowed for record in self.audit.records[-2:]],
+                         [True, False])
+
+    def test_session_authorization_required_field_set_fails_as_a_whole(self):
+        grants = (
+            Grant("read_field", "case/SM-TEST-1/field/summary", "case_view",
+                  Effect.ALLOW, principal_kind=PrincipalKind.PLAYER),
+        )
+        auth = AuthorizationService(FakeVerifier(self.session), self.audit, grants)
+        self.assertEqual(auth.require_fields(
+            "opaque-valid-session", ("summary",), action="read_field",
+            resource="case/SM-TEST-1", purpose="case_view", now=self.now,
+        ), ("summary",))
+        with self.assertRaises(PermissionError):
+            auth.require_fields(
+                "opaque-valid-session", ("summary", "private_notes"),
+                action="read_field", resource="case/SM-TEST-1",
+                purpose="case_view", now=self.now,
+            )
+        self.assertFalse(self.audit.records[-1].allowed)
+
+    def test_session_field_projection_rejects_invalid_names(self):
+        with self.assertRaises(ValueError):
+            self.auth.filter_fields(
+                "opaque-valid-session", {"private/notes": "secret"},
+                action="read_field", resource="case/SM-TEST-1",
+                purpose="case_view", now=self.now,
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
