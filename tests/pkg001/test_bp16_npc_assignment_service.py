@@ -106,6 +106,22 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         self.port.save.assert_not_called()
 
 
+
+    def test_supervisor_freezes_without_calling_npc_director_when_paused_or_player_absent(self):
+        calls = []
+        class Assignment:
+            def assign(self, *args, **kwargs):
+                raise AssertionError("assignment must not run while frozen")
+        def proposal(tick):
+            calls.append(tick)
+            return None
+        supervisor = BP16NPCInvestigationSupervisor(Assignment(), proposal)
+        paused = supervisor.run_cycle(world_tick=10, simulation_paused=True)
+        absent = supervisor.run_cycle(world_tick=10, player_present=False)
+        self.assertEqual(paused["status"], "FROZEN")
+        self.assertEqual(absent["status"], "FROZEN")
+        self.assertEqual(calls, [])
+
     def test_supervisor_uses_npc_director_proposal_provider_and_runs_one_assignment(self):
         class Assignment:
             def __init__(self): self.calls = []
