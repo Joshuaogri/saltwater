@@ -61,6 +61,10 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
         actor_ref = f"player:{principal_id}"
         session_id = uuid4()
         token = f"bp36-disposable-token:{suffix}"
+        service_principal_id = uuid4()
+        service_session_id = uuid4()
+        service_actor_ref = f"npc-director:{service_principal_id}"
+        service_token = f"bp36-disposable-director-token:{suffix}"
         policy_version = f"bp36-disposable-{suffix}"
         with self.connect() as conn:
             conn.execute("UPDATE sw_auth.policy_version SET active=false WHERE active")
@@ -93,6 +97,32 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
                     """,
                     (action, resource, purpose, principal_id, policy_version),
                 )
+            conn.execute(
+                """
+                INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+                VALUES (%s,%s,%s,'service','active')
+                """,
+                (service_principal_id, "saltwater-bp36-integration", str(service_principal_id)),
+            )
+            conn.execute(
+                """
+                INSERT INTO sw_auth.session
+                  (session_id,principal_id,credential_digest,status,issued_at,expires_at,policy_version)
+                VALUES (%s,%s,%s,'active',now()-interval '1 minute',
+                        now()+interval '1 hour',%s)
+                """,
+                (service_session_id, service_principal_id,
+                 hashlib.sha256(service_token.encode("utf-8")).digest(), policy_version),
+            )
+            conn.execute(
+                """
+                INSERT INTO sw_auth.permission_grant
+                  (action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from)
+                VALUES ('social_context.household.read','household:*','social_context_access',
+                        'allow',%s,%s,now()-interval '1 minute')
+                """,
+                (service_principal_id, policy_version),
+            )
             matching = conn.execute(
                 """
                 SELECT grant_id,effect,principal_id,policy_version
@@ -108,7 +138,9 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
         self.assertEqual(verified.principal_id, principal_id)
         self.assertEqual(verified.policy_version, policy_version)
         authorize = create_bp36_postgres_authorizer(
-            self.connect, lambda actor: token if actor == actor_ref else None,
+            self.connect,
+            lambda actor: token if actor == actor_ref else None,
+            lambda actor: service_token if actor == service_actor_ref else None,
         )
         if not authorize("player", actor_ref, actions[0][0], actions[0][1], actions[0][2]):
             with self.connect() as conn:
@@ -121,6 +153,11 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
                 ).fetchone()
             self.fail(f"BP42 durable authorization denied the seeded grant: {diagnostic!r}")
         writer = BP36PostgresWriter(self.connect, authorize)
+        self.assertTrue(authorize(
+            "npc_director", service_actor_ref,
+            "social_context.household.read", "household:bp36-service-check",
+            "social_context_access",
+        ))
 
         household_key = f"bp36:integration:household:{suffix}"
         household_id = writer.create_household(
@@ -236,9 +273,9 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
                   (SELECT count(*) FROM sw_social.relationship_record WHERE relationship_id=%s::uuid),
                   (SELECT count(*) FROM sw_social.social_context_event
                    WHERE idempotency_key IN (%s,%s,%s)),
-                  (SELECT count(*) FROM sw_auth.audit WHERE session_id=%s)
+                  (SELECT count(*) FROM sw_auth.audit WHERE session_id IN (%s,%s))
                 """,
-                (household_id, relationship_id, household_key, add_key, end_key, session_id),
+                (household_id, relationship_id, household_key, add_key, end_key, session_id, service_session_id),
             ).fetchone()
         self.assertEqual(counts[:3], (1, 1, 3))
         self.assertGreaterEqual(counts[3], 10)
