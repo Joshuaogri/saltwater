@@ -52,6 +52,12 @@ def player_investigation_access_policy() -> GameAccessPolicy:
             "investigation_output_source:search"),
         GameGrant(GameActorKind.PLAYER, "read", "source:*",
             "specialist_owner_record_read"),
+        # Player-directed specialist workflows may read only explicitly referenced
+        # BP source records, with dispatch/progression purpose kept separate.
+        GameGrant(GameActorKind.PLAYER, "read", "source:BP*",
+            "specialist_dispatch_source"),
+        GameGrant(GameActorKind.PLAYER, "read", "source:BP*",
+            "specialist_progress_source"),
     ))
     return GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
         "saltwater-bp16-player-v2")
