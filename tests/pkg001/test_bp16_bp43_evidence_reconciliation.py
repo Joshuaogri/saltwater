@@ -225,7 +225,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
                    if x[0] == "BP43-BP16-INV-031")
         self.assertEqual(row[2], "PARTIAL")
         self.assertIn("No passing run recorded for the complete criterion", row[4])
-        self.assertIn("concrete adapters to each BP17–BP27 authoritative registry are not yet connected", row[5])
+        self.assertIn("Adapters for the remaining BP17–BP27 source owners are not yet connected", row[5])
 
     def test_partial_and_out_of_scope_criteria_are_not_promoted_to_pass(self):
         qa, _ = build_bp43_register()
