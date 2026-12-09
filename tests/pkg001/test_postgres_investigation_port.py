@@ -64,11 +64,13 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
 
     def test_reader_restores_snapshot(self):
         from runtime.bp16_investigation import investigation_snapshot
-        cursor = Cursor((investigation_snapshot(self.inv),))
+        cursor = Cursor((1, investigation_snapshot(self.inv)))
         port = PostgresInvestigationPort(lambda: Connection(cursor))
         restored = port.get("INV-1")
         self.assertEqual(restored, self.inv)
-        self.assertIn("sw_police.investigation_record", cursor.calls[0][0])
+        versioned = port.get_versioned("INV-1")
+        self.assertEqual(versioned, (self.inv, 1))
+        self.assertIn("record_version,snapshot", cursor.calls[0][0])
 
     def test_history_reader_is_chronological(self):
         cursor = Cursor(rows=[("SNAPSHOT:1","INVESTIGATION_SNAPSHOT_SAVED","player",10,
