@@ -24,7 +24,7 @@ def require_investigation_access(policy: GameAccessPolicy, *, actor_ref: str,
         raise BP16AccessError("an authoritative BP42 game access policy is required")
     if not isinstance(investigation_id, str) or not investigation_id.strip():
         raise BP16AccessError("investigation ID is required")
-    if action not in {"read", "write", "dispatch_specialist", "review", "export"}:
+    if action not in {"read", "write", "dispatch_specialist", "review", "export", "share_source"}:
         raise BP16AccessError("unsupported BP16 access action")
     actor = _game_actor(actor_ref)
     try:
