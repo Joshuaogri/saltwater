@@ -418,6 +418,25 @@ class BP16InvestigationTests(unittest.TestCase):
                 event_id="NPC-DEC-AUTHORITY-REWRITE",
                 attributes={**decision_attributes, "authority_ref":"AUTH:REPLACED"})
 
+    def test_decision_source_version_must_match_owner_registry(self):
+        from runtime.bp16_investigation import record_decision
+        common = dict(decision_id="DEC-OWNER-VERSION", question="Whether to proceed",
+            rationale="Check the exact source version", decision="Defer",
+            source_refs=("BP23:EXHIBIT-3",),
+            source_versions={"BP23:EXHIBIT-3":"EXHIBIT-v4"},
+            actor_ref="player", tick=2, reason="Validate owner version")
+        with self.assertRaisesRegex(InvestigationError, "owning source registries"):
+            record_decision(self.inv, **common)
+        with self.assertRaisesRegex(InvestigationError, "does not match"):
+            record_decision(self.inv, **common,
+                source_version_reader=lambda ref: "EXHIBIT-v5")
+        with self.assertRaisesRegex(InvestigationError, "missing from"):
+            record_decision(self.inv, **common,
+                source_version_reader=lambda ref: None)
+        inv = record_decision(self.inv, **common,
+            source_version_reader=lambda ref: "EXHIBIT-v4")
+        self.assertEqual(inv.items[-1].kind, "DECISION")
+
     def test_decisions_require_exact_immutable_version_for_each_source(self):
         from runtime.bp16_investigation import record_decision
         with self.assertRaises(InvestigationError):
@@ -441,6 +460,7 @@ class BP16InvestigationTests(unittest.TestCase):
             question="Whether to proceed", rationale="Exact source version reviewed",
             decision="Defer", source_refs=("BP23:EXHIBIT-3",),
             source_versions={"BP23:EXHIBIT-3":"EXHIBIT-v4"},
+            source_version_reader=lambda ref: {"BP23:EXHIBIT-3":"EXHIBIT-v4"}.get(ref),
             actor_ref="player", tick=2, reason="Record version-pinned decision")
         decision = next(x for x in inv.items if x.record_id=="DEC-PINNED")
         self.assertEqual(dict(dict(decision.attributes)["source_versions"]),
@@ -1043,7 +1063,8 @@ class BP16InvestigationTests(unittest.TestCase):
             rationale="Await specialist response", decision="Defer this enquiry",
             alternatives_considered=("Continue now", "Defer"), actor_ref="player",
             tick=6, reason="Player decision", source_refs=("BP23:EXHIBIT-2",),
-            source_versions={"BP23:EXHIBIT-2":"EXHIBIT-v3"})
+            source_versions={"BP23:EXHIBIT-2":"EXHIBIT-v3"},
+            source_version_reader=lambda ref: {"BP23:EXHIBIT-2":"EXHIBIT-v3"}.get(ref))
         self.assertEqual(len(inv.items), 5)
 
     def test_specialist_requests_are_owned_by_existing_bp17_to_bp27_domains(self):
