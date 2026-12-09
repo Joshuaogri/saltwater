@@ -195,5 +195,36 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertEqual(workflow.dispatch.call_args.args[:3],
             ('INV-1','REQ-1',{'interview_id':'INT-1','participants':['PERSON-1'],'purpose':'Interview'}))
 
+    def test_player_can_progress_specialist_owner_workflow(self):
+        payload = '{"state":"ACTIVE"}'
+        command = f"investigation progress INV-1 REQ-1 INTERVIEW STATE AUTH-1 {shlex.quote(payload)}"
+        parsed = parse_player_command(command)
+        self.assertTrue(parsed.ok, parsed.error)
+        service = Mock()
+        service.progress_specialist.return_value = "INTERVIEW STATE recorded"
+        interface = PlayerCommandInterface(Mock(), PlayerProfile("P-1", "Player"),
+            investigation_service=service)
+        result = interface.execute(command)
+        self.assertTrue(result.ok)
+        service.progress_specialist.assert_called_once_with(
+            "INV-1", "REQ-1", "INTERVIEW", "STATE", "AUTH-1", payload
+        )
+
+    def test_player_service_progression_uses_bp30_bp42_workflow(self):
+        workflow = Mock()
+        workflow.progress.return_value = {"owner_record_version": 2}
+        kernel = Mock()
+        kernel.status.return_value.world_tick = 46
+        service = PostgresBP16PlayerService(lambda: None, kernel, "P-1",
+            specialist_workflow=workflow)
+        result = service.progress_specialist("INV-1", "REQ-1", "INTERVIEW",
+            "STATE", "AUTH-1", '{"state":"ACTIVE"}')
+        self.assertIn("Owner version 2", result)
+        kwargs = workflow.progress.call_args.kwargs
+        self.assertEqual(kwargs["authority_ref"], "AUTH-1")
+        self.assertEqual(kwargs["actor_ref"], "player")
+        self.assertEqual(kwargs["operation"], "STATE")
+        self.assertEqual(kwargs["state"], "ACTIVE")
+
 if __name__ == "__main__":
     unittest.main()
