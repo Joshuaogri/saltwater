@@ -68,7 +68,7 @@ BEGIN
  IF p_investigation_id IS NULL OR p_investigation_id !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
  OR p_case_id IS NULL OR p_expected_version IS NULL OR p_expected_version<0
  OR p_snapshot IS NULL OR jsonb_typeof(p_snapshot)<>'object'
- OR octet_length(p_snapshot::text)>32768
+ OR octet_length(p_snapshot::text)>1048576
  OR p_actor_ref IS NULL OR length(btrim(p_actor_ref)) NOT BETWEEN 1 AND 200
  OR p_tick IS NULL OR p_tick<0
  OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 1000
@@ -142,7 +142,7 @@ END
 $bp16_save$;
 
 REVOKE ALL ON sw_police.investigation_record,sw_police.investigation_event FROM PUBLIC,sw_game_readonly,sw_game_command;
-GRANT SELECT ON sw_police.investigation_record,sw_police.investigation_event TO sw_game_readonly;
+GRANT SELECT ON sw_police.investigation_record,sw_police.investigation_event TO sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_police.save_investigation_snapshot(text,text,integer,jsonb,text,bigint,text,text[],text)
  FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.save_investigation_snapshot(text,text,integer,jsonb,text,bigint,text,text[],text)
