@@ -76,8 +76,26 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         owner_records = owner_port.get_dispatches("INV-BP16-ATOMIC-DISPATCH")
         self.assertEqual(owner_records[0].dispatch.record_ref, "INT-BP16-ATOMIC-DISPATCH")
         self.assertIsInstance(owner_records[0].dispatch.source_record, bp19_interviews.Interview)
+        active = service.progress("INV-BP16-ATOMIC-DISPATCH",
+            "REQ-BP16-ATOMIC-DISPATCH", "INTERVIEW", operation="STATE",
+            actor_ref="player", authority_ref="AUTH:BP30:ATOMIC-DISPATCH",
+            tick=82004, reason="Activate interview", event_id="EV-OWNER-ACTIVE",
+            idempotency_key="bp16:atomic-dispatch:owner-active", state="ACTIVE")
+        self.assertEqual(active["owner_record_version"], 2)
+        turn = service.progress("INV-BP16-ATOMIC-DISPATCH",
+            "REQ-BP16-ATOMIC-DISPATCH", "INTERVIEW", operation="TURN",
+            actor_ref="player", authority_ref="AUTH:BP30:ATOMIC-DISPATCH",
+            tick=82005, reason="Record interview answer", event_id="EV-OWNER-TURN",
+            idempotency_key="bp16:atomic-dispatch:owner-turn",
+            turn_id="TURN-BP16-ATOMIC", speaker_ref="PERSON-BP16-ATOMIC",
+            kind="ANSWER", content="I can provide an account.",
+            source_ref="BP21:INTEL:ATOMIC-SOURCE")
+        self.assertEqual(turn["owner_record_version"], 3)
+        restored = owner_port.get_dispatches("INV-BP16-ATOMIC-DISPATCH")[0].dispatch.source_record
+        self.assertEqual(restored.state, "ACTIVE")
+        self.assertEqual(restored.turns[0].turn_id, "TURN-BP16-ATOMIC")
         replay = service.dispatch("INV-BP16-ATOMIC-DISPATCH",
-            "REQ-BP16-ATOMIC-DISPATCH", payload, actor_ref="player", tick=82004,
+            "REQ-BP16-ATOMIC-DISPATCH", payload, actor_ref="player", tick=82006,
             event_id="REQ-BP16-ATOMIC-DISPATCH:DISPATCH",
             reason="Player repeated dispatch command",
             investigation_idempotency_key="bp16:atomic-dispatch:inv-save",
