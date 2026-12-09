@@ -107,14 +107,14 @@ BEGIN
    THEN RAISE EXCEPTION 'BP16 parent BP15 case not found'; END IF;
   IF p_tick < coalesce((p_snapshot->>'created_tick')::bigint,0)
    THEN RAISE EXCEPTION 'BP16 tick precedes investigation creation'; END IF;
-  INSERT INTO sw_police.investigation_record(
+  INSERT INTO sw_police.investigation_record AS inserted(
    investigation_id,case_id,title,investigation_state,created_by,created_tick,last_event_tick,record_version,snapshot
   ) VALUES (
    p_investigation_id,p_case_id,
    coalesce(nullif(p_snapshot->>'title',''),p_investigation_id),
    p_snapshot->>'status',p_snapshot->>'created_by',
    (p_snapshot->>'created_tick')::bigint,p_tick,1,p_snapshot
-  ) RETURNING record_version INTO v_new_version;
+  ) RETURNING inserted.record_version INTO v_new_version;
  ELSE
   IF v_row.record_version<>p_expected_version THEN RAISE EXCEPTION 'BP16 optimistic version conflict'; END IF;
   IF v_row.case_id<>p_case_id THEN RAISE EXCEPTION 'BP16 case ownership is immutable'; END IF;
