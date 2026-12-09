@@ -855,6 +855,79 @@ def add_hypothesis(inv: Investigation, *, hypothesis_id: str, proposition: str,
                     "confidence_rationale": confidence_rationale})
 
 
+
+def supersede_hypothesis(inv: Investigation, *, prior_hypothesis_id: str,
+                         successor_hypothesis_id: str, proposition: str,
+                         supporting_refs: tuple[str, ...],
+                         contrary_refs: tuple[str, ...],
+                         assumptions: tuple[str, ...],
+                         actor_ref: str, tick: int, reason: str,
+                         event_id: str, access_policy: Any) -> Investigation:
+    """Create a linked hypothesis revision while retaining the superseded record."""
+    from runtime.bp16_access import require_investigation_access
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="write", investigation_id=inv.investigation_id,
+            purpose="revise_hypothesis")
+    except PermissionError as exc:
+        raise PermissionError("BP42 denied hypothesis revision") from exc
+    prior = next((x for x in inv.items if x.record_id == prior_hypothesis_id
+        and x.kind == "HYPOTHESIS"), None)
+    if prior is None:
+        raise InvestigationError("prior hypothesis not found")
+    if prior.status == "SUPERSEDED":
+        raise InvestigationError("hypothesis is already superseded")
+    prior_attrs = dict(prior.attributes)
+    revision_no = prior_attrs.get("revision_no", 1)
+    if type(revision_no) is not int or revision_no < 1:
+        raise InvestigationError("prior hypothesis revision metadata is invalid")
+    changed = update_work_item(inv, record_id=prior_hypothesis_id,
+        status="SUPERSEDED", actor_ref=actor_ref, tick=tick,
+        reason=reason, event_id=f"{event_id}:SUPERSEDE",
+        attributes={**prior_attrs,"superseded_by":successor_hypothesis_id,
+                    "superseded_tick":tick,"supersession_reason":reason})
+    successor = add_work_item(changed, record_id=successor_hypothesis_id,
+        kind="HYPOTHESIS", actor_ref=actor_ref, tick=tick, reason=reason,
+        event_id=f"{event_id}:SUCCESSOR",
+        source_refs=tuple(dict.fromkeys((*supporting_refs,*contrary_refs))),
+        attributes={"proposition":_required(proposition,"proposition"),
+            "supporting_refs":supporting_refs,"contrary_refs":contrary_refs,
+            "assumptions":assumptions,"subjective_confidence":"UNASSESSED",
+            "confidence_rationale":"","revision_no":revision_no+1,
+            "supersedes_ref":prior_hypothesis_id})
+    return successor
+
+
+def get_hypothesis_history(inv: Investigation, *, hypothesis_id: str,
+                           actor_ref: str, access_policy: Any) -> tuple[InvestigationItem, ...]:
+    """Return a BP42-authorised immutable revision chain for one hypothesis."""
+    from runtime.bp16_access import require_investigation_access
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="read", investigation_id=inv.investigation_id,
+            purpose="hypothesis_history")
+    except PermissionError as exc:
+        raise PermissionError("BP42 denied hypothesis history retrieval") from exc
+    by_id = {x.record_id:x for x in inv.items if x.kind == "HYPOTHESIS"}
+    current = by_id.get(hypothesis_id)
+    if current is None:
+        raise InvestigationError("hypothesis not found")
+    chain = [current]
+    seen = {hypothesis_id}
+    while dict(chain[-1].attributes).get("supersedes_ref"):
+        prior_id = dict(chain[-1].attributes)["supersedes_ref"]
+        if prior_id in seen or prior_id not in by_id:
+            raise InvestigationError("hypothesis revision chain is invalid")
+        seen.add(prior_id)
+        chain.append(by_id[prior_id])
+    while dict(chain[0].attributes).get("superseded_by"):
+        next_id = dict(chain[0].attributes)["superseded_by"]
+        if next_id in seen or next_id not in by_id:
+            raise InvestigationError("hypothesis revision chain is invalid")
+        seen.add(next_id)
+        chain.insert(0, by_id[next_id])
+    return tuple(chain)
+
 def record_decision(inv: Investigation, *, decision_id: str, question: str,
                     rationale: str, decision: str, actor_ref: str, tick: int,
                     reason: str, source_refs: tuple[str, ...] = (),
