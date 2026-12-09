@@ -1,0 +1,606 @@
+{
+  "catalogue_version": "SW-BP13-100-CLASSIFICATION-ACCEPTANCE-V1",
+  "purpose": "Deterministic 100-case acceptance sample for BP13 classification. Fictional gameplay labels only; no guilt inference or BP14 hidden truth.",
+  "cases": [
+    {
+      "scenario_id": "BP13-100-001",
+      "scenario_title": "Reported theft requiring initial classification",
+      "category_code": "THEFT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-002",
+      "scenario_title": "Reported burglary requiring initial classification",
+      "category_code": "BURGLARY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-003",
+      "scenario_title": "Reported robbery requiring initial classification",
+      "category_code": "ROBBERY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-004",
+      "scenario_title": "Reported fraud requiring initial classification",
+      "category_code": "FRAUD",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-005",
+      "scenario_title": "Reported embezzlement requiring initial classification",
+      "category_code": "EMBEZZLEMENT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-006",
+      "scenario_title": "Reported extortion requiring initial classification",
+      "category_code": "EXTORTION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-007",
+      "scenario_title": "Reported assault requiring initial classification",
+      "category_code": "ASSAULT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-008",
+      "scenario_title": "Reported homicide requiring initial classification",
+      "category_code": "HOMICIDE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-009",
+      "scenario_title": "Reported unlawful restraint requiring initial classification",
+      "category_code": "UNLAWFUL_RESTRAINT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-010",
+      "scenario_title": "Reported arson requiring initial classification",
+      "category_code": "ARSON",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-011",
+      "scenario_title": "Reported sabotage requiring initial classification",
+      "category_code": "SABOTAGE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-012",
+      "scenario_title": "Reported cyber intrusion requiring initial classification",
+      "category_code": "CYBER_INTRUSION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-013",
+      "scenario_title": "Reported identity and document abuse requiring initial classification",
+      "category_code": "IDENTITY_DOCUMENT_ABUSE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-014",
+      "scenario_title": "Reported exploitation requiring initial classification",
+      "category_code": "EXPLOITATION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-015",
+      "scenario_title": "Reported corruption requiring initial classification",
+      "category_code": "CORRUPTION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-016",
+      "scenario_title": "Reported smuggling requiring initial classification",
+      "category_code": "SMUGGLING",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-017",
+      "scenario_title": "Reported sexual violence and offences requiring initial classification",
+      "category_code": "SEXUAL_VIOLENCE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-018",
+      "scenario_title": "Reported drug offences requiring initial classification",
+      "category_code": "DRUG_OFFENCES",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-019",
+      "scenario_title": "Reported weapons offences requiring initial classification",
+      "category_code": "WEAPONS_OFFENCES",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-020",
+      "scenario_title": "Reported public-order offences requiring initial classification",
+      "category_code": "PUBLIC_ORDER",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-021",
+      "scenario_title": "Reported stalking and harassment requiring initial classification",
+      "category_code": "STALKING_HARASSMENT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-022",
+      "scenario_title": "Reported environmental offences requiring initial classification",
+      "category_code": "ENVIRONMENTAL_OFFENCES",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-023",
+      "scenario_title": "Reported animal cruelty and wildlife offences requiring initial classification",
+      "category_code": "ANIMAL_CRUELTY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-024",
+      "scenario_title": "Reported justice and process obstruction requiring initial classification",
+      "category_code": "JUSTICE_OBSTRUCTION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-025",
+      "scenario_title": "Reported financial and market offences requiring initial classification",
+      "category_code": "FINANCIAL_CRIME",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-026",
+      "scenario_title": "Reported maritime security offences requiring initial classification",
+      "category_code": "MARITIME_SECURITY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-027",
+      "scenario_title": "Reported organised criminal activity requiring initial classification",
+      "category_code": "ORGANISED_CRIME",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-028",
+      "scenario_title": "Reported terrorism and extremist violence requiring initial classification",
+      "category_code": "TERRORISM",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-029",
+      "scenario_title": "Reported border and immigration offences requiring initial classification",
+      "category_code": "BORDER_IMMIGRATION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-030",
+      "scenario_title": "Reported welfare check requiring initial classification",
+      "category_code": "WELFARE_CHECK",
+      "expected_kind": "non_crime"
+    },
+    {
+      "scenario_id": "BP13-100-031",
+      "scenario_title": "Reported missing person requiring initial classification",
+      "category_code": "MISSING_PERSON",
+      "expected_kind": "non_crime"
+    },
+    {
+      "scenario_id": "BP13-100-032",
+      "scenario_title": "Reported accident requiring initial classification",
+      "category_code": "ACCIDENT",
+      "expected_kind": "non_crime"
+    },
+    {
+      "scenario_id": "BP13-100-033",
+      "scenario_title": "Reported public safety hazard requiring initial classification",
+      "category_code": "PUBLIC_SAFETY_HAZARD",
+      "expected_kind": "non_crime"
+    },
+    {
+      "scenario_id": "BP13-100-034",
+      "scenario_title": "Reported service disruption requiring initial classification",
+      "category_code": "SERVICE_DISRUPTION",
+      "expected_kind": "non_crime"
+    },
+    {
+      "scenario_id": "BP13-100-035",
+      "scenario_title": "Reported false alarm requiring initial classification",
+      "category_code": "FALSE_ALARM",
+      "expected_kind": "non_crime"
+    },
+    {
+      "scenario_id": "BP13-100-036",
+      "scenario_title": "Reported civil dispute requiring initial classification",
+      "category_code": "CIVIL_DISPUTE",
+      "expected_kind": "non_crime"
+    },
+    {
+      "scenario_id": "BP13-100-037",
+      "scenario_title": "Reported request for assistance requiring initial classification",
+      "category_code": "ASSISTANCE_REQUEST",
+      "expected_kind": "non_crime"
+    },
+    {
+      "scenario_id": "BP13-100-038",
+      "scenario_title": "Insufficient information to determine an offence",
+      "category_code": null,
+      "expected_kind": "unclassified"
+    },
+    {
+      "scenario_id": "BP13-100-039",
+      "scenario_title": "Insufficient information to determine an offence",
+      "category_code": null,
+      "expected_kind": "unclassified"
+    },
+    {
+      "scenario_id": "BP13-100-040",
+      "scenario_title": "Additional reported theft classification variation 1",
+      "category_code": "THEFT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-041",
+      "scenario_title": "Additional reported burglary classification variation 1",
+      "category_code": "BURGLARY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-042",
+      "scenario_title": "Additional reported robbery classification variation 1",
+      "category_code": "ROBBERY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-043",
+      "scenario_title": "Additional reported fraud classification variation 1",
+      "category_code": "FRAUD",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-044",
+      "scenario_title": "Additional reported embezzlement classification variation 1",
+      "category_code": "EMBEZZLEMENT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-045",
+      "scenario_title": "Additional reported extortion classification variation 1",
+      "category_code": "EXTORTION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-046",
+      "scenario_title": "Additional reported assault classification variation 1",
+      "category_code": "ASSAULT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-047",
+      "scenario_title": "Additional reported homicide classification variation 1",
+      "category_code": "HOMICIDE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-048",
+      "scenario_title": "Additional reported unlawful restraint classification variation 1",
+      "category_code": "UNLAWFUL_RESTRAINT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-049",
+      "scenario_title": "Additional reported arson classification variation 1",
+      "category_code": "ARSON",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-050",
+      "scenario_title": "Additional reported sabotage classification variation 1",
+      "category_code": "SABOTAGE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-051",
+      "scenario_title": "Additional reported cyber intrusion classification variation 1",
+      "category_code": "CYBER_INTRUSION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-052",
+      "scenario_title": "Additional reported identity and document abuse classification variation 1",
+      "category_code": "IDENTITY_DOCUMENT_ABUSE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-053",
+      "scenario_title": "Additional reported exploitation classification variation 1",
+      "category_code": "EXPLOITATION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-054",
+      "scenario_title": "Additional reported corruption classification variation 1",
+      "category_code": "CORRUPTION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-055",
+      "scenario_title": "Additional reported smuggling classification variation 1",
+      "category_code": "SMUGGLING",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-056",
+      "scenario_title": "Additional reported sexual violence and offences classification variation 1",
+      "category_code": "SEXUAL_VIOLENCE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-057",
+      "scenario_title": "Additional reported drug offences classification variation 1",
+      "category_code": "DRUG_OFFENCES",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-058",
+      "scenario_title": "Additional reported weapons offences classification variation 1",
+      "category_code": "WEAPONS_OFFENCES",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-059",
+      "scenario_title": "Additional reported public-order offences classification variation 1",
+      "category_code": "PUBLIC_ORDER",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-060",
+      "scenario_title": "Additional reported stalking and harassment classification variation 1",
+      "category_code": "STALKING_HARASSMENT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-061",
+      "scenario_title": "Additional reported environmental offences classification variation 1",
+      "category_code": "ENVIRONMENTAL_OFFENCES",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-062",
+      "scenario_title": "Additional reported animal cruelty and wildlife offences classification variation 1",
+      "category_code": "ANIMAL_CRUELTY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-063",
+      "scenario_title": "Additional reported justice and process obstruction classification variation 1",
+      "category_code": "JUSTICE_OBSTRUCTION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-064",
+      "scenario_title": "Additional reported financial and market offences classification variation 1",
+      "category_code": "FINANCIAL_CRIME",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-065",
+      "scenario_title": "Additional reported maritime security offences classification variation 1",
+      "category_code": "MARITIME_SECURITY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-066",
+      "scenario_title": "Additional reported organised criminal activity classification variation 1",
+      "category_code": "ORGANISED_CRIME",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-067",
+      "scenario_title": "Additional reported terrorism and extremist violence classification variation 1",
+      "category_code": "TERRORISM",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-068",
+      "scenario_title": "Additional reported border and immigration offences classification variation 1",
+      "category_code": "BORDER_IMMIGRATION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-069",
+      "scenario_title": "Additional reported theft classification variation 2",
+      "category_code": "THEFT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-070",
+      "scenario_title": "Additional reported burglary classification variation 2",
+      "category_code": "BURGLARY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-071",
+      "scenario_title": "Additional reported robbery classification variation 2",
+      "category_code": "ROBBERY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-072",
+      "scenario_title": "Additional reported fraud classification variation 2",
+      "category_code": "FRAUD",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-073",
+      "scenario_title": "Additional reported embezzlement classification variation 2",
+      "category_code": "EMBEZZLEMENT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-074",
+      "scenario_title": "Additional reported extortion classification variation 2",
+      "category_code": "EXTORTION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-075",
+      "scenario_title": "Additional reported assault classification variation 2",
+      "category_code": "ASSAULT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-076",
+      "scenario_title": "Additional reported homicide classification variation 2",
+      "category_code": "HOMICIDE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-077",
+      "scenario_title": "Additional reported unlawful restraint classification variation 2",
+      "category_code": "UNLAWFUL_RESTRAINT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-078",
+      "scenario_title": "Additional reported arson classification variation 2",
+      "category_code": "ARSON",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-079",
+      "scenario_title": "Additional reported sabotage classification variation 2",
+      "category_code": "SABOTAGE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-080",
+      "scenario_title": "Additional reported cyber intrusion classification variation 2",
+      "category_code": "CYBER_INTRUSION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-081",
+      "scenario_title": "Additional reported identity and document abuse classification variation 2",
+      "category_code": "IDENTITY_DOCUMENT_ABUSE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-082",
+      "scenario_title": "Additional reported exploitation classification variation 2",
+      "category_code": "EXPLOITATION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-083",
+      "scenario_title": "Additional reported corruption classification variation 2",
+      "category_code": "CORRUPTION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-084",
+      "scenario_title": "Additional reported smuggling classification variation 2",
+      "category_code": "SMUGGLING",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-085",
+      "scenario_title": "Additional reported sexual violence and offences classification variation 2",
+      "category_code": "SEXUAL_VIOLENCE",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-086",
+      "scenario_title": "Additional reported drug offences classification variation 2",
+      "category_code": "DRUG_OFFENCES",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-087",
+      "scenario_title": "Additional reported weapons offences classification variation 2",
+      "category_code": "WEAPONS_OFFENCES",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-088",
+      "scenario_title": "Additional reported public-order offences classification variation 2",
+      "category_code": "PUBLIC_ORDER",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-089",
+      "scenario_title": "Additional reported stalking and harassment classification variation 2",
+      "category_code": "STALKING_HARASSMENT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-090",
+      "scenario_title": "Additional reported environmental offences classification variation 2",
+      "category_code": "ENVIRONMENTAL_OFFENCES",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-091",
+      "scenario_title": "Additional reported animal cruelty and wildlife offences classification variation 2",
+      "category_code": "ANIMAL_CRUELTY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-092",
+      "scenario_title": "Additional reported justice and process obstruction classification variation 2",
+      "category_code": "JUSTICE_OBSTRUCTION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-093",
+      "scenario_title": "Additional reported financial and market offences classification variation 2",
+      "category_code": "FINANCIAL_CRIME",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-094",
+      "scenario_title": "Additional reported maritime security offences classification variation 2",
+      "category_code": "MARITIME_SECURITY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-095",
+      "scenario_title": "Additional reported organised criminal activity classification variation 2",
+      "category_code": "ORGANISED_CRIME",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-096",
+      "scenario_title": "Additional reported terrorism and extremist violence classification variation 2",
+      "category_code": "TERRORISM",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-097",
+      "scenario_title": "Additional reported border and immigration offences classification variation 2",
+      "category_code": "BORDER_IMMIGRATION",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-098",
+      "scenario_title": "Additional reported theft classification variation 3",
+      "category_code": "THEFT",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-099",
+      "scenario_title": "Additional reported burglary classification variation 3",
+      "category_code": "BURGLARY",
+      "expected_kind": "crime"
+    },
+    {
+      "scenario_id": "BP13-100-100",
+      "scenario_title": "Additional reported robbery classification variation 3",
+      "category_code": "ROBBERY",
+      "expected_kind": "crime"
+    }
+  ]
+}
