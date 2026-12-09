@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 import json
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 ACTORS = ("player", "npc-director:")
 INVESTIGATION_STATES = frozenset({"OPEN", "ACTIVE", "PAUSED", "BLOCKED", "DORMANT", "CLOSED"})
@@ -1182,6 +1182,7 @@ def record_decision(inv: Investigation, *, decision_id: str, question: str,
                     rationale: str, decision: str, actor_ref: str, tick: int,
                     reason: str, source_refs: tuple[str, ...] = (),
                     source_versions: Mapping[str, str] | None = None,
+                    source_version_reader: Callable[[str], str | None] | None = None,
                     alternatives_considered: tuple[str, ...] = (),
                     uncertainty: str = "", authority_ref: str = "PLAYER-DIRECTION",
                     authority_register: Any | None = None) -> Investigation:
@@ -1201,6 +1202,18 @@ def record_decision(inv: Investigation, *, decision_id: str, question: str,
     if any(not isinstance(version, str) or not version.strip()
            for version in versions.values()):
         raise InvestigationError("decision source versions must be non-empty immutable version identifiers")
+    if refs:
+        if source_version_reader is None or not callable(source_version_reader):
+            raise InvestigationError("decision source versions must be checked against their owning source registries")
+        for source_ref in refs:
+            try:
+                current_version = source_version_reader(source_ref)
+            except Exception as exc:
+                raise InvestigationError("owning source registry could not verify a decision source version") from exc
+            if not isinstance(current_version, str) or not current_version.strip():
+                raise InvestigationError("decision source is missing from its owning source registry")
+            if current_version != versions[source_ref]:
+                raise InvestigationError("decision source version does not match the owning source registry")
     return add_work_item(inv, record_id=decision_id, kind="DECISION",
         actor_ref=actor_ref, tick=tick, reason=reason, source_refs=refs,
         attributes={"question": _required(question, "question"),
