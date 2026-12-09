@@ -10,10 +10,10 @@ except ImportError:
 
 from runtime.bp18_suspects_offenders import (
     SuspectError, create_role, persist_role_bp38, validate_bp18_checkpoint_records,
-    bind_bp03_identity_from_postgres,
+    bind_bp03_identity_from_postgres, authorised_role_view_bp42,
 )
 from runtime.bp38_record_store import PostgresRecordStore
-from runtime.bp42_game_access import validate_hidden_truth_restore_gate
+from runtime.bp42_game_access import (\n    GameAccessPolicy, GameActor, GameActorKind, GameGrant,\n    InMemoryGameAccessAudit, validate_hidden_truth_restore_gate,\n)
 from runtime.recovery import CheckpointSource, PostgresRecoveryStore
 
 
@@ -98,6 +98,72 @@ class BP18BP39RestoreIntegrationTests(unittest.TestCase):
                 (missing_ref,),
             ).fetchone()[0]
         self.assertEqual(missing_count, 0)
+
+
+    def test_same_bp03_person_has_independent_case_roles_and_bp42_fails_closed(self):
+        source_ref = f"bp18:cross-case-person:{self.prefix}"
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            person_id = conn.execute(
+                "SELECT sw_people.create_person(%s,%s,%s,%s,%s)",
+                (f"BP18{self.prefix[:8]}", "CrossCase", source_ref,
+                 "test:bp18-cross-case", "Disposable cross-case BP03 identity fixture"),
+            ).fetchone()[0]
+
+        case_a = f"case-a-{self.prefix}"
+        case_b = f"case-b-{self.prefix}"
+        roles = []
+        for suffix, case_id in (("a", case_a), ("b", case_b)):
+            unresolved = create_role(
+                role_id=f"role-cross-{self.prefix}-{suffix}",
+                person_ref=source_ref, case_id=case_id,
+                role="SUSPECT", basis=f"independent case source assessment {suffix}",
+                source_refs=(f"cross-case-source-{self.prefix}-{suffix}",),
+                actor="npc-director:bp18-cross-case", tick=30,
+                event_id=f"cross-case-created-{self.prefix}-{suffix}",
+            )
+            bound = bind_bp03_identity_from_postgres(
+                unresolved, connect=self.connect, actor="player", tick=31,
+                event_id=f"cross-case-bound-{self.prefix}-{suffix}",
+            )
+            self.assertEqual(bound.bp03_person_id, person_id)
+            roles.append(bound)
+
+        keys = [f"bp18:cross-case:{self.prefix}:a", f"bp18:cross-case:{self.prefix}:b"]
+        for role, key in zip(roles, keys):
+            persist_role_bp38(
+                role, store=self.store, actor_ref="npc-director:bp18-cross-case",
+                tick=31, idempotency_key=key,
+            )
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            rows = conn.execute(
+                "SELECT payload_json,references_json FROM sw_core.canonical_record "
+                "WHERE idempotency_key IN (%s,%s) ORDER BY idempotency_key",
+                tuple(keys),
+            ).fetchall()
+        self.assertEqual(len(rows), 2)
+        payloads = [row[0] for row in rows]
+        self.assertEqual({item["bp03_person_id"] for item in payloads}, {person_id})
+        self.assertEqual({item["case_id"] for item in payloads}, {case_a, case_b})
+        self.assertTrue(all(f"case:{item['case_id']}" in row[1] for item, row in zip(payloads, rows)))
+        self.assertTrue(all(f"person:{source_ref}" in row[1] for row in rows))
+
+        player = GameActor("player:primary", GameActorKind.PLAYER)
+        field_root = f"case/{case_a}/suspect-role/{roles[0].role_id}/field/"
+        denied = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "suspect.read", field_root + "*", "active_play"),
+            GameGrant(GameActorKind.PLAYER, "suspect.read", field_root + "bp03_person_id",
+                      "active_play", False),
+        ), InMemoryGameAccessAudit())
+        with self.assertRaises(SuspectError):
+            authorised_role_view_bp42(roles[0], actor=player, policy=denied)
+
+        allowed = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "suspect.read", field_root + "*", "active_play"),
+        ), InMemoryGameAccessAudit())
+        view = authorised_role_view_bp42(roles[0], actor=player, policy=allowed)
+        self.assertEqual(view["bp03_person_id"], person_id)
+        self.assertEqual(view["case_id"], case_a)
+        self.assertNotIn("generator_truth", view)
 
     def test_checkpoint_captures_bp18_history_and_rejects_post_checkpoint_change(self):
         self.create_bp18_record("first")
