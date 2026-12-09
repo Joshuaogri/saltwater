@@ -267,3 +267,33 @@ def read_household_membership(membership: HouseholdMembership, *, actor_kind: st
         purpose="social_context_access",
     )
     return membership
+
+
+
+def bp42_social_context_authorizer(policy):
+    """Adapt the existing BP42 policy engine to BP36's narrow read callback.
+
+    This is an adapter, not a second permission engine. The supplied policy
+    remains authoritative and its normal decision audit is retained.
+    """
+    from runtime.bp42_game_access import (
+        GameAccessPolicy, GameActor, GameActorKind,
+    )
+    if not isinstance(policy, GameAccessPolicy):
+        raise SocialContextError("an authoritative BP42 GameAccessPolicy is required")
+
+    def authorize(actor_kind: str, actor_ref: str, action: str,
+                  resource: str, purpose: str) -> bool:
+        kind = {
+            "player": GameActorKind.PLAYER,
+            "npc_director": GameActorKind.NPC_DIRECTOR,
+        }.get(actor_kind)
+        if kind is None:
+            raise SocialContextError("unsupported BP36 actor kind")
+        decision = policy.decide(
+            GameActor(actor_ref, kind), action=action,
+            resource=resource, purpose=purpose,
+        )
+        return decision.allowed
+
+    return authorize
