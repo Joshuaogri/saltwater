@@ -34,7 +34,7 @@ DECLARE
   v_tick bigint;
 BEGIN
   INSERT INTO sw_auth.policy_version(policy_version,description,active)
-  VALUES ('pkg003-test','Disposable PKG-003 acceptance policy',true);
+  VALUES ('pkg003-test','Disposable PKG-003 acceptance policy',false);
 
   INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
   VALUES (v_admin,'saltwater-test','recruitment-approver','administrator','active'),
