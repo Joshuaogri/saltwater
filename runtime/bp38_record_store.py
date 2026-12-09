@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import re
+import hashlib
 from threading import RLock
 from typing import Any
 from uuid import UUID, uuid4
@@ -270,3 +271,102 @@ class InMemoryRecordStore:
                 (record for record in latest if ref in record.references),
                 key=lambda record: (record.recorded_tick, str(record.record_id)),
             ))
+
+
+
+class PostgresRecordStore:
+    """Durable BP38 adapter using an explicitly injected psycopg connection factory.
+
+    The adapter never chooses a database or opens a connection until a method is
+    called. The caller supplies the authorised database connection.
+    """
+
+    def __init__(self, connect):
+        if not callable(connect):
+            raise RecordStoreError("a PostgreSQL connection factory is required")
+        self._connect = connect
+
+    def create_record(
+        self, *, owner_domain, record_type, schema_version, payload,
+        references, source_ref, actor_ref, recorded_tick, idempotency_key,
+    ):
+        owner = InMemoryRecordStore._text(owner_domain, "owner_domain", _DOMAIN, 48)
+        kind = InMemoryRecordStore._text(record_type, "record_type", _TYPE, 64)
+        if type(schema_version) is not int or schema_version < 1:
+            raise RecordStoreError("schema_version must be a positive integer")
+        encoded = InMemoryRecordStore._payload(payload)
+        refs = InMemoryRecordStore._refs(references)
+        source = InMemoryRecordStore._text(source_ref, "source_ref", _REF, 160)
+        actor = InMemoryRecordStore._actor(actor_ref)
+        tick = InMemoryRecordStore._tick(recorded_tick)
+        key = InMemoryRecordStore._text(idempotency_key, "idempotency_key", _KEY, 128)
+        signature = json.dumps(
+            [owner, kind, schema_version, encoded, refs, source, actor, tick],
+            ensure_ascii=False, separators=(",", ":"),
+        )
+        digest = hashlib.sha256(signature.encode("utf-8")).hexdigest()
+        record_id = uuid4()
+        event_id = uuid4()
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO sw_core.canonical_record(
+                          record_id,owner_domain,record_type,schema_version,version,
+                          payload_json,references_json,source_ref,actor_ref,recorded_tick,
+                          idempotency_key,content_digest
+                        ) VALUES (%s,%s,%s,%s,1,%s::jsonb,%s::jsonb,%s,%s,%s,%s,%s)
+                        ON CONFLICT (idempotency_key) DO NOTHING
+                        RETURNING record_id,owner_domain,record_type,schema_version,version,
+                                  payload_json,references_json,source_ref,actor_ref,
+                                  recorded_tick,idempotency_key,supersedes_record_id
+                        """,
+                        (record_id, owner, kind, schema_version, encoded,
+                         json.dumps(refs), source, actor, tick, key, digest),
+                    )
+                    row = cur.fetchone()
+                    if row is None:
+                        cur.execute(
+                            """
+                            SELECT record_id,owner_domain,record_type,schema_version,version,
+                                   payload_json,references_json,source_ref,actor_ref,
+                                   recorded_tick,idempotency_key,supersedes_record_id,content_digest
+                            FROM sw_core.canonical_record WHERE idempotency_key=%s
+                            """, (key,),
+                        )
+                        prior = cur.fetchone()
+                        if prior is None or prior[12] != digest:
+                            raise RecordStoreError(
+                                "idempotency key conflicts with a different record"
+                            )
+                        row = prior[:12]
+                    else:
+                        cur.execute(
+                            """
+                            INSERT INTO sw_core.canonical_record_event(
+                              event_id,record_id,event_type,actor_ref,recorded_tick,
+                              reason,idempotency_key
+                            ) VALUES (%s,%s,'RECORD_CREATED',%s,%s,'initial record',%s)
+                            """, (event_id, row[0], actor, tick, key),
+                        )
+            payload_value = row[9] if False else None
+            raw_payload = payload if row[0] == record_id else None
+            if raw_payload is None:
+                # The idempotent path returns the stored payload in row[5].
+                stored_payload = row[5]
+                if isinstance(stored_payload, str):
+                    stored_payload = json.loads(stored_payload)
+                raw_payload = stored_payload
+            refs_value = row[6]
+            if isinstance(refs_value, str):
+                refs_value = json.loads(refs_value)
+            return CanonicalRecord(
+                row[0], row[1], row[2], row[3], row[4],
+                json.dumps(raw_payload, ensure_ascii=False, sort_keys=True,
+                           separators=(",", ":"), allow_nan=False),
+                tuple(refs_value), row[7], row[8], row[9], row[10], row[11],
+            )
+        finally:
+            conn.close()
