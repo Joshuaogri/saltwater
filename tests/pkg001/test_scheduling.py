@@ -100,9 +100,14 @@ class TickSchedulerTests(unittest.TestCase):
         kernel = self.kernel
 
         class PauseAfterClaimStore(InMemoryScheduleStore):
+            def __init__(self):
+                super().__init__()
+                self.pause_once = True
+
             def claim_due(self, world_tick):
                 claimed = super().claim_due(world_tick)
-                if claimed is not None:
+                if claimed is not None and self.pause_once:
+                    self.pause_once = False
                     kernel.transition(Lifecycle.PAUSED)
                 return claimed
 
