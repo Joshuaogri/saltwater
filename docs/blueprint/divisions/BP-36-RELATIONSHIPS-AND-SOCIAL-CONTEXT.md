@@ -41,14 +41,14 @@ BP36 records who is connected to whom, the type and source of that connection, a
 ## Compact implementation
 
 - `runtime/bp36_social_context.py`: sourced relationship assertions/transitions, household creation, membership addition and ending.
-- `runtime/bp36_postgres.py`: additive PostgreSQL writer for initial relationship assertions and household creation. It calls the injected BP42 authorizer before opening a connection and writes aggregate, parties and event in one transaction. It accepts canonical BP03 integer person IDs and BP04 premises references; it creates neither.
-- `tests/pkg001/test_bp36_postgres.py`: five isolated fake-connection tests for authorization-before-connect, denial, atomic rollback and household constraints.
+- `runtime/bp36_postgres.py`: additive PostgreSQL writer for relationship assertions, household creation, membership addition and membership ending. Each operation authorizes through the injected BP42 callback before connecting and records its event in the same transaction. Membership ending appends a successor version; it does not update history. Active membership is determined by the latest leaf in the successor chain, with per-person/household serialization on additions.
+- `tests/pkg001/test_bp36_postgres.py`: seven isolated fake-connection tests for authorization-before-connect, denial, atomic rollback and household constraints.
 - `tests/pkg001/test_bp36_social_context.py`: eighteen focused acceptance tests, including BP42 protected-read allow/deny/failure cases.
 - `read_relationship`, `read_household` and `read_household_membership` delegate each protected read to an injected BP42 authorization adapter using actor, action, exact resource and purpose; missing, failing, false or non-boolean decisions fail closed.
 - `PostgresBP03PersonKnowledgeReader` reuses the existing BP03 `sw_people.person_knowledge_item` table, gates reads through the actual BP42 `GameAccessPolicy`, scopes queries to one canonical person, and excludes knowledge acquired or recorded after the requested simulation tick.
 - The knowledge projection exposes source and confidence metadata, not the referenced information content; authorization is checked before opening the database connection.
 - Immutable records and append-only event history.
-- The schema remains a design-only proposal, not an applied migration. The writer has only been exercised with isolated fake connections; no real PostgreSQL acceptance, migration, Neon write, import or upload has occurred. Membership writes, transitions, durable reads, idempotent replay and BP39 restore remain unverified.
+- The schema remains a design-only proposal, not an applied migration. The writer has only been exercised with isolated fake connections; no real PostgreSQL acceptance, migration, Neon write, import or upload has occurred. Membership addition and ending now have BP42-gated transactional writer methods. Ending appends a successor version rather than mutating the prior record; the proposal models current state as the leaf of an immutable successor chain. Durable reads, idempotent replay, real PostgreSQL acceptance and BP39 restore remain unverified.
 
 ## Deferred integrations
 
