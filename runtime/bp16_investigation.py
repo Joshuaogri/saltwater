@@ -679,6 +679,39 @@ def create_handover(inv: Investigation, *, handover_id: str,
         source_refs=knowledge_refs)
 
 
+
+def assign_npc_task(inv: Investigation, *, task_id: str, npc_ref: str,
+                    capabilities: tuple[str, ...], authorities: tuple[str, ...],
+                    known_source_refs: tuple[str, ...], available: bool,
+                    simulation_paused: bool, access_policy: Any,
+                    actor_ref: str, tick: int, reason: str,
+                    event_id: str) -> Investigation:
+    """BP42-authorised, fail-closed assignment; NPC work is never self-selected."""
+    from runtime.bp16_access import require_investigation_access
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="write", investigation_id=inv.investigation_id,
+            purpose="assign_investigative_task")
+    except PermissionError as exc:
+        raise PermissionError("BP42 denied investigative task assignment") from exc
+    task = next((x for x in inv.tasks if x.task_id == task_id), None)
+    if task is None:
+        raise InvestigationError("task not found")
+    if task.status not in {"OPEN", "BLOCKED"}:
+        raise InvestigationError("only open or blocked tasks may be assigned")
+    candidate = replace(task, status="ASSIGNED", owner_ref=_actor(npc_ref))
+    eligible, explanation = npc_task_eligibility(candidate, npc_ref=npc_ref,
+        capabilities=capabilities, authorities=authorities,
+        known_source_refs=known_source_refs, available=available,
+        simulation_paused=simulation_paused)
+    if not eligible:
+        raise PermissionError(explanation)
+    return update_task(inv, task_id=task_id, new_status="ASSIGNED",
+        owner_ref=npc_ref, actor_ref=actor_ref, tick=tick, reason=reason,
+        event_id=event_id)
+
+
+
 def record_npc_task_result(inv: Investigation, *, task_id: str, npc_ref: str,
                            capabilities: tuple[str, ...], authorities: tuple[str, ...],
                            known_source_refs: tuple[str, ...], available: bool,
