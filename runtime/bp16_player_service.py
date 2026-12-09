@@ -252,6 +252,29 @@ class PostgresBP16PlayerService:
         except (InvestigationError, PostgresInvestigationPortError, ValueError) as exc:
             raise BP16PlayerServiceError(str(exc)) from exc
 
+    def show_interview(self, investigation_id: str, request_id: str) -> str:
+        """Display BP19 interview turns without copying them into BP16 storage."""
+        if self._specialist_workflow is None or not callable(
+            getattr(self._specialist_workflow, "read_interview", None)
+        ):
+            raise BP16PlayerServiceError("BP19 interview reader is not connected.")
+        try:
+            interview = self._specialist_workflow.read_interview(
+                investigation_id, request_id, actor_ref="player"
+            )
+        except Exception as exc:
+            raise BP16PlayerServiceError("BP19 interview could not be read.") from exc
+        lines = [
+            f"Interview {interview.interview_id} | Case {interview.case_id} | State {interview.state}",
+            f"Purpose: {interview.purpose}",
+            "Recorded turns:",
+        ]
+        for turn in interview.turns:
+            lines.append(f"- Tick {turn.tick} | {turn.speaker_ref} | {turn.kind}: {turn.content}")
+        if not interview.turns:
+            lines.append("- No turns have been recorded.")
+        return "\\n".join(lines)
+
     def show(self, investigation_id: str) -> str:
         inv = self._read(investigation_id)
         # Expose only player-facing work fields. Source material and specialist-
