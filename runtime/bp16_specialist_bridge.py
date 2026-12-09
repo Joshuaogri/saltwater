@@ -550,13 +550,20 @@ def retrieve_specialist_record(investigation: Investigation, registry: Specialis
 
 
 
-def record_bp25_arrest_execution(registry: SpecialistRegistry, *, request_id: str,
+def record_bp25_arrest_execution(investigation: Investigation, registry: SpecialistRegistry, *, request_id: str,
                                  decision: str, decision_ref: str,
                                  execution_outcome: str, actor_ref: str,
-                                 tick: int, event_id: str, reason: str
+                                 tick: int, event_id: str, reason: str,
+                                 access_policy: GameAccessPolicy
                                  ) -> tuple[SpecialistRegistry, Any]:
     """Progress a BP25 arrest record through its own decision/execution APIs."""
     from runtime.bp25_arrests_warrants import decide_arrest, record_arrest_execution
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="dispatch_specialist", investigation_id=investigation.investigation_id,
+            purpose="specialist_request")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied BP25 arrest progression") from exc
     dispatch = next((x for x in registry.dispatches if x.request_id == request_id
                      and x.owner_division == "BP25"), None)
     if dispatch is None or dispatch.source_record.__class__.__name__ != "ArrestRecord":
@@ -582,5 +589,97 @@ def record_bp25_arrest_execution(registry: SpecialistRegistry, *, request_id: st
     new_registry = SpecialistRegistry(tuple(updated if x.request_id == request_id else x
         for x in registry.dispatches))
     return new_registry, changed
+
+
+def progress_bp25_warrant(investigation: Investigation, registry: SpecialistRegistry, *,
+                          request_id: str, actor_ref: str, tick: int,
+                          access_policy: GameAccessPolicy, operation: str,
+                          event_id: str, decision: str | None = None,
+                          new_status: str | None = None, reason: str = "",
+                          new_expiry_ref: str | None = None
+                          ) -> tuple[SpecialistRegistry, Any]:
+    """Progress BP25 warrant decision, variation, suspension or execution state."""
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="dispatch_specialist", investigation_id=investigation.investigation_id,
+            purpose="specialist_request")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied BP25 warrant progression") from exc
+    dispatch = next((x for x in registry.dispatches
+        if x.request_id == request_id and x.owner_division == "BP25"), None)
+    if dispatch is None or dispatch.source_record.__class__.__name__ != "WarrantRecord":
+        raise SpecialistDispatchError("a dispatched BP25 warrant record is required")
+    try:
+        if operation == "DECISION":
+            if decision not in {"ISSUED", "PARTIALLY_ISSUED", "REFUSED"}:
+                raise SpecialistDispatchError("warrant decision must be ISSUED, PARTIALLY_ISSUED or REFUSED")
+            changed = bp25.decide_warrant(dispatch.source_record, decision=decision,
+                actor_ref=actor_ref, tick=tick, event_id=event_id,
+                reason=reason or f"Warrant {decision.lower()}")
+        elif operation == "UPDATE":
+            if not isinstance(new_status, str) or not new_status.strip():
+                raise SpecialistDispatchError("warrant update requires new_status")
+            changed = bp25.update_warrant(dispatch.source_record, new_status=new_status,
+                actor_ref=actor_ref, tick=tick, event_id=event_id,
+                reason=reason or f"Warrant {new_status.lower()}",
+                new_expiry_ref=new_expiry_ref)
+        else:
+            raise SpecialistDispatchError("BP25 warrant operation must be DECISION or UPDATE")
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError("BP25 rejected warrant progression") from exc
+    updated = replace(dispatch, source_record=changed)
+    return SpecialistRegistry(tuple(updated if x.request_id == request_id else x
+        for x in registry.dispatches)), changed
+
+
+def progress_bp25_search(investigation: Investigation, registry: SpecialistRegistry, *,
+                         request_id: str, actor_ref: str, tick: int,
+                         access_policy: GameAccessPolicy, operation: str,
+                         event_id: str, new_status: str | None = None,
+                         exhibit_ref: str | None = None,
+                         authority_ref: str | None = None,
+                         reason: str = ""
+                         ) -> tuple[SpecialistRegistry, Any]:
+    """Progress BP25 search and link seizures to actual BP23 exhibit records."""
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="dispatch_specialist", investigation_id=investigation.investigation_id,
+            purpose="specialist_request")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied BP25 search progression") from exc
+    dispatch = next((x for x in registry.dispatches
+        if x.request_id == request_id and x.owner_division == "BP25"), None)
+    if dispatch is None or dispatch.source_record.__class__.__name__ != "SearchRecord":
+        raise SpecialistDispatchError("a dispatched BP25 search record is required")
+    try:
+        if operation == "STATE":
+            if not isinstance(new_status, str) or not new_status.strip():
+                raise SpecialistDispatchError("search state requires new_status")
+            changed = bp25.update_search(dispatch.source_record, new_status=new_status,
+                actor_ref=actor_ref, tick=tick, event_id=event_id,
+                reason=reason or f"Search {new_status.lower()}")
+        elif operation == "SEIZURE":
+            if not isinstance(exhibit_ref, str) or not exhibit_ref.strip():
+                raise SpecialistDispatchError("seizure requires a BP23 exhibit reference")
+            exhibit = next((x for x in registry.dispatches
+                if x.owner_division == "BP23" and x.record_ref == exhibit_ref
+                and x.source_record.__class__.__name__ == "Exhibit"), None)
+            if exhibit is None:
+                raise SpecialistDispatchError("seizure must reference an actual BP23 exhibit record")
+            changed = bp25.record_seizure(dispatch.source_record,
+                exhibit_ref=exhibit_ref, authority_ref=authority_ref or "",
+                actor_ref=actor_ref, tick=tick, event_id=event_id,
+                reason=reason or "Seizure recorded against BP23 exhibit")
+        else:
+            raise SpecialistDispatchError("BP25 search operation must be STATE or SEIZURE")
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError("BP25 rejected search progression") from exc
+    updated = replace(dispatch, source_record=changed)
+    return SpecialistRegistry(tuple(updated if x.request_id == request_id else x
+        for x in registry.dispatches)), changed
 
 
