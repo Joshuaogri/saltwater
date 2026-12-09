@@ -79,8 +79,7 @@ class PostgresBP16NPCReadinessReader:
                         FROM sw_police.personnel p
                         WHERE p.personnel_id=%s
                         """,
-                        (world_tick, world_tick, world_tick,
-                         world_tick, world_tick, personnel_id),
+                        (world_tick, world_tick, world_tick, world_tick, personnel_id),
                     )
                     row = cur.fetchone()
             if row is None:
