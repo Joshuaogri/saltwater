@@ -520,7 +520,7 @@ class PostgresIncidentService:
                           %s,%s,%s,%s,NULL,NULL,%s,%s
                         )
                         """,
-                        (incident_id, decision.active_person_id, authority_ref,
+                        (incident_id, authority_ref,
                          reviewed.review.reviewed_tick,
                          "Original override and BP30/BP42 authority are retained in preceding incident history.",
                          "CONFIRMED, REVERSED, or NO_FURTHER_ACTION",
