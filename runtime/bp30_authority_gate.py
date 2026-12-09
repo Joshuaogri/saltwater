@@ -31,9 +31,16 @@ def require_action_authority(register: AuthorityRegister, *, authority_ref: str,
     if not isinstance(investigation, Investigation):
         raise AuthorityGateError("an investigation context is required")
     try:
-        require_governance_authority(register, authority_ref=authority_ref,
-            holder_ref=actor_ref, action=action,
-            scope_ref=f"investigation:{investigation.investigation_id}", tick=tick)
+        scope_ref = f"investigation:{investigation.investigation_id}"
+        durable_check = getattr(register, "require_authority", None)
+        if callable(durable_check):
+            durable_check(authority_ref=authority_ref, actor_ref=actor_ref,
+                action=action, scope_ref=scope_ref, tick=tick,
+                scope_kind="investigation")
+        else:
+            require_governance_authority(register, authority_ref=authority_ref,
+                holder_ref=actor_ref, action=action,
+                scope_ref=scope_ref, tick=tick)
     except (PermissionError, GovernanceError, ValueError) as exc:
         raise AuthorityGateError(
             f"BP30 has no active grant for {actor_ref}, {action}, "
