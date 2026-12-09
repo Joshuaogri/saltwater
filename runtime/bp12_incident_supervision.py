@@ -227,6 +227,12 @@ class BP12IncidentSupervisor:
         status = incident.get("status")
         if type(incident_id) is not int or incident_id < 1:
             raise ValueError("A positive canonical incident ID is required.")
+        if status not in {
+            "RECEIVED", "AWAITING_TRIAGE", "ASSESSED", "ALLOCATED", "DISPATCHED",
+            "RESPONDING", "ATTENDED", "ACTIVE_MANAGEMENT", "MONITORING",
+            "RESOLVED", "CLOSED", "CANCELLED", "DUPLICATE_LINKED", "REOPENED",
+        }:
+            raise ValueError("Unsupported canonical incident status.")
         if status in _TERMINAL:
             return None
         if type(tick) is not int or tick < 0:
@@ -276,7 +282,10 @@ class BP12IncidentSupervisor:
         active = []
         cluster_refs = {row.get("cluster_ref") for row in incidents
                         if isinstance(row, dict) and row.get("cluster_ref")}
-        if len(cluster_refs) > 1:
+        if len(incidents) > 1 and (
+            len(cluster_refs) != 1
+            or any(not isinstance(row, dict) or not row.get("cluster_ref") for row in incidents)
+        ):
             raise ValueError("Major incident group must share one canonical cluster reference.")
         for row in incidents:
             if not isinstance(row, dict) or type(row.get("incident_id")) is not int:
