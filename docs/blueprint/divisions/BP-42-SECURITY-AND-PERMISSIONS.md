@@ -480,3 +480,12 @@ The BP12 incident service consumes the BP11 override permit in `override_priorit
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **14 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+
+## 30. Independent approval and execution boundary — BP30 durable contract (2026-12-09)
+
+BP30 proposal `0061_bp30_governance_authority_records.sql` now exposes a separate `sw_governance.decision_execution_authorises(...)` contract for restricted operations requiring separation of duties. Unlike the established approval/holder resolver, this execution resolver requires three distinct references: decision proposer, decision approver and executor. The executor must be the recipient of the linked BP30 authority grant, and the approved decision and grant must match the exact action, scope and effective tick. Expiry, suspension and revocation of the grant are checked at decision time.
+
+`PostgresBP30AuthorityResolver.require_independent_execution(...)` calls the durable function on every request and fails closed on a false result or database error. Disposable acceptance verifies the positive executor path, rejects proposer/approver execution, rejects a self-approved decision, and checks the function's game-role execution privileges. The BP30 database acceptance step and BP07 independent service-credit guard passed in PKG-001 run [48358576366](https://github.com/Joshuaogri/saltwater/actions/runs/48358576366). The overall PKG-001 run had completed its test steps successfully; its final workflow status had not yet refreshed when recorded.
+
+This is a reusable durable governance primitive, not proof of universal BP42 enforcement. Existing consumers have not all been migrated to the independent-execution route. BP42-AT-06 remains PARTIAL until restricted workflows are mapped and integrated. The separate BP42 delegated-grant lifecycle and subdelegation controls remain outstanding. Production Neon was not accessed or changed.
