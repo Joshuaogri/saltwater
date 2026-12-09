@@ -335,9 +335,17 @@ def add_work_item(inv: Investigation, *, record_id: str, kind: str,
     if kind == "SPECIALIST_REQUEST" and status not in {"DRAFT", "SUBMITTED", "FULFILLED", "PARTIAL", "DECLINED", "UNAVAILABLE", "NO_HIT", "INCONCLUSIVE", "DELAYED", "WITHDRAWN", "INVALID", "CLARIFICATION"}:
         raise InvestigationError("invalid specialist request state")
     if kind == "HYPOTHESIS":
-        names = {k for k, _ in attrs}
-        if "supporting_refs" not in names or "contrary_refs" not in names:
+        values = dict(attrs)
+        if "supporting_refs" not in values or "contrary_refs" not in values:
             raise InvestigationError("hypotheses must preserve supporting and contrary references")
+        confidence = values.get("subjective_confidence")
+        if confidence not in {None, "UNASSESSED"} and not values.get("confidence_rationale"):
+            raise InvestigationError("assessed hypothesis confidence requires a subjective rationale")
+    if kind == "DECISION":
+        values = dict(attrs)
+        for field in ("question", "rationale", "decision", "authority_ref"):
+            if not isinstance(values.get(field), str) or not values[field].strip():
+                raise InvestigationError(f"material decision requires {field}")
     events = _append(inv, event_id=event_id or f"{record_id}:CREATED", kind=kind + "_CREATED",
         actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=record_id, source_refs=source_refs)
     item = InvestigationItem(record_id, kind, status, _actor(actor_ref), tick, attrs)
@@ -355,7 +363,12 @@ def update_work_item(inv: Investigation, *, record_id: str, status: str,
         raise InvestigationError("invalid lead disposition")
     if item.kind == "SPECIALIST_REQUEST" and status not in REQUEST_OUTCOMES | {"DRAFT", "SUBMITTED"}:
         raise InvestigationError("invalid specialist request outcome")
-    attrs = item.attributes if attributes is None else _attributes(attributes)
+    attrs_dict = dict(item.attributes if attributes is None else _attributes(attributes))
+    prior_history = list(attrs_dict.get("status_history", ()))
+    prior_history.append({"status": item.status, "tick": tick,
+                          "actor_ref": _actor(actor_ref), "reason": _required(reason, "reason")})
+    attrs_dict["status_history"] = prior_history
+    attrs = _attributes(attrs_dict)
     events = _append(inv, event_id=event_id, kind=item.kind + "_UPDATED",
         actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=record_id, source_refs=source_refs)
     changed = replace(item, status=_required(status, "status"), attributes=attrs)
@@ -437,6 +450,117 @@ def record_review(inv: Investigation, *, review_id: str, reviewer_ref: str,
                     "independent": bool(independent)}, status="RECORDED", event_id=event_id)
 
 
+
+def retry_task(inv: Investigation, *, prior_task_id: str, new_task_id: str,
+               actor_ref: str, tick: int, reason: str,
+               owner_ref: str | None = None) -> Investigation:
+    """Create a new linked attempt; never reset or overwrite the prior task."""
+    prior = next((x for x in inv.tasks if x.task_id == prior_task_id), None)
+    if prior is None:
+        raise InvestigationError("prior task not found")
+    retried = add_task(inv, task_id=new_task_id, description=prior.description,
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        required_capabilities=prior.required_capabilities,
+        required_authorities=prior.required_authorities,
+        knowledge_refs=prior.knowledge_refs, dependencies=prior.dependencies,
+        priority=prior.priority, due_tick=None, attempt_of=prior_task_id)
+    if owner_ref is not None:
+        retried = update_task(retried, task_id=new_task_id, new_status="ASSIGNED",
+            owner_ref=owner_ref, actor_ref=actor_ref, tick=tick,
+            reason="Assign linked retry attempt", event_id=f"{new_task_id}:ASSIGNED")
+    return retried
+
+
+def link_duplicate_leads(inv: Investigation, *, primary_lead_id: str,
+                         duplicate_lead_id: str, actor_ref: str, tick: int,
+                         reason: str, event_id: str) -> Investigation:
+    primary = next((x for x in inv.items if x.record_id == primary_lead_id and x.kind == "LEAD"), None)
+    duplicate = next((x for x in inv.items if x.record_id == duplicate_lead_id and x.kind == "LEAD"), None)
+    if primary is None or duplicate is None or primary_lead_id == duplicate_lead_id:
+        raise InvestigationError("two distinct existing leads are required")
+    p_attrs = dict(primary.attributes)
+    linked = list(p_attrs.get("linked_duplicate_ids", ()))
+    if duplicate_lead_id not in linked:
+        linked.append(duplicate_lead_id)
+    inv = update_work_item(inv, record_id=primary_lead_id, status=primary.status,
+        actor_ref=actor_ref, tick=tick, reason=reason, event_id=f"{event_id}:PRIMARY",
+        attributes={**p_attrs, "linked_duplicate_ids": linked})
+    d_attrs = dict(duplicate.attributes)
+    inv = update_work_item(inv, record_id=duplicate_lead_id, status="DUPLICATE",
+        actor_ref=actor_ref, tick=tick, reason=reason, event_id=f"{event_id}:DUPLICATE",
+        attributes={**d_attrs, "duplicate_of": primary_lead_id})
+    return inv
+
+
+def record_source_supersession(inv: Investigation, *, old_source_ref: str,
+                               new_source_ref: str, old_version: str,
+                               new_version: str, actor_ref: str, tick: int,
+                               reason: str, event_id: str) -> Investigation:
+    if old_source_ref == new_source_ref or old_source_ref not in inv.source_refs:
+        raise InvestigationError("supersession requires an existing source and a distinct replacement")
+    return add_work_item(inv, record_id=f"SOURCE-SUPERSESSION:{event_id}",
+        kind="CHRONOLOGY_NOTE", actor_ref=actor_ref, tick=tick, reason=reason,
+        source_refs=(old_source_ref, new_source_ref),
+        attributes={"record_type":"SOURCE_SUPERSESSION",
+            "old_source_ref":old_source_ref,"old_source_version":_required(old_version,"old_version"),
+            "new_source_ref":_required(new_source_ref,"new_source_ref"),
+            "new_source_version":_required(new_version,"new_version"),
+            "prior_decisions_unchanged":True,"notification_required":True}, event_id=event_id)
+
+
+def create_plan_version(inv: Investigation, *, plan_id: str, version: int,
+                        scope: str, objectives: tuple[str, ...],
+                        actor_ref: str, tick: int, reason: str,
+                        approval_state: str = "WORKING",
+                        supervisor_ref: str | None = None,
+                        approval_ref: str | None = None) -> Investigation:
+    if type(version) is not int or version < 1 or approval_state not in {"WORKING","APPROVED_FOR_DIRECTION"}:
+        raise InvestigationError("invalid plan version or approval state")
+    if approval_state == "APPROVED_FOR_DIRECTION" and not all((supervisor_ref, approval_ref)):
+        raise InvestigationError("directional plan approval requires supervisor and authority reference")
+    return add_work_item(inv, record_id=plan_id, kind="WORKSTREAM",
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        attributes={"record_type":"INVESTIGATION_PLAN","version":version,
+            "scope":_required(scope,"scope"),"objectives":objectives,
+            "approval_state":approval_state,"supervisor_ref":supervisor_ref,
+            "approval_ref":approval_ref})
+
+
+def create_investigation_report(inv: Investigation, *, report_id: str,
+                                as_of_tick: int, author_ref: str, scope: str,
+                                summary: str, source_versions: Mapping[str, str],
+                                limitations: tuple[str, ...], classification: str,
+                                actor_ref: str, tick: int, reason: str) -> Investigation:
+    if as_of_tick < inv.created_tick or as_of_tick > tick:
+        raise InvestigationError("report as-of tick must fall within investigation chronology")
+    if not source_versions or any(not k or not v for k, v in source_versions.items()):
+        raise InvestigationError("report must identify exact source versions")
+    return add_work_item(inv, record_id=report_id, kind="CHRONOLOGY_NOTE",
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        source_refs=tuple(source_versions.keys()),
+        attributes={"record_type":"INTERNAL_ASSESSMENT_DRAFT","as_of_tick":as_of_tick,
+            "author_ref":_required(author_ref,"author_ref"),"scope":_required(scope,"scope"),
+            "summary":_required(summary,"summary"),"source_versions":dict(source_versions),
+            "limitations":limitations,"classification":_required(classification,"classification"),
+            "adjudicated_fact":False,"disclosure_owner":"BP27"})
+
+
+def investigation_register_page(inv: Investigation, *, offset: int, limit: int) -> tuple[InvestigationItem, ...]:
+    if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 200:
+        raise InvestigationError("register pagination requires offset >= 0 and limit 1..200")
+    return inv.items[offset:offset + limit]
+
+
+def investigation_completion_state(inv: Investigation) -> dict[str, Any]:
+    outstanding = tuple(x.record_id for x in inv.items
+        if x.kind == "SPECIALIST_REQUEST" and x.status in {"DRAFT","SUBMITTED","DELAYED","CLARIFICATION"})
+    open_tasks = tuple(x.task_id for x in inv.tasks if x.status not in {"COMPLETED","CANCELLED"})
+    return {"status":inv.status,"outstanding_specialist_requests":outstanding,
+            "open_tasks":open_tasks,"administratively_complete":not outstanding and not open_tasks,
+            "warning":"Administrative completeness is not a finding of truth or guilt."}
+
+
+
 def npc_task_eligibility(task: InvestigationTask, *, npc_ref: str,
                          capabilities: tuple[str, ...], authorities: tuple[str, ...],
                          known_source_refs: tuple[str, ...], available: bool,
@@ -491,7 +615,8 @@ def add_hypothesis(inv: Investigation, *, hypothesis_id: str, proposition: str,
                    supporting_refs: tuple[str, ...], contrary_refs: tuple[str, ...],
                    actor_ref: str, tick: int, reason: str,
                    assumptions: tuple[str, ...] = (),
-                   subjective_confidence: str | None = None) -> Investigation:
+                   subjective_confidence: str | None = None,
+                   confidence_rationale: str = "") -> Investigation:
     if subjective_confidence is not None and subjective_confidence not in {
         "LOW", "MODERATE", "HIGH", "UNASSESSED"
     }:
@@ -502,19 +627,21 @@ def add_hypothesis(inv: Investigation, *, hypothesis_id: str, proposition: str,
         attributes={"proposition": _required(proposition, "proposition"),
                     "supporting_refs": supporting_refs, "contrary_refs": contrary_refs,
                     "assumptions": assumptions,
-                    "subjective_confidence": subjective_confidence})
+                    "subjective_confidence": subjective_confidence,
+                    "confidence_rationale": confidence_rationale})
 
 
 def record_decision(inv: Investigation, *, decision_id: str, question: str,
                     rationale: str, decision: str, actor_ref: str, tick: int,
                     reason: str, source_refs: tuple[str, ...] = (),
                     alternatives_considered: tuple[str, ...] = (),
-                    uncertainty: str = "") -> Investigation:
+                    uncertainty: str = "", authority_ref: str = "PLAYER-DIRECTION") -> Investigation:
     return add_work_item(inv, record_id=decision_id, kind="DECISION",
         actor_ref=actor_ref, tick=tick, reason=reason, source_refs=source_refs,
         attributes={"question": _required(question, "question"),
                     "rationale": _required(rationale, "rationale"),
                     "decision": _required(decision, "decision"),
+                    "authority_ref": _required(authority_ref, "authority_ref"),
                     "alternatives_considered": alternatives_considered,
                     "uncertainty": uncertainty}, status="RECORDED")
 
