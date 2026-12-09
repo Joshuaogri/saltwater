@@ -651,7 +651,7 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(inv.events[-1].source_refs, ("BP19:STATEMENT-1","BP21:ITEM-1"))
         attrs = dict(inv.items[-1].attributes)
         self.assertEqual(attrs["unresolved_lead_refs"], ("LEAD-HO-1",))
-        self.assertEqual(attrs["source_versions"], {"BP21:ITEM-1":"v4"})
+        self.assertEqual(dict(attrs["source_versions"]), {"BP21:ITEM-1":"v4"})
 
     def test_npc_work_result_requires_authority_knowledge_and_active_simulation(self):
         inv = add_task(self.inv, task_id="T-1", description="Check a supplied record",
