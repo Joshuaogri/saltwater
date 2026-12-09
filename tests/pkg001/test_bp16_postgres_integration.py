@@ -12,7 +12,7 @@ from runtime.bp16_investigation import (
     create_handover, acknowledge_handover,
 )
 from runtime.postgres_investigation_port import PostgresInvestigationPort, PostgresInvestigationPortError
-from runtime.bp16_npc_readiness import PostgresBP16NPCReadinessReader
+from runtime.bp16_npc_readiness import BP16NPCReadinessError, PostgresBP16NPCReadinessReader
 from runtime.recovery import PostgresRecoveryStore, CheckpointSource
 
 
@@ -25,7 +25,7 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         # A missing UUID still forces PostgreSQL to parse/plan the complete
         # BP06/BP08 query and resolve every referenced canonical relation.
         with self.assertRaisesRegex(
-            Exception, "BP06 personnel record does not exist"
+            BP16NPCReadinessError, "BP06 personnel record does not exist"
         ):
             PostgresBP16NPCReadinessReader(connect).read(
                 "00000000-0000-0000-0000-000000000000", world_tick=0
