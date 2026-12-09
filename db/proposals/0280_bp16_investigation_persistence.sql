@@ -97,7 +97,7 @@ BEGIN
    OR v_prior.reason<>p_reason OR v_prior.source_refs<>p_source_refs
   THEN RAISE EXCEPTION 'BP16 idempotency conflict'; END IF;
   RETURN QUERY SELECT p_investigation_id,
-    (SELECT record_version FROM sw_police.investigation_record WHERE investigation_record.investigation_id=p_investigation_id),true;
+    (SELECT r.record_version FROM sw_police.investigation_record AS r WHERE r.investigation_id=p_investigation_id),true;
   RETURN;
  END IF;
 
