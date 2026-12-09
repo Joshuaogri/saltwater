@@ -125,6 +125,38 @@ class GameAccessPolicy:
             raise GameAccessError(f"game action denied: {decision.reason}")
         return decision
 
+    def filter_fields(self, actor: GameActor, values: dict[str, object], *,
+                     action: str, resource: str, purpose: str) -> dict[str, object]:
+        """Return only independently authorised fields; row permission is insufficient."""
+        if not isinstance(values, dict):
+            raise GameAccessError("field projection must be a mapping")
+        if not isinstance(resource, str) or not resource.strip():
+            raise GameAccessError("field projection resource is required")
+        permitted: dict[str, object] = {}
+        for name, value in values.items():
+            if (not isinstance(name, str) or
+                    re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", name) is None):
+                raise GameAccessError("field names must be canonical identifiers")
+            decision = self.decide(actor, action=action,
+                resource=f"{resource}/field/{name}", purpose=purpose)
+            if decision.allowed:
+                permitted[name] = value
+        return permitted
+
+    def require_fields(self, actor: GameActor, fields_to_read: tuple[str, ...], *,
+                       action: str, resource: str, purpose: str) -> tuple[str, ...]:
+        """Require every named field; one denial rejects the entire operation."""
+        if not isinstance(fields_to_read, tuple) or not fields_to_read:
+            raise GameAccessError("an explicit non-empty field tuple is required")
+        allowed: list[str] = []
+        for name in fields_to_read:
+            if (not isinstance(name, str) or
+                    re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", name) is None):
+                raise GameAccessError("field names must be canonical identifiers")
+            self.require(actor, action=action,
+                resource=f"{resource}/field/{name}", purpose=purpose)
+            allowed.append(name)
+        return tuple(allowed)
     def authorizer(self):
         """Return the fail-closed BP41-compatible authorization callback.
 
