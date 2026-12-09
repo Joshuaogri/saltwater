@@ -218,5 +218,29 @@ class BP38RecordStoreTests(unittest.TestCase):
         self.assertEqual(calls, [])
 
 
+    def test_postgres_correction_rejects_invalid_record_id_before_connecting(self):
+        calls = []
+        store = PostgresRecordStore(lambda: calls.append("connected"))
+        with self.assertRaises(RecordStoreError):
+            store.correct_record(
+                "not-a-uuid", payload={"text": "corrected"},
+                source_ref="source:correction", actor_ref="player",
+                recorded_tick=11, reason="correction",
+                idempotency_key="bp18:correction:1",
+            )
+        self.assertEqual(calls, [])
+
+    def test_postgres_correction_rejects_invalid_actor_before_connecting(self):
+        calls = []
+        store = PostgresRecordStore(lambda: calls.append("connected"))
+        with self.assertRaises(RecordStoreError):
+            store.correct_record(
+                __import__("uuid").uuid4(), payload={"text": "corrected"},
+                source_ref="source:correction", actor_ref="officer:7",
+                recorded_tick=11, reason="correction",
+                idempotency_key="bp18:correction:2",
+            )
+        self.assertEqual(calls, [])
+
 if __name__ == "__main__":
     unittest.main()
