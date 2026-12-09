@@ -2,7 +2,7 @@ import unittest
 from dataclasses import FrozenInstanceError
 from runtime.bp16_investigation import (
     InvestigationError, InvestigationPortfolio, add_investigation, create_investigation,
-    add_task, update_task, link_source, record_action, set_investigation_status,
+    add_task, update_task, link_source, record_action, set_investigation_status, set_task_priority,
     add_work_item, update_work_item, assign_team_member, end_team_membership, acknowledge_handover,
     record_specialist_response, record_review, record_investigative_conclusion, npc_task_eligibility, task_summary,
     investigation_snapshot, restore_investigation, create_workstream, add_objective,
@@ -915,6 +915,37 @@ class BP16InvestigationTests(unittest.TestCase):
             tick=3, reason="BP19 response received", event_id="RESP-PENDING",
             response_ref="BP19:INT-1", source_version="v1")
         self.assertTrue(investigation_completion_state(inv)["administratively_complete"])
+
+
+    def test_task_priority_change_requires_bp42_authority_and_rationale(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit,
+        )
+        inv = add_task(self.inv, task_id="TASK-PRIORITY",
+            description="Review source", actor_ref="player", tick=2,
+            reason="Create review task")
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "write", "investigation:I-1",
+                      "set_task_priority", True),
+        ), InMemoryGameAccessAudit(), policy_version="bp16-priority-test")
+        changed = set_task_priority(inv, task_id="TASK-PRIORITY", priority="URGENT",
+            actor_ref="player", tick=3, reason="Urgent preservation deadline",
+            event_id="TASK-PRIORITY-1", access_policy=policy)
+        self.assertEqual(changed.tasks[0].priority, "URGENT")
+        self.assertEqual(changed.tasks[0].priority_history[-1],
+            ("NORMAL", "URGENT", 3, "player", "Urgent preservation deadline"))
+        self.assertEqual(changed.events[-1].kind, "TASK_PRIORITY_CHANGED")
+        self.assertEqual(changed.events[-1].reason, "Urgent preservation deadline")
+        with self.assertRaises(PermissionError):
+            set_task_priority(inv, task_id="TASK-PRIORITY", priority="HIGH",
+                actor_ref="player", tick=4, reason="Unauthorised change",
+                event_id="TASK-PRIORITY-DENIED",
+                access_policy=GameAccessPolicy((), InMemoryGameAccessAudit(),
+                    policy_version="deny-all"))
+        with self.assertRaises(ValueError):
+            set_task_priority(inv, task_id="TASK-PRIORITY", priority="CULPRIT-LIKELIHOOD",
+                actor_ref="player", tick=4, reason="Invalid priority",
+                event_id="TASK-PRIORITY-INVALID", access_policy=policy)
 
 
     def test_stale_work_item_edit_preserves_both_versions_for_bp42_reconciliation(self):
