@@ -217,3 +217,20 @@ def dispatch_specialist_request(investigation: Investigation, registry: Speciali
         reason=f"Dispatched to {owner} owner workflow", event_id=f"{event_id}:BP16")
     result = SpecialistDispatch(request_id, owner, ref, digest, actor_ref, tick, record)
     return updated, SpecialistRegistry(registry.dispatches + (result,)), result
+
+
+def retrieve_specialist_record(investigation: Investigation, registry: SpecialistRegistry, *,
+                               request_id: str, actor_ref: str,
+                               access_policy: GameAccessPolicy) -> tuple[str, str, Any]:
+    """Read the source owner's actual typed record; never copy it into BP16."""
+    dispatch = next((x for x in registry.dispatches if x.request_id == request_id), None)
+    if dispatch is None:
+        raise SpecialistDispatchError("no dispatched owner record exists for this request")
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="read", investigation_id=investigation.investigation_id,
+            purpose="specialist_source_retrieval")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied specialist source retrieval") from exc
+    return dispatch.owner_division, dispatch.record_ref, dispatch.source_record
+
