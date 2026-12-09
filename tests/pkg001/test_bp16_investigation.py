@@ -222,6 +222,8 @@ class BP16InvestigationTests(unittest.TestCase):
                 "cross_case_source_link", True),
             GameGrant(GameActorKind.PLAYER, "share_source", "investigation:I-OTHER",
                 "cross_case_source_link", True),
+            GameGrant(GameActorKind.PLAYER, "share_source", "source:BP23:SHARED-EXHIBIT",
+                "source_owner_permission", True),
         ), InMemoryGameAccessAudit())
         inv = record_cross_case_source_link(self.inv, other,
             source_ref="BP23:SHARED-EXHIBIT", source_version="v3",
