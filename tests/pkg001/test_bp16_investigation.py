@@ -6,7 +6,7 @@ from runtime.bp16_investigation import (
     add_work_item, update_work_item, assign_team_member, end_team_membership, acknowledge_handover,
     record_specialist_response, record_review, record_investigative_conclusion, npc_task_eligibility, task_summary,
     investigation_snapshot, restore_investigation, create_workstream, add_objective,
-    add_lead, add_hypothesis, record_decision, submit_specialist_request,
+    add_lead, add_hypothesis, supersede_hypothesis, get_hypothesis_history, record_decision, submit_specialist_request,
     create_handover, record_npc_task_result, assign_npc_task,
     investigation_register_page, record_cross_case_source_link,
 )
@@ -50,6 +50,41 @@ class BP16InvestigationTests(unittest.TestCase):
                 limitations=("Unverified",), author_ref="player",
                 review_ref="MISSING", actor_ref="player", tick=4,
                 reason="Reject unreviewed conclusion", event_id="CONCLUSION-BAD")
+
+    def test_superseded_hypothesis_history_is_versioned_and_bp42_authorised(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit,
+        )
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "write", "investigation:I-1",
+                      "revise_hypothesis", True),
+            GameGrant(GameActorKind.PLAYER, "read", "investigation:I-1",
+                      "hypothesis_history", True),
+        ), InMemoryGameAccessAudit(), policy_version="bp16-hypothesis-history")
+        inv = add_hypothesis(self.inv, hypothesis_id="HYP-1",
+            proposition="Initial working explanation",
+            supporting_refs=("SOURCE-A:v1",), contrary_refs=("SOURCE-B:v1",),
+            actor_ref="player", tick=2, reason="Record initial hypothesis",
+            assumptions=("Source A is accurate",))
+        inv = supersede_hypothesis(inv, prior_hypothesis_id="HYP-1",
+            successor_hypothesis_id="HYP-2",
+            proposition="Revised working explanation",
+            supporting_refs=("SOURCE-A:v2",), contrary_refs=("SOURCE-C:v1",),
+            assumptions=("Corrected source A supersedes its earlier account",),
+            actor_ref="player", tick=3, reason="New source changes assessment",
+            event_id="HYP-REVISION-1", access_policy=policy)
+        chain = get_hypothesis_history(inv, hypothesis_id="HYP-2",
+            actor_ref="player", access_policy=policy)
+        self.assertEqual([x.record_id for x in chain], ["HYP-1", "HYP-2"])
+        self.assertEqual(chain[0].status, "SUPERSEDED")
+        self.assertEqual(dict(chain[0].attributes)["superseded_by"], "HYP-2")
+        self.assertEqual(dict(chain[1].attributes)["supersedes_ref"], "HYP-1")
+        self.assertEqual(dict(chain[1].attributes)["revision_no"], 2)
+        denied = GameAccessPolicy((), InMemoryGameAccessAudit(),
+                                  policy_version="bp16-hypothesis-history-deny")
+        with self.assertRaises(PermissionError):
+            get_hypothesis_history(inv, hypothesis_id="HYP-2",
+                actor_ref="player", access_policy=denied)
 
     def test_task_dependencies_block_start_and_priority_deadline_are_canonical(self):
         inv = add_task(self.inv, task_id="T-A", description="First task",
