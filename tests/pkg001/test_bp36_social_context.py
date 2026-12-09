@@ -337,7 +337,7 @@ class BP36SocialContextTests(unittest.TestCase):
             def __enter__(self): return self
             def __exit__(self, *args): return False
             def execute(self, query, params): self.calls.append((query, params))
-            def fetchone(self): return (3, 3, 4, 1, 2, 7, 0)
+            def fetchone(self): return (3, 3, 4, 1, 2, 7, 0, {})
         class Connection:
             def __init__(self): self.cursor_value = Cursor(); self.closed = False
             def __enter__(self): return self
@@ -361,7 +361,7 @@ class BP36SocialContextTests(unittest.TestCase):
             def __enter__(self): return self
             def __exit__(self, *args): return False
             def execute(self, query, params): pass
-            def fetchone(self): return (3, 3, 4, 1, 2, 7, 2)
+            def fetchone(self): return (3, 3, 4, 1, 2, 7, 2, {\"membership_event\": 2})
         class Connection:
             def __init__(self): self.closed = False
             def __enter__(self): return self
@@ -372,6 +372,7 @@ class BP36SocialContextTests(unittest.TestCase):
         gate = bp36_social_context_restore_validator(lambda: conn, 106)({"checkpoint_id": "checkpoint:bp39"})
         self.assertEqual(gate["status"], "fail")
         self.assertEqual(gate["invalid_record_count"], 2)
+        self.assertEqual(gate["invalid_issue_counts"], {"membership_event": 2})
         self.assertTrue(conn.closed)
 
     def test_bp39_social_context_restore_validator_fails_closed_on_query_error(self):
