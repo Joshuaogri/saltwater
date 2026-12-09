@@ -144,6 +144,43 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertNotIn("you should investigate", rendered.lower())
         self.assertNotIn("next lead to pursue", rendered.lower())
 
+    def test_show_surfaces_source_correction_notice_and_preserves_original_lead_basis(self):
+        from runtime.bp16_investigation import link_source, record_source_supersession
+        inv = create_investigation(investigation_id="INV-SOURCE-CORRECTION",
+            case_id="CASE-SOURCE-CORRECTION", title="Corrected source enquiry",
+            actor_ref="player", tick=1)
+        inv = link_source(inv, source_ref="BP19:INTERVIEW-OLD",
+            source_version="interview-v1", actor_ref="player", tick=2,
+            reason="Link original interview", event_id="SOURCE-OLD")
+        inv = add_lead(inv, lead_id="LEAD-SOURCE-CORRECTION",
+            description="Assess original interview account",
+            basis="Original account recorded before correction",
+            actor_ref="player", tick=3, reason="Create source-backed lead",
+            source_refs=("BP19:INTERVIEW-OLD",),
+            source_versions={"BP19:INTERVIEW-OLD":"interview-v1"})
+        inv = record_source_supersession(inv,
+            old_source_ref="BP19:INTERVIEW-OLD",
+            new_source_ref="BP19:INTERVIEW-CORRECTED",
+            old_version="interview-v1", new_version="interview-v2",
+            actor_ref="npc-director:source-owner", tick=4,
+            reason="Owner corrected transcript attribution",
+            event_id="SOURCE-CORRECTION",
+            affected_lead_ids=("LEAD-SOURCE-CORRECTION",))
+        class FakePort:
+            def __init__(self, connect): pass
+            def get_versioned(self, investigation_id): return inv, inv.version
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(lambda: None, Mock(), "P-1")
+            rendered = service.show("INV-SOURCE-CORRECTION")
+        self.assertIn("Source correction notifications:", rendered)
+        self.assertIn("BP19:INTERVIEW-OLD vinterview-v1 corrected by", rendered)
+        self.assertIn("BP19:INTERVIEW-CORRECTED vinterview-v2", rendered)
+        self.assertIn("LEAD-SOURCE-CORRECTION", rendered)
+        self.assertIn("Prior decisions unchanged", rendered)
+        lead = next(x for x in inv.items if x.record_id == "LEAD-SOURCE-CORRECTION")
+        self.assertEqual(dict(lead.attributes)["basis"],
+            "Original account recorded before correction")
+
     def test_player_view_never_generates_unrequested_recommended_leads_or_best_next_action(self):
         inv = create_investigation(investigation_id="INV-NEUTRAL-VIEW",
             case_id="CASE-NEUTRAL-VIEW", title="Neutral administrative view",
