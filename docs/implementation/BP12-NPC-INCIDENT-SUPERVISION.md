@@ -40,3 +40,32 @@ Both must be supplied together. The provider must not infer repeat contacts from
 Focused tests cover escalation rules, terminal-state protection, critical and clustered major-incident declarations, NPC selection, accepted handover persistence projection, unresolved-deployment rejection, and Simulation Director cycle/freeze integration. PostgreSQL adapters use existing BP12 tables/functions; production Neon is not touched.
 
 The extension code is present and the composition hook is available. Automatic gameplay activation remains dependent on the trusted host supplying the canonical provider and NPC commander selector; this document does not claim those host dependencies are already configured in production.
+
+
+## Additional compact integrations
+
+The same optional supervision cycle now also accepts four more bounded inputs:
+
+4. **Related-incident detection**
+   - Uses an explicit shared canonical cluster reference, or a strict fallback of exact location + exact category + receipt ticks within two ticks.
+   - Records candidate relationships in BP12 decision history.
+   - Never merges, closes or marks incidents as duplicates automatically; an NPC command decision is still required.
+
+5. **Incident performance monitoring**
+   - Calculates age, missing dispatch, missing arrival and stale-update exceptions from explicit canonical world ticks.
+   - Uses default thresholds of 3 ticks for intake, 5 for dispatch-to-arrival and 5 for stale updates; the trusted host may pass reviewed alternatives.
+   - Missing source timestamps are not invented. Exceptions are recorded in BP12 decision history for supervisor attention.
+
+6. **Post-incident review**
+   - Runs only after a terminal incident state.
+   - The NPC Director selects a reviewer distinct from the previous incident commander.
+   - Requires a supplied outcome summary and preserves any supplied source references, findings and lessons in the existing immutable decision ledger.
+
+7. **Multi-agency coordination**
+   - Requests assistance only from a canonical partner-registry entry explicitly marked AVAILABLE.
+   - Records requests and source-referenced partner acknowledgements/progress in BP12 decision history.
+   - BP12 does not dispatch partner resources or replace BP11's interagency registry/communications ownership; partner agencies remain responsible for their own operational state.
+
+The optional supervision provider may now supply related-incident groups, performance incident snapshots, post-incident review contexts, interagency requests and source-linked interagency updates alongside the existing escalation, major-incident and shift-handover inputs. All snapshots and partner availability must come from their authoritative owning services. The Simulation Director continues to invoke the supervisor once per running, player-present cycle; paused/absent-player states remain frozen.
+
+Focused regression coverage is in tests/pkg001/test_bp12_incident_intelligence.py. These additions are runtime decision/projection integrations over existing BP12 history, not new database tables or production data. No production Neon operation is permitted or required.
