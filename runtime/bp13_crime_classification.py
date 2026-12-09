@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 from typing import Literal
 
+from runtime.bp13_reference_catalogues import reference_catalogue_summary
+
 _CATALOGUE_PATH = Path(__file__).resolve().parents[1] / "data" / "crime" / "classification_catalogue_v1.json"
 with _CATALOGUE_PATH.open("r", encoding="utf-8") as _handle:
     _CATALOGUE = json.load(_handle)
@@ -88,4 +90,6 @@ def catalogue_summary() -> dict[str, int | str]:
         "version": _CATALOGUE["catalogue_version"],
         "crime_categories": len(CRIME_CATEGORIES),
         "non_crime_categories": len(NON_CRIME_CATEGORIES),
+        "reference_catalogues": 1,
+        "iccs_level_1_sections": reference_catalogue_summary()["level_1_sections"],
     }
