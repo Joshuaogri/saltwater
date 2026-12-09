@@ -1,5 +1,7 @@
 """BP13 simple crime and non-crime classification tests."""
 import unittest
+import json
+from pathlib import Path
 
 from runtime.bp13_crime_classification import classify, catalogue_summary
 
@@ -54,6 +56,38 @@ class BP13ClassificationTests(unittest.TestCase):
             category_code="FRAUD", supersedes_decision_id="D4",
         )
         self.assertEqual(result.supersedes_decision_id, "D4")
+
+
+    def test_100_case_acceptance_catalogue_covers_all_crime_and_non_crime_categories(self):
+        fixture_path = Path(__file__).resolve().parents[2] / "data" / "crime" / "bp13_classification_acceptance_100_v1.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        cases = fixture["cases"]
+        self.assertEqual(fixture["catalogue_version"], "SW-BP13-100-CLASSIFICATION-ACCEPTANCE-V1")
+        self.assertEqual(len(cases), 100)
+        self.assertEqual(len({item["scenario_id"] for item in cases}), 100)
+        self.assertEqual(sum(item["expected_kind"] == "crime" for item in cases), 90)
+        self.assertEqual(sum(item["expected_kind"] == "non_crime" for item in cases), 8)
+        self.assertEqual(sum(item["expected_kind"] == "unclassified" for item in cases), 2)
+        covered_crimes = set()
+        covered_non_crimes = set()
+        for item in cases:
+            self.assertEqual(set(item), {"scenario_id", "scenario_title", "category_code", "expected_kind"})
+            if item["expected_kind"] == "crime":
+                covered_crimes.add(item["category_code"])
+            elif item["expected_kind"] == "non_crime":
+                covered_non_crimes.add(item["category_code"])
+            result = classify(
+                decision_id=f"BP13-ACCEPT-{item['scenario_id']}",
+                source_ref=f"bp13-scenario:{item['scenario_id']}",
+                actor_ref="npc-director:acceptance",
+                reason="Deterministic BP13 100-case acceptance fixture",
+                category_code=item["category_code"],
+            )
+            self.assertEqual(result.kind, item["expected_kind"], item["scenario_id"])
+            self.assertEqual(result.category_code, item["category_code"], item["scenario_id"])
+            self.assertEqual(result.status, "PROVISIONAL", item["scenario_id"])
+        self.assertEqual(covered_crimes, set(CRIME_CATEGORIES))
+        self.assertEqual(covered_non_crimes, set(NON_CRIME_CATEGORIES))
 
     def test_unknown_category_and_unapproved_actor_are_rejected(self):
         with self.assertRaises(ValueError):
