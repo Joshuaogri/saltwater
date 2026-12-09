@@ -399,6 +399,21 @@ class BP16InvestigationTests(unittest.TestCase):
                 tick=2, reason="Bad input", attributes={"hidden_truth":"secret",
                 "supporting_refs":[],"contrary_refs":[]})
 
+
+    def test_investigation_cannot_be_administratively_complete_with_pending_specialist_work(self):
+        from runtime.bp16_investigation import investigation_completion_state
+        inv = submit_specialist_request(self.inv, request_id="REQ-PENDING",
+            owner_division="BP19", requested_action="Interview",
+            scope="Named participant", purpose="Clarify account",
+            authority_ref="AUTH:INTERVIEW", actor_ref="player", tick=2,
+            reason="Request specialist work")
+        self.assertFalse(investigation_completion_state(inv)["administratively_complete"])
+        inv = record_specialist_response(inv, request_id="REQ-PENDING",
+            outcome="FULFILLED", actor_ref="npc-director:interview-lead",
+            tick=3, reason="BP19 response received", event_id="RESP-PENDING",
+            response_ref="BP19:INT-1", source_version="v1")
+        self.assertTrue(investigation_completion_state(inv)["administratively_complete"])
+
     def test_neutral_metrics_and_durable_snapshot_roundtrip(self):
         inv = add_task(self.inv, task_id="T-1", description="Check record", actor_ref="player",
             tick=2, reason="Player instruction")
