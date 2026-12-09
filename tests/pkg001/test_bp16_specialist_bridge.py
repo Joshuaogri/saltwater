@@ -18,6 +18,8 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
                 "investigation:INV-BRIDGE", "specialist_request", True),
             GameGrant(GameActorKind.PLAYER, "read",
                 "investigation:INV-BRIDGE", "specialist_source_retrieval", True),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "dispatch_specialist",
+                "investigation:INV-BRIDGE", "specialist_request", True),
         ), InMemoryGameAccessAudit(), policy_version="bp16-bridge-test")
 
     def _dispatch(self, owner, payload, authority="AUTH:BP16"):
