@@ -101,7 +101,7 @@ _VARIATION_EFFECTS = {
     "SINGLE_REPORTED_EVENT": {"chronology": "SINGLE_EPISODE", "recurrence": "NO_LINK_KNOWN", "reporting": "IMMEDIATE_CALL", "description": "One discrete event is initially reported; no series link is presumed."},
     "REPEATED_OR_LINKED_CONTEXT": {"chronology": "REPEATED_EVENTS", "recurrence": "POSSIBLE_SERIES_PATTERN", "reporting": "RELATED_EVENT_DISCOVERY", "description": "A possible connection to earlier events is generated for comparison, not treated as proven."},
     "MULTI_PARTY_CONTEXT": {"chronology": "MULTI_PARTY_SEQUENCE", "affected": "MULTIPLE_INDIVIDUALS", "description": "More than one party may be affected; individual accounts and impacts remain distinct."},
-    "TRUST_OR_ACCESS_CONTEXT": {"description": "A prior relationship or access arrangement may be relevant but remains unverified unless BP36 supplies it."},
+    "TRUST_OR_ACCESS_CONTEXT": {"relationship": "BRIEF_PRIOR_CONTACT", "description": "A prior relationship or access arrangement may be relevant but remains unverified unless BP36 supplies it."},
     "DOCUMENTARY_OR_RECORD_CONTEXT": {"reporting": "INSTITUTIONAL_REFERRAL", "institutional": "REGULATED_SERVICE", "description": "A record or administrative process forms part of the context; its meaning requires corroboration."},
     "DIGITAL_OR_REMOTE_CONTEXT": {"chronology": "DIGITAL_TO_PHYSICAL", "environment": "MULTI_USER_ENVIRONMENT", "description": "Remote or digital activity may precede a later real-world consequence or discovery."},
     "FINANCIAL_OR_COMMERCIAL_CONTEXT": {"economic": "TRANSACTION_DISPUTE", "institutional": "LARGE_COMMERCIAL_OPERATOR", "description": "A commercial or financial relationship forms part of the background, not proof of motive."},
@@ -125,13 +125,15 @@ def apply_variation_effects(
         "chronology": "chronology_profiles", "recurrence": "recurrence_profiles",
         "reporting": "reporting_paths", "affected": "affected_party_contexts",
         "institutional": "institutional_contexts", "environment": "environmental_contexts",
-        "economic": "economic_contexts",
+        "economic": "economic_contexts", "relationship": "relationship_contexts",
     }
     for profile_key, code in effect.items():
         if profile_key not in lookup_keys:
             continue
         match = next((row for row in catalogue[lookup_keys[profile_key]] if row["code"] == code), None)
         if match is not None:
+            if profile_key == "relationship" and updated[profile_key].get("authority") == "BP36_SOCIAL_CONTEXT":
+                continue
             updated[profile_key] = dict(match)
     return updated, {"code": variation_code, "applied": True, "description": effect["description"], "changed_profiles": sorted(k for k in effect if k in lookup_keys)}
 
