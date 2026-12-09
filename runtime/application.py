@@ -44,10 +44,7 @@ from runtime.bp07_retirement_scheduler import (
 from runtime.scheduling import PostgresScheduleStore, TickScheduler
 from runtime.simulation_director import SimulationDirector
 from runtime.bp12_incident_operational_events import PostgresIncidentCommandHandoverWriter
-from runtime.bp12_incident_supervision import (
-    BP12IncidentSupervisor, PostgresIncidentAssessmentWriter,
-    PostgresIncidentDecisionWriter,
-)
+from runtime.bp12_incident_supervision import (\n    BP12IncidentSupervisor, PostgresBP12IncidentSupervisionProvider,\n    PostgresIncidentAssessmentWriter, PostgresIncidentDecisionWriter,\n)
 from runtime.event_engine import EventEngine, HandlerSpec, PostgresEventWorkStore
 from runtime.bp10_field_activity_operations_read import (PostgresAuthorisedFieldActivityOperationsReader, PostgresFieldActivityOperationsReadPort)
 from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort,
@@ -281,7 +278,7 @@ def create_postgres_player_application(
         raise TypeError("profile must be a PlayerProfile")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
-    if (incident_supervision_provider is None) != (npc_commander_selector is None):
+    # Reuse the canonical BP12 ledger whenever the host supplies the shared NPC Director selector.\n    if incident_supervision_provider is None and npc_commander_selector is not None:\n        incident_supervision_provider = PostgresBP12IncidentSupervisionProvider(connect)\n    if (incident_supervision_provider is None) != (npc_commander_selector is None):
         raise ValueError(
             "incident_supervision_provider and npc_commander_selector must be supplied together"
         )
