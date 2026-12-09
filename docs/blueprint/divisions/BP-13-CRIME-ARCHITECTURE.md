@@ -69,7 +69,7 @@ The classifier does not guess from narrative, infer guilt, assign suspect roles 
 
 ## Acceptance
 
-BP13's focused tests verify selectable catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, invalid categories, actors and statuses, The native gameplay hierarchy tests verify all 24 operational categories, 196 stable unique family codes and valid category lookup. Archived external reference data is not a completion gate.
+BP13's focused tests verify selectable catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, invalid categories, actors and statuses, The native gameplay hierarchy tests verify all 29 operational categories, 196 stable unique family codes and valid category lookup. Archived external reference data is not a completion gate.
 
 **Verification:** The focused `crime-classification` regression group passed in Saltwater fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), including `tests.pkg001.test_bp13_crime_classification`, the crime scenario catalogue, occurrence and hidden-truth firewall tests. The full PKG-001 disposable PostgreSQL validation [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016) also passed on commit `2de88fc708e8fd90e529f3003d5b5d20906a19f7`. This closes the BP13 scope defined in this document; it does not turn BP14's 1,600 scenario archetypes into 1,600 legal definitions.
 
@@ -79,7 +79,7 @@ All changes stay on GitHub `main`. Database tests, if needed later, must use dis
 
 ## Added crime coverage
 
-The active catalogue now has 29 crime categories and 166 selectable gameplay families. New categories explicitly cover sexual violence and offences (including rape, attempted rape, sexual assault, child sexual assault, sexual coercion, non-consensual intimate-image abuse, indecent exposure and sexual harassment), drug offences, weapons offences, public-order offences, stalking and harassment, environmental offences, animal cruelty and wildlife offences, and justice/process obstruction. These are gameplay classification labels; a report or classification is not a finding of guilt. The sexual-violence families use neutral, non-graphic labels and remain subject to the same evidence and hidden-truth separation rules.
+The active catalogue now has 29 crime categories and 196 selectable gameplay families. New categories explicitly cover sexual violence and offences (including rape, attempted rape, sexual assault, child sexual assault, sexual coercion, non-consensual intimate-image abuse, indecent exposure and sexual harassment), drug offences, weapons offences, public-order offences, stalking and harassment, environmental offences, animal cruelty and wildlife offences, justice/process obstruction, financial and market offences, maritime security offences, organised criminal activity, terrorism-related offences, and border/immigration offences. These are gameplay classification labels; a report or classification is not a finding of guilt. The sexual-violence families use neutral, non-graphic labels and remain subject to the same evidence and hidden-truth separation rules.
 
 
 ### Further crime coverage added
