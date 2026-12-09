@@ -107,6 +107,19 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             retrieve_specialist_record(inv, registry, request_id="REQ-BP19",
                 actor_ref="player", access_policy=denied)
 
+
+    def test_bp25_search_and_arrest_requests_use_distinct_owner_records(self):
+        _, search = self._dispatch("BP25", {
+            "action":"search","search_id":"SEARCH-25-1","target_ref":"PROPERTY-1",
+            "target_kind":"PREMISES","scope":["Defined premises only"]})
+        _, arrest = self._dispatch("BP25", {
+            "action":"arrest","arrest_id":"ARREST-25-1","person_ref":"PERSON-1",
+            "grounds_refs":["BP19:STATEMENT-1"],"purpose":"Record an arrest consideration"})
+        self.assertEqual(search.source_record.__class__.__name__, "SearchRecord")
+        self.assertEqual(search.source_record.status, "PLANNED")
+        self.assertEqual(arrest.source_record.__class__.__name__, "ArrestRecord")
+        self.assertEqual(arrest.source_record.status, "CONSIDERED")
+
     def test_bp26_refuses_intake_without_completed_bp25_arrest(self):
         with self.assertRaises(SpecialistDispatchError):
             self._dispatch("BP26", {
