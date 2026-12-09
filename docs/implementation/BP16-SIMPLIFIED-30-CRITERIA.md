@@ -72,6 +72,10 @@ BP16 uses the existing `due_tick` field and a read-only `task_deadline_status` v
 
 BP16 now requires both investigation-level and BP20 owner-record BP42 read permission before returning a surveillance coverage assessment. No available coverage and no recorded observation remain explicitly inconclusive; neither is reported as proof of absence. Fast-feedback run 48425386178 passed these focused regressions. INV-AT-053 remains partial pending a criterion-specific durable BP30-authorised BP20 progression run.
 
+## BP19 interview display progress
+
+The BP19 owner record is durable, BP42 authorises investigation and owner-record reads, and the player-facing interview display has a passing integrated regression. The broader historical source/version distinction remains open, so INV-AT-052 and BP16-S12 are not promoted to PASS.
+
 ## Current evidence position
 
 - 81 historical criteria have verified PASS evidence.
