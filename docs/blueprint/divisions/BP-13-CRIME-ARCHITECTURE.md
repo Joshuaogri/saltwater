@@ -25,7 +25,7 @@ A classification is a game label, not proof that a crime happened and never proo
 
 The initial selectable Saltwater catalogue contains 16 crime categories: theft, burglary, robbery, fraud, embezzlement, extortion, assault, homicide, unlawful restraint, arson, sabotage, cyber intrusion, identity/document abuse, exploitation, corruption and smuggling.
 
-It also contains 8 non-crime categories: welfare check, missing person, accident, public safety hazard, service disruption, false alarm, civil dispute and assistance request. The external reference catalogue is the UNODC International Classification of Crime for Statistical Purposes (ICCS), version 1.0. It now contains all 11 Level 1 sections and all 63 Level 2 divisions, each with its official code, label and parent-section link. The source specifies a four-level hierarchy; Level 3 groups and Level 4 classes remain for the next import. The data is stored separately in `data/crime/reference_catalogues/unodc_iccs_v1_0.json` and exposed through `runtime/bp13_reference_catalogues.py`. These entries are statistical reference headings, not additional selectable Saltwater offences or national criminal legislation.
+It also contains 8 non-crime categories: welfare check, missing person, accident, public safety hazard, service disruption, false alarm, civil dispute and assistance request. The external reference catalogue is the UNODC International Classification of Crime for Statistical Purposes (ICCS), version 1.0. It now contains all 11 Level 1 sections and all 63 Level 2 divisions, each with its official code, label and parent-section link. The source specifies a four-level hierarchy; Level 3 groups and Level 4 classes remain for the next import. The data is stored separately in `data/crime/reference_catalogues/unodc_iccs_v1_0.json` and exposed through `runtime/bp13_reference_catalogues.py`. A first candidate crosswalk now maps all 16 Saltwater crime labels to relevant ICCS Level 2 division candidates in `data/crime/reference_catalogues/saltwater_iccs_crosswalk_v1.json`, exposed by `runtime/bp13_iccs_crosswalk.py`. Direct and context-dependent correspondences are distinguished; ambiguous labels such as homicide, exploitation, arson, sabotage and smuggling retain multiple candidates rather than being forced into one code. The crosswalk is a statistical comparison aid, not a legal equivalence table. These entries are not additional selectable Saltwater offences or national criminal legislation.
 
 The existing 1,600 scenario archetypes remain in BP14's generation catalogue. They are scenario templates, not 1,600 separate legal definitions. BP13 supplies the simple classification labels used by those scenarios.
 
@@ -42,7 +42,10 @@ BP13 links to incidents and occurrences; it does not duplicate them or decide gu
 
 - `data/crime/classification_catalogue_v1.json`: the small versioned selectable catalogue.
 - `data/crime/reference_catalogues/unodc_iccs_v1_0.json`: first sourced international reference catalogue (11 ICCS Level 1 sections).
-- `runtime/bp13_reference_catalogues.py`: read-only reference catalogue loader.
+- `runtime/bp13_reference_catalogues.py`: read-only ICCS reference catalogue loader.
+- `data/crime/reference_catalogues/saltwater_iccs_crosswalk_v1.json`: versioned candidate mapping for all 16 Saltwater crime labels.
+- `runtime/bp13_iccs_crosswalk.py`: read-only crosswalk loader and integrity checks.
+- `tests/pkg001/test_bp13_iccs_crosswalk.py`: crosswalk coverage, target validity and ambiguity checks.
 - `runtime/bp13_crime_classification.py`: explicit-code classification rules.
 - `tests/pkg001/test_bp13_crime_classification.py`: focused acceptance tests.
 
@@ -50,7 +53,7 @@ The classifier does not guess from narrative, infer guilt, assign suspect roles 
 
 ## Acceptance
 
-BP13's focused tests verify selectable catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, invalid categories, actors and statuses, plus the imported ICCS reference catalogue's 11 unique Level 1 sections, 63 unique Level 2 divisions, valid parent links and four-level hierarchy metadata.
+BP13's focused tests verify selectable catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, invalid categories, actors and statuses, plus the imported ICCS reference catalogue's 11 unique Level 1 sections, 63 unique Level 2 divisions, valid parent links and four-level hierarchy metadata. The candidate crosswalk tests verify exactly one entry for each of the 16 Saltwater crime labels, valid ICCS division targets, context-dependent multi-mappings and zero mappings for non-crime outcomes.
 
 **Verification:** The focused `crime-classification` regression group passed in Saltwater fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), including `tests.pkg001.test_bp13_crime_classification`, the crime scenario catalogue, occurrence and hidden-truth firewall tests. The full PKG-001 disposable PostgreSQL validation [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016) also passed on commit `2de88fc708e8fd90e529f3003d5b5d20906a19f7`. This closes the BP13 scope defined in this document; it does not turn BP14's 1,600 scenario archetypes into 1,600 legal definitions.
 
