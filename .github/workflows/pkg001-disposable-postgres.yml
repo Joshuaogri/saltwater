@@ -25,6 +25,7 @@ on:
       - "runtime/postgres_investigation_port.py"
       - "tests/pkg001/test_bp16_investigation.py"
       - "tests/pkg001/test_postgres_investigation_port.py"
+      - "tests/pkg001/test_bp16_postgres_integration.py"
       - "db/proposals/0261_bp05_chief_position_qualification_policy.sql"
       - "db/proposals/0260_bp05_opening_chief_event_guard.sql"
       - "db/migrations/*_bp08_*.sql"
@@ -690,6 +691,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp16_investigation_persistence_acceptance.sql
       - name: Verify BP16 PostgreSQL investigation adapter
         run: python -m unittest tests.pkg001.test_postgres_investigation_port -v
+      - name: Verify BP16 end-to-end case-linked PostgreSQL persistence
+        run: python -m unittest tests.pkg001.test_bp16_postgres_integration -v
       - name: Verify BP16 PostgreSQL investigation adapter
         run: python -m unittest tests.pkg001.test_postgres_investigation_port -v
       - name: Verify BP08 unit status and dissolution controls
