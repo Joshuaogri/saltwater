@@ -191,19 +191,47 @@ class PostgresBP16SpecialistOwnerPort:
             with self._connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
-                        """SELECT request_id,owner_division,record_ref,payload_digest,
-                                  dispatched_by,dispatched_tick,record_version,
-                                  snapshot,updated_by,updated_tick,record_type
-                           FROM sw_police.investigation_specialist_owner_record
-                           WHERE investigation_id=%s
-                           ORDER BY dispatched_tick,owner_division,request_id""",
+                        """SELECT owner_record.request_id,owner_record.owner_division,
+                                  owner_record.record_ref,owner_record.payload_digest,
+                                  owner_record.dispatched_by,owner_record.dispatched_tick,
+                                  owner_record.record_version,owner_record.snapshot,
+                                  owner_record.updated_by,owner_record.updated_tick,
+                                  owner_record.record_type,
+                                  md5(owner_record.snapshot::text)=owner_record.snapshot_digest,
+                                  history.event_count,history.latest_version,
+                                  COALESCE(history.digests_valid,FALSE),
+                                  history.latest_snapshot
+                           FROM sw_police.investigation_specialist_owner_record AS owner_record
+                           LEFT JOIN LATERAL (
+                             SELECT count(*) AS event_count,
+                                    max(event.record_version) AS latest_version,
+                                    bool_and(md5(event.snapshot::text)=event.snapshot_digest)
+                                      AS digests_valid,
+                                    (SELECT latest.snapshot
+                                     FROM sw_police.investigation_specialist_owner_event AS latest
+                                     WHERE latest.investigation_id=owner_record.investigation_id
+                                       AND latest.request_id=owner_record.request_id
+                                     ORDER BY latest.record_version DESC LIMIT 1)
+                                      AS latest_snapshot
+                             FROM sw_police.investigation_specialist_owner_event AS event
+                             WHERE event.investigation_id=owner_record.investigation_id
+                               AND event.request_id=owner_record.request_id
+                           ) AS history ON TRUE
+                           WHERE owner_record.investigation_id=%s
+                           ORDER BY owner_record.dispatched_tick,
+                                    owner_record.owner_division,owner_record.request_id""",
                         (investigation_id,),
                     )
                     rows = cur.fetchall()
             result = []
             for (request_id, owner, record_ref, payload_digest, dispatched_by,
                  dispatched_tick, version, snapshot, updated_by, updated_tick,
-                 record_type) in rows:
+                 record_type, snapshot_digest_valid, event_count, latest_version,
+                 history_digests_valid, latest_snapshot) in rows:
+                if (not snapshot_digest_valid or event_count != version
+                        or latest_version != version or not history_digests_valid
+                        or latest_snapshot != snapshot):
+                    raise ValueError("specialist owner snapshot and append-only event history do not reconcile")
                 if isinstance(snapshot, str):
                     snapshot = json.loads(snapshot)
                 source_record = _decode(snapshot)
