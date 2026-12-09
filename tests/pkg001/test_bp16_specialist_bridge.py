@@ -4,12 +4,17 @@ from runtime.bp16_investigation import create_investigation, submit_specialist_r
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request,
 )
+from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
 
 class BP16SpecialistBridgeTests(unittest.TestCase):
     def setUp(self):
         self.inv = create_investigation(investigation_id="INV-BRIDGE", case_id="CASE-BRIDGE",
             title="Bridge contract", actor_ref="player", tick=1)
+        self.access_policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "dispatch_specialist",
+                "investigation:INV-BRIDGE", "specialist_request", True),
+        ), InMemoryGameAccessAudit(), policy_version="bp16-bridge-test")
 
     def _dispatch(self, owner, payload, authority="AUTH:BP16"):
         inv = submit_specialist_request(self.inv, request_id=f"REQ-{owner}",
@@ -19,7 +24,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             reason="Player-directed specialist request")
         changed, registry, result = dispatch_specialist_request(
             inv, SpecialistRegistry(), request_id=f"REQ-{owner}", payload=payload,
-            actor_ref="player", tick=3, event_id=f"EV-{owner}")
+            actor_ref="player", tick=3, event_id=f"EV-{owner}", access_policy=self.access_policy)
         self.assertEqual(result.owner_division, owner)
         expected_key = {
             "BP17":"participant_id","BP18":"role_id","BP19":"interview_id",
@@ -35,7 +40,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(dict(item.attributes)["dispatch_ref"], f"{owner}:{result.record_ref}")
         replay_inv, replay_registry, replay = dispatch_specialist_request(
             changed, registry, request_id=f"REQ-{owner}", payload=payload,
-            actor_ref="player", tick=3, event_id=f"EV-{owner}")
+            actor_ref="player", tick=3, event_id=f"EV-{owner}", access_policy=self.access_policy)
         self.assertIs(replay, result)
         self.assertEqual(replay_inv, changed)
         self.assertEqual(replay_registry, registry)
@@ -93,14 +98,14 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         with self.assertRaises(SpecialistDispatchError):
             dispatch_specialist_request(inv, SpecialistRegistry(), request_id="REQ-BP20",
                 payload={"operation_id":"OP-1","purpose":"Purpose"},
-                actor_ref="player", tick=3, event_id="E1")
+                actor_ref="player", tick=3, event_id="E1", access_policy=self.access_policy)
         changed, registry, _ = dispatch_specialist_request(inv, SpecialistRegistry(),
             request_id="REQ-BP20", payload={"operation_id":"OP-1","purpose":"Purpose","scope":"Scope"},
             actor_ref="player", tick=3, event_id="E1")
         with self.assertRaises(SpecialistDispatchError):
             dispatch_specialist_request(changed, registry, request_id="REQ-BP20",
                 payload={"operation_id":"OP-2","purpose":"Purpose","scope":"Scope"},
-                actor_ref="player", tick=4, event_id="E2")
+                actor_ref="player", tick=4, event_id="E2", access_policy=self.access_policy)
 
 
 if __name__ == "__main__":
