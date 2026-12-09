@@ -183,7 +183,12 @@ BEGIN
     v_child text;
   BEGIN
     SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
-    SELECT policy_version INTO STRICT v_policy FROM sw_auth.policy_version WHERE active=true;
+    SELECT policy_version INTO v_policy FROM sw_auth.policy_version WHERE active=true;
+    IF v_policy IS NULL THEN
+      v_policy:='BP30-DELEGATION-'||gen_random_uuid()::text;
+      INSERT INTO sw_auth.policy_version(policy_version,description,active)
+      VALUES(v_policy,'Disposable BP30 delegation acceptance',true);
+    END IF;
     INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind)
     VALUES(v_principal,'bp30-delegation-test',v_principal::text,'player');
     INSERT INTO sw_auth.session(
