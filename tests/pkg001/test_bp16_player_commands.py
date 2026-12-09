@@ -140,6 +140,9 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertIn("TASK-SHOW | OPEN", rendered)
         self.assertNotIn("source_versions", rendered)
         self.assertNotIn("hidden_truth", rendered)
+        self.assertNotIn("recommended next", rendered.lower())
+        self.assertNotIn("you should investigate", rendered.lower())
+        self.assertNotIn("next lead to pursue", rendered.lower())
 
     def test_show_requires_bp42_permission_for_each_referenced_source(self):
         from runtime.bp16_investigation import link_source
