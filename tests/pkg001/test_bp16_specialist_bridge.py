@@ -2,7 +2,7 @@ import unittest
 
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
-    SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request,
+    SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request, retrieve_specialist_record,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
@@ -14,6 +14,8 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.access_policy = GameAccessPolicy((
             GameGrant(GameActorKind.PLAYER, "dispatch_specialist",
                 "investigation:INV-BRIDGE", "specialist_request", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "investigation:INV-BRIDGE", "specialist_source_retrieval", True),
         ), InMemoryGameAccessAudit(), policy_version="bp16-bridge-test")
 
     def _dispatch(self, owner, payload, authority="AUTH:BP16"):
@@ -82,6 +84,28 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(item.status, "FULFILLED")
         self.assertEqual(dict(item.attributes)["response_ref"], "BP19:INT19-2")
         self.assertEqual(updated.events[-1].source_refs, ("BP19:INT19-2",))
+
+
+    def test_retrieval_returns_owner_record_only_after_bp42_read_grant(self):
+        inv = submit_specialist_request(self.inv, request_id="REQ-BP19",
+            owner_division="BP19", requested_action="Interview",
+            scope="One participant", purpose="Clarify account",
+            authority_ref="AUTH:19", actor_ref="player", tick=2,
+            reason="Create request")
+        inv, registry, result = dispatch_specialist_request(inv, SpecialistRegistry(),
+            request_id="REQ-BP19", payload={"interview_id":"INT-READ-1",
+                "participants":["PERSON-1"],"purpose":"Clarify account"},
+            actor_ref="player", tick=3, event_id="DISPATCH-READ",
+            access_policy=self.access_policy)
+        owner, record_ref, record = retrieve_specialist_record(inv, registry,
+            request_id="REQ-BP19", actor_ref="player", access_policy=self.access_policy)
+        self.assertEqual(owner, "BP19")
+        self.assertEqual(record_ref, "INT-READ-1")
+        self.assertIs(record, result.source_record)
+        denied = GameAccessPolicy((), InMemoryGameAccessAudit())
+        with self.assertRaises(SpecialistDispatchError):
+            retrieve_specialist_record(inv, registry, request_id="REQ-BP19",
+                actor_ref="player", access_policy=denied)
 
     def test_bp26_refuses_intake_without_completed_bp25_arrest(self):
         with self.assertRaises(SpecialistDispatchError):
