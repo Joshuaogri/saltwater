@@ -2,6 +2,7 @@
 import os
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import psycopg
 
@@ -16,6 +17,59 @@ from runtime.recovery import PostgresRecoveryStore, CheckpointSource
 
 @unittest.skipUnless(os.environ.get("DATABASE_URL"), "disposable PostgreSQL is required")
 class BP16PostgresIntegrationTests(unittest.TestCase):
+    def test_concurrent_investigation_edits_preserve_winner_and_reject_stale_writer(self):
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+
+        PostgresCasePort(connect).register_case(
+            case_id="SW-CASE-BP16-CONCURRENT", title="BP16 concurrent edits",
+            creation_basis="Concurrent optimistic-version acceptance",
+            actor_ref="player", tick=73000, source_ref="acceptance:bp16:concurrent",
+            idempotency_key="bp16:concurrent:case:create",
+            owner_ref="npc-director:case-owner",
+        )
+        base = create_investigation(
+            investigation_id="INV-BP16-CONCURRENT", case_id="SW-CASE-BP16-CONCURRENT",
+            title="Concurrent investigation edits", actor_ref="player", tick=73001)
+        port = PostgresInvestigationPort(connect)
+        initial = port.save(base, expected_version=0, actor_ref="player", tick=73001,
+            reason="Create concurrency baseline", idempotency_key="bp16:concurrent:save:0")
+        self.assertEqual(initial["record_version"], 1)
+
+        left = add_task(base, task_id="TASK-CONCURRENT-LEFT",
+            description="Left-hand concurrent edit", actor_ref="player", tick=73002,
+            reason="Prepare left concurrent edit")
+        right = add_task(base, task_id="TASK-CONCURRENT-RIGHT",
+            description="Right-hand concurrent edit", actor_ref="player", tick=73002,
+            reason="Prepare right concurrent edit")
+        barrier = Barrier(2)
+
+        def save_variant(snapshot, key):
+            barrier.wait(timeout=5)
+            try:
+                result = port.save(snapshot, expected_version=1, actor_ref="player",
+                    tick=73002, reason="Concurrent edit arbitration", idempotency_key=key)
+                return ("saved", result)
+            except PostgresInvestigationPortError as exc:
+                return ("conflict", str(exc))
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(
+                lambda pair: save_variant(*pair),
+                ((left, "bp16:concurrent:left"), (right, "bp16:concurrent:right")),
+            ))
+
+        self.assertEqual([kind for kind, _ in outcomes].count("saved"), 1, outcomes)
+        self.assertEqual([kind for kind, _ in outcomes].count("conflict"), 1, outcomes)
+        winner = port.get("INV-BP16-CONCURRENT")
+        self.assertEqual(winner.version, 1)  # Domain version is not the SQL record version.
+        self.assertEqual(len(winner.tasks), 1)
+        self.assertIn(winner.tasks[0].task_id,
+            {"TASK-CONCURRENT-LEFT", "TASK-CONCURRENT-RIGHT"})
+        history = port.history("INV-BP16-CONCURRENT")
+        self.assertEqual(len(history), 2)
+        self.assertEqual(history[-1]["event_kind"], "INVESTIGATION_SNAPSHOT_SAVED")
+
     def test_pending_handover_survives_bp39_checkpoint_restore_and_acknowledgement(self):
         def connect():
             return psycopg.connect(os.environ["DATABASE_URL"])
