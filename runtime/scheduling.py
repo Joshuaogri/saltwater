@@ -79,6 +79,7 @@ class OwnerScheduleHandler(Protocol):
 class ScheduleStore(Protocol):
     def create(self, definition: ScheduleDefinition, current_tick: int) -> int: ...
     def claim_due(self, world_tick: int) -> DueSchedule | None: ...
+    def release_claim(self, schedule: DueSchedule) -> bool: ...
     def finish(
         self, schedule: DueSchedule, result: ScheduleExecutionResult, world_tick: int
     ) -> bool: ...
@@ -149,6 +150,19 @@ class InMemoryScheduleStore:
                 d.interval_ticks, d.priority, row["attempt_count"], token,
                 d.idempotency_key,
             )
+
+    def release_claim(self, schedule: DueSchedule) -> bool:
+        """Return an unstarted claim to pending when the runtime pauses before handoff."""
+        with self._lock:
+            row = self._rows.get(schedule.schedule_id)
+            if (row is None or row["status"] != "claimed"
+                    or row["claim_token"] != schedule.claim_token):
+                return False
+            row["status"] = "pending"
+            row["claim_token"] = None
+            row["claimed_at_tick"] = None
+            row["attempt_count"] -= 1
+            return True
 
     def finish(
         self, schedule: DueSchedule, result: ScheduleExecutionResult, world_tick: int
@@ -229,6 +243,20 @@ class PostgresScheduleStore:
                     if row is None:
                         return None
                     return DueSchedule(*row)
+        finally:
+            conn.close()
+
+    def release_claim(self, schedule: DueSchedule) -> bool:
+        """Release only the claim whose owner handler has not yet been invoked."""
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT sw_runtime.release_unstarted_schedule_claim(%s,%s)",
+                        (schedule.schedule_id, schedule.claim_token),
+                    )
+                    return bool(cur.fetchone()[0])
         finally:
             conn.close()
 
@@ -316,7 +344,18 @@ class TickScheduler:
         # Re-check immediately before handing work to its owner domain.
         state = self.kernel.status()
         if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
-            return False
+            try:
+                released = self.store.release_claim(schedule)
+            except Exception:
+                released = False
+            if released:
+                return False
+            # A pause/resume race may have restored RUNNING while release was
+            # attempted. Continue only if the runtime is active again; otherwise
+            # retain the claim for BP39 reconciliation rather than guessing.
+            state = self.kernel.status()
+            if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
+                return False
         handler = self.subject_handlers.get(
             (schedule.owner_domain, schedule.subject_ref)
         ) or self.handlers.get(schedule.owner_domain)
