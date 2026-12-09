@@ -38,3 +38,10 @@ BP34 provides the basic financial ledger and budget controls. It records balance
 - BP34 does not change physical inventory or asset custody.
 - All actions are attributable to the player or NPC Director; no off-screen progression or hidden-truth access.
 - No Neon writes, migrations, imports or uploads. Durable persistence remains within later canonical records work.
+
+
+---
+
+## BP17–BP44 formal acceptance catalogue authority
+
+The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **12 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
