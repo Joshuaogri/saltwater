@@ -143,3 +143,58 @@ class BP12IncidentSupervisionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PostgresNPCCommanderSelectorTests(unittest.TestCase):
+    def test_selects_effective_active_npc_command_holder(self):
+        from runtime.bp12_incident_supervision import PostgresNPCCommanderSelector
+
+        class Cursor:
+            def __init__(self):
+                self.calls = []
+                self.result = None
+            def execute(self, sql, params=None):
+                self.calls.append((sql, params))
+                if "SELECT world_tick" in sql:
+                    self.result = (42,)
+                else:
+                    self.result = ("00000000-0000-0000-0000-000000000123",)
+            def fetchone(self):
+                return self.result
+        class Connection:
+            def __init__(self):
+                self.cursor_value = Cursor()
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def cursor(self):
+                return self.cursor_value
+        connection = Connection()
+        selector = PostgresNPCCommanderSelector(lambda: connection)
+        selected = selector(exclude_ref="personnel:00000000-0000-0000-0000-000000000999",
+                            purpose="shift_handover")
+        self.assertEqual(selected, "personnel:00000000-0000-0000-0000-000000000123")
+        query, params = connection.cursor_value.calls[1]
+        self.assertIn("sw_police.unit_command_roles_at_tick", query)
+        self.assertIn("ce.player_id IS NULL", query)
+        self.assertIn("sw_player.identity_binding", query)
+        self.assertEqual(params, (42, 42,
+            "personnel:00000000-0000-0000-0000-000000000999",
+            "personnel:00000000-0000-0000-0000-000000000999"))
+
+    def test_fails_closed_when_no_active_npc_command_holder_exists(self):
+        from runtime.bp12_incident_supervision import PostgresNPCCommanderSelector
+
+        class Cursor:
+            def __init__(self): self.result = None
+            def execute(self, sql, params=None):
+                self.result = (7,) if "SELECT world_tick" in sql else None
+            def fetchone(self): return self.result
+        class Connection:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor()
+        selector = PostgresNPCCommanderSelector(Connection)
+        with self.assertRaises(RuntimeError):
+            selector(exclude_ref=None, purpose="major_incident")
