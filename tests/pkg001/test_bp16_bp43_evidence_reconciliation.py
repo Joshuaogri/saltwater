@@ -52,6 +52,11 @@ RUNS = {
         "environment": "disposable-postgres",
         "executed_at": datetime(2026, 12, 9, 18, 59, 39, tzinfo=timezone.utc),
     },
+    "48380256358": {
+        "commit": "000fb9d888244e5a40ef9861cb1ca5da89822fb7",
+        "environment": "fast-investigation-job",
+        "executed_at": datetime(2026, 12, 9, 18, 58, 24, tzinfo=timezone.utc),
+    },
 }
 
 
@@ -118,7 +123,7 @@ def build_bp43_register():
         if disposition == "PASS":
             match = re.search(r"runs/(\d+)", execution)
             if match is None or match.group(1) not in RUNS:
-                raise AssertionError(f"{criterion_id} PASS lacks a known successful workflow run")
+                raise AssertionError(f"{criterion_id} PASS lacks a known successful workflow run or passing focused job")
             run = RUNS[match.group(1)]
             result = TestResult(
                 test_id=test_id, test_version="1", commit=run["commit"],
