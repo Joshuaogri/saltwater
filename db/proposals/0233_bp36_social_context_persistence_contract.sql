@@ -53,6 +53,7 @@ CREATE TABLE sw_social.household_membership (
   role text NOT NULL CHECK(length(btrim(role)) BETWEEN 1 AND 80),
   status text NOT NULL CHECK(status IN ('ACTIVE','ENDED')),
   source_ref text NOT NULL UNIQUE CHECK(length(btrim(source_ref)) BETWEEN 1 AND 200),
+  supersedes_membership_id uuid REFERENCES sw_social.household_membership(membership_id),
   start_tick bigint NOT NULL CHECK(start_tick>=0),
   end_tick bigint,
   created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
@@ -63,6 +64,9 @@ CREATE TABLE sw_social.household_membership (
 CREATE UNIQUE INDEX household_one_active_membership_idx
   ON sw_social.household_membership(household_id,person_id)
   WHERE status='ACTIVE';
+CREATE UNIQUE INDEX household_membership_one_successor_idx
+  ON sw_social.household_membership(supersedes_membership_id)
+  WHERE supersedes_membership_id IS NOT NULL;
 
 CREATE TABLE sw_social.social_context_event (
   event_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
