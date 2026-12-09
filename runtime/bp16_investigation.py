@@ -358,7 +358,7 @@ def add_work_item(inv: Investigation, *, record_id: str, kind: str,
     record_id = _required(record_id, "record_id")
     if any(x.record_id == record_id for x in inv.items) or any(x.task_id == record_id for x in inv.tasks):
         raise InvestigationError("record IDs must be unique within an investigation")
-    attrs = _attributes(attributes)
+    attrs = _attributes({**dict(attributes), "version_no": 1})
     if kind == "LEAD" and status == "OPEN":
         status = "UNASSESSED"
     if kind == "LEAD" and status not in LEAD_DISPOSITIONS:
@@ -392,10 +392,19 @@ def add_work_item(inv: Investigation, *, record_id: str, kind: str,
 def update_work_item(inv: Investigation, *, record_id: str, status: str,
                      actor_ref: str, tick: int, reason: str, event_id: str,
                      attributes: Mapping[str, Any] | None = None,
-                     source_refs: tuple[str, ...] = ()) -> Investigation:
+                     source_refs: tuple[str, ...] = (),
+                     expected_version: int | None = None,
+                     access_policy: Any = None) -> Investigation:
     item = next((x for x in inv.items if x.record_id == record_id), None)
     if item is None:
         raise InvestigationError("investigative work item not found")
+    current_version = dict(item.attributes).get("version_no", 1)
+    if expected_version is not None and expected_version != current_version:
+        return record_work_item_conflict(inv, record_id=record_id,
+            base_version=expected_version, proposed_status=status,
+            proposed_attributes=attributes, actor_ref=actor_ref, tick=tick,
+            reason=reason, event_id=event_id, source_refs=source_refs,
+            access_policy=access_policy)
     if item.kind == "LEAD" and status not in LEAD_DISPOSITIONS:
         raise InvestigationError("invalid lead disposition")
     if item.kind == "LEAD" and attributes is not None:
@@ -405,6 +414,7 @@ def update_work_item(inv: Investigation, *, record_id: str, status: str,
     if item.kind == "SPECIALIST_REQUEST" and status not in REQUEST_OUTCOMES | {"DRAFT", "SUBMITTED"}:
         raise InvestigationError("invalid specialist request outcome")
     attrs_dict = dict(item.attributes if attributes is None else _attributes(attributes))
+    attrs_dict["version_no"] = current_version + 1
     if item.kind == "SPECIALIST_REQUEST" and status in {"FULFILLED", "PARTIAL", "DECLINED", "UNAVAILABLE", "NO_HIT", "INCONCLUSIVE", "DELAYED", "CLARIFICATION"}:
         if not attrs_dict.get("response_ref") or not attrs_dict.get("source_version"):
             raise InvestigationError("a specialist outcome requires the owner's response reference and exact source version")
@@ -418,6 +428,72 @@ def update_work_item(inv: Investigation, *, record_id: str, status: str,
     changed = replace(item, status=_required(status, "status"), attributes=attrs)
     return replace(inv, items=tuple(changed if x.record_id == record_id else x for x in inv.items),
         events=events, version=inv.version + 1)
+
+
+def record_work_item_conflict(inv: Investigation, *, record_id: str,
+                              base_version: int, proposed_status: str,
+                              proposed_attributes: Mapping[str, Any] | None,
+                              actor_ref: str, tick: int, reason: str,
+                              event_id: str, access_policy: Any,
+                              source_refs: tuple[str, ...] = ()) -> Investigation:
+    """Preserve stale proposed edits and the current version without overwriting either."""
+    from runtime.bp16_access import require_investigation_access
+    require_investigation_access(access_policy, actor_ref=actor_ref,
+        action="write", investigation_id=inv.investigation_id,
+        purpose="record_work_item_conflict")
+    current = next((x for x in inv.items if x.record_id == record_id), None)
+    if current is None:
+        raise InvestigationError("conflicted work item not found")
+    current_attrs = dict(current.attributes)
+    current_version = current_attrs.get("version_no", 1)
+    if type(base_version) is not int or base_version < 1 or base_version >= current_version:
+        raise InvestigationError("conflict requires a stale positive base version")
+    proposed = dict(current_attrs if proposed_attributes is None else _attributes(proposed_attributes))
+    proposed.pop("version_no", None)
+    conflict_id = f"CONFLICT:{record_id}:{event_id}"
+    return add_work_item(inv, record_id=conflict_id, kind="CHRONOLOGY_NOTE",
+        actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+        source_refs=source_refs,
+        attributes={"record_type":"WORK_ITEM_CONFLICT", "target_ref":record_id,
+            "base_version":base_version, "current_version":current_version,
+            "current_status":current.status, "current_attributes":current_attrs,
+            "proposed_status":_required(proposed_status,"proposed_status"),
+            "proposed_attributes":proposed, "conflict_state":"OPEN",
+            "recorded_by":_actor(actor_ref)})
+
+
+def reconcile_work_item_conflict(inv: Investigation, *, conflict_id: str,
+                                 resolution: str, actor_ref: str, tick: int,
+                                 reason: str, event_id: str,
+                                 access_policy: Any) -> Investigation:
+    """Authorised reconciliation explicitly chooses the current or proposed version."""
+    from runtime.bp16_access import require_investigation_access
+    require_investigation_access(access_policy, actor_ref=actor_ref,
+        action="write", investigation_id=inv.investigation_id,
+        purpose="reconcile_work_item_conflict")
+    conflict = next((x for x in inv.items if x.record_id == conflict_id
+        and x.kind == "CHRONOLOGY_NOTE"
+        and dict(x.attributes).get("record_type") == "WORK_ITEM_CONFLICT"), None)
+    if conflict is None or dict(conflict.attributes).get("conflict_state") != "OPEN":
+        raise InvestigationError("open work-item conflict not found")
+    if resolution not in {"KEEP_CURRENT", "ACCEPT_PROPOSED"}:
+        raise InvestigationError("resolution must explicitly choose KEEP_CURRENT or ACCEPT_PROPOSED")
+    attrs = dict(conflict.attributes)
+    current = next((x for x in inv.items if x.record_id == attrs["target_ref"]), None)
+    if current is None or dict(current.attributes).get("version_no",1) != attrs["current_version"]:
+        raise InvestigationError("current work-item version changed; a new conflict must be recorded")
+    changed = inv
+    if resolution == "ACCEPT_PROPOSED":
+        changed = update_work_item(inv, record_id=current.record_id,
+            status=attrs["proposed_status"], actor_ref=actor_ref, tick=tick,
+            reason=reason, event_id=f"{event_id}:APPLY",
+            attributes=attrs["proposed_attributes"],
+            expected_version=attrs["current_version"])
+    attrs.update({"conflict_state":"RESOLVED", "resolution":resolution,
+                  "resolved_by":_actor(actor_ref), "resolved_tick":tick})
+    return update_work_item(changed, record_id=conflict_id, status="RESOLVED",
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        event_id=f"{event_id}:CLOSE", attributes=attrs)
 
 
 def assign_team_member(inv: Investigation, *, member_ref: str, role: str,
