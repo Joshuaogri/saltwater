@@ -80,3 +80,84 @@ def progress_bp29_execution_governed(investigation: Investigation,
         actor_ref=kwargs["actor_ref"], action="sentence_execution",
         investigation=investigation, tick=kwargs["tick"])
     return progress_bp29_execution(investigation, registry, **kwargs)
+
+
+# Owner-record progression is a separate delegated action from dispatch. Keep the
+# owner API authoritative while making BP30 mandatory for the governed route.
+_SPECIALIST_PROGRESSIONS = {
+    "BP19_INTERVIEW": ("interview_progress", "progress_bp19_interview"),
+    "BP20_SURVEILLANCE": ("surveillance_progress", "progress_bp20_surveillance"),
+    "BP21_INTELLIGENCE": ("intelligence_progress", "progress_bp21_intelligence"),
+    "BP23_EXHIBIT": ("evidence_custody_progress", "progress_bp23_exhibit"),
+    "BP24_FORENSIC": ("forensic_examination_progress", "progress_bp24_examination"),
+    "BP25_ARREST": ("arrest_execution_progress", "record_bp25_arrest_execution"),
+    "BP25_WARRANT": ("warrant_progress", "progress_bp25_warrant"),
+    "BP25_SEARCH": ("search_progress", "progress_bp25_search"),
+    "BP27_LEGAL_REFERRAL": ("legal_referral_progress", "progress_bp27_legal_referral"),
+}
+
+
+def progress_specialist_owner_governed(investigation: Investigation,
+        registry: SpecialistRegistry, *, authority_register: AuthorityRegister,
+        authority_ref: str, owner_operation: str, **kwargs):
+    """Route a named BP19–BP27 owner mutation through an effective BP30 grant.
+
+    The allowlist prevents callers from supplying arbitrary functions. BP42 and
+    the specialist owner's own validation still run inside the original API.
+    """
+    from runtime import bp16_specialist_bridge as bridge
+
+    route = _SPECIALIST_PROGRESSIONS.get(owner_operation)
+    if route is None:
+        raise AuthorityGateError("unsupported specialist owner progression")
+    action, function_name = route
+    actor_ref, tick = kwargs.get("actor_ref"), kwargs.get("tick")
+    require_action_authority(authority_register, authority_ref=authority_ref,
+        actor_ref=actor_ref, action=action, investigation=investigation, tick=tick)
+    function = getattr(bridge, function_name)
+    return function(investigation, registry, **kwargs)
+
+
+def progress_bp19_interview_governed(investigation, registry, **kwargs):
+    return progress_specialist_owner_governed(investigation, registry,
+        owner_operation="BP19_INTERVIEW", **kwargs)
+
+
+def progress_bp20_surveillance_governed(investigation, registry, **kwargs):
+    return progress_specialist_owner_governed(investigation, registry,
+        owner_operation="BP20_SURVEILLANCE", **kwargs)
+
+
+def progress_bp21_intelligence_governed(investigation, registry, **kwargs):
+    return progress_specialist_owner_governed(investigation, registry,
+        owner_operation="BP21_INTELLIGENCE", **kwargs)
+
+
+def progress_bp23_exhibit_governed(investigation, registry, **kwargs):
+    return progress_specialist_owner_governed(investigation, registry,
+        owner_operation="BP23_EXHIBIT", **kwargs)
+
+
+def progress_bp24_examination_governed(investigation, registry, **kwargs):
+    return progress_specialist_owner_governed(investigation, registry,
+        owner_operation="BP24_FORENSIC", **kwargs)
+
+
+def progress_bp25_arrest_governed(investigation, registry, **kwargs):
+    return progress_specialist_owner_governed(investigation, registry,
+        owner_operation="BP25_ARREST", **kwargs)
+
+
+def progress_bp25_warrant_governed(investigation, registry, **kwargs):
+    return progress_specialist_owner_governed(investigation, registry,
+        owner_operation="BP25_WARRANT", **kwargs)
+
+
+def progress_bp25_search_governed(investigation, registry, **kwargs):
+    return progress_specialist_owner_governed(investigation, registry,
+        owner_operation="BP25_SEARCH", **kwargs)
+
+
+def progress_bp27_legal_referral_governed(investigation, registry, **kwargs):
+    return progress_specialist_owner_governed(investigation, registry,
+        owner_operation="BP27_LEGAL_REFERRAL", **kwargs)
