@@ -521,6 +521,12 @@ def record_npc_task_result(inv: Investigation, *, task_id: str, npc_ref: str,
         simulation_paused=simulation_paused)
     if not eligible:
         raise PermissionError(explanation)
+    if task.status != "IN_PROGRESS":
+        raise InvestigationError("NPC task must be in progress before a result is recorded")
+    for dependency in task.dependencies:
+        prior = next(x for x in inv.tasks if x.task_id == dependency)
+        if prior.status != "COMPLETED":
+            raise InvestigationError("NPC task dependencies remain unresolved")
     if not set(result_source_refs).issubset(known_source_refs):
         raise PermissionError("NPC cannot cite source material outside its known information")
     events = _append(inv, event_id=event_id, kind="NPC_TASK_RESULT_RECORDED",
