@@ -33,6 +33,12 @@ def _existing_event(cur, *, idempotency_key: str, event_kind: str,
                     actor_ref: str, source_ref: str, tick: int,
                     payload: dict) -> str | None:
     """Return the prior aggregate for an exact replay; reject key reuse."""
+    # Serialize the key check with every writer using this shared keyspace.
+    # The unique constraint remains the final integrity backstop.
+    cur.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+        (f"bp36:idempotency:{idempotency_key}",),
+    )
     cur.execute(
         """
         SELECT event_kind,aggregate_id::text,actor_ref,source_ref,
