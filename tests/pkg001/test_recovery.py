@@ -145,5 +145,42 @@ class RecoveryContractTests(unittest.TestCase):
             ).validate()
 
 
+    def test_checkpoint_domain_owner_gate_is_combined_without_hiding_technical_gates(self):
+        checkpoint_id = uuid4()
+        technical = {"valid": True, "gates": {"schema_watermark": {"status": "pass"}}}
+        conn = FakeConnection([(technical,)])
+        store = PostgresRecoveryStore(lambda: conn)
+        result = store.validate_checkpoint_with_domains(
+            checkpoint_id,
+            {"bp36_social_context": lambda report: {
+                "status": "pass", "record_count": 4,
+                "saw_technical_gate": report["gates"]["schema_watermark"]["status"],
+            }},
+        )
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["gates"]["schema_watermark"]["status"], "pass")
+        self.assertEqual(result["domain_owner_gates"]["bp36_social_context"]["record_count"], 4)
+
+    def test_checkpoint_domain_owner_failure_blocks_valid_restore(self):
+        technical = {"valid": True, "gates": {"runtime_and_tick": {"status": "pass"}}}
+        conn = FakeConnection([(technical,)])
+        result = PostgresRecoveryStore(lambda: conn).validate_checkpoint_with_domains(
+            uuid4(), {"bp36_social_context": lambda report: {"status": "fail", "reason": "bad history"}},
+        )
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["domain_owner_gates"]["bp36_social_context"]["status"], "fail")
+
+    def test_checkpoint_domain_validator_exception_fails_closed(self):
+        technical = {"valid": True, "gates": {"schema_watermark": {"status": "pass"}}}
+        conn = FakeConnection([(technical,)])
+        def unavailable(_report):
+            raise RuntimeError("owner database unavailable")
+        result = PostgresRecoveryStore(lambda: conn).validate_checkpoint_with_domains(
+            uuid4(), {"bp36_social_context": unavailable},
+        )
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["domain_owner_gates"]["bp36_social_context"]["status"], "fail")
+
+
 if __name__ == "__main__":
     unittest.main()
