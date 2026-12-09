@@ -106,6 +106,45 @@ class PostgresRecoveryStore:
         finally:
             conn.close()
 
+
+    def validate_checkpoint_with_domains(
+        self, checkpoint_id: UUID,
+        domain_validators: dict[str, Callable[[dict], dict]],
+    ) -> dict:
+        """Run owner-domain restore checks after the technical BP39 manifest gates.
+
+        Each validator receives the exact BP39 report and returns a gate mapping
+        with status pass/fail/not_executed. Domain owners retain authority over
+        their own record meaning; this coordinator never guesses domain validity.
+        """
+        if not isinstance(domain_validators, dict) or not domain_validators:
+            raise RecoveryError("at least one explicit domain-owner validator is required")
+        for owner, validator in domain_validators.items():
+            if (not isinstance(owner, str) or not owner
+                    or len(owner) > 48 or not callable(validator)):
+                raise RecoveryError("domain validators require named callable owners")
+        report = self.validate_checkpoint(checkpoint_id)
+        if not isinstance(report, dict) or not isinstance(report.get("gates"), dict):
+            raise RecoveryError("BP39 checkpoint validation returned an invalid report")
+        owner_gates = {}
+        for owner, validator in sorted(domain_validators.items()):
+            try:
+                gate = validator(report)
+                if (not isinstance(gate, dict)
+                        or gate.get("status") not in {"pass", "fail", "not_executed"}):
+                    raise ValueError("owner validator returned an invalid gate")
+                owner_gates[owner] = gate
+            except Exception as exc:
+                owner_gates[owner] = {
+                    "status": "fail",
+                    "reason": "owner_validation_error",
+                    "detail": type(exc).__name__,
+                }
+        report["domain_owner_gates"] = owner_gates
+        all_pass = all(gate["status"] == "pass" for gate in owner_gates.values())
+        report["valid"] = bool(report.get("valid")) and all_pass
+        return report
+
     def begin_claim_recovery(self, actor_ref: str, approval_ref: str) -> int:
         if not all(isinstance(x, str) and 1 <= len(x) <= 200 for x in (actor_ref, approval_ref)):
             raise RecoveryError("recovery actor and approval references are required")
