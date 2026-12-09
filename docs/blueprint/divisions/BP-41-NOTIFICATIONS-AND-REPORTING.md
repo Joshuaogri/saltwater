@@ -354,12 +354,13 @@ The following are the exact source requirements assigned to BP-41 by the authori
 
 ## 18. Completion status
 
-- Specification: DESIGNED_DRAFT; review/approval pending.
-- Implementation: NOT_STARTED.
-- Test execution: NOT_STARTED; listed acceptance criteria are not executed evidence.
-- Verification: NOT_STARTED.
+- Specification: compact reference baseline is defined; the wider operational design still has unresolved channel, retention, scheduling and provider decisions.
+- Implementation: compact in-memory notification/report reference service implemented, including fail-closed injected BP42 authorization hooks; durable provider composition and full operational workflows remain partial.
+- Test execution: focused unit and BP30 handoff integration tests exist; current GitHub Actions execution must be checked against the exact tested commit.
+- Verification: pending successful current-commit fast-feedback evidence and full BP43 criterion reconciliation.
+- Production persistence/recovery: not implemented as a complete BP38/BP39-backed BP41 service.
 - Neon writes, migrations, seeds, imports and production configuration changes: none performed or authorised.
-- Next division: BP-42 — Security and Permissions.
+- BP42 is the security policy owner and required dependency, not a subsequent division in the implementation sequence.
 
 ## 22. Compact implementation baseline
 
