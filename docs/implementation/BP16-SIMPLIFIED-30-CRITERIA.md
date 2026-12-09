@@ -35,7 +35,7 @@
 | BP16-S15 | Legal referrals and court outcomes remain with BP25/BP28; BP16 records the referral and does not exercise legal powers. | 061, 063, 065 |
 | BP16-S16 | NPC knowledge is limited to observed, received, derived or authorised information; team sharing requires a recorded handover. | 066–068 |
 | BP16-S17 | The player receives neutral records and makes player-character decisions; NPC routines do not create unsolicited player instructions. | 069–070, 078 |
-| BP16-S18 | Hidden truth is disclosed only by the exact player trigger; NPCs and output channels cannot bypass the reveal gate. | 071–077 |
+| BP16-S18 | Hidden truth is disclosed only by the exact player trigger; NPCs and output channels cannot bypass the reveal gate. | 071–075, 077 |
 | BP16-S19 | Routine NPC work freezes when the simulation is paused or the player is outside the active simulation; resume does not catch up wall-clock time. | 079–082 |
 | BP16-S20 | Investigation locations use Saltwater IDs or clearly labelled off-map context; person identity links remain BP03-owned. | 083–086 |
 | BP16-S21 | Material actions and corrections retain actor, simulation time, reason, source links and audit history. | 090–091 |
