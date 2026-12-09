@@ -345,6 +345,13 @@ class BP16InvestigationTests(unittest.TestCase):
                 decision="Defer", actor_ref="npc-director:detective-1",
                 authority_ref="AUTH:NPC-1", tick=2, reason="No authority supplied")
 
+        with self.assertRaises(PermissionError):
+            add_work_item(self.inv, record_id="NPC-DIRECT-DECISION",
+                kind="DECISION", actor_ref="npc-director:detective-1",
+                tick=2, reason="Attempt direct creation",
+                attributes={"question":"Q","rationale":"R","decision":"D",
+                    "authority_ref":"AUTH:NPC-1"})
+
         class AuthorityRegister:
             def __init__(self, allowed):
                 self.allowed = allowed
