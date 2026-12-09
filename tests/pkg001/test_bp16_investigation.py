@@ -267,6 +267,19 @@ class BP16InvestigationTests(unittest.TestCase):
                 attributes={"proposition":"A","supporting_refs":[]})
 
 
+
+    def test_sourced_lead_requires_exact_source_version_at_creation(self):
+        from runtime.bp16_investigation import add_lead
+        with self.assertRaises(InvestigationError):
+            add_lead(self.inv, lead_id="LEAD-NO-VERSION", description="Sourced lead",
+                basis="Source record", actor_ref="player", tick=2,
+                reason="Attempt without version", source_refs=("BP19:STMT-9",))
+        inv = add_lead(self.inv, lead_id="LEAD-WITH-VERSION", description="Sourced lead",
+            basis="Source record", actor_ref="player", tick=2,
+            reason="Pin source", source_refs=("BP19:STMT-9",),
+            source_versions={"BP19:STMT-9":"v4"})
+        self.assertEqual(dict(inv.items[-1].attributes)["source_versions"], (("BP19:STMT-9","v4"),))
+
     def test_lead_priority_is_neutral_and_uses_only_approved_vocabulary(self):
         from runtime.bp16_investigation import add_lead
         inv = add_lead(self.inv, lead_id="L-URGENT", description="Time-sensitive enquiry",
@@ -393,7 +406,7 @@ class BP16InvestigationTests(unittest.TestCase):
             rationale="Unresolved timing", actor_ref="player", tick=3, reason="Set objective")
         inv = add_lead(inv, lead_id="LEAD-1", description="Unverified account",
             basis="Witness report reference", actor_ref="player", tick=4, reason="Record lead",
-            source_refs=("BP19:STATEMENT-1",))
+            source_refs=("BP19:STATEMENT-1",), source_versions={"BP19:STATEMENT-1":"v1"})
         inv = add_hypothesis(inv, hypothesis_id="HYP-1", proposition="Alternative explanation",
             supporting_refs=("BP19:STATEMENT-1",), contrary_refs=("BP23:EXHIBIT-2",),
             actor_ref="player", tick=5, reason="Preserve alternative")
