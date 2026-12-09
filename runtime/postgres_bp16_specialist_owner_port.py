@@ -21,6 +21,7 @@ from runtime import (
     bp27_legal_processes as bp27,
 )
 from runtime.bp16_specialist_bridge import SpecialistDispatch, SpecialistRegistry
+from runtime.bp16_access import require_source_read
 
 
 OWNER_MODULES = {
@@ -185,7 +186,19 @@ class PostgresBP16SpecialistOwnerPort:
                 "BP16 specialist owner persistence failed"
             ) from exc
 
-    def get_dispatches(self, investigation_id: str) -> tuple[PersistedSpecialistOwnerRecord, ...]:
+    def get_dispatches(
+        self, investigation_id: str, *, access_policy: Any = None,
+        actor_ref: str | None = None,
+        purpose: str = "specialist_owner_record_read",
+    ) -> tuple[PersistedSpecialistOwnerRecord, ...]:
+        if (access_policy is None) != (actor_ref is None):
+            raise ValueError("access_policy and actor_ref must be supplied together")
+        if access_policy is None:
+            raise PostgresSpecialistOwnerPortError(
+                "BP42 authorization context is required to restore specialist owner records"
+            )
+        if not isinstance(actor_ref, str) or not actor_ref.strip():
+            raise PostgresSpecialistOwnerPortError("BP42 actor reference is required")
         investigation_id = self._text(investigation_id, "investigation_id", 128)
         try:
             with self._connect() as conn:
@@ -228,6 +241,11 @@ class PostgresBP16SpecialistOwnerPort:
                  dispatched_tick, version, snapshot, updated_by, updated_tick,
                  record_type, snapshot_digest_valid, event_count, latest_version,
                  history_digests_valid, latest_snapshot) in rows:
+                # Authorize each typed owner record before decoding or returning its payload.
+                require_source_read(
+                    access_policy, actor_ref=actor_ref,
+                    source_ref=record_ref, purpose=purpose,
+                )
                 if isinstance(snapshot, str):
                     snapshot = json.loads(snapshot)
                 if isinstance(latest_snapshot, str):
@@ -253,8 +271,15 @@ class PostgresBP16SpecialistOwnerPort:
                 "BP16 specialist owner record restore failed"
             ) from exc
 
-    def load_registry(self, investigation_id: str) -> tuple[SpecialistRegistry, dict[str, int]]:
-        records = self.get_dispatches(investigation_id)
+    def load_registry(
+        self, investigation_id: str, *, access_policy: Any = None,
+        actor_ref: str | None = None,
+        purpose: str = "specialist_owner_record_read",
+    ) -> tuple[SpecialistRegistry, dict[str, int]]:
+        records = self.get_dispatches(
+            investigation_id, access_policy=access_policy,
+            actor_ref=actor_ref, purpose=purpose,
+        )
         return (
             SpecialistRegistry(tuple(item.dispatch for item in records)),
             {item.dispatch.request_id: item.record_version for item in records},
