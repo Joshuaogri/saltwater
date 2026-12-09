@@ -65,7 +65,7 @@ class BP16InvestigationTests(unittest.TestCase):
             actor_ref="player", tick=5, reason="New distinct information", event_id="REOPEN-1")
         dup = next(x for x in inv.items if x.record_id=="L-DUP")
         history = dict(dup.attributes)["status_history"]
-        self.assertEqual(history[-1]["status"], "DUPLICATE")
+        self.assertEqual(dict(history[-1])["status"], "DUPLICATE")
 
     def test_source_supersession_preserves_original_and_new_versions(self):
         from runtime.bp16_investigation import record_source_supersession
