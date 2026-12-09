@@ -197,11 +197,38 @@ class BP16InvestigationTests(unittest.TestCase):
                 tick=2, reason="Review", event_id="E-2")
 
     def test_closed_investigation_cannot_receive_tasks(self):
-        inv = set_investigation_status(self.inv, new_status="CLOSED",
-            actor_ref="player", tick=2, reason="No further work", event_id="E-2")
+        inv = record_review(self.inv, review_id="REV-CLOSE", reviewer_ref="npc-director:supervisor",
+            scope="CLOSURE", outcome="APPROVE_CLOSURE", actor_ref="npc-director:supervisor",
+            tick=2, reason="Closure review", event_id="REV-CLOSE-E")
+        inv = set_investigation_status(inv, new_status="CLOSED",
+            actor_ref="npc-director:supervisor", tick=3, reason="No further work",
+            event_id="E-2", approval_ref="AUTH:CLOSE-1",
+            supervisor_ref="npc-director:supervisor")
         with self.assertRaises(InvestigationError):
             add_task(inv, task_id="T-1", description="New work",
-                actor_ref="player", tick=3, reason="Late task")
+                actor_ref="player", tick=4, reason="Late task")
+
+    def test_reopening_closed_investigation_requires_a_separate_supervisory_review(self):
+        inv = record_review(self.inv, review_id="REV-CLOSE-2", reviewer_ref="npc-director:supervisor",
+            scope="CLOSURE", outcome="APPROVE_CLOSURE", actor_ref="npc-director:supervisor",
+            tick=2, reason="Closure review", event_id="REV-CLOSE-2-E")
+        inv = set_investigation_status(inv, new_status="CLOSED",
+            actor_ref="npc-director:supervisor", tick=3, reason="Close",
+            event_id="CLOSE-2", approval_ref="AUTH:CLOSE-2",
+            supervisor_ref="npc-director:supervisor")
+        with self.assertRaises(InvestigationError):
+            set_investigation_status(inv, new_status="ACTIVE",
+                actor_ref="npc-director:supervisor", tick=4, reason="Reopen without review",
+                event_id="REOPEN-NO")
+        inv = record_review(inv, review_id="REV-REOPEN", reviewer_ref="npc-director:supervisor",
+            scope="REOPENING", outcome="APPROVE_REOPEN", actor_ref="npc-director:supervisor",
+            tick=4, reason="New material review", event_id="REV-REOPEN-E")
+        inv = set_investigation_status(inv, new_status="ACTIVE",
+            actor_ref="npc-director:supervisor", tick=5, reason="Reopen after review",
+            event_id="REOPEN-YES", approval_ref="AUTH:REOPEN-1",
+            supervisor_ref="npc-director:supervisor")
+        self.assertEqual(inv.status, "ACTIVE")
+        self.assertEqual(inv.events[-1].kind, "INVESTIGATION_REOPENED")
 
     def test_workstreams_objectives_leads_and_hypotheses(self):
         inv = add_work_item(self.inv, record_id="W-1", kind="WORKSTREAM",
