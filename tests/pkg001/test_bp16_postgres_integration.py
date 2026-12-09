@@ -142,7 +142,7 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             owner_event_id="REQ-BP16-ATOMIC-DISPATCH:OWNER-CREATE",
             owner_idempotency_key="bp16:atomic-dispatch:owner-save")
         self.assertTrue(replay["replayed"])
-        self.assertEqual(len(owner_port.get_dispatches("INV-BP16-ATOMIC-DISPATCH")), 1)
+        self.assertEqual(len(self._owner_dispatches(owner_port, "INV-BP16-ATOMIC-DISPATCH")), 1)
 
     def test_bp16_specialist_owner_record_is_durable_typed_versioned_and_progressable(self):
         def connect():
