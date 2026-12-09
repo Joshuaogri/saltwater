@@ -220,6 +220,13 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
             value["commit"] for value in RUNS.values()
         } for result in passed))
 
+    def test_decision_owner_registry_gap_remains_explicitly_partial(self):
+        row = next(x for x in load_register_rows()
+                   if "BP43-BP16-INV-031" in x)
+        self.assertIn("| PARTIAL |", row)
+        self.assertIn("No passing run is recorded for the complete criterion", row)
+        self.assertIn("concrete adapters to each BP17–BP27 authoritative registry are not yet connected", row)
+
     def test_partial_and_out_of_scope_criteria_are_not_promoted_to_pass(self):
         qa, _ = build_bp43_register()
         partial = [result for result in qa.results() if result.status == ResultStatus.PARTIAL]
