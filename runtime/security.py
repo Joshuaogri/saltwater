@@ -170,6 +170,40 @@ class AuthorizationService:
         self._grants = grants
         self._policy_version = policy_version
 
+    def filter_fields(self, credential: str, values: dict[str, object], *,
+                     action: str, resource: str, purpose: str,
+                     now: datetime | None = None) -> dict[str, object]:
+        """Independently authorize each output field; omitted fields never leak."""
+        import re
+        if not isinstance(values, dict) or not isinstance(resource, str) or not resource.strip():
+            raise ValueError("field projection requires a mapping and resource scope")
+        visible: dict[str, object] = {}
+        for name, value in values.items():
+            if not isinstance(name, str) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", name) is None:
+                raise ValueError("field names must be canonical identifiers")
+            decision = self.decide(credential, action=action,
+                resource=f"{resource}/field/{name}", purpose=purpose, now=now)
+            if decision.allowed:
+                visible[name] = value
+        return visible
+
+    def require_fields(self, credential: str, field_names: tuple[str, ...], *,
+                       action: str, resource: str, purpose: str,
+                       now: datetime | None = None) -> tuple[str, ...]:
+        """Require all requested fields; fail closed on the first denied field."""
+        import re
+        if not isinstance(field_names, tuple) or not field_names:
+            raise ValueError("an explicit non-empty field tuple is required")
+        allowed: list[str] = []
+        for name in field_names:
+            if not isinstance(name, str) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", name) is None:
+                raise ValueError("field names must be canonical identifiers")
+            decision = self.decide(credential, action=action,
+                resource=f"{resource}/field/{name}", purpose=purpose, now=now)
+            if not decision.allowed:
+                raise PermissionError(f"BP42 denied field access: {name}")
+            allowed.append(name)
+        return tuple(allowed)
     def decide(
         self,
         credential: str,
