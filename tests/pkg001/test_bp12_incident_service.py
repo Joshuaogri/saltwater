@@ -338,6 +338,12 @@ class BP12IncidentServiceTests(unittest.TestCase):
                     "bp11/emergency_override/*",
                     "priority_override",
                 ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "bp11.emergency_override.review",
+                    "bp11/emergency_override/*",
+                    "post_event_review",
+                ),
             ), audit, policy_version="bp42-override-test-1")
         approval = authority or record_decision(
             decision_id="BP30:DECISION:OVERRIDE-7",
@@ -419,6 +425,29 @@ class BP12IncidentServiceTests(unittest.TestCase):
         self.assertEqual(cursor.calls[1][1][8], 888)
         self.assertTrue(connection.committed)
         self.assertTrue(audit.records[-1].allowed)
+
+    def test_emergency_override_review_fails_closed_without_bp42_permission(self):
+        actor, authority, policy, _ = self._override_inputs()
+        override = authorise_emergency_override(
+            override_id="BP11:OVERRIDE:7-1", actor=actor, authority=authority,
+            scope_ref="incident:7/priority", purpose="priority_override",
+            reason="Immediate threat to life; elevate response priority",
+            tick=11, access_policy=policy,
+        )
+        audit = InMemoryGameAccessAudit()
+        denied = GameAccessPolicy((), audit)
+        cursor = FakeCursor(one=(888,))
+        service, _, connection = build_service(cursor)
+        with self.assertRaises(GameAccessError):
+            service.record_emergency_override_review(
+                "officer-session", 7, override,
+                review_actor=actor, access_policy=denied,
+                reviewed_tick=12, outcome="CONFIRMED",
+                reason="Independent post-event review",
+            )
+        self.assertEqual(cursor.calls, [])
+        self.assertFalse(connection.committed)
+        self.assertFalse(audit.records[-1].allowed)
 
     def test_emergency_override_review_rejects_mismatched_incident_before_database_write(self):
         actor, authority, policy, _ = self._override_inputs()
