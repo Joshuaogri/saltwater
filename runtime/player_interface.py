@@ -422,6 +422,10 @@ class PlayerCommandInterface:
             if action == "dispatch":
                 return CommandResult(True, self.investigation_service.dispatch_specialist(
                     arguments[1], arguments[2], arguments[3]))
+            if action == "progress":
+                return CommandResult(True, self.investigation_service.progress_specialist(
+                    arguments[1], arguments[2], arguments[3], arguments[4],
+                    arguments[5], arguments[6]))
             return CommandResult(False, "Unsupported investigation action.")
         except (BP16PlayerServiceError, PermissionError, ValueError) as exc:
             return CommandResult(False, str(exc))
