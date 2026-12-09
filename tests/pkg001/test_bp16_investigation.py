@@ -8,7 +8,7 @@ from runtime.bp16_investigation import (
     investigation_snapshot, restore_investigation, create_workstream, add_objective,
     add_lead, add_hypothesis, record_decision, submit_specialist_request,
     create_handover, record_npc_task_result, assign_npc_task,
-    investigation_register_page,
+    investigation_register_page, record_cross_case_source_link,
 )
 
 
@@ -431,6 +431,46 @@ class BP16InvestigationTests(unittest.TestCase):
                 self.assertNotIn("culprit_probability", dict(item.attributes))
                 self.assertNotIn("generator_relevance", dict(item.attributes))
                 self.assertNotIn("solution_rank", dict(item.attributes))
+
+    def test_cross_case_source_sharing_requires_both_case_grants_and_source_owner_permission(self):
+        from runtime.bp42_game_access import GameGrant, GameActorKind
+        from runtime.bp16_player_service import player_investigation_access_policy
+        source_ref = "BP19:INTERVIEW-CROSS-CASE"
+        other = create_investigation(investigation_id="I-OTHER", case_id="C-OTHER",
+            title="Source owning investigation", actor_ref="player", tick=1)
+        other = link_source(other, source_ref=source_ref, source_version="v7",
+            actor_ref="player", tick=2, reason="Link authoritative interview",
+            event_id="OTHER-SOURCE")
+        policy = player_investigation_access_policy()
+        grants = (
+            GameGrant(GameActorKind.PLAYER, "share_source", "investigation:I-1",
+                "cross_case_source_link"),
+            GameGrant(GameActorKind.PLAYER, "share_source", "investigation:I-OTHER",
+                "cross_case_source_link"),
+        )
+        policy._grants = policy._grants + grants
+        with self.assertRaises(PermissionError):
+            record_cross_case_source_link(self.inv, other, source_ref=source_ref,
+                source_version="v7", owner_permission_ref="OWNER-PERM-7",
+                owner_ref="BP19", actor_ref="player", tick=3,
+                reason="Attempt without source-owner grant", event_id="XCASE-DENIED",
+                access_policy=policy)
+        policy._grants = policy._grants + (
+            GameGrant(GameActorKind.PLAYER, "share_source", f"source:{source_ref}",
+                "source_owner_permission"),
+        )
+        linked = record_cross_case_source_link(self.inv, other, source_ref=source_ref,
+            source_version="v7", owner_permission_ref="OWNER-PERM-7",
+            owner_ref="BP19", actor_ref="player", tick=4,
+            reason="Share source by reference only", event_id="XCASE-ALLOWED",
+            access_policy=policy)
+        record = next(x for x in linked.items if x.record_id=="XCASE:XCASE-ALLOWED")
+        details = dict(record.attributes)
+        self.assertEqual(record.source_refs, (source_ref,))
+        self.assertEqual(details["source_version"], "v7")
+        self.assertEqual(details["other_case_ref"], "C-OTHER")
+        self.assertFalse(details["content_copied"])
+        self.assertTrue(details["access_checked_for_both_cases"])
 
     def test_hypothesis_requires_supporting_and_contrary_material(self):
         with self.assertRaises(InvestigationError):
