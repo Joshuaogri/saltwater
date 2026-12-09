@@ -245,8 +245,8 @@ class BP36PostgresWriterTests(unittest.TestCase):
 
     def test_idempotency_key_reuse_with_different_payload_is_rejected(self):
         event = (
-            "HOUSEHOLD_CREATED", "household-36", "player:1",
-            "household:s2", 3, {},
+            "HOUSEHOLD_CREATED", "household-36", "player", "player:1",
+            "household:s2", 3, {"premises_ref": "bp04:premises:88", "temporary_basis": None},
         )
         cursor = Cursor(fetch_results=[event])
         conn = Connection(cursor)
