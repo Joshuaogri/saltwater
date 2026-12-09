@@ -1,0 +1,122 @@
+"""Acceptance tests for BP14's comprehensive context expansion."""
+import unittest
+
+from runtime.bp14_occurrence_expansion import (
+    expanded_hidden_context_for_authorised_reveal,
+    expanded_player_occurrence_view,
+    generate_expanded_occurrence,
+    load_expansion_catalogue,
+)
+from runtime.crime_occurrence import WorldLocation, WorldPerson
+
+PEOPLE = (
+    WorldPerson("SW-PER-A", "Ari Vale"),
+    WorldPerson("SW-PER-B", "Mina Holt"),
+    WorldPerson("SW-PER-C", "Tomas Reed"),
+    WorldPerson("SW-PER-D", "Lena Cross"),
+)
+LOCATION = WorldLocation("bp02:access-point:ACCESS-01", "Harbour Exchange")
+
+
+class BP14ExpansionTests(unittest.TestCase):
+    def generate(self, **overrides):
+        args = dict(
+            occurrence_id="BP14-EXP-0001", seed=8142026, occurred_tick=100,
+            location=LOCATION, people=PEOPLE, scenario_type_id="SWCR-0001",
+        )
+        args.update(overrides)
+        return generate_expanded_occurrence(**args)
+
+    def test_catalogue_has_all_nine_expansion_dimensions(self):
+        catalogue = load_expansion_catalogue()
+        required = {
+            "setting_contexts", "relationship_contexts", "impact_profiles",
+            "reporting_paths", "witness_contexts", "uncertainty_factors",
+            "aftermath_profiles", "recurrence_profiles", "chronology_profiles",
+            "discovery_stages",
+        }
+        self.assertTrue(required.issubset(catalogue))
+        for key in required:
+            self.assertTrue(catalogue[key], key)
+
+    def test_expansion_is_deterministic_for_same_seed(self):
+        self.assertEqual(self.generate(), self.generate())
+
+    def test_expansion_varies_across_seed_values(self):
+        profiles = {
+            (
+                self.generate(seed=seed).setting_context["code"],
+                self.generate(seed=seed).impact_profile["code"],
+                self.generate(seed=seed).chronology_profile["code"],
+            )
+            for seed in range(30)
+        }
+        self.assertGreater(len(profiles), 1)
+
+    def test_expansion_preserves_base_occurrence_and_canonical_location(self):
+        result = self.generate()
+        self.assertEqual(result.occurrence.scenario_type_id, "SWCR-0001")
+        self.assertEqual(result.occurrence.location_ref, LOCATION.location_ref)
+        self.assertEqual(result.occurrence.hidden_truth.solution_fixed_tick, 100)
+
+    def test_player_view_never_contains_hidden_relationship_or_solution(self):
+        result = self.generate()
+        view = expanded_player_occurrence_view(result, current_tick=120)
+        self.assertNotIn("hidden_relationship_context", view)
+        self.assertNotIn("perpetrator_person_id", str(view))
+        self.assertNotIn("victim_person_id", str(view))
+        self.assertNotIn("motive", view)
+        self.assertNotIn("crime_truth", view)
+
+    def test_relationship_context_is_revealed_only_by_exact_bingo(self):
+        result = self.generate()
+        with self.assertRaises(PermissionError):
+            expanded_hidden_context_for_authorised_reveal(result, "Bingo")
+        with self.assertRaises(PermissionError):
+            expanded_hidden_context_for_authorised_reveal(result, "who did it?")
+        revealed = expanded_hidden_context_for_authorised_reveal(result, "bingo")
+        self.assertIn("perpetrator_person_id", revealed["crime_truth"])
+        self.assertIn("code", revealed["relationship_context"])
+
+    def test_reporting_and_witness_context_are_tick_gated(self):
+        result = self.generate()
+        early = expanded_player_occurrence_view(result, current_tick=100)
+        self.assertIsNone(early["reporting_path"])
+        self.assertIsNone(early["witness_context"])
+        middle = expanded_player_occurrence_view(result, current_tick=102)
+        self.assertIsNotNone(middle["reporting_path"])
+        self.assertIsNotNone(middle["witness_context"])
+
+    def test_uncertainty_and_recurrence_are_disclosed_only_when_available(self):
+        result = self.generate()
+        early = expanded_player_occurrence_view(result, current_tick=103)
+        self.assertEqual(early["uncertainty_factors"], ())
+        self.assertIsNone(early["recurrence_profile"])
+        later = expanded_player_occurrence_view(result, current_tick=108)
+        self.assertEqual(len(later["uncertainty_factors"]), 2)
+        self.assertIsNotNone(later["recurrence_profile"])
+
+    def test_contextual_timeline_progresses_by_tick(self):
+        result = self.generate()
+        early = expanded_player_occurrence_view(result, current_tick=100)
+        later = expanded_player_occurrence_view(result, current_tick=108)
+        self.assertEqual(len(early["contextual_timeline"]), 1)
+        self.assertGreater(len(later["contextual_timeline"]), 1)
+
+    def test_projection_rejects_wrong_type_and_pre_occurrence_tick(self):
+        result = self.generate()
+        with self.assertRaises(TypeError):
+            expanded_player_occurrence_view(object(), current_tick=100)
+        with self.assertRaises(ValueError):
+            expanded_player_occurrence_view(result, current_tick=99)
+
+    def test_all_catalogue_dimensions_have_unique_stable_codes(self):
+        catalogue = load_expansion_catalogue()
+        for key, rows in catalogue.items():
+            if isinstance(rows, list) and rows and isinstance(rows[0], dict) and "code" in rows[0]:
+                codes = [row["code"] for row in rows]
+                self.assertEqual(len(codes), len(set(codes)), key)
+
+
+if __name__ == "__main__":
+    unittest.main()
