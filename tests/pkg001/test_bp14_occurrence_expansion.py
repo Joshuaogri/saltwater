@@ -46,6 +46,24 @@ class BP14ExpansionTests(unittest.TestCase):
             counts[row["gameplay_family_code"]] = counts.get(row["gameplay_family_code"], 0) + 1
         self.assertTrue(all(count == 10 for count in counts.values()))
 
+    def test_default_expanded_generator_uses_the_full_detailed_catalogue(self):
+        result = generate_expanded_occurrence(
+            occurrence_id="BP14-DEFAULT-DETAILED-001", seed=90210,
+            occurred_tick=150, location=LOCATION, people=PEOPLE,
+        )
+        self.assertIsNotNone(result.detailed_archetype)
+        self.assertTrue(result.detailed_archetype["scenario_type_id"].startswith("SWCRX-"))
+        self.assertIn(result.occurrence.offence_family_code, {
+            "THEFT", "BURGLARY", "ROBBERY", "FRAUD", "EMBEZZLEMENT",
+            "EXTORTION", "ASSAULT", "HOMICIDE", "UNLAWFUL_RESTRAINT",
+            "ARSON", "SABOTAGE", "CYBER_INTRUSION", "IDENTITY_DOCUMENT_ABUSE",
+            "EXPLOITATION", "CORRUPTION", "SMUGGLING", "SEXUAL_VIOLENCE",
+            "DRUG_OFFENCES", "WEAPONS_OFFENCES", "PUBLIC_ORDER",
+            "STALKING_HARASSMENT", "ENVIRONMENTAL_OFFENCES", "ANIMAL_CRUELTY",
+            "JUSTICE_OBSTRUCTION", "FINANCIAL_CRIME", "MARITIME_SECURITY",
+            "ORGANISED_CRIME", "TERRORISM", "BORDER_IMMIGRATION",
+        })
+
     def test_rape_gameplay_family_generates_a_detailed_sexual_violence_occurrence(self):
         result = generate_expanded_occurrence(
             occurrence_id="BP14-RAPE-ARCHETYPE-001", seed=771, occurred_tick=200,
