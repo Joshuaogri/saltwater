@@ -48,7 +48,7 @@ class Connection:
 class BP36PostgresWriterTests(unittest.TestCase):
     def test_relationship_write_authorizes_before_opening_connection(self):
         opened = []
-        cursor = Cursor()
+        cursor = Cursor(fetch_results=[None, ("00000000-0000-0000-0000-000000000036",)])
         conn = Connection(cursor)
         decisions = []
 
@@ -160,7 +160,8 @@ class BP36PostgresWriterTests(unittest.TestCase):
             premises_ref="bp04:premises:88",
         )
         self.assertEqual(result, "household-36")
-        self.assertEqual(len(cursor.calls), 1)
+        self.assertEqual(len(cursor.calls), 2)
+        self.assertIn("pg_advisory_xact_lock", cursor.calls[0][0])
         self.assertTrue(conn.committed)
 
     def test_idempotency_key_reuse_with_different_payload_is_rejected(self):
@@ -285,7 +286,8 @@ class BP36PostgresWriterTests(unittest.TestCase):
             tick=20, idempotency_key="bp36:membership:end:1",
         )
         self.assertEqual(result, "membership-ended-36")
-        self.assertEqual(len(cursor.calls), 1)
+        self.assertEqual(len(cursor.calls), 2)
+        self.assertIn("pg_advisory_xact_lock", cursor.calls[0][0])
         self.assertTrue(conn.committed)
 
     def test_household_write_requires_exactly_one_premises_or_temporary_basis(self):
@@ -300,7 +302,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
         self.assertEqual(opened, [])
 
     def test_household_write_uses_bp42_and_records_event_atomically(self):
-        cursor = Cursor()
+        cursor = Cursor(fetch_results=[None, ("00000000-0000-0000-0000-000000000036",)])
         conn = Connection(cursor)
         decisions = []
         writer = BP36PostgresWriter(
