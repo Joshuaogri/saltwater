@@ -7,7 +7,9 @@ from runtime.bp41_notifications_reporting import (
 
 class BP41Tests(unittest.TestCase):
     def setUp(self):
-        self.service = NotificationReportService()
+        self.service = NotificationReportService(
+            authorize=lambda actor, action, resource, purpose: True
+        )
 
     def notification(self, **overrides):
         values = dict(source_ref="incident:12", rule_id="rule:incident-update",
@@ -32,22 +34,22 @@ class BP41Tests(unittest.TestCase):
         item = self.notification()
         with self.assertRaises(BP41Error):
             self.service.record_delivery(item.notification_id, DeliveryState.DELIVERED)
-        delivered = self.service.record_delivery(item.notification_id, DeliveryState.DELIVERED, "provider:receipt:1")
+        delivered = self.service.record_delivery(item.notification_id, DeliveryState.DELIVERED, "provider:receipt:1", actor_ref="service:bp41-delivery")
         self.assertEqual(delivered.interaction_state, InteractionState.UNREAD)
         self.assertEqual(delivered.delivery_state, DeliveryState.DELIVERED)
 
     def test_unknown_delivery_is_not_reported_as_success_or_retried_blindly(self):
         item = self.notification()
-        unknown = self.service.record_delivery(item.notification_id, DeliveryState.UNKNOWN)
+        unknown = self.service.record_delivery(item.notification_id, DeliveryState.UNKNOWN, actor_ref="service:bp41-delivery")
         self.assertEqual(unknown.delivery_state, DeliveryState.UNKNOWN)
         with self.assertRaises(BP41Error):
-            self.service.record_delivery(item.notification_id, DeliveryState.DELIVERED, "receipt")
+            self.service.record_delivery(item.notification_id, DeliveryState.DELIVERED, "receipt", actor_ref="service:bp41-delivery")
 
     def test_recipient_interaction_is_separate_and_recipient_scoped(self):
         item = self.notification()
         with self.assertRaises(BP41Error):
-            self.service.interact(item.notification_id, "npc:officer:8", InteractionState.ACKNOWLEDGED)
-        ack = self.service.interact(item.notification_id, "npc:officer:7", InteractionState.ACKNOWLEDGED)
+            self.service.interact(item.notification_id, "npc:officer:8", InteractionState.ACKNOWLEDGED, actor_ref="npc-director:main")
+        ack = self.service.interact(item.notification_id, "npc:officer:7", InteractionState.ACKNOWLEDGED, actor_ref="npc-director:main")
         self.assertEqual(ack.interaction_state, InteractionState.ACKNOWLEDGED)
         self.assertEqual(ack.delivery_state, DeliveryState.QUEUED)
 
@@ -74,7 +76,7 @@ class BP41Tests(unittest.TestCase):
                                                "limitations": ("one source unavailable",)})
         self.assertEqual(second.supersedes_report_id, first.report_id)
         self.assertEqual(second.state, ReportState.PARTIAL)
-        self.assertEqual(self.service.report_history("staffing", "division:2"), (first, second))
+        self.assertEqual(self.service.report_history("staffing", "division:2", actor_ref="player:1"), (first, second))
 
     def test_report_rejects_missing_sources_bad_actor_and_nonmonotonic_inputs(self):
         base = dict(report_type="cases", scope="all", period_label="today",
@@ -84,6 +86,37 @@ class BP41Tests(unittest.TestCase):
         with self.assertRaises(BP41Error):
             self.service.issue_report(**base)
 
+    def test_notification_and_report_reads_require_bp42_authorization(self):
+        item = self.notification()
+        report = self.service.issue_report(
+            report_type="cases", scope="district:1", period_label="today",
+            source_refs=("case:1",), content="summary", actor_ref="player:1",
+            generated_tick=1, authorize=lambda scope, refs: True,
+            redact=lambda content, refs: "[REDACTED]",
+        )
+        self.assertEqual(self.service.get_notification(item.notification_id, actor_ref="player:1"), item)
+        self.assertEqual(self.service.get_report(report.report_id, actor_ref="player:1"), report)
+        denied = NotificationReportService(authorize=lambda actor, action, resource, purpose: False)
+        with self.assertRaises(BP41Error):
+            denied.get_notification(item.notification_id, actor_ref="player:1")
+        with self.assertRaises(BP41Error):
+            denied.get_report(report.report_id, actor_ref="player:1")
+        with self.assertRaises(BP41Error):
+            denied.report_history("cases", "district:1", actor_ref="player:1")
+
+    def test_missing_or_failed_bp42_authorizer_fails_closed_before_mutation(self):
+        unconfigured = NotificationReportService()
+        args = dict(source_ref="incident:13", rule_id="rule:1",
+            recipient_ref="npc:officer:8", priority=Priority.INFORMATIONAL,
+            title="Restricted", body="Do not leak", channel="in_game",
+            actor_ref="npc-director:main", created_tick=9,
+            idempotency_key="incident13:officer8")
+        with self.assertRaises(BP41Error):
+            unconfigured.create_notification(**args)
+        denied = NotificationReportService(authorize=lambda actor, action, resource, purpose: False)
+        with self.assertRaises(BP41Error):
+            denied.create_notification(**args)
+        self.assertEqual(denied._notifications, {})
     def test_report_requires_approved_redaction_result(self):
         args = dict(report_type="cases", scope="all", period_label="today",
                     source_refs=("case:1",), content="raw", actor_ref="player:1",
