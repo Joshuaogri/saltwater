@@ -154,11 +154,9 @@ CREATE TABLE sw_police.investigation_checkpoint_binding (
  checkpoint_id uuid NOT NULL REFERENCES sw_runtime.checkpoint_manifest(checkpoint_id),
  investigation_id text NOT NULL REFERENCES sw_police.investigation_record(investigation_id),
  record_version integer NOT NULL CHECK(record_version>=1),
- snapshot_digest text NOT NULL CHECK(snapshot_digest ~ '^[0-9a-f]{32}
-),
+ snapshot_digest text NOT NULL CHECK(length(snapshot_digest)=32),
  event_count integer NOT NULL CHECK(event_count>=1),
- source_ref_digest text NOT NULL CHECK(source_ref_digest ~ '^[0-9a-f]{32}
-),
+ source_ref_digest text NOT NULL CHECK(length(source_ref_digest)=32),
  snapshot jsonb NOT NULL CHECK(jsonb_typeof(snapshot)='object'),
  created_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(checkpoint_id,investigation_id)
