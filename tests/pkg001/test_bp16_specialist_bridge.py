@@ -4,7 +4,7 @@ from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_a
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request, retrieve_specialist_record,
-    record_bp25_arrest_execution, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence,
+    record_bp25_arrest_execution, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence, progress_bp23_exhibit,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
@@ -223,6 +223,51 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             access_policy=self.access_policy)
         self.assertEqual((owner, ref), ("BP21", "INTEL21-PROGRESS"))
         self.assertEqual(len(persisted.evaluations), 2)
+
+    def test_bp23_exhibit_custody_transfer_and_condition_remain_owner_controlled(self):
+        investigation, registry, _ = dispatch_specialist_request(
+            submit_specialist_request(self.inv, request_id="REQ-BP23-PROGRESS",
+                owner_division="BP23", requested_action="Register exhibit",
+                scope="One exhibit", purpose="Preserve exhibit continuity",
+                authority_ref="AUTH:BP23", actor_ref="player", tick=2,
+                reason="Player-directed evidence request"),
+            SpecialistRegistry(), request_id="REQ-BP23-PROGRESS",
+            payload={"exhibit_id":"EXH23-PROGRESS","description":"Sealed paper document",
+                     "category":"DOCUMENT","source_refs":["BP22:SCENE-1"]},
+            actor_ref="player", tick=3, event_id="EV23-REGISTER",
+            access_policy=self.access_policy)
+        registry, exhibit = progress_bp23_exhibit(investigation, registry,
+            request_id="REQ-BP23-PROGRESS", actor_ref="npc-director:evidence-officer",
+            tick=4, access_policy=self.access_policy, operation="INITIAL_CUSTODY",
+            event_id="EV23-CUSTODY", custodian_ref="npc-director:evidence-officer",
+            location_ref="EVIDENCE-STORE-1", reason="Initial receipt recorded")
+        registry, exhibit = progress_bp23_exhibit(investigation, registry,
+            request_id="REQ-BP23-PROGRESS", actor_ref="npc-director:evidence-officer",
+            tick=5, access_policy=self.access_policy, operation="TRANSFER_DISPATCH",
+            event_id="EV23-DISPATCH", transfer_id="TRANSFER-1",
+            from_ref="npc-director:evidence-officer",
+            to_ref="npc-director:forensic-courier", reason="Transfer to secure lab")
+        registry, exhibit = progress_bp23_exhibit(investigation, registry,
+            request_id="REQ-BP23-PROGRESS", actor_ref="npc-director:forensic-receiver",
+            tick=6, access_policy=self.access_policy, operation="TRANSFER_RESOLVE",
+            event_id="EV23-ACCEPT", transfer_id="TRANSFER-1", accepted=True,
+            receiving_location_ref="LAB-RECEIPT-1", reason="Receipt acknowledged")
+        registry, exhibit = progress_bp23_exhibit(investigation, registry,
+            request_id="REQ-BP23-PROGRESS", actor_ref="npc-director:forensic-receiver",
+            tick=7, access_policy=self.access_policy, operation="CONDITION",
+            event_id="EV23-CONDITION", condition_id="COND-1",
+            description="Seal intact on receipt",
+            limitation="External inspection only; contents not examined",
+            assessor_ref="npc-director:forensic-receiver")
+        self.assertEqual(exhibit.current_custodian_ref, "npc-director:forensic-courier")
+        self.assertEqual(exhibit.current_location_ref, "LAB-RECEIPT-1")
+        self.assertEqual(len(exhibit.conditions), 1)
+        self.assertEqual(exhibit.custody[-1].kind, "CONDITION_CHANGED")
+        owner, ref, persisted = retrieve_specialist_record(investigation, registry,
+            request_id="REQ-BP23-PROGRESS", actor_ref="player",
+            access_policy=self.access_policy)
+        self.assertEqual((owner, ref), ("BP23", "EXH23-PROGRESS"))
+        self.assertEqual(len(persisted.custody), 3)
 
     def test_dispatch_calls_ten_specialist_owners_with_bp26_separately_gated(self):
         payloads = {
