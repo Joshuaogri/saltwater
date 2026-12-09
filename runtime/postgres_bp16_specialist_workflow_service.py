@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from runtime.bp16_access import require_investigation_access
+from runtime.bp16_access import require_investigation_access, require_source_read
 from runtime.bp16_investigation import add_work_item
 from runtime.bp16_specialist_bridge import (
     progress_bp17_participant,
@@ -24,6 +24,38 @@ from runtime.bp16_specialist_bridge import (
 )
 from runtime.postgres_investigation_port import PostgresInvestigationPort
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
+
+
+def _referenced_sources(values: Mapping[str, Any]) -> tuple[str, ...]:
+    """Collect explicit source_ref/source_refs fields without treating arbitrary IDs as sources."""
+    found: list[str] = []
+    for key, value in values.items():
+        if key == "source_ref":
+            candidates = (value,)
+        elif key == "source_refs":
+            if not isinstance(value, (tuple, list)):
+                raise SpecialistDispatchError("source_refs must be a sequence of references")
+            candidates = tuple(value)
+        else:
+            continue
+        for candidate in candidates:
+            if not isinstance(candidate, str) or not candidate.strip():
+                raise SpecialistDispatchError("source references must be non-empty strings")
+            if candidate not in found:
+                found.append(candidate)
+    return tuple(found)
+
+
+def _require_source_permissions(policy: Any, actor_ref: str,
+                                sources: tuple[str, ...], purpose: str) -> None:
+    for source_ref in sources:
+        try:
+            require_source_read(policy, actor_ref=actor_ref,
+                                source_ref=source_ref, purpose=purpose)
+        except PermissionError as exc:
+            raise SpecialistDispatchError(
+                f"BP42 denied access to specialist source {source_ref}"
+            ) from exc
 
 
 PROGRESS_OPERATIONS = {
@@ -73,12 +105,18 @@ class PostgresBP16SpecialistWorkflowService:
         investigation_idempotency_key: str,
         owner_event_id: str, owner_idempotency_key: str,
     ) -> dict:
+        if not isinstance(payload, Mapping):
+            raise SpecialistDispatchError("specialist payload must be a mapping")
         try:
             require_investigation_access(self._access, actor_ref=actor_ref,
                 action="dispatch_specialist", investigation_id=investigation_id,
                 purpose="specialist_request")
         except PermissionError as exc:
             raise SpecialistDispatchError("BP42 denied specialist dispatch before record retrieval") from exc
+        _require_source_permissions(
+            self._access, actor_ref, _referenced_sources(payload),
+            "specialist_dispatch_source",
+        )
         versioned = self._investigations.get_versioned(investigation_id)
         if versioned is None:
             raise SpecialistDispatchError("investigation not found")
@@ -144,6 +182,10 @@ class PostgresBP16SpecialistWorkflowService:
                 purpose="specialist_request")
         except PermissionError as exc:
             raise SpecialistDispatchError("BP42 denied specialist progression before record retrieval") from exc
+        _require_source_permissions(
+            self._access, actor_ref, _referenced_sources(operation_args),
+            "specialist_progress_source",
+        )
         versioned = self._investigations.get_versioned(investigation_id)
         if versioned is None:
             raise SpecialistDispatchError('investigation not found')
