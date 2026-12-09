@@ -22,6 +22,8 @@ on:
       - "db/proposals/0251_bp15_case_administration_persistence.sql"
       - "db/proposals/0280_bp16_investigation_persistence.sql"
       - "db/proposals/0281_bp15_bp16_investigation_chronology_projection.sql"
+      - "db/proposals/0282_bp16_specialist_owner_record_persistence.sql"
+      - "runtime/postgres_bp16_specialist_owner_port.py"
       - "tests/pkg001/bp16_investigation_persistence_acceptance.sql"
       - "db/proposals/0061_bp30_governance_authority_records.sql"
       - "tests/pkg001/bp30_governance_authority_records_acceptance.sql"
@@ -697,6 +699,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0280_bp16_investigation_persistence.sql
       - name: Apply BP15 durable BP16 chronology projection
         run: psql -v ON_ERROR_STOP=1 -f db/proposals/0281_bp15_bp16_investigation_chronology_projection.sql
+      - name: Apply BP16 specialist owner record persistence
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0282_bp16_specialist_owner_record_persistence.sql
       - name: Verify BP16 durable investigation snapshots and event history
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp16_investigation_persistence_acceptance.sql
       - name: Verify BP16 PostgreSQL investigation adapter
