@@ -622,7 +622,7 @@ def record_cross_case_source_link(inv: Investigation, other_inv: Investigation, 
                                   actor_ref: str, tick: int, reason: str,
                                   event_id: str, access_policy: Any) -> Investigation:
     """Link a source already owned by another case without copying its content."""
-    from runtime.bp16_access import require_investigation_access
+    from runtime.bp16_access import require_investigation_access, require_source_owner_share
     if not isinstance(other_inv, Investigation) or other_inv.case_id == inv.case_id:
         raise InvestigationError("cross-case source must belong to a different BP15 case")
     if source_ref not in other_inv.source_refs:
@@ -637,6 +637,8 @@ def record_cross_case_source_link(inv: Investigation, other_inv: Investigation, 
         require_investigation_access(access_policy, actor_ref=actor_ref,
             action="share_source", investigation_id=other_inv.investigation_id,
             purpose="cross_case_source_link")
+        require_source_owner_share(access_policy, actor_ref=actor_ref,
+            source_ref=source_ref)
     except PermissionError as exc:
         raise PermissionError("BP42 denied cross-case source linking") from exc
     return add_work_item(inv, record_id=f"XCASE:{event_id}", kind="CHRONOLOGY_NOTE",
