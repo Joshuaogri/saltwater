@@ -451,6 +451,10 @@ def record_specialist_response(inv: Investigation, *, request_id: str, outcome: 
                                source_version: str | None = None) -> Investigation:
     if outcome not in REQUEST_OUTCOMES:
         raise InvestigationError("invalid specialist response outcome")
+    if outcome not in {"WITHDRAWN", "INVALID"} and not response_ref:
+        raise InvestigationError("specialist response requires an owner response reference")
+    if response_ref and not source_version:
+        raise InvestigationError("specialist response reference requires an exact source version")
     item = next((x for x in inv.items if x.record_id == request_id and x.kind == "SPECIALIST_REQUEST"), None)
     if item is None or item.status not in {"SUBMITTED", "DELAYED", "CLARIFICATION"}:
         raise InvestigationError("request is not awaiting a response")
