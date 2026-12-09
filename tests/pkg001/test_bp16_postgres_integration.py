@@ -1,12 +1,13 @@
 """End-to-end BP16 adapter integration against disposable PostgreSQL."""
 import os
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 
 import psycopg
 
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp16_investigation import create_investigation, add_lead, add_objective
-from runtime.postgres_investigation_port import PostgresInvestigationPort
+from runtime.postgres_investigation_port import PostgresInvestigationPort, PostgresInvestigationPortError
 from runtime.recovery import PostgresRecoveryStore, CheckpointSource
 
 
@@ -86,7 +87,29 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         divergence = port.validate_checkpoint_binding(str(checkpoint_id), "INV-BP16-PORT")
         self.assertFalse(divergence["valid"])
         self.assertFalse(divergence["gates"]["snapshot_digest"])
+
         self.assertFalse(divergence["gates"]["record_version"])
+
+        # Two independent writers use the same expected version. Exactly one
+        # may win; the loser must receive a stale-version conflict, not overwrite.
+        def competing_write(objective_id):
+            candidate = add_objective(final, objective_id=objective_id,
+                statement=f"Competing objective {objective_id}", rationale="Race test",
+                actor_ref="player", tick=71004, reason="Concurrent acceptance")
+            try:
+                return port.save(candidate, expected_version=2, actor_ref="player",
+                    tick=71004, reason=f"Concurrent writer {objective_id}",
+                    idempotency_key=f"bp16:port:race:{objective_id}")["record_version"]
+            except PostgresInvestigationPortError:
+                return "stale"
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(competing_write, ("RACE-A", "RACE-B")))
+        self.assertEqual(sum(x == 3 for x in results), 1)
+        self.assertEqual(results.count("stale"), 1)
+        concurrent_final = port.get("INV-BP16-PORT")
+        self.assertEqual(len(concurrent_final.items), 3)
+        self.assertEqual(len(port.history("INV-BP16-PORT")), 3)
 
 
 if __name__ == "__main__":
