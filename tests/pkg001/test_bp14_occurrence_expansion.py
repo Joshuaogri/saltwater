@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from runtime.bp14_occurrence_expansion import (
     expanded_hidden_context_for_authorised_reveal,
+    load_detailed_scenario_archetypes,
     expanded_player_occurrence_view,
     generate_expanded_occurrence,
     load_expansion_catalogue,
@@ -29,6 +30,54 @@ class BP14ExpansionTests(unittest.TestCase):
         )
         args.update(overrides)
         return generate_expanded_occurrence(**args)
+
+    def test_detailed_catalogue_covers_all_29_categories_and_196_families(self):
+        from runtime.bp13_game_crime_hierarchy import game_crime_hierarchy
+        detailed = load_detailed_scenario_archetypes()
+        self.assertEqual(detailed["crime_category_count"], 29)
+        self.assertEqual(detailed["gameplay_family_count"], 196)
+        self.assertEqual(detailed["archetype_count"], 1960)
+        self.assertEqual(len(detailed["archetypes"]), 1960)
+        self.assertEqual(len(game_crime_hierarchy()["categories"]), 29)
+        self.assertEqual(len({row["gameplay_family_code"] for row in detailed["archetypes"]}), 196)
+        self.assertEqual(len(detailed["variation_profiles"]), 10)
+
+    def test_rape_gameplay_family_generates_a_detailed_sexual_violence_occurrence(self):
+        result = generate_expanded_occurrence(
+            occurrence_id="BP14-RAPE-ARCHETYPE-001", seed=771, occurred_tick=200,
+            location=LOCATION, people=PEOPLE, gameplay_family_code="SEXUAL_VIOLENCE-F01",
+        )
+        self.assertEqual(result.occurrence.offence_family_code, "SEXUAL_VIOLENCE")
+        self.assertEqual(result.occurrence.offence_concept_code, "SW-OFF-SEXUAL-VIOLENCE")
+        self.assertEqual(result.detailed_archetype["gameplay_family_label"], "Rape")
+        self.assertTrue(result.detailed_archetype["scenario_type_id"].startswith("SWCRX-"))
+        view = expanded_player_occurrence_view(result, current_tick=201)
+        self.assertEqual(view["gameplay_family_code"], "SEXUAL_VIOLENCE-F01")
+        self.assertNotIn(result.occurrence.hidden_truth.perpetrator_person_id, str(view))
+
+    def test_every_bp13_category_can_generate_a_detailed_occurrence(self):
+        from runtime.bp13_game_crime_hierarchy import game_crime_hierarchy
+        for index, category in enumerate(game_crime_hierarchy()["categories"]):
+            family_code = category["families"][0]["code"]
+            with self.subTest(category=category["saltwater_code"]):
+                result = generate_expanded_occurrence(
+                    occurrence_id=f"BP14-CATEGORY-{index:02d}", seed=2000 + index,
+                    occurred_tick=300, location=LOCATION, people=PEOPLE,
+                    gameplay_family_code=family_code,
+                )
+                self.assertEqual(result.occurrence.offence_family_code, category["saltwater_code"])
+
+    def test_detailed_archetype_ids_and_family_codes_are_validated(self):
+        with self.assertRaises(ValueError):
+            generate_expanded_occurrence(
+                occurrence_id="BP14-INVALID-FAMILY", seed=1, occurred_tick=10,
+                location=LOCATION, people=PEOPLE, gameplay_family_code="UNKNOWN-FAMILY",
+            )
+        with self.assertRaises(ValueError):
+            generate_expanded_occurrence(
+                occurrence_id="BP14-INVALID-ID", seed=1, occurred_tick=10,
+                location=LOCATION, people=PEOPLE, detailed_archetype_id="SWCRX-9999",
+            )
 
     def test_catalogue_has_all_expansion_dimensions(self):
         catalogue = load_expansion_catalogue()
