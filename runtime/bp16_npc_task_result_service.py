@@ -41,6 +41,74 @@ class PostgresBP16NPCTaskResultService:
         self._authority = authority_resolver
         self._director_context = director_context
 
+    def start_task(
+        self, investigation_id: str, task_id: str, *, npc_ref: str,
+        personnel_id: str, authority_ref: str, world_tick: int,
+        reason: str, event_id: str, idempotency_key: str,
+        simulation_paused: bool,
+    ) -> dict:
+        if simulation_paused:
+            raise PermissionError("BP16 NPC task start is blocked while simulation is paused")
+        if not isinstance(npc_ref, str) or not npc_ref.startswith("npc-director:"):
+            raise PermissionError("only the assigned NPC Director actor can start investigative work")
+        require_investigation_access(
+            self._access, actor_ref=npc_ref, action="write",
+            investigation_id=investigation_id, purpose="start_npc_task",
+        )
+        versioned = self._port.get_versioned(investigation_id)
+        if versioned is None:
+            raise BP16NPCTaskResultError("investigation not found")
+        inv, record_version = versioned
+        task = next((item for item in inv.tasks if item.task_id == task_id), None)
+        if task is None:
+            raise BP16NPCTaskResultError("investigative task not found")
+        if task.owner_ref != npc_ref or task.status != "ASSIGNED":
+            raise PermissionError("NPC task start requires this NPC to own an assigned task")
+        self._authority.require_authority(
+            authority_ref=authority_ref, actor_ref=npc_ref,
+            action="investigative_task_start",
+            scope_ref=f"investigation:{inv.investigation_id}",
+            tick=world_tick, scope_kind="investigation",
+        )
+        readiness = require_bp06_bp08_npc_readiness(
+            self._readiness, personnel_id, world_tick=world_tick
+        )
+        context = self._director_context(investigation_id, npc_ref, world_tick)
+        if not isinstance(context, Mapping):
+            raise BP16NPCTaskResultError("NPC Director context is unavailable")
+        if context.get("personnel_id") != personnel_id:
+            raise BP16NPCTaskResultError("NPC Director identity does not match BP06 personnel")
+        if context.get("simulation_paused") is not False:
+            raise PermissionError("NPC Director context reports paused or unknown simulation state")
+        capabilities = tuple(context.get("capabilities", ()))
+        authorities = tuple(context.get("authorities", ()))
+        known_source_refs = tuple(context.get("known_source_refs", ()))
+        if not all(isinstance(x, str) and x for x in (*capabilities, *authorities, *known_source_refs)):
+            raise BP16NPCTaskResultError("NPC Director capability, authority and knowledge context is invalid")
+        from runtime.bp16_investigation import npc_task_eligibility, update_task
+        eligible, explanation = npc_task_eligibility(
+            task, npc_ref=npc_ref, capabilities=capabilities,
+            authorities=authorities, known_source_refs=known_source_refs,
+            available=readiness.eligible, simulation_paused=False,
+        )
+        if not eligible:
+            raise PermissionError(explanation)
+        changed = update_task(
+            inv, task_id=task_id, new_status="IN_PROGRESS",
+            actor_ref=npc_ref, tick=world_tick, reason=reason, event_id=event_id,
+        )
+        saved = self._port.save(
+            changed, expected_version=record_version, actor_ref=npc_ref,
+            tick=world_tick, reason=reason, idempotency_key=idempotency_key,
+        )
+        return {
+            "investigation_id": investigation_id, "task_id": task_id,
+            "npc_ref": npc_ref, "personnel_id": personnel_id,
+            "readiness_tick": readiness.world_tick,
+            "record_version": saved["record_version"],
+            "replayed": saved["replayed"],
+        }
+
     def record_result(
         self,
         investigation_id: str,
