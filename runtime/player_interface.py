@@ -15,9 +15,6 @@ from runtime.recruitment import PostgresRecruitmentService, RecruitmentError
 from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, render_home, render_workspace_catalogue)
 from runtime.player_commands import parse_player_command, render_command_help
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
-from runtime.bp42_game_access import (
-    GameAccessError, GameAccessPolicy, GameActor, GameActorKind,
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,8 +56,7 @@ class PlayerCommandInterface:
                  chief_renewal: Any | None = None,
                  chief_selection_cycle: Any | None = None,
                  chief_appointment: Any | None = None,
-                 investigation_service: PostgresBP16PlayerService | None = None,
-                 game_access_policy: GameAccessPolicy | None = None):
+                 investigation_service: PostgresBP16PlayerService | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -72,7 +68,6 @@ class PlayerCommandInterface:
         self.chief_selection_cycle = chief_selection_cycle
         self.chief_appointment = chief_appointment
         self.investigation_service = investigation_service
-        self.game_access_policy = game_access_policy
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -102,8 +97,6 @@ class PlayerCommandInterface:
         command = parsed.command
         if command.token in {"find", "inspect"}:
             return self._property_lookup(command.token, command.arguments)
-        if command.token == "bingo":
-            return self._bingo(command.original_text)
         if command.token == "dispatch":
             return self._dispatch(command.arguments)
         if command.token == "chief":
@@ -315,24 +308,15 @@ class PlayerCommandInterface:
         except Exception:
             return CommandResult(False, "Property lookup unavailable.")
 
-    def _bingo(self, original_text: str) -> CommandResult:
-        """Reveal case truth only after a central BP42 decision and trusted owner service."""
+    def _bingo(self) -> CommandResult:
+        """Reveal case truth only through the trusted, gateway-authorised service."""
         if self.hidden_truth_revealer is None:
             return CommandResult(False, "Hidden-truth reveal service is not connected.")
-        if self.game_access_policy is None:
-            return CommandResult(False, "BP42 hidden-truth access policy is not connected.")
         try:
-            actor = GameActor(f"player:{self.profile.player_id}", GameActorKind.PLAYER)
-            self.game_access_policy.require(
-                actor, action="reveal_hidden_truth", resource="case/all",
-                purpose="player_requested_reveal", reveal_trigger=original_text,
-            )
             result = self.hidden_truth_revealer(self.profile.player_id)
             if not isinstance(result, str) or not result.strip():
                 return CommandResult(False, "No revealable hidden truth is available.")
             return CommandResult(True, result)
-        except GameAccessError:
-            return CommandResult(False, "Hidden-truth reveal is not authorised.")
         except Exception:
             return CommandResult(False, "Hidden-truth reveal is unavailable.")
 
