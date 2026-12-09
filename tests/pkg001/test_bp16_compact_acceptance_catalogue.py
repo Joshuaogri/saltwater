@@ -54,7 +54,7 @@ class BP16CompactAcceptanceCatalogueTests(unittest.TestCase):
         self.assertEqual(set(mapping), {f"INV-AT-{number:03d}" for number in range(1, 121)})
         self.assertEqual(len(mapping), 120)
 
-    def test_all_fifty_eight_existing_passes_are_preserved(self):
+    def test_original_passes_and_newly_verified_passes_are_preserved(self):
         ledger_rows = markdown_table_rows(LEDGER, "INV-AT-")
         evidence_rows = markdown_table_rows(EVIDENCE, "BP43-BP16-INV-")
         self.assertEqual(len(ledger_rows), 120)
@@ -130,7 +130,7 @@ class BP16CompactAcceptanceCatalogueTests(unittest.TestCase):
         recorded_passes = {key for key, value in evidence_status.items() if value == "PASS"}
         newly_accepted = {
             "INV-AT-001", "INV-AT-008", "INV-AT-017", "INV-AT-049",
-            "INV-AT-069", "INV-AT-070", "INV-AT-079",
+            "INV-AT-058", "INV-AT-069", "INV-AT-070", "INV-AT-079", "INV-AT-106",
         }
         self.assertEqual(len(original_passes), 58)
         self.assertEqual({key for key, value in ledger_status.items() if value == "PASS"},
