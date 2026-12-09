@@ -114,6 +114,10 @@ class InvestigationTask:
     dependencies: tuple[str, ...] = ()
     result_category: str | None = None
     result_summary: str | None = None
+    priority: str = "NORMAL"
+    due_tick: int | None = None
+    attempt_of: str | None = None
+    assignment_history: tuple[tuple[str, str, int, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,7 +194,9 @@ def add_task(inv: Investigation, *, task_id: str, description: str,
              required_capabilities: tuple[str, ...] = (),
              required_authorities: tuple[str, ...] = (),
              knowledge_refs: tuple[str, ...] = (),
-             dependencies: tuple[str, ...] = ()) -> Investigation:
+             dependencies: tuple[str, ...] = (),
+             priority: str = "NORMAL", due_tick: int | None = None,
+             attempt_of: str | None = None) -> Investigation:
     if not isinstance(inv, Investigation) or inv.status == "CLOSED":
         raise InvestigationError("an open investigation is required")
     task_id, description = _required(task_id, "task_id"), _required(description, "description")
@@ -202,12 +208,23 @@ def add_task(inv: Investigation, *, task_id: str, description: str,
         raise InvestigationError("task dependencies must be unique existing task IDs")
     if any(_required(x, "capability") == "" for x in required_capabilities):
         raise InvestigationError("invalid capability")
+    if priority not in {"LOW", "NORMAL", "HIGH", "URGENT"}:
+        raise InvestigationError("task priority must be LOW, NORMAL, HIGH or URGENT")
+    if due_tick is not None and (type(due_tick) is not int or due_tick < tick):
+        raise InvestigationError("task due tick must be at or after its creation tick")
+    if attempt_of is not None:
+        prior = next((x for x in inv.tasks if x.task_id == attempt_of), None)
+        if prior is None or not (prior.status == "BLOCKED" or
+            (prior.status == "COMPLETED" and prior.result_category in
+             {"FAILED", "NO_HIT", "UNAVAILABLE", "INCONCLUSIVE", "PARTIAL"})):
+            raise InvestigationError("retry must link to a blocked or unsuccessful prior task")
     events = _append(inv, event_id=f"{task_id}:CREATED", kind="TASK_CREATED",
         actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=task_id,
         source_refs=tuple(knowledge_refs))
     task = InvestigationTask(task_id, description, "OPEN", None, tick,
         tuple(sorted(set(required_capabilities))), tuple(sorted(set(required_authorities))),
-        tuple(sorted(set(knowledge_refs))), deps)
+        tuple(sorted(set(knowledge_refs))), deps, priority=priority,
+        due_tick=due_tick, attempt_of=attempt_of)
     return replace(inv, status="ACTIVE", tasks=inv.tasks + (task,), events=events, version=inv.version + 1)
 
 
@@ -223,7 +240,7 @@ def update_task(inv: Investigation, *, task_id: str, new_status: str,
     found = next((t for t in inv.tasks if t.task_id == task_id), None)
     if found is None:
         raise InvestigationError("task not found")
-    allowed = {"OPEN": {"ASSIGNED", "CANCELLED"}, "ASSIGNED": {"IN_PROGRESS", "BLOCKED", "CANCELLED"},
+    allowed = {"OPEN": {"ASSIGNED", "CANCELLED"}, "ASSIGNED": {"ASSIGNED", "IN_PROGRESS", "BLOCKED", "CANCELLED"},
         "IN_PROGRESS": {"COMPLETED", "BLOCKED", "CANCELLED"}, "BLOCKED": {"ASSIGNED", "IN_PROGRESS", "CANCELLED"},
         "COMPLETED": set(), "CANCELLED": set()}
     if new_status not in allowed[found.status]:
@@ -231,6 +248,11 @@ def update_task(inv: Investigation, *, task_id: str, new_status: str,
     owner = _actor(owner_ref) if owner_ref is not None else found.owner_ref
     if new_status == "ASSIGNED" and owner is None:
         raise InvestigationError("an assigned task requires an owner")
+    if new_status == "IN_PROGRESS":
+        for dep in found.dependencies:
+            prior = next(t for t in inv.tasks if t.task_id == dep)
+            if prior.status != "COMPLETED":
+                raise InvestigationError("task cannot start while a dependency is unresolved")
     if new_status == "COMPLETED" and not _required(result_category or "", "result_category"):
         raise InvestigationError("completion requires an actual outcome category")
     if new_status == "COMPLETED":
@@ -242,9 +264,13 @@ def update_task(inv: Investigation, *, task_id: str, new_status: str,
     events = _append(inv, event_id=event_id, kind="TASK_" + new_status,
         actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=task_id,
         source_refs=found.knowledge_refs)
+    history = found.assignment_history
+    if new_status == "ASSIGNED" and owner != found.owner_ref:
+        history = history + ((owner or "", _actor(actor_ref), tick, reason),)
     changed = replace(found, status=new_status, owner_ref=owner,
         result_category=result_category if new_status == "COMPLETED" else found.result_category,
-        result_summary=result_summary if new_status == "COMPLETED" else found.result_summary)
+        result_summary=result_summary if new_status == "COMPLETED" else found.result_summary,
+        assignment_history=history)
     tasks = tuple(changed if t.task_id == task_id else t for t in inv.tasks)
     return replace(inv, status="ACTIVE", tasks=tasks, events=events, version=inv.version + 1)
 
@@ -579,7 +605,9 @@ def investigation_snapshot(inv: Investigation) -> dict[str, Any]:
             "required_capabilities": list(t.required_capabilities),
             "required_authorities": list(t.required_authorities), "knowledge_refs": list(t.knowledge_refs),
             "dependencies": list(t.dependencies), "result_category": t.result_category,
-            "result_summary": t.result_summary} for t in inv.tasks],
+            "result_summary": t.result_summary, "priority": t.priority,
+            "due_tick": t.due_tick, "attempt_of": t.attempt_of,
+            "assignment_history": [list(x) for x in t.assignment_history]} for t in inv.tasks],
         "items": [{"record_id": x.record_id, "kind": x.kind, "status": x.status,
             "created_by": x.created_by, "created_tick": x.created_tick,
             "attributes": dict(x.attributes)} for x in inv.items],
@@ -600,7 +628,8 @@ def restore_investigation(snapshot: Mapping[str, Any]) -> Investigation:
     events = tuple(InvestigationEvent(**{**e, "source_refs": tuple(e.get("source_refs", ()))}) for e in snapshot["events"])
     tasks = tuple(InvestigationTask(**{**t, "required_capabilities": tuple(t.get("required_capabilities", ())),
         "required_authorities": tuple(t.get("required_authorities", ())), "knowledge_refs": tuple(t.get("knowledge_refs", ())),
-        "dependencies": tuple(t.get("dependencies", ()))}) for t in snapshot["tasks"])
+        "dependencies": tuple(t.get("dependencies", ())),
+        "assignment_history": tuple(tuple(x) for x in t.get("assignment_history", ()))}) for t in snapshot["tasks"])
     items = tuple(InvestigationItem(x["record_id"], x["kind"], x["status"], x["created_by"],
         x["created_tick"], _attributes(x["attributes"])) for x in snapshot["items"])
     inv = Investigation(snapshot["investigation_id"], snapshot["case_id"], snapshot["title"],
