@@ -457,7 +457,7 @@ class PostgresIncidentService:
 
     def record_emergency_override_review(
         self, credential: str, incident_id: int, override_record: EmergencyOverrideRecord,
-        *, reviewer_ref: str, reviewed_tick: int, outcome: str, reason: str,
+        *, reviewed_tick: int, outcome: str, reason: str,
     ) -> EmergencyOverrideRecord:
         """Persist an independent post-event review in BP12's immutable decision history."""
         incident_id = self._positive_id(incident_id)
@@ -465,13 +465,16 @@ class PostgresIncidentService:
             raise TypeError("a verified emergency override record is required")
         if override_record.scope_ref != f"incident:{incident_id}/priority":
             raise ValueError("review incident does not match the authorised override scope")
-        reviewed = review_emergency_override(
-            override_record, reviewer_ref=reviewer_ref, reviewed_tick=reviewed_tick,
-            outcome=outcome, reason=reason,
-        )
         decision = self._require(credential, "bp12.incident.assess", f"incident:{incident_id}")
         if type(decision.active_person_id) is not int or decision.active_person_id < 1:
             raise PermissionError("Access denied.")
+        # Bind the reviewer to the authenticated BP12 officer session; never trust
+        # a caller-supplied reviewer label for the independence check or audit.
+        verified_reviewer_ref = f"person:{decision.active_person_id}"
+        reviewed = review_emergency_override(
+            override_record, reviewer_ref=verified_reviewer_ref,
+            reviewed_tick=reviewed_tick, outcome=outcome, reason=reason,
+        )
         review_key = f"{override_record.override_id}:review"
         if (len(review_key) > 128 or not review_key or not review_key[0].isalnum()
                 or any(ch not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:._/-" for ch in review_key)):
