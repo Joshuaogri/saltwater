@@ -48,6 +48,8 @@ def player_investigation_access_policy() -> GameAccessPolicy:
             "investigation:*", "start_npc_task"),
         GameGrant(GameActorKind.NPC_DIRECTOR, "dispatch_specialist",
             "investigation:*", "specialist_request"),
+        GameGrant(GameActorKind.PLAYER, "read", "source:INV-*",
+            "investigation_output_source:search"),
     ))
     return GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
         "saltwater-bp16-player-v2")
@@ -207,7 +209,8 @@ class PostgresBP16PlayerService:
             ]}
             safe = prepare_investigation_output(self._policy, actor_ref="player",
                 investigation_id="register", channel="search",
-                purpose="view_investigation", payload=payload)
+                purpose="view_investigation", payload=payload,
+                source_refs=tuple(item[0] for item in visible))
             if not safe["investigations"]:
                 return "No accessible investigations are recorded."
             return chr(10).join(
