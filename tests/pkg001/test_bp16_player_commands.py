@@ -1,4 +1,5 @@
 import unittest
+from runtime.kernel import Lifecycle
 import shlex
 from unittest.mock import Mock, patch
 
@@ -79,6 +80,20 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertIn("CASE-2", result)
         self.assertEqual(len(result.splitlines()), 2)
 
+    def test_player_mutations_are_blocked_when_simulation_is_paused_or_player_absent(self):
+        from runtime.bp16_player_service import BP16PlayerServiceError
+        kernel = Mock()
+        kernel.status.return_value.world_tick = 50
+        kernel.status.return_value.lifecycle = Lifecycle.PAUSED
+        kernel.status.return_value.player_present = True
+        service = PostgresBP16PlayerService(lambda: None, kernel, "P-1")
+        with self.assertRaisesRegex(BP16PlayerServiceError, "paused"):
+            service._tick()
+        kernel.status.return_value.lifecycle = Lifecycle.RUNNING
+        kernel.status.return_value.player_present = False
+        with self.assertRaisesRegex(BP16PlayerServiceError, "absent"):
+            service._tick()
+
     def test_service_persists_new_investigation_against_existing_case_reference(self):
         class FakePort:
             def __init__(self, connect):
@@ -88,7 +103,11 @@ class BP16PlayerCommandTests(unittest.TestCase):
                 self.kwargs = kwargs
                 return {"record_version": 1, "replayed": False}
         kernel = Mock()
-        kernel.status.return_value.world_tick = 41
+        kernel.status.return_value.world_tick = 4
+        kernel.status.return_value.lifecycle = Lifecycle.RUNNING
+        kernel.status.return_value.player_present = True1
+        kernel.status.return_value.lifecycle = Lifecycle.RUNNING
+        kernel.status.return_value.player_present = True
         with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
             service = PostgresBP16PlayerService(lambda: None, kernel, "P-1")
             result = service.create("INV-1", "CASE-1", "Main enquiry")
@@ -111,6 +130,8 @@ class BP16PlayerCommandTests(unittest.TestCase):
             def get(self, investigation_id): return inv
         kernel = Mock()
         kernel.status.return_value.world_tick = 4
+        kernel.status.return_value.lifecycle = Lifecycle.RUNNING
+        kernel.status.return_value.player_present = True
         with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
             service = PostgresBP16PlayerService(lambda: None, kernel, "P-1")
             rendered = service.show("INV-SHOW")
@@ -161,7 +182,9 @@ class BP16PlayerCommandTests(unittest.TestCase):
                 self.saved = (investigation, kwargs)
                 return {"record_version": 2, "replayed": False}
         kernel = Mock()
-        kernel.status.return_value.world_tick = 42
+        kernel.status.return_value.world_tick = 4
+        kernel.status.return_value.lifecycle = Lifecycle.RUNNING
+        kernel.status.return_value.player_present = True2
         with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
             service = PostgresBP16PlayerService(lambda: None, kernel, "P-1")
             result = service.add_lead("INV-1", "LEAD-1", "Unverified account",
@@ -217,7 +240,9 @@ class BP16PlayerCommandTests(unittest.TestCase):
                 self.saved = (investigation, kwargs)
                 return {'record_version':8,'replayed':False}
         kernel = Mock()
-        kernel.status.return_value.world_tick = 44
+        kernel.status.return_value.world_tick = 4
+        kernel.status.return_value.lifecycle = Lifecycle.RUNNING
+        kernel.status.return_value.player_present = True4
         with patch('runtime.bp16_player_service.PostgresInvestigationPort', FakePort):
             service = PostgresBP16PlayerService(lambda: None, kernel, 'P-1')
             service.add_task('INV-VERSIONED','TASK-VERSIONED','Review a supplied source')
@@ -240,7 +265,9 @@ class BP16PlayerCommandTests(unittest.TestCase):
             'owner_record_version':1,'replayed':False,
         }
         kernel = Mock()
-        kernel.status.return_value.world_tick = 45
+        kernel.status.return_value.world_tick = 4
+        kernel.status.return_value.lifecycle = Lifecycle.RUNNING
+        kernel.status.return_value.player_present = True5
         with patch('runtime.bp16_player_service.PostgresInvestigationPort', FakePort):
             service = PostgresBP16PlayerService(lambda: None, kernel, 'P-1',
                 specialist_workflow=workflow)
@@ -270,7 +297,9 @@ class BP16PlayerCommandTests(unittest.TestCase):
         workflow = Mock()
         workflow.progress.return_value = {"owner_record_version": 2}
         kernel = Mock()
-        kernel.status.return_value.world_tick = 46
+        kernel.status.return_value.world_tick = 4
+        kernel.status.return_value.lifecycle = Lifecycle.RUNNING
+        kernel.status.return_value.player_present = True6
         service = PostgresBP16PlayerService(lambda: None, kernel, "P-1",
             specialist_workflow=workflow)
         result = service.progress_specialist("INV-1", "REQ-1", "INTERVIEW",
