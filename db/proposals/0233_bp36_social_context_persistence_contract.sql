@@ -24,6 +24,26 @@ CREATE TABLE sw_social.relationship_record (
   CHECK(status<>'ACTIVE' OR verification<>'UNVERIFIED')
 );
 
+-- Relationship identity and parties are immutable. Current status is the leaf
+-- of this append-only successor chain, not an UPDATE to relationship_record.
+CREATE TABLE sw_social.relationship_state_version (
+  version_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  relationship_id uuid NOT NULL REFERENCES sw_social.relationship_record(relationship_id),
+  status text NOT NULL CHECK(status IN ('ASSERTED','ACTIVE','DISPUTED','ENDED','SUPERSEDED')),
+  verification text NOT NULL CHECK(verification IN ('UNVERIFIED','VERIFIED','DISPUTED')),
+  effective_tick bigint NOT NULL CHECK(effective_tick>=0),
+  actor_kind text NOT NULL CHECK(actor_kind IN ('player','npc_director','service')),
+  actor_ref text NOT NULL CHECK(length(btrim(actor_ref)) BETWEEN 1 AND 200),
+  source_ref text NOT NULL UNIQUE CHECK(length(btrim(source_ref)) BETWEEN 1 AND 200),
+  reason text NOT NULL CHECK(length(btrim(reason)) BETWEEN 1 AND 500),
+  supersedes_version_id uuid UNIQUE REFERENCES sw_social.relationship_state_version(version_id),
+  created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+  CHECK(status<>'ACTIVE' OR verification='VERIFIED'),
+  CHECK(status<>'DISPUTED' OR verification='DISPUTED')
+);
+CREATE INDEX relationship_state_current_idx
+  ON sw_social.relationship_state_version(relationship_id,effective_tick,version_id);
+
 CREATE TABLE sw_social.relationship_party (
   relationship_id uuid NOT NULL REFERENCES sw_social.relationship_record(relationship_id),
   person_id integer NOT NULL REFERENCES sw_people.person(person_id),
@@ -102,6 +122,9 @@ END
 $guard$;
 CREATE TRIGGER relationship_record_append_only
 BEFORE UPDATE OR DELETE ON sw_social.relationship_record
+FOR EACH ROW EXECUTE FUNCTION sw_social.reject_history_mutation();
+CREATE TRIGGER relationship_state_version_append_only
+BEFORE UPDATE OR DELETE ON sw_social.relationship_state_version
 FOR EACH ROW EXECUTE FUNCTION sw_social.reject_history_mutation();
 CREATE TRIGGER relationship_party_append_only
 BEFORE UPDATE OR DELETE ON sw_social.relationship_party
