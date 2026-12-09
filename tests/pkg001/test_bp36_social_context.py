@@ -6,6 +6,7 @@ from runtime.bp36_social_context import (
     SocialContextError, add_household_member, create_household,
     create_relationship, end_household_membership, transition_relationship,
     read_relationship, read_household, read_household_membership,
+    bp36_bp03_knowledge_restore_validator,
 )
 
 
@@ -259,6 +260,50 @@ class BP36SocialContextTests(unittest.TestCase):
                 relationship, actor_kind="player", actor_ref="player:1",
                 authorize=authorize,
             )
+
+
+    def test_bp39_restore_validator_checks_bp03_knowledge_chronology_read_only(self):
+        class Cursor:
+            def __init__(self): self.calls = []
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, query, params):
+                self.calls.append((query, params))
+            def fetchone(self): return (27, 0)
+        class Connection:
+            def __init__(self): self.cursor_value = Cursor(); self.closed = False
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return self.cursor_value
+            def close(self): self.closed = True
+        conn = Connection()
+        validate = bp36_bp03_knowledge_restore_validator(lambda: conn, 120)
+        gate = validate({"checkpoint_id": "checkpoint:1"})
+        self.assertEqual(gate["status"], "pass")
+        self.assertEqual(gate["record_count"], 27)
+        self.assertEqual(gate["checkpoint_tick"], 120)
+        self.assertEqual(conn.cursor_value.calls[0][1], (120, 120))
+        self.assertIn("sw_people.person_knowledge_item", conn.cursor_value.calls[0][0])
+        self.assertIn("sw_core.simulation_event", conn.cursor_value.calls[0][0])
+        self.assertTrue(conn.closed)
+
+    def test_bp39_restore_validator_fails_on_future_or_invalid_knowledge_rows(self):
+        class Cursor:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, query, params): pass
+            def fetchone(self): return (27, 2)
+        class Connection:
+            def __init__(self): self.closed = False
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor()
+            def close(self): self.closed = True
+        conn = Connection()
+        gate = bp36_bp03_knowledge_restore_validator(lambda: conn, 120)({})
+        self.assertEqual(gate["status"], "fail")
+        self.assertEqual(gate["invalid_chronology_or_source_count"], 2)
+        self.assertTrue(conn.closed)
 
 
 if __name__ == "__main__":
