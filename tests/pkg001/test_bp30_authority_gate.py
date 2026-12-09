@@ -17,7 +17,7 @@ class BP30AuthorityGateTests(unittest.TestCase):
             authority_ref="BP30:GRANT:001", holder_ref="npc-director:judge",
             action="court_proceeding", scope_ref="investigation:INV-AUTH-GATE",
             effective_from_tick=3, expires_at_tick=20,
-            actor_ref="npc-director:governor", tick=2, event_id="AUTH-EVENT-1",
+            actor_ref="npc-director:governor", tick=3, event_id="AUTH-EVENT-1",
             reason="Delegated authority for this fictional court proceeding")
 
     def test_real_grant_authorises_only_matching_holder_action_scope_and_time(self):
