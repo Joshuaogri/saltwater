@@ -227,6 +227,40 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
         self.assertIs(create_app.call_args.kwargs["hidden_truth_revealer"], revealer)
         gateway.execute.assert_called_once_with("opaque-credential", "bingo")
 
+    def test_trusted_npc_director_providers_reach_composed_player_application(self):
+        proposal_provider = lambda tick: None
+        context_provider = lambda investigation_id, npc_ref, tick: {}
+        gateway = Mock()
+        gateway.execute.return_value = CommandResult(True, "profile")
+        with patch(
+            "runtime.player_command_runtime.create_postgres_player_application",
+            return_value=object(),
+        ) as create_app, patch(
+            "runtime.player_command_runtime.bind_authorized_player_commands",
+            return_value=gateway,
+        ):
+            runtime = PostgresPlayerCommandRuntime(
+                self.connect, self.verifier, self.authorization,
+                npc_investigation_proposal_provider=proposal_provider,
+                npc_investigation_context_provider=context_provider,
+            )
+            runtime.execute("opaque-credential", "profile")
+        self.assertIs(
+            create_app.call_args.kwargs["npc_investigation_proposal_provider"],
+            proposal_provider,
+        )
+        self.assertIs(
+            create_app.call_args.kwargs["npc_investigation_context_provider"],
+            context_provider,
+        )
+
+    def test_npc_director_proposal_and_context_providers_must_be_paired(self):
+        with self.assertRaises(TypeError):
+            PostgresPlayerCommandRuntime(
+                self.connect, self.verifier, self.authorization,
+                npc_investigation_proposal_provider=lambda tick: None,
+            )
+
     def test_revoked_session_is_still_sent_to_gateway_for_audited_denial(self):
         self.verifier.session = make_session(status=SessionStatus.REVOKED)
         gateway = Mock()
