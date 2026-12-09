@@ -1,0 +1,252 @@
+# BP36–BP44 source-to-streamlined acceptance crosswalk
+
+**Date:** 2026-12-09  
+**Repository:** `Joshuaogri/saltwater`  
+**Branch:** `main`  
+**Formal authority:** `docs/blueprint/BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md`  
+**Purpose:** Reconcile every BP36–BP44 formal criterion to the actual division source and identify existing implementation/test evidence without treating a source statement, test file, or bounded pass as division-wide completion.
+
+## 1. Rules and result
+
+- The consolidated catalogue is the formal sign-off denominator. BP36–BP44 contain 105 criteria: BP36 9, BP37 12, BP38 14, BP39 12, BP40 10, BP41 10, BP42 14, BP43 12, BP44 12.
+- The original detailed specifications remain authoritative source material for domain meaning. This crosswalk does not delete requirements or invent legacy AT identifiers.
+- Where a specification has stable source requirement IDs, retain them in that specification. Where it has prose-only requirements, the source anchor below is a named section/topic, not a fabricated ID.
+- Existing tests are implementation evidence candidates. A mapped test file or method is not a pass unless a current workflow run for the exact commit reports success.
+- A passing focused test establishes only its asserted behaviour. It does not establish deferred integrations, production persistence, full security coverage, full restore, or division-wide verification.
+- No Neon production write, migration, import, backup, restore, or upload is performed by this documentation change.
+
+## 2. BP36 — Relationships and social context (9)
+
+**Source:** `docs/blueprint/divisions/BP-36-RELATIONSHIPS-AND-SOCIAL-CONTEXT.md`  
+**Implementation asset:** `runtime/bp36_social_context.py`  
+**Focused tests:** `tests/pkg001/test_bp36_social_context.py` (8 tests)
+
+| Formal criterion | Source requirement anchor | Existing evidence / gap |
+|---|---|---|
+| BP36-AT-01 Canonical entities | “What BP36 owns/does not own”; Simple rules 1 and 6–7 | Runtime uses BP03 person references and household records. BP04 organisation/property endpoint integration is not evidenced by this compact file. |
+| BP36-AT-02 Relationship semantics | Simple rules 3–4; relationship assertion/type lifecycle | Tests cover sourced, initially unverified relationships and explicit verification. The compact source lists relationship assertions/transitions; full taxonomy breadth is not demonstrated. |
+| BP36-AT-03 Effective chronology | Simple rules 2 and 5; source, actor, tick and immutable history | Tests cover immutable history and append-only event history. Full effective-date querying/reconstruction remains unproven. |
+| BP36-AT-04 Multiple perspectives | Simple rules 3–5; dispute and correction | Tests cover dispute preserving prior assertion. One-sided/conflicting perspective breadth needs additional acceptance. |
+| BP36-AT-05 No guilt inference | Simple rule 8 | This is an explicit source invariant; no dedicated adversarial guilt-inference test is identified in the focused eight-test file. |
+| BP36-AT-06 Case relevance | “What BP36 does not own”; BP15/BP16 ownership boundary | No case-relevance owner adapter is listed in the compact implementation. |
+| BP36-AT-07 Privacy | Confidential visibility labels; deferred full BP42 permissions | Labels are stored, but full BP42 enforcement across search, aggregation and generated dialogue is expressly deferred. |
+| BP36-AT-08 NPC knowledge | Simple rules 8 and 10; deferred cross-domain NPC knowledge projection | NPC knowledge projection is expressly deferred; no pass claim. |
+| BP36-AT-09 Persistence and evidence | Deferred BP38/BP39 persistence; completion boundary | Compact runtime history is in-memory/append-only. Durable BP38/BP39 recovery integration is deferred; CI verification was pending in the source. |
+
+**Test inventory:** the eight named tests cover sourced/unverified assertion, duplicate parties/source validation, explicit verification/audit, dispute history, immutable history, household basis, membership/population separation, and membership chronology. They do not cover all nine formal criteria end-to-end.
+
+## 3. BP37 — Time and scheduling (12)
+
+**Source:** `docs/blueprint/divisions/BP-37-TIME-AND-SCHEDULING.md`  
+**Runtime:** `runtime/temporal.py`, `runtime/scheduling.py`  
+**Tests:** `tests/pkg001/test_temporal.py`, `tests/pkg001/test_scheduling.py`, `tests/pkg001/test_temporal_postgres.py`, `tests/pkg001/scheduling_acceptance.sql`, `tests/pkg001/temporal_configuration_acceptance.sql`
+
+| Formal criterion | Source requirement anchor | Existing evidence / gap |
+|---|---|---|
+| BP37-AT-01 Single authoritative clock | §§1–3 Purpose, scope and binding canon; canonical tick clock | Runtime clock and temporal projection exist; tests cover authoritative tick and configuration versions. Full all-domain adoption is not established. |
+| BP37-AT-02 Explicit advancement | §1 no device-time progression; scheduler due-tick semantics | Scheduling tests confirm work waits for due tick and repeating schedules derive from simulation ticks. Full player-command boundary across all domains remains broader. |
+| BP37-AT-03 Pause/resume | §1 pause/absence freeze; pause watermark rules | Tests cover paused, absent, recovering, safe-halt and stopped freeze. Exact full-world cross-domain freeze still requires integration evidence. |
+| BP37-AT-04 Calendar correctness | Scope: calendar/timezone/civil-time rules | Temporal tests cover configured calendars, offsets, ambiguous/nonexistent local times and exact transition ticks. Full division acceptance is not claimed. |
+| BP37-AT-05 Schedule ownership | Schedule/occurrence lifecycle and owner-handler delegation | Tests cover handler registration, ownership and required owner handler. Domain-specific schedule adoption is partial. |
+| BP37-AT-06 Recurrence and exceptions | Recurrence, expiry, cancellation and occurrence history | Tests cover repeating schedule, expiry and due-tick behaviour. Full exception/skip/reschedule history breadth remains incomplete. |
+| BP37-AT-07 Event ordering | Deterministic ordering and causal prerequisites | Tests cover deterministic due priority/ID ordering. Cross-domain causal prerequisite coverage remains to be reconciled. |
+| BP37-AT-08 Execution handoff | Domain owner validates/commits; BP35 coordinates | Tests cover owner handler requirement, retryable failure and no false completion. Full owner-handler matrix is not established. |
+| BP37-AT-09 Deadlines and availability | Domain schedules and simulation-time-only availability | Existing scheduler/temporal foundations support this contract; full police, court, custody, business and service availability reconciliation is not evidenced by the focused tests alone. |
+| BP37-AT-10 Concurrency and idempotency | Serialized advancement, claims, retries and queue rebuild | Tests cover concurrent claims and registration idempotency/conflict. Full concurrent clock-advance and multi-worker replay acceptance remains broader. |
+| BP37-AT-11 Chronology and correction | Effective/recorded/occurred time and additive correction | Temporal engine provides canonical time; the complete cross-domain chronology/correction contract is not proven by the listed focused tests. |
+| BP37-AT-12 Persistence and evidence | Recovery, checkpoint, replay and evidence requirements | Prior disposable PostgreSQL workflow is cited in source for bounded temporal configuration/checkpoint work. No production Neon write; complete queue/checkpoint recovery matrix remains outstanding. |
+
+**Status caution:** the source describes an implemented compact baseline and cites prior bounded PostgreSQL evidence, while also stating the full scheduling, recurrence, exception and occurrence-history contracts are not complete. Do not promote BP37 to division-wide COMPLETE on the basis of these tests.
+
+## 4. BP38 — Records and databases (14)
+
+**Source:** `docs/blueprint/divisions/BP-38-RECORDS-AND-DATABASES.md`  
+**Runtime:** `runtime/bp38_record_store.py`; existing controlled naming adapter `runtime/postgres_naming.py`  
+**Tests:** `tests/pkg001/test_bp38_record_store.py` and existing disposable PostgreSQL/naming acceptance assets.
+
+| Formal criterion | Source requirement anchor | Existing evidence / gap |
+|---|---|---|
+| BP38-AT-01 Single ownership | §1 canonical data architecture; domain ownership exclusions | Record-store API and typed references exist. A complete 44-division owner registry is not proven by the compact test file. |
+| BP38-AT-02 Referential integrity | Scope: keys, constraints, typed references and relationships | Tests cover typed references and reject untyped/duplicate references. Full database FK/orphan matrix is broader. |
+| BP38-AT-03 Schema contracts | Scope: schemas, data dictionaries, versioning and compatibility | Tests cover bounded payload/schema version. Full cross-domain schema registry/compatibility matrix remains incomplete. |
+| BP38-AT-04 Lifecycle constraints | Scope: lifecycle/state integrity and data-boundary enforcement | Runtime record creation/correction exists; the compact store is not proof that every domain transition is enforced at PostgreSQL boundary. |
+| BP38-AT-05 Population and business invariants | Scope/exclusions: BP03 and BP04 canonical ownership; single-city population/business canon | No evidence in the compact record-store tests that all population/business invariants are enforced under concurrent database operations. |
+| BP38-AT-06 Provenance and source integrity | Scope: immutable source history, provenance and derived records | Tests cover actor/payload validation and history; full source-original/derivative matrix is not demonstrated. |
+| BP38-AT-07 Versioning and correction | Scope: versioning and correction lineage | Tests cover append-only correction, prior-value preservation and idempotent replay. |
+| BP38-AT-08 Atomic transactions | Scope: transaction boundaries and atomicity | In-memory record-store tests do not establish database transaction atomicity for all domain operations; disposable SQL evidence is separate and bounded. |
+| BP38-AT-09 Concurrency and idempotency | Scope: constraints, idempotency and concurrency | Tests cover idempotent create and conflicting key reuse; full concurrent database race tests remain necessary. |
+| BP38-AT-10 Event and outbox consistency | Scope: event/source record storage and transaction boundaries | No complete durable transactional outbox proof is identified for the whole system. |
+| BP38-AT-11 Search and read models | Scope: query/search/pagination/export and rebuildable projections | Tests cover history/reference lookup, not the full search/read-model rebuild and owner-write boundary. |
+| BP38-AT-12 Security and privacy | Scope: data-layer access interfaces and safe diagnostics | BP42 assets provide partial adjacent evidence; no claim that every BP38 query/export path is BP42-enforced. |
+| BP38-AT-13 Environment and migration control | Scope and write restriction: GitHub, disposable PostgreSQL and production Neon separation | Existing disposable migration evidence is described in the source. No production Neon schema/data change is authorised or claimed. |
+| BP38-AT-14 Integrity and evidence | Scope: reconciliation, storage and schema-level test evidence | Focused store tests exist; comprehensive cross-domain reconciliation, concurrency, restore and BP43 register closure remain open. |
+
+**Test inventory:** 11 focused tests cover create/typed refs, idempotency, key conflict, append-only correction, replay, monotonic tick, reference validation, actor/JSON validation, defensive copy, history lookup and bounded payload/schema version. They are not 14 division-wide criterion passes.
+
+## 5. BP39 — Persistence and recovery (12)
+
+**Source:** `docs/blueprint/divisions/BP-39-PERSISTENCE-AND-RECOVERY.md`  
+**Assets:** `tests/pkg001/bp39_recovery_acceptance.sql`, `tests/pkg001/bp06_bp39_personnel_restore_acceptance.sql`, and the existing checkpoint/recovery adapters referenced by BP37/BP39 source.
+
+| Formal criterion | Source requirement anchor | Existing evidence / gap |
+|---|---|---|
+| BP39-AT-01 Approved recovery policy | §2 backup policy, retention, RPO/RTO and owners | Source defines required policy; no approved operational backup policy is evidenced here. |
+| BP39-AT-02 Complete backup coverage | §2 coverage and reconstruction path | Coverage requirement is specified; no executed complete production backup manifest is shown. |
+| BP39-AT-03 Consistent checkpoints | §2 consistent checkpoints/manifests; BP37 watermark | Bounded checkpoint/recovery integration is referenced in BP37 and other workflow records; full authoritative dataset checkpoint proof remains outstanding. |
+| BP39-AT-04 Backup integrity and isolation | §2 integrity, isolation, encryption and access | Requirements are specified; no operational backup object integrity/isolated-copy evidence is supplied by the SQL acceptance file alone. |
+| BP39-AT-05 Restore authorisation | §2 restore selection and authority/change record | Policy requirement exists; complete approval-gated restore execution is not demonstrated by the listed acceptance asset. |
+| BP39-AT-06 Isolated restore | §2 isolated target and no overwrite of sole live copy | Required by source; no complete operational isolated restore drill evidenced here. |
+| BP39-AT-07 Post-restore integrity | §2 schema, migration, identity, references, permissions and hidden truth validation | Bounded personnel restore acceptance exists; the full cross-domain reconciliation matrix remains open. |
+| BP39-AT-08 Event reconstruction | §2 replay/reconstruction/idempotency | Existing BP15/BP16 and BP37 recovery work offers bounded integration evidence; no full event/projection rebuild across all domains is established. |
+| BP39-AT-09 Domain continuity | §2 domain-owned post-restore validation | Personnel/case and temporal examples are bounded; custody, finance, participants, evidence and governance continuity need owner evidence. |
+| BP39-AT-10 Recovery objectives | §2 measured RPO/RTO | No measured production or full operational RPO/RTO drill is evidenced. |
+| BP39-AT-11 Failure and rollback | §2 failed restore isolation and corrective action | Failure/rollback is a source requirement; no complete end-to-end failure-injection/rollback report is established by the listed file. |
+| BP39-AT-12 Recovery evidence | §16 recovery testing/evidence | SQL acceptance asset and bounded workflows exist, but scheduled restore drills and full BP43 criterion evidence remain outstanding. |
+
+**Critical distinction:** the presence of `bp39_recovery_acceptance.sql` is not proof that a complete backup/restore operation has been executed. The source explicitly says operational backup execution is deferred and no production backup or restore has been performed. No production Neon action is taken.
+
+## 6. BP40 — Interface (10)
+
+**Source:** `docs/blueprint/divisions/BP-40-INTERFACE.md`  
+**Runtime:** `runtime/player_interface.py`  
+**Tests:** `tests/pkg001/test_player_interface.py`
+
+| Formal criterion | Source requirement anchor | Existing evidence / gap |
+|---|---|---|
+| BP40-AT-01 Text-first operation | Scope: essential text-first workflows | Tests cover help, commands, lookup, inspection, dispatch and lifecycle commands. Not every essential police workflow is connected. |
+| BP40-AT-02 Role-aware presentation | Scope: player role/context and BP42 access boundary | Tests include authorised dispatch-console injection; comprehensive per-role filtering is not established. |
+| BP40-AT-03 Clear state and next action | Command/result semantics and honest missing-adapter responses | Tests cover help/unknown commands and honest failures without adapters. Full domain response catalogue remains incomplete. |
+| BP40-AT-04 Stable references | Search, person/property/business/address lookup | Tests cover address/business/property inspection. Full case/unit/record/location reference coverage is not shown. |
+| BP40-AT-05 Error handling | Invalid command and safe correction rules | Tests cover malformed arguments/quotes and honest missing-provider errors. Restricted-data error leakage requires broader BP42 integration tests. |
+| BP40-AT-06 Consequential confirmation | Source requirement: confirmation for irreversible/high-impact actions | No comprehensive confirmation/approval workflow is identified in the focused player-interface test list. |
+| BP40-AT-07 Search and summaries | Search/source/status/time/uncertainty contract | Address/business/property lookup exists; complete source-version-linked summaries across domain records remain open. |
+| BP40-AT-08 Pause and time | Read-only inspection while paused; no polling advancement | Tests cover read-only query non-mutation and start/pause/resume/quit freeze. |
+| BP40-AT-09 Accessibility and usability | Text, keyboard, pagination, readable errors and low-bandwidth use | Basic text interaction exists; accessibility/usability acceptance is not comprehensively evidenced by these unit tests. |
+| BP40-AT-10 Security and evidence | Hidden truth, NPC knowledge and restricted-output protection | Tests cover trusted bingo reveal injection and command boundaries; complete autocomplete/export/metadata/output-channel probes remain open. |
+
+**Scope note:** this is a real compact player interface slice, not evidence that every police and simulation workflow is fully playable through the interface.
+
+## 7. BP41 — Notifications and reporting (10)
+
+**Source:** `docs/blueprint/divisions/BP-41-NOTIFICATIONS-AND-REPORTING.md`  
+**Runtime:** `runtime/bp41_notifications_reporting.py`  
+**Tests:** `tests/pkg001/test_bp41_notifications_reporting.py`
+
+| Formal criterion | Source requirement anchor | Existing evidence / gap |
+|---|---|---|
+| BP41-AT-01 Notification identity | §14 notification/queue record fields; source event and recipient | Creation test covers stable notification creation and replay; full cross-domain source registry remains open. |
+| BP41-AT-02 Authorised recipients | Recipient selection and BP42 permission requirements | Report authorisation/redaction tests exist; complete recipient role/assignment/case validation is not evidenced. |
+| BP41-AT-03 Preference and channel | Source scope: channel, preference, frequency and quiet periods | Compact baseline does not implement the full preference/channel policy. |
+| BP41-AT-04 Delivery lifecycle | Queued/sent/delivered/failed/deferred/acknowledged/cancelled distinctions | Tests explicitly distinguish provider receipt from acknowledgement and prevent unknown delivery from being reported as success. |
+| BP41-AT-05 Duplicate protection | Idempotency and concurrent delivery requirements | Creation/replay and idempotency conflict tests exist; provider-level concurrent delivery and persistent queue replay remain deferred. |
+| BP41-AT-06 Content minimisation | Minimum disclosure and hidden-truth boundary | Report authorisation/redaction tests exist; notification preview/channel coverage remains partial. |
+| BP41-AT-07 Report provenance | §14 report fields: format, scope, actor, authorization, redactions, result and audit reference | Tests cover versioned reports, source validation and redaction approval. |
+| BP41-AT-08 Reconciliation | Source scope: aggregates and partial/stale/missing/estimated data | Partial reports are explicit; full reconciliation to all canonical source domains is not evidenced. |
+| BP41-AT-09 Pause and persistence | Deferred persistent queue/dead-letter replay; BP37 time | In-memory lifecycle exists. Persistent queue, dead-letter replay, pause integration and BP39 recovery remain deferred. |
+| BP41-AT-10 Evidence | BP43 test/evidence requirements | Nine focused tests exist; workflow verification must be observed for the exact commit. |
+
+**Source status:** the specification says the compact baseline is implemented but the scheduled/escalating rule engine, external providers, persistent queues/dead-letter replay, complete dashboard/metrics and BP40 presentation wiring are deferred. Its earlier “DESIGNED_DRAFT/NOT_STARTED” text and later compact-baseline section are inconsistent status statements and must be reconciled in the source before division-wide completion is claimed.
+
+## 8. BP42 — Security and permissions (14)
+
+**Source:** `docs/blueprint/divisions/BP-42-SECURITY-AND-PERMISSIONS.md`  
+**Runtime:** `runtime/bp42_game_access.py`, `runtime/postgres_security.py`, `runtime/security.py`  
+**Tests:** `tests/pkg001/test_bp42_game_access.py`, `tests/pkg001/test_postgres_security.py`, `tests/pkg001/security_boundary.sql`, `tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql`
+
+| Formal criterion | Source requirement anchor | Existing evidence / gap |
+|---|---|---|
+| BP42-AT-01 Default deny | §2 principles; §4 principal/session; authorization boundary | Tests cover default deny and explicit allow/deny. |
+| BP42-AT-02 Actor and role context | §2 actor separation; §4 principal/session and active persona | Tests constrain accepted player/Director actor shapes and actor separation; full assignment/unit/case/purpose matrix remains broader. |
+| BP42-AT-03 Action-level control | §2 all operations; §5 grants and lifecycle | Runtime exposes decisions and grants; exhaustive action matrix across all divisions is not evidenced. |
+| BP42-AT-04 Record and field scope | §3 scope: record/field/case/participant/unit/classification restrictions | Decision-scoped reader SQL exists; complete field-level matrix remains partial. |
+| BP42-AT-05 Purpose limitation | §2 purpose and scope context | PostgreSQL grant provider tests include action, purpose and scope filtering; complete domain coverage remains open. |
+| BP42-AT-06 Separation of duties | §2 least privilege; §5 grant approval | Full self-approval/conflict-of-interest workflows are not demonstrated by the compact game-access tests. |
+| BP42-AT-07 Temporary/delegated authority | §5 grant states, effective period, expiry and revocation | PostgreSQL tests cover revocation/session state; full delegated grant lifecycle/expiry coverage needs criterion-specific evidence. |
+| BP42-AT-08 NPC/player separation | §2 player/NPC identity and hidden/private information | Tests cover player and Director actor separation; full NPC knowledge projection across all domains is not evidenced. |
+| BP42-AT-09 Hidden-truth firewall | §2 exact bingo gate | Test explicitly covers player-only hidden truth and exact bingo. |
+| BP42-AT-10 Output enforcement | §2 commands/search/reports/notifications/maps/media/exports/errors | Some interface, reporting and command integrations exist; every output channel and division is not yet proven centrally enforced. |
+| BP42-AT-11 Sensitive data handling | §2 and §3 classification/sensitive data controls | Default-deny personal health/care and BP03 profile tests exist; complete witness, safeguarding, intelligence, personnel and legal matrix remains open. |
+| BP42-AT-12 Audit and review | §2 attributable audit; §4 session correlation | Tests cover decision audit and durable audit end-to-end. Full grant review/override/emergency-access audit lifecycle remains partial. |
+| BP42-AT-13 Integration enforcement | §2 service-boundary enforcement; §3 cross-division contracts | Selected PostgreSQL/player command integrations exist. The source itself says full domain integration remains PARTIAL. |
+| BP42-AT-14 Adversarial evidence | §2 deny-by-default and hidden-truth principles; §19 acceptance catalogue | Security boundary assets and focused tests exist; cross-role, cross-case, export, concurrency, expiry and restore coverage is not complete. |
+
+**Status caution:** compact game-access and PostgreSQL security foundations are implemented, but the specification explicitly states full domain integration and comprehensive acceptance remain PARTIAL. Do not infer BP42 complete from the focused tests.
+
+## 9. BP43 — Testing and quality assurance (12)
+
+**Source:** `docs/blueprint/divisions/BP-43-TESTING-AND-QUALITY-ASSURANCE.md`  
+**Runtime:** `runtime/bp43_quality_assurance.py`  
+**Tests:** `tests/pkg001/test_bp43_quality_assurance.py`, `tests/pkg001/test_bp16_bp43_evidence_reconciliation.py`
+
+| Formal criterion | Source requirement anchor | Existing evidence / gap |
+|---|---|---|
+| BP43-AT-01 Traceability | §§2–5 requirements, test taxonomy and canonical artefacts | Register requires owner and requirement; cross-blueprint catalogue reconciliation remains incomplete. |
+| BP43-AT-02 Evidence integrity | §§2 and 6 reproducibility and verification record | Tests require execution evidence and timezone provenance; complete workflow/artifact/checksum ingestion is not established by the compact register alone. |
+| BP43-AT-03 Status accuracy | §6 lifecycle distinction | Tests block missing/failed evidence and require exact version; dashboard/source reconciliation across all divisions remains open. |
+| BP43-AT-04 Fast feedback | §2 reproducibility and focused test execution | Main-branch fast-feedback workflow and independent focused test groups exist; actual latest run must be checked, not assumed. |
+| BP43-AT-05 Integration coverage | §3 cross-system contract ownership | Selected integration suites exist; full cross-division boundary coverage is incomplete. |
+| BP43-AT-06 Database verification | §4 test taxonomy; §9 environments | Disposable PostgreSQL acceptance assets exist; complete schema/transaction/concurrency/rollback matrix is not proven by the register unit tests. |
+| BP43-AT-07 Adversarial testing | §4 negative/adversarial/security families; §13 | Selected security and hidden-truth tests exist; full adversarial matrix remains open. |
+| BP43-AT-08 Scale testing | §15 performance/resilience/operational testing | No full population/record/queue/search/report scale run is established by the compact register tests. |
+| BP43-AT-09 Regression protection | §2 regression preservation | Register and repository suites exist; the catalogue reduction itself preserves detailed source/test assets. Exact before/after assertion equivalence needs separate evidence. |
+| BP43-AT-10 Failure/recovery testing | §15 recovery and resilience; BP39 interface | Bounded BP39 and domain recovery assets exist; complete failure-injection/restore suite remains outstanding. |
+| BP43-AT-11 Reproducibility | §2 reproducibility and current-commit evidence | Tests require execution provenance and append-only retries; stale/cancelled/skipped workflow ingestion needs complete operational verification. |
+| BP43-AT-12 Release gate | §6 verification and quality gate | Tests require missing/failed tests to block release; complete mapping of all 299 BP17–BP44 criteria to current reproducible evidence is not complete. |
+
+**Source status:** compact evidence-register baseline implemented; full programme and criterion acceptance remain PARTIAL. A register's own tests do not constitute proof that all divisions are tested.
+
+## 10. BP44 — Configuration and change control (12)
+
+**Source:** `docs/blueprint/divisions/BP-44-CONFIGURATION-AND-CHANGE-CONTROL.md`  
+**Runtime:** `runtime/bp44_change_control.py`  
+**Tests:** `tests/pkg001/test_bp44_change_control.py`
+
+| Formal criterion | Source requirement anchor | Existing evidence / gap |
+|---|---|---|
+| BP44-AT-01 Canonical baseline | §§2, 4–5 canon, authority hierarchy and artefact registry | Runtime supports versioned immutable decisions/configuration snapshots; complete 44-division authoritative artefact registry remains broader. |
+| BP44-AT-02 Change request | §§5 and change lifecycle: reason, scope, owner and affected divisions | Test requires reason, scope and affected divisions. |
+| BP44-AT-03 Impact analysis | §3 scope: dependencies, data, security, migration, recovery and player experience | Test enforces impact assessment before approval; full impact domain completeness is not established by one unit test. |
+| BP44-AT-04 Approval authority | §§2 and 4 authority hierarchy; explicit user approval | Tests enforce approval order and explicit user approval for canon/database writes. |
+| BP44-AT-05 Additive-first rule | §2 canon and §3 change governance | Existing test assets cover preservation/approval principles; dedicated exhaustive additive-vs-destructive migration tests are not listed. |
+| BP44-AT-06 Version and history | §5 stable IDs and immutable history | Tests require content-hash-bound approval and immutable decisions. |
+| BP44-AT-07 Catalogue governance | Fixed 44 divisions; formal catalogue authority | This catalogue has 12 criteria for BP44 and max 14 across BP17–BP44. The runtime test validates configuration keys, not all 28 catalogue counts by itself. |
+| BP44-AT-08 Configuration validation | §6 configuration catalogue and snapshots | Tests cover validation, mandatory keys and duplicate-key rejection. |
+| BP44-AT-09 Environment controls | §2 canon; write restriction; environment separation | Test explicitly requires user approval for database writes; no production Neon write is made. Full environment-profile controls remain broader. |
+| BP44-AT-10 Release and rollback | §3 release/migration governance | Test requires implementation, verification and release evidence not be skipped; complete rollback execution evidence remains open. |
+| BP44-AT-11 Completion integrity | §5 lifecycle and authority hierarchy | Test blocks skipping implementation/verification/release evidence; cross-division completion audit remains open. |
+| BP44-AT-12 Audit and reconciliation | §4 artefact authority; §5 versioned requirement disposition | Immutable decisions are tested; full BP43/dashboard/division-register three-way reconciliation remains outstanding. |
+
+**Source status:** the specification labels the compact in-memory governance baseline implemented while the full programme remains PARTIAL. The focused tests cover the core change-order/approval/configuration invariants, not the entire change-control lifecycle.
+
+## 11. Cross-blueprint test inventory and overlap decisions
+
+| Shared asset | Appropriate mapped scope | What it does not prove |
+|---|---|---|
+| `tests/pkg001/test_temporal.py` | BP37 calendar/timezone and temporal configuration | All schedule recurrence, domain deadline and durable recovery requirements. |
+| `tests/pkg001/test_scheduling.py` | BP37 due queue, owner handler, pause, retry, recurrence, idempotency | Every BP05–BP41 domain scheduler or complete durable queue recovery. |
+| `tests/pkg001/test_temporal_postgres.py` and temporal SQL acceptance | BP37 active configuration reader/disposable database boundary | Production Neon connectivity or complete BP37 database rollout. |
+| `tests/pkg001/test_bp38_record_store.py` | BP38 compact record, typed-reference and correction contract | Full relational schema, outbox, concurrency, all domain constraints or production rollout. |
+| `tests/pkg001/bp39_recovery_acceptance.sql` | BP39 bounded checkpoint/claim recovery acceptance | A complete operational backup, isolated restore drill or measured RPO/RTO. |
+| `tests/pkg001/test_player_interface.py` | BP40 command parser, read-only query, pause and selected adapters | Complete essential workflow coverage or every BP42 output channel. |
+| `tests/pkg001/test_bp41_notifications_reporting.py` | BP41 notification/report compact lifecycle and redaction | Persistent queue, provider integration, full scheduling or all recipients/channels. |
+| `tests/pkg001/test_bp42_game_access.py`, `test_postgres_security.py` | BP42 compact policy and selected durable session/grant/audit boundaries | All 44-division access enforcement or full sensitive-record/output matrix. |
+| `tests/pkg001/test_bp43_quality_assurance.py` | BP43 evidence-register invariants | Actual execution/pass of all mapped division tests. |
+| `tests/pkg001/test_bp44_change_control.py` | BP44 change approval, immutable decision and configuration baseline | Full governance registry, migration release and rollback operation. |
+
+**Safe rationalisation:** share fixtures, clock/session/identity harnesses and disposable PostgreSQL setup where equivalent. Retain independent assertions for each domain's authority, confidentiality, state transition, persistence, recovery and failure behaviour. Do not delete or merge independent security, concurrency, migration, backup/restore or release-gate checks merely because they share infrastructure.
+
+## 12. Open reconciliation items before division-wide completion
+
+1. BP36: implement/verify BP04 endpoints, BP15/BP16 case relevance, BP42 privacy, NPC knowledge projection and BP38/BP39 persistence.
+2. BP37: reconcile detailed scheduling/recurrence/exception/occurrence-history requirements against the compact implementation; complete owner-handler and durable queue recovery evidence.
+3. BP38: establish complete owner/schema/transaction/outbox/search/security/migration matrix with disposable PostgreSQL evidence; production Neon remains untouched unless explicitly authorised.
+4. BP39: approve an operational policy and execute a measured, isolated, authorised backup/restore drill before claiming operational recovery completion.
+5. BP40: complete essential player-facing police workflows, consequential confirmations, role filtering, accessibility and output-channel security.
+6. BP41: reconcile contradictory source status text; complete persistent queues, provider adapters, preference/quiet-period rules, pause/recovery and BP40 wiring.
+7. BP42: complete central enforcement across all relevant commands, domain services, search, summaries, reports, notifications, exports, NPC outputs and recovery.
+8. BP43: map every formal criterion to executable tests and exact current-commit run evidence; complete scale, adversarial, integration and restore coverage.
+9. BP44: reconcile the authoritative artefact registry, catalogue/dashboard/register, release/rollback evidence and all change lifecycle stages.
+
+## 13. Verification disposition
+
+This document is a source-to-catalogue crosswalk, not a test run. It does not mark any criterion PASS and does not promote any BP36–BP44 blueprint to COMPLETE. The listed focused test files and runtime modules were found on `main`; current CI success for this crosswalk commit must be checked separately. No production Neon operation or Vercel deployment is part of this work.
