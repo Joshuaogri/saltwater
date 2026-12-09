@@ -169,8 +169,15 @@ class BP16PlayerCommandTests(unittest.TestCase):
         class FakePort:
             def __init__(self, connect): pass
             def get_versioned(self, investigation_id): return inv, inv.version
+        from runtime.bp42_game_access import GameGrant, GameActorKind
+        policy = player_investigation_access_policy()
+        policy._grants = policy._grants + tuple(GameGrant(
+            GameActorKind.PLAYER, "read", f"source:{source_ref}",
+            "investigation_output_source:dialogue", False)
+            for source_ref in ("BP19:INTERVIEW-OLD", "BP19:INTERVIEW-CORRECTED"))
         with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
-            service = PostgresBP16PlayerService(lambda: None, Mock(), "P-1")
+            service = PostgresBP16PlayerService(lambda: None, Mock(), "P-1",
+                access_policy=policy)
             rendered = service.show("INV-SOURCE-CORRECTION")
         self.assertIn("Source correction notifications:", rendered)
         self.assertIn("BP19:INTERVIEW-OLD vinterview-v1 corrected by", rendered)
