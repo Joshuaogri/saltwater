@@ -562,7 +562,7 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(details["acknowledged_by"], "npc-director:officer-2")
         self.assertEqual(details["open_task_refs"], ("TASK-HO",))
         self.assertEqual(details["unresolved_lead_refs"], ("LEAD-HO",))
-        self.assertEqual(details["source_versions"], {"SRC-HO":"v3"})
+        self.assertEqual(dict(details["source_versions"]), {"SRC-HO":"v3"})
         self.assertEqual(details["restrictions"], ("Do not treat as verified",))
 
     def test_wrong_handover_recipient_cannot_acknowledge(self):
