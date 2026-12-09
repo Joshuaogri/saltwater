@@ -715,17 +715,41 @@ def link_duplicate_leads(inv: Investigation, *, primary_lead_id: str,
 def record_source_supersession(inv: Investigation, *, old_source_ref: str,
                                new_source_ref: str, old_version: str,
                                new_version: str, actor_ref: str, tick: int,
-                               reason: str, event_id: str) -> Investigation:
-    if old_source_ref == new_source_ref or old_source_ref not in inv.source_refs:
-        raise InvestigationError("supersession requires an existing source and a distinct replacement")
-    return add_work_item(inv, record_id=f"SOURCE-SUPERSESSION:{event_id}",
+                               reason: str, event_id: str,
+                               affected_lead_ids: tuple[str, ...] = ()) -> Investigation:
+    """Record a source correction and link affected leads without rewriting their basis."""
+    if (old_source_ref == new_source_ref or old_source_ref not in inv.source_refs
+            or new_source_ref not in inv.source_refs):
+        raise InvestigationError("supersession requires two linked, distinct source references")
+    old_version = _required(old_version, "old_version")
+    new_version = _required(new_version, "new_version")
+    leads = []
+    for lead_id in affected_lead_ids:
+        lead = next((x for x in inv.items if x.record_id == lead_id and x.kind == "LEAD"), None)
+        if lead is None or old_source_ref not in lead.source_refs:
+            raise InvestigationError("each affected lead must be a lead linked to the superseded source")
+        leads.append(lead)
+    updated = add_work_item(inv, record_id=f"SOURCE-SUPERSESSION:{event_id}",
         kind="CHRONOLOGY_NOTE", actor_ref=actor_ref, tick=tick, reason=reason,
         source_refs=(old_source_ref, new_source_ref),
         attributes={"record_type":"SOURCE_SUPERSESSION",
-            "old_source_ref":old_source_ref,"old_source_version":_required(old_version,"old_version"),
-            "new_source_ref":_required(new_source_ref,"new_source_ref"),
-            "new_source_version":_required(new_version,"new_version"),
+            "old_source_ref":old_source_ref,"old_source_version":old_version,
+            "new_source_ref":new_source_ref,"new_source_version":new_version,
+            "affected_lead_ids":tuple(affected_lead_ids),
             "prior_decisions_unchanged":True,"notification_required":True}, event_id=event_id)
+    for lead in leads:
+        attrs = dict(lead.attributes)
+        corrections = list(attrs.get("source_corrections", ()))
+        correction = (old_source_ref, old_version, new_source_ref, new_version, event_id)
+        if correction not in corrections:
+            corrections.append(correction)
+        updated = update_work_item(updated, record_id=lead.record_id,
+            status=lead.status, actor_ref=actor_ref, tick=tick,
+            reason=f"Source correction linked: {reason}",
+            event_id=f"{event_id}:LEAD:{lead.record_id}",
+            attributes={**attrs, "source_corrections":tuple(corrections)},
+            source_refs=(old_source_ref, new_source_ref))
+    return updated
 
 
 
