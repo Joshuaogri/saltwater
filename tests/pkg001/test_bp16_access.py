@@ -3,7 +3,7 @@ import unittest
 from runtime.bp42_game_access import (
     GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit,
 )
-from runtime.bp16_access import BP16AccessError, require_investigation_access
+from runtime.bp16_access import BP16AccessError, require_investigation_access, prepare_investigation_output
 
 
 class BP16AccessTests(unittest.TestCase):
