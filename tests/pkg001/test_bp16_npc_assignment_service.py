@@ -21,6 +21,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         )
         self.port = Mock()
         self.port.get.return_value = self.inv
+        self.port.get_versioned.return_value = (self.inv, 7)
         self.port.save.return_value = {
             "record_version": self.inv.version + 1, "replayed": False,
         }
@@ -57,6 +58,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         self.readiness.read.assert_called_once_with("PERS-1", world_tick=3)
         assign.assert_called_once()
         self.port.save.assert_called_once()
+        self.assertEqual(self.port.save.call_args.kwargs["expected_version"], 7)
         self.assertEqual(result["bp06_personnel_state"], "active")
         self.assertEqual(result["bp08_roster_state"],
             "eligible_for_controlled_assignment_only")
