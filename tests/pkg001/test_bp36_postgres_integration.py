@@ -20,12 +20,29 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
         return psycopg.connect(self.database_url)
 
     def test_transactional_lifecycle_replay_reads_and_fail_closed_authorization(self):
+        suffix = __import__("uuid").uuid4().hex
+        actor_ref = f"player:bp36-integration:{suffix}"
         with self.connect() as conn:
-            people = conn.execute(
-                "SELECT person_id FROM sw_people.person ORDER BY person_id LIMIT 2"
-            ).fetchall()
-        self.assertEqual(len(people), 2, "BP03 disposable database must contain at least two people")
-        person_ids = (int(people[0][0]), int(people[1][0]))
+            conn.execute(
+                """
+                UPDATE sw_runtime.state
+                SET state=1,player_present=false
+                WHERE singleton=1 AND state=0 AND bootstrap_open=true AND world_tick=0
+                """
+            )
+            first_person = conn.execute(
+                "SELECT sw_people.create_person(%s,%s,%s,%s,%s)",
+                ("BP36", f"First-{suffix[:12]}",
+                 f"BP36:INTEGRATION:PERSON:1:{suffix}", actor_ref,
+                 "Disposable BP36 PostgreSQL acceptance fixture"),
+            ).fetchone()[0]
+            second_person = conn.execute(
+                "SELECT sw_people.create_person(%s,%s,%s,%s,%s)",
+                ("BP36", f"Second-{suffix[:12]}",
+                 f"BP36:INTEGRATION:PERSON:2:{suffix}", actor_ref,
+                 "Disposable BP36 PostgreSQL acceptance fixture"),
+            ).fetchone()[0]
+        person_ids = (int(first_person), int(second_person))
 
         decisions = []
 
@@ -34,8 +51,6 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
             return True
 
         writer = BP36PostgresWriter(self.connect, authorize)
-        suffix = __import__("uuid").uuid4().hex
-        actor_ref = f"player:bp36-integration:{suffix}"
 
         household_key = f"bp36:integration:household:{suffix}"
         household_id = writer.create_household(
