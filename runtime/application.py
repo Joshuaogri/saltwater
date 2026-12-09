@@ -380,6 +380,7 @@ def create_postgres_player_application(
         PostgresBP30AuthorityResolver(connect),
     )
     command_options["specialist_workflow"] = specialist_workflow
+    investigations.attach_specialist_workflow(specialist_workflow)
     npc_investigation_supervisor = None
     if npc_investigation_proposal_provider is not None:
         assignment_service = PostgresBP16NPCAssignmentService(
