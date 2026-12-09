@@ -437,6 +437,39 @@ class BP16InvestigationTests(unittest.TestCase):
             source_version_reader=lambda ref: "EXHIBIT-v4")
         self.assertEqual(inv.items[-1].kind, "DECISION")
 
+    def test_bp16_decision_pins_live_bp23_exhibit_owner_version(self):
+        from runtime.bp16_investigation import record_decision
+        from runtime.bp23_evidence_management import (
+            register_exhibit, accept_initial_custody, make_source_version_reader)
+        exhibit = register_exhibit(exhibit_id="EXHIBIT-BP16-1",
+            description="Recovered metal fragment", category="PHYSICAL",
+            source_refs=("BP22:RECOVERY-1",), actor_ref="player",
+            tick=1, event_id="bp23-e1")
+        reader = make_source_version_reader(
+            lambda exhibit_id: exhibit if exhibit_id == exhibit.exhibit_id else None)
+        source_ref = "BP23:EXHIBIT-EXHIBIT-BP16-1"
+        pinned = reader(source_ref)
+        self.assertIsNotNone(pinned)
+        common = dict(question="Whether to submit the exhibit",
+            rationale="Review the current BP23 exhibit record",
+            decision="Submit for specialist review", source_refs=(source_ref,),
+            actor_ref="player", tick=2, reason="Record source-pinned decision",
+            source_version_reader=reader)
+        inv = record_decision(self.inv, decision_id="DEC-BP23-PINNED",
+            source_versions={source_ref:pinned}, **common)
+        decision = next(x for x in inv.items if x.record_id=="DEC-BP23-PINNED")
+        self.assertEqual(dict(dict(decision.attributes)["source_versions"])[source_ref], pinned)
+        exhibit = accept_initial_custody(exhibit, custodian_ref="officer-1",
+            location_ref="store-1", actor_ref="npc-director:handler",
+            tick=3, event_id="bp23-e2")
+        with self.assertRaisesRegex(InvestigationError, "does not match"):
+            record_decision(self.inv, decision_id="DEC-BP23-STALE",
+                source_versions={source_ref:pinned}, **common)
+        current = reader(source_ref)
+        updated = record_decision(self.inv, decision_id="DEC-BP23-CURRENT",
+            source_versions={source_ref:current}, **common)
+        self.assertEqual(updated.items[-1].record_id, "DEC-BP23-CURRENT")
+
     def test_decisions_require_exact_immutable_version_for_each_source(self):
         from runtime.bp16_investigation import record_decision
         with self.assertRaises(InvestigationError):
