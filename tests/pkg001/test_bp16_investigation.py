@@ -336,6 +336,43 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(dict(inv.items[-1].attributes)["authority_ref"], "AUTH:1")
 
 
+    def test_npc_decisions_require_effective_bp30_authority_while_player_remains_in_control(self):
+        from runtime.bp16_investigation import record_decision
+
+        with self.assertRaises(PermissionError):
+            record_decision(self.inv, decision_id="NPC-DEC-NO-GRANT",
+                question="Whether to proceed", rationale="NPC assessment",
+                decision="Defer", actor_ref="npc-director:detective-1",
+                authority_ref="AUTH:NPC-1", tick=2, reason="No authority supplied")
+
+        class AuthorityRegister:
+            def __init__(self, allowed):
+                self.allowed = allowed
+                self.calls = []
+
+            def require_authority(self, **kwargs):
+                self.calls.append(kwargs)
+                if not self.allowed:
+                    raise PermissionError("No effective grant")
+
+        denied = AuthorityRegister(False)
+        with self.assertRaises(PermissionError):
+            record_decision(self.inv, decision_id="NPC-DEC-DENIED",
+                question="Whether to proceed", rationale="NPC assessment",
+                decision="Defer", actor_ref="npc-director:detective-1",
+                authority_ref="AUTH:NPC-1", authority_register=denied,
+                tick=2, reason="Reject unauthorised NPC decision")
+        self.assertEqual(denied.calls[0]["action"], "investigative_decision")
+
+        granted = AuthorityRegister(True)
+        changed = record_decision(self.inv, decision_id="NPC-DEC-AUTHORISED",
+            question="Whether to proceed", rationale="NPC assessment",
+            decision="Defer", actor_ref="npc-director:detective-1",
+            authority_ref="AUTH:NPC-1", authority_register=granted,
+            tick=2, reason="Record authorised NPC decision")
+        self.assertEqual(changed.items[-1].created_by, "npc-director:detective-1")
+        self.assertEqual(granted.calls[0]["scope_ref"], "investigation:I-1")
+
     def test_decisions_require_exact_immutable_version_for_each_source(self):
         from runtime.bp16_investigation import record_decision
         with self.assertRaises(InvestigationError):
