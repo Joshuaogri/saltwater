@@ -3,7 +3,8 @@ from dataclasses import FrozenInstanceError
 from runtime.bp23_evidence_management import (
     EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer,
     resolve_transfer, record_condition, set_package_and_seal,
-    submit_for_forensics, return_from_forensics, quarantine_exhibit
+    submit_for_forensics, return_from_forensics, quarantine_exhibit,
+    make_source_version_reader
 )
 
 
@@ -24,6 +25,22 @@ class BP23EvidenceTests(unittest.TestCase):
         self.assertEqual(e.source_refs, ("bp22:recovery-1",))
         self.assertEqual(e.scene_refs, ("scene-1",))
         self.assertEqual(e.case_refs, ("case-1",))
+
+    def test_bp23_source_version_reader_fingerprints_owned_exhibit_record(self):
+        exhibit = self.exhibit()
+        lookup = lambda exhibit_id: exhibit if exhibit_id == exhibit.exhibit_id else None
+        reader = make_source_version_reader(lookup)
+        first = reader("BP23:EXHIBIT-EX-001")
+        self.assertTrue(first.startswith("BP23-SHA256:"))
+        self.assertEqual(first, reader("BP23:EXHIBIT-EX-001"))
+        self.assertIsNone(reader("BP23:EXHIBIT-MISSING"))
+        self.assertIsNone(reader("BP22:EXHIBIT-EX-001"))
+        updated = accept_initial_custody(exhibit, custodian_ref="officer-1",
+            location_ref="store-1", actor_ref="npc-director:handler",
+            tick=2, event_id="e2")
+        updated_reader = make_source_version_reader(
+            lambda exhibit_id: updated if exhibit_id == updated.exhibit_id else None)
+        self.assertNotEqual(first, updated_reader("BP23:EXHIBIT-EX-001"))
 
     def test_provisional_intake_requires_explicit_gap(self):
         with self.assertRaises(EvidenceError):
