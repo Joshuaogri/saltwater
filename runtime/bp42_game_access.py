@@ -139,6 +139,8 @@ class GameAccessPolicy:
                          now: datetime | None = None) -> DelegatedGameAuthority:
         """Revoke only the issuer's own delegation; revocation is immediate and audited."""
         at = now or datetime.now(timezone.utc)
+        if not isinstance(issuer, GameActor):
+            raise GameAccessError("a typed delegation issuer is required")
         with self._lock:
             record = self._delegations.get(authority_id)
             if record is None or record.issuer_ref != issuer.ref:
@@ -162,11 +164,11 @@ class GameAccessPolicy:
         """Common fail-closed source gate for search, counts, exports and output channels."""
         if not isinstance(source_refs, tuple) or not source_refs:
             raise GameAccessError("explicit non-empty source references are required")
+        if any(not isinstance(ref, str) or not ref.strip() for ref in source_refs):
+            raise GameAccessError("source references must be non-empty strings")
         if len(set(source_refs)) != len(source_refs):
             raise GameAccessError("duplicate source references are not accepted")
         for source_ref in source_refs:
-            if not isinstance(source_ref, str) or not source_ref.strip():
-                raise GameAccessError("source references must be non-empty")
             self.require(actor, action=action, resource=f"source:{source_ref}",
                          purpose=purpose)
         return source_refs
