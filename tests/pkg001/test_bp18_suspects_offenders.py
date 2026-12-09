@@ -3,7 +3,7 @@ from dataclasses import FrozenInstanceError
 from runtime.bp18_suspects_offenders import (
     SuspectError, create_role, transition, add_source, add_alternative,
     correct_role, authorised_role_view, authorised_role_view_bp42,
-    link_bp27_legal_process, persist_role_bp38,
+    link_bp27_legal_process, persist_role_bp38, bind_bp03_identity,
 )
 from runtime.bp42_game_access import (GameAccessPolicy, GameActor, GameActorKind, GameGrant, InMemoryGameAccessAudit)
 from runtime.bp27_legal_processes import create_referral, submit_referral, decide_referral
@@ -19,11 +19,15 @@ class BP18SuspectRoleTests(unittest.TestCase):
         return create_role(**values)
 
     def test_01_canonical_or_controlled_unresolved_identity(self):
-        self.assertEqual(self.make_role().identity_kind, "BP03_PERSON")
+        self.assertEqual(self.make_role().identity_kind, "UNRESOLVED")
+        canonical = self.make_role(identity_kind="BP03_PERSON", bp03_person_id=42)
+        self.assertEqual((canonical.identity_kind, canonical.bp03_person_id), ("BP03_PERSON", 42))
         unresolved = self.make_role(identity_kind="UNRESOLVED")
         self.assertEqual(unresolved.identity_kind, "UNRESOLVED")
         with self.assertRaises(SuspectError):
             self.make_role(identity_kind="NEW_PERSON")
+        with self.assertRaises(SuspectError):
+            self.make_role(identity_kind="BP03_PERSON")
 
     def test_02_roles_and_case_status_are_distinct(self):
         self.assertEqual(self.make_role(role="PERSON_OF_INTEREST").role, "PERSON_OF_INTEREST")
@@ -147,6 +151,29 @@ class BP18SuspectRoleTests(unittest.TestCase):
         ), InMemoryGameAccessAudit())
         with self.assertRaises(SuspectError):
             authorised_role_view_bp42(role, actor=player, policy=policy)
+
+    def test_17_bp03_identity_binding_requires_exact_existing_canonical_row(self):
+        role = self.make_role()
+        bound = bind_bp03_identity(
+            role, canonical_person={"person_id": 731, "source_ref": role.person_ref},
+            actor="player", tick=2, event_id="event-2")
+        self.assertEqual((bound.identity_kind, bound.bp03_person_id), ("BP03_PERSON", 731))
+        self.assertEqual(role.identity_kind, "UNRESOLVED")
+        self.assertEqual(bound.events[-1].action, "BP03_IDENTITY_BOUND")
+        with self.assertRaises(SuspectError):
+            bind_bp03_identity(role, canonical_person={"person_id": 732, "source_ref": "other-ref"},
+                               actor="player", tick=2, event_id="event-2")
+        with self.assertRaises(SuspectError):
+            bind_bp03_identity(role, canonical_person={"person_id": 0, "source_ref": role.person_ref},
+                               actor="player", tick=2, event_id="event-2")
+
+    def test_18_bp18_never_materialises_or_merges_bp03_people(self):
+        role = self.make_role()
+        with self.assertRaises(SuspectError):
+            bind_bp03_identity(role, canonical_person={"person_id": True, "source_ref": role.person_ref},
+                               actor="player", tick=2, event_id="event-2")
+        self.assertIsNone(role.bp03_person_id)
+        self.assertEqual(role.identity_kind, "UNRESOLVED")
 
 if __name__ == "__main__":
     unittest.main()
