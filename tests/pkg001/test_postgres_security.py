@@ -8,6 +8,7 @@ import psycopg
 
 from runtime.postgres_security import (
     PostgresAuditSink,
+    PostgresDelegatedAuthorityStore,
     PostgresGrantProvider,
     PostgresSessionVerifier,
 )
@@ -83,6 +84,60 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
                 cur.execute("SELECT count(*) FROM sw_auth.session WHERE credential_digest=%s",
                             (hashlib.sha256(self.token.encode()).digest(),))
                 self.assertEqual(cur.fetchone()[0], 1)
+
+    def test_durable_delegation_store_issues_scoped_grant_and_revokes_by_issuer(self):
+        recipient_id = uuid4()
+        recipient_session_id = uuid4()
+        recipient_token = "saltwater-recipient-token-" + uuid4().hex
+        starts = self.now + timedelta(minutes=1)
+        expires = self.now + timedelta(minutes=30)
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """INSERT INTO sw_auth.principal
+                       (principal_id,issuer,subject,principal_kind)
+                       VALUES (%s,'delegation-test',%s,'player')""",
+                    (recipient_id, str(recipient_id)),
+                )
+                cur.execute(
+                    """INSERT INTO sw_auth.session
+                       (session_id,principal_id,credential_digest,issued_at,expires_at,policy_version)
+                       VALUES (%s,%s,%s,%s,%s,%s)""",
+                    (recipient_session_id, recipient_id,
+                     hashlib.sha256(recipient_token.encode()).digest(),
+                     self.now-timedelta(minutes=1), self.now+timedelta(hours=1), self.policy),
+                )
+                cur.execute(
+                    """INSERT INTO sw_auth.permission_grant
+                       (action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from)
+                       VALUES
+                       ('delegate_authority','case/DELEGATED','case_review','allow',%s,%s,%s),
+                       ('read_case','case/DELEGATED','case_review','allow',%s,%s,%s)""",
+                    (self.principal_id,self.policy,self.now-timedelta(minutes=1),
+                     self.principal_id,self.policy,self.now-timedelta(minutes=1)),
+                )
+        issuer = self.verifier.verify(self.token)
+        recipient = self.verifier.verify(recipient_token)
+        store = PostgresDelegatedAuthorityStore(connect)
+        delegation_id = store.issue(
+            issuer, recipient_principal_id=recipient_id, action="read_case",
+            resource_pattern="case/DELEGATED", purpose="case_review",
+            starts_at=starts, expires_at=expires, at=self.now,
+        )
+        grants = PostgresGrantProvider(connect).matching(
+            session=recipient, action="read_case", resource="case/DELEGATED",
+            purpose="case_review", at=starts+timedelta(minutes=1),
+        )
+        self.assertEqual(len(grants), 1)
+        self.assertEqual(grants[0].effect, Effect.ALLOW)
+        with self.assertRaises(Exception):
+            store.revoke(recipient, delegation_id, at=starts+timedelta(minutes=2))
+        self.assertTrue(store.revoke(issuer, delegation_id, at=starts+timedelta(minutes=3)))
+        grants_after_revoke = PostgresGrantProvider(connect).matching(
+            session=recipient, action="read_case", resource="case/DELEGATED",
+            purpose="case_review", at=starts+timedelta(minutes=4),
+        )
+        self.assertEqual(grants_after_revoke, ())
 
     def test_revoked_session_and_disabled_principal_are_denied(self):
         with connect() as conn:
