@@ -50,6 +50,8 @@ def player_investigation_access_policy() -> GameAccessPolicy:
             "investigation:*", "specialist_request"),
         GameGrant(GameActorKind.PLAYER, "read", "source:INV-*",
             "investigation_output_source:search"),
+        GameGrant(GameActorKind.PLAYER, "read", "source:*",
+            "specialist_owner_record_read"),
     ))
     return GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
         "saltwater-bp16-player-v2")
