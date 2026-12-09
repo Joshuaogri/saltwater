@@ -329,6 +329,26 @@ def expanded_player_occurrence_view(
     return {
         **base.player_brief(as_of_tick=current_tick),
         "expansion_version": "SW-BP14-EXPANSION-V1",
+        "detailed_archetype_id": (
+            expanded.detailed_archetype["scenario_type_id"]
+            if expanded.detailed_archetype is not None and current_tick >= base.occurred_tick + 1 else None
+        ),
+        "gameplay_family_code": (
+            expanded.detailed_archetype["gameplay_family_code"]
+            if expanded.detailed_archetype is not None and current_tick >= base.occurred_tick + 1 else None
+        ),
+        "gameplay_family_label": (
+            expanded.detailed_archetype["gameplay_family_label"]
+            if expanded.detailed_archetype is not None and current_tick >= base.occurred_tick + 1 else None
+        ),
+        "scenario_detail_title": (
+            expanded.detailed_archetype["scenario_title"]
+            if expanded.detailed_archetype is not None and current_tick >= base.occurred_tick + 1 else None
+        ),
+        "variation_profile_code": (
+            expanded.variation_profile_code
+            if current_tick >= base.occurred_tick + 1 else None
+        ),
         "setting_context": dict(expanded.setting_context),
         "impact_profile": dict(expanded.impact_profile),
         "reporting_path": (
