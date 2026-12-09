@@ -180,7 +180,8 @@ class BP07PromotionReviewTests(unittest.TestCase):
 class BP07ReviewNotificationTests(unittest.TestCase):
     def setUp(self):
         self.notifications = NotificationReportService(
-            authorize=lambda actor, action, resource, purpose: True
+            authorize=lambda actor, action, resource, purpose: True,
+            authorize_service=lambda actor, action, resource: actor == "service:bp41-delivery",
         )
 
     def test_review_notice_is_delivered_and_recipient_acknowledges_separately(self):
@@ -229,7 +230,8 @@ class BP07ReviewNotificationTests(unittest.TestCase):
 
     def test_review_notice_fails_closed_when_bp42_denies_delivery(self):
         notifications = NotificationReportService(
-            authorize=lambda actor, action, resource, purpose: False
+            authorize=lambda actor, action, resource, purpose: False,
+            authorize_service=lambda actor, action, resource: True,
         )
         with self.assertRaises(BP41Error):
             issue_promotion_review_notice(
