@@ -262,8 +262,34 @@ BEGIN
      OR (v_parent.effective_to_tick IS NOT NULL AND p_effective_to_tick>v_parent.effective_to_tick) THEN
     RAISE EXCEPTION 'child delegation must remain within the active parent validity period';
   END IF;
-  IF p_recipient_ref IN (v_parent.grantor_ref,v_parent.recipient_ref) THEN
-    RAISE EXCEPTION 'delegation cannot return authority to an actor in the immediate parent relationship';
+  IF EXISTS(
+    WITH RECURSIVE ancestors AS (
+      SELECT g.* FROM sw_governance.authority_grant g
+      WHERE g.authority_grant_id=p_parent_grant_id
+      UNION ALL
+      SELECT parent.* FROM sw_governance.authority_grant parent
+      JOIN ancestors child
+        ON parent.authority_grant_id=child.parent_authority_grant_id
+    )
+    SELECT 1 FROM ancestors a
+    WHERE p_recipient_ref IN (a.grantor_ref,a.recipient_ref)
+       OR a.effective_from_tick>v_tick
+       OR (a.effective_to_tick IS NOT NULL AND a.effective_to_tick<=v_tick)
+       OR EXISTS(
+         SELECT 1 FROM sw_governance.authority_grant_event e
+         WHERE e.authority_grant_id=a.authority_grant_id
+           AND e.effective_tick<=v_tick
+           AND e.event_kind IN ('suspended','revoked')
+           AND NOT EXISTS(
+             SELECT 1 FROM sw_governance.authority_grant_event re
+             WHERE re.authority_grant_id=e.authority_grant_id
+               AND re.effective_tick>e.effective_tick
+               AND re.effective_tick<=v_tick
+               AND re.event_kind='reactivated'
+           )
+       )
+  ) THEN
+    RAISE EXCEPTION 'recipient conflicts with delegation ancestry or an ancestor grant is inactive';
   END IF;
 
   SELECT * INTO STRICT v_decision
