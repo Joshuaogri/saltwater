@@ -362,6 +362,26 @@ def acknowledge_handover(inv: Investigation, *, handover_id: str,
         actor_ref=receiving_actor_ref, tick=tick, reason=reason, event_id=event_id, attributes=attrs)
 
 
+
+def record_specialist_dispatch(inv: Investigation, *, request_id: str,
+                               dispatch_ref: str, actor_ref: str, tick: int,
+                               reason: str, event_id: str) -> Investigation:
+    """Record that the specialist owner created its own source-domain record."""
+    item = next((x for x in inv.items if x.record_id == request_id
+                 and x.kind == "SPECIALIST_REQUEST"), None)
+    if item is None or item.status != "SUBMITTED":
+        raise InvestigationError("specialist request is not awaiting dispatch")
+    attrs = dict(item.attributes)
+    prior = attrs.get("dispatch_ref")
+    if prior is not None and prior != dispatch_ref:
+        raise InvestigationError("specialist request already has a different dispatch reference")
+    attrs.update({"dispatch_ref": _required(dispatch_ref, "dispatch_ref"),
+                  "dispatch_tick": _tick(tick), "dispatch_actor": _actor(actor_ref)})
+    return update_work_item(inv, record_id=request_id, status="SUBMITTED",
+        actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+        attributes=attrs, source_refs=(dispatch_ref,))
+
+
 def record_specialist_response(inv: Investigation, *, request_id: str, outcome: str,
                                actor_ref: str, tick: int, reason: str, event_id: str,
                                response_ref: str | None = None,
