@@ -3,11 +3,11 @@
 **Project:** Saltwater  
 **Blueprint structure:** Fixed BP-01–BP-44  
 **Division:** BP-16  
-**Specification version:** 1.0-draft  
-**Design status:** DESIGNED_DRAFT — 20 policy decisions resolved as implementation defaults; full 120-criterion acceptance reconciliation remains open  
-**Implementation status:** EXPANDED_IMPLEMENTATION_VERIFIED — runtime, persistence proposal and disposable PostgreSQL adapter  
-**Test execution status:** 31/31 focused BP16 tests passed; full disposable PostgreSQL integration passed  
-**Verification status:** PARTIAL — full INV-AT-001–120 catalogue, full cross-blueprint contracts and 20 open design decisions remain outstanding  
+**Specification version:** 1.1-additive  
+**Design status:** 20/20 policy decisions resolved as implementation defaults; cross-blueprint owner authority remains with each owning BP  
+**Implementation status:** EXPANDED — investigation runtime, specialist dispatch adapters for BP17–BP27, BP42 access gateway, shared output-security boundary, persistence adapter and BP39 checkpoint binding  
+**Test execution status:** Fast feedback run 3313 passed (64 tests); disposable PostgreSQL run 2869 passed including case-linked persistence and BP39 checkpoint/recovery; later output-gateway tests are awaiting run 3316  
+**Verification status:** PARTIAL — 120/120 criteria dispositioned: 47 PASS, 46 PARTIAL, 27 BLOCKED. Latest output-gateway additions and remaining owner-domain, security, concurrency and scale acceptance still require verification.  
 **Authority:** Saltwater master blueprint, 52→44 crosswalk v1.2, source JSON (unchanged)  
 **Scope boundary:** Investigation work performed within a case; not case identity/lifecycle, incident dispatch, source-domain evidence production, legal process or hidden occurrence truth.
 
