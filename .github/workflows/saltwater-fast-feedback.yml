@@ -58,7 +58,7 @@ jobs:
             tests: "tests.pkg001.test_bp13_crime_classification tests.pkg001.test_bp13_reference_catalogues tests.pkg001.test_bp13_iccs_crosswalk tests.pkg001.test_bp13_game_crime_hierarchy tests.pkg001.test_bp13_supplementary_sources tests.pkg001.test_crime_scenario_catalogue tests.pkg001.test_crime_occurrence tests.pkg001.test_hidden_truth_firewall"
           - name: case-management
             # BP15 case registration, ownership, state transitions and history.
-            tests: "tests.pkg001.test_bp15_case_management"
+            tests: "tests.pkg001.test_bp15_case_management tests.pkg001.test_postgres_case_port"
           - name: investigation
             # BP16 player-directed investigative work, tasks, source links and audit history.
             tests: "tests.pkg001.test_bp16_investigation"
