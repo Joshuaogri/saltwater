@@ -44,6 +44,8 @@ def player_investigation_access_policy() -> GameAccessPolicy:
     grants.extend((
         GameGrant(GameActorKind.NPC_DIRECTOR, "write",
             "investigation:*", "record_npc_task_result"),
+        GameGrant(GameActorKind.NPC_DIRECTOR, "write",
+            "investigation:*", "start_npc_task"),
         GameGrant(GameActorKind.NPC_DIRECTOR, "dispatch_specialist",
             "investigation:*", "specialist_request"),
     ))
