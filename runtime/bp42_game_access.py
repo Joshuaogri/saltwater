@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import StrEnum
 from threading import RLock
+import re
 
 
 class GameAccessError(ValueError):
@@ -27,8 +28,11 @@ class GameActor:
     kind: GameActorKind
 
     def __post_init__(self) -> None:
-        expected = "player:" if self.kind == GameActorKind.PLAYER else "npc-director:"
-        if not isinstance(self.ref, str) or not self.ref.startswith(expected) or len(self.ref) <= len(expected):
+        if not isinstance(self.kind, GameActorKind):
+            raise GameAccessError("game actor kind must be registered")
+        prefix = "player:" if self.kind == GameActorKind.PLAYER else "npc-director:"
+        if (not isinstance(self.ref, str)
+                or re.fullmatch(re.escape(prefix) + r"[A-Za-z0-9][A-Za-z0-9:._-]{0,114}", self.ref) is None):
             raise GameAccessError("actor reference does not match its game actor kind")
 
 
