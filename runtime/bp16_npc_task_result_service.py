@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Mapping
 
-from runtime.bp16_access import require_investigation_access
+from runtime.bp16_access import require_investigation_access, require_source_read
 from runtime.bp16_investigation import record_npc_task_result, restore_investigation
 from runtime.bp16_npc_readiness import (
     PostgresBP16NPCReadinessReader,
@@ -195,6 +195,18 @@ class PostgresBP16NPCTaskResultService:
             self._access, actor_ref=npc_ref, action="write",
             investigation_id=investigation_id, purpose="record_npc_task_result",
         )
+        if (not isinstance(result_source_refs, tuple)
+                or any(not isinstance(ref, str) or not ref.strip()
+                       for ref in result_source_refs)
+                or len(result_source_refs) != len(set(result_source_refs))):
+            raise BP16NPCTaskResultError(
+                "NPC task result source references must be unique non-empty strings"
+            )
+        for source_ref in result_source_refs:
+            require_source_read(
+                self._access, actor_ref=npc_ref, source_ref=source_ref,
+                purpose="npc_task_result_source",
+            )
         replay = self._replay(
             investigation_id, task_id, npc_ref=npc_ref, world_tick=world_tick,
             reason=reason, event_id=event_id, idempotency_key=idempotency_key,
