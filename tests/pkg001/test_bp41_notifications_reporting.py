@@ -125,6 +125,20 @@ class BP41Tests(unittest.TestCase):
         with self.assertRaises(BP41Error):
             self.service.issue_report(**args)
 
+    def test_notification_read_enforces_recipient_scope_after_id_permission(self):
+        item = self.notification()
+        calls = []
+        def authorize(actor, action, resource, purpose):
+            calls.append((action, resource))
+            return action != "notification.read.recipient" or resource != "npc:officer:7"
+        service = NotificationReportService(authorize=authorize)
+        # Seed through a separate permissive service, then exercise the read boundary.
+        service._notifications[item.notification_id] = item
+        with self.assertRaises(BP41Error):
+            service.get_notification(item.notification_id, actor_ref="player:1")
+        self.assertIn(("notification.read", f"notification:{item.notification_id}"), calls)
+        self.assertIn(("notification.read.recipient", "npc:officer:7"), calls)
+
     def test_report_source_reads_are_individually_authorized_before_redaction(self):
         calls = []
         def bp42(actor, action, resource, purpose):
