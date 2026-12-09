@@ -995,9 +995,8 @@ The original minimal baseline has been retained and expanded additively.
 
 ### Verification record
 
-- Fast-feedback run [48284318756](https://github.com/Joshuaogri/saltwater/actions/runs/48284318756) passed all 30 workflow jobs. The BP16 group passed **31/31 tests**, including the domain workflows, NPC knowledge/authority/pause checks, snapshot restoration and adapter contract tests.
-- Disposable BP16 SQL acceptance passed in [48283827658](https://github.com/Joshuaogri/saltwater/actions/runs/48283827658).
-- End-to-end BP15 case registration → BP16 save → idempotent replay → read/restore → versioned update → event-history integration is now included in `tests/pkg001/test_bp16_postgres_integration.py`. Its full PKG-001 run is queued; no pass is claimed yet.
+- Fast-feedback run [48285361745](https://github.com/Joshuaogri/saltwater/actions/runs/48285361745) passed all 30 workflow jobs. The BP16 group passed **31/31 tests**, including the domain workflows, NPC knowledge/authority/pause checks, snapshot restoration and adapter contract tests.
+- Full disposable PostgreSQL validation [48285361863](https://github.com/Joshuaogri/saltwater/actions/runs/48285361863) passed. It applied proposal `0280`, passed the BP16 SQL acceptance and adapter contract tests, and passed end-to-end BP15 case registration → BP16 save → idempotent replay → read/restore → versioned update → event-history integration in `tests/pkg001/test_bp16_postgres_integration.py`.
 
 ### Remaining completion boundary
 
