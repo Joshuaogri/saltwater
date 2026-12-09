@@ -101,18 +101,18 @@ class PostgresBP16NPCTaskResultService:
             self._access, actor_ref=npc_ref, action="write",
             investigation_id=investigation_id, purpose="start_npc_task",
         )
-        self._authority.require_authority(
-            authority_ref=authority_ref, actor_ref=npc_ref,
-            action="investigative_task_start",
-            scope_ref=f"investigation:{investigation_id}",
-            tick=world_tick, scope_kind="investigation",
-        )
         replay = self._replay(
             investigation_id, task_id, npc_ref=npc_ref, world_tick=world_tick,
             reason=reason, event_id=event_id, idempotency_key=idempotency_key,
             expected_kind="TASK_IN_PROGRESS", expected_status="IN_PROGRESS",
         )
         if replay is not None:
+            self._authority.require_authority(
+                authority_ref=authority_ref, actor_ref=npc_ref,
+                action="investigative_task_start",
+                scope_ref=f"investigation:{investigation_id}",
+                tick=world_tick, scope_kind="investigation",
+            )
             replay["personnel_id"] = personnel_id
             return replay
         versioned = self._port.get_versioned(investigation_id)
@@ -124,6 +124,12 @@ class PostgresBP16NPCTaskResultService:
             raise BP16NPCTaskResultError("investigative task not found")
         if task.owner_ref != npc_ref or task.status != "ASSIGNED":
             raise PermissionError("NPC task start requires this NPC to own an assigned task")
+        self._authority.require_authority(
+            authority_ref=authority_ref, actor_ref=npc_ref,
+            action="investigative_task_start",
+            scope_ref=f"investigation:{investigation_id}",
+            tick=world_tick, scope_kind="investigation",
+        )
         readiness = require_bp06_bp08_npc_readiness(
             self._readiness, personnel_id, world_tick=world_tick
         )
@@ -189,12 +195,6 @@ class PostgresBP16NPCTaskResultService:
             self._access, actor_ref=npc_ref, action="write",
             investigation_id=investigation_id, purpose="record_npc_task_result",
         )
-        self._authority.require_authority(
-            authority_ref=authority_ref, actor_ref=npc_ref,
-            action="investigative_task_result",
-            scope_ref=f"investigation:{investigation_id}",
-            tick=world_tick, scope_kind="investigation",
-        )
         replay = self._replay(
             investigation_id, task_id, npc_ref=npc_ref, world_tick=world_tick,
             reason=reason, event_id=event_id, idempotency_key=idempotency_key,
@@ -203,6 +203,12 @@ class PostgresBP16NPCTaskResultService:
             result_source_refs=result_source_refs,
         )
         if replay is not None:
+            self._authority.require_authority(
+                authority_ref=authority_ref, actor_ref=npc_ref,
+                action="investigative_task_result",
+                scope_ref=f"investigation:{investigation_id}",
+                tick=world_tick, scope_kind="investigation",
+            )
             replay["personnel_id"] = personnel_id
             return replay
         versioned = self._port.get_versioned(investigation_id)
@@ -214,6 +220,12 @@ class PostgresBP16NPCTaskResultService:
             raise BP16NPCTaskResultError("investigative task not found")
         if task.owner_ref != npc_ref or task.status != "IN_PROGRESS":
             raise PermissionError("NPC result requires this NPC to own an in-progress task")
+        self._authority.require_authority(
+            authority_ref=authority_ref, actor_ref=npc_ref,
+            action="investigative_task_result",
+            scope_ref=f"investigation:{investigation_id}",
+            tick=world_tick, scope_kind="investigation",
+        )
 
         readiness = require_bp06_bp08_npc_readiness(
             self._readiness, personnel_id, world_tick=world_tick
