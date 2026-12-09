@@ -28,7 +28,40 @@ DECLARE v_version integer; v_replayed boolean; v_count integer;
 BEGIN
  SELECT record_version INTO v_version FROM sw_police.investigation_record
   WHERE investigation_id='INV-BP16-TEST';
+
  IF v_version<>1 THEN RAISE EXCEPTION 'BP16 initial version mismatch'; END IF;
+
+ -- Unknown BP15 parent is rejected rather than creating an orphan investigation.
+ BEGIN
+  PERFORM * FROM sw_police.save_investigation_snapshot(
+   'INV-BP16-ORPHAN','SW-CASE-DOES-NOT-EXIST',0,
+   '{"investigation_id":"INV-BP16-ORPHAN","case_id":"SW-CASE-DOES-NOT-EXIST",
+     "title":"Orphan","status":"OPEN","created_by":"player","created_tick":70001,
+     "version":1,"source_refs":[],"tasks":[],"items":[],"events":[
+       {"event_id":"INV-BP16-ORPHAN:E001","kind":"INVESTIGATION_OPENED",
+        "actor_ref":"player","tick":70001,"reason":"Open","subject_ref":null,"source_refs":[]}]}'::jsonb,
+   'player',70001,'Unknown parent rejection',ARRAY[]::text[],'bp16:orphan'
+  );
+  RAISE EXCEPTION 'BP16 unknown BP15 case unexpectedly accepted';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='BP16 unknown BP15 case unexpectedly accepted' THEN RAISE; END IF;
+ END;
+
+ -- A persisted investigation cannot be reassigned to another BP15 case.
+ BEGIN
+  PERFORM * FROM sw_police.save_investigation_snapshot(
+   'INV-BP16-TEST','SW-CASE-OTHER',1,
+   '{"investigation_id":"INV-BP16-TEST","case_id":"SW-CASE-OTHER",
+     "title":"Wrong parent","status":"OPEN","created_by":"player","created_tick":70001,
+     "version":2,"source_refs":[],"tasks":[],"items":[],"events":[
+       {"event_id":"INV-BP16-TEST:E001","kind":"INVESTIGATION_OPENED",
+        "actor_ref":"player","tick":70001,"reason":"Open","subject_ref":null,"source_refs":[]}]}'::jsonb,
+   'player',70002,'Attempt case reassignment',ARRAY[]::text[],'bp16:case:reassign'
+  );
+  RAISE EXCEPTION 'BP16 case reassignment unexpectedly succeeded';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM='BP16 case reassignment unexpectedly succeeded' THEN RAISE; END IF;
+ END;
 
  SELECT record_version,replayed INTO v_version,v_replayed
  FROM sw_police.save_investigation_snapshot(
