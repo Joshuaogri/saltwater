@@ -92,11 +92,19 @@ class PostgresBP16PlayerService:
                         visible.append((inv.investigation_id, inv.case_id, inv.title, inv.status))
                 except PermissionError:
                     continue
-            if not visible:
-                return "No accessible investigations are recorded."
-            return "\n".join(
-                f"{iid} | {case_id} | {status} | {title}"
+            payload = {"investigations": [
+                {"investigation_id": iid, "case_id": case_id,
+                 "status": status, "title": title}
                 for iid, case_id, title, status in visible
+            ]}
+            safe = prepare_investigation_output(self._policy, actor_ref="player",
+                investigation_id="register", channel="search",
+                purpose="view_investigation", payload=payload)
+            if not safe["investigations"]:
+                return "No accessible investigations are recorded."
+            return "\\n".join(
+                f"{item['investigation_id']} | {item['case_id']} | {item['status']} | {item['title']}"
+                for item in safe["investigations"]
             )
         except Exception as exc:
             if isinstance(exc, BP16PlayerServiceError):
@@ -120,7 +128,6 @@ class PostgresBP16PlayerService:
 
     def show(self, investigation_id: str) -> str:
         inv = self._read(investigation_id)
-        snapshot = investigation_snapshot(inv)
         payload = {
             "investigation_id": inv.investigation_id,
             "case_id": inv.case_id,
