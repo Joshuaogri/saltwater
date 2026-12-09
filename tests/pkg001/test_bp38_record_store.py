@@ -1,7 +1,7 @@
 """BP38 compact canonical-record contract tests; no database required."""
 import unittest
 
-from runtime.bp38_record_store import InMemoryRecordStore, RecordStoreError
+from runtime.bp38_record_store import InMemoryRecordStore, PostgresRecordStore, RecordStoreError
 
 
 class BP38RecordStoreTests(unittest.TestCase):
@@ -198,6 +198,24 @@ class BP38RecordStoreTests(unittest.TestCase):
             self.create(payload={"text": "x" * 70000})
         with self.assertRaisesRegex(RecordStoreError, "positive integer"):
             self.create(schema_version=0)
+
+
+    def test_postgres_adapter_requires_explicit_connection_factory(self):
+        with self.assertRaises(RecordStoreError):
+            PostgresRecordStore(None)
+
+    def test_postgres_adapter_rejects_invalid_input_before_connecting(self):
+        calls = []
+        store = PostgresRecordStore(lambda: calls.append("connected"))
+        with self.assertRaises(RecordStoreError):
+            store.create_record(
+                owner_domain="investigations", record_type="suspect.role",
+                schema_version=1, payload={"role_id": "sr-1"},
+                references=["case:CASE-1"], source_ref="source:bp18-1",
+                actor_ref="invalid-actor", recorded_tick=1,
+                idempotency_key="bp18:create:1",
+            )
+        self.assertEqual(calls, [])
 
 
 if __name__ == "__main__":
