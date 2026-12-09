@@ -1,4 +1,4 @@
-"""Compact, reference-only BP18 role records for fictional Saltwater.
+"""Compact BP18 role records and additive BP27/BP38/BP42 owner adapters for Saltwater.
 
 BP03 owns identity, BP15 cases, BP16 investigations, BP27 charges and BP28
 findings. This module records case-specific roles only; it never creates people,
