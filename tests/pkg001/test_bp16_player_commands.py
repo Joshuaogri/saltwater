@@ -173,7 +173,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
         policy = player_investigation_access_policy()
         policy._grants = policy._grants + tuple(GameGrant(
             GameActorKind.PLAYER, "read", f"source:{source_ref}",
-            "investigation_output_source:dialogue", False)
+            "investigation_output_source:dialogue", True)
             for source_ref in ("BP19:INTERVIEW-OLD", "BP19:INTERVIEW-CORRECTED"))
         with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
             service = PostgresBP16PlayerService(lambda: None, Mock(), "P-1",
