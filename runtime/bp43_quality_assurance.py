@@ -121,7 +121,9 @@ class QARegister:
                     incomplete += 1
                 else:
                     counts[result.status] += 1
-            blocked_gate = counts[ResultStatus.FAIL] + counts[ResultStatus.BLOCKED] + counts[ResultStatus.SKIPPED] + incomplete
+            blocked_gate = (counts[ResultStatus.FAIL] + counts[ResultStatus.BLOCKED]
+                            + counts[ResultStatus.SKIPPED] + counts[ResultStatus.NOT_APPLICABLE]
+                            + incomplete)
             return QualitySummary(
                 total=len(required_test_ids),
                 passed=counts[ResultStatus.PASS],
