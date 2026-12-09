@@ -65,9 +65,9 @@ The current evidence supports **COMPLETE** for BP02, BP03, BP04, BP05, BP06, BP0
 
 No production Neon write, migration, import or upload was performed.
 
-## 2026-12-09 BP02–BP10 success register
+## 2026-12-09 BP02–BP11 success register
 
-**Recorded project status: BP02 through BP10 are COMPLETE / SUCCESS at their documented acceptance boundaries.** This is a reconciliation of existing implementation and evidence, not a claim that every blueprint's full scenario catalogue was executed or that production Neon was deployed.
+**Recorded project status: BP02 through BP11 are COMPLETE / SUCCESS at their documented acceptance boundaries.** This is a reconciliation of existing implementation and evidence, not a claim that every blueprint's full scenario catalogue was executed or that production Neon was deployed.
 
 | Blueprint | Recorded result | Passing evidence / completion boundary |
 |---|---|---|
@@ -80,8 +80,9 @@ No production Neon write, migration, import or upload was performed.
 | BP08 | **SUCCESS — COMPLETE (40/40 UNIT scenarios)** | [Integrated disposable PostgreSQL 48157754172](https://github.com/Joshuaogri/saltwater/actions/runs/48157754172): 113 steps, 2 conditional skips, 0 failures; approved opening rosters and geographic assignments recorded. |
 | BP09 | **SUCCESS — COMPLETE** | [Disposable PostgreSQL 47589673737](https://github.com/Joshuaogri/saltwater/actions/runs/47589673737), [fast feedback 47589673755](https://github.com/Joshuaogri/saltwater/actions/runs/47589673755), and [integrated run 48163029238](https://github.com/Joshuaogri/saltwater/actions/runs/48163029238) passed. Criterion percentage remains N/A because BP09 has no separately enumerated criterion denominator. |
 | BP10 | **SUCCESS — COMPLETE (90 PAT scenarios reconciled)** | [Fast feedback 47661493487](https://github.com/Joshuaogri/saltwater/actions/runs/47661493487) passed 7/7; [disposable PostgreSQL 47661287459](https://github.com/Joshuaogri/saltwater/actions/runs/47661287459) passed all 72 executed steps with 2 conditional skips. |
+| BP11 | **SUCCESS — COMPLETE (accepted playable scope)** | COM-001–COM-120 reconciled as 118 PASS and 2 intentionally NOT APPLICABLE/safely disabled. [Fast feedback 48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), [full disposable PostgreSQL 48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016), and [BP11 disposable PostgreSQL acceptance 48196478107](https://github.com/Joshuaogri/saltwater/actions/runs/48196478107) passed on commit `2de88fc708e8fd90e529f3003d5b5d20906a19f7`. COM-039 concurrency stress remains conditionally skipped when no eligible staffed unit exists; no concurrency pass is claimed. |
 
-**Status rule:** “SUCCESS / COMPLETE” applies to each division's documented, accepted boundary above. N/A criterion percentages for BP06, BP08, BP09 and BP10 are not failures; those divisions use their approved scenario/implementation acceptance boundaries as described. No production Neon upload, migration, import or write is included in this register.
+**Status rule:** “SUCCESS / COMPLETE” applies to BP02–BP11 at each division's documented, accepted boundary above. N/A criterion percentages for BP06, BP08, BP09 and BP10 are not failures; those divisions use their approved scenario/implementation acceptance boundaries as described. No production Neon upload, migration, import or write is included in this register.
 
 ## Division dashboard
 
@@ -157,7 +158,7 @@ No production Neon write, migration, import or upload was performed.
 3. Maintain criterion-to-test matrices for BP-07 through BP-44. BP-06's original PERS catalogue and full-specification owner crosswalk are closed; consolidated BP01–BP15 tests remain supplementary and cannot replace the remaining original acceptance catalogues.
 4. Only after each division's full matrix is reconciled, publish its defensible completion percentage.
 
-**Current conclusion:** BP-02, BP-03, BP-04, BP-05 and BP-06 are fully verified at their recorded acceptance boundaries. BP-06's original PERS catalogue (30/30), owner-evidence crosswalk and final integrated acceptance run [47946803161](https://github.com/Joshuaogri/saltwater/actions/runs/47946803161) are reconciled. BP-03 has a current criterion-level evidence map (51 passed, 0 partial, 0 unverified); BP-01's 47 criteria remain unverified in this roll-up. BP-01 has an explicit denominator but is not counted complete without criterion-level evidence; BP-03 is complete. The remaining divisions retain N/A rather than invented percentages.
+**Current conclusion (2026-12-09):** BP02–BP11 are recorded COMPLETE / SUCCESS at the accepted boundaries and evidence listed above. BP02–BP05 have criterion-level evidence of 37/37, 51/51, 48/48 and 49/49 respectively; BP07 has 73/73 criteria verified. BP06, BP08, BP09 and BP10 use their documented scenario/implementation acceptance boundaries, and BP11 uses the accepted COM scope and passing fast-feedback/disposable PostgreSQL evidence. This does not claim full execution of every source catalogue scenario or production Neon deployment. BP-06's original PERS catalogue BP-06's original PERS catalogue (30/30), owner-evidence crosswalk and final integrated acceptance run [47946803161](https://github.com/Joshuaogri/saltwater/actions/runs/47946803161) are reconciled. BP-03 has a current criterion-level evidence map (51 passed, 0 partial, 0 unverified); BP-01's 47 criteria remain unverified in this roll-up. BP-01 has an explicit denominator but is not counted complete without criterion-level evidence; BP-03 is complete. The remaining divisions retain N/A rather than invented percentages.
 
 
 **BP-06 status update (2026-12-08):** BP-06 Police Personnel is COMPLETE / VERIFIED. This supersedes the earlier dashboard note describing open original-specification gaps. See the division specification and [final owner-evidence crosswalk](../implementation/BP06-original-specification-owner-evidence-crosswalk-2026-12-08.md).
