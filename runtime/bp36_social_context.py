@@ -297,3 +297,75 @@ def bp42_social_context_authorizer(policy):
         return decision.allowed
 
     return authorize
+
+
+
+@dataclass(frozen=True, slots=True)
+class PersonKnowledgeProjection:
+    """Minimum-necessary BP03 knowledge metadata for one canonical person."""
+    knowledge_id: int
+    person_id: int
+    knowledge_kind: str
+    information_ref: str
+    source_event_id: int
+    source_person_id: int | None
+    acquired_tick: int
+    confidence: float
+    source_ref: str
+
+
+class PostgresBP03PersonKnowledgeReader:
+    """Read an NPC's existing BP03 knowledge through BP42 and BP36 chronology.
+
+    This adapter reuses sw_people.person_knowledge_item. It does not create a
+    second knowledge store, copy hidden truth, or expose the referenced content.
+    """
+    def __init__(self, connect, authorize):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        if not callable(authorize):
+            raise TypeError("a trusted BP42 authorizer is required")
+        self._connect = connect
+        self._authorize = authorize
+
+    def read_for_person(self, person_id: int, *, actor_kind: str,
+                        actor_ref: str, as_of_tick: int) -> tuple[PersonKnowledgeProjection, ...]:
+        if type(person_id) is not int or person_id < 1:
+            raise SocialContextError("canonical BP03 person ID is required")
+        as_of_tick = _tick(as_of_tick)
+        require_social_context_access(
+            authorize=self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            action="social_context.person_knowledge.read",
+            resource=f"person:{person_id}", purpose="npc_knowledge_projection",
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT knowledge_id, person_id, knowledge_kind,
+                               information_ref, source_event_id, source_person_id,
+                               acquired_tick, confidence, source_ref
+                        FROM sw_people.person_knowledge_item
+                        WHERE person_id=%s
+                          AND acquired_tick<=%s
+                          AND recorded_tick<=%s
+                        ORDER BY acquired_tick, knowledge_id
+                        """,
+                        (person_id, as_of_tick, as_of_tick),
+                    )
+                    rows = cur.fetchall()
+            return tuple(
+                PersonKnowledgeProjection(
+                    knowledge_id=row[0], person_id=row[1],
+                    knowledge_kind=row[2], information_ref=row[3],
+                    source_event_id=row[4], source_person_id=row[5],
+                    acquired_tick=row[6], confidence=float(row[7]),
+                    source_ref=row[8],
+                )
+                for row in rows
+            )
+        except SocialContextError:
+            raise
+        except Exception as exc:
+            raise SocialContextError("BP03 person knowledge could not be read") from exc
