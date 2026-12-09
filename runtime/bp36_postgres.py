@@ -30,7 +30,7 @@ def _tick(value: int) -> int:
 
 
 def _existing_event(cur, *, idempotency_key: str, event_kind: str,
-                    actor_ref: str, source_ref: str, tick: int,
+                    actor_kind: str, actor_ref: str, source_ref: str, tick: int,
                     payload: dict) -> str | None:
     """Return the prior aggregate for an exact replay; reject key reuse."""
     # Serialize the key check with every writer using this shared keyspace.
@@ -41,7 +41,7 @@ def _existing_event(cur, *, idempotency_key: str, event_kind: str,
     )
     cur.execute(
         """
-        SELECT event_kind,aggregate_id::text,actor_ref,source_ref,
+        SELECT event_kind,aggregate_id::text,actor_kind,actor_ref,source_ref,
                effective_tick,event_payload
         FROM sw_social.social_context_event
         WHERE idempotency_key=%s
@@ -57,8 +57,8 @@ def _existing_event(cur, *, idempotency_key: str, event_kind: str,
             stored_payload = json.loads(stored_payload)
         except ValueError as exc:
             raise BP36PostgresError("stored idempotency event payload is invalid") from exc
-    expected = (event_kind, actor_ref, source_ref, tick, payload)
-    actual = (row[0], row[2], row[3], row[4], stored_payload)
+    expected = (event_kind, actor_kind, actor_ref, source_ref, tick, payload)
+    actual = (row[0], row[2], row[3], row[4], row[5], stored_payload)
     if actual != expected:
         raise BP36PostgresError("idempotency key conflicts with an existing event")
     return str(row[1])
@@ -118,7 +118,7 @@ class BP36PostgresWriter:
                 with conn.cursor() as cur:
                     replay = _existing_event(
                         cur, idempotency_key=idempotency_key,
-                        event_kind="RELATIONSHIP_ASSERTED", actor_ref=actor_ref,
+                        event_kind="RELATIONSHIP_ASSERTED", actor_kind=actor_kind, actor_ref=actor_ref,
                         source_ref=source_ref, tick=tick,
                         payload={
                             "relationship_type": relationship_type,
@@ -205,7 +205,7 @@ class BP36PostgresWriter:
                 with conn.cursor() as cur:
                     replay = _existing_event(
                         cur, idempotency_key=idempotency_key,
-                        event_kind="HOUSEHOLD_MEMBER_ADDED", actor_ref=actor_ref,
+                        event_kind="HOUSEHOLD_MEMBER_ADDED", actor_kind=actor_kind, actor_ref=actor_ref,
                         source_ref=source_ref, tick=tick,
                         payload={"household_id": household_id, "person_id": person_id, "role": role},
                     )
@@ -293,7 +293,7 @@ class BP36PostgresWriter:
                 with conn.cursor() as cur:
                     replay = _existing_event(
                         cur, idempotency_key=idempotency_key,
-                        event_kind="HOUSEHOLD_MEMBER_ENDED", actor_ref=actor_ref,
+                        event_kind="HOUSEHOLD_MEMBER_ENDED", actor_kind=actor_kind, actor_ref=actor_ref,
                         source_ref=source_ref, tick=tick,
                         payload={"membership_id": membership_id, "reason": reason},
                     )
@@ -519,7 +519,7 @@ class BP36PostgresWriter:
                 with conn.cursor() as cur:
                     replay = _existing_event(
                         cur, idempotency_key=idempotency_key,
-                        event_kind="HOUSEHOLD_CREATED", actor_ref=actor_ref,
+                        event_kind="HOUSEHOLD_CREATED", actor_kind=actor_kind, actor_ref=actor_ref,
                         source_ref=source_ref, tick=tick,
                         payload={"premises_ref": premises_ref, "temporary_basis": temporary_basis},
                     )
