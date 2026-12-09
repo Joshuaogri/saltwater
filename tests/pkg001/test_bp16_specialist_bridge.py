@@ -21,11 +21,15 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             inv, SpecialistRegistry(), request_id=f"REQ-{owner}", payload=payload,
             actor_ref="player", tick=3, event_id=f"EV-{owner}")
         self.assertEqual(result.owner_division, owner)
-        self.assertEqual(result.record_ref, next(iter(payload[k] for k in {
+        expected_key = {
             "BP17":"participant_id","BP18":"role_id","BP19":"interview_id",
             "BP20":"operation_id","BP21":"item_id","BP22":"scene_id",
             "BP23":"exhibit_id","BP24":"examination_id","BP25":"warrant_id",
-            "BP26":"custody_id","BP27":"referral_id"} .get(owner, "warrant_id") if k in payload), result.record_ref))
+            "BP26":"custody_id","BP27":"referral_id",
+        }[owner]
+        if owner == "BP25" and payload["action"] != "warrant":
+            expected_key = {"search":"search_id","arrest":"arrest_id"}[payload["action"]]
+        self.assertEqual(result.record_ref, payload[expected_key])
         item = next(x for x in changed.items if x.record_id == f"REQ-{owner}")
         self.assertEqual(item.status, "SUBMITTED")
         self.assertEqual(dict(item.attributes)["dispatch_ref"], f"{owner}:{result.record_ref}")
