@@ -35,3 +35,9 @@ The NPC Director coordinates NPC operational activity. The player does not need 
 The BP12 incident-command focused Python suite passed. The full PKG-001 disposable PostgreSQL workflow passed, including BP12 incident schema acceptance, BP10 handover timeline projection, BP11-to-BP12 contact/incident bridge, and BP11 cross-blueprint integration against canonical upstream schemas.
 
 No production database was changed.
+
+## BP11 emergency priority override
+
+The BP12 incident service now exposes `override_priority`. It checks the ordinary BP12 assessment permission, then requires an active BP30 `BP11_EMERGENCY_OVERRIDE` decision for the exact `incident:{id}/priority` scope and an explicit BP42 `bp11.emergency_override.invoke` grant. Only then does it call the existing `sw_incident.record_incident_assessment` function. The canonical BP12 assessment, incident event and timeline therefore retain the new priority, rationale, actor and combined BP30/BP42 authority provenance. The operation is event-backed and uses the existing database function; no schema migration or production Neon write was made.
+
+The independent post-event review helper is currently an immutable in-memory record, not a durable BP12 review entry. COM-083 remains partially complete until review persistence is connected to BP12's existing incident-decision history. The operational priority change itself is wired and covered by focused runtime tests.
