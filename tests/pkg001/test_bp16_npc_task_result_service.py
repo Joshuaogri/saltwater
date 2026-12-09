@@ -57,7 +57,9 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
             (GameGrant(GameActorKind.NPC_DIRECTOR, "write",
                        "investigation:*", "record_npc_task_result"),
              GameGrant(GameActorKind.NPC_DIRECTOR, "write",
-                       "investigation:*", "start_npc_task")),
+                       "investigation:*", "start_npc_task"),
+             GameGrant(GameActorKind.NPC_DIRECTOR, "read",
+                       "source:BP19:STATEMENT-1", "npc_task_result_source")),
             InMemoryGameAccessAudit(), "bp16-npc-result-service",
         )
         self.service = PostgresBP16NPCTaskResultService(
@@ -214,6 +216,33 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
             self.submit(npc_ref="npc-director:two")
         self.authority.require_authority.assert_not_called()
         self.port.save.assert_not_called()
+
+    def test_bp42_source_read_denial_blocks_npc_result_before_database_access(self):
+        denied = GameAccessPolicy(
+            (GameGrant(GameActorKind.NPC_DIRECTOR, "write",
+                       "investigation:*", "record_npc_task_result"),
+             GameGrant(GameActorKind.NPC_DIRECTOR, "read",
+                       "source:*", "npc_task_result_source", False)),
+            InMemoryGameAccessAudit(), "bp16-deny-result-source",
+        )
+        service = PostgresBP16NPCTaskResultService(
+            self.port, self.readiness, denied, self.authority, self.context,
+        )
+        with self.assertRaises(PermissionError):
+            service.record_result(
+                "INV-RESULT", "TASK-RESULT", npc_ref="npc-director:one",
+                personnel_id="PERS-1", authority_ref="AUTH", world_tick=5,
+                result_category="NO_HIT", result_summary="No result",
+                result_source_refs=("BP19:STATEMENT-1",), reason="Denied source",
+                event_id="EV-DENY-SOURCE", idempotency_key="bp16-deny-source",
+                simulation_paused=False,
+            )
+        self.port.get_versioned.assert_not_called()
+        self.readiness.read.assert_not_called()
+        self.authority.require_authority.assert_not_called()
+        self.assertFalse(denied._audit.records[-1].allowed)
+        self.assertEqual(denied._audit.records[-1].resource,
+                         "source:BP19:STATEMENT-1")
 
     def test_result_cannot_cite_unheld_source(self):
         with self.assertRaises(PermissionError):
