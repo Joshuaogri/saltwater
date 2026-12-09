@@ -70,6 +70,13 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertEqual(history[0].evidence_ref, "run://ci/first")
         self.assertTrue(self.qa.summary(("QA-AT-001",)).release_ready)
 
+    def test_not_applicable_does_not_open_release_gate_without_bp44_exception(self):
+        self.qa.record(self.result(ResultStatus.NOT_APPLICABLE, evidence=None,
+                                   reason="not applicable; no approved BP44 exception supplied"))
+        summary = self.qa.summary(("QA-AT-001",))
+        self.assertEqual(summary.not_applicable, 1)
+        self.assertFalse(summary.release_ready)
+
     def test_duplicate_required_scope_ids_are_rejected(self):
         with self.assertRaises(QAError):
             self.qa.summary(("QA-AT-001", "QA-AT-001"))
