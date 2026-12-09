@@ -8,6 +8,7 @@ from runtime.bp16_investigation import (
     investigation_snapshot, restore_investigation, create_workstream, add_objective,
     add_lead, add_hypothesis, record_decision, submit_specialist_request,
     create_handover, record_npc_task_result, assign_npc_task,
+    investigation_register_page,
 )
 
 
