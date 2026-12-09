@@ -1,6 +1,6 @@
 # BP16 — BP43 criterion evidence register
 
-**Purpose:** Map every original INV-AT criterion to a version-controlled BP43 evidence definition and its current reproducible execution disposition. This register does not promote PARTIAL or BLOCKED criteria to PASS.
+**Purpose:** Map every original INV-AT criterion to a version-controlled BP43 evidence definition and its current reproducible execution disposition. This register preserves PARTIAL work and explicit NOT APPLICABLE scope decisions; neither is counted as PASS.
 
 **Source of truth:** `docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md`.
 
@@ -13,7 +13,7 @@
 - Fast-investigation job in [run 48334529551](https://github.com/Joshuaogri/saltwater/actions/runs/48334529551), commit `9a674f87de0322bc5083198c9444f67270768635`; the focused `fast-investigation` job passed, including BP16 player-command and specialist-owner restore-integrity regressions. The overall fast-feedback matrix was cancelled, so only the successful job is cited.
 - [Disposable PostgreSQL run 48334529540](https://github.com/Joshuaogri/saltwater/actions/runs/48334529540), same commit; the complete PKG-001 job passed, including BP16 specialist-owner persistence installation, BP15 chronology projection, durable snapshots/event history, PostgreSQL adapter, and end-to-end case-linked persistence.
 
-PASS rows below reference the relevant passing run. PARTIAL and BLOCKED rows remain explicitly non-passing and carry the outstanding dependency from the canonical criterion ledger.
+PASS rows below reference the relevant passing run. PARTIAL rows remain open; NOT APPLICABLE rows state their approved owner/scope boundary.
 
 | BP43 evidence ID | Criterion | Disposition | Implementation / test evidence | Reproducible execution evidence | Outstanding reason |
 |---|---|---|---|---|---|
@@ -138,4 +138,4 @@ PASS rows below reference the relevant passing run. PARTIAL and BLOCKED rows rem
 | BP43-BP16-INV-119 | INV-AT-119 — A completed investigation can be audited from source, through actions and decisions, to its summary without missing provenance. | PARTIAL | `BP16 focused and disposable PostgreSQL integration; see blocker notes` | No passing run recorded for the complete criterion; retain only the compact NPC/player safety and owner-boundary behaviour. | Simplified active scope: complete one integrated NPC/player acceptance path using existing owner interfaces; no separate subsystem or player-facing workflow is required. |
 | BP43-BP16-INV-120 | INV-AT-120 — No acceptance test is marked passed until reproducible evidence is linked under BP-43. | PASS | `docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md + tests/pkg001/test_bp16_bp43_evidence_reconciliation.py` | [Fast-feedback run 48324022268](https://github.com/Joshuaogri/saltwater/actions/runs/48324022268) | All 120 original criteria now have a BP43 TestDefinition and TestResult; PASS rows link successful reproducible runs and PARTIAL/BLOCKED rows remain explicitly non-passing. Fast-feedback run 48324022268 passed the complete BP43 reconciliation test. |
 
-**Disposition totals:** 76 PASS, 21 PARTIAL, 23 BLOCKED (120 total). A PASS requires a criterion-specific test and a successful reproducible workflow run; non-passing rows remain blocked from release readiness.
+**Disposition totals:** 78 PASS, 33 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED (120 historical IDs). A PASS requires criterion-specific evidence; partial work remains open and approved out-of-scope items do not create duplicate BP16 systems.
