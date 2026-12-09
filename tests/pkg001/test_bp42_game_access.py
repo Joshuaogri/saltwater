@@ -119,6 +119,16 @@ class BP42GameAccessTests(unittest.TestCase):
         self.assertEqual(decision.actor_ref, "player:primary")
         self.assertTrue(decision.decided_at.tzinfo)
 
+    def test_bp41_authorizer_adapter_preserves_player_npc_director_boundary(self):
+        authorize = self.policy.authorizer()
+        self.assertTrue(authorize("player:primary", "case.inspect", "case/12", "active_play"))
+        self.assertTrue(authorize("npc-director:main", "npc.act", "npc/officer/17", "simulation_cycle"))
+        self.assertFalse(authorize("npc:officer:17", "case.inspect", "case/12", "active_play"))
+        self.assertFalse(authorize("service:reports", "case.inspect", "case/12", "active_play"))
+        self.assertFalse(authorize("player:primary", "case.inspect", "case/restricted", "active_play"))
+        self.assertFalse(authorize("player:primary", "case.inspect", "case/12", "wrong-purpose"))
+        self.assertFalse(authorize("player:bad\\nadmin", "case.inspect", "case/12", "active_play"))
+
 
 if __name__ == "__main__":
     unittest.main()
