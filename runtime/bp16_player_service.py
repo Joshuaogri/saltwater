@@ -20,6 +20,7 @@ from runtime.bp42_game_access import (
 from runtime.postgres_investigation_port import (
     PostgresInvestigationPort, PostgresInvestigationPortError,
 )
+from runtime.kernel import Lifecycle
 
 
 class BP16PlayerServiceError(RuntimeError):
@@ -175,6 +176,12 @@ class PostgresBP16PlayerService:
         tick = getattr(state, "world_tick", None)
         if type(tick) is not int or tick < 0:
             raise BP16PlayerServiceError("canonical game tick is unavailable")
+        lifecycle = getattr(state, "lifecycle", None)
+        player_present = getattr(state, "player_present", None)
+        if lifecycle != Lifecycle.RUNNING or player_present is not True:
+            raise BP16PlayerServiceError(
+                "investigative work cannot advance while the simulation is paused, stopped, recovering or the player is absent"
+            )
         return tick
 
     def _read_versioned(self, investigation_id: str):
