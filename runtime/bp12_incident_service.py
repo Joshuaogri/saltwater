@@ -10,7 +10,7 @@ from typing import Any, Callable
 from uuid import UUID
 
 from runtime.security import AuthorizationService, PrincipalKind
-from runtime.bp11_emergency_override import authorise_emergency_override
+from runtime.bp11_emergency_override import (\n    EmergencyOverrideRecord, authorise_emergency_override,\n    review_emergency_override,\n)
 from runtime.bp30_governance import GovernanceDecision
 from runtime.bp42_game_access import GameAccessPolicy, GameActor
 from runtime.redaction import FieldAccessRule, redact_record
@@ -422,6 +422,30 @@ class PostgresIncidentService:
                     row = cur.fetchone()
                     if row is None or type(row[0]) is not int or row[0] < 1:
                         raise IncidentServiceError("Emergency priority override returned no event identity.")
+                    cur.execute(
+                        """
+                        INSERT INTO sw_incident.incident_decision(
+                          incident_id,decision_type,decision_maker_personnel_id,
+                          authority_ref,decision_tick,information_available,
+                          options_considered,decision_text,rationale,risk_accepted,
+                          review_trigger,source_event_id,source_ref
+                        ) VALUES (
+                          %s,'EMERGENCY_PRIORITY_OVERRIDE',NULL,%s,%s,%s,%s,%s,
+                          %s,%s,%s,%s,%s
+                        )
+                        """,
+                        (
+                            incident_id, authority_ref, tick,
+                            "Incident assessment available at override time: " + rationale.strip(),
+                            "Retain existing priority or elevate to priority " + str(priority),
+                            "Emergency priority changed to " + str(priority) + " under BP30/BP42 authority",
+                            rationale.strip(),
+                            "Priority override may divert finite response resources.",
+                            "Independent post-event review required",
+                            row[0],
+                            f"incident-decision:{incident_id}:override:{override_id}",
+                        ),
+                    )
                 conn.commit()
             return row[0]
         except PermissionError:
@@ -430,6 +454,87 @@ class PostgresIncidentService:
             raise
         except Exception as exc:
             raise IncidentServiceError("Emergency priority override could not be recorded.") from exc
+
+    def record_emergency_override_review(
+        self, credential: str, incident_id: int, override_record: EmergencyOverrideRecord,
+        *, reviewer_ref: str, reviewed_tick: int, outcome: str, reason: str,
+    ) -> EmergencyOverrideRecord:
+        """Persist an independent post-event review in BP12's immutable decision history."""
+        incident_id = self._positive_id(incident_id)
+        if not isinstance(override_record, EmergencyOverrideRecord):
+            raise TypeError("a verified emergency override record is required")
+        if override_record.scope_ref != f"incident:{incident_id}/priority":
+            raise ValueError("review incident does not match the authorised override scope")
+        reviewed = review_emergency_override(
+            override_record, reviewer_ref=reviewer_ref, reviewed_tick=reviewed_tick,
+            outcome=outcome, reason=reason,
+        )
+        decision = self._require(credential, "bp12.incident.assess", f"incident:{incident_id}")
+        if type(decision.active_person_id) is not int or decision.active_person_id < 1:
+            raise PermissionError("Access denied.")
+        review_key = f"{override_record.override_id}:review"
+        if (len(review_key) > 128 or not review_key or not review_key[0].isalnum()
+                or any(ch not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:._/-" for ch in review_key)):
+            raise ValueError("Override ID cannot form a valid review idempotency key.")
+        authority_ref = (
+            f"BP11:{override_record.override_id};BP30:{override_record.authority_decision_ref}:"
+            f"{override_record.authority_ref};BP42:{override_record.access_policy_version};"
+            f"reviewer:{reviewed.review.reviewer_ref}"
+        )
+        source_ref = f"incident-decision:{incident_id}:override-review:{override_record.override_id}"
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO sw_core.simulation_event(
+                          event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+                          source_ref,attributes,idempotency_key
+                        )
+                        SELECT et.event_type_id,now(),rs.world_tick,'incident',%s,%s,
+                               jsonb_build_object(
+                                 'decision_type','EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW',
+                                 'override_id',%s,'reviewer_ref',%s,'outcome',%s,
+                                 'reason',%s,'reviewed_tick',%s
+                               ),%s
+                        FROM sw_core.event_type et CROSS JOIN sw_runtime.state rs
+                        WHERE et.event_code='INCIDENT_DECISION_RECORDED'
+                          AND rs.singleton=1 AND rs.state=2 AND rs.player_present
+                        RETURNING event_id
+                        """,
+                        (incident_id, source_ref, override_record.override_id,
+                         reviewed.review.reviewer_ref, reviewed.review.outcome,
+                         reviewed.review.reason, reviewed.review.reviewed_tick, review_key),
+                    )
+                    event = cur.fetchone()
+                    if event is None or type(event[0]) is not int or event[0] < 1:
+                        raise IncidentServiceError("Emergency override review returned no event identity.")
+                    cur.execute(
+                        """
+                        INSERT INTO sw_incident.incident_decision(
+                          incident_id,decision_type,decision_maker_personnel_id,authority_ref,
+                          decision_tick,information_available,options_considered,decision_text,
+                          rationale,risk_accepted,review_trigger,source_event_id,source_ref
+                        ) VALUES (
+                          %s,'EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW',%s,%s,%s,
+                          %s,%s,%s,%s,NULL,NULL,%s,%s
+                        )
+                        """,
+                        (incident_id, decision.active_person_id, authority_ref,
+                         reviewed.review.reviewed_tick,
+                         "Original override and BP30/BP42 authority are retained in preceding incident history.",
+                         "CONFIRMED, REVERSED, or NO_FURTHER_ACTION",
+                         "Post-event review outcome: " + reviewed.review.outcome,
+                         reviewed.review.reason, event[0], source_ref),
+                    )
+                conn.commit()
+            return reviewed
+        except PermissionError:
+            raise
+        except (IncidentServiceError, ValueError, TypeError):
+            raise
+        except Exception as exc:
+            raise IncidentServiceError("Emergency override post-event review could not be persisted.") from exc
 
     def create(
         self,
