@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "dispatch", "chief", "bingo",
+            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -47,13 +47,13 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         second = [(x.token, x.command_id) for x in COMMAND_CATALOGUE]
         self.assertEqual(first, second)
         self.assertEqual(first[0], ("help", "player.help.v1"))
-        self.assertEqual(first[-1], ("chief", "player.chief.v1"))
+        self.assertEqual(first[-2], ("investigation", "player.investigation.v1"))
 
     def test_classification_distinguishes_all_reads_navigation_and_mutations(self):
         expected = {
             CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
-            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief"},
+            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation"},
         }
         for classification, tokens in expected.items():
             actual = {
@@ -72,7 +72,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "chief"}:
+            if token in {"workspace", "find", "inspect", "chief", "investigation"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
@@ -82,6 +82,16 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
                          ("business", "Harbour Bank"))
         self.assertTrue(parse_player_command("inspect property SWPROP-001").ok)
         self.assertTrue(parse_player_command("dispatch").ok)
+        self.assertTrue(parse_player_command("investigation list").ok)
+        self.assertTrue(parse_player_command(
+            'investigation create INV-1 CASE-1 "Main enquiry"').ok)
+        self.assertTrue(parse_player_command("investigation show INV-1").ok)
+        self.assertTrue(parse_player_command(
+            'investigation lead INV-1 LEAD-1 "Unknown person" "Player note"').ok)
+        self.assertTrue(parse_player_command(
+            'investigation task INV-1 TASK-1 "Review source"').ok)
+        self.assertFalse(parse_player_command("investigation nonsense").ok)
+        self.assertFalse(parse_player_command("investigation show").ok)
         self.assertEqual(parse_player_command("chief").command.arguments, ())
         self.assertEqual(parse_player_command("chief accept").command.arguments, ("accept",))
         self.assertEqual(parse_player_command("chief reject").command.arguments, ("reject",))
