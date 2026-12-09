@@ -79,11 +79,14 @@ class BP15PostgresCasePortTests(unittest.TestCase):
     def test_case_reader_returns_canonical_case(self):
         cursor = Cursor(("SW-CASE-1", "Theft at terminal", "ACTIVE",
                          "npc-director:case-owner", "Incident referral",
-                         ["incident:1"], None, "player", 10, 11, "source:incident-1"))
+                         ["incident:1"], None, "player", 10, 11, "source:incident-1",
+                         2, {"priority": "HIGH"}))
         port = PostgresCasePort(lambda: Connection(cursor))
         result = port.get_case("SW-CASE-1")
         self.assertEqual(result["case_state"], "ACTIVE")
         self.assertEqual(result["incident_refs"], ["incident:1"])
+        self.assertEqual(result["case_admin_version"], 2)
+        self.assertEqual(result["case_admin_payload"]["priority"], "HIGH")
         self.assertIn("sw_police.case_record", cursor.calls[0][0])
 
     def test_history_reader_preserves_order(self):
@@ -91,12 +94,15 @@ class BP15PostgresCasePortTests(unittest.TestCase):
             (1, "CASE_REGISTERED", None, "REGISTERED", None, "npc-director:one",
              "player", 10, "Created", "source:1", "case:create:1"),
             (2, "CASE_STATE_CHANGED", "REGISTERED", "ACTIVE", None, None,
-             "player", 11, "Opened", "source:1", "case:activate:1"),
+             "player", 11, "Opened", "source:1", "case:activate:1", None),
+            (3, "CASE_ADMINISTRATION_UPDATED", None, None, None, None,
+             "player", 12, "Triage", "source:1", "case:admin:1", {"priority": "HIGH"}),
         ])
         port = PostgresCasePort(lambda: Connection(cursor))
         history = port.get_case_history("SW-CASE-1")
         self.assertEqual([x["event_kind"] for x in history],
-                         ["CASE_REGISTERED", "CASE_STATE_CHANGED"])
+                         ["CASE_REGISTERED", "CASE_STATE_CHANGED", "CASE_ADMINISTRATION_UPDATED"])
+        self.assertEqual(history[-1]["case_admin_payload"]["priority"], "HIGH")
         self.assertIn("ORDER BY effective_tick,case_event_id", cursor.calls[0][0])
 
     def test_validates_inputs_before_database_call(self):
@@ -107,6 +113,54 @@ class BP15PostgresCasePortTests(unittest.TestCase):
                 case_id="", expected_state="REGISTERED", new_state="ACTIVE",
                 actor_ref="player", tick=1, reason="x", source_ref="source:1",
                 idempotency_key="case:1",
+            )
+        self.assertEqual(cursor.calls, [])
+
+    def test_case_administration_writer_persists_versioned_json_snapshot(self):
+        cursor = Cursor(("SW-CASE-1", 1, False))
+        port = PostgresCasePort(lambda: Connection(cursor))
+        payload = {
+            "summary": "Priority warehouse case",
+            "priority": "HIGH",
+            "urgency": "URGENT",
+            "complexity": "COMPLEX",
+            "sensitivity": "RESTRICTED",
+            "assisting_officer_refs": ["npc-director:officer-2"],
+            "related_case_refs": ["SW-CASE-2"],
+            "party_refs": [{"party_ref": "BP17:PARTY-1", "role": "WITNESS"}],
+            "document_refs": [{"document_ref": "BP41:DOC-1", "category": "REPORT_REFERENCE",
+                               "version_ref": "BP38:VERSION-1"}],
+            "referrals": [], "reviews": [], "handovers": [],
+            "next_review_tick": 80, "closure_outcome": None,
+            "supervisor_ref": "npc-director:supervisor", "unit_ref": "SW-UNIT-1",
+        }
+        result = port.save_case_administration(
+            case_id="SW-CASE-1", expected_version=0, payload=payload,
+            actor_ref="player", tick=20, reason="Supervisor triage",
+            source_ref="source:case-1", idempotency_key="case:admin:1",
+        )
+        self.assertEqual(result, {
+            "case_id": "SW-CASE-1", "case_admin_version": 1, "replayed": False,
+        })
+        query, params = cursor.calls[0]
+        self.assertIn("update_case_administration", query)
+        self.assertEqual(params[0:2], ("SW-CASE-1", 0))
+        self.assertIn('"priority":"HIGH"', params[2])
+
+    def test_case_administration_writer_validates_before_database_call(self):
+        cursor = Cursor(None)
+        port = PostgresCasePort(lambda: Connection(cursor))
+        with self.assertRaises(ValueError):
+            port.save_case_administration(
+                case_id="SW-CASE-1", expected_version=-1, payload={},
+                actor_ref="player", tick=1, reason="x",
+                source_ref="source:1", idempotency_key="case:admin:1",
+            )
+        with self.assertRaises(ValueError):
+            port.save_case_administration(
+                case_id="SW-CASE-1", expected_version=0, payload={"bad": object()},
+                actor_ref="player", tick=1, reason="x",
+                source_ref="source:1", idempotency_key="case:admin:1",
             )
         self.assertEqual(cursor.calls, [])
 
