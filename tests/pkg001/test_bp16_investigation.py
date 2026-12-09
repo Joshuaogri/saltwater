@@ -493,10 +493,10 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual({dict(x.attributes)["role"] for x in memberships},
             {"investigator", "senior investigator"})
         inv = add_work_item(inv, record_id="HO-1", kind="HANDOVER", actor_ref="player",
-            tick=3, reason="Transfer briefing", attributes={"from_ref":"player","to_ref":"npc-director:officer-2",
+            tick=5, reason="Transfer briefing", attributes={"from_ref":"player","to_ref":"npc-director:officer-2",
             "open_task_refs":[]}, status="PENDING")
         inv = acknowledge_handover(inv, handover_id="HO-1", receiving_actor_ref="npc-director:officer-2",
-            tick=4, reason="Briefing accepted", event_id="HO-ACK")
+            tick=6, reason="Briefing accepted", event_id="HO-ACK")
         self.assertEqual(next(x for x in inv.items if x.record_id=="HO-1").status, "ACKNOWLEDGED")
 
     def test_wrong_handover_recipient_cannot_acknowledge(self):
