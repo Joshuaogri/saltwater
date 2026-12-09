@@ -41,6 +41,7 @@ class PostgresIncidentAssessmentWriter:
             raise ValueError("Unsupported incident severity.")
         if confidence not in {"high", "medium", "low", "unverified", "unknown"}:
             raise ValueError("Unsupported assessment confidence.")
+        conn = None
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
@@ -56,7 +57,8 @@ class PostgresIncidentAssessmentWriter:
             return row[0]
         except Exception as exc:
             try:
-                conn.rollback()
+                if conn is not None:
+                    conn.rollback()
             except Exception:
                 pass
             raise RuntimeError("NPC incident escalation could not be recorded.") from exc
@@ -86,9 +88,37 @@ class PostgresIncidentDecisionWriter:
             "authority_ref": authority_ref, "decision_text": decision_text,
             "rationale": rationale,
         }, separators=(",", ":"), sort_keys=True)
+        conn = None
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                        (idempotency_key,),
+                    )
+                    cur.execute(
+                        """
+                        SELECT se.event_id, se.subject_id, et.event_code, se.attributes
+                        FROM sw_core.simulation_event se
+                        JOIN sw_core.event_type et USING(event_type_id)
+                        WHERE se.idempotency_key=%s
+                        """,
+                        (idempotency_key,),
+                    )
+                    prior = cur.fetchone()
+                    if prior is not None:
+                        if (prior[1] != incident_id or prior[2] != "INCIDENT_DECISION_RECORDED"
+                                or prior[3] != json.loads(attributes)):
+                            raise ValueError("NPC decision idempotency key conflicts with prior history.")
+                        cur.execute(
+                            "SELECT 1 FROM sw_incident.incident_decision "
+                            "WHERE source_event_id=%s AND incident_id=%s AND decision_type=%s",
+                            (prior[0], incident_id, decision_type),
+                        )
+                        if cur.fetchone() is None:
+                            raise ValueError("NPC decision event has no matching immutable decision record.")
+                        conn.commit()
+                        return prior[0]
                     cur.execute(
                         """
                         INSERT INTO sw_core.simulation_event(
@@ -123,7 +153,8 @@ class PostgresIncidentDecisionWriter:
             return event[0]
         except Exception as exc:
             try:
-                conn.rollback()
+                if conn is not None:
+                    conn.rollback()
             except Exception:
                 pass
             raise RuntimeError("NPC incident command decision could not be recorded.") from exc
