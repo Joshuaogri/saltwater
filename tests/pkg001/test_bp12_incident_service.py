@@ -409,7 +409,7 @@ class BP12IncidentServiceTests(unittest.TestCase):
         service, audit, connection = build_service(cursor)
         reviewed = service.record_emergency_override_review(
             "officer-session", 7, override,
-            reviewer_ref="npc:independent-command-reviewer",
+            review_actor=actor, access_policy=policy,
             reviewed_tick=12, outcome="CONFIRMED",
             reason="The priority change was proportionate and within delegated scope.",
         )
@@ -417,8 +417,8 @@ class BP12IncidentServiceTests(unittest.TestCase):
         self.assertEqual(len(cursor.calls), 2)
         self.assertIn("INCIDENT_DECISION_RECORDED", cursor.calls[0][0])
         self.assertIn("EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW", cursor.calls[1][0])
-        self.assertEqual(cursor.calls[1][1][0:4], (
-            7, 42,
+        self.assertEqual(cursor.calls[1][1][0:3], (
+            7,
             "BP11:BP11:OVERRIDE:7-1;BP30:BP30:DECISION:OVERRIDE-7:BP30:DELEGATION:COMMS-COMMAND;BP42:bp42-override-test-1;reviewer:person:42",
             12,
         ))
@@ -459,11 +459,12 @@ class BP12IncidentServiceTests(unittest.TestCase):
         )
         cursor = FakeCursor(one=(888,))
         service, _, connection = build_service(cursor)
-        with self.assertRaisesRegex(EmergencyOverrideError, "independent"):
+        with self.assertRaisesRegex(ValueError, "does not match"):
             service.record_emergency_override_review(
-                "officer-session", 7, override,
-                reviewer_ref="npc-director:main", reviewed_tick=12,
-                outcome="CONFIRMED", reason="Self-review",
+                "officer-session", 8, override,
+                review_actor=actor, access_policy=policy,
+                reviewed_tick=12, outcome="CONFIRMED",
+                reason="Wrong incident scope",
             )
         self.assertEqual(cursor.calls, [])
         self.assertFalse(connection.committed)
