@@ -718,18 +718,22 @@ def record_source_supersession(inv: Investigation, *, old_source_ref: str,
                                reason: str, event_id: str,
                                affected_lead_ids: tuple[str, ...] = ()) -> Investigation:
     """Record a source correction and link affected leads without rewriting their basis."""
-    if (old_source_ref == new_source_ref or old_source_ref not in inv.source_refs
-            or new_source_ref not in inv.source_refs):
-        raise InvestigationError("supersession requires two linked, distinct source references")
+    if old_source_ref == new_source_ref or old_source_ref not in inv.source_refs:
+        raise InvestigationError("supersession requires a linked original and a distinct replacement source")
     old_version = _required(old_version, "old_version")
     new_version = _required(new_version, "new_version")
+    updated = inv
+    if new_source_ref not in updated.source_refs:
+        updated = link_source(updated, source_ref=new_source_ref, actor_ref=actor_ref,
+            tick=tick, reason=f"Replacement for {old_source_ref}: {reason}",
+            event_id=f"{event_id}:SOURCE-LINK", source_version=new_version)
     leads = []
     for lead_id in affected_lead_ids:
-        lead = next((x for x in inv.items if x.record_id == lead_id and x.kind == "LEAD"), None)
-        if lead is None or old_source_ref not in lead.source_refs:
+        lead = next((x for x in updated.items if x.record_id == lead_id and x.kind == "LEAD"), None)
+        if lead is None or old_source_ref not in dict(lead.attributes).get("source_refs", ()):
             raise InvestigationError("each affected lead must be a lead linked to the superseded source")
         leads.append(lead)
-    updated = add_work_item(inv, record_id=f"SOURCE-SUPERSESSION:{event_id}",
+    updated = add_work_item(updated, record_id=f"SOURCE-SUPERSESSION:{event_id}",
         kind="CHRONOLOGY_NOTE", actor_ref=actor_ref, tick=tick, reason=reason,
         source_refs=(old_source_ref, new_source_ref),
         attributes={"record_type":"SOURCE_SUPERSESSION",
