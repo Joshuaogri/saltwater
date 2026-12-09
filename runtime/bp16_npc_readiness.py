@@ -57,8 +57,7 @@ class PostgresBP16NPCReadinessReader:
                                  WHERE ce.personnel_id=p.personnel_id
                                    AND ce.player_id IS NULL
                                    AND ce.career_status='active'
-                                   AND ce.effective_from_tick<=%s
-                                   AND (ce.effective_to_tick IS NULL OR ce.effective_to_tick>%s)
+                                   AND ce.started_tick<=%s
                                ) AS npc_career_active,
                                EXISTS (
                                  SELECT 1 FROM sw_player.identity_binding b
@@ -80,8 +79,8 @@ class PostgresBP16NPCReadinessReader:
                         FROM sw_police.personnel p
                         WHERE p.personnel_id=%s
                         """,
-                        (world_tick, world_tick, world_tick, world_tick,
-                         world_tick, personnel_id),
+                        (world_tick, world_tick, world_tick,
+                         world_tick, world_tick, personnel_id),
                     )
                     row = cur.fetchone()
             if row is None:
