@@ -1,0 +1,103 @@
+"""Trusted PostgreSQL adapter for the BP16 investigation ledger."""
+from __future__ import annotations
+
+import json
+from typing import Any, Callable, Mapping
+
+from runtime.bp16_investigation import Investigation, investigation_snapshot, restore_investigation
+
+
+class PostgresInvestigationPortError(RuntimeError):
+    """The BP16 investigation persistence boundary failed."""
+
+
+class PostgresInvestigationPort:
+    """Small BP38/BP39-facing adapter; SQL owns atomicity and event append."""
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted connection factory")
+        self._connect = connect
+
+    @staticmethod
+    def _text(value: str, field: str, maximum: int = 200) -> str:
+        if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+            raise ValueError(f"{field} must be non-empty text of at most {maximum} characters")
+        return value.strip()
+
+    def save(self, investigation: Investigation, *, expected_version: int,
+             actor_ref: str, tick: int, reason: str, idempotency_key: str) -> dict:
+        if not isinstance(investigation, Investigation):
+            raise ValueError("investigation must be a BP16 Investigation")
+        if type(expected_version) is not int or expected_version < 0:
+            raise ValueError("expected_version must be a non-negative integer")
+        if type(tick) is not int or tick < investigation.created_tick:
+            raise ValueError("tick must be a non-negative tick at or after creation")
+        snapshot = investigation_snapshot(investigation)
+        try:
+            encoded = json.dumps(snapshot, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("investigation snapshot must be finite JSON") from exc
+        if len(encoded.encode("utf-8")) > 32768:
+            raise ValueError("investigation snapshot exceeds 32 KiB")
+        actor = self._text(actor_ref, "actor_ref")
+        reason = self._text(reason, "reason", 1000)
+        key = self._text(idempotency_key, "idempotency_key", 160)
+        refs = list(investigation.source_refs)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT investigation_id,record_version,replayed
+                           FROM sw_police.save_investigation_snapshot(
+                             %s,%s,%s,%s::jsonb,%s,%s,%s,%s::text[],%s
+                           )""",
+                        (investigation.investigation_id, investigation.case_id,
+                         expected_version, encoded, actor, tick, reason, refs, key),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                raise PostgresInvestigationPortError("BP16 writer returned no result")
+            return dict(zip(("investigation_id", "record_version", "replayed"), row))
+        except PostgresInvestigationPortError:
+            raise
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16 investigation save failed") from exc
+
+    def get(self, investigation_id: str) -> Investigation | None:
+        investigation_id = self._text(investigation_id, "investigation_id", 128)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT snapshot FROM sw_police.investigation_record
+                           WHERE investigation_id=%s""", (investigation_id,)
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                return None
+            snapshot = row[0]
+            if isinstance(snapshot, str):
+                snapshot = json.loads(snapshot)
+            return restore_investigation(snapshot)
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16 investigation read failed") from exc
+
+    def history(self, investigation_id: str) -> tuple[dict, ...]:
+        investigation_id = self._text(investigation_id, "investigation_id", 128)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT event_id,event_kind,actor_ref,effective_tick,reason,
+                                  source_refs,idempotency_key,event_payload
+                           FROM sw_police.investigation_event
+                           WHERE investigation_id=%s ORDER BY effective_tick,event_id""",
+                        (investigation_id,),
+                    )
+                    rows = cur.fetchall()
+            fields = ("event_id", "event_kind", "actor_ref", "effective_tick", "reason",
+                      "source_refs", "idempotency_key", "event_payload")
+            return tuple(dict(zip(fields, row)) for row in rows)
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16 investigation history read failed") from exc
