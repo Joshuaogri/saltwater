@@ -130,6 +130,15 @@ class SimulationDirectorTests(unittest.TestCase):
         self.assertEqual(decision.resource, "npc/simulation/activity")
         self.assertEqual(decision.purpose, "simulation_cycle")
         self.assertEqual(decision.policy_version, "bp42-director-baseline-1")
+        review = self.director.game_access_policy.require(
+            self.director.director_actor,
+            action="bp11.emergency_override.review",
+            resource="bp11/emergency_override/incident:7/priority",
+            purpose="post_event_review",
+        )
+        self.assertTrue(review.allowed)
+        self.assertEqual(review.reason, "explicit_allow")
+        self.assertEqual(len(self.director.game_access_audit.records), 2)
 
     def test_bp42_denial_blocks_all_director_activity(self):
         self.start()
