@@ -46,11 +46,11 @@ BP36 records who is connected to whom, the type and source of that connection, a
 - `PostgresBP03PersonKnowledgeReader` reuses the existing BP03 `sw_people.person_knowledge_item` table, gates reads through the actual BP42 `GameAccessPolicy`, scopes queries to one canonical person, and excludes knowledge acquired or recorded after the requested simulation tick.
 - The knowledge projection exposes source and confidence metadata, not the referenced information content; authorization is checked before opening the database connection.
 - Immutable records and append-only event history.
-- No database access, migration, Neon write, import or upload.
+- No database access, migration, Neon write, import or upload. The BP36 PostgreSQL schema remains a design-only proposal pending owner-boundary review, BP42 controlled writers, disposable PostgreSQL acceptance and BP39 restore tests.
 
 ## Deferred integrations
 
-Detailed social groups, support networks, household split/merge, specialised safeguarding, durable BP42 policy-provider composition, NPC Director task/dialogue consumption, and BP38/BP39 recovery remain deferred to their owning integrations. The BP03 knowledge reader is a bounded authorized read adapter, not a complete NPC reasoning engine and not a new knowledge store. `bp36_bp03_knowledge_restore_validator` supplies a read-only BP39 owner-domain restore gate for BP03 knowledge chronology and source-event integrity at a specified checkpoint tick; it must be invoked against an isolated restore target. They do not require a second person registry or a duplicate simulation engine.
+Detailed social groups, support networks, household split/merge, specialised safeguarding, durable BP42 policy-provider composition, NPC Director task/dialogue consumption, and BP38/BP39 recovery remain deferred to their owning integrations. A design-only PostgreSQL persistence proposal now exists at `db/proposals/0233_bp36_social_context_persistence_contract.sql`; it defines normalized relationship, party, household, membership and append-only event records, references canonical BP03 people, and withholds direct table grants. It is not a numbered migration, has not been applied or run against PostgreSQL, and does not establish durable BP36 persistence. The BP03 knowledge reader is a bounded authorized read adapter, not a complete NPC reasoning engine and not a new knowledge store. `bp36_bp03_knowledge_restore_validator` supplies a read-only BP39 owner-domain restore gate for BP03 knowledge chronology and source-event integrity at a specified checkpoint tick; it must be invoked against an isolated restore target. They do not require a second person registry or a duplicate simulation engine.
 
 ## Completion boundary
 
