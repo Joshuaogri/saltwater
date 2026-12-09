@@ -87,6 +87,60 @@ class BP16InvestigationTests(unittest.TestCase):
             get_hypothesis_history(inv, hypothesis_id="HYP-2",
                 actor_ref="player", access_policy=denied)
 
+    def test_bp21_anonymous_source_lead_inherits_owner_handling_and_limitations(self):
+        from runtime.bp16_investigation import add_bp21_anonymous_lead
+        from runtime.bp21_intelligence import receive_item
+        source = receive_item(item_id="INTEL-ANON-1",
+            source_ref="BP21:ANON-SOURCE-1", source_type="ANONYMOUS",
+            information="An anonymous report requiring corroboration",
+            actor_ref="player", tick=2, event_id="ANON-RECEIVED",
+            handling="COMPARTMENTED")
+        inv = add_bp21_anonymous_lead(self.inv, lead_id="LEAD-ANON-1",
+            description="Assess anonymous report",
+            basis="Uncorroborated anonymous intelligence",
+            intelligence_item=source, source_version="BP21-v1",
+            source_limitations=("Identity cannot be independently verified",
+                                "Account requires independent corroboration"),
+            actor_ref="player", tick=3, reason="Record anonymous lead")
+        lead = next(x for x in inv.items if x.record_id == "LEAD-ANON-1")
+        attrs = dict(lead.attributes)
+        self.assertEqual(lead.status, "UNASSESSED")
+        self.assertEqual(attrs["source_owner"], "BP21")
+        self.assertEqual(attrs["bp21_item_ref"], "INTEL-ANON-1")
+        self.assertTrue(attrs["anonymous_source"])
+        self.assertEqual(attrs["handling"], "COMPARTMENTED")
+        self.assertEqual(attrs["source_limitations"],
+            ("Identity cannot be independently verified",
+             "Account requires independent corroboration"))
+        self.assertEqual(dict(attrs["source_versions"]),
+            {"BP21:ANON-SOURCE-1":"BP21-v1"})
+
+    def test_bp21_anonymous_source_lead_rejects_named_or_unqualified_items(self):
+        from runtime.bp16_investigation import add_bp21_anonymous_lead
+        from runtime.bp21_intelligence import receive_item
+        named = receive_item(item_id="INTEL-NAMED-1",
+            source_ref="BP21:NAMED-SOURCE-1", source_type="NAMED",
+            information="Named source report", actor_ref="player",
+            tick=2, event_id="NAMED-RECEIVED", handling="RESTRICTED")
+        with self.assertRaises(InvestigationError):
+            add_bp21_anonymous_lead(self.inv, lead_id="LEAD-NAMED-1",
+                description="Reject named item through anonymous path",
+                basis="Not anonymous", intelligence_item=named,
+                source_version="BP21-v1",
+                source_limitations=("Source requires corroboration",),
+                actor_ref="player", tick=3, reason="Reject wrong source type")
+        anonymous = receive_item(item_id="INTEL-ANON-2",
+            source_ref="BP21:ANON-SOURCE-2", source_type="ANONYMOUS",
+            information="Anonymous report", actor_ref="player",
+            tick=2, event_id="ANON-RECEIVED-2", handling="RESTRICTED")
+        with self.assertRaises(InvestigationError):
+            add_bp21_anonymous_lead(self.inv, lead_id="LEAD-ANON-2",
+                description="Reject missing limitations",
+                basis="Unqualified anonymous account", intelligence_item=anonymous,
+                source_version="BP21-v1", source_limitations=(),
+                actor_ref="player", tick=3, reason="Reject missing limitations")
+
+
     def test_source_supersession_links_affected_leads_without_rewriting_original_basis(self):
         inv = link_source(self.inv, source_ref="SOURCE-OLD", actor_ref="player",
             tick=2, reason="Link original source", event_id="SOURCE-LINK-OLD",
