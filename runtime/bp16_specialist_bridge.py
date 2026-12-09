@@ -358,6 +358,25 @@ def progress_bp20_surveillance(investigation: Investigation, registry: Specialis
         for x in registry.dispatches)), changed
 
 
+def assess_bp20_surveillance_coverage(investigation: Investigation, registry: SpecialistRegistry, *,
+                                           request_id: str, actor_ref: str,
+                                           access_policy: GameAccessPolicy):
+    """Read BP20's bounded coverage statement through BP42; never infer absence."""
+    if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
+        raise SpecialistDispatchError("investigation and specialist registry are required")
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="read", investigation_id=investigation.investigation_id,
+            purpose="view_investigation")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied surveillance coverage read") from exc
+    dispatch = next((x for x in registry.dispatches
+        if x.request_id == request_id and x.owner_division == "BP20"), None)
+    if dispatch is None or dispatch.source_record.__class__.__name__ != "SurveillanceOperation":
+        raise SpecialistDispatchError("a BP20 surveillance operation is required")
+    return bp20.assess_coverage(dispatch.source_record)
+
+
 def progress_bp21_intelligence(investigation: Investigation, registry: SpecialistRegistry, *,
                               request_id: str, actor_ref: str, tick: int,
                               access_policy: GameAccessPolicy, operation: str,
