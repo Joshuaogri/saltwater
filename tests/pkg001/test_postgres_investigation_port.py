@@ -1,0 +1,87 @@
+import unittest
+from runtime.bp16_investigation import create_investigation
+from runtime.postgres_investigation_port import PostgresInvestigationPort, PostgresInvestigationPortError
+
+
+class Cursor:
+    def __init__(self, row=None, rows=None):
+        self.row, self.rows, self.calls = row, list(rows or []), []
+    def execute(self, query, params=None):
+        self.calls.append((query, params))
+    def fetchone(self):
+        return self.row
+    def fetchall(self):
+        return self.rows
+    def __enter__(self):
+        return self
+    def __exit__(self, *_args):
+        return False
+
+
+class Connection:
+    def __init__(self, cursor):
+        self._cursor = cursor
+    def cursor(self):
+        return self._cursor
+    def __enter__(self):
+        return self
+    def __exit__(self, *_args):
+        return False
+
+
+class BP16PostgresInvestigationPortTests(unittest.TestCase):
+    def setUp(self):
+        self.inv = create_investigation(investigation_id="INV-1", case_id="CASE-1",
+            title="Port test", actor_ref="player", tick=10)
+
+    def test_save_uses_atomic_snapshot_writer_and_expected_version(self):
+        cursor = Cursor(("INV-1", 1, False))
+        port = PostgresInvestigationPort(lambda: Connection(cursor))
+        result = port.save(self.inv, expected_version=0, actor_ref="player", tick=10,
+            reason="Initial durable checkpoint", idempotency_key="bp16:inv1:v1")
+        self.assertEqual(result, {"investigation_id":"INV-1","record_version":1,"replayed":False})
+        query, params = cursor.calls[0]
+        self.assertIn("save_investigation_snapshot", query)
+        self.assertEqual(params[:3], ("INV-1","CASE-1",0))
+        self.assertIn('"investigation_id":"INV-1"', params[3])
+
+    def test_save_rejects_invalid_version_and_non_investigation(self):
+        cursor = Cursor()
+        port = PostgresInvestigationPort(lambda: Connection(cursor))
+        with self.assertRaises(ValueError):
+            port.save(self.inv, expected_version=-1, actor_ref="player", tick=10,
+                reason="x", idempotency_key="key")
+        with self.assertRaises(ValueError):
+            port.save({}, expected_version=0, actor_ref="player", tick=10,
+                reason="x", idempotency_key="key")
+        self.assertEqual(cursor.calls, [])
+
+    def test_reader_restores_snapshot(self):
+        from runtime.bp16_investigation import investigation_snapshot
+        cursor = Cursor((investigation_snapshot(self.inv),))
+        port = PostgresInvestigationPort(lambda: Connection(cursor))
+        restored = port.get("INV-1")
+        self.assertEqual(restored, self.inv)
+        self.assertIn("sw_police.investigation_record", cursor.calls[0][0])
+
+    def test_history_reader_is_chronological(self):
+        cursor = Cursor(rows=[("SNAPSHOT:1","INVESTIGATION_SNAPSHOT_SAVED","player",10,
+            "Initial",[], "key-1", {})])
+        port = PostgresInvestigationPort(lambda: Connection(cursor))
+        rows = port.history("INV-1")
+        self.assertEqual(rows[0]["event_kind"], "INVESTIGATION_SNAPSHOT_SAVED")
+        self.assertIn("ORDER BY effective_tick,event_id", cursor.calls[0][0])
+
+    def test_database_failure_is_wrapped(self):
+        class Broken:
+            def __enter__(self):
+                raise RuntimeError("offline")
+            def __exit__(self, *_args):
+                return False
+        port = PostgresInvestigationPort(lambda: Broken())
+        with self.assertRaises(PostgresInvestigationPortError):
+            port.get("INV-1")
+
+
+if __name__ == "__main__":
+    unittest.main()
