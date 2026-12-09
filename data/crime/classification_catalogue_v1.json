@@ -81,6 +81,46 @@
       "code": "SMUGGLING",
       "label": "Smuggling",
       "offence_concept_code": "SW-OFF-SMUGGLING"
+    },
+    {
+      "code": "SEXUAL_VIOLENCE",
+      "label": "Sexual violence and offences",
+      "offence_concept_code": "SW-OFF-SEXUAL-VIOLENCE"
+    },
+    {
+      "code": "DRUG_OFFENCES",
+      "label": "Drug offences",
+      "offence_concept_code": "SW-OFF-DRUG-OFFENCES"
+    },
+    {
+      "code": "WEAPONS_OFFENCES",
+      "label": "Weapons offences",
+      "offence_concept_code": "SW-OFF-WEAPONS-OFFENCES"
+    },
+    {
+      "code": "PUBLIC_ORDER",
+      "label": "Public-order offences",
+      "offence_concept_code": "SW-OFF-PUBLIC-ORDER"
+    },
+    {
+      "code": "STALKING_HARASSMENT",
+      "label": "Stalking and harassment",
+      "offence_concept_code": "SW-OFF-STALKING-HARASSMENT"
+    },
+    {
+      "code": "ENVIRONMENTAL_OFFENCES",
+      "label": "Environmental offences",
+      "offence_concept_code": "SW-OFF-ENVIRONMENTAL-OFFENCES"
+    },
+    {
+      "code": "ANIMAL_CRUELTY",
+      "label": "Animal cruelty and wildlife offences",
+      "offence_concept_code": "SW-OFF-ANIMAL-CRUELTY"
+    },
+    {
+      "code": "JUSTICE_OBSTRUCTION",
+      "label": "Justice and process obstruction",
+      "offence_concept_code": "SW-OFF-JUSTICE-OBSTRUCTION"
     }
   ],
   "non_crime_categories": [
