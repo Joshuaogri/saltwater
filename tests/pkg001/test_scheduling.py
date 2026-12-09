@@ -95,6 +95,57 @@ class TickSchedulerTests(unittest.TestCase):
         self.kernel.transition(Lifecycle.READY)
         self.assertFalse(self.scheduler.dispatch_one())
 
+    def test_pause_after_claim_releases_unstarted_work_for_resume(self):
+        self.start()
+        kernel = self.kernel
+
+        class PauseAfterClaimStore(InMemoryScheduleStore):
+            def claim_due(self, world_tick):
+                claimed = super().claim_due(world_tick)
+                if claimed is not None:
+                    kernel.transition(Lifecycle.PAUSED)
+                return claimed
+
+        store = PauseAfterClaimStore()
+        calls = []
+        scheduler = TickScheduler(
+            self.kernel, store,
+            {"police": lambda schedule, *, world_tick: (
+                calls.append(schedule.schedule_id) or ScheduleExecutionResult(True)
+            )},
+        )
+        sid = scheduler.register(ScheduleDefinition("police", "pause-race", 0, "pause-race"))
+        self.assertFalse(scheduler.dispatch_one())
+        row = store.inspect(sid)
+        self.assertEqual(row["status"], "pending")
+        self.assertEqual(row["attempt_count"], 0)
+        self.assertIsNone(row["claim_token"])
+        self.assertEqual(calls, [])
+
+        self.kernel.transition(Lifecycle.RUNNING, player_present=True)
+        self.assertTrue(scheduler.dispatch_one())
+        self.assertEqual(calls, [sid])
+        self.assertEqual(store.inspect(sid)["status"], "completed")
+
+    def test_pause_after_owner_handoff_keeps_ambiguous_claim_for_reconciliation(self):
+        self.start()
+        sid = self.scheduler.register(ScheduleDefinition(
+            "police", "owner-handoff-pause", 0, "owner-handoff-pause"
+        ))
+
+        def pause_during_owner(schedule, *, world_tick):
+            self.calls.append(("police", schedule.schedule_id, world_tick, schedule.idempotency_key))
+            self.kernel.transition(Lifecycle.PAUSED)
+            return ScheduleExecutionResult(True)
+
+        self.scheduler.handlers["police"] = pause_during_owner
+        self.assertFalse(self.scheduler.dispatch_one())
+        row = self.store.inspect(sid)
+        self.assertEqual(row["status"], "claimed")
+        self.assertEqual(row["attempt_count"], 1)
+        self.assertIsNotNone(row["claim_token"])
+        self.assertEqual(len(self.calls), 1)
+
     def test_deterministic_due_priority_and_id_order(self):
         self.start()
         low = self.scheduler.register(ScheduleDefinition("police", "low", 0, "low", priority=1))
