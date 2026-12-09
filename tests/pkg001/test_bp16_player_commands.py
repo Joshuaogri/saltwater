@@ -202,6 +202,72 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertNotIn("hidden_truth", rendered)
 
 
+
+    def test_show_interview_composes_bp42_owner_read_with_player_facing_bp19_output(self):
+        from runtime.bp16_access import require_source_read
+        from runtime.bp16_specialist_bridge import SpecialistDispatch, SpecialistRegistry
+        from runtime.bp19_interviews import create_interview, change_state, add_turn
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit,
+        )
+        from runtime.postgres_bp16_specialist_workflow_service import (
+            PostgresBP16SpecialistWorkflowService,
+        )
+        interview = create_interview(
+            interview_id="INT-PLAYER-E2E", case_id="CASE-PLAYER-E2E",
+            participants=("PERSON-E2E", "OFFICER-E2E"),
+            purpose="Record an authorised interview", actor="npc-director:interviewer",
+            tick=1, event_id="INT-PLAYER-E2E:CREATED",
+        )
+        interview = change_state(interview, state="ACTIVE",
+            actor="npc-director:interviewer", tick=2,
+            event_id="INT-PLAYER-E2E:ACTIVE")
+        interview = add_turn(interview, turn_id="TURN-E2E",
+            speaker_ref="PERSON-E2E", kind="ANSWER",
+            content="I saw the delivery vehicle leave.", tick=3)
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read",
+                "investigation:INV-PLAYER-E2E", "view_investigation", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:INT-PLAYER-E2E", "specialist_owner_record_read", True),
+        ), InMemoryGameAccessAudit(), "bp19-player-view")
+        dispatch = SpecialistDispatch(
+            request_id="REQ-PLAYER-E2E", owner_division="BP19",
+            record_ref="INT-PLAYER-E2E", payload_digest="a" * 64,
+            dispatched_by="player", dispatched_tick=1,
+            source_record=interview,
+        )
+        registry = SpecialistRegistry((dispatch,))
+        class InvestigationPort:
+            def get_versioned(self, investigation_id): return None
+            def save_in_transaction(self, *args, **kwargs): raise AssertionError("unexpected write")
+        class OwnerPort:
+            def __init__(self): self.reads = 0
+            def load_registry(self, investigation_id, **kwargs):
+                self.reads += 1
+                require_source_read(kwargs["access_policy"],
+                    actor_ref=kwargs["actor_ref"], source_ref="INT-PLAYER-E2E",
+                    purpose=kwargs["purpose"])
+                return registry, {"REQ-PLAYER-E2E": 1}
+            def save_dispatch_in_transaction(self, *args, **kwargs):
+                raise AssertionError("unexpected owner write")
+        class Authority:
+            def require_authority(self, **kwargs):
+                raise AssertionError("read-only interview display must not request write authority")
+        owner_port = OwnerPort()
+        workflow = PostgresBP16SpecialistWorkflowService(
+            lambda: None, InvestigationPort(), owner_port, policy, Authority())
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", Mock()):
+            service = PostgresBP16PlayerService(
+                lambda: None, Mock(), "P-1", access_policy=policy,
+                specialist_workflow=workflow)
+            rendered = service.show_interview("INV-PLAYER-E2E", "REQ-PLAYER-E2E")
+        self.assertEqual(owner_port.reads, 1)
+        self.assertIn("Interview INT-PLAYER-E2E", rendered)
+        self.assertIn("Tick 3 | PERSON-E2E | ANSWER: I saw the delivery vehicle leave.", rendered)
+        self.assertNotIn("hidden_truth", rendered)
+
+
     def test_show_surfaces_source_correction_notice_and_preserves_original_lead_basis(self):
         from runtime.bp16_investigation import link_source, record_source_supersession
         inv = create_investigation(investigation_id="INV-SOURCE-CORRECTION",
