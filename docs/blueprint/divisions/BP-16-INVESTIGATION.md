@@ -7,7 +7,7 @@
 **Design status:** 20/20 policy decisions resolved as implementation defaults; cross-blueprint owner authority remains with each owning BP  
 **Implementation status:** EXPANDED — investigation runtime, BP17–BP27 specialist owner adapters, BP30 scoped authority register and dispatch validation, BP42 access gateway and shared output-security boundary, PostgreSQL persistence, BP15 chronology routing, and BP39 checkpoint-bound handover recovery acceptance  
 **Test execution status:** The previously recorded focused BP16 and disposable-PostgreSQL suites passed. New criterion-specific acceptance for INV-AT-015 has been committed; fast-feedback run 48308774874 and disposable PostgreSQL run 48308774580 are pending for the latest reconciliation commit.
-**Verification status:** PARTIAL — 120/120 criteria dispositioned: 52 PASS, 42 PARTIAL, 26 BLOCKED. BP30 dispatch validation and BP39 interrupted-handover recovery now have focused and disposable-PostgreSQL evidence; mandatory authority wiring, complete chronology projection, owner-domain lifecycle coverage, hidden-truth/security, concurrency, idempotency, scale and full 120-criterion acceptance remain open.  
+**Verification status:** PARTIAL — 120/120 criteria dispositioned: 54 PASS, 40 PARTIAL, 26 BLOCKED. BP30 dispatch validation and BP39 interrupted-handover recovery now have focused and disposable-PostgreSQL evidence; mandatory authority wiring, complete chronology projection, owner-domain lifecycle coverage, hidden-truth/security, concurrency, idempotency, scale and full 120-criterion acceptance remain open.  
 **Authority:** Saltwater master blueprint, 52→44 crosswalk v1.2, source JSON (unchanged)  
 **Scope boundary:** Investigation work performed within a case; not case identity/lifecycle, incident dispatch, source-domain evidence production, legal process or hidden occurrence truth.
 
@@ -920,7 +920,7 @@ This remains a full design draft with a now-resolved policy register and an expl
 - Specification: **DESIGNED_DRAFT — the 20 policy decisions are resolved in BP-16-DESIGN-DECISIONS.md; full acceptance closure remains outstanding.**
 - User direction: **The user expressly instructed ChatGPT to resolve/formally approve the 20 decisions and continue the five remaining completion areas.**
 - Implementation: **EXPANDED IMPLEMENTATION COMMITTED** — investigative records, tasks, leads, hypotheses, decisions, task retry/priority/due-tick controls, plan/report drafts, specialist dispatch bridge to BP17–BP27, BP42 access gateway, PostgreSQL snapshots, and BP39 checkpoint binding.
-- Acceptance reconciliation: **120/120 IDs individually dispositioned** in BP-16-INV-AT-RECONCILIATION.md. Current ledger: 52 PASS, 42 PARTIAL, 26 BLOCKED. The catalogue reconciliation test does not convert PARTIAL/BLOCKED into PASS.
+- Acceptance reconciliation: **120/120 IDs individually dispositioned** in BP-16-INV-AT-RECONCILIATION.md. Current ledger: 54 PASS, 40 PARTIAL, 26 BLOCKED. The catalogue reconciliation test does not convert PARTIAL/BLOCKED into PASS.
 - Test execution: **LATEST FAST-FEEDBACK AND DISPOSABLE POSTGRESQL RUNS PENDING** for the additive bridge, access, task and checkpoint work; no new pass is claimed until those runs complete.
 - Verification: **PARTIAL** — 120 criteria are reconciled; the 32 blocked and 49 partial outcomes remain open. BP17–BP27 source records are now created through their existing runtime APIs, but their independent durable persistence remains with their owner domains.
 - Neon/database writes: **NONE; NOT AUTHORISED**
