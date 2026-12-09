@@ -330,6 +330,8 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
+          psql -v ON_ERROR_STOP=1 -c "ALTER ROLE sw_game_readonly NOINHERIT; ALTER ROLE sw_game_command NOINHERIT;"
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0040_game_execution_roles.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
           # BP30 governance authority resolver is a prerequisite for approved BP32 qualification definitions and awards.
           psql -v ON_ERROR_STOP=1 -f db/proposals/0061_bp30_governance_authority_records.sql
