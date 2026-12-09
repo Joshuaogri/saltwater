@@ -11,7 +11,7 @@ from runtime.bp43_quality_assurance import (
 LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
-RUNS = {
+RUNS = {\n    "48391742860": {\n        "commit": "12f73d2761a436cb54979dd64ac91734fd4e8803",\n        "environment": "fast-investigation-job",\n        "executed_at": datetime(2026, 12, 9, 19, 56, 21, tzinfo=timezone.utc),\n    },
     "48388971191": {
         "commit": "06810936d333b7037a220e6eab25f757986e4a53",
         "environment": "fast-feedback",
@@ -164,8 +164,8 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_every_original_criterion_has_a_bp43_record_and_explicit_disposition(self):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
-        self.assertEqual(summary.passed, 67)
-        self.assertEqual(summary.blocked, 53)
+        self.assertEqual(summary.passed, 69)
+        self.assertEqual(summary.blocked, 51)
         self.assertEqual(summary.incomplete, 0)
         self.assertFalse(summary.release_ready)
         self.assertEqual(len(qa.results()), 120)
@@ -173,7 +173,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_all_passes_reference_reproducible_successful_workflows(self):
         qa, _ = build_bp43_register()
         passed = [result for result in qa.results() if result.status == ResultStatus.PASS]
-        self.assertEqual(len(passed), 67)
+        self.assertEqual(len(passed), 69)
         self.assertTrue(all(result.evidence_ref and result.commit in {
             value["commit"] for value in RUNS.values()
         } for result in passed))
@@ -181,7 +181,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_partial_and_blocked_criteria_cannot_be_promoted_to_pass(self):
         qa, _ = build_bp43_register()
         blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
-        self.assertEqual(len(blocked), 53)
+        self.assertEqual(len(blocked), 51)
         self.assertTrue(all(result.reason and not result.evidence_ref for result in blocked))
 
 
