@@ -380,6 +380,26 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(changed.items[-1].created_by, "npc-director:detective-1")
         self.assertEqual(granted.calls[0]["scope_ref"], "investigation:I-1")
 
+        decision_attributes = dict(changed.items[-1].attributes)
+        with self.assertRaises(PermissionError):
+            update_work_item(changed, record_id="NPC-DEC-AUTHORISED",
+                status="REVISED", actor_ref="npc-director:detective-1",
+                tick=3, reason="Unauthorised amendment",
+                event_id="NPC-DEC-UPDATE-DENIED", attributes=decision_attributes)
+        amended = update_work_item(changed, record_id="NPC-DEC-AUTHORISED",
+            status="REVISED", actor_ref="npc-director:detective-1",
+            tick=3, reason="Authorised amendment",
+            event_id="NPC-DEC-UPDATE-AUTHORISED", attributes=decision_attributes,
+            authority_register=granted)
+        self.assertEqual(next(x for x in amended.items
+            if x.record_id == "NPC-DEC-AUTHORISED").status, "REVISED")
+        with self.assertRaises(InvestigationError):
+            update_work_item(amended, record_id="NPC-DEC-AUTHORISED",
+                status="REVISED", actor_ref="player", tick=4,
+                reason="Attempt to rewrite authority basis",
+                event_id="NPC-DEC-AUTHORITY-REWRITE",
+                attributes={**decision_attributes, "authority_ref":"AUTH:REPLACED"})
+
     def test_decisions_require_exact_immutable_version_for_each_source(self):
         from runtime.bp16_investigation import record_decision
         with self.assertRaises(InvestigationError):
