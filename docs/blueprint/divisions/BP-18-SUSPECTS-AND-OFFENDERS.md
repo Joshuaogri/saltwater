@@ -3,9 +3,9 @@
 **Project:** Saltwater  
 **Division:** BP-18 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — consolidated 12-criterion formal acceptance catalogue adopted; detailed legacy requirements retained for traceability  
-**Implementation:** MINIMAL_BASELINE_IMPLEMENTED  
-**Test execution:** MINIMAL_BASELINE_TESTS_PASSED  
-**Verification:** PARTIAL — minimal baseline only  
+**Implementation:** ADDITIVE_BASELINE_STRENGTHENED — case-scoped role records, source/uncertainty fields, alternative explanations, append-only correction events and fail-closed restricted views  
+**Test execution:** 12 focused acceptance regressions authored; local execution passed; GitHub Actions verification pending  
+**Verification:** PARTIAL — core BP18 behaviour strengthened; canonical owner validation, integrated BP42/BP27 enforcement, NPC knowledge boundary and durable BP39 recovery remain unverified  
 **Authority:** Derived from the unchanged 52-division source blueprint and 52→44 crosswalk. This draft does not approve canon or structural changes.
 
 ## 1. Purpose
@@ -572,9 +572,9 @@ This is a full division design draft, not user-approved design or implementation
 
 - Specification: **DESIGNED_DRAFT — full 125-criterion specification and 15 open policy decisions are not approved.**
 - User approval: **PENDING**
-- Implementation: **MINIMAL BASELINE IMPLEMENTED** (BP03/BP15 references, documented-basis role episodes, compact POI/suspect/accused/adjudicated-offender vocabulary, validated historised status transitions, source links and immutable event history).
-- Test execution: **MINIMAL BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-suspects-and-offenders` group.
-- Verification: **PARTIAL** — focused baseline tests passed; identity confidence, detailed procedural interfaces, permission enforcement, pause integration, durable BP38/BP39 storage and full SUS-AT catalogue remain unverified.
+- Implementation: **ADDITIVE BASELINE STRENGTHENED** (case-specific BP03/BP15 references; controlled canonical/unresolved identity reference; documented basis, confidence, limitations and scope; protected-trait/association-only basis rejection; separate POI/suspect/accused/adjudicated-offender roles; append-only alternative and correction events; case-bound, fail-closed restricted read helper; fixed allow-list view with no generator-truth fields).
+- Test execution: **12 focused acceptance regressions authored** in `tests/pkg001/test_bp18_suspects_offenders.py`; a local execution of the 12 corresponding behavioural checks passed. GitHub Actions execution for the new commit is pending and is not yet claimed.
+- Verification: **PARTIAL** — the focused unit scope is expanded, but BP03 identity resolution is not called by this module; BP27/BP42 are not yet authoritative runtime integrations; BP35/BP37 pause/NPC knowledge integration and BP38/BP39 durable persistence/recovery are not demonstrated. The 12 formal criteria are not certified complete.
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-19 — Interviews and Interrogations**. BP-19 must own interview planning, procedural status, questions, answers, recordings and statement versions while preserving source integrity, player agency and the hidden-truth rule.
@@ -595,7 +595,7 @@ Implemented in `runtime/bp18_suspects_offenders.py`:
 
 This is a compact executable baseline, not completion of all 125 SUS-AT criteria. Identity confidence, detailed procedural interfaces, permission enforcement, pause integration and durable BP38/BP39 storage remain for their owning blueprints/integration stage.
 
-Focused tests: `tests/pkg001/test_bp18_suspects_offenders.py`; included in fast feedback. Execution is pending GitHub Actions evidence.
+Focused tests: `tests/pkg001/test_bp18_suspects_offenders.py`; included in the `suspects-and-offenders` fast-feedback group. The expanded 12-test suite is pending GitHub Actions evidence.
 
 
 ---
@@ -603,3 +603,18 @@ Focused tests: `tests/pkg001/test_bp18_suspects_offenders.py`; included in fast 
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **12 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+
+---
+
+## BP18 additive implementation note (2026-12-10)
+
+The compact module has been strengthened without changing its ownership boundaries:
+- Explicit BP03 canonical-person versus source-backed unresolved-identity reference type; BP18 still does not create or reconcile identities.
+- Confidence, scope and limitations are retained separately from the allegation basis.
+- A small deny-list rejects protected-trait and association-only basis phrases; it is a safeguard, not a substitute for a configured authorisation policy.
+- Alternative explanations and corrections append immutable events and retain the original basis.
+- Case-scoped read helper checks the requested case and fails closed for restricted/sealed records unless the principal is in the configured audience.
+- The player-facing projection is an explicit allow-list and has no generator-truth, culprit-rank or hidden-relevance fields.
+
+These are local domain safeguards. They do not establish BP03 identity matching, BP27 legal state, BP42 global permissions, NPC knowledge isolation, pause integration, or BP39 durable recovery. The BP18 evidence register records these boundaries as PARTIAL until owner-level integration and reproducible CI evidence exist.
