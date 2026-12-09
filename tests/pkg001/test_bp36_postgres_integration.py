@@ -1,20 +1,13 @@
 """BP36 real PostgreSQL acceptance; run only against disposable PostgreSQL."""
+import hashlib
 import os
 import unittest
 
 import psycopg
 
 from runtime.bp36_postgres import BP36PostgresError, BP36PostgresWriter
-from runtime.bp36_social_context import (
-    SocialContextError,
-    bp42_social_context_authorizer,
-)
-from runtime.bp42_game_access import (
-    GameAccessPolicy,
-    InMemoryGameAccessAudit,
-    GameGrant,
-    GameActorKind,
-)
+from runtime.bp36_social_context import SocialContextError
+from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 
 
 class BP36PostgresIntegrationTests(unittest.TestCase):
@@ -62,14 +55,45 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
             ("social_context.relationship.create", "social_context:relationships", "social_context_recording"),
             ("social_context.relationship.read", "relationship:*", "social_context_access"),
         )
-        audit = InMemoryGameAccessAudit()
-        policy = GameAccessPolicy(
-            tuple(GameGrant(GameActorKind.PLAYER, action, resource, purpose)
-                  for action, resource, purpose in actions),
-            audit,
-            policy_version="bp36-disposable-integration-v1",
+        from uuid import uuid4
+        principal_id = uuid4()
+        session_id = uuid4()
+        token = f"bp36-disposable-token:{suffix}"
+        policy_version = f"bp36-disposable-{suffix}"
+        with self.connect() as conn:
+            conn.execute("UPDATE sw_auth.policy_version SET active=false WHERE active")
+            conn.execute(
+                "INSERT INTO sw_auth.policy_version(policy_version,description,active) VALUES (%s,%s,true)",
+                (policy_version, "Disposable BP36 integration policy"),
+            )
+            conn.execute(
+                """
+                INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind,status)
+                VALUES (%s,%s,%s,'player','active')
+                """,
+                (principal_id, "saltwater-bp36-integration", str(principal_id)),
+            )
+            conn.execute(
+                """
+                INSERT INTO sw_auth.session
+                  (session_id,principal_id,credential_digest,status,issued_at,expires_at,policy_version)
+                VALUES (%s,%s,%s,'active',now()-interval '1 minute',
+                        now()+interval '1 hour',%s)
+                """,
+                (session_id, principal_id, hashlib.sha256(token.encode("utf-8")).digest(), policy_version),
+            )
+            for action, resource, purpose in actions:
+                conn.execute(
+                    """
+                    INSERT INTO sw_auth.permission_grant
+                      (action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from)
+                    VALUES (%s,%s,%s,'allow',%s,%s,now()-interval '1 minute')
+                    """,
+                    (action, resource, purpose, principal_id, policy_version),
+                )
+        authorize = create_bp36_postgres_authorizer(
+            self.connect, lambda actor: token if actor == actor_ref else None,
         )
-        authorize = bp42_social_context_authorizer(policy)
         writer = BP36PostgresWriter(self.connect, authorize)
 
         household_key = f"bp36:integration:household:{suffix}"
@@ -167,16 +191,12 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
                 idempotency_key=relationship_key,
             )
 
-        self.assertGreaterEqual(len(audit.records), 10)
         denied_connects = []
-        denied_policy = GameAccessPolicy(
-            (),
-            InMemoryGameAccessAudit(),
-            policy_version="bp36-disposable-default-deny-v1",
-        )
         denied = BP36PostgresWriter(
             lambda: denied_connects.append(True),
-            bp42_social_context_authorizer(denied_policy),
+            create_bp36_postgres_authorizer(
+                lambda: denied_connects.append(True), lambda actor: None,
+            ),
         )
         with self.assertRaises(SocialContextError):
             denied.get_household(household_id, actor_kind="player", actor_ref=actor_ref)
@@ -189,11 +209,13 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
                   (SELECT count(*) FROM sw_social.household_record WHERE household_id=%s::uuid),
                   (SELECT count(*) FROM sw_social.relationship_record WHERE relationship_id=%s::uuid),
                   (SELECT count(*) FROM sw_social.social_context_event
-                   WHERE idempotency_key IN (%s,%s,%s))
+                   WHERE idempotency_key IN (%s,%s,%s)),
+                  (SELECT count(*) FROM sw_auth.audit WHERE session_id=%s)
                 """,
-                (household_id, relationship_id, household_key, add_key, end_key),
+                (household_id, relationship_id, household_key, add_key, end_key, session_id),
             ).fetchone()
-        self.assertEqual(counts, (1, 1, 3))
+        self.assertEqual(counts[:3], (1, 1, 3))
+        self.assertGreaterEqual(counts[3], 10)
 
 
 if __name__ == "__main__":
