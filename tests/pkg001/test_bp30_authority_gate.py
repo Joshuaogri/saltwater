@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from runtime.bp30_authority_gate import (
     AuthorityGateError, require_action_authority, progress_specialist_owner_governed,
@@ -73,6 +74,25 @@ class BP30AuthorityGateTests(unittest.TestCase):
                 actor_ref="npc-director:judge", tick=3,
                 request_id="INTERVIEW-1", access_policy=object(),
                 operation="STATE", state="CLOSED", event_id="E-1")
+
+    def test_matching_specialist_grant_reaches_owner_api(self):
+        specialist_grant = grant_authority(AuthorityRegister(),
+            authority_ref="BP30:GRANT:INTERVIEW", holder_ref="npc-director:judge",
+            action="interview_progress", scope_ref="investigation:INV-AUTH-GATE",
+            effective_from_tick=3, expires_at_tick=20,
+            actor_ref="npc-director:governor", tick=2,
+            event_id="AUTH-EVENT-INTERVIEW", reason="Interview progression delegation")
+        with patch("runtime.bp16_specialist_bridge.progress_bp19_interview",
+                   return_value=("registry-updated", "interview-updated")) as owner_api:
+            result = progress_specialist_owner_governed(self.inv, "registry",
+                authority_register=specialist_grant,
+                authority_ref="BP30:GRANT:INTERVIEW",
+                owner_operation="BP19_INTERVIEW",
+                actor_ref="npc-director:judge", tick=3,
+                request_id="INTERVIEW-1", access_policy="policy",
+                operation="STATE", state="CLOSED", event_id="E-1")
+        self.assertEqual(result, ("registry-updated", "interview-updated"))
+        owner_api.assert_called_once()
 
     def test_specialist_progression_rejects_unlisted_owner_route(self):
         with self.assertRaises(AuthorityGateError):
