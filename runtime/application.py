@@ -288,6 +288,7 @@ def create_postgres_player_application(
     npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
     npc_investigation_task_action_provider: Callable[[int], Any] | None = None,
     bp36_credential_for_player: Callable[[str], str | None] | None = None,
+    bp36_credential_for_npc_director: Callable[[str], str | None] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -310,6 +311,8 @@ def create_postgres_player_application(
         raise TypeError("npc_investigation_context_provider must be a trusted callable")
     if bp36_credential_for_player is not None and not callable(bp36_credential_for_player):
         raise TypeError("bp36_credential_for_player must be a trusted callable")
+    if bp36_credential_for_npc_director is not None and not callable(bp36_credential_for_npc_director):
+        raise TypeError("bp36_credential_for_npc_director must be a trusted callable")
     if npc_investigation_task_action_provider is not None:
         if not callable(npc_investigation_task_action_provider):
             raise TypeError("npc_investigation_task_action_provider must be a trusted callable")
@@ -547,7 +550,9 @@ def create_postgres_player_application(
     if bp36_credential_for_player is not None:
         social_context = BP36PostgresWriter(
             connect,
-            create_bp36_postgres_authorizer(connect, bp36_credential_for_player),
+            create_bp36_postgres_authorizer(
+                connect, bp36_credential_for_player, bp36_credential_for_npc_director,
+            ),
         )
     return PostgresPlayerApplication(
         kernel=kernel,
