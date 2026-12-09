@@ -1,0 +1,165 @@
+"""Player/NPC-facing BP16 specialist workflow composition with durable owner records."""
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from runtime.bp16_specialist_bridge import (
+    SpecialistDispatchError,
+    dispatch_specialist_request,
+    progress_bp19_interview,
+    progress_bp20_surveillance,
+    progress_bp21_intelligence,
+    progress_bp23_exhibit,
+    progress_bp24_examination,
+    progress_bp25_arrest_execution,
+    progress_bp25_warrant,
+    progress_bp25_search,
+    progress_bp27_legal_referral,
+)
+from runtime.postgres_investigation_port import PostgresInvestigationPort
+from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
+
+
+PROGRESS_OPERATIONS = {
+    ("BP19", "INTERVIEW"): (progress_bp19_interview, "interview_progress"),
+    ("BP20", "SURVEILLANCE"): (progress_bp20_surveillance, "surveillance_progress"),
+    ("BP21", "INTELLIGENCE"): (progress_bp21_intelligence, "intelligence_progress"),
+    ("BP23", "EXHIBIT"): (progress_bp23_exhibit, "evidence_custody_progress"),
+    ("BP24", "EXAMINATION"): (progress_bp24_examination, "forensic_examination_progress"),
+    ("BP25", "ARREST"): (progress_bp25_arrest_execution, "arrest_execution"),
+    ("BP25", "WARRANT"): (progress_bp25_warrant, "warrant_progress"),
+    ("BP25", "SEARCH"): (progress_bp25_search, "search_progress"),
+    ("BP27", "LEGAL_REFERRAL"): (progress_bp27_legal_referral, "legal_referral_progress"),
+}
+
+
+class PostgresBP16SpecialistWorkflowService:
+    """Atomically dispatch a specialist owner record with its BP16/BP15 link."""
+
+    def __init__(self, connect, investigation_port: PostgresInvestigationPort,
+                 owner_port: PostgresBP16SpecialistOwnerPort, access_policy: Any,
+                 authority_resolver: Any):
+        if not callable(connect):
+            raise TypeError("trusted PostgreSQL connection factory required")
+        if not callable(getattr(investigation_port, "get_versioned", None)) or not callable(
+            getattr(investigation_port, "save_in_transaction", None)
+        ):
+            raise TypeError("versioned BP16 investigation port is required")
+        if not callable(getattr(owner_port, "load_registry", None)) or not callable(
+            getattr(owner_port, "save_dispatch_in_transaction", None)
+        ):
+            raise TypeError("transactional specialist owner port is required")
+        if not callable(getattr(authority_resolver, "require_authority", None)):
+            raise TypeError("durable BP30 authority resolver is required")
+        self._connect = connect
+        self._investigations = investigation_port
+        self._owners = owner_port
+        self._access = access_policy
+        self._authority = authority_resolver
+
+    def dispatch(
+        self, investigation_id: str, request_id: str, payload: Mapping[str, Any], *,
+        actor_ref: str, tick: int, event_id: str, reason: str,
+        investigation_idempotency_key: str,
+        owner_event_id: str, owner_idempotency_key: str,
+    ) -> dict:
+        versioned = self._investigations.get_versioned(investigation_id)
+        if versioned is None:
+            raise SpecialistDispatchError("investigation not found")
+        investigation, investigation_version = versioned
+        registry, owner_versions = self._owners.load_registry(investigation_id)
+        changed, updated_registry, dispatch = dispatch_specialist_request(
+            investigation, registry, request_id=request_id, payload=payload,
+            actor_ref=actor_ref, tick=tick, event_id=event_id,
+            access_policy=self._access, authority_resolver=self._authority,
+        )
+        expected_owner_version = owner_versions.get(request_id, 0)
+        # One database transaction: BP16 snapshot, BP15 chronology projections,
+        # and the typed BP17-BP27 source-owner record either all commit or all roll back.
+        try:
+            with self._connect() as conn:
+                investigation_result = self._investigations.save_in_transaction(
+                    conn, changed, expected_version=investigation_version,
+                    actor_ref=actor_ref, tick=tick, reason=reason,
+                    idempotency_key=investigation_idempotency_key,
+                )
+                owner_result = self._owners.save_dispatch_in_transaction(
+                    conn, investigation_id, dispatch,
+                    expected_version=expected_owner_version,
+                    actor_ref=actor_ref, tick=tick, reason=reason,
+                    event_id=owner_event_id,
+                    idempotency_key=owner_idempotency_key,
+                )
+            return {
+                "investigation_id": investigation_id,
+                "request_id": request_id,
+                "owner_division": dispatch.owner_division,
+                "owner_record_ref": dispatch.record_ref,
+                "investigation_record_version": investigation_result["record_version"],
+                "owner_record_version": owner_result["record_version"],
+                "replayed": investigation_result["replayed"] and owner_result["replayed"],
+            }
+        except Exception as exc:
+            if isinstance(exc, SpecialistDispatchError):
+                raise
+            raise SpecialistDispatchError(
+                "BP16/BP15 specialist dispatch transaction failed; no partial dispatch was committed"
+            ) from exc
+
+    def progress(
+        self, investigation_id: str, request_id: str, operation: str, *,
+        actor_ref: str, authority_ref: str, tick: int, reason: str,
+        event_id: str, idempotency_key: str, **operation_args,
+    ) -> dict:
+        investigation = self._investigations.get(investigation_id)
+        if investigation is None:
+            raise SpecialistDispatchError("investigation not found")
+        registry, owner_versions = self._owners.load_registry(investigation_id)
+        dispatch = next((item for item in registry.dispatches
+                         if item.request_id == request_id), None)
+        if dispatch is None:
+            raise SpecialistDispatchError("durable specialist owner record not found")
+        mapped = PROGRESS_OPERATIONS.get((dispatch.owner_division, operation))
+        if mapped is None:
+            raise SpecialistDispatchError(
+                f"no connected owner lifecycle adapter for {dispatch.owner_division}:{operation}"
+            )
+        progress_function, authority_action = mapped
+        if set(operation_args).intersection({
+            "request_id", "actor_ref", "tick", "access_policy", "investigation", "registry"
+        }):
+            raise SpecialistDispatchError("owner operation arguments cannot override governed context")
+        try:
+            self._authority.require_authority(
+                authority_ref=authority_ref, actor_ref=actor_ref,
+                action=authority_action,
+                scope_ref=f"investigation:{investigation_id}",
+                tick=tick, scope_kind="investigation",
+            )
+            updated_registry, source_record = progress_function(
+                investigation, registry, request_id=request_id,
+                actor_ref=actor_ref, tick=tick, access_policy=self._access,
+                **operation_args,
+            )
+            updated_dispatch = next(item for item in updated_registry.dispatches
+                                    if item.request_id == request_id)
+            saved = self._owners.save_dispatch(
+                investigation_id, updated_dispatch,
+                expected_version=owner_versions[request_id],
+                actor_ref=actor_ref, tick=tick, reason=reason,
+                event_id=event_id, idempotency_key=idempotency_key,
+            )
+            return {
+                "investigation_id": investigation_id,
+                "request_id": request_id,
+                "owner_division": dispatch.owner_division,
+                "owner_record_ref": dispatch.record_ref,
+                "owner_record_version": saved["record_version"],
+                "replayed": saved["replayed"],
+            }
+        except SpecialistDispatchError:
+            raise
+        except Exception as exc:
+            raise SpecialistDispatchError(
+                "BP30/BP42 denied or specialist owner rejected the requested progression"
+            ) from exc
