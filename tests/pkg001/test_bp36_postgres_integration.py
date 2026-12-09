@@ -6,7 +6,9 @@ import unittest
 import psycopg
 
 from runtime.bp36_postgres import BP36PostgresError, BP36PostgresWriter
-from runtime.bp36_social_context import SocialContextError
+from runtime.bp36_social_context import (
+    SocialContextError, bp36_social_context_restore_validator,
+)
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 from runtime.postgres_security import PostgresSessionVerifier
 
@@ -276,6 +278,19 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(disputed_relationship["status"], "DISPUTED")
         self.assertEqual(disputed_relationship["verification"], "DISPUTED")
+
+        restore_gate = bp36_social_context_restore_validator(self.connect, 106)(
+            {"checkpoint_id": "disposable:bp39:bp36"}
+        )
+        self.assertEqual(restore_gate["status"], "pass", restore_gate)
+        self.assertEqual(restore_gate["relationship_count"], 1)
+        self.assertEqual(restore_gate["relationship_state_version_count"], 3)
+        self.assertEqual(restore_gate["household_count"], 1)
+        self.assertEqual(restore_gate["household_membership_count"], 3)
+        earlier_gate = bp36_social_context_restore_validator(self.connect, 105)(
+            {"checkpoint_id": "disposable:bp39:bp36:earlier"}
+        )
+        self.assertEqual(earlier_gate["status"], "fail", earlier_gate)
         with self.connect() as conn:
             state_versions = conn.execute(
                 "SELECT status,verification FROM sw_social.relationship_state_version "
