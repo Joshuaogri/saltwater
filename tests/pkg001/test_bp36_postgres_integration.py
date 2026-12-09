@@ -5,7 +5,16 @@ import unittest
 import psycopg
 
 from runtime.bp36_postgres import BP36PostgresError, BP36PostgresWriter
-from runtime.bp36_social_context import SocialContextError
+from runtime.bp36_social_context import (
+    SocialContextError,
+    bp42_social_context_authorizer,
+)
+from runtime.bp42_game_access import (
+    GameAccessPolicy,
+    GameAccessAudit,
+    GameGrant,
+    GameActorKind,
+)
 
 
 class BP36PostgresIntegrationTests(unittest.TestCase):
@@ -44,12 +53,23 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
             ).fetchone()[0]
         person_ids = (int(first_person), int(second_person))
 
-        decisions = []
-
-        def authorize(actor_kind, actor_ref, action, resource, purpose):
-            decisions.append((actor_kind, actor_ref, action, resource, purpose))
-            return True
-
+        actions = (
+            ("social_context.household.create", "social_context:households", "social_context_recording"),
+            ("social_context.membership.create", "household:*", "social_context_recording"),
+            ("social_context.membership.end", "membership:*", "social_context_recording"),
+            ("social_context.household.read", "household:*", "social_context_access"),
+            ("social_context.membership.read", "membership:*", "social_context_access"),
+            ("social_context.relationship.create", "social_context:relationships", "social_context_recording"),
+            ("social_context.relationship.read", "relationship:*", "social_context_access"),
+        )
+        audit = GameAccessAudit()
+        policy = GameAccessPolicy(
+            tuple(GameGrant(GameActorKind.PLAYER, action, resource, purpose)
+                  for action, resource, purpose in actions),
+            audit,
+            policy_version="bp36-disposable-integration-v1",
+        )
+        authorize = bp42_social_context_authorizer(policy)
         writer = BP36PostgresWriter(self.connect, authorize)
 
         household_key = f"bp36:integration:household:{suffix}"
@@ -147,11 +167,16 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
                 idempotency_key=relationship_key,
             )
 
-        self.assertGreaterEqual(len(decisions), 10)
+        self.assertGreaterEqual(len(audit.records), 10)
         denied_connects = []
+        denied_policy = GameAccessPolicy(
+            (),
+            GameAccessAudit(),
+            policy_version="bp36-disposable-default-deny-v1",
+        )
         denied = BP36PostgresWriter(
             lambda: denied_connects.append(True),
-            lambda *args: False,
+            bp42_social_context_authorizer(denied_policy),
         )
         with self.assertRaises(SocialContextError):
             denied.get_household(household_id, actor_kind="player", actor_ref=actor_ref)
