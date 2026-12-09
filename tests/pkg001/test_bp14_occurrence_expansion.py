@@ -171,8 +171,12 @@ class BP14ExpansionTests(unittest.TestCase):
         self.assertGreater(len(later["contextual_timeline"]), 1)
 
     def test_verified_bp36_relationship_is_reused_without_being_recreated(self):
+        base = self.generate().occurrence
         result = self.generate(social_relationship=SimpleNamespace(
-            party_refs=("SW-PER-A", "SW-PER-B"),
+            party_refs=(
+                base.hidden_truth.perpetrator_person_id,
+                base.hidden_truth.victim_person_id,
+            ),
             relationship_type="FAMILY",
             status="ACTIVE",
             verification="VERIFIED",
