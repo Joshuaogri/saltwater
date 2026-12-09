@@ -263,7 +263,7 @@ def read_household_membership(membership: HouseholdMembership, *, actor_kind: st
     require_social_context_access(
         authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
         action="social_context.membership.read",
-        resource=f"household:{membership.household_id}",
+        resource=f"membership:{membership.membership_id}",
         purpose="social_context_access",
     )
     return membership
