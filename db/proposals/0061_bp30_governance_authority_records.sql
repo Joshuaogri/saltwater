@@ -22,8 +22,7 @@ CREATE TABLE sw_governance.authority_grant (
   CHECK(length(trim(grantor_ref))>0 AND length(trim(recipient_ref))>0
     AND length(trim(authority_code))>0 AND length(trim(permitted_action))>0
     AND length(trim(scope_kind))>0 AND length(trim(scope_ref))>0
-    AND length(trim(source_decision_ref))>0 AND length(trim(source_ref))>0)
-,
+    AND length(trim(source_decision_ref))>0 AND length(trim(source_ref))>0),
   parent_authority_grant_id text REFERENCES sw_governance.authority_grant(authority_grant_id),
   delegated_by_session_id uuid REFERENCES sw_auth.session(session_id),
   delegation_idempotency_key text UNIQUE);
@@ -292,17 +291,28 @@ BEGIN
     RAISE EXCEPTION 'recipient conflicts with delegation ancestry or an ancestor grant is inactive';
   END IF;
 
-  SELECT * INTO STRICT v_decision
-  FROM sw_governance.governance_decision
-  WHERE decision_id=v_parent.source_decision_ref
-    AND authority_grant_id=v_parent.authority_grant_id
-    AND decision_status IN ('approved','approved_with_conditions')
-    AND decision_class=v_parent.permitted_action
-    AND scope_kind=v_parent.scope_kind AND scope_ref=v_parent.scope_ref
-    AND proposer_ref<>approver_ref AND approver_ref=v_parent.recipient_ref
-    AND effective_tick<=v_tick
-    AND (expires_tick IS NULL OR v_tick<expires_tick)
-  FOR SHARE;
+  WITH RECURSIVE ancestors AS (
+    SELECT g.* FROM sw_governance.authority_grant g
+    WHERE g.authority_grant_id=p_parent_grant_id
+    UNION ALL
+    SELECT parent.* FROM sw_governance.authority_grant parent
+    JOIN ancestors child
+      ON parent.authority_grant_id=child.parent_authority_grant_id
+  )
+  SELECT d.* INTO STRICT v_decision
+  FROM sw_governance.governance_decision d
+  JOIN ancestors root
+    ON root.authority_grant_id=d.authority_grant_id
+   AND root.parent_authority_grant_id IS NULL
+  WHERE d.decision_id=v_parent.source_decision_ref
+    AND d.decision_status IN ('approved','approved_with_conditions')
+    AND d.decision_class=v_parent.permitted_action
+    AND d.scope_kind=v_parent.scope_kind AND d.scope_ref=v_parent.scope_ref
+    AND d.proposer_ref<>d.approver_ref
+    AND d.approver_ref=root.recipient_ref
+    AND d.effective_tick<=v_tick
+    AND (d.expires_tick IS NULL OR v_tick<d.expires_tick)
+  FOR SHARE OF d;
   IF v_decision.expires_tick IS NOT NULL AND p_effective_to_tick>v_decision.expires_tick THEN
     RAISE EXCEPTION 'child delegation cannot outlive its approving governance decision';
   END IF;
