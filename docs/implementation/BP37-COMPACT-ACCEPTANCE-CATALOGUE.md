@@ -1,13 +1,13 @@
-# BP37 — Compact acceptance catalogue
+# BP37 — Legacy AT traceability and implementation subtest map
 
 **Blueprint:** BP-37 Time and Scheduling  
 **Catalogue version:** 1.0  
 **Effective:** 2026-12-09  
-**Catalogue limit:** 29 integrated suites (maximum permitted: 40)  
-**Traceability:** Preserves every original BP37 AT-001–AT-130 identifier exactly once. No requirement is deleted, weakened or silently promoted to PASS.  
+**Implementation subtest groups:** 28 (maximum permitted formal criteria per blueprint: 40)  
+**Formal sign-off denominator:** 12 criteria, governed by the canonical [BP17–BP44 Streamlined Acceptance Catalogue](../blueprint/BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md). These 28 groups are implementation-level traceability/test groupings, not additional formal sign-off criteria. **Traceability:** Preserves every original BP37 AT-001–AT-130 identifier exactly once. No requirement is deleted, weakened or silently promoted to PASS.  
 **Execution rule:** A suite is PASS only when all mapped requirements have reproducible evidence. Existing unit/SQL coverage of only part of a suite is recorded as PARTIAL.
 
-## Compact suites
+## Implementation subtest groups
 
 | Suite | Integrated acceptance scope | Original IDs | Current evidence |
 |---|---|---|---|
@@ -40,11 +40,12 @@
 | BP37-S27 | Diagnostics distinguish blocked, deferred, rejected and failed work | AT-128 | NOT EVIDENCED — the complete diagnostic taxonomy is not implemented across the scheduler. |
 | BP37-S28 | Specification does not authorise a production Neon write | AT-130 | VERIFIED AS A GOVERNANCE RESTRICTION — this work uses disposable PostgreSQL only; no production Neon write is authorised. |
 
-## Catalogue reconciliation
+## Traceability reconciliation
 
-- Original catalogue: 130 individual design criteria.
-- Streamlined catalogue: 28 integrated acceptance suites.
+- Legacy source catalogue: 130 individual design criteria.
+- Implementation subtest groups: 28.
 - Original IDs retained: AT-001 through AT-130, each mapped once.
+- Formal criteria added beyond the canonical 12: 0.
 - Requirements removed: 0.
 - Requirements marked PASS solely because a design or adapter exists: 0.
 - Remaining full-suite status: not complete. PARTIAL means only a subset of mapped requirements has current evidence; NOT EVIDENCED means no sufficient integrated evidence is recorded.
@@ -59,4 +60,4 @@ The BP37-02 pause-boundary correction adds a specific guard within BP37-S03, BP3
 
 ## Explicit non-completion
 
-BP37 remains PARTIAL. This catalogue does not declare the 28 suites passed, does not approve a production database write, and does not transfer domain policy or action authority from BP04/BP08/BP26–BP29/BP33/BP35/BP39/BP42.
+BP37 remains PARTIAL. This mapping does not create formal criteria beyond the canonical 12, does not declare the 28 implementation groups passed, does not approve a production database write, and does not transfer domain policy or action authority from BP04/BP08/BP26–BP29/BP33/BP35/BP39/BP42.
