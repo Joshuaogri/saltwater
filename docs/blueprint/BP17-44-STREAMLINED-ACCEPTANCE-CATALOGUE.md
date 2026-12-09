@@ -49,7 +49,7 @@
 | BP42 | Security and permissions | 14 |
 | BP43 | Testing and quality assurance | 12 |
 | BP44 | Configuration and change control | 12 |
-| **Total** | **28 blueprints** | **294** |
+| **Total** | **28 blueprints** | **299** |
 
 **Maximum permitted:** 40 per blueprint. **Actual maximum in this catalogue:** 14.
 
