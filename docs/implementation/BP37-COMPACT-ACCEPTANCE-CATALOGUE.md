@@ -40,6 +40,27 @@
 | BP37-S27 | Diagnostics distinguish blocked, deferred, rejected and failed work | AT-128 | NOT EVIDENCED — the complete diagnostic taxonomy is not implemented across the scheduler. |
 | BP37-S28 | Specification does not authorise a production Neon write | AT-130 | VERIFIED AS A GOVERNANCE RESTRICTION — this work uses disposable PostgreSQL only; no production Neon write is authorised. |
 
+## Formal sign-off criteria mapping
+
+The canonical formal denominator remains the 12 criteria in the BP17–BP44 catalogue. The implementation subtest groups below provide supporting traceability only.
+
+| Formal criterion | Formal outcome | Supporting implementation groups |
+|---|---|---|
+| BP37-AT-01 | One versioned authoritative clock, calendar and timezone | S01, S02 |
+| BP37-AT-02 | Explicit, bounded simulation-time advancement with no wall-clock progression | S01, S03, S04, S05 |
+| BP37-AT-03 | Pause freezes all world activity; resume uses the exact committed watermark | S03, S05, S20, S28 |
+| BP37-AT-04 | Calendar/timezone conversion is explicit and deterministic | S02, S09, S16 |
+| BP37-AT-05 | Schedules have stable identity, owner, version and action authority | S06, S07, S13, S18 |
+| BP37-AT-06 | Recurrence and exceptions are bounded, versioned and preserve history | S07, S08, S09, S10 |
+| BP37-AT-07 | Equal-time ordering is deterministic and respects causal prerequisites | S11, S12 |
+| BP37-AT-08 | BP37 makes work due; BP35 coordinates owner validation and commit | S12, S13, S14, S21, S27 |
+| BP37-AT-09 | Deadlines, overdue status and availability derive only from simulation time | S15, S17, S18, S19, S20, S25 |
+| BP37-AT-10 | Concurrent operations and retries do not duplicate advancement or actions | S01, S04, S05, S07, S12, S13, S14, S24 |
+| BP37-AT-11 | Temporal fact distinctions and historical corrections preserve chronology | S05, S08, S15, S16, S24 |
+| BP37-AT-12 | Clock, schedule state and evidence survive persistence/recovery with security and scale controls | S05, S08, S21, S22, S23, S24, S25, S26, S27, S28 |
+
+A supporting group may map to more than one formal criterion because it exercises a shared invariant. This does not increase the formal criterion count or imply that any mapped criterion has passed.
+
 ## Traceability reconciliation
 
 - Legacy source catalogue: 130 individual design criteria.
