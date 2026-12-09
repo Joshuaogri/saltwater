@@ -254,20 +254,7 @@ def generate_expanded_occurrence(
     institutional = choose("institutional_contexts")
     chronology = choose("chronology_profiles")
 
-    profiles, variation_effects = apply_variation_effects(
-        variation_code, catalogue=catalogue, profiles={
-            "chronology": chronology, "recurrence": recurrence, "reporting": reporting,
-            "affected": affected_party, "institutional": institutional,
-            "environment": environmental, "economic": economic,
-        },
-    )
-    chronology = profiles["chronology"]
-    recurrence = profiles["recurrence"]
-    reporting = profiles["reporting"]
-    affected_party = profiles["affected"]
-    institutional = profiles["institutional"]
-    environmental = profiles["environment"]
-    economic = profiles["economic"]
+
 
     # One or two uncertainty factors are selected without replacement.
     uncertainty_pool = [
@@ -307,6 +294,22 @@ def generate_expanded_occurrence(
             "authority": "BP36_SOCIAL_CONTEXT",
             "source_ref": str(getattr(social_relationship, "source_ref", "")),
         })
+
+    profiles, variation_effects = apply_variation_effects(
+        variation_code, catalogue=catalogue, profiles={
+            "chronology": chronology, "recurrence": recurrence, "reporting": reporting,
+            "affected": affected_party, "institutional": institutional,
+            "environment": environmental, "economic": economic, "relationship": relationship,
+        },
+    )
+    chronology = profiles["chronology"]
+    recurrence = profiles["recurrence"]
+    reporting = profiles["reporting"]
+    affected_party = profiles["affected"]
+    institutional = profiles["institutional"]
+    environmental = profiles["environment"]
+    economic = profiles["economic"]
+    relationship = profiles["relationship"]
 
     stages = list(chronology["stages"])
     offsets = [0, 1, 2, 4, 6, 8]
