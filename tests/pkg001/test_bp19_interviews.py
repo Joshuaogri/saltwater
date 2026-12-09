@@ -51,6 +51,19 @@ class BP19InterviewTests(unittest.TestCase):
         self.assertEqual(r.turns[0].content, "At ten.")
         self.assertEqual(corrected.turns[1].content, "Correction: closer to eleven.")
 
+    def test_lifecycle_event_cannot_precede_or_equal_latest_turn(self):
+        r = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
+                     kind="ANSWER", content="Recorded answer.", tick=3)
+        with self.assertRaises(InterviewError):
+            change_state(r, state="COMPLETED", actor="player",
+                         tick=3, event_id="evt-same-tick")
+        with self.assertRaises(InterviewError):
+            change_state(r, state="COMPLETED", actor="player",
+                         tick=2, event_id="evt-earlier")
+        completed = change_state(r, state="COMPLETED", actor="player",
+                                  tick=4, event_id="evt-after-turn")
+        self.assertEqual(completed.state, "COMPLETED")
+
     def test_closed_interview_cannot_receive_turns(self):
         r = change_state(self.active(), state="COMPLETED", actor="player",
                          tick=3, event_id="evt-3")
