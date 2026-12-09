@@ -29,6 +29,7 @@ from runtime import (
 from runtime.bp16_investigation import (
     Investigation, InvestigationError, record_specialist_dispatch,
 )
+from runtime.bp30_governance import AuthorityRegister, require_governance_authority
 from runtime.bp42_game_access import GameAccessPolicy
 from runtime.bp16_access import require_investigation_access
 
@@ -177,7 +178,8 @@ def _create_source_record(owner: str, payload: Mapping[str, Any], *,
 def dispatch_specialist_request(investigation: Investigation, registry: SpecialistRegistry, *,
                                 request_id: str, payload: Mapping[str, Any],
                                 actor_ref: str, tick: int, event_id: str,
-                                access_policy: GameAccessPolicy
+                                access_policy: GameAccessPolicy,
+                                authority_register: AuthorityRegister | None = None
                                 ) -> tuple[Investigation, SpecialistRegistry, SpecialistDispatch]:
     """Create a real BP17..BP27 owner record and link its stable ref into BP16."""
     if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
@@ -207,6 +209,14 @@ def dispatch_specialist_request(investigation: Investigation, registry: Speciali
     authority = attrs.get("authority_ref")
     if not isinstance(authority, str) or not authority.strip():
         raise SpecialistDispatchError("request authority reference is required")
+    if authority_register is not None:
+        try:
+            require_governance_authority(authority_register,
+                authority_ref=authority, holder_ref=actor_ref,
+                action="specialist_dispatch",
+                scope_ref=f"investigation:{investigation.investigation_id}", tick=tick)
+        except (PermissionError, ValueError) as exc:
+            raise SpecialistDispatchError("BP30 denied specialist dispatch authority") from exc
     if type(tick) is not int or tick < investigation.events[-1].tick:
         raise SpecialistDispatchError("dispatch tick must not precede investigation chronology")
     source_payload = payload
