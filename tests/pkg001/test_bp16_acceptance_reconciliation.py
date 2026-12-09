@@ -9,11 +9,13 @@ def load_rows():
         if not line.startswith("| INV-AT-"):
             continue
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) != 5:
+        if len(cells) < 5:
             continue
+        # Evidence notes may contain literal pipe separators; retain them
+        # rather than silently dropping otherwise valid catalogue criteria.
         rows.append({"id":cells[0],"requirement":cells[1],
-                     "status":cells[2].strip("*"),"evidence":cells[3],
-                     "blocker":cells[4]})
+                     "status":cells[2].strip("*"),"evidence":" | ".join(cells[3:-1]),
+                     "blocker":cells[-1]})
     return rows
 
 ROWS = load_rows()
