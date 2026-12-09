@@ -8,8 +8,8 @@ class Writer:
         self.calls = []
         self.result = result
 
-    def record(self, **kwargs):
-        self.calls.append(kwargs)
+    def record(self, *args, **kwargs):
+        self.calls.append({"args": args, **kwargs})
         return self.result
 
 
@@ -97,7 +97,7 @@ class BP12IncidentSupervisionTests(unittest.TestCase):
         }], tick=11)
         self.assertEqual(result[0]["record_id"], 303)
         self.assertEqual(result[0]["incoming_commander_ref"], "npc:incoming")
-        self.assertTrue(handovers.calls[0]["document"]["handover_ready"])
+        self.assertTrue(handovers.calls[0]["args"][0]["handover_ready"])
 
     def test_shift_handover_fails_closed_with_unresolved_deployment(self):
         service, _, _, handovers = supervisor()
