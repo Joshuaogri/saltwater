@@ -208,7 +208,7 @@ class PostgresBP16PlayerService:
                 purpose="view_investigation", payload=payload)
             if not safe["investigations"]:
                 return "No accessible investigations are recorded."
-            return "\\n".join(
+            return chr(10).join(
                 f"{item['investigation_id']} | {item['case_id']} | {item['status']} | {item['title']}"
                 for item in safe["investigations"]
             )
