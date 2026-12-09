@@ -31,6 +31,7 @@ class DirectorCycleResult:
     schedule_results: tuple[bool, ...]
     runtime_running: bool
     incident_supervision_result: object | None = None
+    investigation_supervision_result: object | None = None
 
     @property
     def activities_dispatched(self) -> int:
@@ -56,6 +57,7 @@ class SimulationDirector:
         game_access_policy: GameAccessPolicy | None = None,
         director_actor: GameActor | None = None,
         incident_supervisor: object | None = None,
+        investigation_supervisor: object | None = None,
     ) -> None:
         if not callable(getattr(kernel, "status", None)):
             raise TypeError("kernel must expose the canonical runtime status interface")
@@ -80,7 +82,10 @@ class SimulationDirector:
             raise SimulationDirectorError(
                 "incident_supervisor must provide run_cycle(world_tick=...)"
             )
+        if investigation_supervisor is not None and not callable(getattr(investigation_supervisor, "run_cycle", None)):
+            raise SimulationDirectorError("investigation_supervisor must provide run_cycle(world_tick=...)")
         self.incident_supervisor = incident_supervisor
+        self.investigation_supervisor = investigation_supervisor
         self.max_schedules_per_cycle = max_schedules_per_cycle
         self.max_events_per_cycle = max_events_per_cycle
         if (game_access_policy is None) != (director_actor is None):
@@ -139,6 +144,12 @@ class SimulationDirector:
                 world_tick=state.world_tick
             )
 
+        investigation_supervision_result = None
+        if self.investigation_supervisor is not None:
+            investigation_supervision_result = self.investigation_supervisor.run_cycle(
+                world_tick=state.world_tick
+            )
+
         event_results = []
         schedules_dispatched = 0
         schedule_results = []
@@ -175,4 +186,5 @@ class SimulationDirector:
                 final_state.lifecycle == Lifecycle.RUNNING and final_state.player_present
             ),
             incident_supervision_result=incident_supervision_result,
+            investigation_supervision_result=investigation_supervision_result,
         )
