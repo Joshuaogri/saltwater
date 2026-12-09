@@ -234,7 +234,7 @@ class BP16InvestigationTests(unittest.TestCase):
     def test_decision_records_rationale_and_source_basis(self):
         inv = add_work_item(self.inv, record_id="D-1", kind="DECISION",
             actor_ref="player", tick=2, reason="Decision",
-            attributes={"question":"Whether to defer","rationale":"Await source response","authority_ref":"AUTH:PLAYER-DIRECTION","alternatives":["continue","defer"]},
+            attributes={"question":"Whether to defer","rationale":"Await source response","authority_ref":"AUTH:PLAYER-DIRECTION","decision":"Defer pending source response","alternatives":["continue","defer"]},
             source_refs=("SRC-1",))
         self.assertEqual(inv.events[-1].source_refs, ("SRC-1",))
 
