@@ -10,6 +10,7 @@ DECLARE
   v_recipient_session uuid := gen_random_uuid();
   v_at timestamptz := clock_timestamp()+interval '1 second';
   v_delegation bigint;
+  v_future_delegation bigint;
   v_count bigint;
   v_revoke_denied boolean := false;
 BEGIN
@@ -29,7 +30,9 @@ BEGIN
     action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from
   ) VALUES
     ('delegate_authority','case/42','case_review','allow',v_issuer,v_policy,v_at-interval '1 minute'),
-    ('read_case','case/42','case_review','allow',v_issuer,v_policy,v_at-interval '1 minute');
+    ('read_case','case/42','case_review','allow',v_issuer,v_policy,v_at-interval '1 minute'),
+    ('delegate_authority','case/FUTURE','future_review','allow',v_issuer,v_policy,v_at-interval '1 minute'),
+    ('read_future','case/FUTURE','future_review','allow',v_issuer,v_policy,v_at-interval '1 minute');
 
   v_delegation := sw_auth.issue_delegated_authority(
     v_issuer_session,v_recipient,'read_case','case/42','case_review',
@@ -61,6 +64,22 @@ BEGIN
   );
   IF v_count<>0 THEN
     RAISE EXCEPTION 'revoked delegated authority remained effective';
+  END IF;
+
+  v_future_delegation := sw_auth.issue_delegated_authority(
+    v_issuer_session,v_recipient,'read_future','case/FUTURE','future_review',
+    v_at+interval '1 day',v_at+interval '2 days',v_at
+  );
+  PERFORM sw_auth.revoke_delegated_authority(
+    v_issuer_session,v_future_delegation,v_at+interval '5 minutes'
+  );
+  SELECT count(*) INTO v_count
+  FROM sw_auth.matching_permission_grants(
+    v_recipient_session,'read_future','case/FUTURE','future_review',
+    v_at+interval '1 day 1 minute'
+  );
+  IF v_count<>0 THEN
+    RAISE EXCEPTION 'pre-activation revocation allowed a future delegation to activate';
   END IF;
 
   BEGIN
