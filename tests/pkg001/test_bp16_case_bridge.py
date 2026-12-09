@@ -2,7 +2,7 @@ import unittest
 
 from runtime.bp15_case_management import create_case
 from runtime.bp16_investigation import create_investigation, add_task, update_task
-from runtime.bp16_case_bridge import BP16CaseBridgeError, route_case_transition
+from runtime.bp16_case_bridge import BP16CaseBridgeError, route_case_transition, route_investigation_activity
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
 
@@ -53,6 +53,22 @@ class BP16CaseBridgeTests(unittest.TestCase):
         self.assertEqual(reopened_case.state, "ACTIVE")
         self.assertEqual(reopened_inv.tasks, self.inv.tasks)
         self.assertEqual(reopened_inv.events[-1].source_refs, (self.case.case_id,))
+
+    def test_investigation_activity_is_appended_to_bp15_chronology_without_state_change(self):
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "write", "investigation:INV-BRIDGE-15",
+                "bp15_case_chronology", True),
+        ), InMemoryGameAccessAudit())
+        inv, case = route_investigation_activity(self.inv, self.case,
+            activity_ref="LEAD:LEAD-1", source_refs=("BP19:INTERVIEW-1",),
+            actor_ref="player", tick=7, reason="Record investigative activity",
+            event_id="CASE-CHRON-1", access_policy=policy)
+        self.assertEqual(case.state, self.case.state)
+        event = case.events[-1]
+        self.assertEqual(event.event_type, "INVESTIGATION_ACTIVITY_RECORDED")
+        self.assertIn(("investigation_id", "INV-BRIDGE-15"), event.details)
+        self.assertEqual(inv.events[-1].source_refs,
+            (self.case.case_id, "BP19:INTERVIEW-1"))
 
     def test_mismatched_parent_and_denied_actor_fail_closed(self):
         other = create_case(case_id="CASE-OTHER", title="Other", creation_basis="Other",
