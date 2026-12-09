@@ -194,7 +194,8 @@ class BP07ReviewNotificationTests(unittest.TestCase):
         self.assertEqual(notice.interaction_state, InteractionState.UNREAD)
         self.assertIn("tick 30", notice.body)
         ack = self.notifications.interact(
-            notice.notification_id, "npc:officer:001", InteractionState.ACKNOWLEDGED
+            notice.notification_id, "npc:officer:001", InteractionState.ACKNOWLEDGED,
+            actor_ref="npc-director:director",
         )
         self.assertEqual(ack.interaction_state, InteractionState.ACKNOWLEDGED)
         replay = issue_promotion_review_notice(
