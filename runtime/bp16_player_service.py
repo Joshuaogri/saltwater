@@ -264,14 +264,34 @@ class PostgresBP16PlayerService:
             )
         except Exception as exc:
             raise BP16PlayerServiceError("BP19 interview could not be read.") from exc
+        payload = {
+            "interview_id": interview.interview_id,
+            "case_id": interview.case_id,
+            "state": interview.state,
+            "purpose": interview.purpose,
+            "turns": [
+                {"turn_id": turn.turn_id, "speaker_ref": turn.speaker_ref,
+                 "kind": turn.kind, "content": turn.content, "tick": turn.tick,
+                 "source_ref": turn.source_ref}
+                for turn in interview.turns
+            ],
+        }
+        safe = prepare_investigation_output(
+            self._policy, actor_ref="player", investigation_id=investigation_id,
+            channel="dialogue", purpose="view_investigation", payload=payload,
+            source_refs=(f"BP19:{interview.interview_id}",),
+        )
         lines = [
-            f"Interview {interview.interview_id} | Case {interview.case_id} | State {interview.state}",
-            f"Purpose: {interview.purpose}",
+            f"Interview {safe['interview_id']} | Case {safe['case_id']} | State {safe['state']}",
+            f"Purpose: {safe['purpose']}",
             "Recorded turns:",
         ]
-        for turn in interview.turns:
-            lines.append(f"- Tick {turn.tick} | {turn.speaker_ref} | {turn.kind}: {turn.content}")
-        if not interview.turns:
+        for turn in safe["turns"]:
+            lines.append(
+                f"- Tick {turn['tick']} | {turn['speaker_ref']} | "
+                f"{turn['kind']}: {turn['content']}"
+            )
+        if not safe["turns"]:
             lines.append("- No turns have been recorded.")
         return "\\n".join(lines)
 
