@@ -4,7 +4,7 @@
 **Division:** BP-39 of the fixed 44-division master structure  
 **Version:** 1.0  
 **Specification status:** IMPLEMENTED_COMPACT_BASELINE — operational backup execution intentionally deferred  
-**Implementation / test execution / verification:** Existing checkpoint/recovery adapter and contract tests wired into fast-feedback; CI pending. No production backup or restore executed.  
+**Implementation / test execution / verification:** Compact checkpoint/recovery adapter and domain-owner validation interface are implemented. Fast-feedback passed on commit `f633fe498ccfc2d18d72914d7a5a6c6be1a03fb2`; PKG-001 disposable PostgreSQL passed on the same commit, including BP36 owner-gate lifecycle integration. Operational production backup/restore, measured RPO/RTO, and universal domain-owner registration remain deferred. No production backup or restore executed.  
 **Authority:** Fixed Saltwater BP-01–BP-44 blueprint, unchanged 52-division source and current 52→44 crosswalk.  
 **Database:** Neon PostgreSQL is the intended persistent database; GitHub holds source-control, specifications and migration history.  
 **Write restriction:** This specification authorises no Neon write, migration, backup configuration change, export, restore, seed, import or bulk operation.
