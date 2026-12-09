@@ -92,10 +92,10 @@ BEGIN
     RETURN;
   END IF;
 
-  SELECT case_event_id INTO v_event_id
-  FROM sw_police.case_event
-  WHERE investigation_id=p_investigation_id
-    AND investigation_event_id=p_investigation_event_id;
+  SELECT existing_event.case_event_id INTO v_event_id
+  FROM sw_police.case_event AS existing_event
+  WHERE existing_event.investigation_id=p_investigation_id
+    AND existing_event.investigation_event_id=p_investigation_event_id;
   IF FOUND THEN
     RAISE EXCEPTION 'BP16 event is already projected under another idempotency key';
   END IF;
