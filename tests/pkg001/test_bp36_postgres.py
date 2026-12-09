@@ -142,10 +142,13 @@ class BP36PostgresWriterTests(unittest.TestCase):
         cursor = Cursor(
             fetch_results=[("household-36", "bp04:premises:88", None,
                             "ACTIVE", "household:source", 3)],
-            fetchall_results=[[
-                ("membership-current", 202, "resident", "ACTIVE", 4, None),
-                ("membership-ended", 303, "former", "ENDED", 1, 2),
-            ]],
+            fetchall_results=[
+                [("membership-current",), ("membership-ended",)],
+                [
+                    ("membership-current", 202, "resident", "ACTIVE", 4, None),
+                    ("membership-ended", 303, "former", "ENDED", 1, 2),
+                ],
+            ],
         )
         conn = Connection(cursor)
         writer = BP36PostgresWriter(lambda: conn, lambda *args: True)
@@ -212,13 +215,14 @@ class BP36PostgresWriterTests(unittest.TestCase):
             "social_context:relationships",
             "social_context_recording",
         ))
-        self.assertEqual(len(cursor.calls), 6)
+        self.assertEqual(len(cursor.calls), 7)
         self.assertIn("pg_advisory_xact_lock", cursor.calls[0][0])
         self.assertIn("idempotency_key", cursor.calls[1][0])
         self.assertIn("INSERT INTO sw_social.relationship_record", cursor.calls[2][0])
         self.assertEqual(cursor.calls[3][1], (result, 101, 1))
         self.assertEqual(cursor.calls[4][1], (result, 202, 2))
-        self.assertIn("INSERT INTO sw_social.social_context_event", cursor.calls[5][0])
+        self.assertIn("INSERT INTO sw_social.relationship_state_version", cursor.calls[5][0])
+        self.assertIn("INSERT INTO sw_social.social_context_event", cursor.calls[6][0])
         self.assertTrue(conn.committed)
 
     def test_denied_relationship_write_never_opens_database(self):
