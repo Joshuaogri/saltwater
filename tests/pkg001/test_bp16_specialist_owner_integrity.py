@@ -1,4 +1,7 @@
 import unittest
+from unittest.mock import patch
+
+from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
 from runtime.bp19_interviews import create_interview
 from runtime.postgres_bp16_specialist_owner_port import (
@@ -61,14 +64,35 @@ class BP16SpecialistOwnerIntegrityTests(unittest.TestCase):
         connection = _Connection(row)
         return PostgresBP16SpecialistOwnerPort(lambda: connection), connection
 
+    def _allow_policy(self):
+        return GameAccessPolicy((GameGrant(
+            GameActorKind.PLAYER, "read", "source:INT-OWNER-INTEGRITY",
+            "specialist_owner_record_read", True,
+        ),), InMemoryGameAccessAudit(), "specialist-owner-read-test")
+
+    def _restore(self, port):
+        return port.get_dispatches(
+            "INV-OWNER-INTEGRITY", access_policy=self._allow_policy(), actor_ref="player",
+        )
+
     def test_restore_accepts_matching_typed_snapshot_and_complete_event_history(self):
         port, connection = self._port(self.row)
-        restored = port.get_dispatches("INV-OWNER-INTEGRITY")
+        restored = self._restore(port)
         self.assertEqual(len(restored), 1)
         self.assertEqual(restored[0].record_version, 1)
         self.assertEqual(restored[0].dispatch.source_record, self.record)
         self.assertIn("md5(owner_record.snapshot::text)", connection.cursor_instance.query)
         self.assertIn("investigation_specialist_owner_event", connection.cursor_instance.query)
+
+    def test_restore_denial_precedes_snapshot_decoding(self):
+        port, _ = self._port(self.row)
+        denied = GameAccessPolicy((), InMemoryGameAccessAudit(), "deny-owner-read")
+        with patch("runtime.postgres_bp16_specialist_owner_port._decode") as decode:
+            with self.assertRaises(PermissionError):
+                port.get_dispatches(
+                    "INV-OWNER-INTEGRITY", access_policy=denied, actor_ref="player",
+                )
+            decode.assert_not_called()
 
     def test_restore_fails_closed_when_current_snapshot_digest_is_invalid(self):
         row = (*self.row[:11], False, *self.row[12:])
