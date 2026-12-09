@@ -441,7 +441,7 @@ class BP16InvestigationTests(unittest.TestCase):
         from runtime.bp16_investigation import record_decision
         from runtime.bp23_evidence_management import (
             register_exhibit, accept_initial_custody, make_source_version_reader)
-        exhibit = register_exhibit(exhibit_id="EXHIBIT-BP16-1",
+        exhibit = register_exhibit(exhibit_id="BP16-1",
             description="Recovered metal fragment", category="PHYSICAL",
             source_refs=("BP22:RECOVERY-1",), actor_ref="player",
             tick=1, event_id="bp23-e1")

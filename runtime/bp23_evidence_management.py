@@ -117,14 +117,11 @@ def source_version_for_ref(source_ref: str, *,
     the owning repository; this adapter neither copies nor persists exhibits.
     """
     ref = _required(source_ref, "source_ref")
-    prefix = "BP23:"
+    prefix = "BP23:EXHIBIT-"
     if not ref.startswith(prefix):
         return None
-    # The reference prefix identifies the BP23 record type; the suffix is
-    # the owner's actual exhibit ID (which need not repeat the type label).
+    # The suffix after the typed reference prefix is the exact BP23 owner ID.
     exhibit_id = ref[len(prefix):]
-    if not exhibit_id.startswith("EXHIBIT-"):
-        return None
     if not exhibit_id.strip():
         return None
     exhibit = exhibit_lookup(exhibit_id)
