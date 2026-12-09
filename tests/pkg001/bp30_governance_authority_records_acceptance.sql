@@ -173,6 +173,92 @@ BEGIN
     IF SQLERRM='revoked authority grant was reactivated' THEN RAISE; END IF;
   END;
 
+
+  -- Delegation derives authority from an explicitly delegable durable parent.
+  DECLARE
+    v_policy text;
+    v_session uuid := gen_random_uuid();
+    v_principal uuid := gen_random_uuid();
+    v_tick bigint;
+    v_child text;
+  BEGIN
+    SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
+    SELECT policy_version INTO STRICT v_policy FROM sw_auth.policy_version WHERE active=true;
+    INSERT INTO sw_auth.principal(principal_id,issuer,subject,principal_kind)
+    VALUES(v_principal,'bp30-delegation-test',v_principal::text,'player');
+    INSERT INTO sw_auth.session(
+      session_id,principal_id,credential_digest,issued_at,expires_at,policy_version
+    ) VALUES (
+      v_session,v_principal,gen_random_bytes(32),clock_timestamp()-interval '1 minute',
+      clock_timestamp()+interval '1 hour',v_policy
+    );
+
+    INSERT INTO sw_governance.authority_grant(
+      authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+      scope_kind,scope_ref,effective_from_tick,subdelegation_allowed,
+      source_decision_ref,source_ref
+    ) VALUES (
+      'TEST-BP30-DELEGATION-PARENT','TEST-ROOT','NPC-CHIEF-01','CASE-REVIEW',
+      'case_export','case','CASE-123',v_tick,true,
+      'TEST-BP30-DELEGATION-DECISION','BP30:delegation-test'
+    );
+    INSERT INTO sw_governance.governance_decision(
+      decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+      authority_grant_id,scope_kind,scope_ref,effective_tick,expires_tick,
+      rationale,source_ref,idempotency_key
+    ) VALUES (
+      'TEST-BP30-DELEGATION-DECISION','case_export','approved',
+      'NPC-CHIEF-PROPOSER','NPC-CHIEF-01','TEST-BP30-DELEGATION-PARENT',
+      'case','CASE-123',v_tick,v_tick+20,
+      'Approved finite parent delegation','BP30:delegation-test','bp30-parent-decision-0001'
+    );
+
+    SELECT sw_governance.delegate_authority(
+      v_session,'TEST-BP30-DELEGATION-PARENT','TEST-BP30-DELEGATION-CHILD',
+      'NPC-UNIT-COMMANDER-01',v_tick+10,false,
+      'BP30:delegation-test','bp30-child-delegation-0001'
+    ) INTO v_child;
+    IF v_child<>'TEST-BP30-DELEGATION-CHILD' THEN
+      RAISE EXCEPTION 'BP30 delegation writer returned an unexpected child grant';
+    END IF;
+
+    SELECT sw_governance.decision_execution_authorises(
+      'TEST-BP30-DELEGATION-DECISION','NPC-UNIT-COMMANDER-01',
+      'case_export','case','CASE-123',v_tick
+    ) INTO v_ok;
+    IF NOT v_ok THEN RAISE EXCEPTION 'valid child delegation did not authorise its recipient'; END IF;
+
+    SELECT sw_governance.decision_execution_authorises(
+      'TEST-BP30-DELEGATION-DECISION','NPC-UNIT-COMMANDER-01',
+      'case_export','case','CASE-OTHER',v_tick
+    ) INTO v_ok;
+    IF v_ok THEN RAISE EXCEPTION 'child delegation widened its parent resource scope'; END IF;
+
+    BEGIN
+      PERFORM sw_governance.delegate_authority(
+        v_session,'TEST-BP30-DELEGATION-CHILD','TEST-BP30-DELEGATION-GRANDCHILD',
+        'NPC-THIRD-01',v_tick+5,false,'BP30:delegation-test',
+        'bp30-grandchild-denied-0001'
+      );
+      RAISE EXCEPTION 'child grant without subdelegation permission created a grandchild';
+    EXCEPTION WHEN raise_exception THEN
+      IF SQLERRM='child grant without subdelegation permission created a grandchild' THEN RAISE; END IF;
+    END;
+
+    INSERT INTO sw_governance.authority_grant_event(
+      authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
+    ) VALUES (
+      'TEST-BP30-DELEGATION-PARENT','revoked',v_tick+1,'TEST-ROOT',
+      'TEST-BP30-DELEGATION-DECISION','Parent grant revoked','BP30:delegation-test'
+    );
+    SELECT sw_governance.decision_execution_authorises(
+      'TEST-BP30-DELEGATION-DECISION','NPC-UNIT-COMMANDER-01',
+      'case_export','case','CASE-123',v_tick+1
+    ) INTO v_ok;
+    IF v_ok THEN RAISE EXCEPTION 'revoked parent authority did not invalidate its child'; END IF;
+  END;
+
+
   IF has_table_privilege('sw_game_command','sw_governance.governance_decision','INSERT')
      OR has_table_privilege('sw_game_readonly','sw_governance.governance_decision','SELECT') THEN
     RAISE EXCEPTION 'BP30 governance decision table exposes an unintended game-role privilege';
