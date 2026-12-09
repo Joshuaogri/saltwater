@@ -32,6 +32,12 @@ CREATE TABLE sw_police.investigation_specialist_owner_event (
   record_version integer NOT NULL CHECK(record_version>=1),
   event_id text NOT NULL CHECK(length(btrim(event_id)) BETWEEN 1 AND 160),
   event_kind text NOT NULL CHECK(event_kind IN ('OWNER_RECORD_CREATED','OWNER_RECORD_PROGRESS_RECORDED')),
+  owner_division text NOT NULL,
+  record_ref text NOT NULL,
+  record_type text NOT NULL,
+  payload_digest text NOT NULL,
+  dispatched_by text NOT NULL,
+  dispatched_tick bigint NOT NULL,
   actor_ref text NOT NULL CHECK(length(btrim(actor_ref)) BETWEEN 1 AND 200),
   effective_tick bigint NOT NULL CHECK(effective_tick>=0),
   reason text NOT NULL CHECK(length(btrim(reason)) BETWEEN 1 AND 1000),
@@ -94,6 +100,19 @@ BEGIN
      OR p_dispatched_by IS NULL OR length(btrim(p_dispatched_by)) NOT BETWEEN 1 AND 200
      OR p_dispatched_tick IS NULL OR p_dispatched_tick<0
      OR p_expected_version IS NULL OR p_expected_version<0
+     OR NOT (
+       (p_owner_division='BP17' AND p_record_type LIKE 'runtime.bp17_victims_witnesses.%') OR
+       (p_owner_division='BP18' AND p_record_type LIKE 'runtime.bp18_suspects_offenders.%') OR
+       (p_owner_division='BP19' AND p_record_type LIKE 'runtime.bp19_interviews.%') OR
+       (p_owner_division='BP20' AND p_record_type LIKE 'runtime.bp20_surveillance.%') OR
+       (p_owner_division='BP21' AND p_record_type LIKE 'runtime.bp21_intelligence.%') OR
+       (p_owner_division='BP22' AND p_record_type LIKE 'runtime.bp22_crime_scenes.%') OR
+       (p_owner_division='BP23' AND p_record_type LIKE 'runtime.bp23_evidence_management.%') OR
+       (p_owner_division='BP24' AND p_record_type LIKE 'runtime.bp24_forensic_examination.%') OR
+       (p_owner_division='BP25' AND p_record_type LIKE 'runtime.bp25_arrests_warrants.%') OR
+       (p_owner_division='BP26' AND p_record_type LIKE 'runtime.bp26_custody_detention.%') OR
+       (p_owner_division='BP27' AND p_record_type LIKE 'runtime.bp27_legal_processes.%')
+     )
      OR p_snapshot IS NULL OR jsonb_typeof(p_snapshot)<>'object'
      OR octet_length(p_snapshot::text)>1048576
      OR p_actor_ref IS NULL OR length(btrim(p_actor_ref)) NOT BETWEEN 1 AND 200
@@ -124,6 +143,12 @@ BEGIN
        OR v_prior.actor_ref<>p_actor_ref
        OR v_prior.effective_tick<>p_tick
        OR v_prior.reason<>p_reason
+       OR v_prior.owner_division<>p_owner_division
+       OR v_prior.record_ref<>p_record_ref
+       OR v_prior.record_type<>p_record_type
+       OR v_prior.payload_digest<>p_payload_digest
+       OR v_prior.dispatched_by<>p_dispatched_by
+       OR v_prior.dispatched_tick<>p_dispatched_tick
        OR v_prior.snapshot_digest<>v_digest
        OR v_prior.snapshot<>p_snapshot
     THEN
@@ -187,9 +212,11 @@ BEGIN
 
   INSERT INTO sw_police.investigation_specialist_owner_event(
     investigation_id,request_id,record_version,event_id,event_kind,
+    owner_division,record_ref,record_type,payload_digest,dispatched_by,dispatched_tick,
     actor_ref,effective_tick,reason,idempotency_key,snapshot_digest,snapshot
   ) VALUES (
     p_investigation_id,p_request_id,v_new_version,p_event_id,v_kind,
+    p_owner_division,p_record_ref,p_record_type,p_payload_digest,p_dispatched_by,p_dispatched_tick,
     p_actor_ref,p_tick,p_reason,p_idempotency_key,v_digest,p_snapshot
   );
 
