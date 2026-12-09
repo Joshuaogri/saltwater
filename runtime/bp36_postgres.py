@@ -7,6 +7,7 @@ This adapter never creates people or premises and never owns BP42 policy.
 """
 from __future__ import annotations
 
+import json
 from typing import Callable
 
 from runtime.bp36_social_context import SocialContextError, require_social_context_access
@@ -115,7 +116,7 @@ class BP36PostgresWriter:
                         """,
                         (relationship_id, tick, actor_kind, actor_ref, source_ref,
                          basis, idempotency_key,
-                         __import__("json").dumps({
+                         json.dumps({
                              "relationship_type": relationship_type,
                              "person_ids": list(person_ids),
                              "directionality": directionality,
@@ -128,6 +129,138 @@ class BP36PostgresWriter:
             raise
         except Exception as exc:
             raise BP36PostgresError("BP36 relationship transaction failed") from exc
+
+    def add_household_member(
+        self, *, household_id: str, person_id: int, role: str,
+        source_ref: str, actor_kind: str, actor_ref: str, tick: int,
+        idempotency_key: str,
+    ) -> str:
+        household_id = _required(household_id, "household ID", 64)
+        role = _required(role, "membership role", 80)
+        source_ref = _required(source_ref, "source reference")
+        actor_ref = _required(actor_ref, "actor reference")
+        idempotency_key = _required(idempotency_key, "idempotency key", 128)
+        tick = _tick(tick)
+        if type(person_id) is not int or person_id < 1:
+            raise SocialContextError("canonical positive BP03 person ID is required")
+        require_social_context_access(
+            authorize=self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            action="social_context.membership.create",
+            resource=f"household:{household_id}",
+            purpose="social_context_recording",
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT status FROM sw_social.household_record "
+                        "WHERE household_id=%s::uuid FOR UPDATE",
+                        (household_id,),
+                    )
+                    household = cur.fetchone()
+                    if not household or household[0] != "ACTIVE":
+                        raise BP36PostgresError("active household does not exist")
+                    cur.execute(
+                        """
+                        INSERT INTO sw_social.household_membership
+                          (household_id,person_id,role,status,source_ref,start_tick,end_tick)
+                        VALUES (%s::uuid,%s,%s,'ACTIVE',%s,%s,NULL)
+                        RETURNING membership_id::text
+                        """,
+                        (household_id, person_id, role, source_ref, tick),
+                    )
+                    row = cur.fetchone()
+                    if not row or not row[0]:
+                        raise BP36PostgresError("membership insert returned no identifier")
+                    membership_id = str(row[0])
+                    cur.execute(
+                        """
+                        INSERT INTO sw_social.social_context_event
+                          (aggregate_kind,aggregate_id,event_kind,effective_tick,
+                           actor_kind,actor_ref,source_ref,reason,idempotency_key,event_payload)
+                        VALUES ('membership',%s::uuid,'HOUSEHOLD_MEMBER_ADDED',%s,
+                                %s,%s,%s,'household membership added',%s,%s::jsonb)
+                        """,
+                        (membership_id, tick, actor_kind, actor_ref, source_ref,
+                         idempotency_key, json.dumps({
+                             "household_id": household_id, "person_id": person_id,
+                             "role": role,
+                         })),
+                    )
+            return membership_id
+        except (SocialContextError, BP36PostgresError):
+            raise
+        except Exception as exc:
+            raise BP36PostgresError("BP36 membership creation transaction failed") from exc
+
+    def end_household_membership(
+        self, *, membership_id: str, source_ref: str, reason: str,
+        actor_kind: str, actor_ref: str, tick: int, idempotency_key: str,
+    ) -> str:
+        membership_id = _required(membership_id, "membership ID", 64)
+        source_ref = _required(source_ref, "source reference")
+        reason = _required(reason, "membership end reason", 500)
+        actor_ref = _required(actor_ref, "actor reference")
+        idempotency_key = _required(idempotency_key, "idempotency key", 128)
+        tick = _tick(tick)
+        require_social_context_access(
+            authorize=self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            action="social_context.membership.end",
+            resource=f"membership:{membership_id}",
+            purpose="social_context_recording",
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT household_id::text,person_id,role,start_tick,status
+                        FROM sw_social.household_membership
+                        WHERE membership_id=%s::uuid
+                        FOR UPDATE
+                        """,
+                        (membership_id,),
+                    )
+                    prior = cur.fetchone()
+                    if not prior or prior[4] != "ACTIVE":
+                        raise BP36PostgresError("active membership does not exist")
+                    household_id, person_id, role, start_tick, _ = prior
+                    if tick < start_tick:
+                        raise SocialContextError("membership cannot end before it starts")
+                    cur.execute(
+                        """
+                        INSERT INTO sw_social.household_membership
+                          (household_id,person_id,role,status,source_ref,
+                           supersedes_membership_id,start_tick,end_tick)
+                        VALUES (%s::uuid,%s,%s,'ENDED',%s,%s::uuid,%s,%s)
+                        RETURNING membership_id::text
+                        """,
+                        (household_id, person_id, role, source_ref,
+                         membership_id, start_tick, tick),
+                    )
+                    row = cur.fetchone()
+                    if not row or not row[0]:
+                        raise BP36PostgresError("ended membership version returned no identifier")
+                    ended_id = str(row[0])
+                    cur.execute(
+                        """
+                        INSERT INTO sw_social.social_context_event
+                          (aggregate_kind,aggregate_id,event_kind,effective_tick,
+                           actor_kind,actor_ref,source_ref,reason,idempotency_key,event_payload)
+                        VALUES ('membership',%s::uuid,'HOUSEHOLD_MEMBER_ENDED',%s,
+                                %s,%s,%s,%s,%s,%s::jsonb)
+                        """,
+                        (ended_id, tick, actor_kind, actor_ref, source_ref, reason,
+                         idempotency_key, json.dumps({
+                             "household_id": household_id, "person_id": person_id,
+                             "supersedes_membership_id": membership_id,
+                         })),
+                    )
+            return ended_id
+        except (SocialContextError, BP36PostgresError):
+            raise
+        except Exception as exc:
+            raise BP36PostgresError("BP36 membership ending transaction failed") from exc
 
     def create_household(
         self, *, source_ref: str, actor_kind: str, actor_ref: str, tick: int,
