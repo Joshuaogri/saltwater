@@ -1,56 +1,75 @@
-# BP14 — Crime Generation
+# BP14 — Crime Generation and Hidden Occurrence Simulation
 
 **Project:** Saltwater, fictional police simulation  
 **Gameplay:** One human player; all other people are NPCs controlled by the existing NPC Director  
-**Implementation:** Existing generator reused through the BP14 entry point  
-**Status:** COMPLETE — agreed BP14 generation and hidden-truth boundary verified  
-**Neon:** No writes, migrations or uploads
+**Status:** Original BP14 baseline COMPLETE; Comprehensive Expansion implemented on `main`; expanded acceptance verification pending  
+**Neon:** No production writes, migrations or uploads  
+**Vercel:** Not used
 
-## Purpose
+## Purpose and ownership
 
-BP14 generates fictional crime occurrences with a fixed hidden solution and a fair set of clues. It creates the occurrence; it does not create a police incident, open a case, decide guilt or conduct an investigation.
+BP14 generates fictional occurrences with a fixed hidden causal truth, contextual history and a fair, time-gated information trail. It does not create the police incident (BP12), classify the offence (BP13), register the investigative case (BP15), conduct investigation (BP16), or create a second NPC Director or simulation clock.
 
-## Simple operating model
+The original 1,600-entry catalogue remains the offence/method/context foundation. The expansion adds orthogonal context profiles rather than duplicating those templates or changing BP13 legal/gameplay classification.
 
-1. The NPC Director requests a generated occurrence using canonical people and location references.
-2. The existing 1,600-entry scenario catalogue supplies the scenario archetype.
-3. The generator deterministically creates the occurrence, hidden chronology, participants and clue records.
-4. The BP14 entry point checks that the scenario's offence family and offence concept match BP13's active crime catalogue.
-5. Player-facing views include only clues discovered by the current simulation tick. Hidden truth remains private.
-6. If the occurrence becomes known to police, BP12 owns the incident record. BP13 owns its classification. BP14 does not duplicate either record.
+## Existing baseline retained
 
-## What is reused
+- 1,600 scenario archetypes from `data/crime/scenario_catalogue_v1.csv` and `scenario_catalogue_families_v1.json`.
+- Deterministic occurrence generation, fixed hidden truth, canonical person/location references, evidence channels, alternative explanation and source-bounded NPC knowledge.
+- BP13 offence family/concept validation through `runtime/bp14_crime_generation.py`.
+- Exact `bingo` hidden-truth reveal boundary.
+- Existing NPC Director, simulation tick, occurrence persistence contract and downstream blueprint ownership.
 
-- `data/crime/scenario_catalogue_v1.csv` and `scenario_catalogue_families_v1.json`: the existing 1,600 scenario archetypes.
-- `runtime/crime_scenario_catalogue.py`: the canonical catalogue builder/loader.
-- `runtime/crime_occurrence.py`: deterministic occurrence, chronology, clues, NPC knowledge and hidden truth.
-- `runtime/crime_occurrence_persistence.py` and the existing trusted persistence adapter: retained for its existing persistence contract; not invoked by this change.
-- `runtime/simulation_director.py`: the existing shared NPC work coordinator. BP14 does not create another director, scheduler or clock.
+## Comprehensive expansion
 
-The new `runtime/bp14_crime_generation.py` is a small BP14 entry point. It reuses the generator and validates every generated offence against BP13. It does not duplicate the catalogue or occurrence engine.
+The versioned `data/crime/bp14_expansion_catalogue_v1.json` provides additional reusable profiles:
 
-## Player fairness and concealment
+| Dimension | Available profiles | Purpose |
+|---|---:|---|
+| City/institutional setting | 12 | Residential, retail, workplace, port/logistics, public services, hospitality, education, health, financial, transport, community and digital settings |
+| Relationship context | 10 | Family, household, personal, workplace, commercial, neighbourhood, former, online-only, brief contact or no established connection |
+| Impact | 10 | Property, personal, physical, business, public-service, digital/data and community impact |
+| Reporting/discovery | 8 | Immediate, delayed, third-party, institutional, business, routine-check and related-event discovery |
+| Witness context | 8 | Clear opportunity, brief/distant observation, busy/stressful setting, second-hand account, conflicting accounts or no known witness |
+| Uncertainty | 10 | Time, identity, permission, record completeness, recall, causation, impact, competing explanations and unverified context |
+| Aftermath | 8 | Continuing routine, service disruption, property review, care/support, business review, community concern, institutional review and uncertain long-term effects |
+| Recurrence | 7 | No known link, possible similarity/repeat/pattern, missing history or insufficient assessment; no unverified series is treated as fact |
+| Chronology profile | 8 | Single episode, prolonged dispute, repeated-event shape, delayed discovery, institutional process, digital-to-physical, multi-party sequence and uncertain sequence |
+| Discovery stages | 6 | Time-gated contextual milestones |
 
-- The solution is fixed at generation time, before investigation.
-- Clues appear only when their discovery tick is reached.
-- NPC knowledge remains source-bounded.
-- Templates require multiple independent evidence paths and an exculpatory lead.
-- No person is selected as an offender merely because of demographic traits, occupation or location.
-- The hidden solution is not included in the player view. The existing exact `bingo` reveal rule remains unchanged.
+The generator selects profiles deterministically from the supplied seed. Setting profiles are resolved from the original scenario context; impact profiles are constrained by the offence family; witness profiles respect whether the generated occurrence contains a witness-observation channel. This avoids arbitrary combinations that contradict the source scenario.
 
-## Ownership boundaries
+## Runtime integration
 
-| Blueprint | Owns |
-|---|---|
-| BP12 | Police incident and operational lifecycle |
-| BP13 | Crime and non-crime classification vocabulary |
-| BP14 | Generated occurrence, hidden causal truth and clue discovery |
-| BP15 | Investigative case lifecycle |
+- `runtime/bp14_occurrence_expansion.py` wraps the existing BP14 occurrence and adds contextual layers.
+- `generate_expanded_occurrence` is exposed through the canonical BP14 entry point in `runtime/bp14_crime_generation.py`.
+- `expanded_player_occurrence_view` provides a time-gated player projection.
+- `expanded_hidden_context_for_authorised_reveal` applies the exact `bingo` token to expanded hidden relationship context as well as the underlying crime truth.
+- The expansion is deterministic, database-free and uses the caller's canonical NPC and location references.
+- The generated relationship context is explicitly marked UNVERIFIED and is not misrepresented as a BP36 verified social-relationship record. A future trusted adapter may supply BP36-verified records; BP14 does not invent them.
+- Possible recurrence is only a candidate/context flag. No actual linked case, repeat victim or criminal series is asserted without source records.
+- Reporting, witness context, uncertainty, aftermath and recurrence are released at their configured simulation ticks. No background progression occurs outside the simulation.
 
-## Acceptance
+## Player fairness, uncertainty and safety of inference
 
-The BP14 tests check all 1,600 archetypes against BP13, deterministic generation, canonical location references, tick-based clue disclosure, absence of hidden truth from player views, and invalid input rejection. Existing occurrence, catalogue and hidden-truth firewall tests remain in the regression suite.
+- Hidden perpetrator and victim identities, motive and relationship are never included in player projections.
+- The solution is fixed before investigation and remains hidden until exact `bingo`.
+- A witness context is not a credibility verdict. A discrepancy is not proof of deception.
+- A possible pattern is not a confirmed series; a relationship profile is not proof of guilt or consent.
+- A suspect, opportunity, motive, association or record irregularity does not establish guilt.
+- Alternative explanations and uncertainty remain visible as investigative context when their discovery tick is reached.
+- No person is selected as an offender because of demographic traits, occupation or location.
 
-**Verification:** The `crime-and-hidden-truth` fast-feedback group passed in run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), including the all-archetype BP13 mapping test, deterministic generation, canonical references, future-clue withholding and hidden-truth firewall. Full PKG-001 disposable PostgreSQL validation [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016) also passed on commit `2de88fc708e8fd90e529f3003d5b5d20906a19f7`. No production Neon operation was performed.
+## Acceptance and regression
 
-**Scope deliberately kept small:** no second scenario catalogue, no second NPC Director, no separate clock, no duplicate BP12 incident store, and no Neon database work.
+New acceptance suite: `tests/pkg001/test_bp14_occurrence_expansion.py`.
+
+It covers catalogue dimensions and stable codes, deterministic output, variation across seeds, canonical location preservation, setting resolution for every context in the existing 1,600-entry catalogue, offence-family-compatible impact profiles, witness-channel compatibility, tick-gated context, hidden-truth exclusion, exact `bingo` reveal and BP36 verification boundaries.
+
+The fast-feedback `crime-and-hidden-truth` group now includes the new expansion suite. Compileall remains part of the workflow. Existing BP14 baseline, occurrence and hidden-truth firewall tests remain in place.
+
+**Verification status:** the new code, data, tests and workflow inclusion are committed. The latest GitHub Actions run must pass before the comprehensive expansion is marked CI-verified. The earlier baseline evidence remains run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975) and disposable PostgreSQL run [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016); those runs predate this expansion and do not verify it.
+
+## Explicit exclusions and reuse
+
+No second scenario catalogue, crime taxonomy, NPC Director, simulation clock, incident store, case store or relationship authority is created. BP36 remains the authority for verified social relationships; BP12 owns incidents; BP13 owns classification; BP15 owns case lifecycle; BP16 owns player-directed investigation. No production Neon operation is part of this expansion.
