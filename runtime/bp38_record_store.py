@@ -416,6 +416,20 @@ class PostgresRecordStore:
                         "WHERE record_id=%s FOR UPDATE", (root_id,),
                     )
                     cur.fetchone()
+                    # A creation key cannot be reused for a correction. Convert the
+                    # database uniqueness collision into a stable domain-level error.
+                    cur.execute(
+                        "SELECT e.event_type FROM sw_core.canonical_record r "
+                        "LEFT JOIN sw_core.canonical_record_event e "
+                        "ON e.record_id=r.record_id AND e.idempotency_key=r.idempotency_key "
+                        "WHERE r.idempotency_key=%s",
+                        (key,),
+                    )
+                    existing_key = cur.fetchone()
+                    if existing_key is not None and existing_key[0] != "RECORD_CORRECTED":
+                        raise RecordStoreError(
+                            "idempotency key conflicts with an existing record event"
+                        )
                     signature_data = [str(root_id), encoded, None, source, actor, tick, why]
                     cur.execute(
                         "SELECT r.record_id,r.owner_domain,r.record_type,r.schema_version,r.version,"
