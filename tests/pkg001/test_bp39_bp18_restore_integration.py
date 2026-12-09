@@ -8,7 +8,10 @@ try:
 except ImportError:
     psycopg = None
 
-from runtime.bp18_suspects_offenders import (\n    SuspectError, create_role, persist_role_bp38, validate_bp18_checkpoint_records,\n    bind_bp03_identity_from_postgres,\n)
+from runtime.bp18_suspects_offenders import (
+    SuspectError, create_role, persist_role_bp38, validate_bp18_checkpoint_records,
+    bind_bp03_identity_from_postgres,
+)
 from runtime.bp38_record_store import PostgresRecordStore
 from runtime.bp42_game_access import validate_hidden_truth_restore_gate
 from runtime.recovery import CheckpointSource, PostgresRecoveryStore
