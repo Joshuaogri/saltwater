@@ -671,3 +671,10 @@ The compact regression suite is `tests/pkg001/test_bp38_record_store.py`, added 
 ## Implemented retention policy slice — 2026-12-07
 
 Proposal `db/proposals/0232_bp38_text_record_retention_policy.sql` implements a BP38-owned policy contract for BP11 text records and text-capture gaps. The approved default is indefinite preservation with automatic expiry disabled. A legal hold is additive: placing one adds an explicit hold state; releasing it does not shorten or remove the base retention obligation. Hold history is append-only and is not directly writable by the BP11 game-command role. BP11 reads the current policy and hold state; BP23/BP42 must supply the controlled authority-bearing hold-event writer before legal holds can be created through gameplay. No retention interval or deletion date is invented.
+
+
+---
+
+## BP17–BP44 formal acceptance catalogue authority
+
+The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **14 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
