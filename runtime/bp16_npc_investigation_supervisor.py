@@ -35,11 +35,17 @@ class BP16NPCInvestigationSupervisor:
         self.last_result: dict | None = None
         self.last_blocker: str | None = None
 
-    def run_cycle(self, *, world_tick: int) -> dict:
+    def run_cycle(self, *, world_tick: int, simulation_paused: bool = False,
+                  player_present: bool = True) -> dict:
         if type(world_tick) is not int or world_tick < 0:
             raise ValueError("world_tick must be a non-negative integer")
+        if type(simulation_paused) is not bool or type(player_present) is not bool:
+            raise ValueError("pause and player-presence states must be explicit booleans")
         self.last_result = None
         self.last_blocker = None
+        if simulation_paused or not player_present:
+            return {"status": "FROZEN", "world_tick": world_tick,
+                    "reason": "Simulation paused or player absent; NPC work does not advance."}
         proposal = self._next_assignment(world_tick)
         if proposal is not None:
             if not isinstance(proposal, Mapping):
