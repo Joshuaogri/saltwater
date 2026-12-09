@@ -201,12 +201,6 @@ def dispatch_specialist_request(investigation: Investigation, registry: Speciali
     owner = attrs.get("owner_division")
     if owner not in {f"BP{x}" for x in range(17, 28)}:
         raise SpecialistDispatchError("request has no valid specialist owner")
-    digest = _digest(payload)
-    prior = next((x for x in registry.dispatches if x.request_id == request_id), None)
-    if prior:
-        if prior.payload_digest != digest or prior.owner_division != owner:
-            raise SpecialistDispatchError("dispatch idempotency conflict")
-        return investigation, registry, prior
     authority = attrs.get("authority_ref")
     if not isinstance(authority, str) or not authority.strip():
         raise SpecialistDispatchError("request authority reference is required")
@@ -217,6 +211,12 @@ def dispatch_specialist_request(investigation: Investigation, registry: Speciali
             scope_ref=f"investigation:{investigation.investigation_id}", tick=tick)
     except (PermissionError, ValueError) as exc:
         raise SpecialistDispatchError("BP30 denied specialist dispatch authority") from exc
+    digest = _digest(payload)
+    prior = next((x for x in registry.dispatches if x.request_id == request_id), None)
+    if prior:
+        if prior.payload_digest != digest or prior.owner_division != owner:
+            raise SpecialistDispatchError("dispatch idempotency conflict")
+        return investigation, registry, prior
     if type(tick) is not int or tick < investigation.events[-1].tick:
         raise SpecialistDispatchError("dispatch tick must not precede investigation chronology")
     source_payload = payload
