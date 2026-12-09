@@ -182,6 +182,71 @@ class BP30AuthorityGateTests(unittest.TestCase):
         self.assertEqual(calls[0][1], ("BP30:DECISION:1", "npc-director:judge",
             "court_proceeding", "investigation", "investigation:INV-AUTH-GATE", 3))
 
+
+    def test_postgres_resolver_requires_independent_execution_identity(self):
+        from runtime.postgres_bp30_authority import PostgresBP30AuthorityResolver
+        calls = []
+        class Cursor:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, sql, params): calls.append((sql, params))
+            def fetchone(self): return (True,)
+        class Connection:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor()
+        resolver = PostgresBP30AuthorityResolver(lambda: Connection())
+        resolver.require_independent_execution(
+            authority_ref="BP30:DECISION:EXEC-1",
+            executor_ref="npc-director:executor",
+            action="restricted_approval_execution",
+            scope_kind="police_service",
+            scope_ref="SWPS-DEP-001",
+            tick=9,
+        )
+        self.assertEqual(len(calls), 1)
+        self.assertIn("decision_execution_authorises", calls[0][0])
+        self.assertEqual(calls[0][1], (
+            "BP30:DECISION:EXEC-1", "npc-director:executor",
+            "restricted_approval_execution", "police_service", "SWPS-DEP-001", 9,
+        ))
+
+    def test_postgres_independent_execution_fails_closed(self):
+        from runtime.postgres_bp30_authority import (
+            PostgresBP30AuthorityError, PostgresBP30AuthorityResolver,
+        )
+        class Cursor:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, sql, params): pass
+            def fetchone(self): return (False,)
+        class Connection:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor()
+        resolver = PostgresBP30AuthorityResolver(lambda: Connection())
+        with self.assertRaises(PostgresBP30AuthorityError):
+            resolver.require_independent_execution(
+                authority_ref="BP30:DECISION:EXEC-1",
+                executor_ref="npc-director:approver",
+                action="restricted_approval_execution",
+                scope_kind="police_service",
+                scope_ref="SWPS-DEP-001",
+                tick=9,
+            )
+        broken = PostgresBP30AuthorityResolver(
+            lambda: (_ for _ in ()).throw(RuntimeError("offline"))
+        )
+        with self.assertRaises(PostgresBP30AuthorityError):
+            broken.require_independent_execution(
+                authority_ref="BP30:DECISION:EXEC-1",
+                executor_ref="npc-director:executor",
+                action="restricted_approval_execution",
+                scope_kind="police_service",
+                scope_ref="SWPS-DEP-001",
+                tick=9,
+            )
+
     def test_postgres_resolver_fails_closed_on_false_or_database_error(self):
         from runtime.postgres_bp30_authority import (
             PostgresBP30AuthorityError, PostgresBP30AuthorityResolver,
