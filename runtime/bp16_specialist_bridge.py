@@ -238,6 +238,51 @@ def dispatch_specialist_request(investigation: Investigation, registry: Speciali
     return updated, SpecialistRegistry(registry.dispatches + (result,)), result
 
 
+def progress_bp19_interview(investigation: Investigation, registry: SpecialistRegistry, *,
+                            request_id: str, actor_ref: str, tick: int,
+                            access_policy: GameAccessPolicy, operation: str,
+                            state: str | None = None, event_id: str | None = None,
+                            detail: str = "", turn_id: str | None = None,
+                            speaker_ref: str | None = None, kind: str | None = None,
+                            content: str | None = None, source_ref: str | None = None
+                            ) -> tuple[SpecialistRegistry, Any]:
+    """Advance the actual BP19 owner record through its lifecycle/turn API."""
+    if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
+        raise SpecialistDispatchError("investigation and specialist registry are required")
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="dispatch_specialist", investigation_id=investigation.investigation_id,
+            purpose="specialist_request")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied specialist progression") from exc
+    dispatch = next((x for x in registry.dispatches
+        if x.request_id == request_id and x.owner_division == "BP19"), None)
+    if dispatch is None or dispatch.source_record.__class__.__name__ != "Interview":
+        raise SpecialistDispatchError("a dispatched BP19 interview record is required")
+    try:
+        if operation == "STATE":
+            if not isinstance(state, str) or not isinstance(event_id, str):
+                raise SpecialistDispatchError("state progression requires state and event ID")
+            changed = bp19.change_state(dispatch.source_record, state=state,
+                actor=actor_ref, tick=tick, event_id=event_id, detail=detail)
+        elif operation == "TURN":
+            if not all(isinstance(x, str) and x.strip()
+                       for x in (turn_id, speaker_ref, kind, content)):
+                raise SpecialistDispatchError("interview turn requires ID, speaker, kind and content")
+            changed = bp19.add_turn(dispatch.source_record, turn_id=turn_id,
+                speaker_ref=speaker_ref, kind=kind, content=content,
+                tick=tick, source_ref=source_ref)
+        else:
+            raise SpecialistDispatchError("BP19 operation must be STATE or TURN")
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError("BP19 rejected interview progression") from exc
+    updated = replace(dispatch, source_record=changed)
+    return SpecialistRegistry(tuple(updated if x.request_id == request_id else x
+        for x in registry.dispatches)), changed
+
+
 def retrieve_specialist_record(investigation: Investigation, registry: SpecialistRegistry, *,
                                request_id: str, actor_ref: str,
                                access_policy: GameAccessPolicy) -> tuple[str, str, Any]:
