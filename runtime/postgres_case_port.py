@@ -133,7 +133,7 @@ class PostgresCasePort:
         if not isinstance(payload, Mapping):
             raise ValueError("payload must be a mapping")
         try:
-            encoded = json.dumps(dict(payload), sort_keys=True, separators=(",", ":"))
+            encoded = json.dumps(dict(payload), sort_keys=True, separators=(",", ":"), allow_nan=False)
         except (TypeError, ValueError) as exc:
             raise ValueError("payload must contain JSON-compatible values") from exc
         if len(encoded.encode("utf-8")) > 32768:
