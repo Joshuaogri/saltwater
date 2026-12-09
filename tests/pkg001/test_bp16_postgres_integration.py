@@ -28,6 +28,7 @@ from runtime.recovery import PostgresRecoveryStore, CheckpointSource
 @unittest.skipUnless(os.environ.get("DATABASE_URL"), "disposable PostgreSQL is required")
 class BP16PostgresIntegrationTests(unittest.TestCase):
     def _owner_read_policy(self):
+        # Integration reads use the same explicit BP42 source boundary as the live service.
         return GameAccessPolicy((
             GameGrant(GameActorKind.PLAYER, "read", "source:*",
                       "specialist_owner_record_read"),
