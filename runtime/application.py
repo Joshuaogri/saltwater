@@ -22,6 +22,7 @@ from runtime.bp07_service_year import PostgresServiceYearReader
 from runtime.chief_selection_store import PostgresChiefSelectionStore
 from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleService
 from runtime.chief_appointment import PostgresChiefAppointmentService
+from runtime.bp16_player_service import PostgresBP16PlayerService
 from runtime.bp05_chief_renewal_scheduler import (
     PostgresChiefRenewalAppointmentRegistrar,
     ChiefRenewalAppointmentScheduleHandler,
@@ -141,6 +142,7 @@ class PostgresPlayerApplication:
     npc_patrol_input_reader: PostgresNPCPatrolInputReader | None = None
     npc_patrol_activity_executor: PostgresNPCPatrolActivityExecutor | None = None
     npc_patrol_route_feasibility: PostgresBP02PatrolRouteFeasibility | None = None
+    investigations: PostgresBP16PlayerService | None = None
 
     def restart_reconciliation_snapshot(self) -> dict:
         """Expose durable unfinished BP11 work to the NPC Director before resuming."""
@@ -353,6 +355,8 @@ def create_postgres_player_application(
     command_options = {}
     if hidden_truth_revealer is not None:
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
+    investigations = PostgresBP16PlayerService(connect, kernel, profile.player_id)
+    command_options["investigation_service"] = investigations
     if dispatch_console is not None:
         command_options["dispatch_console"] = dispatch_console
     chief_renewal = PostgresPlayerChiefRenewalService(connect, profile.player_id)
@@ -484,6 +488,7 @@ def create_postgres_player_application(
         sessions=sessions,
         activation=activation,
         commands=commands,
+        investigations=investigations,
         simulation_director=simulation_director,
         event_engine=event_engine,
         event_handler_count=len(event_handlers) + (3 if event_engine is not None else 0),
