@@ -19,7 +19,7 @@
 
 **Source:** `docs/blueprint/divisions/BP-36-RELATIONSHIPS-AND-SOCIAL-CONTEXT.md`  
 **Implementation asset:** `runtime/bp36_social_context.py`  
-**Focused tests:** `tests/pkg001/test_bp36_social_context.py` (13 tests)
+**Focused tests:** `tests/pkg001/test_bp36_social_context.py` (16 tests)
 
 | Formal criterion | Source requirement anchor | Existing evidence / gap |
 |---|---|---|
@@ -30,10 +30,10 @@
 | BP36-AT-05 No guilt inference | Simple rule 8 | This is an explicit source invariant; no dedicated adversarial guilt-inference test is identified in the focused eight-test file. |
 | BP36-AT-06 Case relevance | “What BP36 does not own”; BP15/BP16 ownership boundary | No case-relevance owner adapter is listed in the compact implementation. |
 | BP36-AT-07 Privacy | Confidential visibility labels; BP42 permission enforcement | `read_relationship`, `read_household` and `read_household_membership` require an injected BP42 decision for exact actor/action/resource/purpose; absent, failed, denied and non-boolean decisions fail closed. Search, aggregation, generated dialogue and durable provider composition remain unimplemented. |
-| BP36-AT-08 NPC knowledge | Simple rules 8 and 10; cross-domain NPC knowledge projection | Protected read hooks can authorize an NPC Director actor, but per-NPC knowledge projection, source-visibility filtering, knowledge timing and dialogue integration remain unimplemented. No pass claim. |
+| BP36-AT-08 NPC knowledge | Simple rules 8 and 10; cross-domain NPC knowledge projection | `PostgresBP03PersonKnowledgeReader` reuses the existing BP03 per-person ledger, requires the actual BP42 policy adapter before opening the DB connection, scopes to one canonical person, and excludes knowledge acquired/recorded after the requested tick. It returns source/confidence metadata only. NPC Director task/dialogue consumption, source-content visibility, inferred-knowledge controls and broader cross-domain projection remain unimplemented. No pass claim. |
 | BP36-AT-09 Persistence and evidence | Deferred BP38/BP39 persistence; completion boundary | Compact runtime history is in-memory/append-only. BP42 read hooks do not create persistence. Durable BP38/BP39 recovery integration remains deferred; current-commit CI verification is pending. |
 
-**Test inventory:** the thirteen named tests cover sourced/unverified assertion, duplicate parties/source validation, explicit verification/audit, dispute history, immutable history, household basis, membership/population separation, membership chronology, fail-closed BP42 protected reads, and direct use of the BP42 policy/audit adapter. They do not cover all nine formal criteria end-to-end.
+**Test inventory:** the sixteen named tests cover sourced/unverified assertion, duplicate parties/source validation, explicit verification/audit, dispute history, immutable history, household basis, membership/population separation, membership chronology, fail-closed BP42 protected reads, direct use of the BP42 policy/audit adapter, and authorized/denied BP03 person-knowledge projection with simulation-time filtering. They do not cover all nine formal criteria end-to-end.
 
 ## 3. BP37 — Time and scheduling (12)
 
