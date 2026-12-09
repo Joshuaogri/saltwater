@@ -1,0 +1,188 @@
+"""Player-facing BP16 investigation commands backed by durable game records.
+
+This service is deliberately narrow: it exposes player-directed case work while
+keeping BP15 case state, BP17-BP27 source records, BP30 authority and BP42 access
+with their owning systems. It never reads BP14 hidden occurrence truth.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable
+
+from runtime.bp16_access import prepare_investigation_output, require_investigation_access
+from runtime.bp16_investigation import (
+    InvestigationError, add_lead, add_task, create_investigation,
+    investigation_completion_state, investigation_snapshot,
+)
+from runtime.bp42_game_access import (
+    GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit,
+)
+from runtime.postgres_investigation_port import (
+    PostgresInvestigationPort, PostgresInvestigationPortError,
+)
+
+
+class BP16PlayerServiceError(RuntimeError):
+    """A player investigation command could not be completed."""
+
+
+def player_investigation_access_policy() -> GameAccessPolicy:
+    """Explicit game grants for the single player; all unspecified access denies."""
+    purposes = {
+        "read": ("view_investigation",),
+        "write": ("create_investigation", "edit_investigation"),
+        "export": ("prepare_investigation_output",),
+    }
+    grants = tuple(
+        GameGrant(GameActorKind.PLAYER, action, "investigation:*", purpose)
+        for action, action_purposes in purposes.items()
+        for purpose in action_purposes
+    )
+    return GameAccessPolicy(grants, InMemoryGameAccessAudit(), "saltwater-bp16-player-v1")
+
+
+class PostgresBP16PlayerService:
+    """Durable command service called only after the player command gateway."""
+
+    def __init__(self, connect: Callable[[], Any], kernel: Any, player_id: str,
+                 access_policy: GameAccessPolicy | None = None):
+        if not callable(connect):
+            raise TypeError("trusted PostgreSQL connection factory required")
+        if not player_id or not isinstance(player_id, str):
+            raise ValueError("player ID is required")
+        self._connect = connect
+        self._kernel = kernel
+        self._player_id = player_id
+        self._port = PostgresInvestigationPort(connect)
+        self._policy = access_policy or player_investigation_access_policy()
+
+    def _tick(self) -> int:
+        state = self._kernel.status()
+        tick = getattr(state, "world_tick", None)
+        if type(tick) is not int or tick < 0:
+            raise BP16PlayerServiceError("canonical game tick is unavailable")
+        return tick
+
+    def _read(self, investigation_id: str):
+        require_investigation_access(self._policy, actor_ref="player",
+            action="read", investigation_id=investigation_id,
+            purpose="view_investigation")
+        inv = self._port.get(investigation_id)
+        if inv is None:
+            raise BP16PlayerServiceError("Investigation not found.")
+        return inv
+
+    def list_investigations(self) -> str:
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT investigation_id,snapshot
+                           FROM sw_police.investigation_record
+                           ORDER BY investigation_id"""
+                    )
+                    rows = cur.fetchall()
+            visible = []
+            for investigation_id, raw in rows:
+                try:
+                    require_investigation_access(self._policy, actor_ref="player",
+                        action="read", investigation_id=str(investigation_id),
+                        purpose="view_investigation")
+                    inv = self._port.get(str(investigation_id))
+                    if inv is not None:
+                        visible.append((inv.investigation_id, inv.case_id, inv.title, inv.status))
+                except PermissionError:
+                    continue
+            if not visible:
+                return "No accessible investigations are recorded."
+            return "\n".join(
+                f"{iid} | {case_id} | {status} | {title}"
+                for iid, case_id, title, status in visible
+            )
+        except Exception as exc:
+            if isinstance(exc, BP16PlayerServiceError):
+                raise
+            raise BP16PlayerServiceError("Investigation register is unavailable.") from exc
+
+    def create(self, investigation_id: str, case_id: str, title: str) -> str:
+        require_investigation_access(self._policy, actor_ref="player",
+            action="write", investigation_id=investigation_id,
+            purpose="create_investigation")
+        tick = self._tick()
+        try:
+            inv = create_investigation(investigation_id=investigation_id,
+                case_id=case_id, title=title, actor_ref="player", tick=tick)
+            result = self._port.save(inv, expected_version=0, actor_ref="player",
+                tick=tick, reason="Player opened an investigation against an existing BP15 case",
+                idempotency_key=f"bp16-player:create:{investigation_id}")
+            return f"Investigation {investigation_id} opened for case {case_id}. Durable record version {result['record_version']}."
+        except (InvestigationError, PostgresInvestigationPortError, ValueError) as exc:
+            raise BP16PlayerServiceError(str(exc)) from exc
+
+    def show(self, investigation_id: str) -> str:
+        inv = self._read(investigation_id)
+        snapshot = investigation_snapshot(inv)
+        payload = {
+            "investigation_id": inv.investigation_id,
+            "case_id": inv.case_id,
+            "title": inv.title,
+            "status": inv.status,
+            "version": inv.version,
+            "tasks": [
+                {"task_id": task.task_id, "description": task.description,
+                 "status": task.status, "owner_ref": task.owner_ref,
+                 "priority": task.priority, "due_tick": task.due_tick}
+                for task in inv.tasks
+            ],
+            "items": [
+                {"record_id": item.record_id, "kind": item.kind,
+                 "status": item.status, "created_tick": item.created_tick}
+                for item in inv.items
+            ],
+            "completion": investigation_completion_state(inv),
+            "event_count": len(inv.events),
+        }
+        safe = prepare_investigation_output(self._policy, actor_ref="player",
+            investigation_id=investigation_id, channel="dialogue",
+            purpose="view_investigation", payload=payload)
+        return (
+            f"{safe['investigation_id']} — {safe['title']}\n"
+            f"Case: {safe['case_id']} | State: {safe['status']} | Version: {safe['version']}\n"
+            f"Tasks: {len(safe['tasks'])} | Work records: {len(safe['items'])} | Events: {safe['event_count']}\n"
+            f"Administrative completeness: {'yes' if safe['completion']['administratively_complete'] else 'no'}"
+        )
+
+    def add_lead(self, investigation_id: str, lead_id: str,
+                 description: str, basis: str) -> str:
+        require_investigation_access(self._policy, actor_ref="player",
+            action="write", investigation_id=investigation_id,
+            purpose="edit_investigation")
+        inv = self._read(investigation_id)
+        tick = self._tick()
+        try:
+            changed = add_lead(inv, lead_id=lead_id, description=description,
+                basis=basis, actor_ref="player", tick=tick,
+                reason="Player recorded an investigative lead",
+                disposition="UNASSESSED", evidential_direction="NEUTRAL")
+            saved = self._port.save(changed, expected_version=inv.version + 1,
+                actor_ref="player", tick=tick, reason="Persist player-created investigative lead",
+                idempotency_key=f"bp16-player:lead:{investigation_id}:{lead_id}")
+            return f"Lead {lead_id} recorded as UNASSESSED. Durable record version {saved['record_version']}."
+        except (InvestigationError, PostgresInvestigationPortError, ValueError) as exc:
+            raise BP16PlayerServiceError(str(exc)) from exc
+
+    def add_task(self, investigation_id: str, task_id: str, description: str) -> str:
+        require_investigation_access(self._policy, actor_ref="player",
+            action="write", investigation_id=investigation_id,
+            purpose="edit_investigation")
+        inv = self._read(investigation_id)
+        tick = self._tick()
+        try:
+            changed = add_task(inv, task_id=task_id, description=description,
+                actor_ref="player", tick=tick, reason="Player created investigative work",
+                priority="NORMAL")
+            saved = self._port.save(changed, expected_version=inv.version + 1,
+                actor_ref="player", tick=tick, reason="Persist player-created investigative task",
+                idempotency_key=f"bp16-player:task:{investigation_id}:{task_id}")
+            return f"Task {task_id} recorded OPEN. NPC Director assignment remains explicit. Durable record version {saved['record_version']}."
+        except (InvestigationError, PostgresInvestigationPortError, ValueError) as exc:
+            raise BP16PlayerServiceError(str(exc)) from exc
