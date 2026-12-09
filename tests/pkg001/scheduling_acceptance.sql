@@ -7,10 +7,13 @@ DECLARE
   repeated_id bigint;
   second_id bigint;
   third_id bigint;
+  release_id bigint;
   claimed record;
   completed boolean;
   denied boolean := false;
   current_tick bigint;
+  event_watermark_before bigint;
+  released boolean;
 BEGIN
   UPDATE sw_runtime.state
     SET state=1, player_present=false
@@ -69,6 +72,33 @@ BEGIN
      (SELECT status FROM sw_runtime.schedule WHERE schedule_id=third_id) <> 'expired' THEN
     RAISE EXCEPTION 'recurring schedule expiry was not applied';
   END IF;
+
+  -- A claim acquired immediately before pause must be released without
+  -- invoking an owner or recording a fictional world action.
+  release_id := sw_runtime.create_schedule(
+    'world', 'world:pause-boundary', current_tick, NULL, 20, NULL, 'bp37-pause-boundary'
+  );
+  SELECT * INTO claimed FROM sw_runtime.claim_due_schedule();
+  IF claimed.schedule_id <> release_id THEN
+    RAISE EXCEPTION 'pause-boundary schedule was not claimed';
+  END IF;
+  event_watermark_before := (SELECT last_event_id FROM sw_runtime.state WHERE singleton=1);
+  UPDATE sw_runtime.state SET state=3, player_present=false WHERE singleton=1;
+  SELECT sw_runtime.release_unstarted_schedule_claim(
+    claimed.schedule_id, claimed.claim_token
+  ) INTO released;
+  IF NOT released THEN RAISE EXCEPTION 'unstarted claim was not released while paused'; END IF;
+  IF (SELECT status FROM sw_runtime.schedule WHERE schedule_id=release_id) <> 'pending'
+     OR (SELECT attempt_count FROM sw_runtime.schedule WHERE schedule_id=release_id) <> 0
+     OR (SELECT claim_token FROM sw_runtime.schedule WHERE schedule_id=release_id) IS NOT NULL
+     OR (SELECT last_event_id FROM sw_runtime.state WHERE singleton=1) <> event_watermark_before THEN
+    RAISE EXCEPTION 'claim release changed occurrence history or failed to restore pending state';
+  END IF;
+  SELECT sw_runtime.release_unstarted_schedule_claim(
+    claimed.schedule_id, claimed.claim_token
+  ) INTO released;
+  IF released THEN RAISE EXCEPTION 'stale claim token released an already released schedule'; END IF;
+  UPDATE sw_runtime.state SET state=2, player_present=true WHERE singleton=1;
 
   -- Representative 1,000-row schedule fixture for storage measurement.
   INSERT INTO sw_runtime.schedule(
