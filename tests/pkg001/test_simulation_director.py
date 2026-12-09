@@ -124,6 +124,38 @@ class SimulationDirectorTests(unittest.TestCase):
         self.assertEqual(supervisor.ticks, [0])
         self.assertEqual(result.incident_supervision_result["world_tick"], 0)
 
+    def test_bp16_npc_investigation_supervision_runs_inside_shared_director_cycle(self):
+        self.start()
+        class Supervisor:
+            def __init__(self): self.ticks = []
+            def run_cycle(self, *, world_tick):
+                self.ticks.append(world_tick)
+                return {"status": "ASSIGNED", "world_tick": world_tick}
+        supervisor = Supervisor()
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events,
+            investigation_supervisor=supervisor,
+        )
+        result = director.run_cycle()
+        self.assertEqual(supervisor.ticks, [0])
+        self.assertEqual(result.investigation_supervision_result,
+            {"status": "ASSIGNED", "world_tick": 0})
+
+    def test_bp16_npc_investigation_supervision_is_frozen_when_paused(self):
+        self.start()
+        class Supervisor:
+            def __init__(self): self.calls = 0
+            def run_cycle(self, *, world_tick): self.calls += 1; return {}
+        supervisor = Supervisor()
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events,
+            investigation_supervisor=supervisor,
+        )
+        self.kernel.transition(Lifecycle.PAUSED)
+        result = director.run_cycle()
+        self.assertEqual(supervisor.calls, 0)
+        self.assertIsNone(result.investigation_supervision_result)
+
     def test_bp12_supervision_is_frozen_when_simulation_is_paused(self):
         self.start()
         class Supervisor:
