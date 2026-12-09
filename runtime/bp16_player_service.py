@@ -234,35 +234,79 @@ class PostgresBP16PlayerService:
 
     def show(self, investigation_id: str) -> str:
         inv = self._read(investigation_id)
+        # Expose only player-facing work fields. Source material and specialist-
+        # owned content remain with their authoritative BP17-BP27 owners.
+        item_fields = {
+            "LEAD": ("description", "basis", "priority", "evidential_direction"),
+            "HYPOTHESIS": ("proposition", "subjective_confidence", "confidence_rationale"),
+            "DECISION": ("question", "decision", "rationale", "uncertainty"),
+            "SPECIALIST_REQUEST": ("owner_division", "requested_action", "scope", "purpose"),
+        }
+        visible_items = []
+        for item in inv.items:
+            attributes = dict(item.attributes)
+            visible_items.append({
+                "record_id": item.record_id, "kind": item.kind,
+                "status": item.status, "created_tick": item.created_tick,
+                "details": {key: attributes[key]
+                    for key in item_fields.get(item.kind, ()) if key in attributes},
+            })
         payload = {
-            "investigation_id": inv.investigation_id,
-            "case_id": inv.case_id,
-            "title": inv.title,
-            "status": inv.status,
-            "version": inv.version,
+            "investigation_id": inv.investigation_id, "case_id": inv.case_id,
+            "title": inv.title, "status": inv.status, "version": inv.version,
             "tasks": [
                 {"task_id": task.task_id, "description": task.description,
                  "status": task.status, "owner_ref": task.owner_ref,
-                 "priority": task.priority, "due_tick": task.due_tick}
+                 "priority": task.priority, "due_tick": task.due_tick,
+                 "required_capabilities": task.required_capabilities,
+                 "required_authorities": task.required_authorities,
+                 "dependencies": task.dependencies,
+                 "result_category": task.result_category,
+                 "result_summary": task.result_summary}
                 for task in inv.tasks
             ],
-            "items": [
-                {"record_id": item.record_id, "kind": item.kind,
-                 "status": item.status, "created_tick": item.created_tick}
-                for item in inv.items
-            ],
+            "items": visible_items,
             "completion": investigation_completion_state(inv),
             "event_count": len(inv.events),
         }
         safe = prepare_investigation_output(self._policy, actor_ref="player",
             investigation_id=investigation_id, channel="dialogue",
             purpose="view_investigation", payload=payload)
-        return (
-            f"{safe['investigation_id']} — {safe['title']}\n"
-            f"Case: {safe['case_id']} | State: {safe['status']} | Version: {safe['version']}\n"
-            f"Tasks: {len(safe['tasks'])} | Work records: {len(safe['items'])} | Events: {safe['event_count']}\n"
-            f"Administrative completeness: {'yes' if safe['completion']['administratively_complete'] else 'no'}"
-        )
+        lines = [
+            f"{safe['investigation_id']} — {safe['title']}",
+            f"Case: {safe['case_id']} | State: {safe['status']} | Version: {safe['version']}",
+            f"Administrative completeness: {'yes' if safe['completion']['administratively_complete'] else 'no'}",
+            f"Tasks ({len(safe['tasks'])}):",
+        ]
+        for task in safe["tasks"]:
+            owner = task["owner_ref"] or "unassigned"
+            due = task["due_tick"] if task["due_tick"] is not None else "none"
+            lines.append(
+                f"- {task['task_id']} | {task['status']} | {task['priority']} | "
+                f"owner {owner} | due tick {due} | {task['description']}"
+            )
+            for field, label in (
+                ("required_capabilities", "Capabilities"),
+                ("required_authorities", "Authorities"),
+                ("dependencies", "Depends on"),
+            ):
+                if task[field]:
+                    lines.append(f"  {label}: {', '.join(task[field])}")
+            if task["result_category"] or task["result_summary"]:
+                lines.append(
+                    f"  Result: {task['result_category'] or 'uncategorised'} — "
+                    f"{task['result_summary'] or 'no summary'}"
+                )
+        lines.append(f"Work records ({len(safe['items'])}):")
+        for item in safe["items"]:
+            lines.append(
+                f"- {item['record_id']} | {item['kind']} | {item['status']} | "
+                f"created tick {item['created_tick']}"
+            )
+            for key, value in item["details"].items():
+                lines.append(f"  {key.replace('_', ' ').title()}: {value}")
+        lines.append(f"Recorded events: {safe['event_count']}")
+        return "\\n".join(lines)
 
     def add_lead(self, investigation_id: str, lead_id: str,
                  description: str, basis: str) -> str:
