@@ -243,6 +243,8 @@ class BP16InvestigationTests(unittest.TestCase):
             actor_ref="npc-director:supervisor", tick=3, reason="No further work",
             event_id="E-2", approval_ref="AUTH:CLOSE-1",
             supervisor_ref="npc-director:supervisor")
+        self.assertIn("prior_status=OPEN", inv.events[-1].reason)
+        self.assertIn("new_status=CLOSED", inv.events[-1].reason)
         with self.assertRaises(InvestigationError):
             add_task(inv, task_id="T-1", description="New work",
                 actor_ref="player", tick=4, reason="Late task")
