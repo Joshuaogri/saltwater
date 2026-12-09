@@ -196,8 +196,8 @@ def dispatch_specialist_request(investigation: Investigation, registry: Speciali
         raise SpecialistDispatchError("BP42 denied specialist dispatch") from exc
     item = next((x for x in investigation.items if x.record_id == request_id
                  and x.kind == "SPECIALIST_REQUEST"), None)
-    if item is None or item.status != "SUBMITTED":
-        raise SpecialistDispatchError("request must be submitted and awaiting dispatch")
+    if item is None:
+        raise SpecialistDispatchError("specialist request not found")
     attrs = dict(item.attributes)
     owner = attrs.get("owner_division")
     if owner not in {f"BP{x}" for x in range(17, 28)}:
@@ -229,6 +229,8 @@ def dispatch_specialist_request(investigation: Investigation, registry: Speciali
         if prior.payload_digest != digest or prior.owner_division != owner:
             raise SpecialistDispatchError("dispatch idempotency conflict")
         return investigation, registry, prior
+    if item.status != "SUBMITTED":
+        raise SpecialistDispatchError("request must be submitted and awaiting dispatch")
     if type(tick) is not int or tick < investigation.events[-1].tick:
         raise SpecialistDispatchError("dispatch tick must not precede investigation chronology")
     source_payload = payload
