@@ -171,6 +171,37 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertNotIn("deadline OVERDUE", paused)
 
 
+
+    def test_show_interview_displays_bp19_owned_turns_without_copying_them_into_bp16(self):
+        from runtime.bp19_interviews import create_interview, change_state, add_turn
+        interview = create_interview(
+            interview_id="INT-PLAYER-SHOW", case_id="CASE-PLAYER-SHOW",
+            participants=("PERSON-1", "OFFICER-1"),
+            purpose="Establish the reported sequence", actor="npc-director:interviewer",
+            tick=1, event_id="INT-PLAYER-SHOW:CREATED",
+        )
+        interview = change_state(interview, state="ACTIVE",
+            actor="npc-director:interviewer", tick=2,
+            event_id="INT-PLAYER-SHOW:ACTIVE")
+        interview = add_turn(interview, turn_id="TURN-1",
+            speaker_ref="PERSON-1", kind="ANSWER",
+            content="I arrived after the alarm sounded.",
+            tick=3, source_ref="BP19:STATEMENT-1")
+        workflow = Mock()
+        workflow.read_interview.return_value = interview
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", Mock()):
+            service = PostgresBP16PlayerService(
+                lambda: None, Mock(), "P-1", specialist_workflow=workflow)
+            rendered = service.show_interview("INV-PLAYER-SHOW", "REQ-PLAYER-SHOW")
+        workflow.read_interview.assert_called_once_with(
+            "INV-PLAYER-SHOW", "REQ-PLAYER-SHOW", actor_ref="player")
+        self.assertIn("Interview INT-PLAYER-SHOW", rendered)
+        self.assertIn("Purpose: Establish the reported sequence", rendered)
+        self.assertIn("Tick 3 | PERSON-1 | ANSWER: I arrived after the alarm sounded.", rendered)
+        self.assertNotIn("source_ref", rendered)
+        self.assertNotIn("hidden_truth", rendered)
+
+
     def test_show_surfaces_source_correction_notice_and_preserves_original_lead_basis(self):
         from runtime.bp16_investigation import link_source, record_source_supersession
         inv = create_investigation(investigation_id="INV-SOURCE-CORRECTION",
