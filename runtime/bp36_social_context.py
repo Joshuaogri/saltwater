@@ -369,3 +369,59 @@ class PostgresBP03PersonKnowledgeReader:
             raise
         except Exception as exc:
             raise SocialContextError("BP03 person knowledge could not be read") from exc
+
+
+
+def bp36_bp03_knowledge_restore_validator(connect, checkpoint_tick: int):
+    """Build a read-only BP39 restore gate for BP03's authoritative knowledge ledger.
+
+    The caller must bind connect to the isolated restore target, not production.
+    This validates BP03 chronology and source-event integrity at the checkpoint;
+    it does not validate referenced content visibility or NPC dialogue behaviour.
+    """
+    if not callable(connect):
+        raise TypeError("connect must be a trusted isolated-restore connection factory")
+    checkpoint_tick = _tick(checkpoint_tick)
+
+    def validate(_checkpoint_report: dict) -> dict:
+        conn = connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT count(*)::bigint,
+                               count(*) FILTER (
+                                 WHERE k.acquired_tick>%s
+                                    OR k.recorded_tick>%s
+                                    OR e.event_id IS NULL
+                                    OR e.world_tick>k.acquired_tick
+                               )::bigint
+                        FROM sw_people.person_knowledge_item k
+                        LEFT JOIN sw_core.simulation_event e
+                          ON e.event_id=k.source_event_id
+                        """,
+                        (checkpoint_tick, checkpoint_tick),
+                    )
+                    row = cur.fetchone()
+            total, invalid = int(row[0]), int(row[1])
+            return {
+                "status": "pass" if invalid == 0 else "fail",
+                "record_type": "bp03_person_knowledge",
+                "checkpoint_tick": checkpoint_tick,
+                "record_count": total,
+                "invalid_chronology_or_source_count": invalid,
+                "source": "sw_people.person_knowledge_item",
+            }
+        except Exception as exc:
+            return {
+                "status": "fail",
+                "record_type": "bp03_person_knowledge",
+                "checkpoint_tick": checkpoint_tick,
+                "reason": "bp03_knowledge_restore_validation_failed",
+                "detail": type(exc).__name__,
+            }
+        finally:
+            conn.close()
+
+    return validate
