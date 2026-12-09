@@ -24,7 +24,9 @@ CREATE TABLE sw_governance.authority_grant (
     AND length(trim(scope_kind))>0 AND length(trim(scope_ref))>0
     AND length(trim(source_decision_ref))>0 AND length(trim(source_ref))>0),
   parent_authority_grant_id text REFERENCES sw_governance.authority_grant(authority_grant_id),
-  delegated_by_session_id uuid REFERENCES sw_auth.session(session_id),
+  -- The writer validates this session against sw_auth.session at execution time.
+  -- Keep the proposal installable in domain workflows that install BP30 before BP42.
+  delegated_by_session_id uuid,
   delegation_idempotency_key text UNIQUE);
 
 CREATE TABLE sw_governance.authority_grant_event (
