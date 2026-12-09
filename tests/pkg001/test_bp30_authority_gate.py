@@ -137,6 +137,75 @@ class BP30AuthorityGateTests(unittest.TestCase):
                 owner_api.assert_called_once()
 
 
+    def test_postgres_resolver_is_used_for_every_governed_gate_check(self):
+        class DurableResolver:
+            def __init__(self, allowed):
+                self.allowed = allowed
+                self.calls = []
+            def require_authority(self, **kwargs):
+                self.calls.append(kwargs)
+                if not self.allowed:
+                    raise PermissionError("durable grant revoked")
+        resolver = DurableResolver(True)
+        require_action_authority(resolver, authority_ref="BP30:DECISION:1",
+            actor_ref="npc-director:judge", action="court_proceeding",
+            investigation=self.inv, tick=3)
+        self.assertEqual(len(resolver.calls), 1)
+        self.assertEqual(resolver.calls[0]["scope_kind"], "investigation")
+        self.assertEqual(resolver.calls[0]["scope_ref"], "investigation:INV-AUTH-GATE")
+        denied = DurableResolver(False)
+        with self.assertRaises(AuthorityGateError):
+            require_action_authority(denied, authority_ref="BP30:DECISION:1",
+                actor_ref="npc-director:judge", action="court_proceeding",
+                investigation=self.inv, tick=3)
+
+    def test_postgres_resolver_queries_durable_decision_each_time(self):
+        from runtime.postgres_bp30_authority import PostgresBP30AuthorityResolver
+        calls = []
+        class Cursor:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, sql, params): calls.append((sql, params))
+            def fetchone(self): return (True,)
+        class Connection:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor()
+        resolver = PostgresBP30AuthorityResolver(lambda: Connection())
+        for tick in (3, 4):
+            resolver.require_authority(authority_ref="BP30:DECISION:1",
+                actor_ref="npc-director:judge", action="court_proceeding",
+                scope_kind="investigation", scope_ref="investigation:INV-AUTH-GATE",
+                tick=tick)
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(all("sw_governance.decision_authorises" in sql for sql, _ in calls))
+        self.assertEqual(calls[0][1], ("BP30:DECISION:1", "npc-director:judge",
+            "court_proceeding", "investigation", "investigation:INV-AUTH-GATE", 3))
+
+    def test_postgres_resolver_fails_closed_on_false_or_database_error(self):
+        from runtime.postgres_bp30_authority import (
+            PostgresBP30AuthorityError, PostgresBP30AuthorityResolver,
+        )
+        class Cursor:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, sql, params): pass
+            def fetchone(self): return (False,)
+        class Connection:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor()
+        resolver = PostgresBP30AuthorityResolver(lambda: Connection())
+        with self.assertRaises(PostgresBP30AuthorityError):
+            resolver.require_authority(authority_ref="BP30:DECISION:1",
+                actor_ref="npc-director:judge", action="court_proceeding",
+                scope_ref="investigation:INV-AUTH-GATE", tick=3)
+        broken = PostgresBP30AuthorityResolver(lambda: (_ for _ in ()).throw(RuntimeError("offline")))
+        with self.assertRaises(PostgresBP30AuthorityError):
+            broken.require_authority(authority_ref="BP30:DECISION:1",
+                actor_ref="npc-director:judge", action="court_proceeding",
+                scope_ref="investigation:INV-AUTH-GATE", tick=3)
+
 
 if __name__ == "__main__":
     unittest.main()
