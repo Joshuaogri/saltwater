@@ -221,6 +221,14 @@ BEGIN
     IF v_child<>'TEST-BP30-DELEGATION-CHILD' THEN
       RAISE EXCEPTION 'BP30 delegation writer returned an unexpected child grant';
     END IF;
+    SELECT sw_governance.delegate_authority(
+      v_session,'TEST-BP30-DELEGATION-PARENT','TEST-BP30-DELEGATION-CHILD',
+      'NPC-UNIT-COMMANDER-01',v_tick+10,false,
+      'BP30:delegation-test','bp30-child-delegation-0001'
+    ) INTO v_child;
+    IF v_child<>'TEST-BP30-DELEGATION-CHILD' THEN
+      RAISE EXCEPTION 'BP30 delegation retry did not return the original child grant';
+    END IF;
 
     SELECT sw_governance.decision_execution_authorises(
       'TEST-BP30-DELEGATION-DECISION','NPC-UNIT-COMMANDER-01',
@@ -233,6 +241,11 @@ BEGIN
       'case_export','case','CASE-OTHER',v_tick
     ) INTO v_ok;
     IF v_ok THEN RAISE EXCEPTION 'child delegation widened its parent resource scope'; END IF;
+    SELECT sw_governance.decision_execution_authorises(
+      'TEST-BP30-DELEGATION-DECISION','NPC-UNIT-COMMANDER-01',
+      'case_export','case','CASE-123',v_tick+10
+    ) INTO v_ok;
+    IF v_ok THEN RAISE EXCEPTION 'expired child delegation remained authorised'; END IF;
 
     BEGIN
       PERFORM sw_governance.delegate_authority(
