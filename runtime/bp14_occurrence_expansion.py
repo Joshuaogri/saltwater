@@ -80,43 +80,33 @@ def generate_expanded_occurrence(
     choose = lambda key: dict(rng.choice(catalogue[key]))
 
     template = next(row for row in load_catalogue() if row["scenario_type_id"] == base.scenario_type_id)
-    setting_map = {
-        "RESIDENTIAL_PROPERTY": "RESIDENTIAL_DAILY_LIFE",
-        "RESIDENTIAL_BUILDING": "RESIDENTIAL_DAILY_LIFE",
-        "PRIVATE_RESIDENCE": "RESIDENTIAL_DAILY_LIFE",
-        "RETAIL_PREMISES": "RETAIL_CUSTOMER_ACTIVITY",
-        "RETAIL_SUPPLY_CHAIN": "RETAIL_CUSTOMER_ACTIVITY",
-        "OFFICE_ENVIRONMENT": "WORKPLACE_RELATIONSHIPS",
-        "WORKPLACE": "WORKPLACE_RELATIONSHIPS",
-        "WAREHOUSE_STORAGE": "PORT_LOGISTICS_ACTIVITY",
-        "WAREHOUSE": "PORT_LOGISTICS_ACTIVITY",
-        "MARITIME_TERMINAL": "PORT_LOGISTICS_ACTIVITY",
-        "COMMERCIAL_PORT": "PORT_LOGISTICS_ACTIVITY",
-        "FREIGHT_DEPOT": "PORT_LOGISTICS_ACTIVITY",
-        "TRANSPORT_HUB": "TRANSPORT_AND_TRAVEL",
-        "TRANSPORT_SETTING": "TRANSPORT_AND_TRAVEL",
-        "TRANSPORT_ROUTE": "TRANSPORT_AND_TRAVEL",
-        "AIRPORT_CARGO": "PORT_LOGISTICS_ACTIVITY",
-        "HOSPITALITY_SITE": "HOSPITALITY_AND_LEISURE",
-        "HOSPITALITY_VENUE": "HOSPITALITY_AND_LEISURE",
-        "EDUCATION_SERVICE": "EDUCATION_AND_CAMPUS",
-        "HEALTH_SERVICE": "HEALTH_AND_CARE",
-        "HEALTH_SERVICE_SYSTEM": "HEALTH_AND_CARE",
-        "FINANCIAL_SERVICE": "FINANCIAL_AND_COMMERCIAL",
-        "BANKING_SYSTEM": "FINANCIAL_AND_COMMERCIAL",
-        "PUBLIC_DEPARTMENT": "PUBLIC_SERVICE_DELIVERY",
-        "PUBLIC_SERVICE_SITE": "PUBLIC_SERVICE_DELIVERY",
-        "PUBLIC_SERVICE_PORTAL": "PUBLIC_SERVICE_DELIVERY",
-        "ONLINE_PLATFORM": "DIGITAL_AND_REMOTE_ACTIVITY",
-        "DIGITAL_ACCOUNT": "DIGITAL_AND_REMOTE_ACTIVITY",
-        "CORPORATE_NETWORK": "DIGITAL_AND_REMOTE_ACTIVITY",
-        "REMOTE_LOCATION": "COMMUNITY_AND_CIVIC_LIFE",
-        "PUBLIC_STREET": "COMMUNITY_AND_CIVIC_LIFE",
-        "PUBLIC_SPACE": "COMMUNITY_AND_CIVIC_LIFE",
-    }
-    desired_setting = setting_map.get(template["context_pattern_code"])
-    settings = catalogue["setting_contexts"]
-    setting = dict(next((row for row in settings if row["code"] == desired_setting), rng.choice(settings)))
+    context_code = template["context_pattern_code"]
+    setting_code = "COMMUNITY_AND_CIVIC_LIFE"
+    if context_code.startswith(("RESIDENTIAL", "OCCUPIED_RESIDENCE", "PRIVATE_RESIDENCE", "VACANT_RESIDENCE", "PERSONAL_RELATIONSHIP", "PRIVATE_RELATIONSHIP")):
+        setting_code = "RESIDENTIAL_DAILY_LIFE"
+    elif context_code.startswith("RETAIL") or context_code in {"CASH_COLLECTION"}:
+        setting_code = "RETAIL_CUSTOMER_ACTIVITY"
+    elif context_code.startswith(("OFFICE", "WORKPLACE", "EMPLOYMENT", "CONSTRUCTION", "AGRICULTURAL", "INDUSTRIAL", "CONTRACT", "PROCUREMENT", "BUSINESS", "CORPORATE", "PRIVATE_COMPANY", "CONTRACTOR")):
+        setting_code = "WORKPLACE_RELATIONSHIPS"
+    elif context_code.startswith(("MARITIME", "FREIGHT", "WAREHOUSE", "LOGISTICS", "AIRPORT", "COMMERCIAL_PORT", "PRIVATE_STORAGE")):
+        setting_code = "PORT_LOGISTICS_ACTIVITY"
+    elif context_code.startswith(("TRANSPORT", "ROAD_CHECKPOINT", "VEHICLE", "TRAVEL")):
+        setting_code = "TRANSPORT_AND_TRAVEL"
+    elif context_code.startswith(("HOSPITALITY", "TEMPORARY_ACCOMMODATION")):
+        setting_code = "HOSPITALITY_AND_LEISURE"
+    elif context_code.startswith(("EDUCATION",)):
+        setting_code = "EDUCATION_AND_CAMPUS"
+    elif context_code.startswith(("HEALTH",)):
+        setting_code = "HEALTH_AND_CARE"
+    elif context_code.startswith(("FINANCIAL", "BANKING", "INSURANCE", "FUNDRAISING", "CHARITY")):
+        setting_code = "FINANCIAL_AND_COMMERCIAL"
+    elif context_code.startswith(("PUBLIC", "INSTITUTIONAL", "POLICE", "LICENSING", "UTILITIES", "TRANSPORT_AUTHORITY")):
+        setting_code = "PUBLIC_SERVICE_DELIVERY"
+    elif context_code.startswith(("DIGITAL", "ONLINE", "COMMUNICATIONS", "PERSONAL_DEVICE")):
+        setting_code = "DIGITAL_AND_REMOTE_ACTIVITY"
+    elif context_code.startswith(("COMMUNITY", "EVENT", "OPEN_SPACE", "REMOTE", "CITY_EDGE", "MIXED_USE")):
+        setting_code = "COMMUNITY_AND_CIVIC_LIFE"
+    setting = dict(next(row for row in catalogue["setting_contexts"] if row["code"] == setting_code))
 
     impact_by_family = {
         "THEFT": ("LIMITED_PROPERTY_LOSS", "SIGNIFICANT_PROPERTY_LOSS", "BUSINESS_INTERRUPTION", "IMPACT_NOT_YET_ESTABLISHED"),
@@ -159,6 +149,7 @@ def generate_expanded_occurrence(
     relationship = choose("relationship_contexts")
     relationship["perpetrator_person_id"] = base.hidden_truth.perpetrator_person_id
     relationship["victim_person_id"] = base.hidden_truth.victim_person_id
+    relationship["context_is_hidden_until_bingo"] = "true"
 
     stages = list(chronology["stages"])
     offsets = [0, 1, 2, 4, 6, 8]
