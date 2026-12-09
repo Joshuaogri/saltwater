@@ -115,6 +115,29 @@ class BP16InvestigationTests(unittest.TestCase):
             actor_ref="player", tick=3, reason="Recorded decision")
         self.assertEqual(dict(inv.items[-1].attributes)["authority_ref"], "AUTH:1")
 
+
+    def test_bp24_examiner_interpretation_and_bp16_inference_are_distinct_records(self):
+        from runtime.bp16_investigation import record_examiner_interpretation, record_investigator_inference
+        inv = record_examiner_interpretation(self.inv, interpretation_id="BP24-INTERP-1",
+            report_ref="BP24:REPORT-1", source_version="v3",
+            finding_refs=("BP24:FINDING-1",), discipline="TRACE",
+            limitations=("Limited sample",), examiner_ref="npc-director:examiner",
+            actor_ref="npc-director:examiner", tick=2,
+            reason="Record examiner-owned interpretation", event_id="EXAM-1")
+        inv = record_investigator_inference(inv, inference_id="INV-INFERENCE-1",
+            examiner_interpretation_ref="BP24-INTERP-1",
+            proposition="The finding may be consistent with the reported sequence",
+            rationale="Investigator assessment remains provisional",
+            supporting_refs=("BP24:FINDING-1",), contrary_refs=("BP19:STATEMENT-1",),
+            actor_ref="player", tick=3, reason="Record separate inference", event_id="INFERENCE-1")
+        examiner = next(x for x in inv.items if x.record_id=="BP24-INTERP-1")
+        inference = next(x for x in inv.items if x.record_id=="INV-INFERENCE-1")
+        self.assertEqual(dict(examiner.attributes)["record_type"], "EXAMINER_INTERPRETATION")
+        self.assertFalse(dict(examiner.attributes)["copied_report_text"])
+        self.assertEqual(dict(inference.attributes)["basis_type"], "INVESTIGATOR_INFERENCE")
+        self.assertEqual(dict(inference.attributes)["examiner_interpretation_ref"], "BP24-INTERP-1")
+        self.assertNotEqual(examiner.record_id, inference.record_id)
+
     def test_plan_report_and_paginated_register_are_explicitly_neutral(self):
         from runtime.bp16_investigation import create_plan_version, create_investigation_report, investigation_register_page, investigation_completion_state
         inv = create_plan_version(self.inv, plan_id="PLAN-1", version=1,
