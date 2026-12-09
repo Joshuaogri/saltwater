@@ -12,6 +12,7 @@ class BP13ClassificationTests(unittest.TestCase):
         self.assertEqual(summary["non_crime_categories"], 8)
         self.assertEqual(summary["reference_catalogues"], 1)
         self.assertEqual(summary["iccs_level_1_sections"], 11)
+        self.assertEqual(summary["iccs_level_2_divisions"], 63)
 
     def test_npc_director_can_classify_a_crime(self):
         result = classify(
