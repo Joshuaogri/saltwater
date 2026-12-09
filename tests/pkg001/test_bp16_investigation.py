@@ -122,16 +122,14 @@ class BP16InvestigationTests(unittest.TestCase):
             basis="Independent basis", actor_ref="player", tick=3,
             reason="Create unrelated lead", source_refs=("SOURCE-OLD",),
             source_versions={"SOURCE-OLD":"v1"})
+        corrected = record_source_supersession(inv, old_source_ref="SOURCE-OLD",
+            new_source_ref="SOURCE-NEW", old_version="v1", new_version="v2",
+            actor_ref="player", tick=4, reason="Link replacement automatically",
+            event_id="SOURCE-CORRECTION-AUTO")
+        self.assertIn("SOURCE-NEW", corrected.source_refs)
         with self.assertRaises(InvestigationError):
-            record_source_supersession(inv, old_source_ref="SOURCE-OLD",
-                new_source_ref="SOURCE-NEW", old_version="v1", new_version="v2",
-                actor_ref="player", tick=4, reason="Bad replacement",
-                event_id="SOURCE-CORRECTION-BAD")
-        inv = link_source(inv, source_ref="SOURCE-NEW", actor_ref="player",
-            tick=4, reason="Link replacement", event_id="SOURCE-LINK-NEW")
-        with self.assertRaises(InvestigationError):
-            record_source_supersession(inv, old_source_ref="SOURCE-OLD",
-                new_source_ref="SOURCE-NEW", old_version="v1", new_version="v2",
+            record_source_supersession(corrected, old_source_ref="SOURCE-OLD",
+                new_source_ref="SOURCE-NEW-2", old_version="v1", new_version="v3",
                 actor_ref="player", tick=5, reason="Wrong lead",
                 event_id="SOURCE-CORRECTION-OTHER",
                 affected_lead_ids=("MISSING-LEAD",))
