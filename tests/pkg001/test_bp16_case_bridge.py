@@ -38,7 +38,7 @@ class BP16CaseBridgeTests(unittest.TestCase):
 
     def test_case_close_and_reopen_are_routed_to_bp15_without_mutating_bp16_work(self):
         inv, closed_case = route_case_transition(self.inv, self.case,
-            new_state="CLOSED", actor_ref="player", tick=3,
+            new_state="CLOSED", actor_ref="player", tick=7,
             reason="Player closes the case", event_id="CASE-CLOSE",
             access_policy=self.policy)
         self.assertEqual(closed_case.state, "CLOSED")
@@ -47,7 +47,7 @@ class BP16CaseBridgeTests(unittest.TestCase):
         self.assertIn("BP15 case transition REGISTERED -> CLOSED", inv.events[-1].reason)
 
         reopened_inv, reopened_case = route_case_transition(inv, closed_case,
-            new_state="ACTIVE", actor_ref="player", tick=4,
+            new_state="ACTIVE", actor_ref="player", tick=8,
             reason="Player explicitly reopens the case", event_id="CASE-REOPEN",
             access_policy=self.policy)
         self.assertEqual(reopened_case.state, "ACTIVE")
