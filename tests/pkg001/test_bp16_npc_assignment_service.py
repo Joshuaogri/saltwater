@@ -2,7 +2,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from runtime.bp16_npc_assignment_service import PostgresBP16NPCAssignmentService
+from runtime.bp16_npc_assignment_service import BP16NPCAssignmentError, PostgresBP16NPCAssignmentService
+from runtime.bp16_npc_investigation_supervisor import BP16NPCInvestigationSupervisor
 from runtime.bp16_investigation import create_investigation, add_task
 
 
@@ -79,13 +80,50 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
             )
         self.port.save.assert_not_called()
 
+
+    def test_supervisor_uses_npc_director_proposal_provider_and_runs_one_assignment(self):
+        class Assignment:
+            def __init__(self): self.calls = []
+            def assign(self, *args, **kwargs):
+                self.calls.append((args, kwargs))
+                return {"investigation_id": args[0], "task_id": args[1], "record_version": 3}
+        assignment = Assignment()
+        proposal = {
+            "investigation_id": "INV-READY", "task_id": "TASK-READY",
+            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "actor_ref": "player", "authority_ref": "AUTH",
+            "reason": "Director assignment", "event_id": "EV-SUP",
+            "idempotency_key": "bp16-supervisor-001", "simulation_paused": False,
+        }
+        supervisor = BP16NPCInvestigationSupervisor(assignment, lambda tick: proposal)
+        result = supervisor.run_cycle(world_tick=5)
+        self.assertEqual(result["status"], "ASSIGNED")
+        self.assertEqual(result["world_tick"], 5)
+        self.assertEqual(len(assignment.calls), 1)
+
+    def test_supervisor_preserves_blocked_work_without_fallback_assignment(self):
+        class Assignment:
+            def assign(self, *args, **kwargs):
+                raise PermissionError("BP08 roster is not ready")
+        proposal = {
+            "investigation_id": "INV-READY", "task_id": "TASK-READY",
+            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "actor_ref": "player", "authority_ref": "AUTH",
+            "reason": "Director assignment", "event_id": "EV-SUP",
+            "idempotency_key": "bp16-supervisor-002", "simulation_paused": False,
+        }
+        supervisor = BP16NPCInvestigationSupervisor(Assignment(), lambda tick: proposal)
+        result = supervisor.run_cycle(world_tick=5)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("BP08 roster is not ready", result["reason"])
+
     def test_director_identity_mismatch_and_unknown_pause_state_fail_closed(self):
         self.service._director_context = lambda *args: {
             "personnel_id": "PERS-OTHER", "capabilities": ("records",),
             "authorities": ("case-read",), "known_source_refs": (),
             "simulation_paused": False,
         }
-        with self.assertRaises(PermissionError):
+        with self.assertRaises(BP16NPCAssignmentError):
             self.service.assign(
                 "INV-READY", "TASK-READY", npc_ref="npc-director:one",
                 personnel_id="PERS-1", actor_ref="player",
