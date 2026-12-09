@@ -46,6 +46,7 @@ class Finding:
     author_ref: str
     tick: int
     limitation: str
+    raw_result: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,7 +137,7 @@ def set_status(exam: Examination, *, new_status: str, actor_ref: str,
 
 def add_finding(exam: Examination, *, finding_id: str, kind: str, text: str,
                 limitation: str, actor_ref: str, tick: int,
-                event_id: str) -> Examination:
+                event_id: str, raw_result: str | None = None) -> Examination:
     if exam.status != "IN_PROGRESS":
         raise ForensicError("findings can only be recorded during an active examination")
     if kind not in FINDING_KINDS:
@@ -149,7 +150,8 @@ def add_finding(exam: Examination, *, finding_id: str, kind: str, text: str,
         raise PermissionError("finding author must be the assigned examiner")
     finding = Finding(fid, kind, _required(text, "text"),
         _required(exam.accepted_method_ref or "", "accepted_method_ref"),
-        actor, tick, _required(limitation, "limitation"))
+        actor, tick, _required(limitation, "limitation"),
+        _required(raw_result, "raw_result") if raw_result is not None else None)
     events = _append(exam, event_id=event_id, kind="FINDING_RECORDED",
         actor_ref=actor, tick=tick, reason=f"{kind}: {fid}")
     return replace(exam, findings=exam.findings + (finding,), events=events)
