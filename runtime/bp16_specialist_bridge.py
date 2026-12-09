@@ -467,6 +467,72 @@ def progress_bp23_exhibit(investigation: Investigation, registry: SpecialistRegi
         for x in registry.dispatches)), changed
 
 
+
+def progress_bp24_examination(investigation: Investigation, registry: SpecialistRegistry, *,
+                              request_id: str, actor_ref: str, tick: int,
+                              access_policy: GameAccessPolicy, operation: str,
+                              event_id: str, reason: str = "",
+                              new_status: str | None = None,
+                              examiner_ref: str | None = None,
+                              method_ref: str | None = None,
+                              finding_id: str | None = None,
+                              finding_kind: str | None = None,
+                              finding_text: str | None = None,
+                              limitation: str | None = None,
+                              report_id: str | None = None,
+                              addendum_text: str | None = None
+                              ) -> tuple[SpecialistRegistry, Any]:
+    """Progress BP24 examination, findings and reporting through BP24 owner APIs."""
+    if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
+        raise SpecialistDispatchError("investigation and specialist registry are required")
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="dispatch_specialist", investigation_id=investigation.investigation_id,
+            purpose="specialist_request")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied forensic examination progression") from exc
+    dispatch = next((x for x in registry.dispatches
+        if x.request_id == request_id and x.owner_division == "BP24"), None)
+    if dispatch is None or dispatch.source_record.__class__.__name__ != "Examination":
+        raise SpecialistDispatchError("a dispatched BP24 examination is required")
+    exam = dispatch.source_record
+    try:
+        if operation == "STATE":
+            if not isinstance(new_status, str) or not new_status.strip():
+                raise SpecialistDispatchError("state progression requires new_status")
+            changed = bp24.set_status(exam, new_status=new_status,
+                actor_ref=actor_ref, tick=tick, event_id=event_id,
+                reason=reason or f"Examination state changed to {new_status}",
+                examiner_ref=examiner_ref, method_ref=method_ref)
+        elif operation == "FINDING":
+            if not all(isinstance(x, str) and x.strip() for x in
+                       (finding_id, finding_kind, finding_text, limitation)):
+                raise SpecialistDispatchError("finding requires ID, kind, text and explicit limitation")
+            changed = bp24.add_finding(exam, finding_id=finding_id,
+                kind=finding_kind, text=finding_text, limitation=limitation,
+                actor_ref=actor_ref, tick=tick, event_id=event_id)
+        elif operation == "REPORT":
+            if not isinstance(report_id, str) or not report_id.strip():
+                raise SpecialistDispatchError("report issue requires report_id")
+            changed = bp24.issue_report(exam, report_id=report_id,
+                actor_ref=actor_ref, tick=tick, event_id=event_id)
+        elif operation == "ADDENDUM":
+            if not all(isinstance(x, str) and x.strip() for x in (report_id, addendum_text)):
+                raise SpecialistDispatchError("addendum requires report_id and text")
+            changed = bp24.add_report_addendum(exam, report_id=report_id,
+                text=addendum_text, actor_ref=actor_ref, tick=tick,
+                event_id=event_id)
+        else:
+            raise SpecialistDispatchError("BP24 operation must be STATE, FINDING, REPORT or ADDENDUM")
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError("BP24 rejected examination progression") from exc
+    updated = replace(dispatch, source_record=changed)
+    return SpecialistRegistry(tuple(updated if x.request_id == request_id else x
+        for x in registry.dispatches)), changed
+
+
 def retrieve_specialist_record(investigation: Investigation, registry: SpecialistRegistry, *,
                                request_id: str, actor_ref: str,
                                access_policy: GameAccessPolicy) -> tuple[str, str, Any]:
