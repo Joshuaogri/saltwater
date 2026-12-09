@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import psycopg
 
 from runtime.postgres_case_port import PostgresCasePort
-from runtime.bp16_investigation import (create_investigation, add_lead, add_objective,\n    add_task, create_handover, acknowledge_handover)
+from runtime.bp16_investigation import (\n    create_investigation, add_lead, add_objective, add_task,\n    create_handover, acknowledge_handover,\n)
 from runtime.postgres_investigation_port import PostgresInvestigationPort, PostgresInvestigationPortError
 from runtime.recovery import PostgresRecoveryStore, CheckpointSource
 
