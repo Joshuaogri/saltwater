@@ -538,6 +538,33 @@ class BP16InvestigationTests(unittest.TestCase):
             tick=6, reason="Briefing accepted", event_id="HO-ACK")
         self.assertEqual(next(x for x in inv.items if x.record_id=="HO-1").status, "ACKNOWLEDGED")
 
+    def test_handover_transfer_preserves_prior_owner_recipient_and_acknowledgement_in_snapshot(self):
+        inv = add_task(self.inv, task_id="TASK-HO", description="Review outstanding lead",
+            actor_ref="player", tick=2, reason="Create transferred work")
+        inv = add_lead(inv, lead_id="LEAD-HO", description="Unresolved observation",
+            basis="Recorded investigator observation", actor_ref="player", tick=3,
+            reason="Record unresolved lead", source_refs=("SRC-HO",),
+            source_versions={"SRC-HO":"v3"})
+        inv = create_handover(inv, handover_id="HO-TRANSFER",
+            from_ref="player", to_ref="npc-director:officer-2",
+            open_task_refs=("TASK-HO",), knowledge_refs=("SRC-HO",),
+            unresolved_lead_refs=("LEAD-HO",), restrictions=("Do not treat as verified",),
+            actor_ref="player", tick=4, reason="Transfer continuing investigation")
+        inv = acknowledge_handover(inv, handover_id="HO-TRANSFER",
+            receiving_actor_ref="npc-director:officer-2", tick=5,
+            reason="Receiving investigator accepted", event_id="HO-ACK")
+        restored = restore_investigation(investigation_snapshot(inv))
+        handover = next(x for x in restored.items if x.record_id=="HO-TRANSFER")
+        details = dict(handover.attributes)
+        self.assertEqual(handover.status, "ACKNOWLEDGED")
+        self.assertEqual(details["from_ref"], "player")
+        self.assertEqual(details["to_ref"], "npc-director:officer-2")
+        self.assertEqual(details["acknowledged_by"], "npc-director:officer-2")
+        self.assertEqual(details["open_task_refs"], ("TASK-HO",))
+        self.assertEqual(details["unresolved_lead_refs"], ("LEAD-HO",))
+        self.assertEqual(details["source_versions"], {"SRC-HO":"v3"})
+        self.assertEqual(details["restrictions"], ("Do not treat as verified",))
+
     def test_wrong_handover_recipient_cannot_acknowledge(self):
         inv = add_work_item(self.inv, record_id="HO-1", kind="HANDOVER", actor_ref="player",
             tick=2, reason="Transfer", attributes={"to_ref":"npc-director:two"}, status="PENDING")
