@@ -1,0 +1,117 @@
+"""BP06/BP08 authoritative readiness gate for BP16 NPC Director task assignment.
+
+The Director still chooses which eligible NPC receives work. This module only
+checks the candidate's canonical personnel and effective roster state; it does
+not invent capability, authority or knowledge.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable
+
+
+class BP16NPCReadinessError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class NPCReadiness:
+    personnel_id: str
+    world_tick: int
+    personnel_state: str
+    npc_career_active: bool
+    player_bound: bool
+    roster_state: str
+
+    @property
+    def eligible(self) -> bool:
+        return (
+            self.personnel_state == "active"
+            and self.npc_career_active
+            and not self.player_bound
+            and self.roster_state == "eligible_for_controlled_assignment_only"
+        )
+
+
+class PostgresBP16NPCReadinessReader:
+    """Read-only composition of BP06 NPC employment and BP08 full-shift readiness."""
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be callable")
+        self._connect = connect
+
+    def read(self, personnel_id: str, *, world_tick: int) -> NPCReadiness:
+        if not isinstance(personnel_id, str) or not personnel_id.strip():
+            raise ValueError("canonical BP06 personnel_id is required")
+        if type(world_tick) is not int or world_tick < 0:
+            raise ValueError("world_tick must be a non-negative integer")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT p.service_status,
+                               EXISTS (
+                                 SELECT 1 FROM sw_police.career_episode ce
+                                 WHERE ce.personnel_id=p.personnel_id
+                                   AND ce.player_id IS NULL
+                                   AND ce.career_status='active'
+                                   AND ce.effective_from_tick<=%s
+                                   AND (ce.effective_to_tick IS NULL OR ce.effective_to_tick>%s)
+                               ) AS npc_career_active,
+                               EXISTS (
+                                 SELECT 1 FROM sw_player.identity_binding b
+                                 WHERE b.person_id=p.person_id
+                               ) AS player_bound,
+                               EXISTS (
+                                 SELECT 1
+                                 FROM sw_police.duty_roster_assignment a
+                                 JOIN sw_police.roster_slot_eligibility_at_tick(%s) e
+                                   ON e.shift_instance_id=a.shift_instance_id
+                                  AND e.coverage_slot_id=a.coverage_slot_id
+                                  AND e.personnel_id=a.personnel_id
+                                 WHERE a.personnel_id=p.personnel_id
+                                   AND a.assignment_state='assigned'
+                                   AND a.effective_from_tick<=%s
+                                   AND a.effective_to_tick>%s
+                                   AND e.eligibility_state='eligible_for_controlled_assignment_only'
+                               ) AS roster_ready
+                        FROM sw_police.personnel p
+                        WHERE p.personnel_id=%s
+                        """,
+                        (world_tick, world_tick, world_tick, world_tick,
+                         world_tick, personnel_id),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                raise BP16NPCReadinessError("BP06 personnel record does not exist")
+            personnel_state, npc_career_active, player_bound, roster_ready = row
+            return NPCReadiness(
+                personnel_id=personnel_id,
+                world_tick=world_tick,
+                personnel_state=personnel_state,
+                npc_career_active=bool(npc_career_active),
+                player_bound=bool(player_bound),
+                roster_state=(
+                    "eligible_for_controlled_assignment_only"
+                    if roster_ready else "no_verified_active_BP08_roster_assignment"
+                ),
+            )
+        except BP16NPCReadinessError:
+            raise
+        except Exception as exc:
+            raise BP16NPCReadinessError("BP06/BP08 NPC readiness could not be verified") from exc
+
+
+def require_bp06_bp08_npc_readiness(reader: PostgresBP16NPCReadinessReader,
+                                   personnel_id: str, *, world_tick: int) -> NPCReadiness:
+    readiness = reader.read(personnel_id, world_tick=world_tick)
+    if not readiness.eligible:
+        raise PermissionError(
+            "BP16 NPC task assignment blocked by authoritative BP06/BP08 readiness: "
+            f"personnel={readiness.personnel_state}; "
+            f"npc_career_active={readiness.npc_career_active}; "
+            f"player_bound={readiness.player_bound}; roster={readiness.roster_state}"
+        )
+    return readiness
