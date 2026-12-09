@@ -407,11 +407,37 @@ def assign_team_member(inv: Investigation, *, member_ref: str, role: str,
                        actor_ref: str, tick: int, reason: str, event_id: str,
                        capability_refs: tuple[str, ...] = (),
                        authority_refs: tuple[str, ...] = ()) -> Investigation:
-    return add_work_item(inv, record_id=f"TEAM:{_required(member_ref, 'member_ref')}",
+    """Create an effective-dated membership record without overwriting prior terms."""
+    member_ref = _required(member_ref, "member_ref")
+    if any(x.kind == "TEAM_MEMBER" and dict(x.attributes).get("member_ref") == member_ref
+           and x.status == "ACTIVE" for x in inv.items):
+        raise InvestigationError("team member already has an active membership")
+    if type(tick) is not int or tick < inv.events[-1].tick:
+        raise InvestigationError("membership start must follow investigation chronology")
+    return add_work_item(inv, record_id=f"TEAM:{member_ref}:{tick}",
         kind="TEAM_MEMBER", actor_ref=actor_ref, tick=tick, reason=reason,
         attributes={"member_ref": member_ref, "role": _required(role, "role"),
-                    "capabilities": capability_refs, "authorities": authority_refs},
-        status="ASSIGNED", event_id=event_id)
+                    "capabilities": capability_refs, "authorities": authority_refs,
+                    "effective_from_tick": tick, "effective_to_tick": None},
+        status="ACTIVE", event_id=event_id)
+
+
+def end_team_membership(inv: Investigation, *, member_ref: str, actor_ref: str,
+                        tick: int, reason: str, event_id: str) -> Investigation:
+    """Close the current membership term; retain its immutable effective dates."""
+    member_ref = _required(member_ref, "member_ref")
+    item = next((x for x in reversed(inv.items) if x.kind == "TEAM_MEMBER"
+                 and dict(x.attributes).get("member_ref") == member_ref
+                 and x.status == "ACTIVE"), None)
+    if item is None:
+        raise InvestigationError("active team membership not found")
+    if type(tick) is not int or tick < dict(item.attributes).get("effective_from_tick", item.created_tick):
+        raise InvestigationError("membership end must not precede its effective start")
+    attrs = dict(item.attributes)
+    attrs["effective_to_tick"] = tick
+    return update_work_item(inv, record_id=item.record_id, status="ENDED",
+        actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+        attributes=attrs)
 
 
 def acknowledge_handover(inv: Investigation, *, handover_id: str,
@@ -754,9 +780,12 @@ def add_lead(inv: Investigation, *, lead_id: str, description: str,
              source_refs: tuple[str, ...] = (),
              source_versions: Mapping[str, str] | None = None,
              disposition: str = "UNASSESSED",
-             priority: str = "NORMAL") -> Investigation:
+             priority: str = "NORMAL",
+             evidential_direction: str = "NEUTRAL") -> Investigation:
     if priority not in {"LOW", "NORMAL", "HIGH", "URGENT"}:
         raise InvestigationError("lead priority must be LOW, NORMAL, HIGH or URGENT")
+    if evidential_direction not in {"NEUTRAL", "SUPPORTING", "CONTRARY", "EXCULPATORY", "MIXED"}:
+        raise InvestigationError("invalid evidential direction")
     versions = dict(source_versions or {})
     if source_refs and set(versions) != set(source_refs):
         raise InvestigationError("source_versions must identify the exact version of every lead source")
@@ -764,7 +793,8 @@ def add_lead(inv: Investigation, *, lead_id: str, description: str,
         actor_ref=actor_ref, tick=tick, reason=reason, source_refs=source_refs,
         status=disposition, attributes={"description": _required(description, "description"),
                                         "basis": _required(basis, "basis"),
-                                        "priority": priority, "source_versions": versions})
+                                        "priority": priority, "evidential_direction": evidential_direction,
+                                        "source_versions": versions})
 
 
 def add_hypothesis(inv: Investigation, *, hypothesis_id: str, proposition: str,
