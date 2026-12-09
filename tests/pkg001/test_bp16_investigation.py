@@ -32,6 +32,22 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(inv.tasks[0].due_tick, 20)
         self.assertEqual(len(inv.tasks[1].assignment_history), 1)
 
+
+    def test_task_reassignment_preserves_prior_assignee_and_reason(self):
+        inv = add_task(self.inv, task_id="T-TRANSFER", description="Review supplied source",
+            actor_ref="player", tick=2, reason="Create task")
+        inv = update_task(inv, task_id="T-TRANSFER", new_status="ASSIGNED",
+            owner_ref="npc-director:one", actor_ref="player", tick=3,
+            reason="Initial assignment", event_id="ASSIGN-1")
+        inv = update_task(inv, task_id="T-TRANSFER", new_status="ASSIGNED",
+            owner_ref="npc-director:two", actor_ref="player", tick=4,
+            reason="Workload reallocation", event_id="ASSIGN-2")
+        task = inv.tasks[0]
+        self.assertEqual(task.owner_ref, "npc-director:two")
+        self.assertEqual(task.assignment_history[0][0], "npc-director:one")
+        self.assertEqual(task.assignment_history[0][3], "Initial assignment")
+        self.assertEqual(task.assignment_history[1][0], "npc-director:two")
+
     def test_task_retry_creates_linked_attempt_without_rewriting_prior(self):
         from runtime.bp16_investigation import retry_task
         inv = add_task(self.inv, task_id="T-OLD", description="Check record",
