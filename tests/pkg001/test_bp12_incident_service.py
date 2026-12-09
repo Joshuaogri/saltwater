@@ -3,6 +3,12 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from runtime.bp12_incident_service import IncidentServiceError, PostgresIncidentService
+from runtime.bp30_governance import record_decision, change_decision_status
+from runtime.bp11_emergency_override import EmergencyOverrideError
+from runtime.bp42_game_access import (
+    GameAccessError, GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+    InMemoryGameAccessAudit,
+)
 from runtime.security import (
     AuthorizationService, Effect, Grant, InMemoryAuditSink, PrincipalKind,
     PrincipalStatus, SessionStatus, VerifiedSession,
@@ -78,6 +84,8 @@ def build_service(cursor, *, grants=None, active_person_id=42):
         Grant("bp12.incident.create", "incidents:intake", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
         Grant("bp12.incident.transition", "incident:*", "police_workflow",
+              Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
+        Grant("bp12.incident.assess", "incident:*", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
         Grant("bp12.incident.read_field", "incident:*", "police_workflow",
               Effect.ALLOW, principal_kind=PrincipalKind.OFFICER),
@@ -317,6 +325,111 @@ class BP12IncidentServiceTests(unittest.TestCase):
         self.assertEqual(audit.records, [])
 
 
+
+
+    def _override_inputs(self, *, policy=None, authority=None):
+        actor = GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR)
+        audit = InMemoryGameAccessAudit()
+        if policy is None:
+            policy = GameAccessPolicy((
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "bp11.emergency_override.invoke",
+                    "bp11/emergency_override/*",
+                    "priority_override",
+                ),
+            ), audit, policy_version="bp42-override-test-1")
+        approval = authority or record_decision(
+            decision_id="BP30:DECISION:OVERRIDE-7",
+            decision_type="BP11_EMERGENCY_OVERRIDE",
+            scope_ref="incident:7/priority",
+            status="APPROVED",
+            authority_ref="BP30:DELEGATION:COMMS-COMMAND",
+            effective_tick=10,
+            actor_ref="npc-director:main",
+            event_id="BP30:EVENT:OVERRIDE-7",
+            reason="Incident-specific emergency priority authority",
+        )
+        return actor, approval, policy, audit
+
+    def _apply_override(self, service, **changes):
+        actor, authority, policy, audit = self._override_inputs()
+        values = dict(
+            credential="officer-session",
+            incident_id=7,
+            priority=1,
+            category_code="immediate_threat",
+            severity_code="critical",
+            confidence="high",
+            rationale="Immediate threat to life; elevate response priority",
+            idempotency_key="incident:7:priority-override:1",
+            override_id="BP11:OVERRIDE:7-1",
+            actor=actor,
+            authority=authority,
+            purpose="priority_override",
+            tick=11,
+            access_policy=policy,
+        )
+        values.update(changes)
+        return service.override_priority(**values), audit
+
+    def test_emergency_priority_override_requires_bp30_and_bp42_then_uses_bp12(self):
+        cursor = FakeCursor(one=(777,))
+        service, audit, connection = build_service(cursor)
+        event_id, game_audit = self._apply_override(service)
+        self.assertEqual(event_id, 777)
+        query, params = cursor.calls[0]
+        self.assertIn("sw_incident.record_incident_assessment", query)
+        self.assertEqual(params[0:5], (7, "immediate_threat", 1, "critical", "high"))
+        self.assertIn("BP30:DECISION:OVERRIDE-7", params[5])
+        self.assertIn("BP11:OVERRIDE:7-1", params[7])
+        self.assertEqual(params[6], "npc-director:main")
+        self.assertTrue(connection.committed)
+        self.assertTrue(audit.records[-1].allowed)
+        self.assertTrue(game_audit.records[-1].allowed)
+
+    def test_emergency_priority_override_fails_closed_without_bp42_grant(self):
+        cursor = FakeCursor(one=(777,))
+        service, _, connection = build_service(cursor)
+        actor, authority, _, audit = self._override_inputs()
+        denied = GameAccessPolicy((), audit)
+        with self.assertRaises(GameAccessError):
+            self._apply_override(service, actor=actor, authority=authority, access_policy=denied)
+        self.assertEqual(cursor.calls, [])
+        self.assertFalse(connection.committed)
+        self.assertFalse(audit.records[-1].allowed)
+
+    def test_emergency_priority_override_rejects_revoked_or_wrong_scope_bp30_decision(self):
+        cursor = FakeCursor(one=(777,))
+        service, _, connection = build_service(cursor)
+        actor, authority, policy, _ = self._override_inputs()
+        revoked = change_decision_status(
+            authority, status="REVOKED", authority_ref="BP30:REVOCATION",
+            actor_ref="npc-director:main", tick=11,
+            event_id="BP30:EVENT:REVOKE-7", reason="Delegation withdrawn",
+        )
+        with self.assertRaisesRegex(EmergencyOverrideError, "not active"):
+            self._apply_override(service, actor=actor, authority=revoked, access_policy=policy)
+        wrong_scope = record_decision(
+            decision_id="BP30:DECISION:WRONG-SCOPE",
+            decision_type="BP11_EMERGENCY_OVERRIDE",
+            scope_ref="incident:8/priority", status="APPROVED",
+            authority_ref="BP30:DELEGATION:OTHER", effective_tick=10,
+            actor_ref="npc-director:main", event_id="BP30:EVENT:WRONG-SCOPE",
+            reason="Approval for another incident",
+        )
+        with self.assertRaisesRegex(EmergencyOverrideError, "exact override scope"):
+            self._apply_override(service, actor=actor, authority=wrong_scope, access_policy=policy)
+        self.assertEqual(cursor.calls, [])
+        self.assertFalse(connection.committed)
+
+    def test_emergency_priority_override_requires_bp12_assessment_permission(self):
+        cursor = FakeCursor(one=(777,))
+        service, _, connection = build_service(cursor, grants=())
+        with self.assertRaises(PermissionError):
+            self._apply_override(service)
+        self.assertEqual(cursor.calls, [])
+        self.assertFalse(connection.committed)
 
     def test_transition_calls_canonical_lifecycle_function_with_verified_actor(self):
         cursor = FakeCursor(one=(901,))
