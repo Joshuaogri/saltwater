@@ -794,7 +794,7 @@ def add_lead(inv: Investigation, *, lead_id: str, description: str,
         status=disposition, attributes={"description": _required(description, "description"),
                                         "basis": _required(basis, "basis"),
                                         "priority": priority, "evidential_direction": evidential_direction,
-                                        "source_versions": versions})
+                                        "source_refs": source_refs, "source_versions": versions})
 
 
 def add_hypothesis(inv: Investigation, *, hypothesis_id: str, proposition: str,
@@ -878,9 +878,20 @@ def create_handover(inv: Investigation, *, handover_id: str,
     source_refs = list(knowledge_refs)
     for lead_ref in unresolved_lead_refs:
         lead = leads[lead_ref]
-        versions = dict(lead.attributes).get("source_versions", {})
-        if not isinstance(versions, Mapping) or set(versions) != set(lead.source_refs):
-            if lead.source_refs:
+        lead_attributes = dict(lead.attributes)
+        lead_source_refs = tuple(lead_attributes.get("source_refs", ()))
+        raw_versions = lead_attributes.get("source_versions", ())
+        if isinstance(raw_versions, Mapping):
+            versions = dict(raw_versions)
+        elif isinstance(raw_versions, tuple):
+            try:
+                versions = dict(raw_versions)
+            except (TypeError, ValueError) as exc:
+                raise InvestigationError("handover lead source-version pins are invalid") from exc
+        else:
+            raise InvestigationError("handover lead source-version pins are invalid")
+        if set(versions) != set(lead_source_refs):
+            if lead_source_refs:
                 raise InvestigationError("unresolved handover lead lacks exact source-version pins")
         for source_ref, version in versions.items():
             if not isinstance(version, str) or not version.strip():
