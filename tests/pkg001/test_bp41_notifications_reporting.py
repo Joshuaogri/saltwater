@@ -8,7 +8,8 @@ from runtime.bp41_notifications_reporting import (
 class BP41Tests(unittest.TestCase):
     def setUp(self):
         self.service = NotificationReportService(
-            authorize=lambda actor, action, resource, purpose: True
+            authorize=lambda actor, action, resource, purpose: True,
+            authorize_service=lambda actor, action, resource: actor == "service:bp41-delivery",
         )
 
     def notification(self, **overrides):
@@ -138,6 +139,38 @@ class BP41Tests(unittest.TestCase):
             service.get_notification(item.notification_id, actor_ref="player:1")
         self.assertIn(("notification.read", f"notification:{item.notification_id}"), calls)
         self.assertIn(("notification.read.recipient", "npc:officer:7"), calls)
+
+    def test_provider_delivery_requires_separate_named_service_authority(self):
+        item = self.notification()
+        no_service = NotificationReportService(authorize=lambda *args: True)
+        no_service._notifications[item.notification_id] = item
+        with self.assertRaises(BP41Error):
+            no_service.record_delivery(item.notification_id, DeliveryState.FAILED,
+                                       actor_ref="service:bp41-delivery")
+        wrong_service = NotificationReportService(
+            authorize=lambda *args: True,
+            authorize_service=lambda actor, action, resource: False,
+        )
+        wrong_service._notifications[item.notification_id] = item
+        with self.assertRaises(BP41Error):
+            wrong_service.record_delivery(item.notification_id, DeliveryState.FAILED,
+                                           actor_ref="service:bp41-delivery")
+        with self.assertRaises(BP41Error):
+            self.service.record_delivery(item.notification_id, DeliveryState.FAILED,
+                                         actor_ref="npc-director:main")
+
+    def test_recipient_interaction_requires_recipient_level_authority(self):
+        item = self.notification()
+        calls = []
+        def authorize(actor, action, resource, purpose):
+            calls.append((action, resource))
+            return action != "notification.interact.recipient" or resource != item.recipient_ref
+        service = NotificationReportService(authorize=authorize)
+        service._notifications[item.notification_id] = item
+        with self.assertRaises(BP41Error):
+            service.interact(item.notification_id, item.recipient_ref,
+                             InteractionState.READ, actor_ref="npc-director:main")
+        self.assertIn(("notification.interact.recipient", item.recipient_ref), calls)
 
     def test_report_source_reads_are_individually_authorized_before_redaction(self):
         calls = []
