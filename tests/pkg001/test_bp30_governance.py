@@ -1,7 +1,7 @@
 import unittest
 
 from runtime.bp41_notifications_reporting import (
-    DeliveryState, InteractionState, NotificationReportService,
+    BP41Error, DeliveryState, InteractionState, NotificationReportService,
 )
 from runtime.bp30_governance import (
     GovernanceError, record_decision, change_decision_status, decision_is_active,
@@ -179,7 +179,9 @@ class BP07PromotionReviewTests(unittest.TestCase):
 
 class BP07ReviewNotificationTests(unittest.TestCase):
     def setUp(self):
-        self.notifications = NotificationReportService()
+        self.notifications = NotificationReportService(
+            authorize=lambda actor, action, resource, purpose: True
+        )
 
     def test_review_notice_is_delivered_and_recipient_acknowledges_separately(self):
         notice = issue_promotion_review_notice(
@@ -224,6 +226,18 @@ class BP07ReviewNotificationTests(unittest.TestCase):
         self.assertEqual(tuple(n.notification_id for n in replay),
                          tuple(n.notification_id for n in notices))
 
+    def test_review_notice_fails_closed_when_bp42_denies_delivery(self):
+        notifications = NotificationReportService(
+            authorize=lambda actor, action, resource, purpose: False
+        )
+        with self.assertRaises(BP41Error):
+            issue_promotion_review_notice(
+                notifications, review_id="REV-DENIED-001",
+                promotion_decision_ref="PROMOTION-DECISION-001",
+                candidate_ref="npc:officer:001", filing_deadline_tick=30,
+                notice_tick=10, actor_ref="npc-director:director",
+            )
+        self.assertEqual(notifications._notifications, {})
     def test_review_notice_requires_player_or_npc_director_actor(self):
         with self.assertRaises(PermissionError):
             issue_promotion_review_notice(
