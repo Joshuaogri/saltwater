@@ -457,7 +457,7 @@ class PostgresIncidentService:
 
     def record_emergency_override_review(
         self, credential: str, incident_id: int, override_record: EmergencyOverrideRecord,
-        *, reviewed_tick: int, outcome: str, reason: str,
+        *, review_actor: GameActor, access_policy: GameAccessPolicy,\n        reviewed_tick: int, outcome: str, reason: str,
     ) -> EmergencyOverrideRecord:
         """Persist an independent post-event review in BP12's immutable decision history."""
         incident_id = self._positive_id(incident_id)
@@ -468,6 +468,14 @@ class PostgresIncidentService:
         decision = self._require(credential, "bp12.incident.assess", f"incident:{incident_id}")
         if type(decision.active_person_id) is not int or decision.active_person_id < 1:
             raise PermissionError("Access denied.")
+        if not isinstance(review_actor, GameActor) or not isinstance(access_policy, GameAccessPolicy):
+            raise TypeError("a BP42 review actor and game access policy are required")
+        access_policy.require(
+            review_actor,
+            action="bp11.emergency_override.review",
+            resource=f"bp11/emergency_override/{override_record.scope_ref}",
+            purpose="post_event_review",
+        )
         # Bind the reviewer to the authenticated BP12 officer session; never trust
         # a caller-supplied reviewer label for the independence check or audit.
         verified_reviewer_ref = f"person:{decision.active_person_id}"
