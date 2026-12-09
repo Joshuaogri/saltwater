@@ -1137,7 +1137,22 @@ def record_decision(inv: Investigation, *, decision_id: str, question: str,
                     reason: str, source_refs: tuple[str, ...] = (),
                     source_versions: Mapping[str, str] | None = None,
                     alternatives_considered: tuple[str, ...] = (),
-                    uncertainty: str = "", authority_ref: str = "PLAYER-DIRECTION") -> Investigation:
+                    uncertainty: str = "", authority_ref: str = "PLAYER-DIRECTION",
+                    authority_register: Any | None = None) -> Investigation:
+    """Record a player decision, or require BP30 authority for an NPC decision.
+
+    Saltwater has one human player. NPC decisions are made by the NPC Director
+    and must carry an effective BP30 grant; a caller-supplied authority label
+    alone never authorises an NPC mutation.
+    """
+    actor = _actor(actor_ref)
+    if actor.startswith("npc-director:"):
+        if authority_register is None:
+            raise PermissionError("NPC decisions require an effective BP30 authority grant")
+        from runtime.bp30_authority_gate import require_action_authority
+        require_action_authority(authority_register, authority_ref=authority_ref,
+            actor_ref=actor, action="investigative_decision",
+            investigation=inv, tick=tick)
     refs = tuple(_required(x, "source_ref") for x in source_refs)
     if len(refs) != len(set(refs)):
         raise InvestigationError("decision source references must be unique")
