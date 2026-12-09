@@ -1,6 +1,7 @@
 # BP15 — Case Management
 
 **Saltwater fictional game | One human player | NPC Director controls NPCs**  
+**Status:** COMPLETE — agreed persistent case-ledger and lifecycle scope verified  
 **Neon:** no writes, migrations or uploads
 
 ## Purpose
@@ -34,5 +35,7 @@ A case reference to an incident or classification is a link only. It does not pr
 ## Acceptance coverage
 
 The focused tests cover source linking without duplication, case registration, state changes, closure/reopening, ownership transfer, event history, invalid transitions, duplicate event IDs, actor validation and immutable prior versions. PKG-001 additionally tests durable registration/idempotency, state and owner changes, append-only history, PostgreSQL adapter calls, and BP08's requirement for an allocated/active case with an owner before case-support tasking.
+
+**Verification:** The `case-management` fast-feedback group passed in run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975). Full PKG-001 disposable PostgreSQL validation [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016) passed, including durable BP15 case registration/idempotency, state and owner changes, append-only event history, BP08 case-support eligibility and writer-permission checks. No production Neon operation was performed.
 
 **Deliberately excluded:** a second incident store, a second classification catalogue, investigative task execution, wall-clock scheduling, complex permissions, and any Neon changes.
