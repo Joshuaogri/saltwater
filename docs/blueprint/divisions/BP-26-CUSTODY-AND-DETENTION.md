@@ -31,3 +31,10 @@ BP26 begins only after a completed BP25 arrest is formally handed over. The NPC 
 - Facility, cell, person, case, arrest and contact details are references, not duplicated source records.
 - No real-world identity verification, biometric data, medical diagnosis, audio/video, hidden-truth access or automatic legal decisions.
 - Text-only and lightweight. No database persistence or Neon writes; durable storage belongs to BP38/BP39.
+
+
+---
+
+## BP17–BP44 formal acceptance catalogue authority
+
+The formal sign-off catalogue for BP26 is the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **12 formal criteria**. This compact custody overview is retained as an implementation-oriented companion; the detailed BP26 custody specification remains the authoritative domain design. Legacy AT lists are traceability/regression material, not additional formal sign-off criteria. Catalogue reduction does not establish implementation, test or verification completion; BP43 evidence remains required.
