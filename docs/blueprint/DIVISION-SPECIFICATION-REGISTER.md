@@ -8,11 +8,11 @@
 ## Current status and authority
 
 
-> **Current implementation reconciliation — 2026-12-07:** BP11 has now closed its accepted playable implementation scope and direct source mappings; its 120 COM register and full disposable/fast-feedback gates are verified. Other divisions remain individually tracked and are not completed by BP11's result. The remaining 44-division work must still use original BP criteria and owner boundaries. Do not use the historical 2026-11-30 BP01–BP15 status table or any compact-slice test as a substitute for original BP acceptance.
+> **Current implementation reconciliation — 2026-12-07:** BP11 has now closed its accepted playable implementation scope and direct source mappings; its 120 COM register and full disposable/fast-feedback gates are verified. Other divisions remain individually tracked and are not completed by BP11's result. The remaining 44-division work must use the active BP01–BP44 ownership boundaries and the current formal acceptance catalogue for each division. Do not use the historical 2026-11-30 BP01–BP15 status table or any compact-slice test as a substitute for original BP acceptance.
 
-> **Active canonical structure: BP01–BP44.** Restored 2026-12-01 under [SW-CANON-003](decisions/SW-CANON-003-restore-44-blueprint-framework.md). The 44 division specifications and their original ownership/acceptance catalogues are active. The 2026-11-30 BP01–BP15 consolidation, its scope map, dashboard and 33-test baseline are historical evidence only.
+> **Active canonical structure: BP01–BP44.** Restored 2026-12-01 under [SW-CANON-003](decisions/SW-CANON-003-restore-44-blueprint-framework.md). The 44 division specifications and ownership boundaries remain active. For BP17–BP44, the consolidated catalogue linked below is now the formal sign-off denominator; earlier numbered catalogues remain source traceability and regression material. The 2026-11-30 BP01–BP15 consolidation, its scope map, dashboard and 33-test baseline are historical evidence only.
 
-**Register integrity note — 2026-12-08:** this register retains the original 44-division ownership model. Rows BP02–BP07 below have been reconciled to the current completion dashboard and their original-specification evidence. Historical consolidated BP01–BP15 tests remain supplementary and do not replace original acceptance catalogues. BP08 remains PARTIAL; see its original UNIT-001–UNIT-040 catalogue and implementation reconciliation.
+**Register integrity note — 2026-12-08:** this register retains the original 44-division ownership model. Rows BP02–BP07 below have been reconciled to the current completion dashboard and their original-specification evidence. Historical consolidated BP01–BP15 tests remain supplementary. BP17–BP44 formal acceptance counts are governed by the streamlined catalogue; legacy AT lists are not additional sign-off denominators. BP08 remains PARTIAL; see its original UNIT-001–UNIT-040 catalogue and implementation reconciliation.
 
 ## Approved master blueprint baseline
 
@@ -225,3 +225,12 @@ Verification: full PKG-001 disposable PostgreSQL [47916021207](https://github.co
 ## BP-06 formal closeout — 2026-12-08
 
 BP-06 Police Personnel is **COMPLETE / VERIFIED** at its approved original-specification scope. The original PERS catalogue is 30/30 verified; the full owner-evidence crosswalk and residual owner-boundary cases are reconciled; the metadata-only personnel-file index and category/authority acceptance checks passed in full PKG-001 run [47946803161](https://github.com/Joshuaogri/saltwater/actions/runs/47946803161). The division specification records the exact boundary of completion. Production Neon remains unchanged. This closeout supersedes the earlier BP06 in-progress status snapshots in this register.
+
+
+## BP17–BP44 formal acceptance catalogue revision — 2026-12-09
+
+The [BP17–BP44 Streamlined Acceptance Catalogue](BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md) is the canonical formal catalogue for BP17 through BP44. It contains **299 formal criteria** across 28 divisions. Each division has 8–14 criteria, with a hard ceiling of 40.
+
+The historical per-division AT lists and detailed specification sections remain available as source material. Their substantive requirements are consolidated into the new parent criteria; useful executable assertions remain regression subtests and must be mapped to parent criteria. They are no longer additional formal sign-off denominators. No implementation, test, verification or production-persistence status is upgraded by this scope reduction.
+
+The historical rows above retain their implementation and verification evidence snapshots. For BP17–BP44, the former scenario counts are superseded as formal denominators by the streamlined counts. The criterion-to-test mapping and evidence status must be reconciled before revised percentages or completion claims are published. Production Neon remains unchanged and no database write is authorised by this catalogue update.
