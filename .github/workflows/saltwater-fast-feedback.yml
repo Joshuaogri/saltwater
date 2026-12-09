@@ -61,7 +61,7 @@ jobs:
             tests: "tests.pkg001.test_bp15_case_management tests.pkg001.test_postgres_case_port"
           - name: investigation
             # BP16 player-directed investigative work, tasks, source links and audit history.
-            tests: "tests.pkg001.test_bp16_investigation tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_specialist_bridge tests.pkg001.test_bp16_access tests.pkg001.test_bp16_acceptance_reconciliation"
+            tests: "tests.pkg001.test_bp16_investigation tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_specialist_bridge tests.pkg001.test_bp16_access tests.pkg001.test_bp16_case_bridge tests.pkg001.test_bp16_acceptance_reconciliation"
           - name: victims-and-witnesses
             # BP17 participant roles, safe-contact references and source-linked history.
             tests: "tests.pkg001.test_bp17_victims_witnesses"
