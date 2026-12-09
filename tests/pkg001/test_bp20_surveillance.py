@@ -2,7 +2,7 @@ import unittest
 from dataclasses import FrozenInstanceError
 from runtime.bp20_surveillance import (
     SurveillanceError, create_operation, register_source, set_operation_state,
-    record_observation, set_source_status, link_source_record
+    record_observation, set_source_status, link_source_record, assess_coverage
 )
 
 
@@ -82,6 +82,23 @@ class BP20SurveillanceTests(unittest.TestCase):
         with self.assertRaises(SurveillanceError):
             set_operation_state(done, state="ACTIVE", actor_ref="player",
                 tick=5, event_id="e5", reason="Cannot reopen")
+
+
+    def test_coverage_assessment_never_treats_no_observation_as_absence(self):
+        assessment = assess_coverage(self.active())
+        self.assertEqual(assessment.coverage_state,
+                         "COVERAGE_WITH_NO_RECORDED_OBSERVATIONS")
+        self.assertIn("not evidence", assessment.conclusion)
+        self.assertEqual(assessment.observation_count, 0)
+
+    def test_unavailable_sources_report_no_coverage_not_absence(self):
+        op = set_source_status(self.with_source(), source_id="src-1",
+            status="UNAVAILABLE", actor_ref="player", tick=3, event_id="e3",
+            reason="Fictional source outage")
+        assessment = assess_coverage(op)
+        self.assertEqual(assessment.coverage_state, "NO_AVAILABLE_COVERAGE")
+        self.assertIn("no conclusion", assessment.conclusion.lower())
+        self.assertEqual(assessment.available_source_ids, ())
 
     def test_external_source_link_is_reference_only_and_unique(self):
         op = link_source_record(self.planned(), source_ref="bp19:interview-1",
