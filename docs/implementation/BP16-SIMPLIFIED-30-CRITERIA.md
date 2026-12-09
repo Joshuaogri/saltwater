@@ -70,12 +70,12 @@ BP16 uses the existing `due_tick` field and a read-only `task_deadline_status` v
 
 ## BP20 surveillance coverage boundary
 
-BP16 now requires both investigation-level and BP20 owner-record BP42 read permission before returning a surveillance coverage assessment. No available coverage and no recorded observation remain explicitly inconclusive; neither is reported as proof of absence. Focused CI verification is pending.
+BP16 now requires both investigation-level and BP20 owner-record BP42 read permission before returning a surveillance coverage assessment. No available coverage and no recorded observation remain explicitly inconclusive; neither is reported as proof of absence. Fast-feedback run 48425386178 passed these focused regressions. INV-AT-053 remains partial pending a criterion-specific durable BP30-authorised BP20 progression run.
 
 ## Current evidence position
 
-- 80 historical criteria have verified PASS evidence.
-- 31 remain PARTIAL against the simplified scope and must not be described as complete.
+- 81 historical criteria have verified PASS evidence.
+- 30 remain PARTIAL against the simplified scope and must not be described as complete.
 - BP43 reconciliation tests now include the verified INV-AT-103 deadline acceptance in those totals.
 - 9 are NOT APPLICABLE to BP16 under the owner boundaries above.
 - 0 criteria remain labelled BLOCKED.
