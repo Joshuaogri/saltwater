@@ -295,6 +295,8 @@ def add_work_item(inv: Investigation, *, record_id: str, kind: str,
     if any(x.record_id == record_id for x in inv.items) or any(x.task_id == record_id for x in inv.tasks):
         raise InvestigationError("record IDs must be unique within an investigation")
     attrs = _attributes(attributes)
+    if kind == "LEAD" and status == "OPEN":
+        status = "UNASSESSED"
     if kind == "LEAD" and status not in LEAD_DISPOSITIONS:
         raise InvestigationError("invalid lead disposition")
     if kind == "SPECIALIST_REQUEST" and status not in {"DRAFT", "SUBMITTED", "FULFILLED", "PARTIAL", "DECLINED", "UNAVAILABLE", "NO_HIT", "INCONCLUSIVE", "DELAYED", "WITHDRAWN", "INVALID", "CLARIFICATION"}:
