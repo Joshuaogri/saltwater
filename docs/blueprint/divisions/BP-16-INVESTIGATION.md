@@ -4,10 +4,10 @@
 **Blueprint structure:** Fixed BP-01–BP-44  
 **Division:** BP-16  
 **Specification version:** 1.0-draft  
-**Design status:** IMPLEMENTED_MINIMAL_SCOPE  
-**Implementation status:** IMPLEMENTED  
-**Test execution status:** AUTOMATED_CHECK_PENDING  
-**Verification status:** PENDING_WORKFLOW  
+**Design status:** DESIGNED_DRAFT — full 120-criterion specification remains unapproved  
+**Implementation status:** MINIMAL_BASELINE_IMPLEMENTED  
+**Test execution status:** MINIMAL_BASELINE_TESTS_PASSED  
+**Verification status:** PARTIAL — minimal baseline only  
 **Authority:** Saltwater master blueprint, 52→44 crosswalk v1.2, source JSON (unchanged)  
 **Scope boundary:** Investigation work performed within a case; not case identity/lifecycle, incident dispatch, source-domain evidence production, legal process or hidden occurrence truth.
 
@@ -934,11 +934,11 @@ A reviewer must verify all items before changing specification status from DESIG
 
 This document is a full design draft, not an approved specification and not implementation evidence.
 
-- Specification: **DESIGNED_DRAFT**
+- Specification: **DESIGNED_DRAFT — full 120-criterion specification and its 20 open policy decisions are not approved.**
 - User approval: **PENDING**
-- Implementation: **NOT_STARTED**
-- Test execution: **NOT_STARTED**
-- Verification: **NOT_STARTED**
+- Implementation: **MINIMAL BASELINE IMPLEMENTED** (investigation record, BP15 case reference, tasks, source links, action history, actor/tick validation and status transitions).
+- Test execution: **MINIMAL BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-investigation` group.
+- Verification: **PARTIAL** — the focused baseline suite passed; the full INV-AT-001–120 acceptance catalogue, full cross-blueprint contracts and open policy decisions are not claimed complete.
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Primary next division in fixed order: **BP-17 — Victims and Witnesses**. BP-17 must define participant role, victim/witness status, contact, vulnerability, safeguarding, risk, availability and support records while preserving BP-03 identity, BP-15 case ownership and BP-16 investigative-work boundaries.
