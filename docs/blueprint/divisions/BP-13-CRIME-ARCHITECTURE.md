@@ -2,7 +2,7 @@
 
 **Project:** Saltwater, fictional one-city police simulation  
 **Gameplay model:** One human player. Every other person and officer is an NPC controlled by the NPC Director.  
-**Status:** Simple catalogue and classification rules implemented; focused tests included  
+**Status:** COMPLETE — agreed simple catalogue/classification scope implemented and focused acceptance passed  
 **Production database:** Unchanged; Neon is not used.
 
 ## Purpose
@@ -49,6 +49,8 @@ The classifier does not guess from narrative, infer guilt, assign suspect roles 
 ## Acceptance
 
 BP13's focused tests verify catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, and rejection of invalid categories, actors and statuses.
+
+**Verification:** The focused `crime-classification` regression group passed in Saltwater fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), including `tests.pkg001.test_bp13_crime_classification`, the crime scenario catalogue, occurrence and hidden-truth firewall tests. The full PKG-001 disposable PostgreSQL validation [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016) also passed on commit `2de88fc708e8fd90e529f3003d5b5d20906a19f7`. This closes the BP13 scope defined in this document; it does not turn BP14's 1,600 scenario archetypes into 1,600 legal definitions.
 
 Keep BP13 small. No separate legal-code engine, human-player accounts, duplicate occurrence store or production database migration is required for this game scope.
 
