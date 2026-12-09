@@ -130,5 +130,60 @@ class BP42GameAccessTests(unittest.TestCase):
         self.assertFalse(authorize("player:bad\\nadmin", "case.inspect", "case/12", "active_play"))
 
 
+    def test_field_projection_authorizes_each_field_and_omits_denied_values(self):
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read_field",
+                      "case/12/field/summary", "case_view"),
+            GameGrant(GameActorKind.PLAYER, "read_field",
+                      "case/12/field/private_notes", "case_view", False),
+        ), self.audit, policy_version="bp42-field-projection-1")
+        visible = policy.filter_fields(
+            self.player,
+            {"summary": "public", "private_notes": "secret"},
+            action="read_field", resource="case/12", purpose="case_view",
+        )
+        self.assertEqual(visible, {"summary": "public"})
+        self.assertEqual([item.resource for item in self.audit.records[-2:]],
+                         ["case/12/field/summary", "case/12/field/private_notes"])
+        self.assertEqual([item.allowed for item in self.audit.records[-2:]],
+                         [True, False])
+
+    def test_field_projection_defaults_to_deny_and_rejects_malformed_field_names(self):
+        self.assertEqual(self.policy.filter_fields(
+            self.player, {"summary": "public"},
+            action="read_field", resource="case/12", purpose="case_view",
+        ), {})
+        with self.assertRaises(GameAccessError):
+            self.policy.filter_fields(
+                self.player, {"private/notes": "secret"},
+                action="read_field", resource="case/12", purpose="case_view",
+            )
+        with self.assertRaises(GameAccessError):
+            self.policy.filter_fields(
+                self.player, ["not", "a", "mapping"],
+                action="read_field", resource="case/12", purpose="case_view",
+            )
+
+    def test_require_fields_rejects_partial_field_access(self):
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read_field",
+                      "case/12/field/summary", "case_view"),
+        ), self.audit, policy_version="bp42-required-fields-1")
+        self.assertEqual(policy.require_fields(
+            self.player, ("summary",), action="read_field",
+            resource="case/12", purpose="case_view",
+        ), ("summary",))
+        with self.assertRaises(GameAccessError):
+            policy.require_fields(
+                self.player, ("summary", "private_notes"),
+                action="read_field", resource="case/12", purpose="case_view",
+            )
+        with self.assertRaises(GameAccessError):
+            policy.require_fields(
+                self.player, (), action="read_field",
+                resource="case/12", purpose="case_view",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
