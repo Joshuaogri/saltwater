@@ -23,6 +23,8 @@ from runtime.chief_selection_store import PostgresChiefSelectionStore
 from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleService
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp16_player_service import PostgresBP16PlayerService
+from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
+from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16SpecialistWorkflowService
 from runtime.postgres_investigation_port import PostgresInvestigationPort
 from runtime.bp16_npc_readiness import PostgresBP16NPCReadinessReader
 from runtime.bp16_npc_assignment_service import PostgresBP16NPCAssignmentService
@@ -148,6 +150,7 @@ class PostgresPlayerApplication:
     npc_patrol_activity_executor: PostgresNPCPatrolActivityExecutor | None = None
     npc_patrol_route_feasibility: PostgresBP02PatrolRouteFeasibility | None = None
     investigations: PostgresBP16PlayerService | None = None
+    specialist_workflow: PostgresBP16SpecialistWorkflowService | None = None
     npc_investigation_supervisor: BP16NPCInvestigationSupervisor | None = None
 
     def restart_reconciliation_snapshot(self) -> dict:
@@ -371,6 +374,12 @@ def create_postgres_player_application(
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
     investigations = PostgresBP16PlayerService(connect, kernel, profile.player_id)
     command_options["investigation_service"] = investigations
+    specialist_workflow = PostgresBP16SpecialistWorkflowService(
+        connect, PostgresInvestigationPort(connect),
+        PostgresBP16SpecialistOwnerPort(connect), investigations.access_policy,
+        PostgresBP30AuthorityResolver(connect),
+    )
+    command_options["specialist_workflow"] = specialist_workflow
     npc_investigation_supervisor = None
     if npc_investigation_proposal_provider is not None:
         assignment_service = PostgresBP16NPCAssignmentService(
@@ -514,6 +523,7 @@ def create_postgres_player_application(
         activation=activation,
         commands=commands,
         investigations=investigations,
+        specialist_workflow=specialist_workflow,
         npc_investigation_supervisor=npc_investigation_supervisor,
         simulation_director=simulation_director,
         event_engine=event_engine,
