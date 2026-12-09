@@ -8,7 +8,7 @@ try:
 except ImportError:
     psycopg = None
 
-from runtime.bp18_suspects_offenders import create_role, persist_role_bp38, validate_bp18_checkpoint_records
+from runtime.bp18_suspects_offenders import (\n    SuspectError, create_role, persist_role_bp38, validate_bp18_checkpoint_records,\n    bind_bp03_identity_from_postgres,\n)
 from runtime.bp38_record_store import PostgresRecordStore
 from runtime.bp42_game_access import validate_hidden_truth_restore_gate
 from runtime.recovery import CheckpointSource, PostgresRecoveryStore
@@ -84,7 +84,7 @@ class BP18BP39RestoreIntegrationTests(unittest.TestCase):
             actor="npc-director:bp18-identity-test",
             tick=20, event_id=f"missing-created-{self.prefix}",
         )
-        with self.assertRaisesRegex(Exception, "no existing BP03 canonical person"):
+        with self.assertRaisesRegex(SuspectError, "no existing BP03 canonical person"):
             bind_bp03_identity_from_postgres(
                 missing, connect=self.connect, actor="player",
                 tick=21, event_id=f"missing-bound-{self.prefix}",
