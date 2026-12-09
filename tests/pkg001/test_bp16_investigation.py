@@ -34,6 +34,26 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(len(inv.tasks[1].assignment_history), 1)
 
 
+    def test_task_dependency_graph_rejects_cycles_and_only_accepts_prior_tasks(self):
+        from runtime.bp16_investigation import add_task
+        inv = add_task(self.inv, task_id="T-ROOT", description="Root task",
+            actor_ref="player", tick=2, reason="Create root")
+        inv = add_task(inv, task_id="T-CHILD", description="Child task",
+            actor_ref="player", tick=3, reason="Create child",
+            dependencies=("T-ROOT",))
+        inv = add_task(inv, task_id="T-GRANDCHILD", description="Grandchild task",
+            actor_ref="player", tick=4, reason="Create grandchild",
+            dependencies=("T-ROOT", "T-CHILD"))
+        self.assertEqual(inv.tasks[-1].dependencies, ("T-CHILD", "T-ROOT"))
+        with self.assertRaises(InvestigationError):
+            add_task(inv, task_id="T-SELF-CYCLE", description="Self cycle",
+                actor_ref="player", tick=5, reason="Reject self cycle",
+                dependencies=("T-SELF-CYCLE",))
+        with self.assertRaises(InvestigationError):
+            add_task(inv, task_id="T-FORWARD-CYCLE", description="Forward cycle",
+                actor_ref="player", tick=5, reason="Reject unknown dependency",
+                dependencies=("T-NOT-YET-CREATED",))
+
     def test_task_reassignment_preserves_prior_assignee_and_reason(self):
         inv = add_task(self.inv, task_id="T-TRANSFER", description="Review supplied source",
             actor_ref="player", tick=2, reason="Create task")
