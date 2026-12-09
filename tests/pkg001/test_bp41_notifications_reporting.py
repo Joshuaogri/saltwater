@@ -125,6 +125,24 @@ class BP41Tests(unittest.TestCase):
         with self.assertRaises(BP41Error):
             self.service.issue_report(**args)
 
+    def test_report_source_reads_are_individually_authorized_before_redaction(self):
+        calls = []
+        def bp42(actor, action, resource, purpose):
+            calls.append((actor, action, resource, purpose))
+            return action != "report.source.read" or resource != "case:restricted"
+        service = NotificationReportService(authorize=bp42)
+        redacted = []
+        args = dict(report_type="cases", scope="district:1", period_label="today",
+                    source_refs=("case:allowed", "case:restricted"), content="raw",
+                    actor_ref="player:1", generated_tick=1,
+                    authorize=lambda scope, refs: True,
+                    redact=lambda content, refs: redacted.append(refs) or "[REDACTED]")
+        with self.assertRaises(BP41Error):
+            service.issue_report(**args)
+        self.assertIn(("player:1", "report.source.read", "case:restricted", "report_generation"), calls)
+        self.assertEqual(redacted, [])
+        self.assertEqual(service._reports, {})
+
 
 if __name__ == "__main__":
     unittest.main()
