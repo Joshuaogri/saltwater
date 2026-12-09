@@ -388,6 +388,9 @@ def update_work_item(inv: Investigation, *, record_id: str, status: str,
     if item.kind == "SPECIALIST_REQUEST" and status not in REQUEST_OUTCOMES | {"DRAFT", "SUBMITTED"}:
         raise InvestigationError("invalid specialist request outcome")
     attrs_dict = dict(item.attributes if attributes is None else _attributes(attributes))
+    if item.kind == "SPECIALIST_REQUEST" and status in {"FULFILLED", "PARTIAL", "DECLINED", "UNAVAILABLE", "NO_HIT", "INCONCLUSIVE", "DELAYED", "CLARIFICATION"}:
+        if not attrs_dict.get("response_ref") or not attrs_dict.get("source_version"):
+            raise InvestigationError("a specialist outcome requires the owner's response reference and exact source version")
     prior_history = list(attrs_dict.get("status_history", ()))
     prior_history.append({"status": item.status, "tick": tick,
                           "actor_ref": _actor(actor_ref), "reason": _required(reason, "reason")})
