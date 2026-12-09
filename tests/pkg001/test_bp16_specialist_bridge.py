@@ -1,5 +1,6 @@
 import unittest
 
+from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_authority, require_governance_authority
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request, retrieve_specialist_record,
@@ -48,6 +49,51 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(replay_inv, changed)
         self.assertEqual(replay_registry, registry)
         return changed, result
+
+    def test_bp30_authority_register_enforces_holder_action_scope_and_effective_dates(self):
+        register = grant_authority(AuthorityRegister(), authority_ref="AUTH:INV",
+            holder_ref="player", action="specialist_dispatch",
+            scope_ref="investigation:INV-BRIDGE", effective_from_tick=3,
+            expires_at_tick=9, actor_ref="npc-director:governor", tick=3,
+            event_id="AUTH-GRANT-1", reason="Delegate specialist dispatch")
+        self.assertEqual(require_governance_authority(register,
+            authority_ref="AUTH:INV", holder_ref="player",
+            action="specialist_dispatch", scope_ref="investigation:INV-BRIDGE",
+            tick=3).status, "ACTIVE")
+        for args in (
+            dict(holder_ref="npc-director:unauthorised", action="specialist_dispatch", scope_ref="investigation:INV-BRIDGE", tick=4),
+            dict(holder_ref="player", action="specialist_dispatch", scope_ref="investigation:OTHER", tick=4),
+            dict(holder_ref="player", action="specialist_dispatch", scope_ref="investigation:INV-BRIDGE", tick=9),
+        ):
+            with self.subTest(args=args), self.assertRaises(PermissionError):
+                require_governance_authority(register, authority_ref="AUTH:INV", **args)
+        revoked = revoke_authority(register, authority_ref="AUTH:INV",
+            actor_ref="npc-director:governor", tick=5, event_id="AUTH-REVOKE-1",
+            reason="Delegation withdrawn")
+        with self.assertRaises(PermissionError):
+            require_governance_authority(revoked, authority_ref="AUTH:INV",
+                holder_ref="player", action="specialist_dispatch",
+                scope_ref="investigation:INV-BRIDGE", tick=6)
+
+    def test_bp16_specialist_dispatch_enforces_bp30_when_register_is_supplied(self):
+        inv = submit_specialist_request(self.inv, request_id="REQ-BP19-AUTH",
+            owner_division="BP19", requested_action="Interview", scope="One participant",
+            purpose="Clarify account", authority_ref="AUTH:INV", actor_ref="player",
+            tick=2, reason="Create request")
+        register = grant_authority(AuthorityRegister(), authority_ref="AUTH:INV",
+            holder_ref="player", action="specialist_dispatch",
+            scope_ref="investigation:INV-BRIDGE", effective_from_tick=3,
+            expires_at_tick=None, actor_ref="npc-director:governor", tick=3,
+            event_id="AUTH-GRANT-2", reason="Delegate specialist dispatch")
+        denied = revoke_authority(register, authority_ref="AUTH:INV",
+            actor_ref="npc-director:governor", tick=3, event_id="AUTH-REVOKE-2",
+            reason="Revoke before dispatch")
+        with self.assertRaises(SpecialistDispatchError):
+            dispatch_specialist_request(inv, SpecialistRegistry(),
+                request_id="REQ-BP19-AUTH",
+                payload={"interview_id":"INT-AUTH-1","participants":["PERSON-1"],"purpose":"Clarify"},
+                actor_ref="player", tick=4, event_id="DISPATCH-AUTH",
+                access_policy=self.access_policy, authority_register=denied)
 
     def test_dispatch_calls_ten_specialist_owners_with_bp26_separately_gated(self):
         payloads = {
