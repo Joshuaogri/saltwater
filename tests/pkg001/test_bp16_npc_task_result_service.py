@@ -54,7 +54,9 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         }
         self.access = GameAccessPolicy(
             (GameGrant(GameActorKind.NPC_DIRECTOR, "write",
-                       "investigation:*", "record_npc_task_result"),),
+                       "investigation:*", "record_npc_task_result"),
+             GameGrant(GameActorKind.NPC_DIRECTOR, "write",
+                       "investigation:*", "start_npc_task")),
             InMemoryGameAccessAudit(), "bp16-npc-result-service",
         )
         self.service = PostgresBP16NPCTaskResultService(
@@ -74,6 +76,26 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         }
         args.update(overrides)
         return self.service.record_result("INV-RESULT", "TASK-RESULT", **args)
+
+    def test_start_requires_authority_readiness_and_persists_in_progress_transition(self):
+        from dataclasses import replace
+        assigned_task = replace(
+            self.inv.tasks[0], status="ASSIGNED", owner_ref="npc-director:one"
+        )
+        assigned = replace(self.inv, tasks=(assigned_task,))
+        self.port.get_versioned.return_value = (assigned, 9)
+        result = self.service.start_task(
+            "INV-RESULT", "TASK-RESULT", npc_ref="npc-director:one",
+            personnel_id="PERS-1", authority_ref="AUTH:INVESTIGATIVE-START",
+            world_tick=5, reason="NPC began assigned task", event_id="EV-START-DB",
+            idempotency_key="bp16-start-001", simulation_paused=False,
+        )
+        self.assertEqual(result["record_version"], 10)
+        self.authority.require_authority.assert_called_once()
+        self.port.save.assert_called_once()
+        changed = self.port.save.call_args.args[0]
+        self.assertEqual(changed.tasks[0].status, "IN_PROGRESS")
+        self.assertEqual(self.port.save.call_args.kwargs["expected_version"], 9)
 
     def test_result_requires_bp42_bp30_bp06_bp08_and_director_context_then_persists(self):
         result = self.submit()
