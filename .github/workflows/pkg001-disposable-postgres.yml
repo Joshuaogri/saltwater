@@ -18,6 +18,13 @@ on:
       - main
     paths:
       - ".github/workflows/pkg001-disposable-postgres.yml"
+      - "db/proposals/0233_bp36_social_context_persistence_contract.sql"
+      - "runtime/bp36_postgres.py"
+      - "runtime/bp36_social_context.py"
+      - "tests/pkg001/test_bp36_postgres.py"
+      - "tests/pkg001/test_bp36_postgres_integration.py"
+      - "docs/blueprint/divisions/BP-36-RELATIONSHIPS-AND-SOCIAL-CONTEXT.md"
+      - "docs/implementation/BP36-44-source-to-streamlined-acceptance-crosswalk-2026-12-09.md"
       - "db/proposals/*_bp08_*.sql"
       - "db/proposals/0251_bp15_case_administration_persistence.sql"
       - "db/proposals/0280_bp16_investigation_persistence.sql"
@@ -872,3 +879,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_referral_owner_acceptance.sql
       - name: Verify BP11 cross-blueprint readiness against canonical upstream schemas
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql
+      - name: Apply BP36 social-context proposal to disposable PostgreSQL only
+        run: psql -v ON_ERROR_STOP=1 -f db/proposals/0233_bp36_social_context_persistence_contract.sql
+      - name: Run BP36 isolated writer boundary tests
+        run: python -m unittest tests.pkg001.test_bp36_postgres -v
+      - name: Run BP36 real PostgreSQL lifecycle, replay, read and authorization acceptance
+        run: python -m unittest tests.pkg001.test_bp36_postgres_integration -v
