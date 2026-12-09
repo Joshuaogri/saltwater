@@ -7,7 +7,7 @@
 
 ## Gate rules
 
-All 120 canonical COM identifiers are retained and mapped below. Under the simplified release decisions, each scenario is accepted at the BP11 owner boundary: BP11's own behavior is exercised by focused unit/disposable PostgreSQL acceptance and external behavior is delegated to the named authoritative owner. A delegated owner is not reimplemented or claimed complete by BP11. Intentionally disabled features are marked NOT APPLICABLE / SAFELY DISABLED. A missing upstream resource is accepted only when BP11 reports unavailable/unknown or denies the action rather than fabricating capacity.
+All 120 canonical COM identifiers are retained and mapped below. Under the simplified release decisions, each scenario is assigned an explicit owner-boundary disposition: PASS, PARTIAL, or NOT APPLICABLE / SAFELY DISABLED. BP11's own behavior is exercised by focused unit/disposable PostgreSQL acceptance and external behavior is delegated to the named authoritative owner. A delegated owner is not reimplemented or claimed complete by BP11. A missing upstream resource is accepted only when BP11 reports unavailable/unknown or denies the action rather than fabricating capacity.
 
 Audio recording scenarios have been reinterpreted as text-record capture/access scenarios under the accepted text-first project constraint. No audio/bodycam data is to be created. The authoritative COM scenario IDs remain unchanged.
 
@@ -176,7 +176,7 @@ The simplified BP11 release scope is implemented and verified. The latest code c
 
 - **Full PKG-001 disposable PostgreSQL:** PASS — [run 47916021207](https://github.com/Joshuaogri/saltwater/actions/runs/47916021207). BP11 lifecycle, dispatch writer, authorised deployment, text-first contact/message records, callback, operator sessions, pause/tick, task qualification, route history, vehicle reservation, text-capture gap/restart, referral owner gate and upstream readiness all passed.
 - **BP11 disposable PostgreSQL acceptance:** PASS — [run 47916021138](https://github.com/Joshuaogri/saltwater/actions/runs/47916021138).
-- **Saltwater fast feedback:** PASS — [run 47916021145](https://github.com/Joshuaogri/saltwater/actions/runs/47916021145), including the stronger traceability test that requires all 120 COM rows to have a closed PASS or NOT APPLICABLE disposition.
+- **Saltwater fast feedback:** PASS — [run 48192358454](https://github.com/Joshuaogri/saltwater/actions/runs/48192358454), including the BP12 emergency-priority integration tests; [BP11 disposable PostgreSQL acceptance run 48192358381](https://github.com/Joshuaogri/saltwater/actions/runs/48192358381) also passed.
 - **COM register:** 120/120 unique IDs, 117 PASS, 1 PARTIAL (COM-083 live priority override wired; durable review persistence outstanding), and 2 NOT APPLICABLE / safely disabled (including COM-039 independent dispatcher race).
 - **COM-039 stress harness:** the full workflow step completed but the harness itself reported **SKIPPED** because the canonical disposable world had no genuinely dispatch-eligible staffed unit. This is not reported as a successful race test. It is not a gameplay blocker because Saltwater has one NPC Director as the sole dispatch writer; exact replay and the database active-unit guard remain tested.
 - **COM-037 refusal/retry:** durable refusal is verified in PostgreSQL; NPC Director scheduler tests verify retry only after rejection, next idempotency slot and exclusion of the refusing unit.
