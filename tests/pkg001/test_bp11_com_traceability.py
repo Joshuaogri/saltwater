@@ -29,7 +29,7 @@ class BP11COMTraceabilityTests(unittest.TestCase):
         self.assertEqual(set(identifiers), {f"COM-{n:03d}" for n in range(1, 121)})
         self.assertEqual(
             [row.split("|")[1].strip() for row in rows if "NOT APPLICABLE" in row],
-            ["COM-039", "COM-083"],
+            ["COM-039"],
         )
 
 
