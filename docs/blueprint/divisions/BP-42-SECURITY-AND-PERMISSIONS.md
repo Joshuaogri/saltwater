@@ -468,3 +468,8 @@ Focused regression in `tests/pkg001/test_simulation_director.py` proves the auth
 ### BP11 emergency-override permission integration
 
 BP11 now has a focused consumer-side gate in `runtime/bp11_emergency_override.py`. It requires both an active BP30 `BP11_EMERGENCY_OVERRIDE` decision for the exact scope and an explicit BP42 `bp11.emergency_override.invoke` allow for the actor, resource and purpose. The permit captures the authority reference, actor, reason, scope, tick and policy version; post-event review must be independent and is recorded once. The operational CAD mutation remains disabled until BP11 wires this permit into an existing priority/assignment command. This narrow integration does not close BP42's wider acceptance.
+
+
+### BP11 emergency priority command integration
+
+The BP12 incident service consumes the BP11 override permit in `override_priority`, after ordinary BP12 assessment permission, exact-scope active BP30 approval and explicit BP42 action permission. It uses the existing `sw_incident.record_incident_assessment` database function, retaining the actor, rationale, authority reference and resulting priority in BP12's canonical event-backed history. No new schema or production Neon change was required. The separate independent post-event review helper remains in-memory pending durable BP12 incident-decision history integration; this does not complete BP42's wider 142-criterion acceptance.
