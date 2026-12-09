@@ -25,7 +25,7 @@ A classification is a game label, not proof that a crime happened and never proo
 
 The initial selectable Saltwater catalogue contains 16 crime categories: theft, burglary, robbery, fraud, embezzlement, extortion, assault, homicide, unlawful restraint, arson, sabotage, cyber intrusion, identity/document abuse, exploitation, corruption and smuggling.
 
-It also contains 8 non-crime categories: welfare check, missing person, accident, public safety hazard, service disruption, false alarm, civil dispute and assistance request. The first external reference import is the UNODC International Classification of Crime for Statistical Purposes (ICCS), version 1.0: 11 Level 1 sections arranged within a four-level hierarchy. It is stored separately in `data/crime/reference_catalogues/unodc_iccs_v1_0.json` and exposed through `runtime/bp13_reference_catalogues.py`. These 11 broad sections are reference headings, not extra selectable offences; lower-level entries and national mappings will be added only from sourced material.
+It also contains 8 non-crime categories: welfare check, missing person, accident, public safety hazard, service disruption, false alarm, civil dispute and assistance request. The external reference catalogue is the UNODC International Classification of Crime for Statistical Purposes (ICCS), version 1.0. It now contains all 11 Level 1 sections and all 63 Level 2 divisions, each with its official code, label and parent-section link. The source specifies a four-level hierarchy; Level 3 groups and Level 4 classes remain for the next import. The data is stored separately in `data/crime/reference_catalogues/unodc_iccs_v1_0.json` and exposed through `runtime/bp13_reference_catalogues.py`. These entries are statistical reference headings, not additional selectable Saltwater offences or national criminal legislation.
 
 The existing 1,600 scenario archetypes remain in BP14's generation catalogue. They are scenario templates, not 1,600 separate legal definitions. BP13 supplies the simple classification labels used by those scenarios.
 
@@ -50,10 +50,10 @@ The classifier does not guess from narrative, infer guilt, assign suspect roles 
 
 ## Acceptance
 
-BP13's focused tests verify selectable catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, invalid categories, actors and statuses, plus the imported ICCS reference catalogue's 11 unique top-level sections and four-level hierarchy metadata.
+BP13's focused tests verify selectable catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, invalid categories, actors and statuses, plus the imported ICCS reference catalogue's 11 unique Level 1 sections, 63 unique Level 2 divisions, valid parent links and four-level hierarchy metadata.
 
 **Verification:** The focused `crime-classification` regression group passed in Saltwater fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), including `tests.pkg001.test_bp13_crime_classification`, the crime scenario catalogue, occurrence and hidden-truth firewall tests. The full PKG-001 disposable PostgreSQL validation [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016) also passed on commit `2de88fc708e8fd90e529f3003d5b5d20906a19f7`. This closes the BP13 scope defined in this document; it does not turn BP14's 1,600 scenario archetypes into 1,600 legal definitions.
 
-Keep BP13 small. No separate legal-code engine, human-player accounts, duplicate occurrence store or production database migration is required for this game scope.
+Source references: UNODC, *International Classification of Crime for Statistical Purposes*, Version 1.0 (2015), Part Two, pp. 23–31; UNSD Classification Registry confirms 11 Level 1 sections, 63 Level 2 divisions, 162 Level 3 groups and 229 Level 4 classes. The ICCS is a behavioural statistical classification, not a national legal code. Keep BP13 small. No separate legal-code engine, human-player accounts, duplicate occurrence store or production database migration is required for this game scope.
 
 All changes stay on GitHub `main`. Database tests, if needed later, must use disposable PostgreSQL only. **Do not upload, migrate or write anything to Neon.**
