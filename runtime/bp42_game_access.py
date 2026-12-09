@@ -124,3 +124,26 @@ class GameAccessPolicy:
         if not decision.allowed:
             raise GameAccessError(f"game action denied: {decision.reason}")
         return decision
+
+    def authorizer(self):
+        """Return the fail-closed BP41-compatible authorization callback.
+
+        The callback accepts only the canonical player and NPC Director actor
+        references. It does not create accounts for NPC characters.
+        """
+        def authorize(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
+            if not isinstance(actor_ref, str):
+                return False
+            if actor_ref.startswith("player:"):
+                kind = GameActorKind.PLAYER
+            elif actor_ref.startswith("npc-director:"):
+                kind = GameActorKind.NPC_DIRECTOR
+            else:
+                return False
+            try:
+                actor = GameActor(actor_ref, kind)
+                return self.decide(actor, action=action, resource=resource,
+                                   purpose=purpose).allowed
+            except (GameAccessError, TypeError, ValueError):
+                return False
+        return authorize
