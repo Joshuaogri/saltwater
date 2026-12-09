@@ -915,13 +915,14 @@ A reviewer must verify all items before changing specification status from DESIG
 
 ## 25. Status and next dependencies
 
-This document is a full design draft, not an approved specification and not implementation evidence.
+This remains a full design draft with a now-resolved policy register and an explicit criterion-by-criterion reconciliation ledger. The design is not promoted to approved/complete while cross-blueprint owner contracts and blocked criteria remain open.
 
-- Specification: **DESIGNED_DRAFT — full 120-criterion specification and its 20 open policy decisions are not approved.**
-- User approval: **PENDING**
-- Implementation: **MINIMAL BASELINE IMPLEMENTED** (investigation record, BP15 case reference, tasks, source links, action history, actor/tick validation and status transitions).
-- Test execution: **MINIMAL BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-investigation` group.
-- Verification: **PARTIAL** — the focused baseline suite passed; the full INV-AT-001–120 acceptance catalogue, full cross-blueprint contracts and open policy decisions are not claimed complete.
+- Specification: **DESIGNED_DRAFT — the 20 policy decisions are resolved in BP-16-DESIGN-DECISIONS.md; full acceptance closure remains outstanding.**
+- User direction: **The user expressly instructed ChatGPT to resolve/formally approve the 20 decisions and continue the five remaining completion areas.**
+- Implementation: **EXPANDED IMPLEMENTATION COMMITTED** — investigative records, tasks, leads, hypotheses, decisions, task retry/priority/due-tick controls, plan/report drafts, specialist dispatch bridge to BP17–BP27, BP42 access gateway, PostgreSQL snapshots, and BP39 checkpoint binding.
+- Acceptance reconciliation: **120/120 IDs individually dispositioned** in BP-16-INV-AT-RECONCILIATION.md. Current ledger: 39 PASS, 49 PARTIAL, 32 BLOCKED. The catalogue reconciliation test does not convert PARTIAL/BLOCKED into PASS.
+- Test execution: **LATEST FAST-FEEDBACK AND DISPOSABLE POSTGRESQL RUNS PENDING** for the additive bridge, access, task and checkpoint work; no new pass is claimed until those runs complete.
+- Verification: **PARTIAL** — 120 criteria are reconciled; the 32 blocked and 49 partial outcomes remain open. BP17–BP27 source records are now created through their existing runtime APIs, but their independent durable persistence remains with their owner domains.
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Primary next division in fixed order: **BP-17 — Victims and Witnesses**. BP-17 must define participant role, victim/witness status, contact, vulnerability, safeguarding, risk, availability and support records while preserving BP-03 identity, BP-15 case ownership and BP-16 investigative-work boundaries.
@@ -961,19 +962,19 @@ The original minimal baseline has been retained and expanded additively.
 - Multiple investigation records may reference one BP15 case through the case portfolio.
 - Workstreams, objectives, leads, hypotheses and investigative decisions are separately typed work objects.
 - Leads retain neutral dispositions; hypotheses require both supporting and contrary reference collections and permit only explicitly subjective confidence labels.
-- Specialist requests are directed to BP17–BP27 source owners. Fulfilled, partial, declined, unavailable, no-hit, inconclusive, delayed, withdrawn, invalid and clarification outcomes remain distinct.
+- Specialist requests now dispatch into the existing BP17–BP27 runtime constructors. Each owner creates its own typed record; BP16 stores only the owner reference and response state. BP25 creates a draft/considered action only; BP26 rejects intake unless BP25 reports a completed arrest; BP27 creates a referral without deciding the court outcome. BP42 must explicitly allow specialist dispatch.
 - Teams, task dependencies, explicit handovers, receiving-party acknowledgement and supervisory/independent review records are supported.
-- Tasks record actual outcome categories and summaries; unresolved dependencies prevent completion.
-- NPC eligibility fails closed on task assignment, capability, authority, source knowledge, availability and simulation pause state. NPC result recording is explicit and attributed; no task is autonomously selected or completed.
+- Tasks record actual outcome categories and summaries; unresolved dependencies prevent start and completion. Prior assignments are historised; linked retries preserve the failed/blocked attempt; priority and optional canonical due ticks are recorded.
+- NPC assignment uses BP42 access grants and fails closed on capability, authority, source knowledge, availability and simulation pause state. NPC result recording is explicit and attributed; no task is autonomously selected or completed.
 - Source-version references and full event chronology are retained. Snapshot export/restore validates event order and unique event IDs.
-- Nested protected-truth fields are rejected. BP14 hidden occurrence truth is not an investigative input.
+- Nested protected-truth fields are rejected. BP14 hidden occurrence truth is not an investigative input. BP16 has no automatic lead ranking or next-step recommendation path.
 
 ### Durable persistence
 
 - Proposal `0280_bp16_investigation_persistence.sql` creates a case-linked investigation snapshot ledger and append-only event history.
 - The writer uses optimistic version checks, idempotency keys, atomic snapshot/event writes and a 1 MiB snapshot limit.
-- `runtime/postgres_investigation_port.py` provides trusted save, read/restore and history operations.
-- Disposable PostgreSQL acceptance verifies initial persistence, idempotent replay, stale-version rejection, update/readback, append-only event protection and read permissions.
+- `runtime/postgres_investigation_port.py` provides trusted save, read/restore, history and BP39 checkpoint binding/validation operations. Proposal `0280` binds each BP16 snapshot digest, version, event count and source-reference digest to a BP39 checkpoint manifest; post-restore validation detects divergence.
+- Disposable PostgreSQL acceptance verifies initial persistence, idempotent replay, stale-version rejection, update/readback, append-only event protection, BP39 global checkpoint capture, BP16 domain checkpoint binding, restore-reader validation and deliberate post-checkpoint divergence detection.
 - No production Neon migration, import or write was performed.
 
 ### Verification record
@@ -983,4 +984,4 @@ The original minimal baseline has been retained and expanded additively.
 
 ### Remaining completion boundary
 
-BP16 remains **PARTIAL**, not COMPLETE. The 120 INV-AT catalogue has not been fully executed and reconciled. The 20 open design decisions remain unapproved. Specialist requests currently preserve owner routing and response references; automatic dispatch into every BP17–BP27 workflow is not claimed. Snapshot restore is implemented, but a full BP39 checkpoint/recovery scenario for BP16 has not yet been demonstrated. Full permission-matrix, scale, concurrency, cross-case and 120-criterion acceptance remain outstanding.
+BP16 remains **PARTIAL**, not COMPLETE. The 120 INV-AT criteria have been individually dispositioned, but only 39 are currently marked PASS; 49 remain PARTIAL and 32 BLOCKED. The 20 policy decisions are resolved. BP17–BP27 dispatch is implemented through existing owner APIs, but source-domain persistence and complete response lifecycle remain owner dependencies. BP39 checkpoint binding and post-restore validation are implemented; a physical database backup/restore exercise remains BP39 operational work. Full permission-matrix, scale, concurrency, cross-case and remaining criterion acceptance remain outstanding.
