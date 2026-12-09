@@ -72,7 +72,8 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         persisted = investigation_port.get("INV-BP16-ATOMIC-DISPATCH")
         request = next(item for item in persisted.items
                        if item.record_id == "REQ-BP16-ATOMIC-DISPATCH")
-        self.assertEqual(request.status, "DISPATCHED")
+        self.assertEqual(request.status, "SUBMITTED")
+        self.assertEqual(dict(request.attributes)["dispatch_ref"], "BP19:INT-BP16-ATOMIC-DISPATCH")
         owner_records = owner_port.get_dispatches("INV-BP16-ATOMIC-DISPATCH")
         self.assertEqual(owner_records[0].dispatch.record_ref, "INT-BP16-ATOMIC-DISPATCH")
         self.assertIsInstance(owner_records[0].dispatch.source_record, bp19_interviews.Interview)
