@@ -336,6 +336,35 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(dict(inv.items[-1].attributes)["authority_ref"], "AUTH:1")
 
 
+    def test_decisions_require_exact_immutable_version_for_each_source(self):
+        from runtime.bp16_investigation import record_decision
+        with self.assertRaises(InvestigationError):
+            record_decision(self.inv, decision_id="DEC-NO-VERSION",
+                question="Whether to proceed", rationale="Source is incomplete",
+                decision="Defer", source_refs=("BP23:EXHIBIT-3",),
+                actor_ref="player", tick=2, reason="Reject unpinned decision")
+        with self.assertRaises(InvestigationError):
+            record_decision(self.inv, decision_id="DEC-WRONG-VERSION",
+                question="Whether to proceed", rationale="Source is incomplete",
+                decision="Defer", source_refs=("BP23:EXHIBIT-3",),
+                source_versions={"BP23:OTHER-EXHIBIT":"v1"},
+                actor_ref="player", tick=2, reason="Reject mismatched source pin")
+        with self.assertRaises(InvestigationError):
+            record_decision(self.inv, decision_id="DEC-EMPTY-VERSION",
+                question="Whether to proceed", rationale="Source is incomplete",
+                decision="Defer", source_refs=("BP23:EXHIBIT-3",),
+                source_versions={"BP23:EXHIBIT-3":" "},
+                actor_ref="player", tick=2, reason="Reject empty source version")
+        inv = record_decision(self.inv, decision_id="DEC-PINNED",
+            question="Whether to proceed", rationale="Exact source version reviewed",
+            decision="Defer", source_refs=("BP23:EXHIBIT-3",),
+            source_versions={"BP23:EXHIBIT-3":"EXHIBIT-v4"},
+            actor_ref="player", tick=2, reason="Record version-pinned decision")
+        decision = next(x for x in inv.items if x.record_id=="DEC-PINNED")
+        self.assertEqual(dict(dict(decision.attributes)["source_versions"]),
+            {"BP23:EXHIBIT-3":"EXHIBIT-v4"})
+        self.assertEqual(inv.events[-1].source_refs, ("BP23:EXHIBIT-3",))
+
     def test_bp24_examiner_interpretation_and_bp16_inference_are_distinct_records(self):
         from runtime.bp16_investigation import record_examiner_interpretation, record_investigator_inference
         inv = record_examiner_interpretation(self.inv, interpretation_id="BP24-INTERP-1",
@@ -931,7 +960,8 @@ class BP16InvestigationTests(unittest.TestCase):
         inv = record_decision(inv, decision_id="DEC-1", question="Whether to defer",
             rationale="Await specialist response", decision="Defer this enquiry",
             alternatives_considered=("Continue now", "Defer"), actor_ref="player",
-            tick=6, reason="Player decision", source_refs=("BP23:EXHIBIT-2",))
+            tick=6, reason="Player decision", source_refs=("BP23:EXHIBIT-2",),
+            source_versions={"BP23:EXHIBIT-2":"EXHIBIT-v3"})
         self.assertEqual(len(inv.items), 5)
 
     def test_specialist_requests_are_owned_by_existing_bp17_to_bp27_domains(self):
