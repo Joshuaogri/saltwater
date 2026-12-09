@@ -143,7 +143,7 @@
 | BP41-AT-07 Report provenance | §14 report fields: format, scope, actor, authorization, redactions, result and audit reference | Tests cover versioned reports, source validation and redaction approval. |
 | BP41-AT-08 Reconciliation | Source scope: aggregates and partial/stale/missing/estimated data | Partial reports are explicit; full reconciliation to all canonical source domains is not evidenced. |
 | BP41-AT-09 Pause and persistence | Deferred persistent queue/dead-letter replay; BP37 time | In-memory lifecycle and BP42 service-boundary hooks exist. Persistent queue, dead-letter replay, pause integration, production BP42 provider composition and BP39 recovery remain deferred. |
-| BP41-AT-10 Evidence | BP43 test/evidence requirements | Nine focused tests exist; workflow verification must be observed for the exact commit. |
+| BP41-AT-10 Evidence | BP43 test/evidence requirements | Eleven focused tests now cover fail-closed authorization on creation and protected reads in addition to lifecycle/redaction behaviour; workflow verification must be observed for the exact commit. |
 
 **Source status:** the compact reference baseline now includes fail-closed BP42 authorization hooks for notification/report operations. The authorizer is injected and the durable BP42 provider is not wired into a production BP41 composition root. Scheduled/escalating rules, external providers, persistent queues/dead-letter replay, complete dashboard/metrics and BP40 presentation wiring remain deferred. Earlier “DESIGNED_DRAFT/NOT_STARTED” text conflicts with the later compact-baseline section and still needs source-status reconciliation before division-wide completion is claimed.
 
