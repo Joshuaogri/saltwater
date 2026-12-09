@@ -183,6 +183,55 @@ class BP30AuthorityGateTests(unittest.TestCase):
             "court_proceeding", "investigation", "investigation:INV-AUTH-GATE", 3))
 
 
+
+    def test_delegate_authority_calls_durable_writer_with_explicit_scope_inputs(self):
+        from runtime.postgres_bp30_authority import PostgresBP30AuthorityResolver
+        calls = []
+        class Cursor:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, sql, params): calls.append((sql, params))
+            def fetchone(self): return ("CHILD-GRANT-1",)
+        class Connection:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor()
+        resolver = PostgresBP30AuthorityResolver(lambda: Connection())
+        result = resolver.delegate_authority(
+            session_id="00000000-0000-0000-0000-000000000001",
+            parent_grant_id="PARENT-GRANT-1",
+            child_grant_id="CHILD-GRANT-1",
+            recipient_ref="npc-unit-commander:UNIT-01",
+            effective_to_tick=30,
+            source_ref="BP30:test",
+            idempotency_key="bp30-child-grant-0001",
+        )
+        self.assertEqual(result, "CHILD-GRANT-1")
+        self.assertIn("delegate_authority", calls[0][0])
+        self.assertEqual(calls[0][1], (
+            "00000000-0000-0000-0000-000000000001", "PARENT-GRANT-1",
+            "CHILD-GRANT-1", "npc-unit-commander:UNIT-01", 30,
+            False, "BP30:test", "bp30-child-grant-0001",
+        ))
+
+    def test_delegate_authority_fails_closed_on_database_error(self):
+        from runtime.postgres_bp30_authority import (
+            PostgresBP30AuthorityError, PostgresBP30AuthorityResolver,
+        )
+        resolver = PostgresBP30AuthorityResolver(
+            lambda: (_ for _ in ()).throw(RuntimeError("offline"))
+        )
+        with self.assertRaises(PostgresBP30AuthorityError):
+            resolver.delegate_authority(
+                session_id="00000000-0000-0000-0000-000000000001",
+                parent_grant_id="PARENT-GRANT-1",
+                child_grant_id="CHILD-GRANT-1",
+                recipient_ref="npc-unit-commander:UNIT-01",
+                effective_to_tick=30,
+                source_ref="BP30:test",
+                idempotency_key="bp30-child-grant-0001",
+            )
+
     def test_postgres_resolver_requires_independent_execution_identity(self):
         from runtime.postgres_bp30_authority import PostgresBP30AuthorityResolver
         calls = []
