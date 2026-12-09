@@ -68,6 +68,10 @@ For BP23 exhibits, `BP23:EXHIBIT-{exhibit_id}` resolves the exact suffix as the 
 
 BP16 uses the existing `due_tick` field and a read-only `task_deadline_status` view, displayed in the player investigation view using the canonical game tick and lifecycle. Deadlines are measured only in simulation ticks; paused or absent-player sessions report `PAUSED`, overdue status does not mutate or cancel the task, and no wall-clock scheduler is introduced. The focused deadline regressions and full fast-feedback workflow passed in run 48423925016.
 
+## BP20 surveillance coverage boundary
+
+BP16 now requires both investigation-level and BP20 owner-record BP42 read permission before returning a surveillance coverage assessment. No available coverage and no recorded observation remain explicitly inconclusive; neither is reported as proof of absence. Focused CI verification is pending.
+
 ## Current evidence position
 
 - 80 historical criteria have verified PASS evidence.
