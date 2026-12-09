@@ -91,6 +91,8 @@ class PostgresInvestigationPort:
                     reason=reason, idempotency_key=idempotency_key)
         except PostgresInvestigationPortError:
             raise
+        except (ValueError, TypeError):
+            raise
         except Exception as exc:
             raise PostgresInvestigationPortError("BP16 investigation save failed") from exc
 
