@@ -334,8 +334,8 @@ def add_work_item(inv: Investigation, *, record_id: str, kind: str,
                   attributes: Mapping[str, Any], status: str = "OPEN",
                   source_refs: tuple[str, ...] = (), event_id: str | None = None) -> Investigation:
     """Create a workstream, objective, lead, hypothesis, decision, request, review or handover."""
-    if inv.status == "CLOSED":
-        raise InvestigationError("closed investigation cannot receive new work")
+    if inv.status == "CLOSED" and not (kind == "REVIEW" and isinstance(attributes, Mapping) and attributes.get("scope") == "REOPENING"):
+        raise InvestigationError("closed investigation accepts only a reopening review")
     if kind not in ITEM_KINDS:
         raise InvestigationError("unsupported investigative work item kind")
     record_id = _required(record_id, "record_id")
@@ -363,7 +363,7 @@ def add_work_item(inv: Investigation, *, record_id: str, kind: str,
     events = _append(inv, event_id=event_id or f"{record_id}:CREATED", kind=kind + "_CREATED",
         actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=record_id, source_refs=source_refs)
     item = InvestigationItem(record_id, kind, status, _actor(actor_ref), tick, attrs)
-    return replace(inv, status="ACTIVE", items=inv.items + (item,), events=events, version=inv.version + 1)
+    return replace(inv, status=inv.status if inv.status == "CLOSED" else "ACTIVE", items=inv.items + (item,), events=events, version=inv.version + 1)
 
 
 def update_work_item(inv: Investigation, *, record_id: str, status: str,
