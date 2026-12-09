@@ -57,7 +57,7 @@ def create_bp36_postgres_authorizer(
             principal_id = UUID(actor_ref[len(prefix):])
         except (ValueError, TypeError, AttributeError):
             return False
-        if str(principal_id) != actor_ref[len(prefix):].lower():
+        if str(principal_id) != actor_ref[len(prefix):]:
             return False
         try:
             credential = credential_for_player(actor_ref)
