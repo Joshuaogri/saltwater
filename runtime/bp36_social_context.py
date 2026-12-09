@@ -679,7 +679,7 @@ def bp36_social_context_restore_gate(connect):
                     raise ValueError("BP39 checkpoint tick is missing or invalid")
             finally:
                 conn.close()
-            return bp36_social_context_restore_validator(connect, row[0])
+            return bp36_social_context_restore_validator(connect, row[0])(report)
         except Exception as exc:
             return {
                 "status": "fail",
