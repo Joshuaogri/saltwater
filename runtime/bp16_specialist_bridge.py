@@ -180,7 +180,8 @@ def dispatch_specialist_request(investigation: Investigation, registry: Speciali
                                 request_id: str, payload: Mapping[str, Any],
                                 actor_ref: str, tick: int, event_id: str,
                                 access_policy: GameAccessPolicy,
-                                authority_register: AuthorityRegister
+                                authority_register: AuthorityRegister | None = None,
+                                authority_resolver: Any | None = None
                                 ) -> tuple[Investigation, SpecialistRegistry, SpecialistDispatch]:
     """Create a real BP17..BP27 owner record and link its stable ref into BP16."""
     if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
@@ -204,11 +205,22 @@ def dispatch_specialist_request(investigation: Investigation, registry: Speciali
     authority = attrs.get("authority_ref")
     if not isinstance(authority, str) or not authority.strip():
         raise SpecialistDispatchError("request authority reference is required")
+    if (authority_register is None) == (authority_resolver is None):
+        raise SpecialistDispatchError("exactly one BP30 authority register or durable resolver is required")
     try:
-        require_governance_authority(authority_register,
-            authority_ref=authority, holder_ref=actor_ref,
-            action="specialist_dispatch",
-            scope_ref=f"investigation:{investigation.investigation_id}", tick=tick)
+        if authority_resolver is not None:
+            checker = getattr(authority_resolver, "require_authority", None)
+            if not callable(checker):
+                raise SpecialistDispatchError("durable BP30 resolver is invalid")
+            checker(authority_ref=authority, actor_ref=actor_ref,
+                action="specialist_dispatch",
+                scope_ref=f"investigation:{investigation.investigation_id}",
+                tick=tick, scope_kind="investigation")
+        else:
+            require_governance_authority(authority_register,
+                authority_ref=authority, holder_ref=actor_ref,
+                action="specialist_dispatch",
+                scope_ref=f"investigation:{investigation.investigation_id}", tick=tick)
     except (PermissionError, ValueError) as exc:
         raise SpecialistDispatchError("BP30 denied specialist dispatch authority") from exc
     digest = _digest(payload)
