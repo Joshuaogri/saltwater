@@ -379,12 +379,21 @@ def set_investigation_status(inv: Investigation, *, new_status: str,
 def add_work_item(inv: Investigation, *, record_id: str, kind: str,
                   actor_ref: str, tick: int, reason: str,
                   attributes: Mapping[str, Any], status: str = "OPEN",
-                  source_refs: tuple[str, ...] = (), event_id: str | None = None) -> Investigation:
+                  source_refs: tuple[str, ...] = (), event_id: str | None = None,
+                  authority_register: Any | None = None) -> Investigation:
     """Create a workstream, objective, lead, hypothesis, decision, request, review or handover."""
     if inv.status == "CLOSED" and not (kind == "REVIEW" and isinstance(attributes, Mapping) and attributes.get("scope") == "REOPENING"):
         raise InvestigationError("closed investigation accepts only a reopening review")
     if kind not in ITEM_KINDS:
         raise InvestigationError("unsupported investigative work item kind")
+    if kind == "DECISION" and _actor(actor_ref).startswith("npc-director:"):
+        if authority_register is None:
+            raise PermissionError("NPC decisions require an effective BP30 authority grant")
+        from runtime.bp30_authority_gate import require_action_authority
+        require_action_authority(authority_register,
+            authority_ref=_required(attributes.get("authority_ref", ""), "authority_ref"),
+            actor_ref=actor_ref, action="investigative_decision",
+            investigation=inv, tick=tick)
     record_id = _required(record_id, "record_id")
     if any(x.record_id == record_id for x in inv.items) or any(x.task_id == record_id for x in inv.tasks):
         raise InvestigationError("record IDs must be unique within an investigation")
@@ -1145,14 +1154,6 @@ def record_decision(inv: Investigation, *, decision_id: str, question: str,
     and must carry an effective BP30 grant; a caller-supplied authority label
     alone never authorises an NPC mutation.
     """
-    actor = _actor(actor_ref)
-    if actor.startswith("npc-director:"):
-        if authority_register is None:
-            raise PermissionError("NPC decisions require an effective BP30 authority grant")
-        from runtime.bp30_authority_gate import require_action_authority
-        require_action_authority(authority_register, authority_ref=authority_ref,
-            actor_ref=actor, action="investigative_decision",
-            investigation=inv, tick=tick)
     refs = tuple(_required(x, "source_ref") for x in source_refs)
     if len(refs) != len(set(refs)):
         raise InvestigationError("decision source references must be unique")
@@ -1171,7 +1172,8 @@ def record_decision(inv: Investigation, *, decision_id: str, question: str,
                     "authority_ref": _required(authority_ref, "authority_ref"),
                     "source_versions": versions,
                     "alternatives_considered": alternatives_considered,
-                    "uncertainty": uncertainty}, status="RECORDED")
+                    "uncertainty": uncertainty}, status="RECORDED",
+        authority_register=authority_register)
 
 
 def submit_specialist_request(inv: Investigation, *, request_id: str,
