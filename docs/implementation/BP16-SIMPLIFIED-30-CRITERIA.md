@@ -80,6 +80,7 @@ The BP19 owner record is durable, BP42 authorises investigation and owner-record
 
 - 82 historical criteria have verified PASS evidence.
 - 29 remain PARTIAL against the simplified scope and must not be described as complete.
+- The active 30-criterion catalogue now stands at 15 PASS and 15 PARTIAL; BP16 is not release-complete.
 - BP43 reconciliation tests now include the verified INV-AT-103 deadline acceptance in those totals.
 - 9 are NOT APPLICABLE to BP16 under the owner boundaries above.
 - 0 criteria remain labelled BLOCKED.
