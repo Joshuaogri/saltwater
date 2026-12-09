@@ -69,6 +69,58 @@ class BP38RecordStoreTests(unittest.TestCase):
         second = self.store.correct_record(original.record_id, **kwargs)
         self.assertEqual(first.record_id, second.record_id)
 
+    def test_correction_replay_rejects_changed_provenance_metadata(self):
+        original = self.create()
+        base = dict(
+            payload={"text": "corrected"},
+            source_ref="source:correction-1",
+            actor_ref="player",
+            recorded_tick=11,
+            reason="Correction",
+            idempotency_key="correction:strict-replay",
+        )
+        first = self.store.correct_record(original.record_id, **base)
+        self.assertEqual(
+            self.store.correct_record(original.record_id, **base).record_id,
+            first.record_id,
+        )
+        changes = [
+            {"source_ref": "source:other"},
+            {"actor_ref": "npc-director:reviewer"},
+            {"recorded_tick": 12},
+            {"reason": "Different reason"},
+        ]
+        for change in changes:
+            with self.subTest(change=change):
+                conflicting = dict(base)
+                conflicting.update(change)
+                with self.assertRaisesRegex(RecordStoreError, "conflicts"):
+                    self.store.correct_record(original.record_id, **conflicting)
+
+    def test_correction_replay_rejects_changed_references(self):
+        original = self.create()
+        base = dict(
+            payload={"text": "corrected"},
+            source_ref="source:correction-refs",
+            actor_ref="player",
+            recorded_tick=11,
+            reason="Correction",
+            idempotency_key="correction:strict-refs",
+        )
+        first = self.store.correct_record(original.record_id, **base)
+        self.assertEqual(
+            self.store.correct_record(original.record_id, **base).record_id,
+            first.record_id,
+        )
+        with self.assertRaisesRegex(RecordStoreError, "conflicts"):
+            self.store.correct_record(
+                original.record_id, **{**base, "references": ["case:OTHER"]}
+            )
+
+    def test_rejects_empty_npc_director_actor_reference(self):
+        with self.assertRaisesRegex(RecordStoreError, "actor"):
+            self.create(actor_ref="npc-director:")
+
     def test_correction_requires_existing_record_and_monotonic_tick(self):
         import uuid
         with self.assertRaisesRegex(RecordStoreError, "does not exist"):
