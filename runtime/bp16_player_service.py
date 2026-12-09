@@ -163,7 +163,7 @@ class PostgresBP16PlayerService:
                 basis=basis, actor_ref="player", tick=tick,
                 reason="Player recorded an investigative lead",
                 disposition="UNASSESSED", evidential_direction="NEUTRAL")
-            saved = self._port.save(changed, expected_version=inv.version + 1,
+            saved = self._port.save(changed, expected_version=inv.version,
                 actor_ref="player", tick=tick, reason="Persist player-created investigative lead",
                 idempotency_key=f"bp16-player:lead:{investigation_id}:{lead_id}")
             return f"Lead {lead_id} recorded as UNASSESSED. Durable record version {saved['record_version']}."
