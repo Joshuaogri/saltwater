@@ -133,6 +133,28 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(self.inv.case_id, "C-1")
         self.assertFalse(hasattr(self.inv, "case"))
 
+
+    def test_scale_five_investigations_and_five_hundred_leads_preserve_case_ownership(self):
+        portfolio = InvestigationPortfolio("CASE-SCALE")
+        for investigation_number in range(1, 6):
+            inv = create_investigation(
+                investigation_id=f"INV-SCALE-{investigation_number}",
+                case_id="CASE-SCALE", title=f"Scale workstream {investigation_number}",
+                actor_ref="player", tick=1)
+            for lead_number in range(1, 101):
+                inv = add_lead(inv, lead_id=f"L-{investigation_number}-{lead_number}",
+                    description=f"Lead {lead_number}", basis="Scale acceptance fixture",
+                    actor_ref="player", tick=lead_number + 1, reason="Scale test")
+            portfolio = add_investigation(portfolio, inv)
+        self.assertEqual(len(portfolio.investigations), 5)
+        self.assertEqual(sum(sum(x.kind=="LEAD" for x in inv.items)
+                             for inv in portfolio.investigations), 500)
+        all_ids = [x.record_id for inv in portfolio.investigations for x in inv.items]
+        self.assertEqual(len(all_ids), len(set(all_ids)))
+        self.assertTrue(all(inv.case_id=="CASE-SCALE" for inv in portfolio.investigations))
+        self.assertEqual(len(investigation_register_page(portfolio.investigations[0],
+            offset=0, limit=100)), 100)
+
     def test_multiple_investigations_per_case(self):
         portfolio = InvestigationPortfolio("C-1")
         portfolio = add_investigation(portfolio, self.inv)
