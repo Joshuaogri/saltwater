@@ -64,6 +64,10 @@ These legacy criteria are retained for traceability but are not BP16 completion 
 
 For BP23 exhibits, `BP23:EXHIBIT-{exhibit_id}` resolves the exact suffix as the BP23-owned exhibit ID. BP16 stores only the typed reference and verified owner version; it does not duplicate or rename the owner record.
 
+## Optional task deadlines
+
+BP16 uses the existing `due_tick` field and a read-only `task_deadline_status` view. Deadlines are measured only in simulation ticks; paused tasks report `PAUSED`, overdue status does not mutate or cancel the task, and no wall-clock scheduler is introduced. Acceptance remains pending until the focused and full CI checks pass.
+
 ## Current evidence position
 
 - 79 historical criteria have verified PASS evidence.
