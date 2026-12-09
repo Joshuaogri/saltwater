@@ -91,10 +91,10 @@ class InMemoryRecordStore:
 
     @staticmethod
     def _actor(actor_ref: str) -> str:
-        if actor_ref == "player" or (
-            isinstance(actor_ref, str) and actor_ref.startswith("npc-director:")
-            and 1 <= len(actor_ref) <= 128
-        ):
+        if actor_ref == "player":
+            return actor_ref
+        if (isinstance(actor_ref, str)
+                and re.fullmatch(r"npc-director:[A-Za-z0-9][A-Za-z0-9:._/-]{0,114}", actor_ref)):
             return actor_ref
         raise RecordStoreError("actor must be player or an NPC Director reference")
 
@@ -177,8 +177,23 @@ class InMemoryRecordStore:
                 if not signature.startswith("correction:"):
                     raise RecordStoreError("idempotency key was already used for record creation")
                 existing = self._records[event_record_id]
+                existing_events = [
+                    event for event in self._events
+                    if event.record_id == event_record_id
+                    and event.idempotency_key == key
+                    and event.event_type == "RECORD_CORRECTED"
+                ]
+                requested_refs = (
+                    existing.references if references is None else self._refs(references)
+                )
                 if (existing.supersedes_record_id == record_id
-                        and existing.payload_json == encoded):
+                        and existing.payload_json == encoded
+                        and existing.references == requested_refs
+                        and existing.source_ref == source
+                        and existing.actor_ref == actor
+                        and existing.recorded_tick == tick
+                        and len(existing_events) == 1
+                        and existing_events[0].reason == why):
                     return existing
                 raise RecordStoreError("idempotency key conflicts with a different correction")
             current_id = self._latest.get(record_id)
