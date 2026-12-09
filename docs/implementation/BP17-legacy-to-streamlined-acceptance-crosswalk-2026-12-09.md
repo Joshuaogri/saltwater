@@ -151,3 +151,21 @@
 - Unmapped legacy criteria: **0**
 - Formal criteria passed by this mapping: **0** — execution evidence is assessed separately.
 - Required next step: map every BP17 automated test to one or more parent criteria, run the focused suite on the current commit, and record PASS/PARTIAL/BLOCKED in a BP43 evidence register. Do not promote BP17 to VERIFIED based on this crosswalk alone.
+
+
+## Existing BP17 focused-test mapping
+
+Source: `tests/pkg001/test_bp17_victims_witnesses.py` (8 test methods at the inspected revision).
+
+| Existing test | Parent criterion(s) | What it currently exercises |
+|---|---|---|
+| `test_person_and_case_are_references_not_duplicate_records` | BP17-AT-01 | BP03 person and BP15 case references; no duplicate records |
+| `test_victim_and_witness_roles_can_coexist` | BP17-AT-02 | Concurrent role episodes |
+| `test_role_status_preserves_history` | BP17-AT-04 | Role status transition and history |
+| `test_no_duplicate_equivalent_role` | BP17-AT-02 | Duplicate role prevention |
+| `test_contact_uses_restricted_reference_not_raw_value` | BP17-AT-05 | Contact data minimisation |
+| `test_contact_refusal_is_recorded_without_inference` | BP17-AT-06, BP17-AT-03 | Contact outcome and neutral interpretation |
+| `test_needs_unknown_and_declined_are_distinct` | BP17-AT-07 | Needs-state distinction |
+| `test_source_links_are_unique_and_history_is_immutable` | BP17-AT-10, BP17-AT-12 | Source references and immutable event history |
+
+**Coverage limitation:** these eight focused tests exercise only a subset of the 12 parent criteria. They do not establish complete coverage of safeguarding/referrals, fine-grained permissions, NPC/player knowledge boundaries, atomic BP03 promotion, population cap, full pause/recovery behaviour, or durable BP38/BP39 persistence. The test names and source file are implementation evidence, not a passing workflow result. Current BP17 status remains **PARTIAL** until the focused tests pass on a recorded current commit and every parent criterion has sufficient evidence.
