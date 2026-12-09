@@ -103,5 +103,40 @@ class BP30AuthorityGateTests(unittest.TestCase):
                 actor_ref="npc-director:judge", tick=3)
 
 
+    def test_every_specialist_owner_route_targets_the_real_bp19_to_bp27_api(self):
+        from runtime import bp16_specialist_bridge as bridge
+        routes = (
+            ("BP19_INTERVIEW", "interview_progress", "progress_bp19_interview"),
+            ("BP20_SURVEILLANCE", "surveillance_progress", "progress_bp20_surveillance"),
+            ("BP21_INTELLIGENCE", "intelligence_progress", "progress_bp21_intelligence"),
+            ("BP23_EXHIBIT", "evidence_custody_progress", "progress_bp23_exhibit"),
+            ("BP24_FORENSIC", "forensic_examination_progress", "progress_bp24_examination"),
+            ("BP25_ARREST", "arrest_execution_progress", "record_bp25_arrest_execution"),
+            ("BP25_WARRANT", "warrant_progress", "progress_bp25_warrant"),
+            ("BP25_SEARCH", "search_progress", "progress_bp25_search"),
+            ("BP27_LEGAL_REFERRAL", "legal_referral_progress", "progress_bp27_legal_referral"),
+        )
+        for index, (owner_operation, action, function_name) in enumerate(routes, start=1):
+            with self.subTest(owner_operation=owner_operation):
+                authority_ref = f"BP30:GRANT:{index}"
+                register = grant_authority(AuthorityRegister(),
+                    authority_ref=authority_ref, holder_ref="npc-director:owner",
+                    action=action, scope_ref="investigation:INV-AUTH-GATE",
+                    effective_from_tick=3, expires_at_tick=20,
+                    actor_ref="npc-director:governor", tick=2,
+                    event_id=f"AUTH-ROUTE-{index}", reason="Delegated owner progression")
+                sentinel = (owner_operation, "accepted")
+                with patch.object(bridge, function_name, return_value=sentinel) as owner_api:
+                    result = progress_specialist_owner_governed(
+                        self.inv, "registry", authority_register=register,
+                        authority_ref=authority_ref, owner_operation=owner_operation,
+                        actor_ref="npc-director:owner", tick=3,
+                        request_id=f"OWNER-RECORD-{index}", access_policy="policy",
+                        operation="STATE", state="REVIEWED", event_id=f"OWNER-EVENT-{index}")
+                self.assertEqual(result, sentinel)
+                owner_api.assert_called_once()
+
+
+
 if __name__ == "__main__":
     unittest.main()
