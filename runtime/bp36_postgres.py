@@ -273,7 +273,7 @@ class BP36PostgresWriter:
                         cur, idempotency_key=idempotency_key,
                         event_kind="HOUSEHOLD_MEMBER_ENDED", actor_ref=actor_ref,
                         source_ref=source_ref, tick=tick,
-                        payload={"membership_id": membership_id},
+                        payload={"membership_id": membership_id, "reason": reason},
                     )
                     if replay is not None:
                         return replay
@@ -321,7 +321,7 @@ class BP36PostgresWriter:
                         """,
                         (ended_id, tick, actor_kind, actor_ref, source_ref, reason,
                          idempotency_key, json.dumps({
-                             "membership_id": membership_id,
+                             "membership_id": membership_id, "reason": reason,
                          })),
                     )
             return ended_id
