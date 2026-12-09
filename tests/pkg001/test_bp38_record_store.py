@@ -69,6 +69,33 @@ class BP38RecordStoreTests(unittest.TestCase):
         second = self.store.correct_record(original.record_id, **kwargs)
         self.assertEqual(first.record_id, second.record_id)
 
+    def test_correction_by_latest_version_keeps_one_canonical_chain(self):
+        original = self.create()
+        second = self.store.correct_record(
+            original.record_id, payload={"text": "version two"},
+            source_ref="source:correction-two", actor_ref="player",
+            recorded_tick=11, reason="second version",
+            idempotency_key="correction:chain:2",
+        )
+        third_kwargs = dict(
+            payload={"text": "version three"},
+            source_ref="source:correction-three", actor_ref="player",
+            recorded_tick=12, reason="third version",
+            idempotency_key="correction:chain:3",
+        )
+        third = self.store.correct_record(second.record_id, **third_kwargs)
+        self.assertEqual(
+            self.store.get_record(original.record_id).record_id, third.record_id
+        )
+        self.assertEqual(
+            [item.version for item in self.store.get_history(original.record_id)],
+            [1, 2, 3],
+        )
+        self.assertEqual(
+            self.store.correct_record(second.record_id, **third_kwargs).record_id,
+            third.record_id,
+        )
+
     def test_correction_replay_rejects_changed_provenance_metadata(self):
         original = self.create()
         base = dict(
