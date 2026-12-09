@@ -10,6 +10,8 @@ DECLARE
   v_count bigint;
   v_allow bigint;
   v_deny bigint;
+  v_expiring_grant bigint;
+  v_revocable_grant bigint;
   v_proc record;
 BEGIN
   SELECT policy_version INTO v_policy
@@ -29,7 +31,7 @@ BEGIN
     session_id,principal_id,credential_digest,issued_at,expires_at,policy_version
   ) VALUES (
     v_session,v_principal,gen_random_bytes(32),v_at-interval '1 minute',
-    v_at+interval '1 hour',v_policy
+    v_at+interval '4 hours',v_policy
   );
 
   INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_at)
@@ -66,6 +68,37 @@ BEGIN
   IF v_count<>3 OR v_allow<>2 OR v_deny<>1 THEN
     RAISE EXCEPTION 'BP42 scoped grant reader returned %, allow %, deny %; expected 3, 2, 1',
       v_count,v_allow,v_deny;
+  END IF;
+
+  INSERT INTO sw_auth.permission_grant(
+    action,resource_pattern,purpose,effect,principal_id,policy_version,
+    valid_from,expires_at
+  ) VALUES (
+    'read_expiring','case/EXPIRING','investigation','allow',
+    v_principal,v_policy,v_at-interval '1 minute',v_at+interval '1 hour'
+  ) RETURNING grant_id INTO v_expiring_grant;
+  SELECT count(*) INTO v_count
+  FROM sw_auth.matching_permission_grants(
+    v_session,'read_expiring','case/EXPIRING','investigation',v_at+interval '2 hours'
+  );
+  IF v_count<>0 THEN
+    RAISE EXCEPTION 'BP42 returned an expired permission grant';
+  END IF;
+
+  INSERT INTO sw_auth.permission_grant(
+    action,resource_pattern,purpose,effect,principal_id,policy_version,valid_from
+  ) VALUES (
+    'read_revocable','case/REVOCABLE','investigation','allow',
+    v_principal,v_policy,v_at-interval '1 minute'
+  ) RETURNING grant_id INTO v_revocable_grant;
+  UPDATE sw_auth.permission_grant SET revoked_at=v_at+interval '2 hours'
+  WHERE grant_id=v_revocable_grant;
+  SELECT count(*) INTO v_count
+  FROM sw_auth.matching_permission_grants(
+    v_session,'read_revocable','case/REVOCABLE','investigation',v_at+interval '3 hours'
+  );
+  IF v_count<>0 THEN
+    RAISE EXCEPTION 'BP42 returned a revoked permission grant';
   END IF;
 
   UPDATE sw_auth.principal_role SET revoked_at=v_at
