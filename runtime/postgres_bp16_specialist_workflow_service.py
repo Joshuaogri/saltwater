@@ -4,6 +4,10 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from runtime.bp16_specialist_bridge import (
+    progress_bp17_participant,
+    progress_bp18_suspect_role,
+    progress_bp22_scene,
+    progress_bp26_custody,
     SpecialistDispatchError,
     dispatch_specialist_request,
     progress_bp19_interview,
@@ -21,6 +25,10 @@ from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOw
 
 
 PROGRESS_OPERATIONS = {
+    ("BP17", "PARTICIPANT"): (progress_bp17_participant, "participant_progress"),
+    ("BP18", "SUSPECT_ROLE"): (progress_bp18_suspect_role, "suspect_role_progress"),
+    ("BP22", "SCENE"): (progress_bp22_scene, "scene_progress"),
+    ("BP26", "CUSTODY"): (progress_bp26_custody, "custody_progress"),
     ("BP19", "INTERVIEW"): (progress_bp19_interview, "interview_progress"),
     ("BP20", "SURVEILLANCE"): (progress_bp20_surveillance, "surveillance_progress"),
     ("BP21", "INTELLIGENCE"): (progress_bp21_intelligence, "intelligence_progress"),
