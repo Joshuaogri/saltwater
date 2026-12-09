@@ -33,3 +33,10 @@ BP23 gives each exhibit a stable ID and tracks its source references, current ho
 - Database-free fast-feedback group: `evidence-management`.
 
 Detailed digital acquisition, cryptographic integrity workflows, complex seal/packaging hierarchies, multi-item manifests, disclosure/court interfaces, detailed retention/disposal, specialist contamination reviews and full permission enforcement remain with later owning blueprints. This compact baseline does not claim completion of every original BP23 design criterion.
+
+
+---
+
+## BP17–BP44 formal acceptance catalogue authority
+
+The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **10 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
