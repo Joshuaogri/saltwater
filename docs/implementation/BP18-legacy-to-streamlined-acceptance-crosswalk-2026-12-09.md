@@ -198,3 +198,22 @@ Source: `tests/pkg001/test_bp18_suspects_offenders.py` (8 test methods).
 | `test_records_are_immutable` | BP18-AT-04, BP18-AT-11 |
 
 **Coverage limitation:** the focused suite does not by itself demonstrate the full cross-case, court-status, multi-person offence, specialist-owner, hidden-truth, permission, population-cap or restore requirements. These are not marked passed by the mapping.
+
+
+## Additional parent coverage for identity resolution and cross-case separation
+
+The following legacy criteria also map to parent outcomes that are independent of the primary grouping above:
+
+| Legacy criterion | Additional consolidated parent | Coverage |
+|---|---|---|
+| SUS-AT-005 | BP18-AT-07 | A role in one case must not propagate into another case. |
+| SUS-AT-013 | BP18-AT-06 | Multiple candidate identities remain separately unresolved. |
+| SUS-AT-014 | BP18-AT-06 | BP18 cannot merge canonical people. |
+| SUS-AT-015 | BP18-AT-06 | Mistaken identity correction preserves original association. |
+| SUS-AT-016 | BP18-AT-06 | Identity confidence remains distinct from involvement confidence. |
+| SUS-AT-031 | BP18-AT-07 | Conviction in one case does not establish guilt in another. |
+| SUS-AT-032 | BP18-AT-07 | Elimination from one offence does not eliminate from another. |
+| SUS-AT-069 | BP18-AT-07 | Related-case links remain BP15-owned. |
+| SUS-AT-070 | BP18-AT-07 | Role changes do not propagate across linked cases. |
+
+This is an intentional many-to-many crosswalk: each legacy criterion still has one primary mapping above and may also support a second parent outcome. It does not add formal criteria or create extra pass claims.
