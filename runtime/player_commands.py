@@ -320,7 +320,8 @@ def parse_player_command(
                 return CommandParseResult(error=CommandParseError(
                     ParseErrorCode.INVALID_VALUE, "Investigation record IDs cannot be blank.",
                     supplied_token=supplied,
-                ))        if action == "request":
+                ))
+        if action == "request":
             if args[3] not in {f"BP{number}" for number in range(17, 28)}:
                 return CommandParseResult(error=CommandParseError(
                     ParseErrorCode.INVALID_VALUE, "Specialist owner must be BP17 through BP27.",
