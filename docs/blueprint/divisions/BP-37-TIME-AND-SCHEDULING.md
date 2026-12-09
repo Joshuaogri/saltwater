@@ -467,3 +467,10 @@ BP37 is delivered as a compact playable foundation by reusing the existing canon
 The fast-feedback workflow now runs `test_temporal`, `test_scheduling` and `test_runtime_kernel` as a dedicated BP37 group. The full specification's advanced exception editing, complete occurrence history, administrative correction workflow and domain-specific policies remain deferred; they are not required for the simple player-facing clock and schedule loop.
 
 **BP37 compact baseline status:** IMPLEMENTED. Automated CI status is determined by the workflow run triggered by this commit.
+
+
+---
+
+## BP17–BP44 formal acceptance catalogue authority
+
+The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **12 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
