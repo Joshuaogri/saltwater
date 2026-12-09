@@ -3,10 +3,30 @@ import unittest
 from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_authority, require_governance_authority
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
-    SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request, retrieve_specialist_record,
+    SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request as _dispatch_specialist_request, retrieve_specialist_record,
     record_bp25_arrest_execution, progress_bp25_warrant, progress_bp25_search, progress_bp27_legal_referral, progress_bp28_court, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence, progress_bp23_exhibit, progress_bp24_examination,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
+
+
+def dispatch_specialist_request(investigation, registry, **kwargs):
+    """Test adapter: give each legacy fixture an explicit, real BP30 grant."""
+    if "authority_register" not in kwargs:
+        request_id = kwargs["request_id"]
+        item = next(x for x in investigation.items if x.record_id == request_id)
+        authority_ref = dict(item.attributes)["authority_ref"]
+        actor_ref, tick = kwargs["actor_ref"], kwargs["tick"]
+        register = grant_authority(AuthorityRegister(),
+            authority_ref=authority_ref, holder_ref=actor_ref,
+            action="specialist_dispatch",
+            scope_ref=f"investigation:{investigation.investigation_id}",
+            effective_from_tick=tick, expires_at_tick=None,
+            actor_ref="npc-director:test-governor", tick=tick,
+            event_id=f"TEST-GRANT-{request_id}",
+            reason="Explicit BP30 grant for isolated bridge test")
+        kwargs["authority_register"] = register
+    return _dispatch_specialist_request(investigation, registry, **kwargs)
+
 
 
 class BP16SpecialistBridgeTests(unittest.TestCase):
@@ -51,6 +71,21 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(replay_inv, changed)
         self.assertEqual(replay_registry, registry)
         return changed, result
+
+
+    def test_specialist_dispatch_without_a_bp30_register_is_denied(self):
+        inv = submit_specialist_request(self.inv, request_id="REQ-NO-BP30",
+            owner_division="BP19", requested_action="Interview",
+            scope="One participant", purpose="Test missing authority",
+            authority_ref="AUTH:ABSENT", actor_ref="player", tick=2,
+            reason="Create request")
+        with self.assertRaises(TypeError):
+            _dispatch_specialist_request(inv, SpecialistRegistry(),
+                request_id="REQ-NO-BP30",
+                payload={"interview_id":"INT-NO-BP30","participants":["PERSON-1"],
+                         "purpose":"Test missing authority"},
+                actor_ref="player", tick=3, event_id="EV-NO-BP30",
+                access_policy=self.access_policy)
 
     def test_bp30_authority_register_enforces_holder_action_scope_and_effective_dates(self):
         register = grant_authority(AuthorityRegister(), authority_ref="AUTH:INV",
