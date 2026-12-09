@@ -98,6 +98,8 @@ class BP16PlayerCommandTests(unittest.TestCase):
                 self.saved = None
             def get(self, investigation_id):
                 return self.current
+            def get_versioned(self, investigation_id):
+                return self.current, 1
             def save(self, investigation, **kwargs):
                 self.saved = (investigation, kwargs)
                 return {"record_version": 2, "replayed": False}
@@ -113,6 +115,38 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertEqual(changed.items[0].status, "UNASSESSED")
         self.assertEqual(kwargs["expected_version"], 1)
 
+    def test_specialist_request_and_dispatch_commands_parse_and_route(self):
+        request = parse_player_command(
+            'investigation request INV-1 REQ-1 BP19 Interview "Person-1" "Clarify account" AUTH-1'
+        )
+        self.assertTrue(request.ok, request.error)
+        self.assertEqual(request.command.arguments[0], "request")
+        payload = '{"interview_id":"INT-1","participants":["PERSON-1"],"purpose":"Interview"}'
+        dispatch = parse_player_command(f'investigation dispatch INV-1 REQ-1 "{payload}"')
+        self.assertTrue(dispatch.ok, dispatch.error)
+        service = Mock()
+        service.request_specialist.return_value = "REQ-1 submitted"
+        service.dispatch_specialist.return_value = "REQ-1 dispatched"
+        interface = PlayerCommandInterface(Mock(), PlayerProfile("P-1", "Player"),
+            investigation_service=service)
+        requested = interface.execute(
+            'investigation request INV-1 REQ-1 BP19 Interview "Person-1" "Clarify account" AUTH-1'
+        )
+        self.assertTrue(requested.ok)
+        service.request_specialist.assert_called_once_with(
+            "INV-1", "REQ-1", "BP19", "Interview", "Person-1", "Clarify account", "AUTH-1"
+        )
+        dispatched = interface.execute(f'investigation dispatch INV-1 REQ-1 "{payload}"')
+        self.assertTrue(dispatched.ok)
+        service.dispatch_specialist.assert_called_once_with("INV-1", "REQ-1", payload)
+
+    def test_specialist_command_rejects_unknown_owner_and_non_object_payload(self):
+        self.assertFalse(parse_player_command(
+            'investigation request INV-1 REQ-1 BP16 Interview "scope" "purpose" AUTH'
+        ).ok)
+        self.assertFalse(parse_player_command(
+            'investigation dispatch INV-1 REQ-1 "[]"'
+        ).ok)
 
 if __name__ == "__main__":
     unittest.main()
