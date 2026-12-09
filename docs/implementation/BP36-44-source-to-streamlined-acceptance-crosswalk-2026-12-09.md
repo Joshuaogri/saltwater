@@ -237,7 +237,7 @@
 
 ## 12. Open reconciliation items before division-wide completion
 
-1. BP36: a design-only PostgreSQL persistence proposal now defines normalized relationship, party, household, membership and append-only event records (`db/proposals/0233_bp36_social_context_persistence_contract.sql`). It is not an applied migration or tested database implementation. Remaining gates: BP42 controlled writer/read composition, disposable PostgreSQL acceptance, BP39 isolated restore, BP04 endpoint validation, BP15/BP16 case relevance and NPC Director task/dialogue consumption.
+1. BP36: `runtime/bp36_postgres.py` now provides BP42-gated transactional creation of relationship assertions and households; five fake-connection tests cover authorize-before-connect, denial, rollback and household constraints. The normalized schema remains a design-only proposal (`db/proposals/0233_bp36_social_context_persistence_contract.sql`), not an applied migration. Membership writes, transition/version persistence, durable authorized reads, idempotent replay reconciliation, disposable PostgreSQL acceptance, BP39 isolated restore, BP04 endpoint validation, BP15/BP16 case relevance and NPC Director task/dialogue consumption remain open.
 2. BP37: reconcile detailed scheduling/recurrence/exception/occurrence-history requirements against the compact implementation; complete owner-handler and durable queue recovery evidence.
 3. BP38: establish complete owner/schema/transaction/outbox/search/security/migration matrix with disposable PostgreSQL evidence; production Neon remains untouched unless explicitly authorised.
 4. BP39: approve an operational policy and execute a measured, isolated, authorised backup/restore drill before claiming operational recovery completion.
