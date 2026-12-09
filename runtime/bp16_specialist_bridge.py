@@ -344,6 +344,60 @@ def progress_bp20_surveillance(investigation: Investigation, registry: Specialis
         for x in registry.dispatches)), changed
 
 
+def progress_bp21_intelligence(investigation: Investigation, registry: SpecialistRegistry, *,
+                              request_id: str, actor_ref: str, tick: int,
+                              access_policy: GameAccessPolicy, operation: str,
+                              event_id: str, reason: str = "",
+                              evaluation_id: str | None = None,
+                              dimension: str | None = None, grade: str | None = None,
+                              framework: str | None = None, caveat: str | None = None,
+                              source_ref: str | None = None
+                              ) -> tuple[SpecialistRegistry, Any]:
+    """Evaluate/link/withdraw a BP21-owned intelligence item through its owner API."""
+    if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
+        raise SpecialistDispatchError("investigation and specialist registry are required")
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="dispatch_specialist", investigation_id=investigation.investigation_id,
+            purpose="specialist_request")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied intelligence progression") from exc
+    dispatch = next((x for x in registry.dispatches
+        if x.request_id == request_id and x.owner_division == "BP21"), None)
+    if dispatch is None or dispatch.source_record.__class__.__name__ != "IntelligenceItem":
+        raise SpecialistDispatchError("a dispatched BP21 intelligence item is required")
+    try:
+        item = dispatch.source_record
+        if operation == "EVALUATE":
+            if not all(isinstance(x, str) and x.strip() for x in
+                       (evaluation_id, dimension, grade, framework, caveat)):
+                raise SpecialistDispatchError("intelligence evaluation requires ID, dimension, grade, framework and caveat")
+            changed = bp21.evaluate_item(item, evaluation_id=evaluation_id,
+                dimension=dimension, grade=grade, framework=framework,
+                caveat=caveat, actor_ref=actor_ref, tick=tick, event_id=event_id)
+        elif operation == "LINK":
+            if not isinstance(source_ref, str) or not source_ref.strip():
+                raise SpecialistDispatchError("linked source reference is required")
+            changed = bp21.link_item(item, source_ref=source_ref,
+                actor_ref=actor_ref, tick=tick, event_id=event_id,
+                reason=reason or "Related record linked; corroboration not implied")
+        elif operation == "STATE":
+            if reason not in {"SUPERSEDED", "WITHDRAWN"}:
+                raise SpecialistDispatchError("intelligence state must be SUPERSEDED or WITHDRAWN")
+            changed = bp21.change_item_state(item, state=reason,
+                actor_ref=actor_ref, tick=tick, event_id=event_id,
+                reason="Owner-authorised intelligence status change")
+        else:
+            raise SpecialistDispatchError("BP21 operation must be EVALUATE, LINK or STATE")
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError("BP21 rejected intelligence progression") from exc
+    updated = replace(dispatch, source_record=changed)
+    return SpecialistRegistry(tuple(updated if x.request_id == request_id else x
+        for x in registry.dispatches)), changed
+
+
 def retrieve_specialist_record(investigation: Investigation, registry: SpecialistRegistry, *,
                                request_id: str, actor_ref: str,
                                access_policy: GameAccessPolicy) -> tuple[str, str, Any]:
