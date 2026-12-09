@@ -53,7 +53,7 @@ def criterion_rows(path, prefix):
         if not line.startswith("| " + prefix):
             continue
         cells = split_markdown_row(line)
-        if len(cells) >= 6:
+        if len(cells) >= 5:
             rows.append(cells)
     return rows
 
@@ -64,7 +64,7 @@ def build_bp43_register():
     if len(ledger_rows) != 120 or len(evidence_rows) != 120:
         raise AssertionError("BP16/BP43 evidence must cover exactly 120 criteria")
 
-    ledger_by_id = {row[1]: row for row in ledger_rows}
+    ledger_by_id = {row[0]: row for row in ledger_rows}
     qa = QARegister()
     required = []
     for row in evidence_rows:
@@ -73,11 +73,11 @@ def build_bp43_register():
         if criterion_id not in ledger_by_id:
             raise AssertionError(f"unknown BP16 criterion {criterion_id}")
         canonical = ledger_by_id[criterion_id]
-        if disposition != canonical[3].replace("*", ""):
+        if disposition != canonical[2].replace("*", ""):
             raise AssertionError(f"{criterion_id} BP43 disposition differs from canonical ledger")
         test_id = evidence_id
         required.append(test_id)
-        description = canonical[2]
+        description = canonical[1]
         qa.register(TestDefinition(
             test_id=test_id,
             version="1",
