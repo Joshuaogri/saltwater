@@ -110,6 +110,7 @@ class BP14ExpansionTests(unittest.TestCase):
         view = expanded_player_occurrence_view(result, current_tick=120)
         self.assertNotIn("hidden_relationship_context", view)
         self.assertNotIn("perpetrator_person_id", str(view))
+        self.assertNotIn(result.occurrence.hidden_truth.perpetrator_person_id, str(view))
         self.assertNotIn("victim_person_id", str(view))
         self.assertNotIn("motive", view)
         self.assertNotIn("crime_truth", view)
