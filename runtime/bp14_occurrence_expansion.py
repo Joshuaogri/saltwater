@@ -15,6 +15,7 @@ from typing import Any
 
 from runtime.bp14_crime_generation import generate_occurrence
 from runtime.crime_occurrence import CrimeOccurrence, WorldLocation, WorldPerson
+from runtime.crime_scenario_catalogue import load_catalogue
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE_PATH = ROOT / "data" / "crime" / "bp14_expansion_catalogue_v1.json"
@@ -78,10 +79,73 @@ def generate_expanded_occurrence(
     rng = random.Random(seed ^ 0x14B014)
     choose = lambda key: dict(rng.choice(catalogue[key]))
 
-    setting = choose("setting_contexts")
-    impact = choose("impact_profiles")
+    template = next(row for row in load_catalogue() if row["scenario_type_id"] == base.scenario_type_id)
+    setting_map = {
+        "RESIDENTIAL_PROPERTY": "RESIDENTIAL_DAILY_LIFE",
+        "RESIDENTIAL_BUILDING": "RESIDENTIAL_DAILY_LIFE",
+        "PRIVATE_RESIDENCE": "RESIDENTIAL_DAILY_LIFE",
+        "RETAIL_PREMISES": "RETAIL_CUSTOMER_ACTIVITY",
+        "RETAIL_SUPPLY_CHAIN": "RETAIL_CUSTOMER_ACTIVITY",
+        "OFFICE_ENVIRONMENT": "WORKPLACE_RELATIONSHIPS",
+        "WORKPLACE": "WORKPLACE_RELATIONSHIPS",
+        "WAREHOUSE_STORAGE": "PORT_LOGISTICS_ACTIVITY",
+        "WAREHOUSE": "PORT_LOGISTICS_ACTIVITY",
+        "MARITIME_TERMINAL": "PORT_LOGISTICS_ACTIVITY",
+        "COMMERCIAL_PORT": "PORT_LOGISTICS_ACTIVITY",
+        "FREIGHT_DEPOT": "PORT_LOGISTICS_ACTIVITY",
+        "TRANSPORT_HUB": "TRANSPORT_AND_TRAVEL",
+        "TRANSPORT_SETTING": "TRANSPORT_AND_TRAVEL",
+        "TRANSPORT_ROUTE": "TRANSPORT_AND_TRAVEL",
+        "AIRPORT_CARGO": "PORT_LOGISTICS_ACTIVITY",
+        "HOSPITALITY_SITE": "HOSPITALITY_AND_LEISURE",
+        "HOSPITALITY_VENUE": "HOSPITALITY_AND_LEISURE",
+        "EDUCATION_SERVICE": "EDUCATION_AND_CAMPUS",
+        "HEALTH_SERVICE": "HEALTH_AND_CARE",
+        "HEALTH_SERVICE_SYSTEM": "HEALTH_AND_CARE",
+        "FINANCIAL_SERVICE": "FINANCIAL_AND_COMMERCIAL",
+        "BANKING_SYSTEM": "FINANCIAL_AND_COMMERCIAL",
+        "PUBLIC_DEPARTMENT": "PUBLIC_SERVICE_DELIVERY",
+        "PUBLIC_SERVICE_SITE": "PUBLIC_SERVICE_DELIVERY",
+        "PUBLIC_SERVICE_PORTAL": "PUBLIC_SERVICE_DELIVERY",
+        "ONLINE_PLATFORM": "DIGITAL_AND_REMOTE_ACTIVITY",
+        "DIGITAL_ACCOUNT": "DIGITAL_AND_REMOTE_ACTIVITY",
+        "CORPORATE_NETWORK": "DIGITAL_AND_REMOTE_ACTIVITY",
+        "REMOTE_LOCATION": "COMMUNITY_AND_CIVIC_LIFE",
+        "PUBLIC_STREET": "COMMUNITY_AND_CIVIC_LIFE",
+        "PUBLIC_SPACE": "COMMUNITY_AND_CIVIC_LIFE",
+    }
+    desired_setting = setting_map.get(template["context_pattern_code"])
+    settings = catalogue["setting_contexts"]
+    setting = dict(next((row for row in settings if row["code"] == desired_setting), rng.choice(settings)))
+
+    impact_by_family = {
+        "THEFT": ("LIMITED_PROPERTY_LOSS", "SIGNIFICANT_PROPERTY_LOSS", "BUSINESS_INTERRUPTION", "IMPACT_NOT_YET_ESTABLISHED"),
+        "BURGLARY": ("SIGNIFICANT_PROPERTY_LOSS", "PERSONAL_DISTRESS", "LIMITED_PROPERTY_LOSS", "IMPACT_NOT_YET_ESTABLISHED"),
+        "ROBBERY": ("PERSONAL_DISTRESS", "PHYSICAL_HARM_REPORTED", "LIMITED_PROPERTY_LOSS", "MULTIPLE_AFFECTED_PARTIES"),
+        "FRAUD": ("SIGNIFICANT_PROPERTY_LOSS", "BUSINESS_INTERRUPTION", "DIGITAL_OR_DATA_IMPACT", "IMPACT_NOT_YET_ESTABLISHED"),
+        "EMBEZZLEMENT": ("SIGNIFICANT_PROPERTY_LOSS", "BUSINESS_INTERRUPTION", "IMPACT_NOT_YET_ESTABLISHED"),
+        "EXTORTION": ("PERSONAL_DISTRESS", "SIGNIFICANT_PROPERTY_LOSS", "BUSINESS_INTERRUPTION"),
+        "ASSAULT": ("PHYSICAL_HARM_REPORTED", "PERSONAL_DISTRESS", "MULTIPLE_AFFECTED_PARTIES"),
+        "HOMICIDE": ("PHYSICAL_HARM_REPORTED", "PERSONAL_DISTRESS", "MULTIPLE_AFFECTED_PARTIES"),
+        "UNLAWFUL_RESTRAINT": ("PHYSICAL_HARM_REPORTED", "PERSONAL_DISTRESS", "MULTIPLE_AFFECTED_PARTIES"),
+        "ARSON": ("SIGNIFICANT_PROPERTY_LOSS", "BUSINESS_INTERRUPTION", "COMMUNITY_WIDE_CONCERN"),
+        "SABOTAGE": ("BUSINESS_INTERRUPTION", "PUBLIC_SERVICE_DISRUPTION", "SIGNIFICANT_PROPERTY_LOSS"),
+        "CYBER_INTRUSION": ("DIGITAL_OR_DATA_IMPACT", "SIGNIFICANT_PROPERTY_LOSS", "BUSINESS_INTERRUPTION"),
+        "IDENTITY_DOCUMENT_ABUSE": ("DIGITAL_OR_DATA_IMPACT", "SIGNIFICANT_PROPERTY_LOSS", "PERSONAL_DISTRESS"),
+        "EXPLOITATION": ("PERSONAL_DISTRESS", "PHYSICAL_HARM_REPORTED", "MULTIPLE_AFFECTED_PARTIES"),
+        "CORRUPTION": ("BUSINESS_INTERRUPTION", "SIGNIFICANT_PROPERTY_LOSS", "PUBLIC_SERVICE_DISRUPTION"),
+        "SMUGGLING": ("BUSINESS_INTERRUPTION", "PUBLIC_SERVICE_DISRUPTION", "SIGNIFICANT_PROPERTY_LOSS"),
+    }
+    allowed_impacts = impact_by_family.get(base.offence_family_code, ())
+    impact_rows = [row for row in catalogue["impact_profiles"] if row["code"] in allowed_impacts]
+    impact = dict(rng.choice(impact_rows or catalogue["impact_profiles"]))
     reporting = choose("reporting_paths")
-    witness = choose("witness_contexts")
+    witness_rows = catalogue["witness_contexts"]
+    if any(fact.channel == "witness_observation" for fact in base.facts):
+        witness_rows = [row for row in witness_rows if row["code"] != "NO_KNOWN_WITNESS"]
+    else:
+        witness_rows = [row for row in witness_rows if row["code"] == "NO_KNOWN_WITNESS"]
+    witness = dict(rng.choice(witness_rows))
     aftermath = choose("aftermath_profiles")
     recurrence = choose("recurrence_profiles")
     chronology = choose("chronology_profiles")
@@ -93,6 +157,8 @@ def generate_expanded_occurrence(
     ]
     uncertainty = tuple(dict(row) for row in rng.sample(uncertainty_pool, k=2))
     relationship = choose("relationship_contexts")
+    relationship["perpetrator_person_id"] = base.hidden_truth.perpetrator_person_id
+    relationship["victim_person_id"] = base.hidden_truth.victim_person_id
 
     stages = list(chronology["stages"])
     offsets = [0, 1, 2, 4, 6, 8]
