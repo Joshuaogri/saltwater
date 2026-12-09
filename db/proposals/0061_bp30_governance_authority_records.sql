@@ -111,8 +111,7 @@ CREATE TABLE sw_governance.governance_decision (
   CHECK(length(trim(decision_class))>0 AND length(trim(proposer_ref))>0
     AND length(trim(approver_ref))>0 AND length(trim(scope_kind))>0
     AND length(trim(scope_ref))>0 AND length(trim(rationale))>0
-    AND length(trim(source_ref))>0 AND length(trim(idempotency_key))>=8),
-  CHECK(proposer_ref<>approver_ref)
+    AND length(trim(source_ref))>0 AND length(trim(idempotency_key))>=8)
 );
 CREATE INDEX governance_decision_authority_lookup_idx
   ON sw_governance.governance_decision(decision_id,authority_grant_id,decision_status,effective_tick);
@@ -213,7 +212,6 @@ AS $bp30$
   SELECT COALESCE((
     SELECT d.decision_status IN ('approved','approved_with_conditions')
        AND d.approver_ref=p_actor_ref
-       AND d.proposer_ref<>d.approver_ref
        AND d.decision_class=p_action
        AND d.scope_kind=p_scope_kind
        AND d.scope_ref=p_scope_ref
