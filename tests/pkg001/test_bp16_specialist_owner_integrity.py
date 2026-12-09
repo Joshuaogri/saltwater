@@ -97,8 +97,8 @@ class BP16SpecialistOwnerIntegrityTests(unittest.TestCase):
     def test_restore_fails_closed_when_current_snapshot_digest_is_invalid(self):
         row = (*self.row[:11], False, *self.row[12:])
         port, _ = self._port(row)
-        with self.assertRaisesRegex(PostgresSpecialistOwnerPortError, "restore failed"):
-            port.get_dispatches("INV-OWNER-INTEGRITY")
+        with self.assertRaisesRegex(PostgresSpecialistOwnerPortError, "snapshot integrity"):
+            self._restore(port)
 
     def test_restore_fails_closed_when_event_history_has_a_gap(self):
         row = (*self.row[:12], 2, *self.row[13:])
