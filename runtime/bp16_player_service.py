@@ -194,13 +194,13 @@ class PostgresBP16PlayerService:
             with self._connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
-                        """SELECT investigation_id,snapshot
+                        """SELECT investigation_id
                            FROM sw_police.investigation_record
                            ORDER BY investigation_id"""
                     )
                     rows = cur.fetchall()
             visible = []
-            for investigation_id, raw in rows:
+            for (investigation_id,) in rows:
                 try:
                     require_investigation_access(self._policy, actor_ref="player",
                         action="read", investigation_id=str(investigation_id),
