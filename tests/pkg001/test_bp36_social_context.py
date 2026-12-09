@@ -6,7 +6,7 @@ from runtime.bp36_social_context import (
     SocialContextError, add_household_member, create_household,
     create_relationship, end_household_membership, transition_relationship,
     read_relationship, read_household, read_household_membership,
-    bp36_bp03_knowledge_restore_validator, bp36_social_context_restore_validator,
+    bp36_bp03_knowledge_restore_validator, bp36_social_context_restore_validator, bp36_social_context_restore_gate,
     bp42_social_context_authorizer,
     PostgresBP03PersonKnowledgeReader,
 )
@@ -374,6 +374,36 @@ class BP36SocialContextTests(unittest.TestCase):
         self.assertEqual(gate["invalid_record_count"], 2)
         self.assertEqual(gate["invalid_issue_counts"], {"membership_event": 2})
         self.assertTrue(conn.closed)
+
+    def test_bp39_domain_gate_uses_exact_checkpoint_manifest_tick(self):
+        from uuid import uuid4
+        checkpoint_id = uuid4()
+        opened = []
+        class Cursor:
+            def __init__(self, response): self.response = response; self.query = None; self.params = None
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, query, params):
+                self.query, self.params = query, params
+            def fetchone(self): return self.response
+        class Connection:
+            def __init__(self, response):
+                self.cursor_value = Cursor(response); self.closed = False
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return self.cursor_value
+            def close(self): self.closed = True
+        responses = [(106,), (3, 3, 4, 1, 2, 7, 0, {})]
+        def connect():
+            conn = Connection(responses.pop(0))
+            opened.append(conn)
+            return conn
+        gate = bp36_social_context_restore_gate(connect)({"checkpoint_id": str(checkpoint_id)})
+        self.assertEqual(gate["status"], "pass")
+        self.assertEqual(gate["checkpoint_tick"], 106)
+        self.assertEqual(opened[0].cursor_value.params, (checkpoint_id,))
+        self.assertEqual(opened[1].cursor_value.params, (106, 106, 106, 106, 106, 106))
+        self.assertTrue(all(conn.closed for conn in opened))
 
     def test_bp39_social_context_restore_validator_fails_closed_on_query_error(self):
         class Cursor:
