@@ -34,6 +34,36 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(len(inv.tasks[1].assignment_history), 1)
 
 
+    def test_independent_tasks_progress_concurrently_without_overwriting_each_other(self):
+        inv = add_task(self.inv, task_id="T-INDEPENDENT-A",
+            description="Review first independent source", actor_ref="player",
+            tick=2, reason="Create independent task A")
+        inv = add_task(inv, task_id="T-INDEPENDENT-B",
+            description="Review second independent source", actor_ref="player",
+            tick=3, reason="Create independent task B")
+        inv = update_task(inv, task_id="T-INDEPENDENT-A", new_status="ASSIGNED",
+            owner_ref="npc-director:one", actor_ref="player", tick=4,
+            reason="Assign A", event_id="INDEPENDENT-A-ASSIGN")
+        inv = update_task(inv, task_id="T-INDEPENDENT-B", new_status="ASSIGNED",
+            owner_ref="npc-director:two", actor_ref="player", tick=5,
+            reason="Assign B", event_id="INDEPENDENT-B-ASSIGN")
+        inv = update_task(inv, task_id="T-INDEPENDENT-A", new_status="IN_PROGRESS",
+            actor_ref="npc-director:one", tick=6, reason="Start A",
+            event_id="INDEPENDENT-A-START")
+        inv = update_task(inv, task_id="T-INDEPENDENT-B", new_status="IN_PROGRESS",
+            actor_ref="npc-director:two", tick=7, reason="Start B",
+            event_id="INDEPENDENT-B-START")
+        inv = update_task(inv, task_id="T-INDEPENDENT-A", new_status="COMPLETED",
+            actor_ref="npc-director:one", tick=8, reason="Complete A",
+            event_id="INDEPENDENT-A-DONE", result_category="FOUND",
+            result_summary="First source reviewed")
+        tasks = {task.task_id: task for task in inv.tasks}
+        self.assertEqual(tasks["T-INDEPENDENT-A"].status, "COMPLETED")
+        self.assertEqual(tasks["T-INDEPENDENT-B"].status, "IN_PROGRESS")
+        self.assertEqual(tasks["T-INDEPENDENT-B"].owner_ref, "npc-director:two")
+        self.assertEqual(len(tasks["T-INDEPENDENT-B"].assignment_history), 1)
+
+
     def test_task_dependency_graph_rejects_cycles_and_only_accepts_prior_tasks(self):
         from runtime.bp16_investigation import add_task
         inv = add_task(self.inv, task_id="T-ROOT", description="Root task",
