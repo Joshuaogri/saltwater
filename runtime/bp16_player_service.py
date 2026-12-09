@@ -306,7 +306,7 @@ class PostgresBP16PlayerService:
             for key, value in item["details"].items():
                 lines.append(f"  {key.replace('_', ' ').title()}: {value}")
         lines.append(f"Recorded events: {safe['event_count']}")
-        return "\\n".join(lines)
+        return chr(10).join(lines)
 
     def add_lead(self, investigation_id: str, lead_id: str,
                  description: str, basis: str) -> str:
