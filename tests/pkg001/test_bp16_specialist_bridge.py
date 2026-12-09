@@ -594,6 +594,36 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual((owner, ref), ("BP27", "REFERRAL-27-1"))
         self.assertEqual(stored.events[-1].kind, "FILED_WITH_BP28")
 
+        # BP28 owns hearings and verdicts; BP16 keeps its investigative record unchanged.
+        investigation_before_court = inv
+        registry, proceeding = progress_bp28_court(inv, registry,
+            request_id="COURT-28-1", legal_request_id="REQ-BP27-PROGRESS",
+            legal_filing_ref="FILING:27-1", court_request_id="COURT-28-1",
+            actor_ref="npc-director:court-clerk", tick=8,
+            access_policy=self.access_policy, operation="RECEIVE_FILING",
+            event_id="COURT-FILING-RECEIVED", reason="BP28 receives filed BP27 charge")
+        registry, proceeding = progress_bp28_court(inv, registry,
+            request_id="COURT-28-1", actor_ref="npc-director:court-clerk",
+            tick=9, access_policy=self.access_policy, operation="LIST_HEARING",
+            event_id="COURT-HEARING-LISTED", hearing_ref="HEARING:28-1",
+            reason="BP28 lists hearing")
+        registry, proceeding = progress_bp28_court(inv, registry,
+            request_id="COURT-28-1", actor_ref="npc-director:judge",
+            tick=10, access_policy=self.access_policy, operation="HEARING",
+            event_id="COURT-HEARING-HELD", outcome="HELD",
+            reason="BP28 records hearing as held")
+        registry, proceeding = progress_bp28_court(inv, registry,
+            request_id="COURT-28-1", actor_ref="npc-director:judge",
+            tick=11, access_policy=self.access_policy, operation="VERDICT",
+            event_id="COURT-VERDICT-NOT-GUILTY", verdict="NOT_GUILTY",
+            judicial_decision_ref="JUDICIAL-DECISION:28-1",
+            reason="BP28 records fictional judicial verdict")
+        self.assertEqual(proceeding.verdict, "NOT_GUILTY")
+        self.assertEqual(proceeding.status, "DECIDED")
+        self.assertEqual(inv, investigation_before_court)
+        self.assertFalse(any(event.event_id.startswith("COURT-")
+            for event in inv.events))
+
 
     def test_bp25_warrant_and_search_progression_preserves_bp23_seizure_link(self):
         inv = submit_specialist_request(self.inv, request_id="REQ-WARRANT",
