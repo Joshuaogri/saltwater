@@ -41,7 +41,7 @@ BP36 records who is connected to whom, the type and source of that connection, a
 ## Compact implementation
 
 - `runtime/bp36_social_context.py`: sourced relationship assertions/transitions, household creation, membership addition and ending.
-- `tests/pkg001/test_bp36_social_context.py`: eleven focused acceptance tests, including BP42 protected-read allow/deny/failure cases.
+- `tests/pkg001/test_bp36_social_context.py`: thirteen focused acceptance tests, including BP42 protected-read allow/deny/failure cases.
 - `read_relationship`, `read_household` and `read_household_membership` delegate each protected read to an injected BP42 authorization adapter using actor, action, exact resource and purpose; missing, failing, false or non-boolean decisions fail closed.
 - Immutable records and append-only event history.
 - No database access, migration, Neon write, import or upload.
