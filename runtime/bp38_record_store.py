@@ -171,6 +171,15 @@ class InMemoryRecordStore:
         why = self._text(reason, "reason", maximum=500)
         key = self._text(idempotency_key, "idempotency_key", _KEY, 128)
         with self._lock:
+            if record_id not in self._records:
+                raise RecordStoreError("record does not exist")
+            # Resolve any immutable version to the original root so every
+            # correction updates the same canonical history head.
+            root = self._records[record_id]
+            while root.supersedes_record_id is not None:
+                root = self._records[root.supersedes_record_id]
+            root_id = root.record_id
+
             prior_event = self._idempotency.get(key)
             if prior_event is not None:
                 signature, event_record_id = prior_event
@@ -183,22 +192,26 @@ class InMemoryRecordStore:
                     and event.idempotency_key == key
                     and event.event_type == "RECORD_CORRECTED"
                 ]
+                try:
+                    prior_signature = json.loads(signature[len("correction:"):])
+                except (TypeError, ValueError):
+                    prior_signature = None
                 requested_refs = (
-                    existing.references if references is None else self._refs(references)
+                    prior_signature[2]
+                    if references is None and isinstance(prior_signature, list)
+                    and len(prior_signature) == 7
+                    else self._refs(references or ())
                 )
-                if (existing.supersedes_record_id == record_id
-                        and existing.payload_json == encoded
-                        and existing.references == requested_refs
-                        and existing.source_ref == source
-                        and existing.actor_ref == actor
-                        and existing.recorded_tick == tick
+                candidate_signature = [
+                    root_id.hex, encoded, requested_refs, source, actor, tick, why
+                ]
+                if (prior_signature == candidate_signature
                         and len(existing_events) == 1
                         and existing_events[0].reason == why):
                     return existing
                 raise RecordStoreError("idempotency key conflicts with a different correction")
-            current_id = self._latest.get(record_id)
-            if current_id is None:
-                raise RecordStoreError("record does not exist")
+
+            current_id = self._latest[root_id]
             current = self._records[current_id]
             if tick < current.recorded_tick:
                 raise RecordStoreError("correction tick cannot precede the latest record version")
@@ -209,9 +222,9 @@ class InMemoryRecordStore:
                 source, actor, tick, key, current.record_id,
             )
             self._records[corrected.record_id] = corrected
-            self._latest[record_id] = corrected.record_id
+            self._latest[root_id] = corrected.record_id
             signature = "correction:" + json.dumps(
-                [record_id.hex, encoded, refs, source, actor, tick, why],
+                [root_id.hex, encoded, refs, source, actor, tick, why],
                 separators=(",", ":"),
             )
             self._idempotency[key] = (signature, corrected.record_id)
