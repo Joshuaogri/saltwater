@@ -68,7 +68,8 @@ def _contains_protected_output(value):
 
 def prepare_investigation_output(policy: GameAccessPolicy, *, actor_ref: str,
                                  investigation_id: str, channel: str,
-                                 purpose: str, payload):
+                                 purpose: str, payload,
+                                 source_refs: tuple[str, ...] = ()):
     """Single BP42-gated output boundary for dialogue, search and derived outputs.
 
     Reports, notifications, exports and visualisations use BP42's export action;
@@ -90,6 +91,17 @@ def prepare_investigation_output(policy: GameAccessPolicy, *, actor_ref: str,
     require_investigation_access(policy, actor_ref=actor_ref,
         action=actions[channel], investigation_id=investigation_id,
         purpose=purpose)
+    if not isinstance(source_refs, tuple) or any(
+        not isinstance(ref, str) or not ref.strip() for ref in source_refs
+    ) or len(source_refs) != len(set(source_refs)):
+        raise BP16AccessError("output source references must be unique non-empty strings")
+    actor = _game_actor(actor_ref)
+    for source_ref in source_refs:
+        try:
+            policy.require(actor, action="read", resource=f"source:{source_ref}",
+                           purpose=f"investigation_output_source:{channel}")
+        except GameAccessError as exc:
+            raise BP16AccessError("BP42 denied an investigative output source") from exc
     if _contains_protected_output(payload):
         raise BP16AccessError("protected occurrence truth cannot enter an investigative output")
     try:
