@@ -6,7 +6,7 @@ from runtime.bp15_case_management import (
     case_management_metrics, create_case, create_case_referral, initiate_case_handover,
     link_related_case, record_case_closure_outcome, record_case_review,
     register_case_document, register_case_party, schedule_case_review,
-    transition_case, update_case_management, update_case_referral,
+    transition_case, update_case_management, update_case_referral, case_administration_payload,
 )
 
 
@@ -153,6 +153,23 @@ class BP15CaseManagementTests(unittest.TestCase):
         self.assertEqual(metrics["overdue_reviews"], 1)
         self.assertEqual(metrics["high_complexity"], 1)
         self.assertEqual(metrics["highly_sensitive"], 1)
+
+
+    def test_case_administration_snapshot_is_json_safe_and_complete(self):
+        case = update_case_management(self.case, actor_ref="player", tick=13,
+            event_id="E002", reason="Supervisor triage", priority="HIGH",
+            urgency="URGENT", complexity="COMPLEX", sensitivity="RESTRICTED",
+            supervisor_ref="npc-director:supervisor", unit_ref="SW-UNIT-1")
+        case = register_case_party(case, party_ref="BP17:PARTY-1", role="WITNESS",
+            actor_ref="player", tick=14, event_id="E003", reason="Link witness")
+        payload = case_administration_payload(case)
+        self.assertEqual(payload["priority"], "HIGH")
+        self.assertEqual(payload["party_refs"], [
+            {"party_ref": "BP17:PARTY-1", "role": "WITNESS"}
+        ])
+        self.assertEqual(payload["assisting_officer_refs"], [])
+        self.assertEqual(payload["referrals"], [])
+        self.assertEqual(payload["handovers"], [])
 
     def test_event_ticks_are_monotonic_and_handover_ids_are_unique(self):
         with self.assertRaises(CaseManagementError):
