@@ -4,7 +4,7 @@ from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_a
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request, retrieve_specialist_record,
-    record_bp25_arrest_execution, progress_bp25_warrant, progress_bp25_search, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence, progress_bp23_exhibit, progress_bp24_examination,
+    record_bp25_arrest_execution, progress_bp25_warrant, progress_bp25_search, progress_bp27_legal_referral, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence, progress_bp23_exhibit, progress_bp24_examination,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
@@ -410,6 +410,55 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(arrest.source_record.__class__.__name__, "ArrestRecord")
         self.assertEqual(arrest.source_record.status, "CONSIDERED")
 
+
+
+
+    def test_bp27_legal_referral_decision_disclosure_and_bp28_filing(self):
+        inv = submit_specialist_request(self.inv, request_id="REQ-BP27-PROGRESS",
+            owner_division="BP27", requested_action="Refer case for legal review",
+            scope="One named person and offence", purpose="Legal sufficiency review",
+            authority_ref="AUTH:LEGAL-27", actor_ref="player", tick=2,
+            reason="Player-directed legal referral")
+        inv, registry, dispatch = dispatch_specialist_request(inv, SpecialistRegistry(),
+            request_id="REQ-BP27-PROGRESS", payload={
+                "referral_id":"REFERRAL-27-1","person_ref":"PERSON-27-1",
+                "offence_ref":"OFFENCE:SIM-1",
+                "source_refs":["BP19:INTERVIEW-27","BP23:EXHIBIT-27"],
+                "reason":"Refer for fictional legal review"},
+            actor_ref="player", tick=3, event_id="REFERRAL-CREATE",
+            access_policy=self.access_policy)
+        registry, submitted = progress_bp27_legal_referral(inv, registry,
+            request_id="REQ-BP27-PROGRESS", actor_ref="player", tick=4,
+            access_policy=self.access_policy, operation="SUBMIT",
+            event_id="REFERRAL-SUBMIT", reason="Submit complete referral")
+        registry, decided = progress_bp27_legal_referral(inv, registry,
+            request_id="REQ-BP27-PROGRESS", actor_ref="npc-director:prosecutor",
+            tick=5, access_policy=self.access_policy, operation="DECISION",
+            event_id="REFERRAL-DECISION", decision="CHARGE",
+            decision_ref="DECISION:LEGAL-27-1", charge_ref="CHARGE:SIM-1",
+            reason="Fictional charging decision")
+        registry, disclosed = progress_bp27_legal_referral(inv, registry,
+            request_id="REQ-BP27-PROGRESS", actor_ref="npc-director:disclosure-officer",
+            tick=6, access_policy=self.access_policy, operation="DISCLOSURE",
+            event_id="REFERRAL-DISCLOSURE", source_ref="BP23:EXHIBIT-27",
+            reason="Record disclosure source reference")
+        registry, filed = progress_bp27_legal_referral(inv, registry,
+            request_id="REQ-BP27-PROGRESS", actor_ref="npc-director:prosecutor",
+            tick=7, access_policy=self.access_policy, operation="FILE",
+            event_id="REFERRAL-FILE", court_ref="BP28:COURT-1",
+            filing_ref="FILING:27-1", reason="Transfer filing to BP28")
+        self.assertEqual(dispatch.record_ref, "REFERRAL-27-1")
+        self.assertEqual(submitted.status, "SUBMITTED")
+        self.assertEqual(decided.status, "CHARGE_AUTHORISED")
+        self.assertEqual(decided.charge_ref, "CHARGE:SIM-1")
+        self.assertEqual(disclosed.disclosure_refs, ("BP23:EXHIBIT-27",))
+        self.assertEqual(filed.status, "FILED")
+        self.assertEqual(filed.court_ref, "BP28:COURT-1")
+        owner, ref, stored = retrieve_specialist_record(inv, registry,
+            request_id="REQ-BP27-PROGRESS", actor_ref="player",
+            access_policy=self.access_policy)
+        self.assertEqual((owner, ref), ("BP27", "REFERRAL-27-1"))
+        self.assertEqual(stored.events[-1].kind, "FILED_WITH_BP28")
 
 
     def test_bp25_warrant_and_search_progression_preserves_bp23_seizure_link(self):
