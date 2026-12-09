@@ -39,3 +39,42 @@ The focused tests cover source linking without duplication, case registration, s
 **Verification:** The `case-management` fast-feedback group passed in run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975). Full PKG-001 disposable PostgreSQL validation [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016) passed, including durable BP15 case registration/idempotency, state and owner changes, append-only event history, BP08 case-support eligibility and writer-permission checks. No production Neon operation was performed.
 
 **Deliberately excluded:** a second incident store, a second classification catalogue, investigative task execution, wall-clock scheduling, complex permissions, and any Neon changes.
+
+## Expanded case-administration and supervisory depth — 2026-12-09
+
+The additive runtime expansion extends BP15 beyond the original case ledger without creating another case store or taking ownership of BP16 investigative work.
+
+### Administrative assessment
+
+Each case can carry a concise management summary and independently controlled:
+- **Priority:** CRITICAL, HIGH, MEDIUM or LOW.
+- **Urgency:** IMMEDIATE, URGENT, ROUTINE or DEFERRED.
+- **Complexity:** STRAIGHTFORWARD, STANDARD, COMPLEX or EXCEPTIONAL.
+- **Sensitivity:** ORDINARY, RESTRICTED or HIGHLY_SENSITIVE.
+
+These are separate dimensions. A serious case is not automatically urgent, and a complex case is not automatically high priority. Changes require an authorised player/NPC Director actor, a reason, a unique event ID and a monotonic simulation tick.
+
+### Team, supervisory and relationship administration
+
+- Lead ownership remains on the case record; a separate assisting-officer list records support without duplicating BP06 personnel records.
+- Supervisory officer and responsible unit references are administrative links, not duplicate unit/person records.
+- Related-case links are explicit, non-merging references. A case cannot link to itself, and linking does not imply a common offender or proven series.
+- BP17 party references may be associated with case-level roles (reporting party, affected party, witness, subject or other). BP15 does not copy identities, contact preferences or safeguarding records from BP17.
+- Document references include category and version reference only. Document content, provenance and custody remain with their owning records/services.
+
+### Reviews, referrals and continuity
+
+- Review schedules use simulation ticks, not wall-clock dates. Reviews record reviewer, outcome, reason and optional next review tick.
+- External referrals have their own small lifecycle: PREPARED, SENT, ACKNOWLEDGED, DECLINED, COMPLETED or WITHDRAWN. An unresolved referral blocks the closure checklist.
+- Officer handovers are two-stage: initiation records the proposed recipient; ownership changes only after recipient acknowledgement (or player-authorised acknowledgement). Pending handovers are visible to management and block closure.
+- Closure outcome recording requires the case to have entered CLOSED through the case lifecycle, zero outstanding management actions, no unresolved referrals and no pending handovers. Reopening remains explicit and preserves earlier history.
+
+### Management reporting
+
+The deterministic case-management metrics helper reports total, open/closed, unallocated, critical, overdue-review, complex/exceptional, highly sensitive and pending-handover counts from supplied case records and a supplied simulation tick. It does not infer staffing capacity, advance time, or use wall-clock scheduling.
+
+### Runtime and acceptance boundary
+
+The expanded immutable domain API is in `runtime/bp15_case_management.py`; focused acceptance coverage is in `tests/pkg001/test_bp15_case_management.py`. It adds administrative profile updates, team references, related-case links, BP17 party references, document-version links, supervisory review, referrals, acknowledged handovers, closure controls and deterministic management metrics.
+
+**Persistence qualification:** the existing PostgreSQL ledger and adapter continue to persist the original case registration, lifecycle, ownership and event history. The newly added administrative profile collections and supervisory records are currently implemented in the deterministic runtime domain and its unit acceptance tests; a production/durable PostgreSQL extension has not been applied or claimed. No production Neon migration, write or upload is authorised or performed. The expansion's CI result must pass before its test coverage is called verified.
