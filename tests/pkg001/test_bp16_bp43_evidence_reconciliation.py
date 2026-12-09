@@ -121,7 +121,7 @@ def build_bp43_register():
             description=description,
         ))
         if disposition == "PASS":
-            match = re.search(r"runs/(\d+)", execution)
+            match = re.search(r"(?:runs/|run\s+)(\d+)", execution, re.IGNORECASE)
             if match is None or match.group(1) not in RUNS:
                 raise AssertionError(f"{criterion_id} PASS lacks a known successful workflow run or passing focused job")
             run = RUNS[match.group(1)]
