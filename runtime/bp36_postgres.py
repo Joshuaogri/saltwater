@@ -352,6 +352,147 @@ class BP36PostgresWriter:
         except Exception as exc:
             raise BP36PostgresError("BP36 membership ending transaction failed") from exc
 
+    def get_relationship(self, relationship_id: str, *, actor_kind: str,
+                         actor_ref: str) -> dict | None:
+        relationship_id = _required(relationship_id, "relationship ID", 64)
+        actor_ref = _required(actor_ref, "actor reference")
+        require_social_context_access(
+            authorize=self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            action="social_context.relationship.read",
+            resource=f"relationship:{relationship_id}",
+            purpose="social_context_access",
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT relationship_id::text,relationship_type,directionality,
+                               status,verification,confidence,visibility,basis,
+                               source_ref,created_tick,last_tick
+                        FROM sw_social.relationship_record
+                        WHERE relationship_id=%s::uuid
+                        """,
+                        (relationship_id,),
+                    )
+                    row = cur.fetchone()
+                    if not row:
+                        return None
+                    cur.execute(
+                        """
+                        SELECT person_id,party_position
+                        FROM sw_social.relationship_party
+                        WHERE relationship_id=%s::uuid
+                        ORDER BY party_position
+                        """,
+                        (relationship_id,),
+                    )
+                    parties = cur.fetchall()
+            return {
+                "relationship_id": row[0], "relationship_type": row[1],
+                "directionality": row[2], "status": row[3],
+                "verification": row[4], "confidence": row[5],
+                "visibility": row[6], "basis": row[7], "source_ref": row[8],
+                "created_tick": row[9], "last_tick": row[10],
+                "person_ids": tuple(item[0] for item in parties),
+            }
+        except SocialContextError:
+            raise
+        except Exception as exc:
+            raise BP36PostgresError("BP36 relationship read failed") from exc
+
+    def get_household(self, household_id: str, *, actor_kind: str,
+                      actor_ref: str) -> dict | None:
+        household_id = _required(household_id, "household ID", 64)
+        actor_ref = _required(actor_ref, "actor reference")
+        require_social_context_access(
+            authorize=self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            action="social_context.household.read",
+            resource=f"household:{household_id}",
+            purpose="social_context_access",
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT household_id::text,premises_ref,temporary_basis,
+                               status,source_ref,created_tick
+                        FROM sw_social.household_record
+                        WHERE household_id=%s::uuid
+                        """,
+                        (household_id,),
+                    )
+                    row = cur.fetchone()
+                    if not row:
+                        return None
+                    cur.execute(
+                        """
+                        SELECT m.membership_id::text,m.person_id,m.role,m.status,
+                               m.start_tick,m.end_tick
+                        FROM sw_social.household_membership m
+                        WHERE m.household_id=%s::uuid
+                          AND NOT EXISTS (
+                            SELECT 1 FROM sw_social.household_membership successor
+                            WHERE successor.supersedes_membership_id=m.membership_id
+                          )
+                        ORDER BY m.start_tick,m.membership_id
+                        """,
+                        (household_id,),
+                    )
+                    memberships = cur.fetchall()
+            return {
+                "household_id": row[0], "premises_ref": row[1],
+                "temporary_basis": row[2], "status": row[3],
+                "source_ref": row[4], "created_tick": row[5],
+                "memberships": tuple({
+                    "membership_id": item[0], "person_id": item[1],
+                    "role": item[2], "status": item[3],
+                    "start_tick": item[4], "end_tick": item[5],
+                } for item in memberships),
+            }
+        except SocialContextError:
+            raise
+        except Exception as exc:
+            raise BP36PostgresError("BP36 household read failed") from exc
+
+    def get_household_membership(self, membership_id: str, *,
+                                 actor_kind: str, actor_ref: str) -> dict | None:
+        membership_id = _required(membership_id, "membership ID", 64)
+        actor_ref = _required(actor_ref, "actor reference")
+        require_social_context_access(
+            authorize=self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            action="social_context.membership.read",
+            resource=f"membership:{membership_id}",
+            purpose="social_context_access",
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT membership_id::text,household_id::text,person_id,
+                               role,status,source_ref,supersedes_membership_id::text,
+                               start_tick,end_tick
+                        FROM sw_social.household_membership
+                        WHERE membership_id=%s::uuid
+                        """,
+                        (membership_id,),
+                    )
+                    row = cur.fetchone()
+            if not row:
+                return None
+            return {
+                "membership_id": row[0], "household_id": row[1],
+                "person_id": row[2], "role": row[3], "status": row[4],
+                "source_ref": row[5], "supersedes_membership_id": row[6],
+                "start_tick": row[7], "end_tick": row[8],
+            }
+        except SocialContextError:
+            raise
+        except Exception as exc:
+            raise BP36PostgresError("BP36 membership read failed") from exc
+
     def create_household(
         self, *, source_ref: str, actor_kind: str, actor_ref: str, tick: int,
         idempotency_key: str, premises_ref: str | None = None,
