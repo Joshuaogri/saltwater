@@ -110,6 +110,20 @@ class BP36PostgresWriter:
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
+                    replay = _existing_event(
+                        cur, idempotency_key=idempotency_key,
+                        event_kind="RELATIONSHIP_ASSERTED", actor_ref=actor_ref,
+                        source_ref=source_ref, tick=tick,
+                        payload={
+                            "relationship_type": relationship_type,
+                            "person_ids": list(person_ids),
+                            "directionality": directionality,
+                            "confidence": confidence,
+                            "visibility": visibility,
+                        },
+                    )
+                    if replay is not None:
+                        return replay
                     cur.execute(
                         """
                         INSERT INTO sw_social.relationship_record
@@ -354,6 +368,13 @@ class BP36PostgresWriter:
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
+                    replay = _existing_event(
+                        cur, idempotency_key=idempotency_key,
+                        event_kind="HOUSEHOLD_CREATED", actor_ref=actor_ref,
+                        source_ref=source_ref, tick=tick, payload={},
+                    )
+                    if replay is not None:
+                        return replay
                     cur.execute(
                         """
                         INSERT INTO sw_social.household_record
