@@ -148,14 +148,21 @@ class BP16InvestigationTests(unittest.TestCase):
             tick=3, reason="Plan", dependencies=("T-1",))
         inv = update_task(inv, task_id="T-2", new_status="ASSIGNED", owner_ref="npc-director:two",
             actor_ref="player", tick=4, reason="Assign", event_id="E4")
+        with self.assertRaises(InvestigationError):
+            update_task(inv, task_id="T-2", new_status="IN_PROGRESS", actor_ref="npc-director:two",
+                tick=5, reason="Start before dependency", event_id="E5")
+        inv = update_task(inv, task_id="T-1", new_status="ASSIGNED", owner_ref="npc-director:one",
+            actor_ref="player", tick=5, reason="Assign prerequisite", event_id="E6")
+        inv = update_task(inv, task_id="T-1", new_status="IN_PROGRESS", actor_ref="npc-director:one",
+            tick=6, reason="Start prerequisite", event_id="E7")
+        inv = update_task(inv, task_id="T-1", new_status="COMPLETED", actor_ref="npc-director:one",
+            tick=7, reason="Prerequisite done", event_id="E8",
+            result_category="SUCCESS", result_summary="Prerequisite completed")
         inv = update_task(inv, task_id="T-2", new_status="IN_PROGRESS", actor_ref="npc-director:two",
-            tick=5, reason="Start", event_id="E5")
+            tick=8, reason="Start after dependency", event_id="E9")
         with self.assertRaises(InvestigationError):
             update_task(inv, task_id="T-2", new_status="COMPLETED", actor_ref="npc-director:two",
-                tick=6, reason="Try early", event_id="E6", result_category="SUCCESS", result_summary="Done")
-        with self.assertRaises(InvestigationError):
-            update_task(inv, task_id="T-1", new_status="COMPLETED", actor_ref="player",
-                tick=6, reason="No outcome", event_id="E7")
+                tick=9, reason="Try without output", event_id="E10", result_category="SUCCESS")
 
     def test_source_is_reference_only_versioned_and_unique(self):
         inv = link_source(self.inv, source_ref="EXHIBIT-1", source_version="v3",
