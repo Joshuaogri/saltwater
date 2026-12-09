@@ -102,10 +102,12 @@ BEGIN
  END IF;
  IF p_tick<v_case.last_event_tick THEN RAISE EXCEPTION 'BP15 case event tick must be monotonic'; END IF;
 
- UPDATE sw_police.case_record
- SET case_admin_payload=p_payload,case_admin_version=case_admin_version+1,last_event_tick=p_tick
- WHERE case_record.case_id=p_case_id
- RETURNING * INTO v_case;
+ UPDATE sw_police.case_record AS case_row
+ SET case_admin_payload=p_payload,
+     case_admin_version=case_row.case_admin_version+1,
+     last_event_tick=p_tick
+ WHERE case_row.case_id=p_case_id
+ RETURNING case_row.* INTO v_case;
 
  INSERT INTO sw_police.case_event(
   case_id,event_kind,actor_ref,effective_tick,reason,source_ref,idempotency_key,case_admin_payload
