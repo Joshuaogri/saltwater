@@ -75,13 +75,17 @@ def load_detailed_scenario_archetypes(path: Path = DETAILED_ARCHETYPES_PATH) -> 
     ids = [row.get("scenario_type_id") for row in rows]
     if len(ids) != len(set(ids)):
         raise ValueError("BP14 detailed archetype IDs must be unique")
-    family_codes = {
-        family["code"]
+    category_rows = {
+        category["saltwater_code"]: category
         for category in game_crime_hierarchy()["categories"]
-        for family in category["families"]
     }
-    if any(row.get("gameplay_family_code") not in family_codes for row in rows):
-        raise ValueError("BP14 detailed archetype references an unknown BP13 gameplay family")
+    for row in rows:
+        category = category_rows.get(row.get("offence_family_code"))
+        if category is None:
+            raise ValueError("BP14 detailed archetype references an unknown BP13 crime category")
+        family_codes = {family["code"] for family in category["families"]}
+        if row.get("gameplay_family_code") not in family_codes:
+            raise ValueError("BP14 detailed archetype family does not belong to its crime category")
     if len(rows) != 1960 or payload.get("crime_category_count") != 29 or payload.get("gameplay_family_count") != 196:
         raise ValueError("BP14 detailed archetype catalogue does not cover the approved 29/196 hierarchy")
     return payload
