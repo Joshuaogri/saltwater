@@ -29,6 +29,7 @@ def generate_occurrence(
     location: WorldLocation,
     people: Iterable[WorldPerson],
     scenario_type_id: str | None = None,
+    detailed_archetype: dict[str, object] | None = None,
 ) -> CrimeOccurrence:
     """Generate one deterministic hidden occurrence for the NPC Director."""
     occurrence = generate_crime_occurrence(
@@ -38,6 +39,7 @@ def generate_occurrence(
         location=location,
         people=people,
         scenario_type_id=scenario_type_id,
+        detailed_archetype=detailed_archetype,
     )
     category = CRIME_CATEGORIES.get(occurrence.offence_family_code)
     if category is None or category["offence_concept_code"] != occurrence.offence_concept_code:
