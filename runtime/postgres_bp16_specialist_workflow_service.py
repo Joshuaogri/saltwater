@@ -74,6 +74,16 @@ class PostgresBP16SpecialistWorkflowService:
             access_policy=self._access, authority_resolver=self._authority,
         )
         expected_owner_version = owner_versions.get(request_id, 0)
+        if request_id in owner_versions:
+            return {
+                "investigation_id": investigation_id,
+                "request_id": request_id,
+                "owner_division": dispatch.owner_division,
+                "owner_record_ref": dispatch.record_ref,
+                "investigation_record_version": investigation_version,
+                "owner_record_version": expected_owner_version,
+                "replayed": True,
+            }
         # One database transaction: BP16 snapshot, BP15 chronology projections,
         # and the typed BP17-BP27 source-owner record either all commit or all roll back.
         try:
