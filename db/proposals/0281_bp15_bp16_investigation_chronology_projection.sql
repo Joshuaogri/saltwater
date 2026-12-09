@@ -84,7 +84,7 @@ BEGIN
        OR v_prior.effective_tick<>p_effective_tick
        OR v_prior.reason<>p_reason
        OR v_prior.investigation_source_refs<>p_source_refs
-       OR v_prior.source_ref<>'BP16:'||p_investigation_id
+       OR v_prior.source_ref<>'BP16:'||p_investigation_id||':'||p_investigation_event_id
     THEN
       RAISE EXCEPTION 'BP15/BP16 chronology projection idempotency conflict';
     END IF;
