@@ -24,6 +24,32 @@ def supervisor():
 
 
 class BP12IncidentSupervisionTests(unittest.TestCase):
+    def test_cycle_provider_runs_escalation_and_returns_bounded_summary(self):
+        assessments, decisions, handovers = Writer(), Writer(202), Writer(303)
+        seen = []
+        def provider(tick):
+            seen.append(tick)
+            return {"escalations": [{
+                "incident": {
+                    "incident_id": 9, "status": "ACTIVE_MANAGEMENT",
+                    "priority": 4, "severity_code": "moderate",
+                    "category_code": "public_order",
+                },
+                "repeat_contact_count": 3,
+            }]}
+        service = BP12IncidentSupervisor(
+            assessment_writer=assessments, decision_writer=decisions,
+            handover_writer=handovers,
+            select_commander=lambda **kwargs: "npc:commander",
+            cycle_provider=provider,
+        )
+        result = service.run_cycle(world_tick=22)
+        self.assertEqual(seen, [22])
+        self.assertEqual(result["world_tick"], 22)
+        self.assertEqual(result["escalations"][0]["incident_id"], 9)
+        self.assertEqual(result["major_commands"], [])
+        self.assertEqual(result["shift_handovers"], [])
+
     def test_repeat_calls_escalate_priority_and_append_assessment(self):
         service, assessments, _, _ = supervisor()
         result = service.escalate({
