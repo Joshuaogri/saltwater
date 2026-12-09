@@ -168,21 +168,47 @@ def generate_expanded_occurrence(
     people: tuple[WorldPerson, ...] | list[WorldPerson],
     scenario_type_id: str | None = None,
     social_relationship: object | None = None,
+    gameplay_family_code: str | None = None,
+    detailed_archetype_id: str | None = None,
 ) -> ExpandedCrimeOccurrence:
     """Generate a complete contextual occurrence from the existing BP14 truth."""
-    base = generate_occurrence(
-        occurrence_id=occurrence_id,
-        seed=seed,
-        occurred_tick=occurred_tick,
-        location=location,
-        people=people,
-        scenario_type_id=scenario_type_id,
-    )
     catalogue = load_expansion_catalogue()
+    detailed_catalogue = load_detailed_scenario_archetypes()
     rng = random.Random(seed ^ 0x14B014)
     choose = lambda key: dict(rng.choice(catalogue[key]))
+    detailed_rows = detailed_catalogue["archetypes"]
+    detailed = None
+    if detailed_archetype_id is not None:
+        detailed = next((row for row in detailed_rows if row["scenario_type_id"] == detailed_archetype_id), None)
+        if detailed is None:
+            raise ValueError("unknown detailed BP14 archetype ID")
+        if gameplay_family_code is not None and detailed["gameplay_family_code"] != gameplay_family_code:
+            raise ValueError("detailed archetype does not belong to the requested gameplay family")
+    elif gameplay_family_code is not None:
+        family_rows = [row for row in detailed_rows if row["gameplay_family_code"] == gameplay_family_code]
+        if not family_rows:
+            raise ValueError("unknown BP13 gameplay family code")
+        detailed = rng.choice(family_rows)
+    elif scenario_type_id is None:
+        detailed = rng.choice(detailed_rows)
+    elif scenario_type_id.startswith("SWCRX-"):
+        detailed = next((row for row in detailed_rows if row["scenario_type_id"] == scenario_type_id), None)
+        if detailed is None:
+            raise ValueError("unknown detailed BP14 archetype ID")
 
-    template = next(row for row in load_catalogue() if row["scenario_type_id"] == base.scenario_type_id)
+    if detailed is not None:
+        base = generate_occurrence(
+            occurrence_id=occurrence_id, seed=seed, occurred_tick=occurred_tick,
+            location=location, people=people, detailed_archetype=detailed,
+        )
+        template = detailed
+    else:
+        base = generate_occurrence(
+            occurrence_id=occurrence_id, seed=seed, occurred_tick=occurred_tick,
+            location=location, people=people, scenario_type_id=scenario_type_id,
+        )
+        template = next(row for row in load_catalogue() if row["scenario_type_id"] == base.scenario_type_id)
+    variation_code = rng.choice(detailed["variation_options"]) if detailed is not None else None
     context_code = template["context_pattern_code"]
     setting_code = setting_context_code_for_pattern(context_code)
     setting = dict(next(row for row in catalogue["setting_contexts"] if row["code"] == setting_code))
