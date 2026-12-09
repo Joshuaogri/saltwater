@@ -4,7 +4,7 @@
 **Division:** BP-37 of the fixed 44-division master structure  
 **Version:** 1.0  
 **Specification status:** IMPLEMENTED_COMPACT_BASELINE — detailed expansion items remain deferred  
-**Implementation:** IMPLEMENTED_COMPACT_BASELINE — canonical tick clock, player-presence/pause freeze, deterministic schedule queue, owner-handler delegation, retry/expiry/recurrence, configurable calendar/timezone conversion and read-only clock projection are implemented in the existing runtime.
+**Implementation:** IMPLEMENTED_COMPACT_BASELINE — canonical tick clock, player-presence/pause freeze, deterministic schedule queue, owner-handler delegation, retry/expiry/recurrence, configurable calendar/timezone conversion and read-only clock projection are implemented. A new pre-handoff pause-boundary claim release is additive and awaiting its fresh CI run.
 **Test execution:** BP37-01/02/03 foundations tested; disposable PostgreSQL workflow 47375247745 passed temporal configuration, checkpoint/recovery, Gregorian date reader and BP32 academy age integration.
 **Verification:** Existing temporal, scheduler and runtime-kernel test suites are now included in the main-branch fast-feedback workflow. Latest execution must pass before this baseline is called CI-verified. No Neon access or writes are part of this work.  
 **Authority:** Saltwater master blueprint, original 52-division source and authoritative 52→44 crosswalk.  
@@ -215,7 +215,7 @@ Before any future Neon write, measure the current database baseline; estimate in
 
 Invalid time configuration, missing owner, invalid reference, impossible interval, stale version, unavailable dependency, queue corruption, duplicate occurrence, transaction interruption or failed persistence must produce explicit diagnostics. Unsafe work is held, rejected or quarantined under declared policy; it is never silently discarded or force-executed.
 
-Recovery restores the exact committed clock watermark, schedule versions, occurrence state and queue eligibility. Partial advancement is atomic: fully committed or rolled back. Safe halt preserves last known-good state. Recovery actions are attributable and replay-safe.
+Recovery restores the exact committed clock watermark, schedule versions, occurrence state and queue eligibility. Partial advancement is atomic: fully committed or rolled back. Safe halt preserves last known-good state. Recovery actions are attributable and replay-safe. If the runtime pauses after a schedule is claimed but before its owner handler is invoked, the transient claim may be returned to pending without changing due time, retry state, event watermark or domain history. If the owner handler has already been invoked, the claim is deliberately retained for BP39 owner reconciliation; it is never released speculatively because the side effect may have committed.
 
 ## 23. Observability
 
@@ -474,3 +474,13 @@ The fast-feedback workflow now runs `test_temporal`, `test_scheduling` and `test
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **12 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+
+## 26. Pause-boundary claim handling (BP37-02)
+
+A due schedule claim is a dispatch lease, not proof that its owner action ran. The scheduler now distinguishes two boundaries:
+
+- **Before owner handoff:** if pause, absence, recovery or safe-halt is observed after claim but before invoking the owner, the matching claim token can release the row back to `pending`. The due tick, retry tick, event watermark and attempt count are restored; no fictional event is emitted.
+- **After owner handoff:** if the runtime pauses after the handler has been invoked, the claim remains unresolved. BP39 owner reconciliation must determine whether the domain side effect committed. It is not automatically retried or released.
+
+The release is token-bound and permitted in the paused runtime only for this exact state transition. A stale token cannot release another worker's claim. Disposable PostgreSQL acceptance and fast-feedback tests are required before this increment is treated as verified. No production Neon operation is authorised.
