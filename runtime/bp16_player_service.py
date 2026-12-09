@@ -271,9 +271,20 @@ class PostgresBP16PlayerService:
             "completion": investigation_completion_state(inv),
             "event_count": len(inv.events),
         }
+        # Every source-backed field in the rendered investigation must be
+        # independently readable; investigation access alone is not source access.
+        output_source_refs = list(inv.source_refs)
+        for task in inv.tasks:
+            output_source_refs.extend(task.knowledge_refs)
+        for event in inv.events:
+            output_source_refs.extend(event.source_refs)
+        for item in inv.items:
+            output_source_refs.extend(dict(item.attributes).get("source_refs", ()))
+        output_source_refs = tuple(dict.fromkeys(output_source_refs))
         safe = prepare_investigation_output(self._policy, actor_ref="player",
             investigation_id=investigation_id, channel="dialogue",
-            purpose="view_investigation", payload=payload)
+            purpose="view_investigation", payload=payload,
+            source_refs=output_source_refs)
         lines = [
             f"{safe['investigation_id']} — {safe['title']}",
             f"Case: {safe['case_id']} | State: {safe['status']} | Version: {safe['version']}",
