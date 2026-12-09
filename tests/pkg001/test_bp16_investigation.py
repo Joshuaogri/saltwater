@@ -156,6 +156,38 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(len(investigation_register_page(portfolio.investigations[0],
             offset=0, limit=100)), 100)
 
+
+    def test_cross_case_source_link_requires_two_bp42_grants_and_never_copies_content(self):
+        from runtime.bp16_investigation import record_cross_case_source_link
+        from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
+        other = create_investigation(investigation_id="I-OTHER", case_id="C-OTHER",
+            title="Other case source owner", actor_ref="player", tick=1)
+        other = link_source(other, source_ref="BP23:SHARED-EXHIBIT",
+            source_version="v3", actor_ref="player", tick=2,
+            reason="Owner case links exhibit", event_id="OTHER-SOURCE")
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "share_source", "investigation:I-1",
+                "cross_case_source_link", True),
+            GameGrant(GameActorKind.PLAYER, "share_source", "investigation:I-OTHER",
+                "cross_case_source_link", True),
+        ), InMemoryGameAccessAudit())
+        inv = record_cross_case_source_link(self.inv, other,
+            source_ref="BP23:SHARED-EXHIBIT", source_version="v3",
+            owner_permission_ref="BP42:GRANT-1", owner_ref="BP23",
+            actor_ref="player", tick=2, reason="Link source by reference",
+            event_id="XCASE-1", access_policy=policy)
+        attrs = dict(inv.items[-1].attributes)
+        self.assertFalse(attrs["content_copied"])
+        self.assertEqual(attrs["other_case_ref"], "C-OTHER")
+        self.assertEqual(inv.source_refs, ())
+        with self.assertRaises(PermissionError):
+            record_cross_case_source_link(self.inv, other,
+                source_ref="BP23:SHARED-EXHIBIT", source_version="v3",
+                owner_permission_ref="BP42:GRANT-1", owner_ref="BP23",
+                actor_ref="player", tick=2, reason="Missing target grant",
+                event_id="XCASE-DENY",
+                access_policy=GameAccessPolicy((), InMemoryGameAccessAudit()))
+
     def test_multiple_investigations_per_case(self):
         portfolio = InvestigationPortfolio("C-1")
         portfolio = add_investigation(portfolio, self.inv)
