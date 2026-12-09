@@ -433,10 +433,24 @@ def update_work_item(inv: Investigation, *, record_id: str, status: str,
                      attributes: Mapping[str, Any] | None = None,
                      source_refs: tuple[str, ...] = (),
                      expected_version: int | None = None,
-                     access_policy: Any = None) -> Investigation:
+                     access_policy: Any = None,
+                     authority_register: Any | None = None) -> Investigation:
     item = next((x for x in inv.items if x.record_id == record_id), None)
     if item is None:
         raise InvestigationError("investigative work item not found")
+    if item.kind == "DECISION":
+        current_attributes = dict(item.attributes)
+        proposed_attributes = dict(current_attributes if attributes is None else attributes)
+        if proposed_attributes.get("authority_ref") != current_attributes.get("authority_ref"):
+            raise InvestigationError("a recorded decision's authority reference is immutable")
+        if _actor(actor_ref).startswith("npc-director:"):
+            if authority_register is None:
+                raise PermissionError("NPC decision changes require an effective BP30 authority grant")
+            from runtime.bp30_authority_gate import require_action_authority
+            require_action_authority(authority_register,
+                authority_ref=current_attributes["authority_ref"],
+                actor_ref=actor_ref, action="investigative_decision",
+                investigation=inv, tick=tick)
     current_version = dict(item.attributes).get("version_no", 1)
     if expected_version is not None and expected_version != current_version:
         return record_work_item_conflict(inv, record_id=record_id,
@@ -504,7 +518,8 @@ def record_work_item_conflict(inv: Investigation, *, record_id: str,
 def reconcile_work_item_conflict(inv: Investigation, *, conflict_id: str,
                                  resolution: str, actor_ref: str, tick: int,
                                  reason: str, event_id: str,
-                                 access_policy: Any) -> Investigation:
+                                 access_policy: Any,
+                                 authority_register: Any | None = None) -> Investigation:
     """Authorised reconciliation explicitly chooses the current or proposed version."""
     from runtime.bp16_access import require_investigation_access
     require_investigation_access(access_policy, actor_ref=actor_ref,
@@ -527,7 +542,8 @@ def reconcile_work_item_conflict(inv: Investigation, *, conflict_id: str,
             status=attrs["proposed_status"], actor_ref=actor_ref, tick=tick,
             reason=reason, event_id=f"{event_id}:APPLY",
             attributes=dict(attrs["proposed_attributes"]),
-            expected_version=attrs["current_version"])
+            expected_version=attrs["current_version"],
+            authority_register=authority_register)
     attrs.update({"conflict_state":"RESOLVED", "resolution":resolution,
                   "resolved_by":_actor(actor_ref), "resolved_tick":tick})
     return update_work_item(changed, record_id=conflict_id, status="RESOLVED",
