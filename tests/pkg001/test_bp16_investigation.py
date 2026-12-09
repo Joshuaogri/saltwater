@@ -427,6 +427,25 @@ class BP16InvestigationTests(unittest.TestCase):
                 basis="Reason", actor_ref="player", tick=2,
                 reason="Invalid priority", priority="CULPRIT-LIKELIHOOD")
 
+    def test_unknown_person_and_unidentified_object_leads_need_no_invented_identity(self):
+        from runtime.bp16_investigation import add_lead
+        unknown_person = add_lead(self.inv, lead_id="L-UNKNOWN-PERSON",
+            description="An unidentified person was mentioned by a caller",
+            basis="Caller could not identify the person",
+            actor_ref="player", tick=2, reason="Record an unresolved identity")
+        unidentified_object = add_lead(unknown_person, lead_id="L-UNKNOWN-OBJECT",
+            description="A small unmarked object was reported",
+            basis="The object has not been identified",
+            actor_ref="player", tick=3, reason="Record an unidentified object")
+        person_item = next(x for x in unidentified_object.items
+                           if x.record_id == "L-UNKNOWN-PERSON")
+        object_item = next(x for x in unidentified_object.items
+                           if x.record_id == "L-UNKNOWN-OBJECT")
+        self.assertNotIn("person_ref", dict(person_item.attributes))
+        self.assertNotIn("object_ref", dict(object_item.attributes))
+        self.assertEqual(person_item.status, "UNASSESSED")
+        self.assertEqual(object_item.status, "UNASSESSED")
+
     def test_lead_disposition_and_history(self):
         inv = add_work_item(self.inv, record_id="L-1", kind="LEAD",
             actor_ref="player", tick=2, reason="Open lead", attributes={"source":"REPORT-1"})
