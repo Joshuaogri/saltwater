@@ -23,6 +23,11 @@ from runtime.chief_selection_store import PostgresChiefSelectionStore
 from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleService
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp16_player_service import PostgresBP16PlayerService
+from runtime.postgres_investigation_port import PostgresInvestigationPort
+from runtime.bp16_npc_readiness import PostgresBP16NPCReadinessReader
+from runtime.bp16_npc_assignment_service import PostgresBP16NPCAssignmentService
+from runtime.bp16_npc_investigation_supervisor import BP16NPCInvestigationSupervisor
+from runtime.postgres_bp30_authority import PostgresBP30AuthorityResolver
 from runtime.bp05_chief_renewal_scheduler import (
     PostgresChiefRenewalAppointmentRegistrar,
     ChiefRenewalAppointmentScheduleHandler,
@@ -143,6 +148,7 @@ class PostgresPlayerApplication:
     npc_patrol_activity_executor: PostgresNPCPatrolActivityExecutor | None = None
     npc_patrol_route_feasibility: PostgresBP02PatrolRouteFeasibility | None = None
     investigations: PostgresBP16PlayerService | None = None
+    npc_investigation_supervisor: BP16NPCInvestigationSupervisor | None = None
 
     def restart_reconciliation_snapshot(self) -> dict:
         """Expose durable unfinished BP11 work to the NPC Director before resuming."""
@@ -270,6 +276,8 @@ def create_postgres_player_application(
     npc_dispatch_principal_credential: str | None = None,
     incident_supervision_provider: Callable[[int], dict] | None = None,
     npc_commander_selector: Callable[..., str] | None = None,
+    npc_investigation_proposal_provider: Callable[[int], Any] | None = None,
+    npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -284,6 +292,12 @@ def create_postgres_player_application(
         raise TypeError("profile must be a PlayerProfile")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
+    if (npc_investigation_proposal_provider is None) != (npc_investigation_context_provider is None):
+        raise ValueError("NPC investigation proposal and context providers must be supplied together")
+    if npc_investigation_proposal_provider is not None and not callable(npc_investigation_proposal_provider):
+        raise TypeError("npc_investigation_proposal_provider must be a trusted callable")
+    if npc_investigation_context_provider is not None and not callable(npc_investigation_context_provider):
+        raise TypeError("npc_investigation_context_provider must be a trusted callable")
     # Default BP12 to canonical read-only incident and command-authority readers.
     # A host may still inject an established selector/provider explicitly.
     if incident_supervision_provider is None:
@@ -357,6 +371,16 @@ def create_postgres_player_application(
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
     investigations = PostgresBP16PlayerService(connect, kernel, profile.player_id)
     command_options["investigation_service"] = investigations
+    npc_investigation_supervisor = None
+    if npc_investigation_proposal_provider is not None:
+        assignment_service = PostgresBP16NPCAssignmentService(
+            PostgresInvestigationPort(connect), PostgresBP16NPCReadinessReader(connect),
+            investigations.access_policy, PostgresBP30AuthorityResolver(connect),
+            npc_investigation_context_provider,
+        )
+        npc_investigation_supervisor = BP16NPCInvestigationSupervisor(
+            assignment_service, npc_investigation_proposal_provider,
+        )
     if dispatch_console is not None:
         command_options["dispatch_console"] = dispatch_console
     chief_renewal = PostgresPlayerChiefRenewalService(connect, profile.player_id)
@@ -474,6 +498,7 @@ def create_postgres_player_application(
         kernel, scheduler, event_engine,
         max_schedules_per_cycle=100,
         incident_supervisor=incident_supervisor,
+        investigation_supervisor=npc_investigation_supervisor,
     )
     retirement_tick_coordinator = RetirementTickCoordinator(
         kernel, scheduler, retirement_registrar, director=simulation_director,
@@ -489,6 +514,7 @@ def create_postgres_player_application(
         activation=activation,
         commands=commands,
         investigations=investigations,
+        npc_investigation_supervisor=npc_investigation_supervisor,
         simulation_director=simulation_director,
         event_engine=event_engine,
         event_handler_count=len(event_handlers) + (3 if event_engine is not None else 0),
