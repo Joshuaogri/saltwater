@@ -2,10 +2,10 @@
 
 **Project:** Saltwater  
 **Division:** BP-19 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT  
-**Implementation:** IMPLEMENTED_BASELINE  
-**Test execution:** AUTOMATED_PENDING  
-**Verification:** PENDING_WORKFLOW  
+**Specification:** DESIGNED_DRAFT — full 140-criterion specification remains unapproved  
+**Implementation:** MINIMAL_BASELINE_IMPLEMENTED  
+**Test execution:** MINIMAL_BASELINE_TESTS_PASSED  
+**Verification:** PARTIAL — minimal baseline only  
 **Authority:** Original 52-division source remains unchanged. This specification incorporates the BP-19 destination mappings and binding Saltwater canon; it does not change the 44-division structure.
 
 ## 1. Purpose
@@ -603,11 +603,11 @@ Cross-cutting invariants X01–X10 and C01–C09 apply: canonical identity, stab
 
 This is a full division design draft, not user-approved design or implementation evidence.
 
-- Specification: **DESIGNED_DRAFT**
+- Specification: **DESIGNED_DRAFT — full 140-criterion specification and open policy decisions are not approved.**
 - User approval: **PENDING**
-- Implementation: **NOT_STARTED**
-- Test execution: **NOT_STARTED**
-- Verification: **NOT_STARTED**
+- Implementation: **MINIMAL BASELINE IMPLEMENTED** (text-first interview episodes, BP15 case/participant references, attributed event history, ordered exact-text turns, distinct non-answer/break/interruption types, append-only corrections and active-episode participant validation).
+- Test execution: **MINIMAL BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-interviews` group.
+- Verification: **PARTIAL** — focused baseline tests passed; procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, fine-grained permissions, NPC knowledge constraints and durable BP38/BP39 persistence remain unverified.
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-20 — Surveillance**. BP-20 owns surveillance planning/authorisation, observation operations, technical monitoring, source/coverage/collection/retrieval and surveillance products, while BP-23 owns evidential continuity after collection.
