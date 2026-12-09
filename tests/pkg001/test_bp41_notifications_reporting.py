@@ -172,6 +172,27 @@ class BP41Tests(unittest.TestCase):
                              InteractionState.READ, actor_ref="npc-director:main")
         self.assertIn(("notification.interact.recipient", item.recipient_ref), calls)
 
+    def test_report_read_and_history_recheck_each_source_permission(self):
+        report = self.service.issue_report(
+            report_type="case-summary", scope="district:4", period_label="today",
+            source_refs=("case:restricted",), content="redacted summary",
+            actor_ref="player:1", generated_tick=4,
+            authorize=lambda scope, refs: True,
+            redact=lambda content, refs: "[REDACTED]",
+        )
+        calls = []
+        def deny_source(actor, action, resource, purpose):
+            calls.append((action, resource))
+            return action != "report.source.read"
+        restricted = NotificationReportService(authorize=deny_source)
+        restricted._reports[report.report_id] = report
+        restricted._latest_report[("case-summary", "district:4")] = report.report_id
+        with self.assertRaises(BP41Error):
+            restricted.get_report(report.report_id, actor_ref="player:1")
+        with self.assertRaises(BP41Error):
+            restricted.report_history("case-summary", "district:4", actor_ref="player:1")
+        self.assertEqual(calls.count(("report.source.read", "case:restricted")), 2)
+
     def test_report_source_reads_are_individually_authorized_before_redaction(self):
         calls = []
         def bp42(actor, action, resource, purpose):
