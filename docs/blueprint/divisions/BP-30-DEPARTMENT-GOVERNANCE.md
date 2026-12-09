@@ -39,6 +39,17 @@ BP30 records institutional decisions that grant, approve, suspend or revoke gove
 - No Neon writes or database persistence in this compact runtime baseline.
 
 
+## Independent approval and execution control
+
+The BP30 durable authority proposal now provides two distinct decision paths:
+
+- `decision_authorises(...)` retains the existing approval/holder contract for established consumers.
+- `decision_execution_authorises(...)` is the separate execution contract for restricted actions that require separation of duties. It requires the governance decision's proposer, approver and executor to be three different references; the approved decision and executor grant must match the exact action, scope and effective tick; and the grant must not be expired, suspended or revoked.
+
+The runtime adapter `PostgresBP30AuthorityResolver.require_independent_execution(...)` invokes this database function on each request and fails closed on denial or database error. Disposable SQL acceptance covers a valid independent executor, denial of proposer/approver execution, denial of a self-approved decision, exact scope/action matching, and game-role execute privileges. PKG-001 run [48358576366](https://github.com/Joshuaogri/saltwater/actions/runs/48358576366) completed the relevant BP30 database acceptance step successfully; final workflow conclusion remains pending at the time of this note. The BP07 service-credit authority acceptance also passed in the same run.
+
+This is an additive BP30 governance contract, not proof that every restricted operation uses it. Existing BP30 consumers continue using their established authority contract unless explicitly wired to the independent-execution resolver. The proposal is exercised only in disposable PostgreSQL CI; it has not been applied to production Neon.
+
 ## BP07 promotion review service — NPC-only operating rule
 
 BP30 supplies the independent review interface required by BP07 §33. It is a bounded in-game governance service, not a second government simulator.
