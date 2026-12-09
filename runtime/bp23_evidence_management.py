@@ -120,8 +120,10 @@ def source_version_for_ref(source_ref: str, *,
     prefix = "BP23:"
     if not ref.startswith(prefix):
         return None
-    exhibit_id = ref[len(prefix):]
-    if not exhibit_id.startswith("EXHIBIT-"):
+    # The reference prefix identifies the BP23 record type; the suffix is
+    # the owner's actual exhibit ID (which need not repeat the type label).
+    exhibit_id = ref[len("BP23:EXHIBIT-"):]
+    if not exhibit_id.strip():
         return None
     exhibit = exhibit_lookup(exhibit_id)
     if exhibit is None or exhibit.exhibit_id != exhibit_id:
