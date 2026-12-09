@@ -31,6 +31,10 @@ class ExpandedCrimeOccurrence:
     uncertainty_factors: tuple[dict[str, Any], ...]
     aftermath_profile: dict[str, Any]
     recurrence_profile: dict[str, Any]
+    environmental_context: dict[str, Any]
+    economic_context: dict[str, Any]
+    affected_party_context: dict[str, Any]
+    institutional_context: dict[str, Any]
     chronology_profile: dict[str, Any]
     contextual_timeline: tuple[dict[str, Any], ...]
     hidden_relationship_context: dict[str, str]
@@ -42,8 +46,9 @@ def load_expansion_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
     required = (
         "setting_contexts", "relationship_contexts", "impact_profiles",
         "reporting_paths", "witness_contexts", "uncertainty_factors",
-        "aftermath_profiles", "recurrence_profiles", "chronology_profiles",
-        "discovery_stages",
+        "aftermath_profiles", "recurrence_profiles", "environmental_contexts",
+        "economic_contexts", "affected_party_contexts", "institutional_contexts",
+        "chronology_profiles", "discovery_stages",
     )
     for key in required:
         rows = payload.get(key)
@@ -146,6 +151,10 @@ def generate_expanded_occurrence(
     witness = dict(rng.choice(witness_rows))
     aftermath = choose("aftermath_profiles")
     recurrence = choose("recurrence_profiles")
+    environmental = choose("environmental_contexts")
+    economic = choose("economic_contexts")
+    affected_party = choose("affected_party_contexts")
+    institutional = choose("institutional_contexts")
     chronology = choose("chronology_profiles")
 
     # One or two uncertainty factors are selected without replacement.
@@ -207,6 +216,10 @@ def generate_expanded_occurrence(
         uncertainty_factors=uncertainty,
         aftermath_profile=aftermath,
         recurrence_profile=recurrence,
+        environmental_context=environmental,
+        economic_context=economic,
+        affected_party_context=affected_party,
+        institutional_context=institutional,
         chronology_profile=chronology,
         contextual_timeline=timeline,
         hidden_relationship_context=relationship,
@@ -246,6 +259,22 @@ def expanded_player_occurrence_view(
         "recurrence_profile": (
             dict(expanded.recurrence_profile)
             if current_tick >= base.occurred_tick + 8 else None
+        ),
+        "environmental_context": (
+            dict(expanded.environmental_context)
+            if current_tick >= base.occurred_tick + 1 else None
+        ),
+        "economic_context": (
+            dict(expanded.economic_context)
+            if current_tick >= base.occurred_tick + 4 else None
+        ),
+        "affected_party_context": (
+            dict(expanded.affected_party_context)
+            if current_tick >= base.occurred_tick + 2 else None
+        ),
+        "institutional_context": (
+            dict(expanded.institutional_context)
+            if current_tick >= base.occurred_tick + 4 else None
         ),
         "chronology_profile_code": expanded.chronology_profile["code"],
         "contextual_timeline": tuple(
