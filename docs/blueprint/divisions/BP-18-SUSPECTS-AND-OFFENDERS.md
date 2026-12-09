@@ -2,10 +2,10 @@
 
 **Project:** Saltwater  
 **Division:** BP-18 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT  
-**Implementation:** IMPLEMENTED_BASELINE  
-**Test execution:** AUTOMATED_PENDING  
-**Verification:** PENDING_WORKFLOW  
+**Specification:** DESIGNED_DRAFT — full 125-criterion specification remains unapproved  
+**Implementation:** MINIMAL_BASELINE_IMPLEMENTED  
+**Test execution:** MINIMAL_BASELINE_TESTS_PASSED  
+**Verification:** PARTIAL — minimal baseline only  
 **Authority:** Derived from the unchanged 52-division source blueprint and 52→44 crosswalk. This draft does not approve canon or structural changes.
 
 ## 1. Purpose
@@ -570,11 +570,11 @@ BP-18 applies X01–X10, C01–C09, P01–P10 and M01–M09 as relevant: stable 
 
 This is a full division design draft, not user-approved design or implementation evidence.
 
-- Specification: **DESIGNED_DRAFT**
+- Specification: **DESIGNED_DRAFT — full 125-criterion specification and 15 open policy decisions are not approved.**
 - User approval: **PENDING**
-- Implementation: **NOT_STARTED**
-- Test execution: **NOT_STARTED**
-- Verification: **NOT_STARTED**
+- Implementation: **MINIMAL BASELINE IMPLEMENTED** (BP03/BP15 references, documented-basis role episodes, compact POI/suspect/accused/adjudicated-offender vocabulary, validated historised status transitions, source links and immutable event history).
+- Test execution: **MINIMAL BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-suspects-and-offenders` group.
+- Verification: **PARTIAL** — focused baseline tests passed; identity confidence, detailed procedural interfaces, permission enforcement, pause integration, durable BP38/BP39 storage and full SUS-AT catalogue remain unverified.
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-19 — Interviews and Interrogations**. BP-19 must own interview planning, procedural status, questions, answers, recordings and statement versions while preserving source integrity, player agency and the hidden-truth rule.
