@@ -303,8 +303,8 @@ class PlayerCommandInterface:
                 if field in record and record[field] is not None:
                     lines.append(f"{field.replace('_', ' ').title()}: {record[field]}")
             return CommandResult(True, "\\n".join(lines))
-        except (KeyError, ValueError) as exc:
-            return CommandResult(False, f"Property lookup unavailable: {exc}")
+        except (KeyError, ValueError):
+            return CommandResult(False, "Property lookup unavailable.")
         except Exception:
             return CommandResult(False, "Property lookup unavailable.")
 
@@ -326,13 +326,13 @@ class PlayerCommandInterface:
         ):
             try:
                 return CommandResult(True, self.dispatch_console.execute(arguments))
-            except Exception as exc:
-                return CommandResult(False, str(exc))
+            except Exception:
+                return CommandResult(False, "Dispatch command failed. Check the authorised dispatch record before retrying.")
         if self.npc_dispatch_console is not None:
             try:
                 return CommandResult(True, self.npc_dispatch_console.execute(arguments))
-            except Exception as exc:
-                return CommandResult(False, str(exc))
+            except Exception:
+                return CommandResult(False, "NPC dispatch command failed. Check the deployment record before retrying.")
         if arguments:
             return CommandResult(False, "Dispatch commands are not connected. Use dispatch to view the board.")
         if self.dispatch_console is None:
@@ -380,8 +380,8 @@ class PlayerCommandInterface:
                 result = self.chief_appointment.appoint(current[0])
                 return CommandResult(True, f"Chief appointed: {result.selection.selected_service_number}. Effective tick {result.effective_tick}.")
             return CommandResult(False, "Unsupported Chief command.")
-        except Exception as exc:
-            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Chief command unavailable. Check the current succession record before retrying.")
 
     def _home(self) -> CommandResult:
         return CommandResult(True, render_home(self.profile, self.kernel.status(), self.workspace_navigation))
