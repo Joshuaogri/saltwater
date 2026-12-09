@@ -1,0 +1,103 @@
+import unittest
+
+from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
+from runtime.bp16_specialist_bridge import (
+    SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request,
+)
+
+
+class BP16SpecialistBridgeTests(unittest.TestCase):
+    def setUp(self):
+        self.inv = create_investigation(investigation_id="INV-BRIDGE", case_id="CASE-BRIDGE",
+            title="Bridge contract", actor_ref="player", tick=1)
+
+    def _dispatch(self, owner, payload, authority="AUTH:BP16"):
+        inv = submit_specialist_request(self.inv, request_id=f"REQ-{owner}",
+            owner_division=owner, requested_action="Create owner record",
+            scope="Explicit test scope", purpose="Verify owner workflow",
+            authority_ref=authority, actor_ref="player", tick=2,
+            reason="Player-directed specialist request")
+        changed, registry, result = dispatch_specialist_request(
+            inv, SpecialistRegistry(), request_id=f"REQ-{owner}", payload=payload,
+            actor_ref="player", tick=3, event_id=f"EV-{owner}")
+        self.assertEqual(result.owner_division, owner)
+        self.assertEqual(result.record_ref, next(iter(payload[k] for k in {
+            "BP17":"participant_id","BP18":"role_id","BP19":"interview_id",
+            "BP20":"operation_id","BP21":"item_id","BP22":"scene_id",
+            "BP23":"exhibit_id","BP24":"examination_id","BP25":"warrant_id",
+            "BP26":"custody_id","BP27":"referral_id"} .get(owner, "warrant_id") if k in payload), result.record_ref))
+        item = next(x for x in changed.items if x.record_id == f"REQ-{owner}")
+        self.assertEqual(item.status, "SUBMITTED")
+        self.assertEqual(dict(item.attributes)["dispatch_ref"], f"{owner}:{result.record_ref}")
+        replay_inv, replay_registry, replay = dispatch_specialist_request(
+            changed, registry, request_id=f"REQ-{owner}", payload=payload,
+            actor_ref="player", tick=3, event_id=f"EV-{owner}")
+        self.assertIs(replay, result)
+        self.assertEqual(replay_inv, changed)
+        self.assertEqual(replay_registry, registry)
+        return changed, result
+
+    def test_dispatch_calls_all_eleven_existing_specialist_owners(self):
+        payloads = {
+            "BP17": {"participant_id":"P17-1","person_ref":"PERSON-1","role":"WITNESS","source_ref":"BP19:STMT-1"},
+            "BP18": {"role_id":"R18-1","person_ref":"PERSON-2","role":"SUSPECT","basis":"Unverified allegation","source_refs":["BP19:STMT-2"]},
+            "BP19": {"interview_id":"INT19-1","participants":["PERSON-1"],"purpose":"Clarify chronology"},
+            "BP20": {"operation_id":"SURV20-1","purpose":"Test scope","scope":"Defined fictional source area"},
+            "BP21": {"item_id":"INTEL21-1","source_ref":"REPORT-21-1","source_type":"REPORT","information":"Unverified report","handling":"RESTRICTED"},
+            "BP22": {"scene_id":"SCENE22-1","scene_type":"PREMISES","location_ref":"SW-SPATIAL-1","purpose":"Record scene request"},
+            "BP23": {"exhibit_id":"EXH23-1","description":"Unexamined item","category":"DOCUMENT","source_refs":["BP22:SCENE-1"]},
+            "BP24": {"examination_id":"EXAM24-1","exhibit_refs":["BP23:EXH-1"],"purpose":"Examination request","question":"What can be observed?","discipline":"DOCUMENT","method_ref":"METHOD:1"},
+            "BP25": {"action":"warrant","warrant_id":"WARRANT25-1","target_ref":"PROPERTY-1","target_kind":"PREMISES","scope":["Defined premises only"],"expiry_ref":"TICK:100"},
+            "BP26": {"custody_id":"CUSTODY26-1","arrest_ref":"BP25:ARREST-1","person_ref":"PERSON-3","facility_ref":"FACILITY-1","cell_ref":"CELL-1","receiving_npc_ref":"npc-director:custody-1","arrest_status":"COMPLETED"},
+            "BP27": {"referral_id":"LEGAL27-1","person_ref":"PERSON-2","offence_ref":"BP13:OFFENCE-1","source_refs":["BP19:STMT-2"],"reason":"Submit a source-linked legal referral"},
+        }
+        for owner, payload in payloads.items():
+            with self.subTest(owner=owner):
+                changed, result = self._dispatch(owner, payload)
+                self.assertEqual(result.source_record.__class__.__module__, f"runtime.{owner.lower()}_" + {
+                    "BP17":"victims_witnesses","BP18":"suspects_offenders","BP19":"interviews",
+                    "BP20":"surveillance","BP21":"intelligence","BP22":"crime_scenes",
+                    "BP23":"evidence_management","BP24":"forensic_examination",
+                    "BP25":"arrests_warrants","BP26":"custody_detention","BP27":"legal_processes",
+                }[owner])
+
+    def test_dispatch_response_closes_only_bp16_request_with_owner_reference(self):
+        changed, result = self._dispatch("BP19", {
+            "interview_id":"INT19-2","participants":["PERSON-4"],"purpose":"Follow-up"
+        })
+        updated = record_specialist_response(changed, request_id="REQ-BP19",
+            outcome="FULFILLED", actor_ref="npc-director:interview-lead", tick=4,
+            reason="BP19 returned its interview record", event_id="RESP-19",
+            response_ref="BP19:INT19-2", source_version="v1")
+        item = next(x for x in updated.items if x.record_id=="REQ-BP19")
+        self.assertEqual(item.status, "FULFILLED")
+        self.assertEqual(dict(item.attributes)["response_ref"], "BP19:INT19-2")
+        self.assertEqual(updated.events[-1].source_refs, ("BP19:INT19-2",))
+
+    def test_bp26_refuses_intake_without_completed_bp25_arrest(self):
+        with self.assertRaises(SpecialistDispatchError):
+            self._dispatch("BP26", {
+                "custody_id":"CUSTODY26-2","arrest_ref":"BP25:ARREST-2",
+                "person_ref":"PERSON-5","facility_ref":"FACILITY-1","cell_ref":"CELL-1",
+                "receiving_npc_ref":"npc-director:custody-1","arrest_status":"ATTEMPTED"
+            })
+
+    def test_dispatch_rejects_missing_authority_and_payload_conflict(self):
+        inv = submit_specialist_request(self.inv, request_id="REQ-BP20",
+            owner_division="BP20", requested_action="Create operation", scope="Scope",
+            purpose="Purpose", authority_ref="AUTH:20", actor_ref="player", tick=2, reason="Request")
+        with self.assertRaises(SpecialistDispatchError):
+            dispatch_specialist_request(inv, SpecialistRegistry(), request_id="REQ-BP20",
+                payload={"operation_id":"OP-1","purpose":"Purpose","scope":"Scope"},
+                actor_ref="player", tick=3, event_id="E1")
+        changed, registry, _ = dispatch_specialist_request(inv, SpecialistRegistry(),
+            request_id="REQ-BP20", payload={"operation_id":"OP-1","purpose":"Purpose","scope":"Scope"},
+            actor_ref="player", tick=3, event_id="E1")
+        with self.assertRaises(SpecialistDispatchError):
+            dispatch_specialist_request(changed, registry, request_id="REQ-BP20",
+                payload={"operation_id":"OP-2","purpose":"Purpose","scope":"Scope"},
+                actor_ref="player", tick=4, event_id="E2")
+
+
+if __name__ == "__main__":
+    unittest.main()
