@@ -1,0 +1,73 @@
+name: BP42 focused disposable PostgreSQL acceptance
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/bp42-disposable-postgres.yml"
+      - "db/migrations/0001_foundation.sql"
+      - "db/proposals/0003_actor_session_authorization.sql"
+      - "db/migrations/0072_bp42_decision_scoped_permission_reader.sql"
+      - "tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql"
+      - "runtime/bp42_game_access.py"
+      - "runtime/security.py"
+      - "runtime/bp16_access.py"
+      - "tests/pkg001/test_bp42_game_access.py"
+      - "tests/pkg001/test_authorization.py"
+      - "tests/pkg001/test_bp16_access.py"
+      - "tests/pkg001/test_bp16_player_commands.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp42-disposable-postgres-main
+  cancel-in-progress: true
+
+jobs:
+  bp42-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_USER: saltwater_test
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: saltwater_test
+      PGPASSWORD: test-only
+      PGDATABASE: saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+      - name: Apply only BP42 prerequisites to disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
+      - name: Verify session scope, deny precedence, role revocation, grant expiry and revocation, and database ACLs
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run BP42 and protected-output regression suites
+        run: |
+          python -m unittest tests.pkg001.test_bp42_game_access tests.pkg001.test_authorization tests.pkg001.test_bp16_access tests.pkg001.test_bp16_player_commands -v
