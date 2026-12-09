@@ -1,7 +1,7 @@
 import unittest
 
 from runtime.bp30_authority_gate import (
-    AuthorityGateError, require_action_authority,
+    AuthorityGateError, require_action_authority, progress_specialist_owner_governed,
 )
 from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_authority
 from runtime.bp16_investigation import create_investigation
@@ -53,6 +53,34 @@ class BP30AuthorityGateTests(unittest.TestCase):
             require_action_authority(revoked, authority_ref="BP30:GRANT:001",
                 actor_ref="npc-director:judge", action="court_proceeding",
                 investigation=self.inv, tick=5)
+
+
+    def test_specialist_progression_requires_its_own_bp30_action_grant(self):
+        with self.assertRaises(AuthorityGateError):
+            progress_specialist_owner_governed(self.inv, object(),
+                authority_register=self.register,
+                authority_ref="BP30:GRANT:001",
+                owner_operation="BP19_INTERVIEW",
+                actor_ref="npc-director:judge", tick=3,
+                request_id="INTERVIEW-1", access_policy=object(),
+                operation="STATE", state="CLOSED", event_id="E-1")
+        # The same grant is scoped to court_proceeding, not interview_progress.
+        with self.assertRaises(AuthorityGateError):
+            progress_specialist_owner_governed(self.inv, object(),
+                authority_register=self.register,
+                authority_ref="BP30:GRANT:001",
+                owner_operation="BP19_INTERVIEW",
+                actor_ref="npc-director:judge", tick=3,
+                request_id="INTERVIEW-1", access_policy=object(),
+                operation="STATE", state="CLOSED", event_id="E-1")
+
+    def test_specialist_progression_rejects_unlisted_owner_route(self):
+        with self.assertRaises(AuthorityGateError):
+            progress_specialist_owner_governed(self.inv, object(),
+                authority_register=self.register,
+                authority_ref="BP30:GRANT:001",
+                owner_operation="CALLER_SUPPLIED_FUNCTION",
+                actor_ref="npc-director:judge", tick=3)
 
 
 if __name__ == "__main__":
