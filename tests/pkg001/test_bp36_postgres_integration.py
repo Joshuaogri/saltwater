@@ -54,6 +54,7 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
             ("social_context.household.read", "household:*", "social_context_access"),
             ("social_context.membership.read", "membership:*", "social_context_access"),
             ("social_context.relationship.create", "social_context:relationships", "social_context_recording"),
+            ("social_context.relationship.transition", "relationship:*", "social_context_recording"),
             ("social_context.relationship.read", "relationship:*", "social_context_access"),
         )
         from uuid import uuid4
@@ -243,6 +244,55 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(relationship["person_ids"], person_ids)
         self.assertEqual(relationship["status"], "ASSERTED")
+        self.assertEqual(relationship["verification"], "UNVERIFIED")
+
+        verify_key = f"bp36:integration:relationship-verify:{suffix}"
+        self.assertEqual(writer.transition_relationship(
+            relationship_id=relationship_id, status="ACTIVE", verification="VERIFIED",
+            source_ref=f"bp36:integration:relationship-verify-source:{suffix}",
+            reason="independent source review completed", actor_kind="player",
+            actor_ref=actor_ref, tick=105, idempotency_key=verify_key,
+        ), relationship_id)
+        self.assertEqual(writer.transition_relationship(
+            relationship_id=relationship_id, status="ACTIVE", verification="VERIFIED",
+            source_ref=f"bp36:integration:relationship-verify-source:{suffix}",
+            reason="independent source review completed", actor_kind="player",
+            actor_ref=actor_ref, tick=105, idempotency_key=verify_key,
+        ), relationship_id)
+        verified_relationship = writer.get_relationship(
+            relationship_id, actor_kind="player", actor_ref=actor_ref,
+        )
+        self.assertEqual(verified_relationship["status"], "ACTIVE")
+        self.assertEqual(verified_relationship["verification"], "VERIFIED")
+        dispute_key = f"bp36:integration:relationship-dispute:{suffix}"
+        writer.transition_relationship(
+            relationship_id=relationship_id, status="DISPUTED", verification="DISPUTED",
+            source_ref=f"bp36:integration:relationship-dispute-source:{suffix}",
+            reason="a party contests the asserted connection", actor_kind="player",
+            actor_ref=actor_ref, tick=106, idempotency_key=dispute_key,
+        )
+        disputed_relationship = writer.get_relationship(
+            relationship_id, actor_kind="player", actor_ref=actor_ref,
+        )
+        self.assertEqual(disputed_relationship["status"], "DISPUTED")
+        self.assertEqual(disputed_relationship["verification"], "DISPUTED")
+        with self.connect() as conn:
+            state_versions = conn.execute(
+                "SELECT status,verification FROM sw_social.relationship_state_version "
+                "WHERE relationship_id=%s::uuid ORDER BY effective_tick,created_at",
+                (relationship_id,),
+            ).fetchall()
+            self.assertEqual(state_versions, [
+                ("ASSERTED", "UNVERIFIED"), ("ACTIVE", "VERIFIED"),
+                ("DISPUTED", "DISPUTED"),
+            ])
+            with self.assertRaises(psycopg.errors.RaiseException):
+                conn.execute(
+                    "UPDATE sw_social.relationship_state_version SET reason='tampered' "
+                    "WHERE relationship_id=%s::uuid",
+                    (relationship_id,),
+                )
+                conn.commit()
 
         with self.assertRaisesRegex(BP36PostgresError, "conflicts"):
             writer.create_relationship(
