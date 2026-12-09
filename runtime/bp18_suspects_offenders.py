@@ -260,8 +260,9 @@ def link_bp27_legal_process(role_record, *, legal_process, actor, tick, event_id
 def persist_role_bp38(role_record, *, store, actor_ref, tick, idempotency_key):
     """Write a BP18 snapshot through BP38's injected store adapter.
 
-    An InMemoryRecordStore is preview/test persistence only; this function does
-    not claim BP39 durable storage or recovery.
+    Inject InMemoryRecordStore for preview/tests or PostgresRecordStore for
+    durable BP38 storage. BP39 checkpoint/recovery validation remains separate
+    and is not implied by a successful record write.
     """
     from dataclasses import asdict
     payload = {
