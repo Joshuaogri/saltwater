@@ -63,6 +63,8 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             self.assertEqual(global_manifest["gates"][gate]["status"], "pass", gate)
         bound = port.bind_checkpoint(str(checkpoint_id), "INV-BP16-PORT", 1)
         self.assertFalse(bound["replayed"])
+        binding_replay = port.bind_checkpoint(str(checkpoint_id), "INV-BP16-PORT", 1)
+        self.assertTrue(binding_replay["replayed"])
         binding = port.validate_checkpoint_binding(str(checkpoint_id), "INV-BP16-PORT")
         self.assertTrue(binding["valid"])
         self.assertEqual(binding["gates"], {
