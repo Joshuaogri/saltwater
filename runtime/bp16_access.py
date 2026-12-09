@@ -47,3 +47,58 @@ def require_source_owner_share(policy: GameAccessPolicy, *, actor_ref: str,
             resource=f"source:{source_ref.strip()}", purpose="source_owner_permission")
     except GameAccessError as exc:
         raise BP16AccessError(str(exc)) from exc
+
+
+_PROTECTED_OUTPUT_KEYS = frozenset({
+    "hidden_truth", "perpetrator", "culprit", "accomplice",
+    "generator_truth", "secret_solution", "bp14_truth",
+})
+
+
+def _contains_protected_output(value):
+    from collections.abc import Mapping
+    if isinstance(value, Mapping):
+        return any(str(key).strip().lower() in _PROTECTED_OUTPUT_KEYS
+                   or _contains_protected_output(child)
+                   for key, child in value.items())
+    if isinstance(value, (list, tuple)):
+        return any(_contains_protected_output(child) for child in value)
+    return False
+
+
+def prepare_investigation_output(policy: GameAccessPolicy, *, actor_ref: str,
+                                 investigation_id: str, channel: str,
+                                 purpose: str, payload):
+    """Single BP42-gated output boundary for dialogue, search and derived outputs.
+
+    Reports, notifications, exports and visualisations use BP42's export action;
+    direct dialogue and search use read. The gateway rejects protected-truth
+    fields recursively and returns a detached JSON-safe value.
+    """
+    import json
+
+    actions = {
+        "dialogue": "read",
+        "search": "read",
+        "report": "export",
+        "notification": "export",
+        "export": "export",
+        "visualization": "export",
+    }
+    if channel not in actions:
+        raise BP16AccessError("unsupported BP16 output channel")
+    require_investigation_access(policy, actor_ref=actor_ref,
+        action=actions[channel], investigation_id=investigation_id,
+        purpose=purpose)
+    if _contains_protected_output(payload):
+        raise BP16AccessError("protected occurrence truth cannot enter an investigative output")
+    try:
+        encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                             allow_nan=False)
+        if len(encoded.encode("utf-8")) > 32768:
+            raise BP16AccessError("investigative output exceeds 32 KiB")
+        return json.loads(encoded)
+    except (TypeError, ValueError) as exc:
+        if isinstance(exc, BP16AccessError):
+            raise
+        raise BP16AccessError("investigative output must be finite JSON data") from exc
