@@ -315,6 +315,7 @@ def issue_promotion_review_notice(notification_service, *, review_id: str,
     return notification_service.record_delivery(
         notification.notification_id, DeliveryState.DELIVERED,
         receipt_ref=f"in_game:bp07-review:{review_id}:{notification.notification_id}",
+        actor_ref="service:bp41-delivery",
     )
 
 
@@ -351,6 +352,7 @@ def issue_promotion_review_handover_notifications(notification_service, *,
         delivered.append(notification_service.record_delivery(
             notification.notification_id, DeliveryState.DELIVERED,
             receipt_ref=f"in_game:bp07-review-handover:{review_id}:{owner}:{notification.notification_id}",
+            actor_ref="service:bp41-delivery",
         ))
     return tuple(delivered)
 
@@ -408,7 +410,8 @@ def acknowledge_review_handover_with_notice(notification_service,
     from runtime.bp41_notifications_reporting import InteractionState
 
     notice = notification_service.interact(
-        notification_id, recipient_ref, InteractionState.ACKNOWLEDGED
+        notification_id, recipient_ref, InteractionState.ACKNOWLEDGED,
+        actor_ref=actor_ref,
     )
     updated = acknowledge_promotion_review_handover(
         case, owner=owner, handover_ref=str(notification_id),
