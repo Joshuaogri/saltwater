@@ -4,7 +4,7 @@ from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_a
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request, retrieve_specialist_record,
-    record_bp25_arrest_execution,
+    record_bp25_arrest_execution, progress_bp19_interview,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
@@ -98,6 +98,45 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
                 payload={"interview_id":"INT-AUTH-1","participants":["PERSON-1"],"purpose":"Clarify"},
                 actor_ref="player", tick=4, event_id="DISPATCH-AUTH",
                 access_policy=self.access_policy, authority_register=denied)
+
+    def test_bp19_interview_dispatch_can_progress_through_owner_lifecycle_and_turns(self):
+        investigation, registry, dispatch = dispatch_specialist_request(
+            submit_specialist_request(self.inv, request_id="REQ-BP19-PROGRESS",
+                owner_division="BP19", requested_action="Conduct interview",
+                scope="One registered participant", purpose="Clarify account",
+                authority_ref="AUTH:BP16", actor_ref="player", tick=2,
+                reason="Player-directed interview request"),
+            SpecialistRegistry(), request_id="REQ-BP19-PROGRESS",
+            payload={"interview_id":"INT19-PROGRESS",
+                     "participants":["PERSON-19"],"purpose":"Clarify account"},
+            actor_ref="player", tick=3, event_id="EV-BP19-PROGRESS",
+            access_policy=self.access_policy)
+        registry, active = progress_bp19_interview(investigation, registry,
+            request_id="REQ-BP19-PROGRESS", actor_ref="npc-director:interviewer",
+            tick=4, access_policy=self.access_policy, operation="STATE",
+            state="ACTIVE", event_id="INT19-ACTIVE", detail="Interview commenced")
+        registry, with_turn = progress_bp19_interview(investigation, registry,
+            request_id="REQ-BP19-PROGRESS", actor_ref="npc-director:interviewer",
+            tick=5, access_policy=self.access_policy, operation="TURN",
+            turn_id="TURN-1", speaker_ref="PERSON-19", kind="ANSWER",
+            content="I arrived after the meeting had started.",
+            source_ref="SOURCE:NOTE-1")
+        registry, completed = progress_bp19_interview(investigation, registry,
+            request_id="REQ-BP19-PROGRESS", actor_ref="npc-director:interviewer",
+            tick=6, access_policy=self.access_policy, operation="STATE",
+            state="COMPLETED", event_id="INT19-COMPLETE",
+            detail="Interview concluded")
+        self.assertEqual(active.state, "ACTIVE")
+        self.assertEqual(len(with_turn.turns), 1)
+        self.assertEqual(with_turn.turns[0].source_ref, "SOURCE:NOTE-1")
+        self.assertEqual(completed.state, "COMPLETED")
+        owner, ref, persisted = retrieve_specialist_record(investigation, registry,
+            request_id="REQ-BP19-PROGRESS", actor_ref="player",
+            access_policy=self.access_policy)
+        self.assertEqual((owner, ref), ("BP19", "INT19-PROGRESS"))
+        self.assertEqual(persisted.state, "COMPLETED")
+        self.assertEqual(persisted.turns[0].content,
+            "I arrived after the meeting had started.")
 
     def test_dispatch_calls_ten_specialist_owners_with_bp26_separately_gated(self):
         payloads = {
