@@ -912,21 +912,23 @@ def get_hypothesis_history(inv: Investigation, *, hypothesis_id: str,
     current = by_id.get(hypothesis_id)
     if current is None:
         raise InvestigationError("hypothesis not found")
-    chain = [current]
+    reverse_chain = [current]
     seen = {hypothesis_id}
-    while dict(chain[-1].attributes).get("supersedes_ref"):
-        prior_id = dict(chain[-1].attributes)["supersedes_ref"]
+    while dict(reverse_chain[-1].attributes).get("supersedes_ref"):
+        prior_id = dict(reverse_chain[-1].attributes)["supersedes_ref"]
         if prior_id in seen or prior_id not in by_id:
             raise InvestigationError("hypothesis revision chain is invalid")
         seen.add(prior_id)
-        chain.append(by_id[prior_id])
-    while dict(chain[0].attributes).get("superseded_by"):
-        next_id = dict(chain[0].attributes)["superseded_by"]
+        reverse_chain.append(by_id[prior_id])
+    chain = list(reversed(reverse_chain))
+    while dict(chain[-1].attributes).get("superseded_by"):
+        next_id = dict(chain[-1].attributes)["superseded_by"]
         if next_id in seen or next_id not in by_id:
             raise InvestigationError("hypothesis revision chain is invalid")
         seen.add(next_id)
-        chain.insert(0, by_id[next_id])
+        chain.append(by_id[next_id])
     return tuple(chain)
+
 
 def record_decision(inv: Investigation, *, decision_id: str, question: str,
                     rationale: str, decision: str, actor_ref: str, tick: int,
