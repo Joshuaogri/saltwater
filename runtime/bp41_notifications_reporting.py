@@ -147,6 +147,7 @@ class NotificationReportService:
             raise BP41Error("priority must be a registered Priority")
         if type(created_tick) is not int or created_tick < 0:
             raise BP41Error("created tick must be a nonnegative integer")
+        self._require_access(actor_ref, "read", f"source:{source_ref}", "notification_source")
         self._require_access(actor_ref, "notification.create", recipient_ref, "notification_dispatch")
         with self._lock:
             existing_id = self._notification_keys.get(idempotency_key)
