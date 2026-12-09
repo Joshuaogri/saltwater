@@ -1,4 +1,5 @@
 import unittest
+import shlex
 from unittest.mock import Mock, patch
 
 from runtime.player_commands import parse_player_command
@@ -122,7 +123,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertTrue(request.ok, request.error)
         self.assertEqual(request.command.arguments[0], "request")
         payload = '{"interview_id":"INT-1","participants":["PERSON-1"],"purpose":"Interview"}'
-        dispatch = parse_player_command(f'investigation dispatch INV-1 REQ-1 "{payload}"')
+        dispatch = parse_player_command(f"investigation dispatch INV-1 REQ-1 {shlex.quote(payload)}")
         self.assertTrue(dispatch.ok, dispatch.error)
         service = Mock()
         service.request_specialist.return_value = "REQ-1 submitted"
@@ -136,7 +137,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
         service.request_specialist.assert_called_once_with(
             "INV-1", "REQ-1", "BP19", "Interview", "Person-1", "Clarify account", "AUTH-1"
         )
-        dispatched = interface.execute(f'investigation dispatch INV-1 REQ-1 "{payload}"')
+        dispatched = interface.execute(f"investigation dispatch INV-1 REQ-1 {shlex.quote(payload)}")
         self.assertTrue(dispatched.ok)
         service.dispatch_specialist.assert_called_once_with("INV-1", "REQ-1", payload)
 
