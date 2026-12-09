@@ -344,18 +344,14 @@ class TickScheduler:
         # Re-check immediately before handing work to its owner domain.
         state = self.kernel.status()
         if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
+            # The owner handler has not been invoked, so this claim can be
+            # safely released. If release loses a pause/resume race or fails,
+            # retain it for BP39 reconciliation; never guess and dispatch it.
             try:
-                released = self.store.release_claim(schedule)
+                self.store.release_claim(schedule)
             except Exception:
-                released = False
-            if released:
-                return False
-            # A pause/resume race may have restored RUNNING while release was
-            # attempted. Continue only if the runtime is active again; otherwise
-            # retain the claim for BP39 reconciliation rather than guessing.
-            state = self.kernel.status()
-            if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
-                return False
+                pass
+            return False
         handler = self.subject_handlers.get(
             (schedule.owner_domain, schedule.subject_ref)
         ) or self.handlers.get(schedule.owner_domain)
