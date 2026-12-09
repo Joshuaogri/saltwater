@@ -279,7 +279,6 @@ class PostgresBP16PlayerService:
         safe = prepare_investigation_output(
             self._policy, actor_ref="player", investigation_id=investigation_id,
             channel="dialogue", purpose="view_investigation", payload=payload,
-            source_refs=(f"BP19:{interview.interview_id}",),
         )
         lines = [
             f"Interview {safe['interview_id']} | Case {safe['case_id']} | State {safe['state']}",
@@ -293,7 +292,7 @@ class PostgresBP16PlayerService:
             )
         if not safe["turns"]:
             lines.append("- No turns have been recorded.")
-        return "\\n".join(lines)
+        return chr(10).join(lines)
 
     def show(self, investigation_id: str) -> str:
         inv = self._read(investigation_id)
