@@ -1,0 +1,46 @@
+"""Catalogue completeness checks; not a substitute for behaviour-level PASS evidence."""
+from pathlib import Path
+import re
+import unittest
+
+CATALOGUE = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
+LINE = re.compile(r"^\\| (INV-AT-\\d{3}) \\| (.+?) \\| \\*\\*(PASS|PARTIAL|BLOCKED)\\*\\* \\| (.+?) \\| (.+?) \\|$")
+
+def load_rows():
+    rows = []
+    for line in CATALOGUE.read_text(encoding="utf-8").splitlines():
+        match = LINE.match(line)
+        if match:
+            rows.append({"id":match.group(1),"requirement":match.group(2),
+                         "status":match.group(3),"evidence":match.group(4),
+                         "blocker":match.group(5)})
+    return rows
+
+ROWS = load_rows()
+
+class BP16AcceptanceReconciliationTests(unittest.TestCase):
+    def test_all_120_original_criteria_have_unique_explicit_dispositions(self):
+        self.assertEqual(len(ROWS), 120)
+        self.assertEqual(len({x["id"] for x in ROWS}), 120)
+        self.assertEqual([x["id"] for x in ROWS],
+                         [f"INV-AT-{i:03d}" for i in range(1, 121)])
+
+    def test_every_criterion_has_evidence_and_no_false_pass(self):
+        for row in ROWS:
+            with self.subTest(criterion=row["id"]):
+                self.assertTrue(row["requirement"])
+                self.assertTrue(row["evidence"])
+                if row["status"] == "PASS":
+                    self.assertIn("No known blocker", row["blocker"])
+                else:
+                    self.assertTrue(len(row["blocker"]) >= 20,
+                        f"{row['id']} must state why it is not passed")
+
+    def test_disposition_totals_match_the_reconciliation_register(self):
+        totals = {state:sum(x["status"]==state for x in ROWS)
+                  for state in ("PASS","PARTIAL","BLOCKED")}
+        self.assertEqual(totals, {"PASS":55,"PARTIAL":52,"BLOCKED":13})
+
+
+if __name__ == "__main__":
+    unittest.main()
