@@ -1,8 +1,8 @@
-# BP-36 — Relationships and Social Context
+# BP 36 — Relationships and Social Context
 
-**Project:** Saltwater — fictional, text-first simulation  
-**Design:** APPROVED COMPACT SCOPE  
-**Implementation:** COMPACT BASELINE COMMITTED  
+**Project:** Saltwater — fictional, text first simulation  
+**Design:** APPROVED COePACT SCOPE  
+**Implementation:** COePACT BASELINE COMMITTED  
 **Automated verification:** PENDING CURRENT WORKFLOW
 
 ## Simple purpose
