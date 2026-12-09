@@ -4,7 +4,7 @@ from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_a
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request, retrieve_specialist_record,
-    record_bp25_arrest_execution, progress_bp19_interview,
+    record_bp25_arrest_execution, progress_bp19_interview, progress_bp20_surveillance,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
@@ -139,6 +139,47 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(persisted.state, "COMPLETED")
         self.assertEqual(persisted.turns[0].content,
             "I arrived after the meeting had started.")
+
+    def test_bp20_surveillance_operation_progresses_sources_and_observations(self):
+        investigation, registry, _ = dispatch_specialist_request(
+            submit_specialist_request(self.inv, request_id="REQ-BP20-PROGRESS",
+                owner_division="BP20", requested_action="Create surveillance operation",
+                scope="Defined fictional area", purpose="Test limited observation",
+                authority_ref="AUTH:BP20", actor_ref="player", tick=2,
+                reason="Player-directed surveillance request"),
+            SpecialistRegistry(), request_id="REQ-BP20-PROGRESS",
+            payload={"operation_id":"OP20-PROGRESS","purpose":"Test limited observation",
+                     "scope":"One defined fictional source area"},
+            actor_ref="player", tick=3, event_id="EV20-CREATE",
+            access_policy=self.access_policy)
+        registry, operation = progress_bp20_surveillance(investigation, registry,
+            request_id="REQ-BP20-PROGRESS", actor_ref="npc-director:surveillance-lead",
+            tick=4, access_policy=self.access_policy, operation="SOURCE",
+            event_id="EV20-SOURCE", source_id="CAMERA-1",
+            source_type="FIXED_SOURCE", description="Fictional fixed source",
+            location_ref="SW-SPATIAL-1",
+            limitations="Partial field of view; no inference beyond recorded coverage")
+        registry, operation = progress_bp20_surveillance(investigation, registry,
+            request_id="REQ-BP20-PROGRESS", actor_ref="npc-director:surveillance-lead",
+            tick=5, access_policy=self.access_policy, operation="STATE",
+            event_id="EV20-ACTIVE", state="ACTIVE", reason="Approved operation begins")
+        registry, operation = progress_bp20_surveillance(investigation, registry,
+            request_id="REQ-BP20-PROGRESS", actor_ref="npc-director:surveillance-observer",
+            tick=6, access_policy=self.access_policy, operation="OBSERVATION",
+            event_id="EV20-OBS", observation_id="OBS-1", source_id="CAMERA-1",
+            observer_ref="npc-director:surveillance-observer",
+            description="A vehicle entered the recorded field of view.",
+            certainty="DIRECTLY_OBSERVED",
+            limitations="The source does not cover adjacent streets.")
+        self.assertEqual(operation.status, "ACTIVE")
+        self.assertEqual(len(operation.sources), 1)
+        self.assertEqual(len(operation.observations), 1)
+        self.assertIn("does not cover adjacent streets", operation.observations[0].limitation)
+        owner, ref, persisted = retrieve_specialist_record(investigation, registry,
+            request_id="REQ-BP20-PROGRESS", actor_ref="player",
+            access_policy=self.access_policy)
+        self.assertEqual((owner, ref), ("BP20", "OP20-PROGRESS"))
+        self.assertEqual(persisted.observations[0].observation_id, "OBS-1")
 
     def test_dispatch_calls_ten_specialist_owners_with_bp26_separately_gated(self):
         payloads = {
