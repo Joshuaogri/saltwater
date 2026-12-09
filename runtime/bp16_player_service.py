@@ -40,8 +40,12 @@ def player_investigation_access_policy() -> GameAccessPolicy:
         for action, action_purposes in player_purposes.items()
         for purpose in action_purposes
     ]
-    grants.append(GameGrant(GameActorKind.NPC_DIRECTOR, "write",
-        "investigation:*", "record_npc_task_result"))
+    grants.extend((
+        GameGrant(GameActorKind.NPC_DIRECTOR, "write",
+            "investigation:*", "record_npc_task_result"),
+        GameGrant(GameActorKind.NPC_DIRECTOR, "dispatch_specialist",
+            "investigation:*", "specialist_request"),
+    ))
     return GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
         "saltwater-bp16-player-v2")
 
