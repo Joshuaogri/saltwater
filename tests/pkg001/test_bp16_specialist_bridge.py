@@ -4,7 +4,7 @@ from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_a
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request, retrieve_specialist_record,
-    record_bp25_arrest_execution, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence, progress_bp23_exhibit,
+    record_bp25_arrest_execution, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence, progress_bp23_exhibit, progress_bp24_examination,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
@@ -268,6 +268,76 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             access_policy=self.access_policy)
         self.assertEqual((owner, ref), ("BP23", "EXH23-PROGRESS"))
         self.assertEqual(len(persisted.custody), 4)
+
+
+    def test_bp24_examination_progresses_findings_review_report_and_addendum(self):
+        investigation, registry, _ = dispatch_specialist_request(
+            submit_specialist_request(self.inv, request_id="REQ-BP24-PROGRESS",
+                owner_division="BP24", requested_action="Examine exhibit",
+                scope="One BP23 exhibit", purpose="Document examination",
+                authority_ref="AUTH:BP24", actor_ref="player", tick=2,
+                reason="Player-directed forensic request"),
+            SpecialistRegistry(), request_id="REQ-BP24-PROGRESS",
+            payload={"examination_id":"EXAM24-PROGRESS",
+                     "exhibit_refs":["BP23:EXH-24"],
+                     "purpose":"Examine a fictional document",
+                     "question":"What visible features can be recorded?",
+                     "discipline":"DOCUMENT","method_ref":"METHOD:DOC-1"},
+            actor_ref="player", tick=3, event_id="EV24-REQUEST",
+            access_policy=self.access_policy)
+        registry, accepted = progress_bp24_examination(investigation, registry,
+            request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:forensic-lead",
+            tick=4, access_policy=self.access_policy, operation="STATE",
+            event_id="EV24-ACCEPT", new_status="ACCEPTED",
+            examiner_ref="npc-director:document-examiner",
+            method_ref="METHOD:DOC-1", reason="Qualified examiner accepts scoped request")
+        registry, active = progress_bp24_examination(investigation, registry,
+            request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:forensic-lead",
+            tick=5, access_policy=self.access_policy, operation="STATE",
+            event_id="EV24-START", new_status="IN_PROGRESS",
+            reason="Examination begins")
+        registry, with_finding = progress_bp24_examination(investigation, registry,
+            request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:document-examiner",
+            tick=6, access_policy=self.access_policy, operation="FINDING",
+            event_id="EV24-FINDING", finding_id="FIND-24-1",
+            finding_kind="OBSERVATION",
+            finding_text="Two pages bear visible handwritten annotations.",
+            limitation="Visual description only; authorship and date are not established.")
+        registry, completed = progress_bp24_examination(investigation, registry,
+            request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:forensic-lead",
+            tick=7, access_policy=self.access_policy, operation="STATE",
+            event_id="EV24-COMPLETE", new_status="COMPLETED",
+            reason="Scoped examination completed")
+        registry, reviewed = progress_bp24_examination(investigation, registry,
+            request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:reviewer",
+            tick=8, access_policy=self.access_policy, operation="STATE",
+            event_id="EV24-REVIEW", new_status="REVIEWED",
+            reason="Independent technical review completed")
+        registry, issued = progress_bp24_examination(investigation, registry,
+            request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:forensic-lead",
+            tick=9, access_policy=self.access_policy, operation="REPORT",
+            event_id="EV24-REPORT", report_id="REPORT-24-1")
+        registry, amended = progress_bp24_examination(investigation, registry,
+            request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:forensic-lead",
+            tick=10, access_policy=self.access_policy, operation="ADDENDUM",
+            event_id="EV24-ADDENDUM", report_id="REPORT-24-1",
+            addendum_text="Clarification: annotations were not attributed to a named author.")
+        self.assertEqual(accepted.status, "ACCEPTED")
+        self.assertEqual(active.status, "IN_PROGRESS")
+        self.assertEqual(with_finding.findings[0].limitation,
+                         "Visual description only; authorship and date are not established.")
+        self.assertEqual(completed.status, "COMPLETED")
+        self.assertEqual(reviewed.status, "REVIEWED")
+        self.assertEqual(issued.status, "ISSUED")
+        self.assertEqual(amended.reports[0].version, 2)
+        self.assertEqual(len(amended.reports[0].finding_ids), 1)
+        owner, ref, persisted = retrieve_specialist_record(investigation, registry,
+            request_id="REQ-BP24-PROGRESS", actor_ref="player",
+            access_policy=self.access_policy)
+        self.assertEqual((owner, ref), ("BP24", "EXAM24-PROGRESS"))
+        self.assertEqual(persisted.reports[0].addenda[0],
+                         "Clarification: annotations were not attributed to a named author.")
+
 
     def test_dispatch_calls_ten_specialist_owners_with_bp26_separately_gated(self):
         payloads = {
