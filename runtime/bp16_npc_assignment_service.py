@@ -14,6 +14,7 @@ from runtime.bp16_npc_readiness import (
     require_bp06_bp08_npc_readiness,
 )
 from runtime.postgres_investigation_port import PostgresInvestigationPort
+from runtime.bp16_access import require_investigation_access
 
 
 class BP16NPCAssignmentError(RuntimeError):
@@ -62,6 +63,12 @@ class PostgresBP16NPCAssignmentService:
             raise PermissionError("BP16 NPC task assignment is blocked while simulation is paused")
         if not npc_ref.startswith("npc-director:"):
             raise PermissionError("only the NPC Director can assign NPC investigative work")
+        # BP42 is the first protected-data boundary: deny before reading the
+        # investigation, roster readiness, Director context or BP30 authority.
+        require_investigation_access(
+            self._access, actor_ref=actor_ref, action="write",
+            investigation_id=investigation_id, purpose="npc_task_assignment",
+        )
         versioned = self._port.get_versioned(investigation_id)
         if versioned is None:
             raise BP16NPCAssignmentError("investigation not found")
