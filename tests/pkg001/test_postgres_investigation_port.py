@@ -44,6 +44,12 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
         self.assertIn("save_investigation_snapshot", query)
         self.assertEqual(params[:3], ("INV-1","CASE-1",0))
         self.assertIn('"investigation_id":"INV-1"', params[3])
+        self.assertEqual(len(cursor.calls), 2)
+        projection_query, projection_params = cursor.calls[1]
+        self.assertIn("record_investigation_activity", projection_query)
+        self.assertEqual(projection_params[:4],
+            ("CASE-1", "INV-1", self.inv.events[0].event_id,
+             self.inv.events[0].kind))
 
     def test_save_rejects_invalid_version_and_non_investigation(self):
         cursor = Cursor()
