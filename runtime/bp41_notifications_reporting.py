@@ -93,8 +93,13 @@ class ReportSnapshot:
 class NotificationReportService:
     """Small reference service; persistence and provider delivery are injected elsewhere."""
 
-    def __init__(self, authorize: Callable[[str, str, str, str], bool] | None = None) -> None:
+    def __init__(
+        self,
+        authorize: Callable[[str, str, str, str], bool] | None = None,
+        authorize_service: Callable[[str, str, str], bool] | None = None,
+    ) -> None:
         self._authorize = authorize
+        self._authorize_service = authorize_service
         self._lock = RLock()
         self._notifications: dict[UUID, Notification] = {}
         self._notification_keys: dict[str, UUID] = {}
@@ -111,6 +116,19 @@ class NotificationReportService:
             raise BP41Error("BP42 authorization is unavailable") from exc
         if allowed is not True:
             raise BP41Error("notification/report access denied")
+
+    def _require_service_access(self, actor_ref: str, action: str, resource: str) -> None:
+        actor_ref = _actor(actor_ref)
+        if not actor_ref.startswith("service:"):
+            raise BP41Error("provider delivery requires a named service actor")
+        if not callable(self._authorize_service):
+            raise BP41Error("BP42 service authorization provider is not connected")
+        try:
+            allowed = self._authorize_service(actor_ref, action, resource)
+        except Exception as exc:
+            raise BP41Error("service authorization is unavailable") from exc
+        if allowed is not True:
+            raise BP41Error("provider service action denied")
 
     def create_notification(
         self, *, source_ref: str, rule_id: str, recipient_ref: str,
@@ -154,8 +172,8 @@ class NotificationReportService:
             receipt_ref = _required(receipt_ref or "", "provider delivery receipt")
         elif receipt_ref is not None:
             raise BP41Error("only confirmed delivery may carry a provider receipt")
-        self._require_access(actor_ref, "notification.delivery.record",
-                             f"notification:{notification_id}", "provider_delivery")
+        self._require_service_access(actor_ref, "notification.delivery.record",
+                                     f"notification:{notification_id}")
         with self._lock:
             item = self._get_notification(notification_id)
             if item.delivery_state != DeliveryState.QUEUED:
@@ -181,6 +199,12 @@ class NotificationReportService:
             item = self._get_notification(notification_id)
             if item.recipient_ref != recipient_ref:
                 raise BP41Error("notification belongs to a different recipient")
+        self._require_access(actor_ref, "notification.interact.recipient",
+                             recipient_ref, "recipient_interaction")
+        with self._lock:
+            item = self._get_notification(notification_id)
+            if item.recipient_ref != recipient_ref:
+                raise BP41Error("notification recipient changed during interaction")
             from dataclasses import replace
             updated = replace(item, interaction_state=state)
             self._notifications[notification_id] = updated
