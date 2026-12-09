@@ -112,6 +112,8 @@ class PostgresPlayerCommandRuntime:
         authorization: AuthorizationService,
         bp04_lookup: BP04Lookup | None = None,
         hidden_truth_revealer: Callable[[str], str] | None = None,
+        npc_investigation_proposal_provider: Callable[[int], Any] | None = None,
+        npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
     ):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
@@ -121,11 +123,19 @@ class PostgresPlayerCommandRuntime:
             raise TypeError("authorization must be an AuthorizationService")
         if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
             raise TypeError("hidden_truth_revealer must be a trusted callable")
+        if (npc_investigation_proposal_provider is None) != (npc_investigation_context_provider is None):
+            raise TypeError("NPC Director proposal and context providers must be supplied together")
+        if npc_investigation_proposal_provider is not None and not callable(npc_investigation_proposal_provider):
+            raise TypeError("NPC Director proposal provider must be a trusted callable")
+        if npc_investigation_context_provider is not None and not callable(npc_investigation_context_provider):
+            raise TypeError("NPC Director context provider must be a trusted callable")
         self._connect = connect
         self._verifier = verifier
         self._authorization = authorization
         self._bp04_lookup = bp04_lookup
         self._hidden_truth_revealer = hidden_truth_revealer
+        self._npc_investigation_proposal_provider = npc_investigation_proposal_provider
+        self._npc_investigation_context_provider = npc_investigation_context_provider
         self._resolver = PostgresPlayerContextResolver(connect)
 
     def _get_bp04_lookup(self):
@@ -149,6 +159,8 @@ class PostgresPlayerCommandRuntime:
             application = create_postgres_player_application(
                 self._connect, context.profile, bp04_lookup=self._get_bp04_lookup,
                 hidden_truth_revealer=self._hidden_truth_revealer,
+                npc_investigation_proposal_provider=self._npc_investigation_proposal_provider,
+                npc_investigation_context_provider=self._npc_investigation_context_provider,
             )
             gateway: AuthorizedPlayerCommandGateway = bind_authorized_player_commands(
                 application, self._authorization, session.principal_id
