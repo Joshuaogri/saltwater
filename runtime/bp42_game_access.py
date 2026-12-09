@@ -46,7 +46,6 @@ class GameGrant:
 
 
 @dataclass(frozen=True, slots=True)
-@dataclass(frozen=True, slots=True)
 class DelegatedGameAuthority:
     authority_id: str
     issuer_ref: str
@@ -59,6 +58,7 @@ class DelegatedGameAuthority:
     revoked_at: datetime | None = None
 
 
+@dataclass(frozen=True, slots=True)
 class GameAccessDecision:
     actor_ref: str
     action: str
