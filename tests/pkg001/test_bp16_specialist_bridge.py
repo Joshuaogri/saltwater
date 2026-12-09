@@ -5,7 +5,7 @@ from runtime.bp16_investigation import create_investigation, submit_specialist_r
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatch, SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request as _dispatch_specialist_request, retrieve_specialist_record,
     progress_bp17_participant, progress_bp18_suspect_role, progress_bp22_scene, progress_bp26_custody,
-    record_bp25_arrest_execution, progress_bp25_warrant, progress_bp25_search, progress_bp27_legal_referral, progress_bp28_court, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence, progress_bp23_exhibit, progress_bp24_examination,
+    record_bp25_arrest_execution, progress_bp25_warrant, progress_bp25_search, progress_bp27_legal_referral, progress_bp28_court, progress_bp19_interview, progress_bp20_surveillance, assess_bp20_surveillance_coverage, progress_bp21_intelligence, progress_bp23_exhibit, progress_bp24_examination,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
@@ -39,6 +39,8 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
                 "investigation:INV-BRIDGE", "specialist_request", True),
             GameGrant(GameActorKind.PLAYER, "read",
                 "investigation:INV-BRIDGE", "specialist_source_retrieval", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "investigation:INV-BRIDGE", "view_investigation", True),
             GameGrant(GameActorKind.NPC_DIRECTOR, "dispatch_specialist",
                 "investigation:INV-BRIDGE", "specialist_request", True),
         ), InMemoryGameAccessAudit(), policy_version="bp16-bridge-test")
@@ -309,6 +311,12 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             access_policy=self.access_policy)
         self.assertEqual((owner, ref), ("BP20", "OP20-PROGRESS"))
         self.assertEqual(persisted.observations[0].observation_id, "OBS-1")
+        assessment = assess_bp20_surveillance_coverage(
+            investigation, registry, request_id="REQ-BP20-PROGRESS",
+            actor_ref="player", access_policy=self.access_policy)
+        self.assertEqual(assessment.coverage_state,
+                         "OBSERVATIONS_WITHIN_LIMITED_COVERAGE")
+        self.assertIn("Only the recorded observations", assessment.conclusion)
 
     def test_bp21_intelligence_item_retains_separate_source_grading_and_links(self):
         investigation, registry, _ = dispatch_specialist_request(
