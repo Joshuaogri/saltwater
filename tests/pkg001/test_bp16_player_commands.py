@@ -51,6 +51,27 @@ class BP16PlayerCommandTests(unittest.TestCase):
             require_investigation_access(policy, actor_ref="npc-director:one",
                 action="write", investigation_id="INV-1", purpose="create_investigation")
 
+    def test_register_search_uses_bp42_output_gateway(self):
+        class Cursor:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, *args): pass
+            def fetchall(self): return [("INV-1", {})]
+        class Connection:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor()
+        class FakePort:
+            def __init__(self, connect): pass
+            def get(self, investigation_id):
+                return create_investigation(investigation_id=investigation_id,
+                    case_id="CASE-1", title="Main enquiry", actor_ref="player", tick=1)
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(lambda: Connection(), Mock(), "P-1")
+            result = service.list_investigations()
+        self.assertIn("INV-1", result)
+        self.assertIn("CASE-1", result)
+
     def test_service_persists_new_investigation_against_existing_case_reference(self):
         class FakePort:
             def __init__(self, connect):
