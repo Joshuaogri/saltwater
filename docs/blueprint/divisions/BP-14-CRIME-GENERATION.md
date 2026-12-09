@@ -2,7 +2,7 @@
 
 **Project:** Saltwater, fictional police simulation  
 **Gameplay:** One human player; all other people are NPCs controlled by the existing NPC Director  
-**Status:** Original BP14 baseline COMPLETE; Comprehensive Expansion implemented on `main`; expanded acceptance verification pending  
+**Status:** Original BP14 baseline COMPLETE; Comprehensive Expansion and 29-category detailed catalogue committed on `main`; expanded acceptance verification pending  
 **Neon:** No production writes, migrations or uploads  
 **Vercel:** Not used
 
@@ -10,7 +10,7 @@
 
 BP14 generates fictional occurrences with a fixed hidden causal truth, contextual history and a fair, time-gated information trail. It does not create the police incident (BP12), classify the offence (BP13), register the investigative case (BP15), conduct investigation (BP16), or create a second NPC Director or simulation clock.
 
-The original 1,600-entry catalogue remains the offence/method/context foundation. The expansion adds orthogonal context profiles rather than duplicating those templates or changing BP13 legal/gameplay classification.
+The original 1,600-entry catalogue remains intact. A second detailed catalogue adds 1,960 family-and-context archetypes, covering all 29 BP13 crime categories and all 196 BP13 gameplay families. Together there are 3,560 static archetype records. Each of the 196 gameplay families has ten contextual archetypes and ten safe, non-operational narrative variation profiles, giving up to 19,600 family/context/variation combinations without pretending that every combination is a separately hand-authored case.
 
 ## Existing baseline retained
 
@@ -20,13 +20,27 @@ The original 1,600-entry catalogue remains the offence/method/context foundation
 - Exact `bingo` hidden-truth reveal boundary.
 - Existing NPC Director, simulation tick, occurrence persistence contract and downstream blueprint ownership.
 
+## Detailed crime-family coverage
+
+The new `data/crime/bp14_detailed_scenario_archetypes_v1.json` is generated from the authoritative BP13 Saltwater game hierarchy:
+
+- **29/29 crime categories** represented.
+- **196/196 gameplay families** represented.
+- **1,960 detailed archetypes**, ten context settings per gameplay family.
+- **10 non-operational narrative variation profiles** for additional variation.
+- Each archetype carries the BP13 offence concept, gameplay-family code and label, setting context, motive options, supported evidence channels, three independent evidence paths, an exculpatory lead requirement, source-bounded NPC knowledge and a fixed pre-investigation solution.
+
+This adds detailed coverage for sexual violence (including rape, attempted rape and sexual assault), drug offences, weapons offences, public order, stalking and harassment, environmental offences, animal cruelty, justice obstruction, financial crime, maritime security, organised crime, terrorism and border/immigration offences. The terrorism, weapons and drug entries remain high-level fictional occurrence categories and contexts; they do not encode operational attack or weapon instructions.
+
+The expanded generator uses the detailed catalogue by default. A caller may also request a specific BP13 gameplay-family code or exact detailed archetype ID. Existing `SWCR-` baseline IDs continue to work unchanged; the new detailed IDs use the `SWCRX-` prefix.
+
 ## Comprehensive expansion
 
 The versioned `data/crime/bp14_expansion_catalogue_v1.json` provides additional reusable profiles across 13 dimensions:
 
 | Dimension | Available profiles | Purpose |
 |---|---:|---|
-| City/institutional setting | 12 | Residential, retail, workplace, port/logistics, public services, hospitality, education, health, financial, transport, community and digital settings |
+| City/institutional setting | 19 | Residential, retail, workplace, port/logistics, public services, hospitality, education, health, financial, transport, community, digital, environmental, animal-care, justice, maritime, regulatory, event and border settings |
 | Relationship context | 10 | Family, household, personal, workplace, commercial, neighbourhood, former, online-only, brief contact or no established connection |
 | Impact | 10 | Property, personal, physical, business, public-service, digital/data and community impact |
 | Reporting/discovery | 8 | Immediate, delayed, third-party, institutional, business, routine-check and related-event discovery |
@@ -41,11 +55,13 @@ The versioned `data/crime/bp14_expansion_catalogue_v1.json` provides additional 
 | Affected-party context | 10 | Individual, household, employee, customer, operator, public-service, community and data-subject impact |
 | Institutional context | 8 | Household, small business, commercial operator, public authority, regulated service, port/logistics and community settings |
 
-The generator selects profiles deterministically from the supplied seed. Setting profiles are resolved from the original scenario context; impact profiles are constrained by the offence family; witness profiles respect whether the generated occurrence contains a witness-observation channel. Environmental, economic, affected-party and institutional context is released at controlled simulation ticks. This avoids arbitrary combinations that contradict the source scenario.
+The generator selects profiles deterministically from the supplied seed. Detailed setting profiles are resolved from the family archetype context; impact profiles are constrained across all 29 offence categories; witness profiles respect whether the generated occurrence contains a witness-observation channel. Environmental, economic, affected-party and institutional context is released at controlled simulation ticks. This avoids arbitrary combinations that contradict the source scenario.
 
 ## Runtime integration
 
-- `runtime/bp14_occurrence_expansion.py` wraps the existing BP14 occurrence and adds contextual layers.
+- `runtime/bp14_occurrence_expansion.py` wraps the existing BP14 occurrence and adds contextual layers and detailed BP13 gameplay-family selection.
+- `runtime/crime_occurrence.py` accepts the detailed BP14 archetype shape while retaining the original 1,600-template path.
+- `data/crime/bp14_detailed_scenario_archetypes_v1.json` provides the 1,960 detailed family/context archetypes.
 - `generate_expanded_occurrence` is exposed through the canonical BP14 entry point in `runtime/bp14_crime_generation.py`.
 - `expanded_player_occurrence_view` provides a time-gated player projection.
 - `expanded_hidden_context_for_authorised_reveal` applies the exact `bingo` token to expanded hidden relationship context as well as the underlying crime truth.
@@ -68,11 +84,11 @@ The generator selects profiles deterministically from the supplied seed. Setting
 
 New acceptance suite: `tests/pkg001/test_bp14_occurrence_expansion.py`.
 
-It covers catalogue dimensions and stable codes, deterministic output, variation across seeds, canonical location preservation, setting resolution for every context in the existing 1,600-entry catalogue, offence-family-compatible impact profiles, witness-channel compatibility, tick-gated context, hidden-truth exclusion, exact `bingo` reveal and BP36 verified-record reuse/party matching.
+It covers the 29-category/196-family/1,960-archetype catalogue, ten contexts per family, deterministic output, variation across seeds, explicit rape-family generation, generation from all 29 categories, canonical location preservation, setting resolution for every detailed context, category-compatible impact profiles, witness-channel compatibility, tick-gated context, hidden-truth exclusion, exact `bingo` reveal and BP36 verified-record reuse/party matching.
 
 The fast-feedback `crime-and-hidden-truth` group now includes the new expansion suite. Compileall remains part of the workflow. Existing BP14 baseline, occurrence and hidden-truth firewall tests remain in place.
 
-**Verification status:** the new code, data, tests and workflow inclusion are committed. The latest GitHub Actions run must pass before the comprehensive expansion is marked CI-verified. The earlier baseline evidence remains run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975) and disposable PostgreSQL run [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016); those runs predate this expansion and do not verify it.
+**Verification status:** the detailed catalogue, runtime integration, tests and workflow inclusion are committed. The latest GitHub Actions run must pass before the comprehensive expansion is marked CI-verified. The earlier baseline evidence remains run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975) and disposable PostgreSQL run [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016); those runs predate this expansion and do not verify it.
 
 ## Explicit exclusions and reuse
 
