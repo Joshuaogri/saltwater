@@ -1,5 +1,6 @@
 """Acceptance tests for BP14's comprehensive context expansion."""
 import unittest
+from types import SimpleNamespace
 
 from runtime.bp14_occurrence_expansion import (
     expanded_hidden_context_for_authorised_reveal,
@@ -119,6 +120,28 @@ class BP14ExpansionTests(unittest.TestCase):
         later = expanded_player_occurrence_view(result, current_tick=108)
         self.assertEqual(len(early["contextual_timeline"]), 1)
         self.assertGreater(len(later["contextual_timeline"]), 1)
+
+    def test_verified_bp36_relationship_is_reused_without_being_recreated(self):
+        result = self.generate(social_relationship=SimpleNamespace(
+            party_refs=("SW-PER-A", "SW-PER-B"),
+            relationship_type="FAMILY",
+            status="ACTIVE",
+            verification="VERIFIED",
+            source_ref="bp36:relationship:verified-01",
+        ))
+        hidden = result.hidden_relationship_context
+        self.assertEqual(hidden["authority"], "BP36_SOCIAL_CONTEXT")
+        self.assertEqual(hidden["verification_state"], "VERIFIED")
+        self.assertEqual(hidden["source_ref"], "bp36:relationship:verified-01")
+        self.assertEqual(hidden["code"], "FAMILY_OR_HOUSEHOLD")
+
+    def test_bp36_relationship_for_other_people_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.generate(social_relationship=SimpleNamespace(
+                party_refs=("SW-PER-X", "SW-PER-Y"),
+                relationship_type="FAMILY", status="ACTIVE",
+                verification="VERIFIED", source_ref="bp36:relationship:wrong",
+            ))
 
     def test_projection_rejects_wrong_type_and_pre_occurrence_tick(self):
         result = self.generate()
