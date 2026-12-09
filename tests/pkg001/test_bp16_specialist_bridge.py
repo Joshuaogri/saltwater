@@ -257,6 +257,11 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             tick=6, access_policy=self.access_policy, operation="LINK",
             event_id="EV21-LINK", source_ref="BP19:INT19-1",
             reason="Related interview reference; not corroboration by itself.")
+        self.assertEqual(evaluated.__class__.__name__, "IntelligenceItem")
+        request_item = next(x for x in investigation.items
+                            if x.record_id == "REQ-BP21-PROGRESS")
+        self.assertEqual(request_item.kind, "SPECIALIST_REQUEST")
+        self.assertNotEqual(request_item.kind, "EVIDENCE")
         self.assertEqual(evaluated.handling, "RESTRICTED")
         self.assertEqual({x.dimension for x in evaluated.evaluations},
                          {"SOURCE_RELIABILITY", "INFORMATION_CREDIBILITY"})
