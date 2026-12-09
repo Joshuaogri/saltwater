@@ -164,8 +164,8 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_every_original_criterion_has_a_bp43_record_and_explicit_disposition(self):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
-        self.assertEqual(summary.passed, 65)
-        self.assertEqual(summary.blocked, 55)
+        self.assertEqual(summary.passed, 67)
+        self.assertEqual(summary.blocked, 53)
         self.assertEqual(summary.incomplete, 0)
         self.assertFalse(summary.release_ready)
         self.assertEqual(len(qa.results()), 120)
@@ -173,7 +173,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_all_passes_reference_reproducible_successful_workflows(self):
         qa, _ = build_bp43_register()
         passed = [result for result in qa.results() if result.status == ResultStatus.PASS]
-        self.assertEqual(len(passed), 65)
+        self.assertEqual(len(passed), 67)
         self.assertTrue(all(result.evidence_ref and result.commit in {
             value["commit"] for value in RUNS.values()
         } for result in passed))
@@ -181,7 +181,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_partial_and_blocked_criteria_cannot_be_promoted_to_pass(self):
         qa, _ = build_bp43_register()
         blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
-        self.assertEqual(len(blocked), 55)
+        self.assertEqual(len(blocked), 53)
         self.assertTrue(all(result.reason and not result.evidence_ref for result in blocked))
 
 
