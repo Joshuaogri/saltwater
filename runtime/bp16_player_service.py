@@ -263,6 +263,7 @@ class PostgresBP16PlayerService:
             "SPECIALIST_REQUEST": ("owner_division", "requested_action", "scope", "purpose"),
         }
         visible_items = []
+        source_correction_notices = []
         for item in inv.items:
             attributes = dict(item.attributes)
             visible_items.append({
@@ -271,6 +272,19 @@ class PostgresBP16PlayerService:
                 "details": {key: attributes[key]
                     for key in item_fields.get(item.kind, ()) if key in attributes},
             })
+            if (item.kind == "CHRONOLOGY_NOTE"
+                and attributes.get("record_type") == "SOURCE_SUPERSESSION"
+                and attributes.get("notification_required") is True):
+                source_correction_notices.append({
+                    "notice_id": item.record_id,
+                    "created_tick": item.created_tick,
+                    "old_source_ref": attributes.get("old_source_ref"),
+                    "old_source_version": attributes.get("old_source_version"),
+                    "new_source_ref": attributes.get("new_source_ref"),
+                    "new_source_version": attributes.get("new_source_version"),
+                    "affected_lead_ids": attributes.get("affected_lead_ids", ()),
+                    "prior_decisions_unchanged": attributes.get("prior_decisions_unchanged") is True,
+                })
         payload = {
             "investigation_id": inv.investigation_id, "case_id": inv.case_id,
             "title": inv.title, "status": inv.status, "version": inv.version,
@@ -286,6 +300,7 @@ class PostgresBP16PlayerService:
                 for task in inv.tasks
             ],
             "items": visible_items,
+            "source_correction_notices": source_correction_notices,
             "completion": investigation_completion_state(inv),
             "event_count": len(inv.events),
         }
@@ -327,6 +342,19 @@ class PostgresBP16PlayerService:
                 lines.append(
                     f"  Result: {task['result_category'] or 'uncategorised'} — "
                     f"{task['result_summary'] or 'no summary'}"
+                )
+        notices = safe.get("source_correction_notices", ())
+        if notices:
+            lines.append("Source correction notifications:")
+            for notice in notices:
+                affected = ", ".join(notice["affected_lead_ids"]) or "No lead links recorded"
+                decisions = ("Prior decisions unchanged" if notice["prior_decisions_unchanged"]
+                             else "Decision impact requires review")
+                lines.append(
+                    f"- Tick {notice['created_tick']}: {notice['old_source_ref']} "
+                    f"v{notice['old_source_version']} corrected by "
+                    f"{notice['new_source_ref']} v{notice['new_source_version']}; "
+                    f"affected leads: {affected}. {decisions}."
                 )
         lines.append(f"Work records ({len(safe['items'])}):")
         for item in safe["items"]:
