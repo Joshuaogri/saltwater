@@ -119,6 +119,7 @@ class InvestigationTask:
     attempt_of: str | None = None
     idempotency_key: str | None = None
     assignment_history: tuple[tuple[str, str, int, str], ...] = ()
+    priority_history: tuple[tuple[str, str, int, str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,6 +291,35 @@ def update_task(inv: Investigation, *, task_id: str, new_status: str,
         assignment_history=history)
     tasks = tuple(changed if t.task_id == task_id else t for t in inv.tasks)
     return replace(inv, status="ACTIVE", tasks=tasks, events=events, version=inv.version + 1)
+
+
+def set_task_priority(inv: Investigation, *, task_id: str, priority: str,
+                      actor_ref: str, tick: int, reason: str, event_id: str,
+                      access_policy: Any) -> Investigation:
+    """Change task priority only with BP42 authority and an auditable rationale."""
+    from runtime.bp16_access import require_investigation_access
+    actor = _actor(actor_ref)
+    rationale = _required(reason, "reason")
+    if priority not in {"LOW", "NORMAL", "HIGH", "URGENT"}:
+        raise InvestigationError("task priority must be LOW, NORMAL, HIGH or URGENT")
+    try:
+        require_investigation_access(access_policy, actor_ref=actor,
+            action="write", investigation_id=inv.investigation_id,
+            purpose="set_task_priority")
+    except PermissionError as exc:
+        raise PermissionError("BP42 denied task priority change") from exc
+    task = next((x for x in inv.tasks if x.task_id == task_id), None)
+    if task is None:
+        raise InvestigationError("task not found")
+    if task.priority == priority:
+        return inv
+    events = _append(inv, event_id=event_id, kind="TASK_PRIORITY_CHANGED",
+        actor_ref=actor, tick=tick, reason=rationale, subject_ref=task_id,
+        source_refs=task.knowledge_refs)
+    history = task.priority_history + ((task.priority, priority, tick, actor, rationale),)
+    changed = replace(task, priority=priority, priority_history=history)
+    tasks = tuple(changed if x.task_id == task_id else x for x in inv.tasks)
+    return replace(inv, tasks=tasks, events=events, version=inv.version + 1)
 
 
 def link_source(inv: Investigation, *, source_ref: str, actor_ref: str,
