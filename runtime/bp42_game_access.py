@@ -6,7 +6,7 @@ human login and durable policy storage are separate deployment concerns and are 
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from enum import StrEnum
 from threading import RLock
@@ -46,6 +46,19 @@ class GameGrant:
 
 
 @dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True)
+class DelegatedGameAuthority:
+    authority_id: str
+    issuer_ref: str
+    recipient_ref: str
+    action: str
+    resource_pattern: str
+    purpose: str
+    starts_at: datetime
+    expires_at: datetime
+    revoked_at: datetime | None = None
+
+
 class GameAccessDecision:
     actor_ref: str
     action: str
@@ -83,6 +96,80 @@ class GameAccessPolicy:
         self._audit = audit
         self._version = policy_version
         self._lock = RLock()
+        self._delegations: dict[str, DelegatedGameAuthority] = {}
+
+    def delegate_authority(
+        self, issuer: GameActor, recipient: GameActor, *,
+        authority_id: str, action: str, resource_pattern: str, purpose: str,
+        starts_at: datetime, expires_at: datetime,
+    ) -> DelegatedGameAuthority:
+        """Issue a bounded, attributable delegation; the issuer needs explicit authority."""
+        if not isinstance(issuer, GameActor) or not isinstance(recipient, GameActor):
+            raise GameAccessError("typed issuer and recipient are required")
+        if issuer.ref == recipient.ref:
+            raise GameAccessError("self-delegation is prohibited")
+        if (not isinstance(authority_id, str)
+                or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{2,95}", authority_id) is None):
+            raise GameAccessError("a canonical delegation identifier is required")
+        if not all(isinstance(v, str) and v.strip()
+                   for v in (action, resource_pattern, purpose)):
+            raise GameAccessError("delegated action, resource and purpose are required")
+        if (not isinstance(starts_at, datetime) or not isinstance(expires_at, datetime)
+                or starts_at.tzinfo is None or expires_at.tzinfo is None
+                or expires_at <= starts_at):
+            raise GameAccessError("delegation requires a valid bounded time window")
+        self.require(issuer, action="delegate_authority",
+                     resource=resource_pattern, purpose=purpose)
+        record = DelegatedGameAuthority(
+            authority_id, issuer.ref, recipient.ref, action, resource_pattern,
+            purpose, starts_at, expires_at,
+        )
+        with self._lock:
+            if authority_id in self._delegations:
+                raise GameAccessError("delegation identifiers are never reusable")
+            self._delegations[authority_id] = record
+        self._audit.append(GameAccessDecision(
+            issuer.ref, "delegate_authority", f"delegation:{authority_id}",
+            purpose, True, "delegation_issued", self._version,
+            datetime.now(timezone.utc),
+        ))
+        return record
+
+    def revoke_authority(self, issuer: GameActor, authority_id: str, *,
+                         now: datetime | None = None) -> DelegatedGameAuthority:
+        """Revoke only the issuer's own delegation; revocation is immediate and audited."""
+        at = now or datetime.now(timezone.utc)
+        with self._lock:
+            record = self._delegations.get(authority_id)
+            if record is None or record.issuer_ref != issuer.ref:
+                raise GameAccessError("delegation is absent or issuer is not its owner")
+            if record.revoked_at is not None:
+                raise GameAccessError("delegation is already revoked")
+            self.require(issuer, action="revoke_authority",
+                         resource=f"delegation:{authority_id}",
+                         purpose="delegation_administration")
+            updated = replace(record, revoked_at=at)
+            self._delegations[authority_id] = updated
+        self._audit.append(GameAccessDecision(
+            issuer.ref, "revoke_authority", f"delegation:{authority_id}",
+            "delegation_administration", True, "delegation_revoked",
+            self._version, at,
+        ))
+        return updated
+
+    def require_sources(self, actor: GameActor, source_refs: tuple[str, ...], *,
+                        action: str, purpose: str) -> tuple[str, ...]:
+        """Common fail-closed source gate for search, counts, exports and output channels."""
+        if not isinstance(source_refs, tuple) or not source_refs:
+            raise GameAccessError("explicit non-empty source references are required")
+        if len(set(source_refs)) != len(source_refs):
+            raise GameAccessError("duplicate source references are not accepted")
+        for source_ref in source_refs:
+            if not isinstance(source_ref, str) or not source_ref.strip():
+                raise GameAccessError("source references must be non-empty")
+            self.require(actor, action=action, resource=f"source:{source_ref}",
+                         purpose=purpose)
+        return source_refs
 
     def decide(self, actor: GameActor, *, action: str, resource: str,
                purpose: str, reveal_trigger: str | None = None,
@@ -92,9 +179,14 @@ class GameAccessPolicy:
             raise GameAccessError("a typed game actor is required")
         if not all(isinstance(v, str) and v.strip() for v in (action, resource, purpose)):
             raise GameAccessError("action, resource and purpose are required")
-        matching = [g for g in self._grants
-                    if g.actor_kind == actor.kind and g.action == action
-                    and g.purpose == purpose and _matches(g.resource_pattern, resource)]
+        with self._lock:
+            matching = [g for g in self._grants
+                        if g.actor_kind == actor.kind and g.action == action
+                        and g.purpose == purpose and _matches(g.resource_pattern, resource)]
+            delegated = [d for d in self._delegations.values()
+                         if d.recipient_ref == actor.ref and d.action == action
+                         and d.purpose == purpose and _matches(d.resource_pattern, resource)
+                         and d.revoked_at is None and d.starts_at <= at < d.expires_at]
         if action == "reveal_hidden_truth":
             from runtime.bp01_foundations import is_exact_hidden_truth_reveal_trigger
             if actor.kind != GameActorKind.PLAYER or not is_exact_hidden_truth_reveal_trigger(reveal_trigger):
@@ -109,6 +201,8 @@ class GameAccessPolicy:
             allowed, reason = False, "explicit_deny"
         elif any(g.allowed for g in matching):
             allowed, reason = True, "explicit_allow"
+        elif delegated:
+            allowed, reason = True, "delegated_allow"
         else:
             allowed, reason = False, "default_deny"
         decision = GameAccessDecision(actor.ref, action, resource, purpose, allowed,
