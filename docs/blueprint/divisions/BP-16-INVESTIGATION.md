@@ -965,3 +965,40 @@ Focused tests are in `tests/pkg001/test_bp16_investigation.py` and are included
 in the Saltwater fast-feedback workflow under the `investigation` group.
 The workflow result is the verification authority; implementation status must
 not be interpreted as a passing test result until that run succeeds.
+
+
+---
+
+## 26. Expanded implementation record (2026-12-09)
+
+The original minimal baseline has been retained and expanded additively.
+
+### Implemented runtime scope
+
+- Multiple investigation records may reference one BP15 case through the case portfolio.
+- Workstreams, objectives, leads, hypotheses and investigative decisions are separately typed work objects.
+- Leads retain neutral dispositions; hypotheses require both supporting and contrary reference collections and permit only explicitly subjective confidence labels.
+- Specialist requests are directed to BP17–BP27 source owners. Fulfilled, partial, declined, unavailable, no-hit, inconclusive, delayed, withdrawn, invalid and clarification outcomes remain distinct.
+- Teams, task dependencies, explicit handovers, receiving-party acknowledgement and supervisory/independent review records are supported.
+- Tasks record actual outcome categories and summaries; unresolved dependencies prevent completion.
+- NPC eligibility fails closed on task assignment, capability, authority, source knowledge, availability and simulation pause state. NPC result recording is explicit and attributed; no task is autonomously selected or completed.
+- Source-version references and full event chronology are retained. Snapshot export/restore validates event order and unique event IDs.
+- Nested protected-truth fields are rejected. BP14 hidden occurrence truth is not an investigative input.
+
+### Durable persistence
+
+- Proposal `0280_bp16_investigation_persistence.sql` creates a case-linked investigation snapshot ledger and append-only event history.
+- The writer uses optimistic version checks, idempotency keys, atomic snapshot/event writes and a 1 MiB snapshot limit.
+- `runtime/postgres_investigation_port.py` provides trusted save, read/restore and history operations.
+- Disposable PostgreSQL acceptance verifies initial persistence, idempotent replay, stale-version rejection, update/readback, append-only event protection and read permissions.
+- No production Neon migration, import or write was performed.
+
+### Verification record
+
+- Fast-feedback run [48284318756](https://github.com/Joshuaogri/saltwater/actions/runs/48284318756) passed all 30 workflow jobs. The BP16 group passed **31/31 tests**, including the domain workflows, NPC knowledge/authority/pause checks, snapshot restoration and adapter contract tests.
+- Disposable BP16 SQL acceptance passed in [48283827658](https://github.com/Joshuaogri/saltwater/actions/runs/48283827658).
+- End-to-end BP15 case registration → BP16 save → idempotent replay → read/restore → versioned update → event-history integration is now included in `tests/pkg001/test_bp16_postgres_integration.py`. Its full PKG-001 run is queued; no pass is claimed yet.
+
+### Remaining completion boundary
+
+BP16 remains **PARTIAL**, not COMPLETE. The 120 INV-AT catalogue has not been fully executed and reconciled. The 20 open design decisions remain unapproved. Specialist requests currently preserve owner routing and response references; automatic dispatch into every BP17–BP27 workflow is not claimed. Snapshot restore is implemented, but a full BP39 checkpoint/recovery scenario for BP16 has not yet been demonstrated. Full permission-matrix, scale, concurrency, cross-case and 120-criterion acceptance remain outstanding.
