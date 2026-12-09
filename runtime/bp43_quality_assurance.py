@@ -52,6 +52,7 @@ class TestResult:
     actor: str
     executed_at: datetime
     reason: str | None = None
+    exception_ref: str | None = None
 
     def __post_init__(self):
         if not all((self.test_id, self.test_version, self.commit, self.environment,
@@ -123,8 +124,14 @@ class QARegister:
                     incomplete += 1
                 else:
                     counts[result.status] += 1
+            unapproved_not_applicable = sum(
+                1 for test_id in required_test_ids
+                if latest.get(test_id) is not None
+                and latest[test_id].status == ResultStatus.NOT_APPLICABLE
+                and not (latest[test_id].exception_ref or "").startswith("BP44:")
+            )
             blocked_gate = (counts[ResultStatus.FAIL] + counts[ResultStatus.PARTIAL] + counts[ResultStatus.BLOCKED]
-                            + counts[ResultStatus.SKIPPED] + incomplete)
+                            + counts[ResultStatus.SKIPPED] + incomplete + unapproved_not_applicable)
             return QualitySummary(
                 total=len(required_test_ids),
                 passed=counts[ResultStatus.PASS],
