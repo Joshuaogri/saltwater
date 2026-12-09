@@ -1,0 +1,74 @@
+{
+  "catalogue_id": "UNODC-ICCS-V1.0",
+  "title": "International Classification of Crime for Statistical Purposes",
+  "acronym": "ICCS",
+  "version": "1.0",
+  "issuing_body": "United Nations Office on Drugs and Crime (UNODC)",
+  "adopted_by": "United Nations Statistical Commission",
+  "adoption_year": 2015,
+  "source_url": "https://www.unodc.org/documents/data-and-analysis/statistics/crime/ICCS/ICCS_English_2016_web.pdf",
+  "supporting_registry_url": "https://unstats.un.org/unsd/classifications/Family/Detail/1000",
+  "source_type": "international statistical classification",
+  "hierarchy": {
+    "levels": 4,
+    "level_names": [
+      "Section",
+      "Division",
+      "Group",
+      "Class"
+    ],
+    "note": "The four-level hierarchy is preserved as source structure. This first import contains the 11 Level 1 sections only; lower-level entries are not fabricated."
+  },
+  "use_policy": [
+    "Reference and cross-jurisdiction comparison only; this is not Saltwater national criminal legislation.",
+    "Do not add these broad sections as selectable offence labels because they overlap with detailed BP13 categories.",
+    "Do not infer an offence, suspect, guilt or BP14 hidden occurrence truth from a reference section.",
+    "Later imports must retain source codes, hierarchy, source version and jurisdiction where applicable."
+  ],
+  "level_1_sections": [
+    {
+      "code": "01",
+      "label": "Acts leading to death or intending to cause death"
+    },
+    {
+      "code": "02",
+      "label": "Acts leading to harm or intending to cause harm to the person"
+    },
+    {
+      "code": "03",
+      "label": "Injurious acts of a sexual nature"
+    },
+    {
+      "code": "04",
+      "label": "Acts against property involving violence or threat against a person"
+    },
+    {
+      "code": "05",
+      "label": "Acts against property only"
+    },
+    {
+      "code": "06",
+      "label": "Acts involving controlled psycho-active substances or other drugs"
+    },
+    {
+      "code": "07",
+      "label": "Acts involving fraud, deception or corruption"
+    },
+    {
+      "code": "08",
+      "label": "Acts against public order, authority, and provisions of the State"
+    },
+    {
+      "code": "09",
+      "label": "Acts against public safety and state security"
+    },
+    {
+      "code": "10",
+      "label": "Acts against the natural environment"
+    },
+    {
+      "code": "11",
+      "label": "Other criminal acts not elsewhere classified"
+    }
+  ]
+}
