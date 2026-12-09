@@ -8,7 +8,7 @@ immutable bridge registry. No hidden truth or real-world external actions.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 from typing import Any, Mapping
@@ -209,7 +209,16 @@ def dispatch_specialist_request(investigation: Investigation, registry: Speciali
         raise SpecialistDispatchError("request authority reference is required")
     if type(tick) is not int or tick < investigation.events[-1].tick:
         raise SpecialistDispatchError("dispatch tick must not precede investigation chronology")
-    record = _create_source_record(owner, payload, investigation=investigation,
+    source_payload = payload
+    if owner == "BP26":
+        arrest_ref = _text(payload, "arrest_ref")
+        arrest_dispatch = next((x for x in registry.dispatches
+            if x.owner_division == "BP25" and x.record_ref == arrest_ref
+            and getattr(x.source_record, "status", None) == "COMPLETED"), None)
+        if arrest_dispatch is None:
+            raise SpecialistDispatchError("BP26 intake requires an actual BP25 arrest record with COMPLETED execution outcome")
+        source_payload = {**dict(payload), "arrest_status":"COMPLETED"}
+    record = _create_source_record(owner, source_payload, investigation=investigation,
         actor_ref=actor_ref, tick=tick, event_id=event_id, authority_ref=authority)
     ref = _record_ref(owner, payload)
     updated = record_specialist_dispatch(investigation, request_id=request_id,
@@ -233,4 +242,40 @@ def retrieve_specialist_record(investigation: Investigation, registry: Specialis
     except PermissionError as exc:
         raise SpecialistDispatchError("BP42 denied specialist source retrieval") from exc
     return dispatch.owner_division, dispatch.record_ref, dispatch.source_record
+
+
+
+def record_bp25_arrest_execution(registry: SpecialistRegistry, *, request_id: str,
+                                 decision: str, decision_ref: str,
+                                 execution_outcome: str, actor_ref: str,
+                                 tick: int, event_id: str, reason: str
+                                 ) -> tuple[SpecialistRegistry, Any]:
+    """Progress a BP25 arrest record through its own decision/execution APIs."""
+    from runtime.bp25_arrests_warrants import decide_arrest, record_arrest_execution
+    dispatch = next((x for x in registry.dispatches if x.request_id == request_id
+                     and x.owner_division == "BP25"), None)
+    if dispatch is None or dispatch.source_record.__class__.__name__ != "ArrestRecord":
+        raise SpecialistDispatchError("a BP25 arrest consideration record is required")
+    record = dispatch.source_record
+    try:
+        decided = decide_arrest(record, decision=decision, decision_ref=decision_ref,
+            actor_ref=actor_ref, tick=tick, event_id=f"{event_id}:DECISION", reason=reason)
+        if decision != "AUTHORISED":
+            if execution_outcome not in {"NOT_EXECUTED"}:
+                raise SpecialistDispatchError("a non-authorised arrest cannot receive an execution outcome")
+            changed = decided
+        else:
+            if execution_outcome not in {"COMPLETED", "FAILED", "CANCELLED"}:
+                raise SpecialistDispatchError("authorised arrest requires an explicit execution outcome")
+            changed = record_arrest_execution(decided, outcome=execution_outcome,
+                actor_ref=actor_ref, tick=tick, event_id=f"{event_id}:EXECUTION", reason=reason)
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError("BP25 rejected arrest decision or execution") from exc
+    updated = replace(dispatch, source_record=changed)
+    new_registry = SpecialistRegistry(tuple(updated if x.request_id == request_id else x
+        for x in registry.dispatches))
+    return new_registry, changed
+
 
