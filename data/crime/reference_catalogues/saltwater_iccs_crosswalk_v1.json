@@ -1,0 +1,160 @@
+{
+  "crosswalk_id": "SW-ICCS-CROSSWALK-V1",
+  "title": "Saltwater operational category to UNODC ICCS reference crosswalk",
+  "status": "INITIAL_CANDIDATE_MAPPING",
+  "purpose": "Connect existing Saltwater operational crime labels to relevant ICCS divisions without treating statistical equivalence as legal equivalence.",
+  "source_catalogue_id": "UNODC-ICCS-V1.0",
+  "source_url": "https://www.unodc.org/documents/data-and-analysis/statistics/crime/ICCS/ICCS_English_2016_web.pdf",
+  "mapping_policy": [
+    "Saltwater operational category IDs remain unchanged and authoritative for existing gameplay.",
+    "Each mapping is a candidate statistical correspondence, not a statement that the conduct is criminal under Saltwater law or every jurisdiction's law.",
+    "Where the category is broad or legally variable, retain multiple candidate ICCS divisions and require incident facts for selection.",
+    "Do not infer an ICCS code from narrative automatically; an authorised classification decision must select it.",
+    "Non-crime operational categories are not mapped to criminal offence codes.",
+    "Retain source catalogue version and original ICCS code for all future jurisdictional crosswalks."
+  ],
+  "mappings": [
+    {
+      "saltwater_code": "THEFT",
+      "candidate_iccs_division_codes": [
+        "0502"
+      ],
+      "mapping_status": "candidate",
+      "note": "Theft is a direct statistical concept match at division level; detailed facts may support a lower ICCS group or class."
+    },
+    {
+      "saltwater_code": "BURGLARY",
+      "candidate_iccs_division_codes": [
+        "0501"
+      ],
+      "mapping_status": "candidate",
+      "note": "Burglary is a direct statistical concept match at division level."
+    },
+    {
+      "saltwater_code": "ROBBERY",
+      "candidate_iccs_division_codes": [
+        "0401"
+      ],
+      "mapping_status": "candidate",
+      "note": "Robbery is a direct statistical concept match at division level."
+    },
+    {
+      "saltwater_code": "FRAUD",
+      "candidate_iccs_division_codes": [
+        "0701"
+      ],
+      "mapping_status": "candidate",
+      "note": "Fraud is a direct statistical concept match; deception and financial context determine detailed coding."
+    },
+    {
+      "saltwater_code": "EMBEZZLEMENT",
+      "candidate_iccs_division_codes": [
+        "0703"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "ICCS places embezzlement within corruption; preserve the specific conduct and jurisdictional legal label."
+    },
+    {
+      "saltwater_code": "EXTORTION",
+      "candidate_iccs_division_codes": [
+        "0205"
+      ],
+      "mapping_status": "candidate",
+      "note": "Extortion or blackmail is classified under coercion; distinguish robbery and other threats by facts."
+    },
+    {
+      "saltwater_code": "ASSAULT",
+      "candidate_iccs_division_codes": [
+        "0201"
+      ],
+      "mapping_status": "candidate",
+      "note": "Assault is a direct statistical concept match; seriousness and outcome determine the detailed level."
+    },
+    {
+      "saltwater_code": "HOMICIDE",
+      "candidate_iccs_division_codes": [
+        "0101",
+        "0102",
+        "0103",
+        "0109"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Intent, attempt, death outcome and other circumstances must determine the correct division."
+    },
+    {
+      "saltwater_code": "UNLAWFUL_RESTRAINT",
+      "candidate_iccs_division_codes": [
+        "0202"
+      ],
+      "mapping_status": "candidate",
+      "note": "Acts against liberty are the relevant division; facts distinguish deprivation of liberty, abduction and related conduct."
+    },
+    {
+      "saltwater_code": "ARSON",
+      "candidate_iccs_division_codes": [
+        "0504",
+        "0207"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Property damage is a likely statistical correspondence; dangerous acts may also be relevant where people are endangered. Do not force a single code."
+    },
+    {
+      "saltwater_code": "SABOTAGE",
+      "candidate_iccs_division_codes": [
+        "0504",
+        "0903",
+        "0904"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Classification depends on the target and conduct: property damage, computer systems or state security."
+    },
+    {
+      "saltwater_code": "CYBER_INTRUSION",
+      "candidate_iccs_division_codes": [
+        "0903"
+      ],
+      "mapping_status": "candidate",
+      "note": "Acts against computer systems are the relevant division."
+    },
+    {
+      "saltwater_code": "IDENTITY_DOCUMENT_ABUSE",
+      "candidate_iccs_division_codes": [
+        "0702"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Forgery or counterfeiting is a candidate; fraudulent use or identity-related conduct may require additional offence facts."
+    },
+    {
+      "saltwater_code": "EXPLOITATION",
+      "candidate_iccs_division_codes": [
+        "0203",
+        "0204",
+        "0302",
+        "0808"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Exploitation is broad; slavery, trafficking, sexual exploitation and labour-law conduct must remain distinguishable."
+    },
+    {
+      "saltwater_code": "CORRUPTION",
+      "candidate_iccs_division_codes": [
+        "0703"
+      ],
+      "mapping_status": "candidate",
+      "note": "Corruption is a direct statistical concept match at division level."
+    },
+    {
+      "saltwater_code": "SMUGGLING",
+      "candidate_iccs_division_codes": [
+        "0804",
+        "0805",
+        "0901",
+        "1002",
+        "1003"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "The object and conduct determine whether this concerns goods, migrants, weapons, waste or protected species."
+    }
+  ],
+  "non_crime_policy": "The eight Saltwater non-crime categories remain operational outcomes and receive no ICCS criminal-offence mapping."
+}
