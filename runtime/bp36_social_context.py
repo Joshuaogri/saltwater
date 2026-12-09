@@ -639,3 +639,45 @@ def bp36_bp03_knowledge_restore_validator(connect, checkpoint_tick: int):
             conn.close()
 
     return validate
+
+
+
+def bp36_social_context_restore_gate(connect):
+    """Build a BP39 domain-owner callback for BP36 checkpoint restoration.
+
+    The callback resolves the immutable checkpoint tick from the BP39 manifest,
+    then runs the BP36 owner validator against that exact tick. Pass the returned
+    callback to PostgresRecoveryStore.validate_checkpoint_with_domains().
+    """
+    if not callable(connect):
+        raise TypeError("connect must be a trusted PostgreSQL connection factory")
+
+    def validate(report):
+        from uuid import UUID
+
+        checkpoint_id = report.get("checkpoint_id") if isinstance(report, dict) else None
+        try:
+            checkpoint_uuid = UUID(str(checkpoint_id))
+            conn = connect()
+            try:
+                with conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT world_tick FROM sw_runtime.checkpoint_manifest WHERE checkpoint_id=%s",
+                            (checkpoint_uuid,),
+                        )
+                        row = cur.fetchone()
+                if not row or type(row[0]) is not int or row[0] < 0:
+                    raise ValueError("BP39 checkpoint tick is missing or invalid")
+            finally:
+                conn.close()
+            return bp36_social_context_restore_validator(connect, row[0])
+        except Exception as exc:
+            return {
+                "status": "fail",
+                "record_type": "bp36_social_context",
+                "reason": "checkpoint_owner_validation_failed",
+                "detail": type(exc).__name__,
+            }
+
+    return validate
