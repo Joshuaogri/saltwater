@@ -3,11 +3,11 @@
 **Project:** Saltwater  
 **Blueprint structure:** Fixed BP-01–BP-44  
 **Division:** BP-16  
-**Specification version:** 1.1-additive  
+**Specification version:** 1.2-additive  
 **Design status:** 20/20 policy decisions resolved as implementation defaults; cross-blueprint owner authority remains with each owning BP  
-**Implementation status:** EXPANDED — investigation runtime, specialist dispatch adapters for BP17–BP27, BP42 access gateway, shared output-security boundary, persistence adapter and BP39 checkpoint binding  
-**Test execution status:** Fast feedback run 3313 passed (64 tests); disposable PostgreSQL run 2869 passed including case-linked persistence and BP39 checkpoint/recovery; later output-gateway tests are awaiting run 3316  
-**Verification status:** PARTIAL — 120/120 criteria dispositioned: 47 PASS, 46 PARTIAL, 27 BLOCKED. Latest output-gateway additions and remaining owner-domain, security, concurrency and scale acceptance still require verification.  
+**Implementation status:** EXPANDED — investigation runtime, BP17–BP27 specialist owner adapters, BP30 scoped authority register and dispatch validation, BP42 access gateway and shared output-security boundary, PostgreSQL persistence, BP15 chronology routing, and BP39 checkpoint-bound handover recovery acceptance  
+**Test execution status:** Fast feedback run 3335 passed, including 70 focused BP16 tests; disposable PostgreSQL run 2876 passed the BP16 schema, snapshot/history, adapter, and case-linked checkpoint/handover recovery steps (full workflow cleanup was still pending at last check)  
+**Verification status:** PARTIAL — 120/120 criteria dispositioned: 49 PASS, 44 PARTIAL, 27 BLOCKED. BP30 dispatch validation and BP39 interrupted-handover recovery now have focused and disposable-PostgreSQL evidence; mandatory authority wiring, complete chronology projection, owner-domain lifecycle coverage, hidden-truth/security, concurrency, idempotency, scale and full 120-criterion acceptance remain open.  
 **Authority:** Saltwater master blueprint, 52→44 crosswalk v1.2, source JSON (unchanged)  
 **Scope boundary:** Investigation work performed within a case; not case identity/lifecycle, incident dispatch, source-domain evidence production, legal process or hidden occurrence truth.
 
