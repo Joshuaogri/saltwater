@@ -55,7 +55,7 @@ class BP12IncidentIntelligenceTests(unittest.TestCase):
         result = service.monitor_performance([{
             "incident_id": 9, "status": "RECEIVED", "received_tick": 2,
             "updated_tick": 2,
-        }], tick=6)
+        }], tick=7)
         self.assertEqual(result[0]["exceptions"], ["NO_DISPATCH_RECORDED", "STALE_INCIDENT_UPDATE"])
         self.assertEqual(decisions.calls[0]["decision_type"], "INCIDENT_PERFORMANCE_EXCEPTION_RECORDED")
 
