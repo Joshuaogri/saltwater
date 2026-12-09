@@ -111,11 +111,60 @@ CREATE TABLE sw_governance.governance_decision (
   CHECK(length(trim(decision_class))>0 AND length(trim(proposer_ref))>0
     AND length(trim(approver_ref))>0 AND length(trim(scope_kind))>0
     AND length(trim(scope_ref))>0 AND length(trim(rationale))>0
-    AND length(trim(source_ref))>0 AND length(trim(idempotency_key))>=8,
+    AND length(trim(source_ref))>0 AND length(trim(idempotency_key))>=8),
   CHECK(proposer_ref<>approver_ref)
 );
 CREATE INDEX governance_decision_authority_lookup_idx
   ON sw_governance.governance_decision(decision_id,authority_grant_id,decision_status,effective_tick);
+
+CREATE FUNCTION sw_governance.decision_execution_authorises(
+  p_decision_id text,
+  p_executor_ref text,
+  p_action text,
+  p_scope_kind text,
+  p_scope_ref text,
+  p_tick bigint
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path=pg_catalog,sw_governance
+AS $bp30_execution$
+  SELECT COALESCE((
+    SELECT d.decision_status IN ('approved','approved_with_conditions')
+       AND d.proposer_ref<>d.approver_ref
+       AND d.approver_ref<>p_executor_ref
+       AND d.proposer_ref<>p_executor_ref
+       AND d.decision_class=p_action
+       AND d.scope_kind=p_scope_kind
+       AND d.scope_ref=p_scope_ref
+       AND d.effective_tick<=p_tick
+       AND (d.expires_tick IS NULL OR p_tick<d.expires_tick)
+       AND g.recipient_ref=p_executor_ref
+       AND g.permitted_action=p_action
+       AND g.scope_kind=p_scope_kind
+       AND g.scope_ref=p_scope_ref
+       AND g.effective_from_tick<=p_tick
+       AND (g.effective_to_tick IS NULL OR p_tick<g.effective_to_tick)
+       AND NOT EXISTS (
+         SELECT 1 FROM sw_governance.authority_grant_event e
+         WHERE e.authority_grant_id=g.authority_grant_id
+           AND e.effective_tick<=p_tick
+           AND e.event_kind IN ('suspended','revoked')
+           AND NOT EXISTS (
+             SELECT 1 FROM sw_governance.authority_grant_event r
+             WHERE r.authority_grant_id=e.authority_grant_id
+               AND r.effective_tick>e.effective_tick
+               AND r.effective_tick<=p_tick
+               AND r.event_kind='reactivated'
+           )
+       )
+    FROM sw_governance.governance_decision d
+    JOIN sw_governance.authority_grant g USING(authority_grant_id)
+    WHERE d.decision_id=p_decision_id
+  ),false)
+$bp30_execution$;
 
 CREATE FUNCTION sw_governance.reject_authority_record_mutation()
 RETURNS trigger
@@ -201,9 +250,12 @@ REVOKE ALL ON sw_governance.authority_grant,
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON FUNCTION sw_governance.validate_authority_grant_event(),
   sw_governance.reject_authority_record_mutation(),
-  sw_governance.decision_authorises(text,text,text,text,text,bigint)
+  sw_governance.decision_authorises(text,text,text,text,text,bigint),
+  sw_governance.decision_execution_authorises(text,text,text,text,text,bigint)
   FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_governance.decision_authorises(text,text,text,text,text,bigint)
+  TO sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_governance.decision_execution_authorises(text,text,text,text,text,bigint)
   TO sw_game_command;
 
 COMMIT;
