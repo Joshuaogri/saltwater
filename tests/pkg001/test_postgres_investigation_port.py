@@ -80,6 +80,27 @@ class BP16PostgresInvestigationPortTests(unittest.TestCase):
         self.assertEqual(rows[0]["event_kind"], "INVESTIGATION_SNAPSHOT_SAVED")
         self.assertIn("ORDER BY effective_tick,event_id", cursor.calls[0][0])
 
+    def test_idempotent_snapshot_lookup_returns_original_action_snapshot(self):
+        import json
+        snapshot = {"investigation_id": "INV-1", "status": "ACTIVE"}
+        cursor = Cursor(("npc-director:one", 15, "NPC completed task",
+                         ["BP19:SOURCE-1"], json.dumps(snapshot), 8))
+        port = PostgresInvestigationPort(lambda: Connection(cursor))
+        result = port.find_idempotent_snapshot("INV-1", "bp16:npc:result:1")
+        self.assertEqual(result["actor_ref"], "npc-director:one")
+        self.assertEqual(result["effective_tick"], 15)
+        self.assertEqual(result["reason"], "NPC completed task")
+        self.assertEqual(result["source_refs"], ("BP19:SOURCE-1",))
+        self.assertEqual(result["snapshot"], snapshot)
+        self.assertEqual(result["record_version"], 8)
+        self.assertIn("JOIN sw_police.investigation_record", cursor.calls[0][0])
+        self.assertEqual(cursor.calls[0][1], ("INV-1", "bp16:npc:result:1"))
+
+    def test_idempotent_snapshot_lookup_returns_none_when_key_is_unknown(self):
+        cursor = Cursor(None)
+        port = PostgresInvestigationPort(lambda: Connection(cursor))
+        self.assertIsNone(port.find_idempotent_snapshot("INV-1", "bp16:unknown"))
+
     def test_database_failure_is_wrapped(self):
         class Broken:
             def __enter__(self):
