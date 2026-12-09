@@ -164,7 +164,7 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             ("BP19:INTERVIEW:HANDOVER-1","BP21:INTEL:HANDOVER-1"))
         self.assertEqual(dict(handover.attributes)["open_task_refs"], ("TASK-HANDOVER-1",))
         self.assertEqual(dict(handover.attributes)["unresolved_lead_refs"], ("LEAD-HANDOVER-1",))
-        self.assertEqual(dict(handover.attributes)["source_versions"],
+        self.assertEqual(dict(dict(handover.attributes)["source_versions"]),
             {"BP21:INTEL:HANDOVER-1":"v1"})
         self.assertEqual(dict(handover.attributes)["restrictions"],
             ("Do not infer beyond listed source material",))
