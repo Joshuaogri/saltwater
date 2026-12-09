@@ -61,6 +61,41 @@
       "code": "DIGITAL_AND_REMOTE_ACTIVITY",
       "label": "Digital and remote activity",
       "description": "The occurrence is primarily associated with online, remote or distributed activity."
+    },
+    {
+      "code": "ENVIRONMENTAL_AND_LAND_USE",
+      "label": "Environmental and land-use setting",
+      "description": "Waterways, protected habitats, waste facilities and environmental sites."
+    },
+    {
+      "code": "ANIMAL_AND_VETERINARY",
+      "label": "Animal and veterinary setting",
+      "description": "Animal-care, veterinary, agricultural and animal-handling settings."
+    },
+    {
+      "code": "COURT_AND_JUSTICE",
+      "label": "Court and justice setting",
+      "description": "Courts, custody, justice institutions and witness-related settings."
+    },
+    {
+      "code": "FINANCIAL_AND_REGULATORY",
+      "label": "Financial and regulatory setting",
+      "description": "Banks, insurance, tax, procurement and regulated commercial services."
+    },
+    {
+      "code": "MARITIME_AND_VESSEL",
+      "label": "Maritime and vessel setting",
+      "description": "Vessels, harbours, fisheries, shipping operators and offshore settings."
+    },
+    {
+      "code": "PUBLIC_ORDER_AND_EVENTS",
+      "label": "Public-order and event setting",
+      "description": "Civic spaces, public venues, events and shared public environments."
+    },
+    {
+      "code": "BORDER_AND_MIGRATION",
+      "label": "Border and migration setting",
+      "description": "Border offices, immigration services, travel and related institutional settings."
     }
   ],
   "relationship_contexts": [
