@@ -142,6 +142,7 @@ def render_command_help() -> str:
                   " <type> <query>" if item.token == "find" else
                   " <type> <id>" if item.token == "inspect" else
                   " [assign <incident-id>]" if item.token == "dispatch" else
+                  " [list|create|show|lead|task|request|dispatch]" if item.token == "investigation" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
