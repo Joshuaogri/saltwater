@@ -166,7 +166,7 @@ No production Neon write, migration, import or upload was performed.
 
 ## BP17–BP44 streamlined catalogue update (2026-12-09)
 
-The canonical formal acceptance catalogue is now [BP17–BP44 Streamlined Acceptance Catalogue](BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md). It replaces the excessive legacy formal denominators for BP17–BP44 with 294 consolidated, outcome-based criteria across 28 divisions. Each division has 8–14 formal criteria; the hard ceiling is 40.
+The canonical formal acceptance catalogue is now [BP17–BP44 Streamlined Acceptance Catalogue](BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md). It replaces the excessive legacy formal denominators for BP17–BP44 with 299 consolidated, outcome-based criteria across 28 divisions. Each division has 8–14 formal criteria; the hard ceiling is 40.
 
 The previous long-form numbered lists remain source/traceability material and their useful test assertions remain regression subtests mapped to the new parent criteria. They are not additional formal acceptance obligations or additional denominator items. This is a catalogue reduction only: it does not mark implementation or verification complete, delete technical tests, approve unapproved policy, or authorise production Neon writes.
 
