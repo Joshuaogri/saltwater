@@ -12,11 +12,39 @@ from runtime.bp16_investigation import (
     create_handover, acknowledge_handover,
 )
 from runtime.postgres_investigation_port import PostgresInvestigationPort, PostgresInvestigationPortError
+from runtime.bp16_npc_readiness import PostgresBP16NPCReadinessReader
 from runtime.recovery import PostgresRecoveryStore, CheckpointSource
 
 
 @unittest.skipUnless(os.environ.get("DATABASE_URL"), "disposable PostgreSQL is required")
 class BP16PostgresIntegrationTests(unittest.TestCase):
+    def test_bp16_npc_readiness_reader_executes_against_canonical_bp06_bp08_schema(self):
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT world_tick FROM sw_runtime.state WHERE singleton=1"
+                )
+                tick = cur.fetchone()[0]
+                cur.execute(
+                    "SELECT personnel_id FROM sw_police.personnel ORDER BY personnel_id LIMIT 1"
+                )
+                row = cur.fetchone()
+        self.assertIsNotNone(row, "BP06 personnel opening cohort must be present in PKG-001")
+        readiness = PostgresBP16NPCReadinessReader(connect).read(
+            str(row[0]), world_tick=tick
+        )
+        self.assertEqual(readiness.personnel_id, str(row[0]))
+        self.assertEqual(readiness.world_tick, tick)
+        self.assertIn(readiness.personnel_state,
+            {"active", "probationary", "leave", "suspended", "secondment_out",
+             "secondment_in", "notice", "retired", "separated"})
+        self.assertIn(readiness.roster_state, {
+            "eligible_for_controlled_assignment_only",
+            "no_verified_active_BP08_roster_assignment",
+        })
+
     def test_concurrent_investigation_edits_preserve_winner_and_reject_stale_writer(self):
         def connect():
             return psycopg.connect(os.environ["DATABASE_URL"])
