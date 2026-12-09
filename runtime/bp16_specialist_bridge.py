@@ -29,6 +29,8 @@ from runtime import (
 from runtime.bp16_investigation import (
     Investigation, InvestigationError, record_specialist_dispatch,
 )
+from runtime.bp42_game_access import GameAccessPolicy
+from runtime.bp16_access import require_investigation_access
 
 class SpecialistDispatchError(ValueError):
     """A specialist request cannot be safely routed to its owner."""
@@ -174,13 +176,20 @@ def _create_source_record(owner: str, payload: Mapping[str, Any], *,
 
 def dispatch_specialist_request(investigation: Investigation, registry: SpecialistRegistry, *,
                                 request_id: str, payload: Mapping[str, Any],
-                                actor_ref: str, tick: int, event_id: str
+                                actor_ref: str, tick: int, event_id: str,
+                                access_policy: GameAccessPolicy
                                 ) -> tuple[Investigation, SpecialistRegistry, SpecialistDispatch]:
     """Create a real BP17..BP27 owner record and link its stable ref into BP16."""
     if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
         raise SpecialistDispatchError("investigation and specialist registry are required")
     if not isinstance(payload, Mapping):
         raise SpecialistDispatchError("payload must be a mapping")
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="dispatch_specialist", investigation_id=investigation.investigation_id,
+            purpose="specialist_request")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied specialist dispatch") from exc
     item = next((x for x in investigation.items if x.record_id == request_id
                  and x.kind == "SPECIALIST_REQUEST"), None)
     if item is None or item.status != "SUBMITTED":
