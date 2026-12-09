@@ -86,6 +86,7 @@ class PostgresSecurityAdapterTests(unittest.TestCase):
                 self.assertEqual(cur.fetchone()[0], 1)
 
     def test_durable_delegation_store_issues_scoped_grant_and_revokes_by_issuer(self):
+        """Exercise the Python adapter against the real disposable BP42 SQL API."""
         recipient_id = uuid4()
         recipient_session_id = uuid4()
         recipient_token = "saltwater-recipient-token-" + uuid4().hex
