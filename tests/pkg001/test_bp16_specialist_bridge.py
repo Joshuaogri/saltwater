@@ -70,6 +70,10 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         revoked = revoke_authority(register, authority_ref="AUTH:INV",
             actor_ref="npc-director:governor", tick=5, event_id="AUTH-REVOKE-1",
             reason="Delegation withdrawn")
+        self.assertEqual(require_governance_authority(revoked,
+            authority_ref="AUTH:INV", holder_ref="player",
+            action="specialist_dispatch", scope_ref="investigation:INV-BRIDGE",
+            tick=4).status, "REVOKED")
         with self.assertRaises(PermissionError):
             require_governance_authority(revoked, authority_ref="AUTH:INV",
                 holder_ref="player", action="specialist_dispatch",
