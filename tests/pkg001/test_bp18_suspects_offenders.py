@@ -2,8 +2,12 @@ import unittest
 from dataclasses import FrozenInstanceError
 from runtime.bp18_suspects_offenders import (
     SuspectError, create_role, transition, add_source, add_alternative,
-    correct_role, authorised_role_view,
+    correct_role, authorised_role_view, authorised_role_view_bp42,
+    link_bp27_legal_process, persist_role_bp38,
 )
+from runtime.bp42_game_access import (GameAccessPolicy, GameActor, GameActorKind, GameGrant, InMemoryGameAccessAudit)
+from runtime.bp27_legal_processes import create_referral, submit_referral, decide_referral
+from runtime.bp38_record_store import InMemoryRecordStore
 
 
 class BP18SuspectRoleTests(unittest.TestCase):
@@ -91,6 +95,47 @@ class BP18SuspectRoleTests(unittest.TestCase):
         with self.assertRaises(SuspectError):
             transition(role, state="ACTIVE", actor="player", tick=1, event_id="event-2")
 
+
+    def test_13_bp42_controls_each_role_field_and_denies_by_default(self):
+        role = self.make_role()
+        player = GameActor("player:primary", GameActorKind.PLAYER)
+        denied_policy = GameAccessPolicy((), InMemoryGameAccessAudit())
+        with self.assertRaises(SuspectError):
+            authorised_role_view_bp42(role, actor=player, policy=denied_policy)
+        resource = f"case/{role.case_id}/suspect-role/{role.role_id}/field/*"
+        policy = GameAccessPolicy((GameGrant(GameActorKind.PLAYER, "suspect.read", resource, "active_play"),), InMemoryGameAccessAudit())
+        view = authorised_role_view_bp42(role, actor=player, policy=policy)
+        self.assertEqual(view["role_id"], role.role_id)
+        self.assertNotIn("generator_truth", view)
+
+    def test_14_bp27_charge_must_match_person_case_and_be_authorised(self):
+        role = self.make_role()
+        referral = create_referral(referral_id="ref-1", case_ref=role.case_id, person_ref=role.person_ref,
+            offence_ref="offence-1", source_refs=("source-1",), actor_ref="player",
+            tick=2, event_id="legal-1", reason="refer for review")
+        submitted = submit_referral(referral, actor_ref="player", tick=3, event_id="legal-2", reason="submit")
+        authorised = decide_referral(submitted, decision="CHARGE", decision_ref="decision-1",
+            actor_ref="npc-director:legal", tick=4, event_id="legal-3", reason="legal decision", charge_ref="charge-1")
+        linked = link_bp27_legal_process(role, legal_process=authorised, actor="player", tick=2, event_id="event-2")
+        self.assertEqual(linked.legal_process_refs, ("ref-1",))
+        wrong = create_referral(referral_id="ref-2", case_ref=role.case_id, person_ref="person-other",
+            offence_ref="offence-1", source_refs=("source-1",), actor_ref="player",
+            tick=2, event_id="legal-4", reason="wrong person")
+        wrong = submit_referral(wrong, actor_ref="player", tick=3, event_id="legal-5", reason="submit")
+        wrong = decide_referral(wrong, decision="CHARGE", decision_ref="decision-2",
+            actor_ref="npc-director:legal", tick=4, event_id="legal-6", reason="decision", charge_ref="charge-2")
+        with self.assertRaises(SuspectError):
+            link_bp27_legal_process(role, legal_process=wrong, actor="player", tick=2, event_id="event-3")
+
+    def test_15_bp38_snapshot_is_typed_idempotent_and_preserves_case_identity(self):
+        role = self.make_role()
+        store = InMemoryRecordStore()
+        record = persist_role_bp38(role, store=store, actor_ref="player", tick=2, idempotency_key="bp18-role:sr-1:v1")
+        replay = persist_role_bp38(role, store=store, actor_ref="player", tick=2, idempotency_key="bp18-role:sr-1:v1")
+        self.assertEqual(record.record_id, replay.record_id)
+        self.assertEqual(record.owner_domain, "investigations")
+        self.assertEqual(set(record.references), {"case:case-9", "person:person-4"})
+        self.assertEqual(record.payload()["role_id"], "sr-1")
 
 if __name__ == "__main__":
     unittest.main()
