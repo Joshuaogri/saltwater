@@ -1,0 +1,183 @@
+"""BP36 PostgreSQL write boundary.
+
+The caller must supply a trusted connection factory bound to the intended
+(disposable/test or explicitly approved) database and the authoritative BP42
+authorization callback. Authorization is evaluated before opening a connection.
+This adapter never creates people or premises and never owns BP42 policy.
+"""
+from __future__ import annotations
+
+from typing import Callable
+
+from runtime.bp36_social_context import SocialContextError, require_social_context_access
+
+
+class BP36PostgresError(RuntimeError):
+    """A BP36 PostgreSQL operation failed or violated its contract."""
+
+
+def _required(value: str, name: str, limit: int = 200) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > limit:
+        raise SocialContextError(f"invalid {name}")
+    return value.strip()
+
+
+def _tick(value: int) -> int:
+    if type(value) is not int or value < 0:
+        raise SocialContextError("simulation tick must be a non-negative integer")
+    return value
+
+
+class BP36PostgresWriter:
+    """Append-only BP36 writer gated by the real BP42 policy adapter.
+
+    Only initial assertion/creation operations are provided here. Later state
+    transitions must append a new version/event under a reviewed schema contract;
+    this class deliberately does not UPDATE or DELETE social history.
+    """
+
+    def __init__(self, connect: Callable, authorize: Callable):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        if not callable(authorize):
+            raise TypeError("a trusted BP42 authorization callback is required")
+        self._connect = connect
+        self._authorize = authorize
+
+    def create_relationship(
+        self, *, relationship_type: str, person_ids: tuple[int, ...],
+        directionality: str, source_ref: str, basis: str, confidence: str,
+        visibility: str, actor_kind: str, actor_ref: str, tick: int,
+        idempotency_key: str,
+    ) -> str:
+        relationship_type = _required(relationship_type, "relationship type", 64).upper()
+        source_ref = _required(source_ref, "source reference")
+        basis = _required(basis, "relationship basis", 200)
+        actor_ref = _required(actor_ref, "actor reference")
+        idempotency_key = _required(idempotency_key, "idempotency key", 128)
+        tick = _tick(tick)
+        if not isinstance(person_ids, tuple) or len(person_ids) < 2:
+            raise SocialContextError("at least two canonical BP03 person IDs are required")
+        if any(type(person_id) is not int or person_id < 1 for person_id in person_ids):
+            raise SocialContextError("relationship parties must be canonical positive BP03 IDs")
+        if len(set(person_ids)) != len(person_ids):
+            raise SocialContextError("relationship parties must be unique")
+        if directionality not in {"RECIPROCAL", "DIRECTED", "MULTI_PARTY"}:
+            raise SocialContextError("invalid relationship directionality")
+        if directionality == "DIRECTED" and len(person_ids) != 2:
+            raise SocialContextError("directed relationships require exactly two parties")
+        if confidence not in {"UNASSESSED", "LOW", "MEDIUM", "HIGH"}:
+            raise SocialContextError("invalid confidence")
+        if visibility not in {"PUBLIC", "INTERNAL", "RESTRICTED", "CONFIDENTIAL"}:
+            raise SocialContextError("invalid visibility")
+
+        require_social_context_access(
+            authorize=self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            action="social_context.relationship.create",
+            resource="social_context:relationships",
+            purpose="social_context_recording",
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO sw_social.relationship_record
+                          (relationship_type,directionality,status,verification,
+                           confidence,visibility,basis,source_ref,created_tick,last_tick)
+                        VALUES (%s,%s,'ASSERTED','UNVERIFIED',%s,%s,%s,%s,%s,%s)
+                        RETURNING relationship_id::text
+                        """,
+                        (relationship_type, directionality, confidence, visibility,
+                         basis, source_ref, tick, tick),
+                    )
+                    row = cur.fetchone()
+                    if not row or not row[0]:
+                        raise BP36PostgresError("relationship insert returned no identifier")
+                    relationship_id = str(row[0])
+                    for position, person_id in enumerate(person_ids, start=1):
+                        cur.execute(
+                            """
+                            INSERT INTO sw_social.relationship_party
+                              (relationship_id,person_id,party_position)
+                            VALUES (%s,%s,%s)
+                            """,
+                            (relationship_id, person_id, position),
+                        )
+                    cur.execute(
+                        """
+                        INSERT INTO sw_social.social_context_event
+                          (aggregate_kind,aggregate_id,event_kind,effective_tick,
+                           actor_kind,actor_ref,source_ref,reason,idempotency_key,
+                           event_payload)
+                        VALUES ('relationship',%s::uuid,'RELATIONSHIP_ASSERTED',%s,
+                                %s,%s,%s,%s,%s,%s::jsonb)
+                        """,
+                        (relationship_id, tick, actor_kind, actor_ref, source_ref,
+                         basis, idempotency_key,
+                         __import__("json").dumps({
+                             "relationship_type": relationship_type,
+                             "person_ids": list(person_ids),
+                             "directionality": directionality,
+                             "confidence": confidence,
+                             "visibility": visibility,
+                         })),
+                    )
+            return relationship_id
+        except SocialContextError:
+            raise
+        except Exception as exc:
+            raise BP36PostgresError("BP36 relationship transaction failed") from exc
+
+    def create_household(
+        self, *, source_ref: str, actor_kind: str, actor_ref: str, tick: int,
+        idempotency_key: str, premises_ref: str | None = None,
+        temporary_basis: str | None = None,
+    ) -> str:
+        source_ref = _required(source_ref, "source reference")
+        actor_ref = _required(actor_ref, "actor reference")
+        idempotency_key = _required(idempotency_key, "idempotency key", 128)
+        tick = _tick(tick)
+        if (premises_ref is None) == (temporary_basis is None):
+            raise SocialContextError("provide exactly one BP04 premises reference or temporary basis")
+        if premises_ref is not None:
+            premises_ref = _required(premises_ref, "premises reference", 240)
+        if temporary_basis is not None:
+            temporary_basis = _required(temporary_basis, "temporary household basis", 240)
+        require_social_context_access(
+            authorize=self._authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+            action="social_context.household.create",
+            resource="social_context:households",
+            purpose="social_context_recording",
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO sw_social.household_record
+                          (premises_ref,temporary_basis,status,source_ref,created_tick)
+                        VALUES (%s,%s,'ACTIVE',%s,%s)
+                        RETURNING household_id::text
+                        """,
+                        (premises_ref, temporary_basis, source_ref, tick),
+                    )
+                    row = cur.fetchone()
+                    if not row or not row[0]:
+                        raise BP36PostgresError("household insert returned no identifier")
+                    household_id = str(row[0])
+                    cur.execute(
+                        """
+                        INSERT INTO sw_social.social_context_event
+                          (aggregate_kind,aggregate_id,event_kind,effective_tick,
+                           actor_kind,actor_ref,source_ref,reason,idempotency_key,event_payload)
+                        VALUES ('household',%s::uuid,'HOUSEHOLD_CREATED',%s,
+                                %s,%s,%s,'household formed',%s,'{}'::jsonb)
+                        """,
+                        (household_id, tick, actor_kind, actor_ref, source_ref, idempotency_key),
+                    )
+            return household_id
+        except SocialContextError:
+            raise
+        except Exception as exc:
+            raise BP36PostgresError("BP36 household transaction failed") from exc
