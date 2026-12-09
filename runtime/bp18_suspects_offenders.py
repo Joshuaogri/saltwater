@@ -225,6 +225,7 @@ def authorised_role_view_bp42(role_record, *, actor, policy, purpose="active_pla
         raise SuspectError("BP42 denied BP18 role disclosure") from exc
     return {
         "role_id": role_record.role_id, "person_ref": role_record.person_ref,
+        "bp03_person_id": role_record.bp03_person_id,
         "case_id": role_record.case_id, "role": role_record.role,
         "state": role_record.state, "basis": role_record.basis,
         "source_refs": role_record.source_refs, "identity_kind": role_record.identity_kind,
@@ -265,6 +266,7 @@ def persist_role_bp38(role_record, *, store, actor_ref, tick, idempotency_key):
     from dataclasses import asdict
     payload = {
         "role_id": role_record.role_id, "person_ref": role_record.person_ref,
+        "bp03_person_id": role_record.bp03_person_id,
         "case_id": role_record.case_id, "role": role_record.role,
         "state": role_record.state, "basis": role_record.basis,
         "source_refs": list(role_record.source_refs), "identity_kind": role_record.identity_kind,
