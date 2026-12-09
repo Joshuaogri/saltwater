@@ -8,6 +8,7 @@ from runtime.bp14_occurrence_expansion import (
     generate_expanded_occurrence,
     load_expansion_catalogue,
     setting_context_code_for_pattern,
+    impact_profile_codes_for_family,
 )
 from runtime.crime_occurrence import WorldLocation, WorldPerson
 
@@ -71,6 +72,18 @@ class BP14ExpansionTests(unittest.TestCase):
                 )
                 self.assertEqual(result.occurrence.offence_family_code, family)
                 self.assertNotEqual(result.impact_profile["code"], "")
+
+    def test_each_existing_crime_family_has_only_defined_impact_profiles(self):
+        from runtime.crime_scenario_catalogue import load_catalogue
+        catalogue_codes = {row["code"] for row in load_expansion_catalogue()["impact_profiles"]}
+        families = {row["offence_family_code"] for row in load_catalogue()}
+        for family in families:
+            with self.subTest(family=family):
+                allowed = impact_profile_codes_for_family(family)
+                self.assertTrue(allowed)
+                self.assertTrue(set(allowed).issubset(catalogue_codes))
+        with self.assertRaises(ValueError):
+            impact_profile_codes_for_family("UNKNOWN_FAMILY")
 
     def test_expansion_is_deterministic_for_same_seed(self):
         self.assertEqual(self.generate(), self.generate())
