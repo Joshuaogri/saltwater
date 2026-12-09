@@ -470,6 +470,33 @@ class BP16InvestigationTests(unittest.TestCase):
             source_versions={source_ref:current}, **common)
         self.assertEqual(updated.items[-1].record_id, "DEC-BP23-CURRENT")
 
+    def test_bp16_decision_pins_live_bp22_scene_owner_version(self):
+        from runtime.bp16_investigation import record_decision
+        from runtime.bp22_crime_scenes import (
+            create_scene, set_scene_state, make_source_version_reader)
+        scene = create_scene(scene_id="scene-bp16-1", scene_type="ROOM",
+            location_ref="BP04:PREMISES-1", authority_ref="GAME-AUTHORITY",
+            purpose="Examine reported location", actor_ref="player",
+            tick=1, event_id="bp22-e1")
+        reader = make_source_version_reader(
+            lambda scene_id: scene if scene_id == scene.scene_id else None)
+        source_ref = "BP22:SCENE-scene-bp16-1"
+        pinned = reader(source_ref)
+        common = dict(question="Whether to reopen scene examination",
+            rationale="Review current scene status and access history",
+            decision="Request scene review", source_refs=(source_ref,),
+            actor_ref="player", tick=2, reason="Record scene-version decision",
+            source_version_reader=reader)
+        inv = record_decision(self.inv, decision_id="DEC-BP22-PINNED",
+            source_versions={source_ref:pinned}, **common)
+        self.assertEqual(inv.items[-1].record_id, "DEC-BP22-PINNED")
+        scene = set_scene_state(scene, state="DESIGNATED",
+            actor_ref="npc-director:scene-manager", tick=2,
+            event_id="bp22-e2", reason="Scene designated")
+        with self.assertRaisesRegex(InvestigationError, "does not match"):
+            record_decision(self.inv, decision_id="DEC-BP22-STALE",
+                source_versions={source_ref:pinned}, **common)
+
     def test_decisions_require_exact_immutable_version_for_each_source(self):
         from runtime.bp16_investigation import record_decision
         with self.assertRaises(InvestigationError):
