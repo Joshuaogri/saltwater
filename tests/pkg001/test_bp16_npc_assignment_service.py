@@ -126,6 +126,66 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         self.assertEqual(result["world_tick"], 5)
         self.assertEqual(len(assignment.calls), 1)
 
+    def test_supervisor_routes_start_and_result_proposals_to_durable_task_service(self):
+        class Assignment:
+            def assign(self, *args, **kwargs):
+                raise AssertionError("task action should be selected when no assignment is proposed")
+        class TaskService:
+            def __init__(self): self.calls = []
+            def start_task(self, *args, **kwargs):
+                self.calls.append(("START_TASK", args, kwargs))
+                return {"task_id": args[1], "record_version": 4}
+            def record_result(self, *args, **kwargs):
+                self.calls.append(("RECORD_RESULT", args, kwargs))
+                return {"task_id": args[1], "record_version": 5}
+        task_service = TaskService()
+        proposals = [
+            {
+                "action": "START_TASK", "investigation_id": "INV-READY",
+                "task_id": "TASK-READY", "npc_ref": "npc-director:one",
+                "personnel_id": "PERS-1", "authority_ref": "AUTH",
+                "reason": "NPC starts assigned work", "event_id": "EV-START",
+                "idempotency_key": "bp16-start-cycle-1", "simulation_paused": False,
+            },
+            {
+                "action": "RECORD_RESULT", "investigation_id": "INV-READY",
+                "task_id": "TASK-READY", "npc_ref": "npc-director:one",
+                "personnel_id": "PERS-1", "authority_ref": "AUTH",
+                "reason": "NPC records outcome", "event_id": "EV-RESULT",
+                "idempotency_key": "bp16-result-cycle-2", "simulation_paused": False,
+                "result_category": "NO_HIT", "result_summary": "No match located.",
+                "result_source_refs": ("BP19:RECORD-1",),
+            },
+        ]
+        supervisor = BP16NPCInvestigationSupervisor(
+            Assignment(), lambda tick: None, task_service=task_service,
+            next_task_action=lambda tick: proposals.pop(0),
+        )
+        started = supervisor.run_cycle(world_tick=6)
+        completed = supervisor.run_cycle(world_tick=7)
+        self.assertEqual(started["status"], "STARTED")
+        self.assertEqual(started["record_version"], 4)
+        self.assertEqual(completed["status"], "RESULT_RECORDED")
+        self.assertEqual(completed["record_version"], 5)
+        self.assertEqual([call[0] for call in task_service.calls],
+                         ["START_TASK", "RECORD_RESULT"])
+        self.assertEqual(task_service.calls[0][2]["world_tick"], 6)
+        self.assertEqual(task_service.calls[1][2]["result_source_refs"],
+                         ("BP19:RECORD-1",))
+
+    def test_supervisor_fails_closed_for_malformed_or_unsupported_task_actions(self):
+        class Assignment:
+            def assign(self, *args, **kwargs): raise AssertionError
+        class TaskService:
+            def start_task(self, *args, **kwargs): raise AssertionError
+            def record_result(self, *args, **kwargs): raise AssertionError
+        supervisor = BP16NPCInvestigationSupervisor(
+            Assignment(), lambda tick: None, task_service=TaskService(),
+            next_task_action=lambda tick: {"action": "DELETE_TASK"},
+        )
+        with self.assertRaises(ValueError):
+            supervisor.run_cycle(world_tick=1)
+
     def test_supervisor_preserves_blocked_work_without_fallback_assignment(self):
         class Assignment:
             def assign(self, *args, **kwargs):
