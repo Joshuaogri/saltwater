@@ -235,7 +235,8 @@ class BP16InvestigationTests(unittest.TestCase):
         with self.assertRaises(InvestigationError):
             set_investigation_status(inv, new_status="ACTIVE",
                 actor_ref="npc-director:supervisor", tick=4, reason="Reopen without review",
-                event_id="REOPEN-NO")
+                event_id="REOPEN-NO", approval_ref="AUTH:REOPEN-NO",
+                supervisor_ref="npc-director:supervisor")
         inv = record_review(inv, review_id="REV-REOPEN", reviewer_ref="npc-director:supervisor",
             scope="REOPENING", outcome="APPROVE_REOPEN", actor_ref="npc-director:supervisor",
             tick=4, reason="New material review", event_id="REV-REOPEN-E")
