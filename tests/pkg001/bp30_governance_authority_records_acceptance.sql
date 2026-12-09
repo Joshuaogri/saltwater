@@ -47,6 +47,33 @@ BEGIN
   ) INTO v_ok;
   IF v_ok THEN RAISE EXCEPTION 'decision incorrectly authorised before effective tick'; END IF;
 
+  SELECT sw_governance.decision_authorises(
+    v_id,'TEST-APPROVER','organisation_reorganisation',
+    'police_service','SWPS-DEP-OTHER',5
+  ) INTO v_ok;
+  IF v_ok THEN RAISE EXCEPTION 'decision incorrectly authorised outside its exact scope'; END IF;
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,expires_tick,
+    rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP30-EXPIRED-DECISION','organisation_reorganisation','approved',
+    'TEST-PROPOSER','TEST-APPROVER','TEST-BP30-REORG-GRANT',
+    'police_service','SWPS-DEP-001',5,6,
+    'Disposable BP30 expiry boundary','BP30:acceptance','bp30-reorg-expiry-0001'
+  );
+  SELECT sw_governance.decision_authorises(
+    'TEST-BP30-EXPIRED-DECISION','TEST-APPROVER','organisation_reorganisation',
+    'police_service','SWPS-DEP-001',5
+  ) INTO v_ok;
+  IF NOT v_ok THEN RAISE EXCEPTION 'decision was not authorised before its expiry tick'; END IF;
+  SELECT sw_governance.decision_authorises(
+    'TEST-BP30-EXPIRED-DECISION','TEST-APPROVER','organisation_reorganisation',
+    'police_service','SWPS-DEP-001',6
+  ) INTO v_ok;
+  IF v_ok THEN RAISE EXCEPTION 'expired governance decision remained authorised'; END IF;
+
   INSERT INTO sw_governance.authority_grant_event(
     authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
   ) VALUES (
