@@ -638,12 +638,20 @@ class BP16InvestigationTests(unittest.TestCase):
     def test_handover_contains_only_known_task_and_explicit_knowledge(self):
         inv = add_task(self.inv, task_id="T-1", description="Review source",
             actor_ref="player", tick=2, reason="Player task")
+        inv = add_lead(inv, lead_id="LEAD-HO-1", description="Unresolved account",
+            basis="Source-linked enquiry", source_refs=("BP21:ITEM-1",),
+            source_versions={"BP21:ITEM-1":"v4"}, actor_ref="player", tick=3,
+            reason="Preserve unresolved lead")
         inv = create_handover(inv, handover_id="HO-1", from_ref="player",
             to_ref="npc-director:officer-1", open_task_refs=("T-1",),
-            knowledge_refs=("BP19:STATEMENT-1",), actor_ref="player",
-            tick=3, reason="Transfer knowledge")
+            knowledge_refs=("BP19:STATEMENT-1","BP21:ITEM-1"),
+            unresolved_lead_refs=("LEAD-HO-1",), actor_ref="player",
+            tick=4, reason="Transfer knowledge")
         self.assertEqual(inv.items[-1].status, "PENDING")
-        self.assertEqual(inv.events[-1].source_refs, ("BP19:STATEMENT-1",))
+        self.assertEqual(inv.events[-1].source_refs, ("BP19:STATEMENT-1","BP21:ITEM-1"))
+        attrs = dict(inv.items[-1].attributes)
+        self.assertEqual(attrs["unresolved_lead_refs"], ("LEAD-HO-1",))
+        self.assertEqual(attrs["source_versions"], {"BP21:ITEM-1":"v4"})
 
     def test_npc_work_result_requires_authority_knowledge_and_active_simulation(self):
         inv = add_task(self.inv, task_id="T-1", description="Check a supplied record",
