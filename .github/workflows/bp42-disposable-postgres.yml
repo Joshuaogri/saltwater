@@ -62,6 +62,8 @@ jobs:
       - name: Apply only BP42 prerequisites to disposable PostgreSQL
         run: |
           psql -v ON_ERROR_STOP=1 -f db/migrations/0001_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0002_runtime_city_population.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0040_game_execution_roles.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
       - name: Verify session scope, deny precedence, role revocation, grant expiry and revocation, and database ACLs
