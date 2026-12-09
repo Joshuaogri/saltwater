@@ -8,6 +8,7 @@ import psycopg
 from runtime.bp36_postgres import BP36PostgresError, BP36PostgresWriter
 from runtime.bp36_social_context import SocialContextError
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
+from runtime.postgres_security import PostgresSessionVerifier
 
 
 class BP36PostgresIntegrationTests(unittest.TestCase):
@@ -91,9 +92,33 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
                     """,
                     (action, resource, purpose, principal_id, policy_version),
                 )
+            matching = conn.execute(
+                """
+                SELECT grant_id,effect,principal_id,policy_version
+                FROM sw_auth.matching_permission_grants(
+                  %s,%s,%s,%s,now()
+                )
+                """,
+                (session_id, actions[0][0], actions[0][1], actions[0][2]),
+            ).fetchall()
+        self.assertEqual(len(matching), 1, f"BP42 matching-grant function returned {matching!r}")
+        verified = PostgresSessionVerifier(self.connect).verify(token)
+        self.assertIsNotNone(verified, "BP42 PostgreSQL session verifier rejected the seeded player session")
+        self.assertEqual(verified.principal_id, principal_id)
+        self.assertEqual(verified.policy_version, policy_version)
         authorize = create_bp36_postgres_authorizer(
             self.connect, lambda actor: token if actor == actor_ref else None,
         )
+        if not authorize("player", actor_ref, actions[0][0], actions[0][1], actions[0][2]):
+            with self.connect() as conn:
+                diagnostic = conn.execute(
+                    """
+                    SELECT allowed,reason,action,resource,purpose,policy_version
+                    FROM sw_auth.audit WHERE session_id=%s ORDER BY audit_id DESC LIMIT 1
+                    """,
+                    (session_id,),
+                ).fetchone()
+            self.fail(f"BP42 durable authorization denied the seeded grant: {diagnostic!r}")
         writer = BP36PostgresWriter(self.connect, authorize)
 
         household_key = f"bp36:integration:household:{suffix}"
