@@ -466,8 +466,8 @@ class BP16InvestigationTests(unittest.TestCase):
             access_policy=policy)
         record = next(x for x in linked.items if x.record_id=="XCASE:XCASE-ALLOWED")
         details = dict(record.attributes)
-        self.assertIn(source_ref, linked.source_refs)
-        self.assertEqual(details["source_version"], "v7")
+        self.assertEqual(details["source_ref"], source_ref)
+        self.assertEqual(linked.source_refs, ())  # reference-only item; no source content is copied into the investigation
         self.assertEqual(details["other_case_ref"], "C-OTHER")
         self.assertFalse(details["content_copied"])
         self.assertTrue(details["access_checked_for_both_cases"])
