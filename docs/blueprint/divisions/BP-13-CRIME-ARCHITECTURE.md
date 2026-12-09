@@ -23,9 +23,9 @@ A classification is a game label, not proof that a crime happened and never proo
 
 ## Catalogue
 
-The initial simple catalogue contains 16 crime categories: theft, burglary, robbery, fraud, embezzlement, extortion, assault, homicide, unlawful restraint, arson, sabotage, cyber intrusion, identity/document abuse, exploitation, corruption and smuggling.
+The initial selectable Saltwater catalogue contains 16 crime categories: theft, burglary, robbery, fraud, embezzlement, extortion, assault, homicide, unlawful restraint, arson, sabotage, cyber intrusion, identity/document abuse, exploitation, corruption and smuggling.
 
-It also contains 8 non-crime categories: welfare check, missing person, accident, public safety hazard, service disruption, false alarm, civil dispute and assistance request.
+It also contains 8 non-crime categories: welfare check, missing person, accident, public safety hazard, service disruption, false alarm, civil dispute and assistance request. The first external reference import is the UNODC International Classification of Crime for Statistical Purposes (ICCS), version 1.0: 11 Level 1 sections arranged within a four-level hierarchy. It is stored separately in `data/crime/reference_catalogues/unodc_iccs_v1_0.json` and exposed through `runtime/bp13_reference_catalogues.py`. These 11 broad sections are reference headings, not extra selectable offences; lower-level entries and national mappings will be added only from sourced material.
 
 The existing 1,600 scenario archetypes remain in BP14's generation catalogue. They are scenario templates, not 1,600 separate legal definitions. BP13 supplies the simple classification labels used by those scenarios.
 
@@ -40,7 +40,9 @@ BP13 links to incidents and occurrences; it does not duplicate them or decide gu
 
 ## Implementation
 
-- `data/crime/classification_catalogue_v1.json`: the small versioned catalogue.
+- `data/crime/classification_catalogue_v1.json`: the small versioned selectable catalogue.
+- `data/crime/reference_catalogues/unodc_iccs_v1_0.json`: first sourced international reference catalogue (11 ICCS Level 1 sections).
+- `runtime/bp13_reference_catalogues.py`: read-only reference catalogue loader.
 - `runtime/bp13_crime_classification.py`: explicit-code classification rules.
 - `tests/pkg001/test_bp13_crime_classification.py`: focused acceptance tests.
 
@@ -48,7 +50,7 @@ The classifier does not guess from narrative, infer guilt, assign suspect roles 
 
 ## Acceptance
 
-BP13's focused tests verify catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, and rejection of invalid categories, actors and statuses.
+BP13's focused tests verify selectable catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, invalid categories, actors and statuses, plus the imported ICCS reference catalogue's 11 unique top-level sections and four-level hierarchy metadata.
 
 **Verification:** The focused `crime-classification` regression group passed in Saltwater fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), including `tests.pkg001.test_bp13_crime_classification`, the crime scenario catalogue, occurrence and hidden-truth firewall tests. The full PKG-001 disposable PostgreSQL validation [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016) also passed on commit `2de88fc708e8fd90e529f3003d5b5d20906a19f7`. This closes the BP13 scope defined in this document; it does not turn BP14's 1,600 scenario archetypes into 1,600 legal definitions.
 
