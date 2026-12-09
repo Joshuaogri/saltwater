@@ -1,19 +1,40 @@
-"""BP16 lightweight, player-directed investigative work for Saltwater.
+"""BP16 player-directed investigative work for Saltwater.
 
-BP16 references BP15 cases and source-domain records; it never copies source
-records or reads BP14 hidden occurrence truth. Immutable values make history
-append-only. Persistence belongs to BP38/BP39.
+BP16 owns investigative work objects and their chronology. BP15 owns cases;
+BP17-BP27 own their specialist source records; BP14 hidden occurrence truth is
+never read. All state is immutable and advances only on explicit in-world ticks.
 """
 from __future__ import annotations
+
 from dataclasses import dataclass, replace
+import json
+from typing import Any, Mapping
 
 ACTORS = ("player", "npc-director:")
 INVESTIGATION_STATES = frozenset({"OPEN", "ACTIVE", "PAUSED", "BLOCKED", "DORMANT", "CLOSED"})
 TASK_STATES = frozenset({"OPEN", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "BLOCKED", "CANCELLED"})
+ITEM_KINDS = frozenset({
+    "WORKSTREAM", "OBJECTIVE", "LEAD", "HYPOTHESIS", "DECISION",
+    "SPECIALIST_REQUEST", "REVIEW", "HANDOVER", "DEPENDENCY", "TEAM_MEMBER",
+    "CHRONOLOGY_NOTE", "TASK_RESULT",
+})
+LEAD_DISPOSITIONS = frozenset({
+    "UNASSESSED", "ACCEPTED", "ASSIGNED", "ACTIVE", "AWAITING_RESPONSE",
+    "BLOCKED", "DEFERRED", "EXHAUSTED", "UNSUPPORTED", "CONTRADICTED",
+    "DUPLICATE", "OUT_OF_SCOPE", "COMPLETED", "REOPENED", "RETAINED",
+})
+REQUEST_OUTCOMES = frozenset({
+    "FULFILLED", "PARTIAL", "DECLINED", "UNAVAILABLE", "NO_HIT",
+    "INCONCLUSIVE", "DELAYED", "WITHDRAWN", "INVALID", "CLARIFICATION",
+})
+PROTECTED_KEYS = frozenset({
+    "hidden_truth", "perpetrator", "culprit", "accomplice", "generator_truth",
+    "secret_solution", "bp14_truth",
+})
 
 
 class InvestigationError(ValueError):
-    """Invalid investigative action or record."""
+    """Invalid investigative action, record or transition."""
 
 
 def _required(value: str, name: str) -> str:
@@ -29,6 +50,39 @@ def _actor(value: str) -> str:
     raise PermissionError("actor must be the player or an NPC Director actor")
 
 
+def _tick(value: int, minimum: int = 0) -> int:
+    if type(value) is not int or value < minimum:
+        raise InvestigationError("tick must be a non-negative monotonic integer")
+    return value
+
+
+def _attributes(values: Mapping[str, Any]) -> tuple[tuple[str, Any], ...]:
+    if not isinstance(values, Mapping):
+        raise InvestigationError("record attributes must be a mapping")
+    keys = {str(k).strip().lower() for k in values}
+    if keys & PROTECTED_KEYS:
+        raise PermissionError("protected occurrence truth is not an investigative input")
+    try:
+        encoded = json.dumps(dict(values), sort_keys=True, separators=(",", ":"), allow_nan=False)
+        if len(encoded.encode("utf-8")) > 32768:
+            raise InvestigationError("investigative record exceeds 32 KiB")
+    except (TypeError, ValueError) as exc:
+        if isinstance(exc, InvestigationError):
+            raise
+        raise InvestigationError("record attributes must be finite JSON-compatible values") from exc
+    return tuple(sorted(((str(k), _freeze(v)) for k, v in values.items()), key=lambda p: p[0]))
+
+
+def _freeze(value: Any) -> Any:
+    if isinstance(value, dict):
+        return tuple(sorted((str(k), _freeze(v)) for k, v in value.items()))
+    if isinstance(value, list):
+        return tuple(_freeze(v) for v in value)
+    if isinstance(value, tuple):
+        return tuple(_freeze(v) for v in value)
+    return value
+
+
 @dataclass(frozen=True, slots=True)
 class InvestigationEvent:
     event_id: str
@@ -37,6 +91,7 @@ class InvestigationEvent:
     tick: int
     reason: str
     subject_ref: str | None = None
+    source_refs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +101,22 @@ class InvestigationTask:
     status: str
     owner_ref: str | None
     created_tick: int
+    required_capabilities: tuple[str, ...] = ()
+    required_authorities: tuple[str, ...] = ()
+    knowledge_refs: tuple[str, ...] = ()
+    dependencies: tuple[str, ...] = ()
+    result_category: str | None = None
+    result_summary: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class InvestigationItem:
+    record_id: str
+    kind: str
+    status: str
+    created_by: str
+    created_tick: int
+    attributes: tuple[tuple[str, Any], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,49 +130,85 @@ class Investigation:
     tasks: tuple[InvestigationTask, ...]
     source_refs: tuple[str, ...]
     events: tuple[InvestigationEvent, ...]
+    items: tuple[InvestigationItem, ...] = ()
+    version: int = 1
+
+
+@dataclass(frozen=True, slots=True)
+class InvestigationPortfolio:
+    """A case may have multiple separately identified investigations."""
+    case_id: str
+    investigations: tuple[Investigation, ...] = ()
 
 
 def _append(inv: Investigation, *, event_id: str, kind: str, actor_ref: str,
-            tick: int, reason: str, subject_ref: str | None = None) -> tuple[InvestigationEvent, ...]:
+            tick: int, reason: str, subject_ref: str | None = None,
+            source_refs: tuple[str, ...] = ()) -> tuple[InvestigationEvent, ...]:
     event_id = _required(event_id, "event_id")
-    if type(tick) is not int or tick < inv.created_tick or (inv.events and tick < inv.events[-1].tick):
-        raise InvestigationError("event tick must be monotonic and not precede creation")
+    _tick(tick, inv.created_tick)
+    if inv.events and tick < inv.events[-1].tick:
+        raise InvestigationError("event tick must be monotonic")
     if any(e.event_id == event_id for e in inv.events):
         raise InvestigationError("event IDs must be unique")
-    event = InvestigationEvent(event_id, kind, _actor(actor_ref), tick,
-                               _required(reason, "reason"), subject_ref)
+    refs = tuple(_required(x, "source_ref") for x in source_refs)
+    if len(refs) != len(set(refs)):
+        raise InvestigationError("source references must be unique")
+    event = InvestigationEvent(event_id, _required(kind, "kind"), _actor(actor_ref),
+                               tick, _required(reason, "reason"), subject_ref, refs)
     return inv.events + (event,)
 
 
 def create_investigation(*, investigation_id: str, case_id: str, title: str,
                           actor_ref: str, tick: int) -> Investigation:
-    """Open investigative work under an existing BP15 case ID."""
     iid, cid, title = (_required(investigation_id, "investigation_id"),
                        _required(case_id, "case_id"), _required(title, "title"))
-    actor = _actor(actor_ref)
-    if type(tick) is not int or tick < 0:
-        raise InvestigationError("tick must be a non-negative integer")
+    actor, tick = _actor(actor_ref), _tick(tick)
     inv = Investigation(iid, cid, title, "OPEN", actor, tick, (), (), ())
     return replace(inv, events=_append(inv, event_id=f"{iid}:E001",
         kind="INVESTIGATION_OPENED", actor_ref=actor, tick=tick, reason="Investigation opened"))
 
 
+def add_investigation(portfolio: InvestigationPortfolio, investigation: Investigation) -> InvestigationPortfolio:
+    if not isinstance(portfolio, InvestigationPortfolio) or not isinstance(investigation, Investigation):
+        raise InvestigationError("portfolio and investigation are required")
+    if portfolio.case_id != investigation.case_id:
+        raise InvestigationError("investigation must belong to the portfolio case")
+    if any(x.investigation_id == investigation.investigation_id for x in portfolio.investigations):
+        raise InvestigationError("investigation IDs must be unique within a case")
+    return replace(portfolio, investigations=portfolio.investigations + (investigation,))
+
+
 def add_task(inv: Investigation, *, task_id: str, description: str,
-             actor_ref: str, tick: int, reason: str) -> Investigation:
+             actor_ref: str, tick: int, reason: str,
+             required_capabilities: tuple[str, ...] = (),
+             required_authorities: tuple[str, ...] = (),
+             knowledge_refs: tuple[str, ...] = (),
+             dependencies: tuple[str, ...] = ()) -> Investigation:
     if not isinstance(inv, Investigation) or inv.status == "CLOSED":
         raise InvestigationError("an open investigation is required")
     task_id, description = _required(task_id, "task_id"), _required(description, "description")
     if any(t.task_id == task_id for t in inv.tasks):
         raise InvestigationError("task IDs must be unique within an investigation")
+    known_ids = {t.task_id for t in inv.tasks}
+    deps = tuple(_required(x, "dependency") for x in dependencies)
+    if len(deps) != len(set(deps)) or task_id in deps or any(x not in known_ids for x in deps):
+        raise InvestigationError("task dependencies must be unique existing task IDs")
+    if any(_required(x, "capability") == "" for x in required_capabilities):
+        raise InvestigationError("invalid capability")
     events = _append(inv, event_id=f"{task_id}:CREATED", kind="TASK_CREATED",
-                     actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=task_id)
-    task = InvestigationTask(task_id, description, "OPEN", None, tick)
-    return replace(inv, status="ACTIVE", tasks=inv.tasks + (task,), events=events)
+        actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=task_id,
+        source_refs=tuple(knowledge_refs))
+    task = InvestigationTask(task_id, description, "OPEN", None, tick,
+        tuple(sorted(set(required_capabilities))), tuple(sorted(set(required_authorities))),
+        tuple(sorted(set(knowledge_refs))), deps)
+    return replace(inv, status="ACTIVE", tasks=inv.tasks + (task,), events=events, version=inv.version + 1)
 
 
 def update_task(inv: Investigation, *, task_id: str, new_status: str,
                 actor_ref: str, tick: int, reason: str,
-                owner_ref: str | None = None, event_id: str) -> Investigation:
+                owner_ref: str | None = None, event_id: str,
+                result_category: str | None = None,
+                result_summary: str | None = None) -> Investigation:
     if not isinstance(inv, Investigation) or inv.status == "CLOSED":
         raise InvestigationError("an open investigation is required")
     if new_status not in TASK_STATES:
@@ -109,58 +216,246 @@ def update_task(inv: Investigation, *, task_id: str, new_status: str,
     found = next((t for t in inv.tasks if t.task_id == task_id), None)
     if found is None:
         raise InvestigationError("task not found")
-    allowed = {
-        "OPEN": {"ASSIGNED", "CANCELLED"},
-        "ASSIGNED": {"IN_PROGRESS", "BLOCKED", "CANCELLED"},
-        "IN_PROGRESS": {"COMPLETED", "BLOCKED", "CANCELLED"},
-        "BLOCKED": {"ASSIGNED", "IN_PROGRESS", "CANCELLED"},
-        "COMPLETED": set(), "CANCELLED": set(),
-    }
+    allowed = {"OPEN": {"ASSIGNED", "CANCELLED"}, "ASSIGNED": {"IN_PROGRESS", "BLOCKED", "CANCELLED"},
+        "IN_PROGRESS": {"COMPLETED", "BLOCKED", "CANCELLED"}, "BLOCKED": {"ASSIGNED", "IN_PROGRESS", "CANCELLED"},
+        "COMPLETED": set(), "CANCELLED": set()}
     if new_status not in allowed[found.status]:
         raise InvestigationError(f"invalid task transition: {found.status} -> {new_status}")
     owner = _actor(owner_ref) if owner_ref is not None else found.owner_ref
     if new_status == "ASSIGNED" and owner is None:
         raise InvestigationError("an assigned task requires an owner")
+    if new_status == "COMPLETED" and not _required(result_category or "", "result_category"):
+        raise InvestigationError("completion requires an actual outcome category")
+    if new_status == "COMPLETED":
+        result_summary = _required(result_summary or "", "result_summary")
+        for dep in found.dependencies:
+            prior = next(t for t in inv.tasks if t.task_id == dep)
+            if prior.status != "COMPLETED":
+                raise InvestigationError("task cannot complete while a dependency is unresolved")
     events = _append(inv, event_id=event_id, kind="TASK_" + new_status,
-                     actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=task_id)
-    changed = replace(found, status=new_status, owner_ref=owner)
+        actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=task_id,
+        source_refs=found.knowledge_refs)
+    changed = replace(found, status=new_status, owner_ref=owner,
+        result_category=result_category if new_status == "COMPLETED" else found.result_category,
+        result_summary=result_summary if new_status == "COMPLETED" else found.result_summary)
     tasks = tuple(changed if t.task_id == task_id else t for t in inv.tasks)
-    return replace(inv, status="ACTIVE", tasks=tasks, events=events)
+    return replace(inv, status="ACTIVE", tasks=tasks, events=events, version=inv.version + 1)
 
 
 def link_source(inv: Investigation, *, source_ref: str, actor_ref: str,
-                tick: int, reason: str, event_id: str) -> Investigation:
-    """Link an existing source record by reference; never copy or promote it."""
+                tick: int, reason: str, event_id: str,
+                source_version: str | None = None) -> Investigation:
     source_ref = _required(source_ref, "source_ref")
     if source_ref in inv.source_refs:
         raise InvestigationError("source reference already linked")
-    events = _append(inv, event_id=event_id, kind="SOURCE_LINKED",
-                     actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=source_ref)
-    return replace(inv, source_refs=inv.source_refs + (source_ref,), events=events)
+    attrs = (("source_version", source_version),) if source_version is not None else ()
+    events = _append(inv, event_id=event_id, kind="SOURCE_LINKED", actor_ref=actor_ref,
+        tick=tick, reason=reason, subject_ref=source_ref, source_refs=(source_ref,))
+    item = InvestigationItem(f"SRC:{source_ref}", "SOURCE_REFERENCE", "LINKED",
+        _actor(actor_ref), tick, attrs)
+    return replace(inv, source_refs=inv.source_refs + (source_ref,), events=events,
+        items=inv.items + (item,), version=inv.version + 1)
 
 
 def record_action(inv: Investigation, *, action: str, actor_ref: str,
-                  tick: int, reason: str, event_id: str) -> Investigation:
-    """Append an attributed action/decision without asserting its success."""
+                  tick: int, reason: str, event_id: str,
+                  source_refs: tuple[str, ...] = ()) -> Investigation:
     action = _required(action, "action")
     events = _append(inv, event_id=event_id, kind="INVESTIGATIVE_ACTION",
-                     actor_ref=actor_ref, tick=tick, reason=f"{reason.strip()}: {action}")
-    return replace(inv, events=events)
+        actor_ref=actor_ref, tick=tick, reason=f"{_required(reason, 'reason')}: {action}",
+        source_refs=source_refs)
+    return replace(inv, events=events, version=inv.version + 1)
 
 
 def set_investigation_status(inv: Investigation, *, new_status: str,
                              actor_ref: str, tick: int, reason: str,
                              event_id: str) -> Investigation:
-    allowed = {
-        "OPEN": {"ACTIVE", "PAUSED", "BLOCKED", "DORMANT", "CLOSED"},
+    allowed = {"OPEN": {"ACTIVE", "PAUSED", "BLOCKED", "DORMANT", "CLOSED"},
         "ACTIVE": {"PAUSED", "BLOCKED", "DORMANT", "CLOSED"},
         "PAUSED": {"ACTIVE", "BLOCKED", "DORMANT", "CLOSED"},
         "BLOCKED": {"ACTIVE", "PAUSED", "DORMANT", "CLOSED"},
-        "DORMANT": {"ACTIVE", "CLOSED"},
-        "CLOSED": set(),
-    }
+        "DORMANT": {"ACTIVE", "CLOSED"}, "CLOSED": set()}
     if new_status not in allowed.get(inv.status, set()):
         raise InvestigationError(f"invalid investigation transition: {inv.status} -> {new_status}")
     events = _append(inv, event_id=event_id, kind="INVESTIGATION_" + new_status,
-                     actor_ref=actor_ref, tick=tick, reason=reason)
-    return replace(inv, status=new_status, events=events)
+        actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(inv, status=new_status, events=events, version=inv.version + 1)
+
+
+def add_work_item(inv: Investigation, *, record_id: str, kind: str,
+                  actor_ref: str, tick: int, reason: str,
+                  attributes: Mapping[str, Any], status: str = "OPEN",
+                  source_refs: tuple[str, ...] = ()) -> Investigation:
+    """Create a workstream, objective, lead, hypothesis, decision, request, review or handover."""
+    if inv.status == "CLOSED":
+        raise InvestigationError("closed investigation cannot receive new work")
+    if kind not in ITEM_KINDS:
+        raise InvestigationError("unsupported investigative work item kind")
+    record_id = _required(record_id, "record_id")
+    if any(x.record_id == record_id for x in inv.items) or any(x.task_id == record_id for x in inv.tasks):
+        raise InvestigationError("record IDs must be unique within an investigation")
+    attrs = _attributes(attributes)
+    if kind == "LEAD" and status not in LEAD_DISPOSITIONS:
+        raise InvestigationError("invalid lead disposition")
+    if kind == "SPECIALIST_REQUEST" and status not in {"DRAFT", "SUBMITTED", "FULFILLED", "PARTIAL", "DECLINED", "UNAVAILABLE", "NO_HIT", "INCONCLUSIVE", "DELAYED", "WITHDRAWN", "INVALID", "CLARIFICATION"}:
+        raise InvestigationError("invalid specialist request state")
+    if kind == "HYPOTHESIS":
+        names = {k for k, _ in attrs}
+        if "supporting_refs" not in names or "contrary_refs" not in names:
+            raise InvestigationError("hypotheses must preserve supporting and contrary references")
+    events = _append(inv, event_id=f"{record_id}:CREATED", kind=kind + "_CREATED",
+        actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=record_id, source_refs=source_refs)
+    item = InvestigationItem(record_id, kind, status, _actor(actor_ref), tick, attrs)
+    return replace(inv, status="ACTIVE", items=inv.items + (item,), events=events, version=inv.version + 1)
+
+
+def update_work_item(inv: Investigation, *, record_id: str, status: str,
+                     actor_ref: str, tick: int, reason: str, event_id: str,
+                     attributes: Mapping[str, Any] | None = None,
+                     source_refs: tuple[str, ...] = ()) -> Investigation:
+    item = next((x for x in inv.items if x.record_id == record_id), None)
+    if item is None:
+        raise InvestigationError("investigative work item not found")
+    if item.kind == "LEAD" and status not in LEAD_DISPOSITIONS:
+        raise InvestigationError("invalid lead disposition")
+    if item.kind == "SPECIALIST_REQUEST" and status not in REQUEST_OUTCOMES | {"DRAFT", "SUBMITTED"}:
+        raise InvestigationError("invalid specialist request outcome")
+    attrs = item.attributes if attributes is None else _attributes(attributes)
+    events = _append(inv, event_id=event_id, kind=item.kind + "_UPDATED",
+        actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=record_id, source_refs=source_refs)
+    changed = replace(item, status=_required(status, "status"), attributes=attrs)
+    return replace(inv, items=tuple(changed if x.record_id == record_id else x for x in inv.items),
+        events=events, version=inv.version + 1)
+
+
+def assign_team_member(inv: Investigation, *, member_ref: str, role: str,
+                       actor_ref: str, tick: int, reason: str, event_id: str,
+                       capability_refs: tuple[str, ...] = (),
+                       authority_refs: tuple[str, ...] = ()) -> Investigation:
+    return add_work_item(inv, record_id=f"TEAM:{_required(member_ref, 'member_ref')}",
+        kind="TEAM_MEMBER", actor_ref=actor_ref, tick=tick, reason=reason,
+        attributes={"member_ref": member_ref, "role": _required(role, "role"),
+                    "capabilities": capability_refs, "authorities": authority_refs},
+        status="ASSIGNED")
+
+
+def acknowledge_handover(inv: Investigation, *, handover_id: str,
+                         receiving_actor_ref: str, tick: int, reason: str,
+                         event_id: str) -> Investigation:
+    item = next((x for x in inv.items if x.record_id == handover_id and x.kind == "HANDOVER"), None)
+    if item is None or item.status != "PENDING":
+        raise InvestigationError("pending handover not found")
+    attrs = dict(item.attributes)
+    if attrs.get("to_ref") != receiving_actor_ref:
+        raise PermissionError("only the named receiving actor may acknowledge handover")
+    attrs["acknowledged_by"] = receiving_actor_ref
+    return update_work_item(inv, record_id=handover_id, status="ACKNOWLEDGED",
+        actor_ref=receiving_actor_ref, tick=tick, reason=reason, event_id=event_id, attributes=attrs)
+
+
+def record_specialist_response(inv: Investigation, *, request_id: str, outcome: str,
+                               actor_ref: str, tick: int, reason: str, event_id: str,
+                               response_ref: str | None = None,
+                               source_version: str | None = None) -> Investigation:
+    if outcome not in REQUEST_OUTCOMES:
+        raise InvestigationError("invalid specialist response outcome")
+    item = next((x for x in inv.items if x.record_id == request_id and x.kind == "SPECIALIST_REQUEST"), None)
+    if item is None or item.status not in {"SUBMITTED", "DELAYED", "CLARIFICATION"}:
+        raise InvestigationError("request is not awaiting a response")
+    attrs = dict(item.attributes)
+    attrs.update({"response_ref": response_ref, "source_version": source_version, "outcome": outcome})
+    return update_work_item(inv, record_id=request_id, status=outcome, actor_ref=actor_ref,
+        tick=tick, reason=reason, event_id=event_id, attributes=attrs,
+        source_refs=(response_ref,) if response_ref else ())
+
+
+def record_review(inv: Investigation, *, review_id: str, reviewer_ref: str,
+                  scope: str, outcome: str, actor_ref: str, tick: int,
+                  reason: str, event_id: str, source_refs: tuple[str, ...] = (),
+                  independent: bool = False) -> Investigation:
+    if independent and reviewer_ref == inv.created_by:
+        raise PermissionError("independent review requires a different reviewer")
+    return add_work_item(inv, record_id=review_id, kind="REVIEW", actor_ref=actor_ref,
+        tick=tick, reason=reason, source_refs=source_refs,
+        attributes={"reviewer_ref": _required(reviewer_ref, "reviewer_ref"),
+                    "scope": _required(scope, "scope"), "outcome": _required(outcome, "outcome"),
+                    "independent": bool(independent)}, status="RECORDED")
+
+
+def npc_task_eligibility(task: InvestigationTask, *, npc_ref: str,
+                         capabilities: tuple[str, ...], authorities: tuple[str, ...],
+                         known_source_refs: tuple[str, ...], available: bool,
+                         simulation_paused: bool) -> tuple[bool, str]:
+    """Fail-closed eligibility check; it never selects work or advances time."""
+    _actor(npc_ref)
+    if not npc_ref.startswith("npc-director:"):
+        return False, "NPC Director actor required"
+    if simulation_paused:
+        return False, "simulation is paused"
+    if not available:
+        return False, "NPC is unavailable"
+    if task.status not in {"ASSIGNED", "IN_PROGRESS"} or task.owner_ref != npc_ref:
+        return False, "task is not assigned to this NPC"
+    if not set(task.required_capabilities).issubset(capabilities):
+        return False, "required capability missing"
+    if not set(task.required_authorities).issubset(authorities):
+        return False, "required authority missing"
+    if not set(task.knowledge_refs).issubset(known_source_refs):
+        return False, "required source knowledge not held"
+    return True, "eligible for explicitly assigned task"
+
+
+def task_summary(inv: Investigation) -> dict[str, int]:
+    """Neutral administrative counts only; no lead scoring or next-step advice."""
+    return {state.lower(): sum(t.status == state for t in inv.tasks) for state in sorted(TASK_STATES)} | {
+        "leads": sum(x.kind == "LEAD" for x in inv.items),
+        "open_requests": sum(x.kind == "SPECIALIST_REQUEST" and x.status in {"SUBMITTED", "DELAYED", "CLARIFICATION"} for x in inv.items),
+        "pending_handovers": sum(x.kind == "HANDOVER" and x.status == "PENDING" for x in inv.items),
+    }
+
+
+def investigation_snapshot(inv: Investigation) -> dict[str, Any]:
+    """JSON-safe durable snapshot; excludes no audit events and contains no hidden truth."""
+    return {
+        "investigation_id": inv.investigation_id, "case_id": inv.case_id, "title": inv.title,
+        "status": inv.status, "created_by": inv.created_by, "created_tick": inv.created_tick,
+        "version": inv.version, "source_refs": list(inv.source_refs),
+        "tasks": [{"task_id": t.task_id, "description": t.description, "status": t.status,
+            "owner_ref": t.owner_ref, "created_tick": t.created_tick,
+            "required_capabilities": list(t.required_capabilities),
+            "required_authorities": list(t.required_authorities), "knowledge_refs": list(t.knowledge_refs),
+            "dependencies": list(t.dependencies), "result_category": t.result_category,
+            "result_summary": t.result_summary} for t in inv.tasks],
+        "items": [{"record_id": x.record_id, "kind": x.kind, "status": x.status,
+            "created_by": x.created_by, "created_tick": x.created_tick,
+            "attributes": dict(x.attributes)} for x in inv.items],
+        "events": [{"event_id": e.event_id, "kind": e.kind, "actor_ref": e.actor_ref,
+            "tick": e.tick, "reason": e.reason, "subject_ref": e.subject_ref,
+            "source_refs": list(e.source_refs)} for e in inv.events],
+    }
+
+
+def restore_investigation(snapshot: Mapping[str, Any]) -> Investigation:
+    """Rebuild an immutable in-memory view from a trusted BP38/BP39 snapshot."""
+    if not isinstance(snapshot, Mapping):
+        raise InvestigationError("snapshot must be a mapping")
+    required = {"investigation_id", "case_id", "title", "status", "created_by",
+                "created_tick", "version", "source_refs", "tasks", "items", "events"}
+    if set(snapshot) != required or snapshot["status"] not in INVESTIGATION_STATES:
+        raise InvestigationError("invalid investigation snapshot shape")
+    events = tuple(InvestigationEvent(**{**e, "source_refs": tuple(e.get("source_refs", ()))}) for e in snapshot["events"])
+    tasks = tuple(InvestigationTask(**{**t, "required_capabilities": tuple(t.get("required_capabilities", ())),
+        "required_authorities": tuple(t.get("required_authorities", ())), "knowledge_refs": tuple(t.get("knowledge_refs", ())),
+        "dependencies": tuple(t.get("dependencies", ()))}) for t in snapshot["tasks"])
+    items = tuple(InvestigationItem(x["record_id"], x["kind"], x["status"], x["created_by"],
+        x["created_tick"], _attributes(x["attributes"])) for x in snapshot["items"])
+    inv = Investigation(snapshot["investigation_id"], snapshot["case_id"], snapshot["title"],
+        snapshot["status"], snapshot["created_by"], _tick(snapshot["created_tick"]),
+        tasks, tuple(snapshot["source_refs"]), events, items, snapshot["version"])
+    if not events or events[0].kind != "INVESTIGATION_OPENED":
+        raise InvestigationError("snapshot lacks opening event")
+    if any(events[i].tick > events[i+1].tick for i in range(len(events)-1)):
+        raise InvestigationError("snapshot event chronology is not monotonic")
+    if len({e.event_id for e in events}) != len(events):
+        raise InvestigationError("snapshot event IDs are not unique")
+    return inv
