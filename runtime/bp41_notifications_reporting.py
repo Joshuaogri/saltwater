@@ -93,12 +93,24 @@ class ReportSnapshot:
 class NotificationReportService:
     """Small reference service; persistence and provider delivery are injected elsewhere."""
 
-    def __init__(self) -> None:
+    def __init__(self, authorize: Callable[[str, str, str, str], bool] | None = None) -> None:
+        self._authorize = authorize
         self._lock = RLock()
         self._notifications: dict[UUID, Notification] = {}
         self._notification_keys: dict[str, UUID] = {}
         self._reports: dict[UUID, ReportSnapshot] = {}
         self._latest_report: dict[tuple[str, str], UUID] = {}
+
+    def _require_access(self, actor_ref: str, action: str, resource: str, purpose: str) -> None:
+        actor_ref = _actor(actor_ref)
+        if not callable(self._authorize):
+            raise BP41Error("BP42 authorization provider is not connected")
+        try:
+            allowed = self._authorize(actor_ref, action, resource, purpose)
+        except Exception as exc:
+            raise BP41Error("BP42 authorization is unavailable") from exc
+        if allowed is not True:
+            raise BP41Error("notification/report access denied")
 
     def create_notification(
         self, *, source_ref: str, rule_id: str, recipient_ref: str,
@@ -117,6 +129,7 @@ class NotificationReportService:
             raise BP41Error("priority must be a registered Priority")
         if type(created_tick) is not int or created_tick < 0:
             raise BP41Error("created tick must be a nonnegative integer")
+        self._require_access(actor_ref, "notification.create", recipient_ref, "notification_dispatch")
         with self._lock:
             existing_id = self._notification_keys.get(idempotency_key)
             if existing_id is not None:
@@ -134,13 +147,15 @@ class NotificationReportService:
             return item
 
     def record_delivery(self, notification_id: UUID, state: DeliveryState,
-                        receipt_ref: str | None = None) -> Notification:
+                        receipt_ref: str | None = None, *, actor_ref: str) -> Notification:
         if not isinstance(state, DeliveryState) or state == DeliveryState.QUEUED:
             raise BP41Error("delivery result must be delivered, failed or unknown")
         if state == DeliveryState.DELIVERED:
             receipt_ref = _required(receipt_ref or "", "provider delivery receipt")
         elif receipt_ref is not None:
             raise BP41Error("only confirmed delivery may carry a provider receipt")
+        self._require_access(actor_ref, "notification.delivery.record",
+                             f"notification:{notification_id}", "provider_delivery")
         with self._lock:
             item = self._get_notification(notification_id)
             if item.delivery_state != DeliveryState.QUEUED:
@@ -156,10 +171,12 @@ class NotificationReportService:
             return updated
 
     def interact(self, notification_id: UUID, recipient_ref: str,
-                 state: InteractionState) -> Notification:
+                 state: InteractionState, *, actor_ref: str) -> Notification:
         recipient_ref = _required(recipient_ref, "recipient reference")
         if not isinstance(state, InteractionState) or state == InteractionState.UNREAD:
             raise BP41Error("interaction must be read, acknowledged, dismissed or archived")
+        self._require_access(actor_ref, "notification.interact",
+                             f"notification:{notification_id}", "recipient_interaction")
         with self._lock:
             item = self._get_notification(notification_id)
             if item.recipient_ref != recipient_ref:
@@ -169,7 +186,9 @@ class NotificationReportService:
             self._notifications[notification_id] = updated
             return updated
 
-    def get_notification(self, notification_id: UUID) -> Notification:
+    def get_notification(self, notification_id: UUID, *, actor_ref: str) -> Notification:
+        self._require_access(actor_ref, "notification.read",
+                             f"notification:{notification_id}", "notification_access")
         with self._lock:
             return self._get_notification(notification_id)
 
@@ -199,7 +218,8 @@ class NotificationReportService:
             raise BP41Error("generated tick must be a nonnegative integer")
         if type(template_version) is not int or template_version < 1:
             raise BP41Error("template version must be positive")
-        if not callable(authorize) or not authorize(scope, tuple(source_refs)):
+        self._require_access(actor_ref, "report.issue", scope, "report_generation")
+        if not callable(authorize) or authorize(scope, tuple(source_refs)) is not True:
             raise BP41Error("report access denied")
         if not callable(redact):
             raise BP41Error("approved redaction function is required")
@@ -217,14 +237,16 @@ class NotificationReportService:
             self._latest_report[key] = item.report_id
             return item
 
-    def get_report(self, report_id: UUID) -> ReportSnapshot:
+    def get_report(self, report_id: UUID, *, actor_ref: str) -> ReportSnapshot:
+        self._require_access(actor_ref, "report.read", f"report:{report_id}", "report_access")
         with self._lock:
             try:
                 return self._reports[report_id]
             except KeyError as exc:
                 raise BP41Error("report not found") from exc
 
-    def report_history(self, report_type: str, scope: str) -> tuple[ReportSnapshot, ...]:
+    def report_history(self, report_type: str, scope: str, *, actor_ref: str) -> tuple[ReportSnapshot, ...]:
+        self._require_access(actor_ref, "report.history", f"{report_type}:{scope}", "report_access")
         with self._lock:
             current = self._latest_report.get((report_type, scope))
             chain: list[ReportSnapshot] = []
