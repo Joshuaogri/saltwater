@@ -202,7 +202,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
 
     def test_relationship_exact_replay_returns_existing_id_without_mutation(self):
         event = (
-            "RELATIONSHIP_ASSERTED", "relationship-36", "player:1",
+            "RELATIONSHIP_ASSERTED", "relationship-36", "player", "player:1",
             "source:statement:36", 12,
             {"relationship_type": "FRIEND", "person_ids": [101, 202],
              "directionality": "RECIPROCAL", "confidence": "MEDIUM",
@@ -225,7 +225,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
 
     def test_household_exact_replay_returns_existing_id_without_mutation(self):
         event = (
-            "HOUSEHOLD_CREATED", "household-36", "player:1",
+            "HOUSEHOLD_CREATED", "household-36", "player", "player:1",
             "household:s2", 3,
             {"premises_ref": "bp04:premises:88", "temporary_basis": None},
         )
@@ -294,7 +294,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
 
     def test_add_household_member_exact_replay_returns_existing_id_without_mutation(self):
         event = (
-            "HOUSEHOLD_MEMBER_ADDED", "membership-36", "npc-director:director",
+            "HOUSEHOLD_MEMBER_ADDED", "membership-36", "npc_director", "npc-director:director",
             "membership:source:1", 15,
             {"household_id": "00000000-0000-0000-0000-000000000036",
              "person_id": 202, "role": "resident"},
@@ -351,7 +351,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
 
     def test_end_household_membership_exact_replay_returns_existing_successor(self):
         event = (
-            "HOUSEHOLD_MEMBER_ENDED", "membership-ended-36", "player:1",
+            "HOUSEHOLD_MEMBER_ENDED", "membership-ended-36", "player", "player:1",
             "membership:source:end:1", 20,
             {"membership_id": "membership-active-36", "reason": "person moved out"},
         )
