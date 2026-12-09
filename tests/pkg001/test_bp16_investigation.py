@@ -447,7 +447,7 @@ class BP16InvestigationTests(unittest.TestCase):
             tick=1, event_id="bp23-e1")
         reader = make_source_version_reader(
             lambda exhibit_id: exhibit if exhibit_id == exhibit.exhibit_id else None)
-        source_ref = "BP23:EXHIBIT-EXHIBIT-BP16-1"
+        source_ref = "BP23:EXHIBIT-BP16-1"
         pinned = reader(source_ref)
         self.assertIsNotNone(pinned)
         common = dict(question="Whether to submit the exhibit",
