@@ -279,6 +279,74 @@ class PostgresBP12IncidentSupervisionProvider:
         }
 
 
+class PostgresNPCCommanderSelector:
+    """Select an active NPC from effective BP08 unit-command authority records.
+
+    Selection is read-only and tick-bound. It never promotes, appoints, assigns,
+    or fabricates personnel; the existing BP06/BP07/BP08 records remain authoritative.
+    """
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        self._connect = connect
+
+    def __call__(self, *, exclude_ref: str | None = None, purpose: str) -> str:
+        if not isinstance(purpose, str) or not purpose.strip():
+            raise ValueError("A commander-selection purpose is required.")
+        if exclude_ref is not None and (
+            not isinstance(exclude_ref, str) or not exclude_ref.startswith("personnel:")
+        ):
+            raise ValueError("Excluded commander must use a canonical personnel reference.")
+        sql = """
+            WITH command_holders AS (
+                SELECT unit_id, substantive_holder_personnel_id AS personnel_id,
+                       0 AS holder_order
+                FROM sw_police.unit_command_roles_at_tick(%s)
+                WHERE substantive_holder_personnel_id IS NOT NULL
+                UNION ALL
+                SELECT unit_id, acting_command_holder_personnel_id AS personnel_id,
+                       1 AS holder_order
+                FROM sw_police.unit_command_roles_at_tick(%s)
+                WHERE acting_command_holder_personnel_id IS NOT NULL
+            )
+            SELECT p.personnel_id::text
+            FROM command_holders h
+            JOIN sw_police.personnel p ON p.personnel_id=h.personnel_id
+            JOIN sw_police.career_episode ce
+              ON ce.personnel_id=p.personnel_id
+             AND ce.player_id IS NULL
+             AND ce.career_status='active'
+            WHERE p.service_status='active'
+              AND NOT EXISTS (
+                  SELECT 1 FROM sw_player.identity_binding ib
+                  WHERE ib.person_id=p.person_id
+              )
+              AND (%s IS NULL OR 'personnel:'||p.personnel_id::text<>%s)
+            ORDER BY h.holder_order, h.unit_id, p.personnel_id
+            LIMIT 1
+        """
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT world_tick FROM sw_runtime.state "
+                        "WHERE singleton=1 AND state=2 AND player_present"
+                    )
+                    tick_row = cur.fetchone()
+                    if not tick_row or type(tick_row[0]) is not int or tick_row[0] < 0:
+                        raise RuntimeError("The live player-present simulation tick is unavailable.")
+                    cur.execute(sql, (tick_row[0], tick_row[0], exclude_ref, exclude_ref))
+                    row = cur.fetchone()
+            if not row or not isinstance(row[0], str) or not row[0].strip():
+                raise RuntimeError("No eligible active NPC holds effective unit-command authority.")
+            return f"personnel:{row[0]}"
+        except Exception as exc:
+            raise RuntimeError(
+                f"NPC commander selection failed for purpose {purpose!r}."
+            ) from exc
+
+
 class BP12IncidentSupervisor:
     """NPC-led escalation, major-incident command and shift handover coordinator."""
 
