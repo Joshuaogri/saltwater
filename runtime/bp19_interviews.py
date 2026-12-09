@@ -73,8 +73,8 @@ def change_state(record, *, state, actor, tick, event_id, detail=""):
     _actor(actor)
     if state not in STATES or state not in _ALLOWED.get(record.state, set()):
         raise InterviewError("invalid interview lifecycle transition")
-    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= record.events[-1].tick:
-        raise InterviewError("event tick must increase")
+    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= max(record.events[-1].tick, record.turns[-1].tick if record.turns else -1):
+        raise InterviewError("event tick must increase beyond the latest interview event or turn")
     if not isinstance(event_id, str) or not event_id.strip() or event_id in {e.event_id for e in record.events}:
         raise InterviewError("event ID must be new and non-empty")
     event = InterviewEvent(event_id, actor, tick, "STATE_CHANGED", detail or state)
