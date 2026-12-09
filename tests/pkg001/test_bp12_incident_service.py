@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from runtime.bp12_incident_service import IncidentServiceError, PostgresIncidentService
 from runtime.bp30_governance import record_decision, change_decision_status
-from runtime.bp11_emergency_override import EmergencyOverrideError
+from runtime.bp11_emergency_override import EmergencyOverrideError, authorise_emergency_override
 from runtime.bp42_game_access import (
     GameAccessError, GameAccessPolicy, GameActor, GameActorKind, GameGrant,
     InMemoryGameAccessAudit,
@@ -387,6 +387,57 @@ class BP12IncidentServiceTests(unittest.TestCase):
         self.assertTrue(connection.committed)
         self.assertTrue(audit.records[-1].allowed)
         self.assertTrue(game_audit.records[-1].allowed)
+        self.assertIn("INSERT INTO sw_incident.incident_decision", cursor.calls[1][0])
+        self.assertEqual(cursor.calls[1][1][0], 7)
+        self.assertEqual(cursor.calls[1][1][9], 777)
+
+    def test_emergency_override_review_is_persisted_as_immutable_bp12_decision(self):
+        actor, authority, policy, _ = self._override_inputs()
+        override = authorise_emergency_override(
+            override_id="BP11:OVERRIDE:7-1", actor=actor, authority=authority,
+            scope_ref="incident:7/priority", purpose="priority_override",
+            reason="Immediate threat to life; elevate response priority",
+            tick=11, access_policy=policy,
+        )
+        cursor = FakeCursor(one=(888,))
+        service, audit, connection = build_service(cursor)
+        reviewed = service.record_emergency_override_review(
+            "officer-session", 7, override,
+            reviewer_ref="npc:independent-command-reviewer",
+            reviewed_tick=12, outcome="CONFIRMED",
+            reason="The priority change was proportionate and within delegated scope.",
+        )
+        self.assertEqual(reviewed.review.outcome, "CONFIRMED")
+        self.assertEqual(len(cursor.calls), 2)
+        self.assertIn("INCIDENT_DECISION_RECORDED", cursor.calls[0][0])
+        self.assertIn("EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW", cursor.calls[1][0])
+        self.assertEqual(cursor.calls[1][1][0:4], (
+            7, 42,
+            "BP11:BP11:OVERRIDE:7-1;BP30:BP30:DECISION:OVERRIDE-7:BP30:DELEGATION:COMMS-COMMAND;BP42:bp42-override-test-1;reviewer:npc:independent-command-reviewer",
+            12,
+        ))
+        self.assertEqual(cursor.calls[1][1][8], 888)
+        self.assertTrue(connection.committed)
+        self.assertTrue(audit.records[-1].allowed)
+
+    def test_emergency_override_review_rejects_self_review_before_database_write(self):
+        actor, authority, policy, _ = self._override_inputs()
+        override = authorise_emergency_override(
+            override_id="BP11:OVERRIDE:7-1", actor=actor, authority=authority,
+            scope_ref="incident:7/priority", purpose="priority_override",
+            reason="Immediate threat to life; elevate response priority",
+            tick=11, access_policy=policy,
+        )
+        cursor = FakeCursor(one=(888,))
+        service, _, connection = build_service(cursor)
+        with self.assertRaisesRegex(EmergencyOverrideError, "independent"):
+            service.record_emergency_override_review(
+                "officer-session", 7, override,
+                reviewer_ref="npc-director:main", reviewed_tick=12,
+                outcome="CONFIRMED", reason="Self-review",
+            )
+        self.assertEqual(cursor.calls, [])
+        self.assertFalse(connection.committed)
 
     def test_emergency_priority_override_fails_closed_without_bp42_grant(self):
         cursor = FakeCursor(one=(777,))
