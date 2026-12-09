@@ -2,7 +2,8 @@ import unittest
 from dataclasses import FrozenInstanceError
 from runtime.bp22_crime_scenes import (
     SceneError, create_scene, set_scene_state, record_access, add_search_area,
-    update_search_area, add_scene_note, link_recovery_request
+    update_search_area, add_scene_note, link_recovery_request,
+    make_source_version_reader
 )
 
 
@@ -25,6 +26,22 @@ class BP22CrimeSceneTests(unittest.TestCase):
         self.assertEqual(s.location_ref, "bp04:premises-1")
         self.assertEqual(s.case_refs, ("case-1",))
         self.assertEqual(s.incident_refs, ("incident-1",))
+
+    def test_bp22_source_version_reader_fingerprints_owned_scene_record(self):
+        scene = self.scene()
+        reader = make_source_version_reader(
+            lambda scene_id: scene if scene_id == scene.scene_id else None)
+        first = reader("BP22:SCENE-scene-1")
+        self.assertTrue(first.startswith("BP22-SHA256:"))
+        self.assertEqual(first, reader("BP22:SCENE-scene-1"))
+        self.assertIsNone(reader("BP22:SCENE-missing"))
+        self.assertIsNone(reader("BP23:SCENE-scene-1"))
+        updated = set_scene_state(scene, state="DESIGNATED",
+            actor_ref="npc-director:scene-manager", tick=2,
+            event_id="e2", reason="Scene designated")
+        updated_reader = make_source_version_reader(
+            lambda scene_id: updated if scene_id == updated.scene_id else None)
+        self.assertNotEqual(first, updated_reader("BP22:SCENE-scene-1"))
 
     def test_scene_requires_authority_and_valid_actor(self):
         with self.assertRaises(SceneError):
