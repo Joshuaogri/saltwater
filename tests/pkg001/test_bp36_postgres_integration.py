@@ -58,6 +58,7 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
         )
         from uuid import uuid4
         principal_id = uuid4()
+        actor_ref = f"player:{principal_id}"
         session_id = uuid4()
         token = f"bp36-disposable-token:{suffix}"
         policy_version = f"bp36-disposable-{suffix}"
