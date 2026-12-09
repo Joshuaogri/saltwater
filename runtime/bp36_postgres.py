@@ -176,7 +176,7 @@ class BP36PostgresWriter:
                          })),
                     )
             return relationship_id
-        except SocialContextError:
+        except (SocialContextError, BP36PostgresError):
             raise
         except Exception as exc:
             raise BP36PostgresError("BP36 relationship transaction failed") from exc
@@ -561,7 +561,7 @@ class BP36PostgresWriter:
                          json.dumps({"premises_ref": premises_ref, "temporary_basis": temporary_basis})),
                     )
             return household_id
-        except SocialContextError:
+        except (SocialContextError, BP36PostgresError):
             raise
         except Exception as exc:
             raise BP36PostgresError("BP36 household transaction failed") from exc
