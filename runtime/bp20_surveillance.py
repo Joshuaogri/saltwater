@@ -197,3 +197,33 @@ def link_source_record(op: SurveillanceOperation, *, source_ref: str,
                     actor_ref=actor_ref, tick=tick, reason=reason)
     return replace(op, external_source_refs=op.external_source_refs + (source_ref,),
                    events=events)
+
+
+@dataclass(frozen=True, slots=True)
+class CoverageAssessment:
+    """Bounded coverage statement; never infers that an event/person was absent."""
+    operation_id: str
+    coverage_state: str
+    available_source_ids: tuple[str, ...]
+    observation_count: int
+    limitations: tuple[str, ...]
+    conclusion: str
+
+
+def assess_coverage(op: SurveillanceOperation) -> CoverageAssessment:
+    if not isinstance(op, SurveillanceOperation):
+        raise SurveillanceError("a BP20 surveillance operation is required")
+    available = tuple(source.source_id for source in op.sources
+                      if source.status == "AVAILABLE")
+    limitations = tuple(source.limitations for source in op.sources)
+    if not available:
+        state = "NO_AVAILABLE_COVERAGE"
+        conclusion = "No usable coverage was available; no conclusion about absence is supported."
+    elif not op.observations:
+        state = "COVERAGE_WITH_NO_RECORDED_OBSERVATIONS"
+        conclusion = "No observation was recorded; this is not evidence that the event or person was absent."
+    else:
+        state = "OBSERVATIONS_WITHIN_LIMITED_COVERAGE"
+        conclusion = "Only the recorded observations within the stated source limits are supported."
+    return CoverageAssessment(op.operation_id, state, available,
+                              len(op.observations), limitations, conclusion)
