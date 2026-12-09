@@ -50,6 +50,56 @@ class Connection:
 
 
 class BP36PostgresWriterTests(unittest.TestCase):
+    def test_household_read_authorizes_each_membership_before_fetching_details(self):
+        cursor = Cursor(
+            fetch_results=[("household-36", "premises:36", None, "ACTIVE",
+                            "source:household:36", 1)],
+            fetchall_results=[
+                [("membership-36",)],
+                [("membership-36", 101, "resident", "ACTIVE", 2, None)],
+            ],
+        )
+        conn = Connection(cursor)
+        decisions = []
+        writer = BP36PostgresWriter(
+            lambda: conn, lambda *args: decisions.append(args) or True,
+        )
+        result = writer.get_household(
+            "household-36", actor_kind="npc_director",
+            actor_ref="npc-director:director",
+        )
+        self.assertEqual(result["memberships"][0]["membership_id"], "membership-36")
+        self.assertEqual([item[2:] for item in decisions], [
+            ("social_context.household.read", "household:household-36",
+             "social_context_access"),
+            ("social_context.membership.read", "membership:membership-36",
+             "social_context_access"),
+        ])
+        self.assertEqual(len(cursor.calls), 3)
+        self.assertIn("SELECT m.membership_id::text", cursor.calls[1][0])
+        self.assertIn("ANY(%s::uuid[])", cursor.calls[2][0])
+
+    def test_household_read_denied_membership_does_not_fetch_or_return_membership_details(self):
+        cursor = Cursor(
+            fetch_results=[("household-36", "premises:36", None, "ACTIVE",
+                            "source:household:36", 1)],
+            fetchall_results=[[("membership-36",)]],
+        )
+        conn = Connection(cursor)
+        decisions = []
+        def authorize(*args):
+            decisions.append(args)
+            return args[2] != "social_context.membership.read"
+        writer = BP36PostgresWriter(lambda: conn, authorize)
+        with self.assertRaisesRegex(SocialContextError, "access denied"):
+            writer.get_household(
+                "household-36", actor_kind="npc_director",
+                actor_ref="npc-director:director",
+            )
+        self.assertEqual(len(cursor.calls), 2)
+        self.assertFalse(conn.committed)
+        self.assertEqual(len(decisions), 2)
+
     def test_relationship_read_authorizes_before_connection_and_returns_canonical_parties(self):
         cursor = Cursor(
             fetch_results=[("rel-36", "FRIEND", "RECIPROCAL", "ASSERTED",
