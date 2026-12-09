@@ -4,9 +4,9 @@
 **Division:** BP-37 of the fixed 44-division master structure  
 **Version:** 1.0  
 **Specification status:** IMPLEMENTED_COMPACT_BASELINE — detailed expansion items remain deferred  
-**Implementation:** IMPLEMENTED_COMPACT_BASELINE — canonical tick clock, player-presence/pause freeze, deterministic schedule queue, owner-handler delegation, retry/expiry/recurrence, configurable calendar/timezone conversion and read-only clock projection are implemented. A new pre-handoff pause-boundary claim release is additive and awaiting its fresh CI run.
+**Implementation:** IMPLEMENTED_COMPACT_BASELINE — canonical tick clock, player-presence/pause freeze, deterministic schedule queue, owner-handler delegation, retry/expiry/recurrence, configurable calendar/timezone conversion and read-only clock projection are implemented. A token-bound pre-handoff pause-boundary claim release is implemented and verified by fast-feedback and disposable PostgreSQL acceptance.
 **Test execution:** BP37-01/02/03 foundations tested; disposable PostgreSQL workflow 47375247745 passed temporal configuration, checkpoint/recovery, Gregorian date reader and BP32 academy age integration.
-**Verification:** Existing temporal, scheduler and runtime-kernel test suites are now included in the main-branch fast-feedback workflow. Latest execution must pass before this baseline is called CI-verified. No Neon access or writes are part of this work.  
+**Verification:** BP37 time-and-scheduling fast-feedback passed in run [48352945893](https://github.com/Joshuaogri/saltwater/actions/runs/48352945893) on commit `146d579e`. The disposable PostgreSQL BP37 pause-boundary proposal and SQL acceptance passed within full PKG-001 run [48351891847](https://github.com/Joshuaogri/saltwater/actions/runs/48351891847) on commit `d3919bda`. No Neon access or writes are part of this work.  
 **Authority:** Saltwater master blueprint, original 52-division source and authoritative 52→44 crosswalk.  
 **Database status:** This specification authorises no Neon schema, migration, seed, import or other database write.
 
@@ -283,7 +283,7 @@ Remaining decisions are fictional/technical configuration decisions, not permiss
 
 - Specification: IMPLEMENTED_COMPACT_BASELINE. Gregorian calendar, epoch, one-minute tick scale, 24-hour civil time, fixed UTC+00:00 and weekday epoch are approved; the remaining schedule/policy decisions remain open.
 - Implementation: PARTIAL — BP37-01/02/03 foundations, immutable configuration registry, controlled activation, BP39 checkpoint/recovery binding, runtime reader and historical `world_date_at_tick` proposal are implemented. The full scheduling, recurrence, exception, occurrence-history and remaining BP-37 contracts are not complete.
-- Test execution: disposable PostgreSQL workflow [47375247745](https://github.com/Joshuaogri/saltwater/actions/runs/47375247745) passed configuration activation, checkpoint/recovery, synthetic Gregorian/UTC date reader and BP32 academy age integration. Earlier isolated BP37 Python suites also passed. The 12 formal criteria have not passed as a complete suite; the 28 implementation subtest groups are not a separate sign-off denominator.
+- Test execution: temporal configuration/checkpoint workflow [47375247745](https://github.com/Joshuaogri/saltwater/actions/runs/47375247745) passed configuration activation, checkpoint/recovery, synthetic Gregorian/UTC date reader and BP32 academy age integration. The new pause-boundary SQL acceptance passed in PKG-001 run [48351891847](https://github.com/Joshuaogri/saltwater/actions/runs/48351891847); the time-and-scheduling fast-feedback job passed in run [48352945893](https://github.com/Joshuaogri/saltwater/actions/runs/48352945893). The 12 formal criteria have not passed as a complete suite; the 28 implementation subtest groups are not a separate sign-off denominator.
 - Verification: historical date-at-tick reader resolves the calendar version effective at the requested tick; synthetic Gregorian tests cover 2028 leap day and the non-leap century year 2100. The workflow used a disposable fixture and did not configure production Neon.
 - Neon: No production database write performed or authorised.
 - Current increment: close the remaining schedule lifecycle, recurrence/exception, occurrence-history, domain-owner access, recovery and integrated acceptance gaps before claiming BP37 complete. The BP37-04 calendar decision is resolved; it is not a remaining blocker.
@@ -339,7 +339,7 @@ BP37 is delivered as a compact playable foundation by reusing the existing canon
 
 The fast-feedback workflow now runs `test_temporal`, `test_scheduling` and `test_runtime_kernel` as a dedicated BP37 group. The full specification's advanced exception editing, complete occurrence history, administrative correction workflow and domain-specific policies remain deferred; they are not required for the simple player-facing clock and schedule loop.
 
-**BP37 compact baseline status:** PARTIAL. The clock, calendar configuration, runtime projection and compact scheduler foundation exist; the full 28-suite acceptance catalogue and remaining domain integrations are not complete. The pause-boundary claim-release increment is awaiting its current CI result.
+**BP37 compact baseline status:** PARTIAL. The clock, calendar configuration, runtime projection and compact scheduler foundation exist; the full 28-suite acceptance catalogue and remaining domain integrations are not complete. The pause-boundary claim-release increment passed fast-feedback and disposable PostgreSQL acceptance; the broader BP37 scope remains partial.
 
 
 ---
@@ -356,4 +356,4 @@ A due schedule claim is a dispatch lease, not proof that its owner action ran. T
 - **Before owner handoff:** if pause, absence, recovery or safe-halt is observed after claim but before invoking the owner, the matching claim token can release the row back to `pending`. The due tick, retry tick, event watermark and attempt count are restored; no fictional event is emitted.
 - **After owner handoff:** if the runtime pauses after the handler has been invoked, the claim remains unresolved. BP39 owner reconciliation must determine whether the domain side effect committed. It is not automatically retried or released.
 
-The release is token-bound and permitted in the paused runtime only for this exact state transition. A stale token cannot release another worker's claim. Disposable PostgreSQL acceptance and fast-feedback tests are required before this increment is treated as verified. No production Neon operation is authorised.
+The release is token-bound and permitted in the paused runtime only for this exact state transition. A stale token cannot release another worker's claim. The disposable PostgreSQL acceptance passed in PKG-001 run `48351891847`; the pause-after-claim and pause-after-owner-handoff unit tests passed in fast-feedback run `48352945893`. No production Neon operation is authorised.
