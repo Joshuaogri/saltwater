@@ -19,7 +19,7 @@
 
 **Source:** `docs/blueprint/divisions/BP-36-RELATIONSHIPS-AND-SOCIAL-CONTEXT.md`  
 **Implementation asset:** `runtime/bp36_social_context.py`  
-**Focused tests:** `tests/pkg001/test_bp36_social_context.py` (8 tests)
+**Focused tests:** `tests/pkg001/test_bp36_social_context.py` (11 tests)
 
 | Formal criterion | Source requirement anchor | Existing evidence / gap |
 |---|---|---|
@@ -33,7 +33,7 @@
 | BP36-AT-08 NPC knowledge | Simple rules 8 and 10; deferred cross-domain NPC knowledge projection | NPC knowledge projection is expressly deferred; no pass claim. |
 | BP36-AT-09 Persistence and evidence | Deferred BP38/BP39 persistence; completion boundary | Compact runtime history is in-memory/append-only. Durable BP38/BP39 recovery integration is deferred; CI verification was pending in the source. |
 
-**Test inventory:** the eight named tests cover sourced/unverified assertion, duplicate parties/source validation, explicit verification/audit, dispute history, immutable history, household basis, membership/population separation, and membership chronology. They do not cover all nine formal criteria end-to-end.
+**Test inventory:** the eleven named tests cover sourced/unverified assertion, duplicate parties/source validation, explicit verification/audit, dispute history, immutable history, household basis, membership/population separation, and membership chronology. They do not cover all nine formal criteria end-to-end.
 
 ## 3. BP37 — Time and scheduling (12)
 
