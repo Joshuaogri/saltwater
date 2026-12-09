@@ -104,12 +104,18 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             description="Review the outstanding source record",
             actor_ref="player", tick=72002, reason="Create open handover task",
             knowledge_refs=("BP19:INTERVIEW:HANDOVER-1",))
+        inv = add_lead(inv, lead_id="LEAD-HANDOVER-1",
+            description="Unresolved source account", basis="Source-linked open enquiry",
+            actor_ref="player", tick=72003, reason="Preserve unresolved lead on handover",
+            source_refs=("BP21:INTEL:HANDOVER-1",),
+            source_versions={"BP21:INTEL:HANDOVER-1":"v1"})
         inv = create_handover(inv, handover_id="HO-BP39-1", from_ref="player",
             to_ref="npc-director:receiving-investigator",
             open_task_refs=("TASK-HANDOVER-1",),
-            knowledge_refs=("BP19:INTERVIEW:HANDOVER-1",),
+            knowledge_refs=("BP19:INTERVIEW:HANDOVER-1","BP21:INTEL:HANDOVER-1"),
+            unresolved_lead_refs=("LEAD-HANDOVER-1",),
             restrictions=("Do not infer beyond listed source material",),
-            actor_ref="player", tick=72003, reason="Transfer pending investigative work")
+            actor_ref="player", tick=72004, reason="Transfer pending investigative work")
         port = PostgresInvestigationPort(connect)
         # Inject a persistence failure after the BP16 snapshot writer has run:
         # the chronology projection rejects a NULL source reference. Both writes
@@ -117,7 +123,7 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         broken_event = replace(inv.events[-1], source_refs=(None,))
         broken = replace(inv, events=(*inv.events[:-1], broken_event))
         with self.assertRaises(PostgresInvestigationPortError):
-            port.save(broken, expected_version=0, actor_ref="player", tick=72003,
+            port.save(broken, expected_version=0, actor_ref="player", tick=72004,
                 reason="Persist pending handover before simulated interruption",
                 idempotency_key="bp16:handover:save:1")
         with connect() as conn:
@@ -133,7 +139,7 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
                 )
                 self.assertEqual(cur.fetchone()[0], 0)
 
-        saved = port.save(inv, expected_version=0, actor_ref="player", tick=72003,
+        saved = port.save(inv, expected_version=0, actor_ref="player", tick=72004,
             reason="Persist pending handover before simulated interruption",
             idempotency_key="bp16:handover:save:1")
         self.assertEqual(saved["record_version"], 1)
@@ -154,15 +160,22 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         handover = next(x for x in recovered.items if x.record_id == "HO-BP39-1")
         self.assertEqual(handover.status, "PENDING")
         self.assertEqual(dict(handover.attributes)["to_ref"], "npc-director:receiving-investigator")
-        self.assertEqual(dict(handover.attributes)["knowledge_refs"], ("BP19:INTERVIEW:HANDOVER-1",))
+        self.assertEqual(dict(handover.attributes)["knowledge_refs"],
+            ("BP19:INTERVIEW:HANDOVER-1","BP21:INTEL:HANDOVER-1"))
+        self.assertEqual(dict(handover.attributes)["open_task_refs"], ("TASK-HANDOVER-1",))
+        self.assertEqual(dict(handover.attributes)["unresolved_lead_refs"], ("LEAD-HANDOVER-1",))
+        self.assertEqual(dict(handover.attributes)["source_versions"],
+            {"BP21:INTEL:HANDOVER-1":"v1"})
+        self.assertEqual(dict(handover.attributes)["restrictions"],
+            ("Do not infer beyond listed source material",))
 
         acknowledged = acknowledge_handover(recovered, handover_id="HO-BP39-1",
-            receiving_actor_ref="npc-director:receiving-investigator", tick=72004,
+            receiving_actor_ref="npc-director:receiving-investigator", tick=72005,
             reason="Receiving investigator accepts the outstanding work",
             event_id="HO-BP39-ACK")
         self.assertEqual(acknowledged.items[-1].status, "ACKNOWLEDGED")
         result = port.save(acknowledged, expected_version=1, actor_ref="npc-director:receiving-investigator",
-            tick=72004, reason="Persist acknowledged handover after recovery",
+            tick=72005, reason="Persist acknowledged handover after recovery",
             idempotency_key="bp16:handover:save:2")
         self.assertEqual(result["record_version"], 2)
         restored = port.get("INV-BP16-HANDOVER")
