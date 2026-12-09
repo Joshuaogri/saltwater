@@ -3,7 +3,7 @@ from dataclasses import FrozenInstanceError
 from runtime.bp16_investigation import (
     InvestigationError, InvestigationPortfolio, add_investigation, create_investigation,
     add_task, update_task, link_source, record_action, set_investigation_status,
-    add_work_item, update_work_item, assign_team_member, acknowledge_handover,
+    add_work_item, update_work_item, assign_team_member, end_team_membership, acknowledge_handover,
     record_specialist_response, record_review, npc_task_eligibility, task_summary,
     investigation_snapshot, restore_investigation, create_workstream, add_objective,
     add_lead, add_hypothesis, record_decision, submit_specialist_request,
@@ -370,6 +370,16 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(inv.status, "ACTIVE")
         self.assertEqual(inv.events[-1].kind, "INVESTIGATION_REOPENED")
 
+    def test_exculpatory_leads_are_explicitly_classified_without_becoming_evidence(self):
+        inv = add_lead(self.inv, lead_id="LEAD-EXCULPATORY",
+            description="Independent time record places the person elsewhere",
+            basis="Unverified source account", actor_ref="player", tick=2,
+            reason="Record contrary information", evidential_direction="EXCULPATORY")
+        lead = next(x for x in inv.items if x.record_id == "LEAD-EXCULPATORY")
+        self.assertEqual(dict(lead.attributes)["evidential_direction"], "EXCULPATORY")
+        self.assertEqual(lead.status, "UNASSESSED")
+        self.assertEqual(lead.kind, "LEAD")
+
     def test_workstreams_objectives_leads_and_hypotheses(self):
         inv = add_work_item(self.inv, record_id="W-1", kind="WORKSTREAM",
             actor_ref="player", tick=2, reason="Separate line", attributes={"scope":"premises"})
@@ -460,8 +470,25 @@ class BP16InvestigationTests(unittest.TestCase):
 
     def test_team_membership_and_handover_acknowledgement(self):
         inv = assign_team_member(self.inv, member_ref="npc-director:officer-2", role="investigator",
-            actor_ref="player", tick=2, reason="Join team", event_id="unused",
+            actor_ref="player", tick=2, reason="Join team", event_id="TEAM-START",
             capability_refs=("interview-trained",))
+        membership = next(x for x in inv.items if x.kind == "TEAM_MEMBER")
+        self.assertEqual(membership.status, "ACTIVE")
+        self.assertEqual(dict(membership.attributes)["effective_from_tick"], 2)
+        with self.assertRaises(InvestigationError):
+            assign_team_member(inv, member_ref="npc-director:officer-2", role="investigator",
+                actor_ref="player", tick=3, reason="Duplicate membership", event_id="TEAM-DUP")
+        inv = end_team_membership(inv, member_ref="npc-director:officer-2",
+            actor_ref="player", tick=3, reason="Team rotation", event_id="TEAM-END")
+        ended = next(x for x in inv.items if x.kind == "TEAM_MEMBER")
+        self.assertEqual(ended.status, "ENDED")
+        self.assertEqual(dict(ended.attributes)["effective_to_tick"], 3)
+        inv = assign_team_member(inv, member_ref="npc-director:officer-2", role="senior investigator",
+            actor_ref="player", tick=4, reason="Rejoin in new role", event_id="TEAM-REJOIN")
+        memberships = [x for x in inv.items if x.kind == "TEAM_MEMBER"]
+        self.assertEqual(len(memberships), 2)
+        self.assertEqual({dict(x.attributes)["role"] for x in memberships},
+            {"investigator", "senior investigator"})
         inv = add_work_item(inv, record_id="HO-1", kind="HANDOVER", actor_ref="player",
             tick=3, reason="Transfer briefing", attributes={"from_ref":"player","to_ref":"npc-director:officer-2",
             "open_task_refs":[]}, status="PENDING")
