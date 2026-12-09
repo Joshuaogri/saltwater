@@ -4,7 +4,7 @@
 **Blueprint structure:** Fixed BP-01–BP-44  
 **Division:** BP-16  
 **Specification version:** 1.0-draft  
-**Design status:** DESIGNED_DRAFT — full 120-criterion specification remains unapproved  
+**Design status:** DESIGNED_DRAFT — 20 policy decisions resolved as implementation defaults; full 120-criterion acceptance reconciliation remains open  
 **Implementation status:** EXPANDED_IMPLEMENTATION_VERIFIED — runtime, persistence proposal and disposable PostgreSQL adapter  
 **Test execution status:** 31/31 focused BP16 tests passed; full disposable PostgreSQL integration passed  
 **Verification status:** PARTIAL — full INV-AT-001–120 catalogue, full cross-blueprint contracts and 20 open design decisions remain outstanding  
@@ -867,30 +867,13 @@ The original source JSON remains unchanged. The IDs below refer to its 1-based a
 
 BP-16 applies all X01–X10 cross-cutting rules from the source crosswalk. In particular: stable IDs and provenance; ownership and explicit interfaces; canonical time and paused-state semantics; access controls and hidden truth; atomicity and idempotency; source/derived record distinction; reproducible testing; population and storage reconciliation; versioned change control; and no status inflation. The crosswalk's exact X-rule wording remains authoritative.
 
-## 23. Open decisions and controlled assumptions
+## 23. Design decisions — resolved
 
-These are explicit decisions for user review or later policy configuration. They are not silently settled by this draft.
+The twenty previously open decisions have been resolved as implementation defaults under the user's explicit instruction. The complete decision, rationale and authoritative-owner register is maintained in [BP-16-DESIGN-DECISIONS.md](BP-16-DESIGN-DECISIONS.md).
 
-1. Investigation reference display format (opaque ID remains authoritative).
-2. Whether one case normally has one primary investigation or may routinely have multiple independently authorised investigations.
-3. Initial investigation-type catalogue and whether types affect workflow.
-4. Investigation status catalogue and which transitions require supervisory approval.
-5. Workstream templates, if any, and which are neutral rather than prescriptive.
-6. Lead priority vocabulary and permitted priority-setting roles.
-7. Whether subjective hypothesis confidence uses labels, free text or no scale; no numeric guilt probability is permitted.
-8. Task due-condition vocabulary and which tasks may have deadlines.
-9. NPC investigator autonomy: exact task classes permitted without direct player assignment.
-10. Review triggers and frequency while simulation time is active.
-11. Cross-case shared-work approval matrix.
-12. Record retention and legal-hold policy, owned by BP-38/BP-44.
-13. Default access matrix by rank, role, unit, assignment and case sensitivity, owned by BP-42.
-14. Whether investigation plans have a versioned formal approval state or remain working documents.
-15. Report templates and disclosure workflow with BP-27.
-16. Whether AI-assisted neutral indexing/search may be enabled; any such feature must not recommend next steps or expose hidden truth.
-17. Exact canonical matching implementation for the global `bingo` trigger is owned by BP-01/BP-42; this draft states exact lowercase matching as a conservative implementation assumption.
-18. Task workload and resource allocation thresholds, owned jointly by BP-08/BP-09/BP-30 policy.
-19. Conflict-of-interest and investigator separation rules, owned by BP-30/BP-31.
-20. The degree of deterministic replay required for NPC investigative actions, owned by BP-35/BP-43.
+The decisions cover identifier/display format; multiple investigations; descriptive investigation types; state transitions and closure approval; neutral workstream templates; lead priority; subjective hypothesis confidence; canonical tick deadlines; NPC autonomy; review triggers; cross-case sharing; retention/legal hold; BP42 default-deny access; versioned plans; report/disclosure ownership; neutral AI indexing; exact bingo trigger; workload/readiness; conflict-of-interest separation; and deterministic replay.
+
+These defaults do not usurp BP15, BP27, BP30, BP35, BP37, BP38, BP42 or BP44. Where those owners have not exposed an executable contract, BP16 records a dependency rather than creating a parallel authority.
 
 ### Risks and mitigations
 
@@ -927,7 +910,7 @@ A reviewer must verify all items before changing specification status from DESIG
 - [ ] Storage, persistence, recovery and audit responsibilities are allocated.
 - [ ] Acceptance tests cover positive, negative, boundary, adversarial, concurrency, replay, scale and integration cases.
 - [ ] Every test is traceable to source requirements and later implementation evidence.
-- [ ] All open decisions are either resolved by user approval or explicitly retained as approved configurable decisions.
+- [ ] All 20 open decisions are resolved in the linked decision register; dependent owner-domain implementations remain subject to their owning blueprints.
 - [ ] No Neon write, migration, seed or import has been performed or authorised.
 
 ## 25. Status and next dependencies
