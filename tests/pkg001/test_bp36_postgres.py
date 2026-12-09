@@ -125,7 +125,7 @@ class BP36PostgresWriterTests(unittest.TestCase):
             "source:statement:36", 12,
             {"relationship_type": "FRIEND", "person_ids": [101, 202],
              "directionality": "RECIPROCAL", "confidence": "MEDIUM",
-             "visibility": "RESTRICTED"},
+             "visibility": "RESTRICTED", "basis": "reported by participant"},
         )
         cursor = Cursor(fetch_results=[event])
         conn = Connection(cursor)
@@ -144,7 +144,8 @@ class BP36PostgresWriterTests(unittest.TestCase):
     def test_household_exact_replay_returns_existing_id_without_mutation(self):
         event = (
             "HOUSEHOLD_CREATED", "household-36", "player:1",
-            "household:s2", 3, {},
+            "household:s2", 3,
+            {"premises_ref": "bp04:premises:88", "temporary_basis": None},
         )
         cursor = Cursor(fetch_results=[event])
         conn = Connection(cursor)
