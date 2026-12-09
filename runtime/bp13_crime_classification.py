@@ -92,4 +92,5 @@ def catalogue_summary() -> dict[str, int | str]:
         "non_crime_categories": len(NON_CRIME_CATEGORIES),
         "reference_catalogues": 1,
         "iccs_level_1_sections": reference_catalogue_summary()["level_1_sections"],
+        "iccs_level_2_divisions": reference_catalogue_summary()["level_2_divisions"],
     }
