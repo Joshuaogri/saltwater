@@ -163,6 +163,122 @@ class PostgresIncidentDecisionWriter:
             raise RuntimeError("NPC incident command decision could not be recorded.") from exc
 
 
+class PostgresBP12IncidentSupervisionProvider:
+    """Read bounded canonical BP12 incident snapshots for the shared NPC Director.
+
+    This is a read-only adapter over the existing BP12 incident and event
+    ledgers. It deliberately does not create a shadow queue or infer dispatch
+    milestones from current status.
+    """
+
+    def __init__(self, connect: Callable[[], Any], *, limit: int = 100):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        if type(limit) is not int or not 1 <= limit <= 500:
+            raise ValueError("incident supervision read limit must be 1..500")
+        self._connect = connect
+        self._limit = limit
+
+    def __call__(self, world_tick: int) -> dict:
+        if type(world_tick) is not int or world_tick < 0:
+            raise ValueError("A non-negative current world tick is required.")
+        sql = """
+            SELECT i.incident_id, i.incident_ref, i.status, i.category_code,
+                   i.priority, i.severity_code, i.received_tick,
+                   i.created_tick, i.updated_tick,
+                   loc.location_ref,
+                   milestones.first_dispatch_tick,
+                   milestones.first_arrival_tick,
+                   i.commander_personnel_id::text
+            FROM sw_incident.incident i
+            LEFT JOIN LATERAL (
+                SELECT l.location_ref
+                FROM sw_incident.incident_location l
+                WHERE l.incident_id=i.incident_id
+                ORDER BY CASE l.location_role WHEN 'primary' THEN 0 ELSE 1 END,
+                         l.effective_tick DESC, l.incident_location_id DESC
+                LIMIT 1
+            ) loc ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT
+                    MIN(se.world_tick) FILTER (
+                        WHERE et.event_code='DISPATCH_ACKNOWLEDGED'
+                    ) AS first_dispatch_tick,
+                    MIN(se.world_tick) FILTER (
+                        WHERE et.event_code='UNIT_ARRIVED'
+                    ) AS first_arrival_tick
+                FROM sw_core.simulation_event se
+                JOIN sw_core.event_type et USING(event_type_id)
+                WHERE se.subject_kind='incident'
+                  AND se.subject_id=i.incident_id
+                  AND et.event_code IN ('DISPATCH_ACKNOWLEDGED','UNIT_ARRIVED')
+            ) milestones ON TRUE
+            WHERE i.status NOT IN ('CLOSED','CANCELLED','DUPLICATE_LINKED')
+              AND i.received_tick <= %s
+            ORDER BY i.priority ASC NULLS LAST, i.created_tick, i.incident_id
+            LIMIT %s
+        """
+        keys = (
+            "incident_id", "incident_ref", "status", "category_code",
+            "priority", "severity_code", "received_tick", "created_tick",
+            "updated_tick", "location_ref", "first_dispatch_tick",
+            "first_arrival_tick", "commander_personnel_id",
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(sql, (world_tick, self._limit))
+                    rows = cur.fetchall()
+            snapshots = []
+            for row in rows:
+                if not isinstance(row, (tuple, list)) or len(row) != len(keys):
+                    raise ValueError("Canonical BP12 incident query returned a malformed row.")
+                item = dict(zip(keys, row))
+                if (type(item["incident_id"]) is not int or item["incident_id"] < 1
+                        or item["status"] not in {
+                            "RECEIVED", "AWAITING_TRIAGE", "ASSESSED", "ALLOCATED",
+                            "DISPATCHED", "RESPONDING", "ATTENDED", "ACTIVE_MANAGEMENT",
+                            "MONITORING", "RESOLVED", "REOPENED",
+                        }
+                        or type(item["received_tick"]) is not int
+                        or item["received_tick"] < 0 or item["received_tick"] > world_tick):
+                    raise ValueError("Canonical BP12 incident snapshot failed validation.")
+                item["commander_ref"] = (
+                    f"personnel:{item['commander_personnel_id']}"
+                    if item["commander_personnel_id"] else None
+                )
+                item.pop("commander_personnel_id")
+                snapshots.append(item)
+        except Exception as exc:
+            raise RuntimeError("Canonical BP12 incident supervision read failed.") from exc
+
+        # Only strong, deterministic candidate pairs are emitted. BP12 still
+        # records them as candidates and never merges incidents automatically.
+        related_groups = []
+        used_pairs = set()
+        for index, left in enumerate(snapshots):
+            for right in snapshots[index + 1:]:
+                if (left["location_ref"] and
+                        left["location_ref"] == right["location_ref"] and
+                        left["category_code"] == right["category_code"] and
+                        abs(left["received_tick"] - right["received_tick"]) <= 2):
+                    pair = (left["incident_id"], right["incident_id"])
+                    if pair not in used_pairs:
+                        used_pairs.add(pair)
+                        related_groups.append({"incidents": [left, right]})
+
+        return {
+            "performance_incidents": snapshots,
+            "related_incident_groups": related_groups,
+            "escalations": [],
+            "major_incident_groups": [],
+            "shift_handover_contexts": [],
+            "post_incident_reviews": [],
+            "interagency_requests": [],
+            "interagency_updates": [],
+        }
+
+
 class BP12IncidentSupervisor:
     """NPC-led escalation, major-incident command and shift handover coordinator."""
 
