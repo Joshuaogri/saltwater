@@ -43,7 +43,7 @@ class BP16AcceptanceReconciliationTests(unittest.TestCase):
     def test_disposition_totals_match_the_reconciliation_register(self):
         totals = {state:sum(x["status"]==state for x in ROWS)
                   for state in ("PASS","PARTIAL","BLOCKED")}
-        self.assertEqual(totals, {"PASS":55,"PARTIAL":39,"BLOCKED":26})
+        self.assertEqual(totals, {"PASS":56,"PARTIAL":38,"BLOCKED":26})
 
 
 if __name__ == "__main__":
