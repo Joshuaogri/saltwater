@@ -628,3 +628,10 @@ BP18 now exposes three additive owner adapters:
 - `persist_role_bp38`: writes a typed, idempotent BP38 snapshot through an injected record-store adapter. The currently implemented BP38 adapter is in-memory preview/test storage only; this is not durable persistence.
 
 The expanded 15-test focused suite is committed, with GitHub Actions execution pending. Remaining blockers are BP03 canonical identity materialisation/resolution, application-wide BP42/BP27 wiring, NPC Director knowledge/output-channel proof, durable BP38 Postgres storage and BP39 checkpoint/restore/replay. BP18 remains **PARTIAL**; no production Neon write or migration was performed.
+
+
+### BP03 identity-binding clarification — 2026-12-10
+
+BP18 now treats every newly created person reference as **UNRESOLVED** by default. A caller cannot label it canonical merely by choosing the BP03 identity kind: canonical designation requires a positive BP03 `person_id`. The append-only `bind_bp03_identity` operation accepts an existing BP03 person row only when its `source_ref` exactly matches the BP18 reference, then records the canonical numeric person ID and an attributed history event.
+
+BP18 does not call `sw_people.create_person`, create a person, merge identities, or materialise the opening 9,000/500 candidate cohorts. BP03's 51-criterion acceptance evidence is already PASS, but its opening candidate datasets remain explicitly non-production-authorised; therefore this adapter is a verified-row binding contract, not proof of a live production registry lookup. A repository query adapter and a disposable PostgreSQL integration test are still required before BP18-AT-01 can be closed.
