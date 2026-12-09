@@ -73,14 +73,17 @@ class PostgresBP16PlayerService:
             raise BP16PlayerServiceError("canonical game tick is unavailable")
         return tick
 
-    def _read(self, investigation_id: str):
+    def _read_versioned(self, investigation_id: str):
         require_investigation_access(self._policy, actor_ref="player",
             action="read", investigation_id=investigation_id,
             purpose="view_investigation")
-        inv = self._port.get(investigation_id)
-        if inv is None:
+        result = self._port.get_versioned(investigation_id)
+        if result is None:
             raise BP16PlayerServiceError("Investigation not found.")
-        return inv
+        return result
+
+    def _read(self, investigation_id: str):
+        return self._read_versioned(investigation_id)[0]
 
     def list_investigations(self) -> str:
         try:
@@ -174,14 +177,14 @@ class PostgresBP16PlayerService:
         require_investigation_access(self._policy, actor_ref="player",
             action="write", investigation_id=investigation_id,
             purpose="edit_investigation")
-        inv = self._read(investigation_id)
+        inv, record_version = self._read_versioned(investigation_id)
         tick = self._tick()
         try:
             changed = add_lead(inv, lead_id=lead_id, description=description,
                 basis=basis, actor_ref="player", tick=tick,
                 reason="Player recorded an investigative lead",
                 disposition="UNASSESSED", evidential_direction="NEUTRAL")
-            saved = self._port.save(changed, expected_version=inv.version,
+            saved = self._port.save(changed, expected_version=record_version,
                 actor_ref="player", tick=tick, reason="Persist player-created investigative lead",
                 idempotency_key=f"bp16-player:lead:{investigation_id}:{lead_id}")
             return f"Lead {lead_id} recorded as UNASSESSED. Durable record version {saved['record_version']}."
@@ -192,13 +195,13 @@ class PostgresBP16PlayerService:
         require_investigation_access(self._policy, actor_ref="player",
             action="write", investigation_id=investigation_id,
             purpose="edit_investigation")
-        inv = self._read(investigation_id)
+        inv, record_version = self._read_versioned(investigation_id)
         tick = self._tick()
         try:
             changed = add_task(inv, task_id=task_id, description=description,
                 actor_ref="player", tick=tick, reason="Player created investigative work",
                 priority="NORMAL")
-            saved = self._port.save(changed, expected_version=inv.version + 1,
+            saved = self._port.save(changed, expected_version=record_version,
                 actor_ref="player", tick=tick, reason="Persist player-created investigative task",
                 idempotency_key=f"bp16-player:task:{investigation_id}:{task_id}")
             return f"Task {task_id} recorded OPEN. NPC Director assignment remains explicit. Durable record version {saved['record_version']}."
