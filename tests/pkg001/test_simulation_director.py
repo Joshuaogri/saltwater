@@ -107,6 +107,41 @@ class SimulationDirectorTests(unittest.TestCase):
         self.assertEqual(self.schedule_calls, [])
         self.assertEqual(self.event_calls, [])
 
+    def test_bp12_supervision_runs_inside_authorised_director_cycle(self):
+        self.start()
+        class Supervisor:
+            def __init__(self):
+                self.ticks = []
+            def run_cycle(self, *, world_tick):
+                self.ticks.append(world_tick)
+                return {"world_tick": world_tick, "escalations": []}
+        supervisor = Supervisor()
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events,
+            incident_supervisor=supervisor,
+        )
+        result = director.run_cycle()
+        self.assertEqual(supervisor.ticks, [0])
+        self.assertEqual(result.incident_supervision_result["world_tick"], 0)
+
+    def test_bp12_supervision_is_frozen_when_simulation_is_paused(self):
+        self.start()
+        class Supervisor:
+            def __init__(self):
+                self.calls = 0
+            def run_cycle(self, *, world_tick):
+                self.calls += 1
+                return {}
+        supervisor = Supervisor()
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events,
+            incident_supervisor=supervisor,
+        )
+        self.kernel.transition(Lifecycle.PAUSED)
+        result = director.run_cycle()
+        self.assertEqual(supervisor.calls, 0)
+        self.assertIsNone(result.incident_supervision_result)
+
     def test_director_does_not_advance_the_canonical_clock(self):
         self.start()
         self.director.run_cycle()
