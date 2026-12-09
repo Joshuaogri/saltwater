@@ -2,7 +2,7 @@
 
 **Project:** Saltwater, fictional police simulation  
 **Gameplay:** One human player; all other people are NPCs controlled by the existing NPC Director  
-**Status:** Original BP14 baseline COMPLETE; Comprehensive Expansion and 29-category detailed catalogue committed on `main`; expanded acceptance verification pending  
+**Status:** COMPLETE — original baseline and Comprehensive Expansion verified on GitHub Actions  
 **Neon:** No production writes, migrations or uploads  
 **Vercel:** Not used
 
@@ -88,7 +88,7 @@ It covers the 29-category/196-family/1,960-archetype catalogue, ten contexts per
 
 The fast-feedback `crime-and-hidden-truth` group now includes the new expansion suite. Compileall remains part of the workflow. Existing BP14 baseline, occurrence and hidden-truth firewall tests remain in place.
 
-**Verification status:** the detailed catalogue, runtime integration, tests and workflow inclusion are committed. The latest GitHub Actions run must pass before the comprehensive expansion is marked CI-verified. The earlier baseline evidence remains run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975) and disposable PostgreSQL run [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016); those runs predate this expansion and do not verify it.
+**Verification:** GitHub Actions fast-feedback run [48214422590](https://github.com/Joshuaogri/saltwater/actions/runs/48214422590) passed on commit `05ceda3d239e731664effcaeb3ccb75cbe8828b1`. All 40 workflow jobs succeeded, including compile and `fast-crime-and-hidden-truth`. The expanded BP14 suite ran **48 tests in 2.801 seconds — all passed**. The earlier baseline evidence remains run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975) and disposable PostgreSQL run [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016). No production Neon write, migration or upload was performed.
 
 ## Explicit exclusions and reuse
 
