@@ -152,6 +152,69 @@ class PostgresGrantProvider:
         )
 
 
+
+class PostgresDelegatedAuthorityStore:
+    """Narrow adapter for BP42's durable, issuer-bound delegation functions."""
+
+    def __init__(self, connect: Callable):
+        self._connect = connect
+
+    @staticmethod
+    def _require_active_session(session) -> None:
+        from runtime.security import PrincipalStatus, SessionStatus
+        if (session is None
+                or session.principal_status != PrincipalStatus.ACTIVE
+                or session.session_status != SessionStatus.ACTIVE
+                or session.session_id is None
+                or session.principal_id is None):
+            raise PermissionError("an active verified BP42 session is required")
+
+    def issue(self, session, *, recipient_principal_id: UUID, action: str,
+              resource_pattern: str, purpose: str, starts_at, expires_at,
+              at=None) -> int:
+        from datetime import datetime, timezone
+        self._require_active_session(session)
+        decided_at = at or datetime.now(timezone.utc)
+        if not isinstance(recipient_principal_id, UUID):
+            raise ValueError("recipient principal UUID is required")
+        if not all(isinstance(value, str) and value.strip()
+                   for value in (action, resource_pattern, purpose)):
+            raise ValueError("delegated action, resource and purpose are required")
+        if any(not isinstance(value, datetime) or value.tzinfo is None
+               for value in (starts_at, expires_at, decided_at)):
+            raise ValueError("delegation times must be timezone-aware datetimes")
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT sw_auth.issue_delegated_authority(
+                         %s,%s,%s,%s,%s,%s,%s,%s
+                       )""",
+                    (session.session_id, recipient_principal_id, action,
+                     resource_pattern, purpose, starts_at, expires_at, decided_at),
+                )
+                row = cur.fetchone()
+                if row is None or not isinstance(row[0], int):
+                    raise RuntimeError("BP42 delegation writer returned no identifier")
+                return row[0]
+
+    def revoke(self, session, delegation_id: int, *, at=None) -> bool:
+        from datetime import datetime, timezone
+        self._require_active_session(session)
+        decided_at = at or datetime.now(timezone.utc)
+        if not isinstance(delegation_id, int) or isinstance(delegation_id, bool) or delegation_id < 1:
+            raise ValueError("positive delegation identifier is required")
+        if not isinstance(decided_at, datetime) or decided_at.tzinfo is None:
+            raise ValueError("revocation time must be timezone-aware")
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT sw_auth.revoke_delegated_authority(%s,%s,%s)",
+                    (session.session_id, delegation_id, decided_at),
+                )
+                row = cur.fetchone()
+                return bool(row and row[0])
+
+
 class PostgresPersonnelReferenceVerifier:
     """Verify an officer personnel reference against the authoritative BP06 view.
 
