@@ -442,6 +442,26 @@ No decision here authorises a provider change, database write, backup export or 
 
 ## 24. Completion status
 
+### Formal criterion evidence snapshot
+
+| Formal criterion | Current evidence status | Boundary |
+|---|---|---|
+| BP39-AT-01 — Approved recovery policy | NOT EVIDENCED | RPO/RTO, backup cadence, retention and operational owners are not approved as a complete policy. |
+| BP39-AT-02 — Complete backup coverage | NOT EVIDENCED | No physical backup/export coverage has been executed or certified. |
+| BP39-AT-03 — Consistent checkpoints | PARTIAL | Repeatable-read manifests capture schema, runtime, tick, event/work, schedule, population and temporal-configuration watermarks. |
+| BP39-AT-04 — Backup integrity and isolation | PARTIAL | Disposable restore validation and manifest integrity checks exist; provider backup integrity and full copy-access separation are not proven. |
+| BP39-AT-05 — Restore authorisation | PARTIAL | Bounded recovery operations require explicit actor/approval references; full restore target authorisation and promotion change control are not complete. |
+| BP39-AT-06 — Isolated restore | PARTIAL | A separate disposable restore target has been exercised; no production restore or promotion is authorised. |
+| BP39-AT-07 — Post-restore integrity | PARTIAL | Technical gates and explicit BP03/BP36 owner validators exist; permission/hidden-truth and wider domain gates remain not executed or unregistered. |
+| BP39-AT-08 — Event reconstruction | PARTIAL | Owner-led event-claim reconciliation is implemented; complete ordered event replay and rebuildable projection acceptance are not. |
+| BP39-AT-09 — Domain continuity | PARTIAL | Population, temporal and social-context checks have bounded coverage; all domain lifecycle invariants are not registered or proven. |
+| BP39-AT-10 — Recovery objectives | NOT EVIDENCED | No measured, approved RPO/RTO or service recovery objective. |
+| BP39-AT-11 — Failure and rollback | PARTIAL | Fail-closed claim quarantine and disposable failure gates exist; end-to-end restore rollback drills are outstanding. |
+| BP39-AT-12 — Recovery evidence | PARTIAL | BP39-01 has reproducible Python and disposable PostgreSQL evidence; scheduled drills and provider-level recovery evidence are absent. |
+
+These are division-level statuses. BP39-01 remains VERIFIED only within its bounded approved scope; that does not promote the full division. No live backup, Neon PITR test, production restore or promotion has occurred.
+
+
 - Full BP-39 specification: DESIGNED_DRAFT; division review/approval remains pending.
 - Full BP-39 implementation: NOT_COMPLETE.
 - Full BP-39 test execution and verification: NOT_COMPLETE.
