@@ -17,7 +17,7 @@
       "Group",
       "Class"
     ],
-    "note": "The four-level hierarchy is preserved as source structure. This first import contains the 11 Level 1 sections only; lower-level entries are not fabricated."
+    "note": "The four-level hierarchy is preserved as source structure. Level 1 sections and Level 2 divisions are imported; Level 3 groups and Level 4 classes remain to be imported from source."
   },
   "use_policy": [
     "Reference and cross-jurisdiction comparison only; this is not Saltwater national criminal legislation.",
@@ -69,6 +69,323 @@
     {
       "code": "11",
       "label": "Other criminal acts not elsewhere classified"
+    }
+  ],
+  "level_2_divisions": [
+    {
+      "code": "0101",
+      "label": "Intentional homicide",
+      "parent_section_code": "01"
+    },
+    {
+      "code": "0102",
+      "label": "Attempted intentional homicide",
+      "parent_section_code": "01"
+    },
+    {
+      "code": "0103",
+      "label": "Non-intentional homicide",
+      "parent_section_code": "01"
+    },
+    {
+      "code": "0104",
+      "label": "Assisting or instigating suicide",
+      "parent_section_code": "01"
+    },
+    {
+      "code": "0105",
+      "label": "Euthanasia",
+      "parent_section_code": "01"
+    },
+    {
+      "code": "0106",
+      "label": "Illegal feticide",
+      "parent_section_code": "01"
+    },
+    {
+      "code": "0107",
+      "label": "Unlawful killing associated with armed conflict",
+      "parent_section_code": "01"
+    },
+    {
+      "code": "0109",
+      "label": "Other acts leading to death or intending to cause death",
+      "parent_section_code": "01"
+    },
+    {
+      "code": "0201",
+      "label": "Assaults and threats",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0202",
+      "label": "Acts against liberty",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0203",
+      "label": "Slavery and exploitation",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0204",
+      "label": "Trafficking in persons (TIP)",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0205",
+      "label": "Coercion",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0206",
+      "label": "Negligence",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0207",
+      "label": "Dangerous acts",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0208",
+      "label": "Acts intended to induce fear or emotional distress",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0209",
+      "label": "Defamation or insult",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0210",
+      "label": "Discrimination",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0211",
+      "label": "Acts that trespass against the person",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0219",
+      "label": "Other acts causing harm or intending to cause harm to the person",
+      "parent_section_code": "02"
+    },
+    {
+      "code": "0301",
+      "label": "Sexual violence",
+      "parent_section_code": "03"
+    },
+    {
+      "code": "0302",
+      "label": "Sexual exploitation",
+      "parent_section_code": "03"
+    },
+    {
+      "code": "0309",
+      "label": "Other injurious acts of a sexual nature",
+      "parent_section_code": "03"
+    },
+    {
+      "code": "0401",
+      "label": "Robbery",
+      "parent_section_code": "04"
+    },
+    {
+      "code": "0409",
+      "label": "Other acts against property involving violence or threat against a person",
+      "parent_section_code": "04"
+    },
+    {
+      "code": "0501",
+      "label": "Burglary",
+      "parent_section_code": "05"
+    },
+    {
+      "code": "0502",
+      "label": "Theft",
+      "parent_section_code": "05"
+    },
+    {
+      "code": "0503",
+      "label": "Intellectual property offences",
+      "parent_section_code": "05"
+    },
+    {
+      "code": "0504",
+      "label": "Property damage",
+      "parent_section_code": "05"
+    },
+    {
+      "code": "0509",
+      "label": "Other acts against property only",
+      "parent_section_code": "05"
+    },
+    {
+      "code": "0601",
+      "label": "Unlawful acts involving controlled drugs or precursors",
+      "parent_section_code": "06"
+    },
+    {
+      "code": "0602",
+      "label": "Unlawful acts involving alcohol, tobacco or other controlled substances",
+      "parent_section_code": "06"
+    },
+    {
+      "code": "0609",
+      "label": "Other acts involving controlled drugs or other psychoactive substances",
+      "parent_section_code": "06"
+    },
+    {
+      "code": "0701",
+      "label": "Fraud",
+      "parent_section_code": "07"
+    },
+    {
+      "code": "0702",
+      "label": "Forgery/counterfeiting",
+      "parent_section_code": "07"
+    },
+    {
+      "code": "0703",
+      "label": "Corruption",
+      "parent_section_code": "07"
+    },
+    {
+      "code": "0704",
+      "label": "Acts involving the proceeds of crime",
+      "parent_section_code": "07"
+    },
+    {
+      "code": "0709",
+      "label": "Other acts involving fraud, deception or corruption",
+      "parent_section_code": "07"
+    },
+    {
+      "code": "0801",
+      "label": "Acts against public order behavioural standards",
+      "parent_section_code": "08"
+    },
+    {
+      "code": "0802",
+      "label": "Acts against public order sexual standards",
+      "parent_section_code": "08"
+    },
+    {
+      "code": "0803",
+      "label": "Acts related to freedom of expression or control of expression",
+      "parent_section_code": "08"
+    },
+    {
+      "code": "0804",
+      "label": "Acts contrary to public revenue or regulatory provisions",
+      "parent_section_code": "08"
+    },
+    {
+      "code": "0805",
+      "label": "Acts related to migration",
+      "parent_section_code": "08"
+    },
+    {
+      "code": "0806",
+      "label": "Acts against the justice system",
+      "parent_section_code": "08"
+    },
+    {
+      "code": "0807",
+      "label": "Acts related to democratic elections",
+      "parent_section_code": "08"
+    },
+    {
+      "code": "0808",
+      "label": "Acts contrary to labour law",
+      "parent_section_code": "08"
+    },
+    {
+      "code": "0809",
+      "label": "Other acts against public order, authority and provisions of the State",
+      "parent_section_code": "08"
+    },
+    {
+      "code": "0901",
+      "label": "Acts involving weapons, explosives and other destructive materials",
+      "parent_section_code": "09"
+    },
+    {
+      "code": "0902",
+      "label": "Acts against health and safety",
+      "parent_section_code": "09"
+    },
+    {
+      "code": "0903",
+      "label": "Acts against computer systems",
+      "parent_section_code": "09"
+    },
+    {
+      "code": "0904",
+      "label": "Acts against state security",
+      "parent_section_code": "09"
+    },
+    {
+      "code": "0905",
+      "label": "Acts related to an organized criminal group",
+      "parent_section_code": "09"
+    },
+    {
+      "code": "0906",
+      "label": "Terrorism",
+      "parent_section_code": "09"
+    },
+    {
+      "code": "0907",
+      "label": "Non-injurious traffic violations",
+      "parent_section_code": "09"
+    },
+    {
+      "code": "0909",
+      "label": "Other acts against public safety and state security",
+      "parent_section_code": "09"
+    },
+    {
+      "code": "1001",
+      "label": "Acts that cause environmental pollution or degradation",
+      "parent_section_code": "10"
+    },
+    {
+      "code": "1002",
+      "label": "Acts involving the movement or dumping of waste",
+      "parent_section_code": "10"
+    },
+    {
+      "code": "1003",
+      "label": "Trade or possession of protected or prohibited species of fauna and flora",
+      "parent_section_code": "10"
+    },
+    {
+      "code": "1004",
+      "label": "Acts that result in the depletion or degradation of natural resources",
+      "parent_section_code": "10"
+    },
+    {
+      "code": "1009",
+      "label": "Other acts against the natural environment",
+      "parent_section_code": "10"
+    },
+    {
+      "code": "1101",
+      "label": "Acts under universal jurisdiction",
+      "parent_section_code": "11"
+    },
+    {
+      "code": "1102",
+      "label": "Acts contrary to youth regulations and acts on minors",
+      "parent_section_code": "11"
+    },
+    {
+      "code": "1109",
+      "label": "Other criminal acts not elsewhere classified",
+      "parent_section_code": "11"
     }
   ]
 }
