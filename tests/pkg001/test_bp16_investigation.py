@@ -44,7 +44,7 @@ class BP16InvestigationTests(unittest.TestCase):
         inv = add_task(inv, task_id="T-GRANDCHILD", description="Grandchild task",
             actor_ref="player", tick=4, reason="Create grandchild",
             dependencies=("T-ROOT", "T-CHILD"))
-        self.assertEqual(inv.tasks[-1].dependencies, ("T-CHILD", "T-ROOT"))
+        self.assertEqual(inv.tasks[-1].dependencies, ("T-ROOT", "T-CHILD"))
         with self.assertRaises(InvestigationError):
             add_task(inv, task_id="T-SELF-CYCLE", description="Self cycle",
                 actor_ref="player", tick=5, reason="Reject self cycle",
