@@ -32,7 +32,7 @@ from runtime.bp16_investigation import (
 )
 from runtime.bp30_governance import AuthorityRegister, require_governance_authority
 from runtime.bp42_game_access import GameAccessPolicy
-from runtime.bp16_access import require_investigation_access
+from runtime.bp16_access import require_investigation_access, require_source_read
 
 class SpecialistDispatchError(ValueError):
     """A specialist request cannot be safely routed to its owner."""
