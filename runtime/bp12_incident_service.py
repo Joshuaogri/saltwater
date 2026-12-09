@@ -10,7 +10,10 @@ from typing import Any, Callable
 from uuid import UUID
 
 from runtime.security import AuthorizationService, PrincipalKind
-from runtime.bp11_emergency_override import (\n    EmergencyOverrideRecord, authorise_emergency_override,\n    review_emergency_override,\n)
+from runtime.bp11_emergency_override import (
+    EmergencyOverrideRecord, authorise_emergency_override,
+    review_emergency_override,
+)
 from runtime.bp30_governance import GovernanceDecision
 from runtime.bp42_game_access import GameAccessPolicy, GameActor
 from runtime.redaction import FieldAccessRule, redact_record
@@ -457,7 +460,8 @@ class PostgresIncidentService:
 
     def record_emergency_override_review(
         self, credential: str, incident_id: int, override_record: EmergencyOverrideRecord,
-        *, review_actor: GameActor, access_policy: GameAccessPolicy,\n        reviewed_tick: int, outcome: str, reason: str,
+        *, review_actor: GameActor, access_policy: GameAccessPolicy,
+        reviewed_tick: int, outcome: str, reason: str,
     ) -> EmergencyOverrideRecord:
         """Persist an independent post-event review in BP12's immutable decision history."""
         incident_id = self._positive_id(incident_id)
