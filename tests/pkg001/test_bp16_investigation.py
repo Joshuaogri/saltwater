@@ -5,7 +5,9 @@ from runtime.bp16_investigation import (
     add_task, update_task, link_source, record_action, set_investigation_status,
     add_work_item, update_work_item, assign_team_member, acknowledge_handover,
     record_specialist_response, record_review, npc_task_eligibility, task_summary,
-    investigation_snapshot, restore_investigation,
+    investigation_snapshot, restore_investigation, create_workstream, add_objective,
+    add_lead, add_hypothesis, record_decision, submit_specialist_request,
+    create_handover, record_npc_task_result,
 )
 
 
@@ -183,6 +185,70 @@ class BP16InvestigationTests(unittest.TestCase):
             authorities=("case-access",), known_source_refs=("SRC-1",), available=True, simulation_paused=False)[0])
         self.assertFalse(npc_task_eligibility(task, npc_ref="npc-director:one", capabilities=("records",),
             authorities=("case-access",), known_source_refs=(), available=True, simulation_paused=False)[0])
+
+
+    def test_domain_workflow_helpers_capture_investigative_detail(self):
+        inv = create_workstream(self.inv, workstream_id="WS-1", title="Premises",
+            scope="Entry and exit chronology", actor_ref="player", tick=2, reason="Player direction")
+        inv = add_objective(inv, objective_id="OBJ-1", statement="Establish access sequence",
+            rationale="Unresolved timing", actor_ref="player", tick=3, reason="Set objective")
+        inv = add_lead(inv, lead_id="LEAD-1", description="Unverified account",
+            basis="Witness report reference", actor_ref="player", tick=4, reason="Record lead",
+            source_refs=("BP19:STATEMENT-1",))
+        inv = add_hypothesis(inv, hypothesis_id="HYP-1", proposition="Alternative explanation",
+            supporting_refs=("BP19:STATEMENT-1",), contrary_refs=("BP23:EXHIBIT-2",),
+            actor_ref="player", tick=5, reason="Preserve alternative")
+        inv = record_decision(inv, decision_id="DEC-1", question="Whether to defer",
+            rationale="Await specialist response", decision="Defer this enquiry",
+            alternatives_considered=("Continue now", "Defer"), actor_ref="player",
+            tick=6, reason="Player decision", source_refs=("BP23:EXHIBIT-2",))
+        self.assertEqual(len(inv.items), 5)
+
+    def test_specialist_requests_are_owned_by_existing_bp17_to_bp27_domains(self):
+        inv = submit_specialist_request(self.inv, request_id="REQ-1", owner_division="BP24",
+            requested_action="Examination", scope="Exhibit BP23:1", purpose="Clarify material",
+            authority_ref="AUTH:1", actor_ref="player", tick=2, reason="Player request")
+        self.assertEqual(inv.items[-1].status, "SUBMITTED")
+        with self.assertRaises(InvestigationError):
+            submit_specialist_request(self.inv, request_id="REQ-2", owner_division="BP16",
+                requested_action="Self-referral", scope="All", purpose="Invalid", authority_ref="AUTH:1",
+                actor_ref="player", tick=2, reason="Invalid owner")
+
+    def test_handover_contains_only_known_task_and_explicit_knowledge(self):
+        inv = add_task(self.inv, task_id="T-1", description="Review source",
+            actor_ref="player", tick=2, reason="Player task")
+        inv = create_handover(inv, handover_id="HO-1", from_ref="player",
+            to_ref="npc-director:officer-1", open_task_refs=("T-1",),
+            knowledge_refs=("BP19:STATEMENT-1",), actor_ref="player",
+            tick=3, reason="Transfer knowledge")
+        self.assertEqual(inv.items[-1].status, "PENDING")
+        self.assertEqual(inv.events[-1].source_refs, ("BP19:STATEMENT-1",))
+
+    def test_npc_work_result_requires_authority_knowledge_and_active_simulation(self):
+        inv = add_task(self.inv, task_id="T-1", description="Check a supplied record",
+            actor_ref="player", tick=2, reason="Explicit assignment",
+            required_capabilities=("records",), required_authorities=("case-read",),
+            knowledge_refs=("BP19:STATEMENT-1",))
+        inv = update_task(inv, task_id="T-1", new_status="ASSIGNED",
+            owner_ref="npc-director:one", actor_ref="player", tick=3,
+            reason="Assign", event_id="E3")
+        inv = update_task(inv, task_id="T-1", new_status="IN_PROGRESS",
+            actor_ref="npc-director:one", tick=4, reason="Started", event_id="E4")
+        inv = record_npc_task_result(inv, task_id="T-1", npc_ref="npc-director:one",
+            capabilities=("records",), authorities=("case-read",),
+            known_source_refs=("BP19:STATEMENT-1",), available=True, simulation_paused=False,
+            result_category="NO_HIT", result_summary="No matching record located",
+            result_source_refs=("BP19:STATEMENT-1",), tick=5,
+            reason="NPC completed assigned search", event_id="E5")
+        self.assertEqual(inv.tasks[0].status, "COMPLETED")
+        self.assertEqual(inv.tasks[0].result_category, "NO_HIT")
+
+    def test_nested_hidden_truth_is_rejected(self):
+        with self.assertRaises(PermissionError):
+            add_work_item(self.inv, record_id="H-1", kind="HYPOTHESIS",
+                actor_ref="player", tick=2, reason="Bad nested input",
+                attributes={"proposition":"A","supporting_refs":[],
+                    "contrary_refs":[],"metadata":{"generator_truth":"secret"}})
 
     def test_protected_truth_is_rejected(self):
         with self.assertRaises(PermissionError):
