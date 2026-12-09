@@ -44,6 +44,38 @@ class BP16AccessTests(unittest.TestCase):
                 action="read", investigation_id="INV-SECRET", purpose="casework")
         self.assertFalse(audit.records[-1].allowed)
 
+
+    def test_shared_output_gateway_gates_all_channels_and_rejects_hidden_truth(self):
+        policy = GameAccessPolicy(tuple(
+            GameGrant(GameActorKind.PLAYER, action, "investigation:INV-1", purpose, True)
+            for action, purpose in (("read", "dialogue"), ("read", "search"),
+                ("export", "report"), ("export", "notification"),
+                ("export", "export"), ("export", "visualization"))
+        ), InMemoryGameAccessAudit(), policy_version="bp16-output-test")
+        for channel in ("dialogue", "search", "report", "notification", "export", "visualization"):
+            with self.subTest(channel=channel):
+                result = prepare_investigation_output(policy, actor_ref="player",
+                    investigation_id="INV-1", channel=channel, purpose=channel,
+                    payload={"summary":"Unverified lead", "sources":["BP19:STMT-1"]})
+                self.assertEqual(result["summary"], "Unverified lead")
+        for payload in (
+            {"hidden_truth":{"culprit":"PERSON-9"}},
+            {"nested":[{"bp14_truth":"protected"}]},
+            {"report":{"secret_solution":"protected"}},
+        ):
+            with self.subTest(payload=payload):
+                with self.assertRaises(BP16AccessError):
+                    prepare_investigation_output(policy, actor_ref="player",
+                        investigation_id="INV-1", channel="report", purpose="report",
+                        payload=payload)
+
+    def test_shared_output_gateway_fails_closed_without_bp42_grant(self):
+        denied = GameAccessPolicy((), InMemoryGameAccessAudit())
+        with self.assertRaises(BP16AccessError):
+            prepare_investigation_output(denied, actor_ref="player",
+                investigation_id="INV-1", channel="notification", purpose="notification",
+                payload={"summary":"No grant"})
+
     def test_unknown_actor_and_unapproved_action_fail_closed(self):
         policy = GameAccessPolicy((), InMemoryGameAccessAudit())
         with self.assertRaises(BP16AccessError):
