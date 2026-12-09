@@ -272,13 +272,19 @@ class NotificationReportService:
             self._latest_report[key] = item.report_id
             return item
 
+    def _require_report_sources(self, report: ReportSnapshot, actor_ref: str, purpose: str) -> None:
+        for source_ref in report.source_refs:
+            self._require_access(actor_ref, "report.source.read", source_ref, purpose)
+
     def get_report(self, report_id: UUID, *, actor_ref: str) -> ReportSnapshot:
         self._require_access(actor_ref, "report.read", f"report:{report_id}", "report_access")
         with self._lock:
             try:
-                return self._reports[report_id]
+                item = self._reports[report_id]
             except KeyError as exc:
                 raise BP41Error("report not found") from exc
+        self._require_report_sources(item, actor_ref, "report_access")
+        return item
 
     def report_history(self, report_type: str, scope: str, *, actor_ref: str) -> tuple[ReportSnapshot, ...]:
         self._require_access(actor_ref, "report.history", f"{report_type}:{scope}", "report_access")
@@ -289,4 +295,9 @@ class NotificationReportService:
                 item = self._reports[current]
                 chain.append(item)
                 current = item.supersedes_report_id
-            return tuple(reversed(chain))
+            ordered = tuple(reversed(chain))
+        # History is content-bearing: authorize every historical source before
+        # returning any snapshot, not just the report-series identifier.
+        for report in ordered:
+            self._require_report_sources(report, actor_ref, "report_access")
+        return ordered
