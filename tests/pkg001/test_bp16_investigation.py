@@ -249,6 +249,18 @@ class BP16InvestigationTests(unittest.TestCase):
                 actor_ref="player", tick=2, reason="Hypothesis",
                 attributes={"proposition":"A","supporting_refs":[]})
 
+
+    def test_lead_priority_is_neutral_and_uses_only_approved_vocabulary(self):
+        from runtime.bp16_investigation import add_lead
+        inv = add_lead(self.inv, lead_id="L-URGENT", description="Time-sensitive enquiry",
+            basis="Player-recorded reason", actor_ref="player", tick=2,
+            reason="Set administrative priority", priority="URGENT")
+        self.assertEqual(dict(inv.items[-1].attributes)["priority"], "URGENT")
+        with self.assertRaises(InvestigationError):
+            add_lead(self.inv, lead_id="L-BAD", description="Invalid",
+                basis="Reason", actor_ref="player", tick=2,
+                reason="Invalid priority", priority="CULPRIT-LIKELIHOOD")
+
     def test_lead_disposition_and_history(self):
         inv = add_work_item(self.inv, record_id="L-1", kind="LEAD",
             actor_ref="player", tick=2, reason="Open lead", attributes={"source":"REPORT-1"})
