@@ -119,7 +119,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("find", "Search public property, address or business records", "BP-04 Property Lookup", CommandClass.READ_ONLY, "address|property|business plus search text"),
     _definition("inspect", "Inspect one property, address, building, premises, unit, access point, business or establishment", "BP-04 Property Lookup", CommandClass.READ_ONLY, "one entity type and one stable ID"),
     _definition("dispatch", "View the dispatch board, assign a ready unit, or progress a deployment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "assign <incident-id> or a deployment lifecycle action plus deployment ID"),
-    _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create|show|lead|task|request|dispatch"),
+    _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create|show|lead|task|request|dispatch|progress"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -300,11 +300,12 @@ def parse_player_command(
             "task": (4, 'investigation task <investigation-id> <task-id> "<description>"'),
             "request": (8, 'investigation request <id> <request-id> <BP17-BP27> <action> "<scope>" "<purpose>" <authority-ref>'),
             "dispatch": (4, 'investigation dispatch <id> <request-id> "<payload-json-object>"'),
+            "progress": (7, 'investigation progress <id> <request-id> <workflow> <operation> <authority-ref> "<owner-fields-json-object>"'),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use investigation list|create|show|lead|task|request|dispatch. Type help for details.",
+                "Use investigation list|create|show|lead|task|request|dispatch|progress. Type help for details.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
@@ -314,7 +315,7 @@ def parse_player_command(
                 f"Use {grammar}.",
                 supplied_token=supplied,
             ))
-        if action in {"create", "show", "lead", "task", "request", "dispatch"}:
+        if action in {"create", "show", "lead", "task", "request", "dispatch", "progress"}:
             identifiers = args[1:2] if action == "show" else args[1:3]
             if any(not value.strip() for value in identifiers):
                 return CommandParseResult(error=CommandParseError(
