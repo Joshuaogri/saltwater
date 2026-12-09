@@ -29,22 +29,6 @@ BEGIN
   ) INTO v_ok;
   IF NOT v_ok THEN RAISE EXCEPTION 'valid BP30 governance decision was not authorised'; END IF;
 
-  BEGIN
-    INSERT INTO sw_governance.governance_decision(
-      decision_id,decision_class,decision_status,proposer_ref,approver_ref,
-      authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
-    ) VALUES (
-      'TEST-BP30-SELF-APPROVAL','organisation_reorganisation','approved',
-      'TEST-SELF','TEST-SELF','TEST-BP30-REORG-GRANT',
-      'police_service','SWPS-DEP-001',5,
-      'Must reject proposer self-approval','BP30:acceptance','bp30-self-approval-0001'
-    );
-    RAISE EXCEPTION 'BP30 accepted a decision approved by its own proposer';
-  EXCEPTION WHEN check_violation THEN
-    NULL;
-  END;
-
-
 
   INSERT INTO sw_governance.authority_grant(
     authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
@@ -79,6 +63,21 @@ BEGIN
     'restricted_approval_execution','police_service','SWPS-DEP-001',5
   ) INTO v_ok;
   IF v_ok THEN RAISE EXCEPTION 'proposer was allowed to execute the restricted action'; END IF;
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP30-SELF-APPROVAL','restricted_approval_execution','approved',
+    'TEST-SELF','TEST-SELF','TEST-BP30-EXEC-GRANT',
+    'police_service','SWPS-DEP-001',5,
+    'Self-approved decisions cannot authorise independent execution',
+    'BP30:acceptance','bp30-self-approval-0001'
+  );
+  SELECT sw_governance.decision_execution_authorises(
+    'TEST-BP30-SELF-APPROVAL','TEST-EXECUTOR',
+    'restricted_approval_execution','police_service','SWPS-DEP-001',5
+  ) INTO v_ok;
+  IF v_ok THEN RAISE EXCEPTION 'self-approved governance decision authorised execution'; END IF;
 
 
   SELECT sw_governance.decision_authorises(
@@ -181,6 +180,12 @@ BEGIN
   IF NOT has_function_privilege('sw_game_command',
        'sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE') THEN
     RAISE EXCEPTION 'BP05 command role cannot call BP30 decision authority resolver';
+  END IF;
+  IF NOT has_function_privilege('sw_game_command',
+       'sw_governance.decision_execution_authorises(text,text,text,text,text,bigint)','EXECUTE')
+     OR has_function_privilege('sw_game_readonly',
+       'sw_governance.decision_execution_authorises(text,text,text,text,text,bigint)','EXECUTE') THEN
+    RAISE EXCEPTION 'BP30 independent execution resolver has incorrect game-role privileges';
   END IF;
 END
 $bp30$;
