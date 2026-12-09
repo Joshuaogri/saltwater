@@ -29,7 +29,7 @@ class PostgresBP16NPCAssignmentService:
         authority_resolver: Any,
         director_context: Callable[[str, str, int], Mapping[str, Any]],
     ):
-        if not callable(getattr(port, "get", None)) or not callable(getattr(port, "save", None)):
+        if not callable(getattr(port, "get_versioned", None)) or not callable(getattr(port, "save", None)):
             raise TypeError("a durable BP16 investigation port is required")
         if not callable(getattr(readiness, "read", None)):
             raise TypeError("a BP06/BP08 readiness reader is required")
@@ -62,9 +62,10 @@ class PostgresBP16NPCAssignmentService:
             raise PermissionError("BP16 NPC task assignment is blocked while simulation is paused")
         if not npc_ref.startswith("npc-director:"):
             raise PermissionError("only the NPC Director can assign NPC investigative work")
-        inv = self._port.get(investigation_id)
-        if inv is None:
+        versioned = self._port.get_versioned(investigation_id)
+        if versioned is None:
             raise BP16NPCAssignmentError("investigation not found")
+        inv, record_version = versioned
         task = next((item for item in inv.tasks if item.task_id == task_id), None)
         if task is None:
             raise BP16NPCAssignmentError("investigative task not found")
@@ -103,7 +104,7 @@ class PostgresBP16NPCAssignmentService:
             actor_ref=actor_ref, tick=world_tick, reason=reason, event_id=event_id,
         )
         saved = self._port.save(
-            changed, expected_version=inv.version, actor_ref=actor_ref,
+            changed, expected_version=record_version, actor_ref=actor_ref,
             tick=world_tick, reason=reason, idempotency_key=idempotency_key,
         )
         return {
