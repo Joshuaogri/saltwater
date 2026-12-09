@@ -55,6 +55,43 @@ class PostgresBP30AuthorityResolver:
                 "durable BP30 independent execution authority could not be verified"
             ) from exc
 
+
+    def delegate_authority(self, *, session_id: str, parent_grant_id: str,
+                           child_grant_id: str, recipient_ref: str,
+                           effective_to_tick: int, source_ref: str,
+                           idempotency_key: str,
+                           subdelegation_allowed: bool = False) -> str:
+        """Create a finite child grant under an explicitly delegable BP30 grant."""
+        values = (session_id, parent_grant_id, child_grant_id, recipient_ref,
+                  source_ref, idempotency_key)
+        if any(not isinstance(value, str) or not value.strip() for value in values):
+            raise ValueError("delegation session, grant IDs, recipient and provenance are required")
+        if type(effective_to_tick) is not int or effective_to_tick < 0:
+            raise ValueError("delegation expiry tick must be a non-negative integer")
+        if type(subdelegation_allowed) is not bool:
+            raise ValueError("subdelegation permission must be an explicit boolean")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT sw_governance.delegate_authority(
+                             %s::uuid,%s,%s,%s,%s,%s,%s,%s
+                           )""",
+                        (session_id, parent_grant_id, child_grant_id, recipient_ref,
+                         effective_to_tick, subdelegation_allowed, source_ref,
+                         idempotency_key),
+                    )
+                    row = cur.fetchone()
+            if row is None or not row[0]:
+                raise PostgresBP30AuthorityError("durable BP30 delegation was not created")
+            return str(row[0])
+        except PostgresBP30AuthorityError:
+            raise
+        except Exception as exc:
+            raise PostgresBP30AuthorityError(
+                "durable BP30 delegation could not be verified or created"
+            ) from exc
+
     def require_authority(self, *, authority_ref: str, actor_ref: str,
                           action: str, scope_ref: str, tick: int,
                           scope_kind: str = "investigation") -> None:
