@@ -293,6 +293,79 @@ BEGIN
       'Test reassessment preserves source and prior assessment.',
       'test:bp12','test-authority','BP12-ACCEPTANCE-ASSESS-001',NULL
     )<>v_assessment_event_id THEN RAISE EXCEPTION 'incident assessment idempotency failed'; END IF;
+
+    -- Emergency priority decisions and independent reviews share BP12's
+    -- immutable incident_decision history and canonical simulation events.
+    INSERT INTO sw_incident.incident_decision(
+      incident_id,decision_type,decision_maker_personnel_id,authority_ref,
+      decision_tick,information_available,options_considered,decision_text,
+      rationale,risk_accepted,review_trigger,source_event_id,source_ref
+    ) VALUES (
+      v_incident_id,'EMERGENCY_PRIORITY_OVERRIDE',NULL,
+      'BP30:TEST-APPROVAL;BP42:test-policy',
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+      'Test incident assessment and emergency context',
+      'Retain priority or elevate to priority 1',
+      'Priority changed under BP30/BP42 authority',
+      'Fictional acceptance rationale',
+      'Priority change may divert response resources',
+      'Independent post-event review required',
+      v_assessment_event_id,
+      'incident-decision:'||v_incident_id::text||':override:test'
+    );
+    INSERT INTO sw_core.simulation_event(
+      event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+      source_ref,attributes,idempotency_key
+    )
+    SELECT et.event_type_id,now(),rs.world_tick,'incident',v_incident_id,
+      'incident-decision:'||v_incident_id::text||':override-review:test',
+      jsonb_build_object(
+        'decision_type','EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW',
+        'override_id','BP11:OVERRIDE:TEST',
+        'reviewer_ref','npc:independent-reviewer',
+        'outcome','CONFIRMED',
+        'reason','Fictional independent post-event review',
+        'reviewed_tick',rs.world_tick
+      ),
+      'BP12-ACCEPTANCE-OVERRIDE-REVIEW-001'
+    FROM sw_core.event_type et
+    CROSS JOIN sw_runtime.state rs
+    WHERE et.event_code='INCIDENT_DECISION_RECORDED'
+      AND rs.singleton=1 AND rs.state=2 AND rs.player_present
+    RETURNING event_id INTO v_event_id;
+    INSERT INTO sw_incident.incident_decision(
+      incident_id,decision_type,decision_maker_personnel_id,authority_ref,
+      decision_tick,information_available,options_considered,decision_text,
+      rationale,risk_accepted,review_trigger,source_event_id,source_ref
+    ) VALUES (
+      v_incident_id,'EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW',NULL,
+      'BP11:BP11:OVERRIDE:TEST;BP30:BP30:TEST-APPROVAL;BP42:test-policy;reviewer:npc:independent-reviewer',
+      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+      'Original override and BP30/BP42 authority remain in preceding incident history',
+      'CONFIRMED, REVERSED, or NO_FURTHER_ACTION',
+      'Post-event review outcome: CONFIRMED',
+      'Fictional independent post-event review',
+      NULL,NULL,v_event_id,
+      'incident-decision:'||v_incident_id::text||':override-review:test'
+    );
+    IF (SELECT count(*) FROM sw_incident.incident_decision
+        WHERE incident_id=v_incident_id
+          AND decision_type IN (
+            'EMERGENCY_PRIORITY_OVERRIDE',
+            'EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW'
+          ))<>2
+       OR NOT EXISTS(
+         SELECT 1 FROM sw_incident.incident_decision d
+         JOIN sw_core.simulation_event se ON se.event_id=d.source_event_id
+         JOIN sw_core.event_type et USING(event_type_id)
+         WHERE d.incident_id=v_incident_id
+           AND d.decision_type='EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW'
+           AND et.event_code='INCIDENT_DECISION_RECORDED'
+           AND se.attributes->>'outcome'='CONFIRMED'
+           AND d.authority_ref LIKE '%reviewer:npc:independent-reviewer%'
+       ) THEN
+      RAISE EXCEPTION 'BP12 emergency override/review decision history failed';
+    END IF;
     v_event_id:=sw_incident.transition_incident(
       v_incident_id,'AWAITING_TRIAGE','test:bp12','test-authority','Initial triage queue test',
       'BP12-ACCEPTANCE-TRANSITION-001'
