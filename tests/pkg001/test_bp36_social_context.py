@@ -6,7 +6,8 @@ from runtime.bp36_social_context import (
     SocialContextError, add_household_member, create_household,
     create_relationship, end_household_membership, transition_relationship,
     read_relationship, read_household, read_household_membership,
-    bp36_bp03_knowledge_restore_validator,
+    bp36_bp03_knowledge_restore_validator, bp42_social_context_authorizer,
+    PostgresBP03PersonKnowledgeReader,
 )
 
 
