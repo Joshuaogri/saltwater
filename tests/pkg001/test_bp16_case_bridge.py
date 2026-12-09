@@ -16,6 +16,21 @@ class BP16CaseBridgeTests(unittest.TestCase):
             actor_ref="player", tick=1)
         self.inv = add_task(self.inv, task_id="TASK-OPEN", description="Preserve open work",
             actor_ref="player", tick=2, reason="Player instruction")
+        self.inv = add_task(self.inv, task_id="TASK-COMPLETE", description="Preserve concluded work",
+            actor_ref="player", tick=3, reason="Completed historical task")
+        self.inv = __import__("runtime.bp16_investigation", fromlist=["update_task"]).update_task(
+            self.inv, task_id="TASK-COMPLETE", new_status="ASSIGNED",
+            owner_ref="npc-director:one", actor_ref="player", tick=4,
+            reason="Assign", event_id="TASK-COMPLETE:ASSIGN")
+        self.inv = __import__("runtime.bp16_investigation", fromlist=["update_task"]).update_task(
+            self.inv, task_id="TASK-COMPLETE", new_status="IN_PROGRESS",
+            actor_ref="npc-director:one", tick=5, reason="Start",
+            event_id="TASK-COMPLETE:START")
+        self.inv = __import__("runtime.bp16_investigation", fromlist=["update_task"]).update_task(
+            self.inv, task_id="TASK-COMPLETE", new_status="COMPLETED",
+            actor_ref="npc-director:one", tick=6, reason="Complete",
+            event_id="TASK-COMPLETE:DONE", result_category="SUCCESS",
+            result_summary="Historical task completed")
         self.policy = GameAccessPolicy((
             GameGrant(GameActorKind.PLAYER, "write", "investigation:INV-BRIDGE-15",
                 "bp15_case_transition", True),
