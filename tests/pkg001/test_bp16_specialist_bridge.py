@@ -444,7 +444,8 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             event_id="EV24-FINDING", finding_id="FIND-24-1",
             finding_kind="OBSERVATION",
             finding_text="Two pages bear visible handwritten annotations.",
-            limitation="Visual description only; authorship and date are not established.")
+            limitation="Visual description only; authorship and date are not established.",
+            raw_result="Recorded visible features: two pages with handwritten annotations.")
         registry, completed = progress_bp24_examination(investigation, registry,
             request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:forensic-lead",
             tick=7, access_policy=self.access_policy, operation="STATE",
@@ -468,6 +469,8 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(active.status, "IN_PROGRESS")
         self.assertEqual(with_finding.findings[0].limitation,
                          "Visual description only; authorship and date are not established.")
+        self.assertEqual(with_finding.findings[0].raw_result,
+                         "Recorded visible features: two pages with handwritten annotations.")
         self.assertEqual(completed.status, "COMPLETED")
         self.assertEqual(reviewed.status, "REVIEWED")
         self.assertEqual(issued.status, "ISSUED")
