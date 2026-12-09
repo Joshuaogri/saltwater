@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 from runtime.bp16_npc_assignment_service import BP16NPCAssignmentError, PostgresBP16NPCAssignmentService
 from runtime.bp16_npc_investigation_supervisor import BP16NPCInvestigationSupervisor
 from runtime.bp16_investigation import create_investigation, add_task
+from runtime.bp42_game_access import GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit
 
 
 class BP16NPCAssignmentServiceTests(unittest.TestCase):
@@ -39,8 +40,13 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
             "known_source_refs": (),
             "simulation_paused": False,
         }
+        self.access = GameAccessPolicy(
+            (GameGrant(GameActorKind.PLAYER, "write", "investigation:*",
+                       "npc_task_assignment"),),
+            InMemoryGameAccessAudit(), "bp16-npc-test",
+        )
         self.service = PostgresBP16NPCAssignmentService(
-            self.port, self.readiness, Mock(), self.authority, self.context,
+            self.port, self.readiness, self.access, self.authority, self.context,
         )
 
     @patch("runtime.bp16_npc_assignment_service.assign_npc_task")
@@ -62,6 +68,23 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         self.assertEqual(result["bp06_personnel_state"], "active")
         self.assertEqual(result["bp08_roster_state"],
             "eligible_for_controlled_assignment_only")
+
+    def test_bp42_denial_precedes_investigation_and_all_readiness_lookups(self):
+        denied = GameAccessPolicy((), InMemoryGameAccessAudit(), "bp16-deny")
+        service = PostgresBP16NPCAssignmentService(
+            self.port, self.readiness, denied, self.authority, self.context,
+        )
+        with self.assertRaises(PermissionError):
+            service.assign(
+                "INV-READY", "TASK-READY", npc_ref="npc-director:one",
+                personnel_id="PERS-1", actor_ref="player",
+                authority_ref="AUTH", world_tick=3, reason="Denied",
+                event_id="EV-DENY", idempotency_key="bp16-npc-denied",
+                simulation_paused=False,
+            )
+        self.port.get_versioned.assert_not_called()
+        self.readiness.read.assert_not_called()
+        self.authority.require_authority.assert_not_called()
 
     def test_paused_simulation_and_non_director_cannot_assign(self):
         with self.assertRaises(PermissionError):
