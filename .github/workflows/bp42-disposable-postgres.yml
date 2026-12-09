@@ -1,4 +1,5 @@
 name: BP42 focused disposable PostgreSQL acceptance
+# Dedicated, fast disposable verification of BP42 grants and protected output gates.
 
 on:
   push:
