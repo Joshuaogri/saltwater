@@ -7,7 +7,7 @@ from runtime.bp16_investigation import (
     record_specialist_response, record_review, npc_task_eligibility, task_summary,
     investigation_snapshot, restore_investigation, create_workstream, add_objective,
     add_lead, add_hypothesis, record_decision, submit_specialist_request,
-    create_handover, record_npc_task_result,
+    create_handover, record_npc_task_result, assign_npc_task,
 )
 
 
@@ -272,6 +272,45 @@ class BP16InvestigationTests(unittest.TestCase):
             scope="decision audit", outcome="ACCEPT_WITH_ACTIONS", actor_ref="npc-director:supervisor",
             tick=2, reason="Scheduled review", event_id="unused", independent=True)
         self.assertEqual(inv.items[-1].kind, "REVIEW")
+
+
+    def test_npc_assignment_requires_bp42_grant_and_all_readiness_dimensions(self):
+        from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
+        inv = add_task(self.inv, task_id="T-READY", description="Review a known record",
+            actor_ref="player", tick=2, reason="Player instruction",
+            required_capabilities=("records",), required_authorities=("case-read",),
+            knowledge_refs=("BP19:STMT-1",))
+        allowed = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "write", "investigation:I-1",
+                "assign_investigative_task", True),
+        ), InMemoryGameAccessAudit())
+        with self.assertRaises(PermissionError):
+            assign_npc_task(inv, task_id="T-READY", npc_ref="npc-director:one",
+                capabilities=("records",), authorities=("case-read",),
+                known_source_refs=("BP19:STMT-1",), available=True, simulation_paused=False,
+                access_policy=GameAccessPolicy((), InMemoryGameAccessAudit()),
+                actor_ref="player", tick=3, reason="Denied", event_id="DENY")
+        for available, paused, capabilities, authorities, known in (
+            (False,False,("records",),("case-read",),("BP19:STMT-1",)),
+            (True,True,("records",),("case-read",),("BP19:STMT-1",)),
+            (True,False,(),("case-read",),("BP19:STMT-1",)),
+            (True,False,("records",),(),("BP19:STMT-1",)),
+            (True,False,("records",),("case-read",),()),
+        ):
+            with self.subTest(available=available,paused=paused,capabilities=capabilities):
+                with self.assertRaises(PermissionError):
+                    assign_npc_task(inv, task_id="T-READY", npc_ref="npc-director:one",
+                        capabilities=capabilities, authorities=authorities,
+                        known_source_refs=known, available=available, simulation_paused=paused,
+                        access_policy=allowed, actor_ref="player", tick=3,
+                        reason="Eligibility failure", event_id="FAIL")
+        assigned = assign_npc_task(inv, task_id="T-READY", npc_ref="npc-director:one",
+            capabilities=("records",), authorities=("case-read",),
+            known_source_refs=("BP19:STMT-1",), available=True, simulation_paused=False,
+            access_policy=allowed, actor_ref="player", tick=3,
+            reason="Eligible explicit assignment", event_id="ASSIGN")
+        self.assertEqual(assigned.tasks[0].status, "ASSIGNED")
+        self.assertEqual(assigned.tasks[0].owner_ref, "npc-director:one")
 
     def test_npc_eligibility_fails_closed(self):
         inv = add_task(self.inv, task_id="T-1", description="Check record", actor_ref="player",
