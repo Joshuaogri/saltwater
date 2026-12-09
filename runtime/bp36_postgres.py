@@ -161,6 +161,26 @@ class BP36PostgresWriter:
                     if not household or household[0] != "ACTIVE":
                         raise BP36PostgresError("active household does not exist")
                     cur.execute(
+                        "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                        (f"{household_id}:{person_id}",),
+                    )
+                    cur.execute(
+                        """
+                        SELECT membership_id
+                        FROM sw_social.household_membership current
+                        WHERE household_id=%s::uuid AND person_id=%s
+                          AND status='ACTIVE'
+                          AND NOT EXISTS (
+                            SELECT 1 FROM sw_social.household_membership successor
+                            WHERE successor.supersedes_membership_id=current.membership_id
+                          )
+                        LIMIT 1
+                        """,
+                        (household_id, person_id),
+                    )
+                    if cur.fetchone():
+                        raise BP36PostgresError("person already has an active household membership")
+                    cur.execute(
                         """
                         INSERT INTO sw_social.household_membership
                           (household_id,person_id,role,status,source_ref,start_tick,end_tick)
@@ -216,7 +236,11 @@ class BP36PostgresWriter:
                         """
                         SELECT household_id::text,person_id,role,start_tick,status
                         FROM sw_social.household_membership
-                        WHERE membership_id=%s::uuid
+                        WHERE membership_id=%s::uuid AND status='ACTIVE'
+                          AND NOT EXISTS (
+                            SELECT 1 FROM sw_social.household_membership successor
+                            WHERE successor.supersedes_membership_id=household_membership.membership_id
+                          )
                         FOR UPDATE
                         """,
                         (membership_id,),
