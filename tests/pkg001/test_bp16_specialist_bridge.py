@@ -3,6 +3,7 @@ import unittest
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request, retrieve_specialist_record,
+    record_bp25_arrest_execution,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
@@ -119,6 +120,39 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(search.source_record.status, "PLANNED")
         self.assertEqual(arrest.source_record.__class__.__name__, "ArrestRecord")
         self.assertEqual(arrest.source_record.status, "CONSIDERED")
+
+
+    def test_bp26_custody_intake_requires_actual_completed_bp25_arrest_record(self):
+        inv = submit_specialist_request(self.inv, request_id="REQ-ARREST",
+            owner_division="BP25", requested_action="Consider arrest",
+            scope="Named person", purpose="Record arrest consideration",
+            authority_ref="AUTH:ARREST", actor_ref="player", tick=2,
+            reason="Player request")
+        inv, registry, arrest_dispatch = dispatch_specialist_request(inv, SpecialistRegistry(),
+            request_id="REQ-ARREST", payload={"action":"arrest",
+                "arrest_id":"ARREST-25-REAL","person_ref":"PERSON-25",
+                "grounds_refs":["BP19:STATEMENT-25"],"purpose":"Record arrest consideration"},
+            actor_ref="player", tick=3, event_id="ARREST-CREATE",
+            access_policy=self.access_policy)
+        registry, arrest = record_bp25_arrest_execution(registry,
+            request_id="REQ-ARREST", decision="AUTHORISED",
+            decision_ref="BP30:AUTH-25", execution_outcome="COMPLETED",
+            actor_ref="player", tick=4, event_id="ARREST-EXECUTE",
+            reason="BP25 authorised and completed arrest")
+        self.assertEqual(arrest.status, "COMPLETED")
+        inv = submit_specialist_request(inv, request_id="REQ-CUSTODY",
+            owner_division="BP26", requested_action="Receive custody",
+            scope="Completed arrest handover", purpose="Book person into custody",
+            authority_ref="AUTH:CUSTODY", actor_ref="player", tick=5,
+            reason="Player requests custody intake")
+        inv, registry, custody = dispatch_specialist_request(inv, registry,
+            request_id="REQ-CUSTODY", payload={
+                "custody_id":"CUSTODY-26-REAL","arrest_ref":"ARREST-25-REAL",
+                "person_ref":"PERSON-25","facility_ref":"FACILITY-1",
+                "cell_ref":"CELL-1","receiving_npc_ref":"npc-director:custody-1"},
+            actor_ref="player", tick=6, event_id="CUSTODY-INTAKE",
+            access_policy=self.access_policy)
+        self.assertEqual(custody.source_record.__class__.__name__, "CustodyRecord")
 
     def test_bp26_refuses_intake_without_completed_bp25_arrest(self):
         with self.assertRaises(SpecialistDispatchError):
