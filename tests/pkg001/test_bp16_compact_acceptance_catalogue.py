@@ -67,10 +67,76 @@ class BP16CompactAcceptanceCatalogueTests(unittest.TestCase):
             evidence_status[criterion_id] = row[2]
 
         self.assertEqual(len(evidence_status), 120)
-        original_passes = {key for key, value in ledger_status.items() if value == "PASS"}
+        original_passes = {
+            "INV-AT-002",
+            "INV-AT-003",
+            "INV-AT-004",
+            "INV-AT-005",
+            "INV-AT-006",
+            "INV-AT-009",
+            "INV-AT-010",
+            "INV-AT-011",
+            "INV-AT-012",
+            "INV-AT-013",
+            "INV-AT-014",
+            "INV-AT-015",
+            "INV-AT-016",
+            "INV-AT-018",
+            "INV-AT-019",
+            "INV-AT-020",
+            "INV-AT-023",
+            "INV-AT-024",
+            "INV-AT-025",
+            "INV-AT-026",
+            "INV-AT-027",
+            "INV-AT-028",
+            "INV-AT-030",
+            "INV-AT-032",
+            "INV-AT-034",
+            "INV-AT-036",
+            "INV-AT-037",
+            "INV-AT-040",
+            "INV-AT-041",
+            "INV-AT-045",
+            "INV-AT-046",
+            "INV-AT-047",
+            "INV-AT-048",
+            "INV-AT-051",
+            "INV-AT-055",
+            "INV-AT-056",
+            "INV-AT-057",
+            "INV-AT-060",
+            "INV-AT-061",
+            "INV-AT-065",
+            "INV-AT-066",
+            "INV-AT-067",
+            "INV-AT-068",
+            "INV-AT-071",
+            "INV-AT-072",
+            "INV-AT-080",
+            "INV-AT-082",
+            "INV-AT-094",
+            "INV-AT-096",
+            "INV-AT-098",
+            "INV-AT-099",
+            "INV-AT-100",
+            "INV-AT-102",
+            "INV-AT-107",
+            "INV-AT-112",
+            "INV-AT-113",
+            "INV-AT-118",
+            "INV-AT-120",
+        }
         recorded_passes = {key for key, value in evidence_status.items() if value == "PASS"}
+        newly_accepted = {
+            "INV-AT-001", "INV-AT-008", "INV-AT-017",
+            "INV-AT-069", "INV-AT-070", "INV-AT-079",
+        }
         self.assertEqual(len(original_passes), 58)
-        self.assertEqual(recorded_passes, original_passes)
+        self.assertEqual({key for key, value in ledger_status.items() if value == "PASS"},
+                         original_passes | newly_accepted)
+        self.assertTrue(original_passes.issubset(recorded_passes))
+        self.assertEqual(recorded_passes, original_passes | newly_accepted)
 
     def test_no_partial_or_blocked_criterion_is_promoted_by_grouping(self):
         ledger_rows = markdown_table_rows(LEDGER, "INV-AT-")
