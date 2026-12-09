@@ -163,7 +163,7 @@ def _append(
     event_id = _required(event_id, "event_id")
     actor = _actor(actor_ref)
     reason = _required(reason, "reason")
-    if type(tick) is not int or tick < case.last_event_tick:
+    if type(tick) is not int or tick < case.last_event_tick or tick < 0:
         raise CaseManagementError("case event tick must be a non-negative monotonic simulation tick")
     if any(event.event_id == event_id for event in case.events):
         raise CaseManagementError("case event IDs must be unique")
@@ -421,6 +421,10 @@ def record_case_closure_outcome(case: PoliceCase, *, outcome: str, actor_ref: st
         raise CaseManagementError("invalid case closure outcome")
     if type(outstanding_management_actions) is not int or outstanding_management_actions < 0:
         raise CaseManagementError("outstanding management actions must be a non-negative integer")
+    if case.state != "CLOSED":
+        raise CaseManagementError("case must enter CLOSED through the lifecycle before closure outcome is recorded")
+    if any(h.acknowledged_tick is None for h in case.handovers):
+        raise CaseManagementError("case cannot be closure-cleared while a handover is pending")
     if outstanding_management_actions:
         raise CaseManagementError("case cannot be closure-cleared with outstanding management actions")
     if any(r.state in {"PREPARED", "SENT", "ACKNOWLEDGED"} for r in case.referrals):
