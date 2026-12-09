@@ -398,6 +398,75 @@ def progress_bp21_intelligence(investigation: Investigation, registry: Specialis
         for x in registry.dispatches)), changed
 
 
+def progress_bp23_exhibit(investigation: Investigation, registry: SpecialistRegistry, *,
+                           request_id: str, actor_ref: str, tick: int,
+                           access_policy: GameAccessPolicy, operation: str,
+                           event_id: str, reason: str = "",
+                           custodian_ref: str | None = None,
+                           location_ref: str | None = None,
+                           transfer_id: str | None = None,
+                           from_ref: str | None = None, to_ref: str | None = None,
+                           accepted: bool | None = None,
+                           receiving_location_ref: str | None = None,
+                           condition_id: str | None = None,
+                           description: str | None = None,
+                           limitation: str | None = None,
+                           assessor_ref: str | None = None
+                           ) -> tuple[SpecialistRegistry, Any]:
+    """Progress BP23 custody, transfer and condition using the evidence owner API."""
+    if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
+        raise SpecialistDispatchError("investigation and specialist registry are required")
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="dispatch_specialist", investigation_id=investigation.investigation_id,
+            purpose="specialist_request")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied exhibit progression") from exc
+    dispatch = next((x for x in registry.dispatches
+        if x.request_id == request_id and x.owner_division == "BP23"), None)
+    if dispatch is None or dispatch.source_record.__class__.__name__ != "Exhibit":
+        raise SpecialistDispatchError("a dispatched BP23 exhibit is required")
+    try:
+        exhibit = dispatch.source_record
+        if operation == "INITIAL_CUSTODY":
+            if not all(isinstance(x, str) and x.strip() for x in (custodian_ref, location_ref)):
+                raise SpecialistDispatchError("initial custody requires custodian and location")
+            changed = bp23.accept_initial_custody(exhibit,
+                custodian_ref=custodian_ref, location_ref=location_ref,
+                actor_ref=actor_ref, tick=tick, event_id=event_id,
+                purpose=reason or "Initial custody accepted")
+        elif operation == "TRANSFER_DISPATCH":
+            if not all(isinstance(x, str) and x.strip() for x in
+                       (transfer_id, from_ref, to_ref, reason)):
+                raise SpecialistDispatchError("transfer dispatch requires ID, sender, recipient and purpose")
+            changed = bp23.dispatch_transfer(exhibit, transfer_id=transfer_id,
+                from_ref=from_ref, to_ref=to_ref, actor_ref=actor_ref,
+                tick=tick, event_id=event_id, purpose=reason)
+        elif operation == "TRANSFER_RESOLVE":
+            if not isinstance(transfer_id, str) or not transfer_id.strip() or type(accepted) is not bool:
+                raise SpecialistDispatchError("transfer resolution requires ID and explicit acceptance decision")
+            changed = bp23.resolve_transfer(exhibit, transfer_id=transfer_id,
+                accepted=accepted, actor_ref=actor_ref, tick=tick,
+                event_id=event_id, receiving_location_ref=receiving_location_ref,
+                reason=reason or ("Accepted" if accepted else "Rejected"))
+        elif operation == "CONDITION":
+            if not all(isinstance(x, str) and x.strip() for x in
+                       (condition_id, description, limitation, assessor_ref)):
+                raise SpecialistDispatchError("condition record requires ID, description, limitation and assessor")
+            changed = bp23.record_condition(exhibit, condition_id=condition_id,
+                description=description, assessor_ref=assessor_ref, tick=tick,
+                event_id=event_id, limitation=limitation, actor_ref=actor_ref)
+        else:
+            raise SpecialistDispatchError("BP23 operation must be INITIAL_CUSTODY, TRANSFER_DISPATCH, TRANSFER_RESOLVE or CONDITION")
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError("BP23 rejected exhibit progression") from exc
+    updated = replace(dispatch, source_record=changed)
+    return SpecialistRegistry(tuple(updated if x.request_id == request_id else x
+        for x in registry.dispatches)), changed
+
+
 def retrieve_specialist_record(investigation: Investigation, registry: SpecialistRegistry, *,
                                request_id: str, actor_ref: str,
                                access_policy: GameAccessPolicy) -> tuple[str, str, Any]:
