@@ -219,6 +219,11 @@ class NotificationReportService:
         if type(template_version) is not int or template_version < 1:
             raise BP41Error("template version must be positive")
         self._require_access(actor_ref, "report.issue", scope, "report_generation")
+        # A report-level permission does not imply permission to read every source.
+        # Check each source through the same BP42 boundary before caller-side
+        # domain checks or redaction can expose it to report generation.
+        for source_ref in source_refs:
+            self._require_access(actor_ref, "report.source.read", source_ref, "report_generation")
         if not callable(authorize) or authorize(scope, tuple(source_refs)) is not True:
             raise BP41Error("report access denied")
         if not callable(redact):
