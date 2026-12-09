@@ -7,6 +7,7 @@ records. The shared Simulation Director invokes the supervisor once per cycle.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Callable
 
 from runtime.bp12_incident_operational_events import (
@@ -14,7 +15,7 @@ from runtime.bp12_incident_operational_events import (
 )
 
 
-_TERMINAL = {"CLOSED", "CANCELLED", "DUPLICATE_LINKED"}
+_TERMINAL = {"RESOLVED", "CLOSED", "CANCELLED", "DUPLICATE_LINKED"}
 
 
 class PostgresIncidentAssessmentWriter:
@@ -82,6 +83,8 @@ class PostgresIncidentDecisionWriter:
                   options_considered, decision_text, rationale, idempotency_key)
         if any(not isinstance(value, str) or not value.strip() for value in fields):
             raise ValueError("Decision type and provenance fields are required.")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}", idempotency_key):
+            raise ValueError("A valid decision idempotency key is required.")
         source_ref = f"incident:{incident_id}:npc-decision:{idempotency_key}"
         attributes = json.dumps({
             "decision_type": decision_type, "actor_ref": actor_ref,
