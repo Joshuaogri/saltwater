@@ -119,6 +119,64 @@ class BP36PostgresWriterTests(unittest.TestCase):
             )
         self.assertTrue(conn.rolled_back)
 
+    def test_relationship_exact_replay_returns_existing_id_without_mutation(self):
+        event = (
+            "RELATIONSHIP_ASSERTED", "relationship-36", "player:1",
+            "source:statement:36", 12,
+            {"relationship_type": "FRIEND", "person_ids": [101, 202],
+             "directionality": "RECIPROCAL", "confidence": "MEDIUM",
+             "visibility": "RESTRICTED"},
+        )
+        cursor = Cursor(fetch_results=[event])
+        conn = Connection(cursor)
+        writer = BP36PostgresWriter(lambda: conn, lambda *args: True)
+        result = writer.create_relationship(
+            relationship_type="friend", person_ids=(101, 202),
+            directionality="RECIPROCAL", source_ref="source:statement:36",
+            basis="reported by participant", confidence="MEDIUM",
+            visibility="RESTRICTED", actor_kind="player", actor_ref="player:1",
+            tick=12, idempotency_key="bp36:relationship:36",
+        )
+        self.assertEqual(result, "relationship-36")
+        self.assertEqual(len(cursor.calls), 1)
+        self.assertTrue(conn.committed)
+
+    def test_household_exact_replay_returns_existing_id_without_mutation(self):
+        event = (
+            "HOUSEHOLD_CREATED", "household-36", "player:1",
+            "household:s2", 3, {},
+        )
+        cursor = Cursor(fetch_results=[event])
+        conn = Connection(cursor)
+        writer = BP36PostgresWriter(lambda: conn, lambda *args: True)
+        result = writer.create_household(
+            source_ref="household:s2", actor_kind="player",
+            actor_ref="player:1", tick=3,
+            idempotency_key="bp36:household:2",
+            premises_ref="bp04:premises:88",
+        )
+        self.assertEqual(result, "household-36")
+        self.assertEqual(len(cursor.calls), 1)
+        self.assertTrue(conn.committed)
+
+    def test_idempotency_key_reuse_with_different_payload_is_rejected(self):
+        event = (
+            "HOUSEHOLD_CREATED", "household-36", "player:1",
+            "household:s2", 3, {},
+        )
+        cursor = Cursor(fetch_results=[event])
+        conn = Connection(cursor)
+        writer = BP36PostgresWriter(lambda: conn, lambda *args: True)
+        with self.assertRaisesRegex(BP36PostgresError, "conflicts"):
+            writer.create_household(
+                source_ref="household:s2", actor_kind="player",
+                actor_ref="player:1", tick=4,
+                idempotency_key="bp36:household:2",
+                premises_ref="bp04:premises:88",
+            )
+        self.assertEqual(len(cursor.calls), 1)
+        self.assertTrue(conn.rolled_back)
+
     def test_add_household_member_checks_household_and_writes_event(self):
         cursor = Cursor(fetch_results=[None, ("ACTIVE",), None, ("membership-36",)])
         conn = Connection(cursor)
