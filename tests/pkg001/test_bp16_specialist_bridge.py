@@ -3,7 +3,8 @@ import unittest
 from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_authority, require_governance_authority
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
-    SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request as _dispatch_specialist_request, retrieve_specialist_record,
+    SpecialistDispatch, SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request as _dispatch_specialist_request, retrieve_specialist_record,
+    progress_bp17_participant, progress_bp18_suspect_role, progress_bp22_scene, progress_bp26_custody,
     record_bp25_arrest_execution, progress_bp25_warrant, progress_bp25_search, progress_bp27_legal_referral, progress_bp28_court, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence, progress_bp23_exhibit, progress_bp24_examination,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
@@ -169,6 +170,65 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
                 payload={"interview_id":"INT-AUTH-1","participants":["PERSON-1"],"purpose":"Clarify"},
                 actor_ref="player", tick=4, event_id="DISPATCH-AUTH",
                 access_policy=self.access_policy, authority_register=denied)
+
+    def test_bp17_bp18_bp22_bp26_owner_lifecycle_adapters_enforce_bp42_and_update_typed_records(self):
+        from runtime import bp17_victims_witnesses as bp17
+        from runtime import bp18_suspects_offenders as bp18
+        from runtime import bp22_crime_scenes as bp22
+        from runtime import bp26_custody_detention as bp26
+        participant = bp17.create_participant(participant_id="PART-17",
+            person_ref="PERSON-17", case_id="CASE-BRIDGE", role="WITNESS",
+            source_ref="BP21:SOURCE-17", actor_ref="player", tick=2)
+        reg = SpecialistRegistry((SpecialistDispatch("REQ-17","BP17","PART-17",
+            "a"*64,"player",2,participant),))
+        reg, participant = progress_bp17_participant(self.inv, reg, request_id="REQ-17",
+            actor_ref="player", tick=3, access_policy=self.access_policy,
+            operation="NEEDS_STATE", event_id="EV-17-NEEDS", reason="Record needs state",
+            needs_state="ASSESSED_NONE")
+        self.assertEqual(participant.needs_state, "ASSESSED_NONE")
+
+        suspect = bp18.create_role(role_id="ROLE-18", person_ref="PERSON-18",
+            case_id="CASE-BRIDGE", role="SUSPECT", basis="Source-linked test basis",
+            source_refs=("BP21:SOURCE-18",), actor="player", tick=2, event_id="EV-18-CREATE")
+        reg = SpecialistRegistry((SpecialistDispatch("REQ-18","BP18","ROLE-18",
+            "b"*64,"player",2,suspect),))
+        reg, suspect = progress_bp18_suspect_role(self.inv, reg, request_id="REQ-18",
+            actor_ref="player", tick=3, access_policy=self.access_policy,
+            operation="SOURCE", event_id="EV-18-SOURCE", source_ref="BP21:SOURCE-18B",
+            reason="Add an independent source")
+        self.assertIn("BP21:SOURCE-18B", suspect.source_refs)
+
+        scene = bp22.create_scene(scene_id="SCENE-22", scene_type="RESIDENCE",
+            location_ref="SW-GEO-TEST-22", authority_ref="AUTH:SCENE-22",
+            purpose="Test scene notes", actor_ref="player", tick=2,
+            event_id="EV-22-CREATE", case_refs=("CASE-BRIDGE",))
+        reg = SpecialistRegistry((SpecialistDispatch("REQ-22","BP22","SCENE-22",
+            "c"*64,"player",2,scene),))
+        reg, scene = progress_bp22_scene(self.inv, reg, request_id="REQ-22",
+            actor_ref="player", tick=3, access_policy=self.access_policy,
+            operation="NOTE", event_id="EV-22-NOTE", note_id="NOTE-22",
+            description="Boundary condition recorded", certainty="OBSERVED",
+            limitation="Limited to the documented area", reason="Record scene note")
+        self.assertEqual(scene.notes[0].note_id, "NOTE-22")
+
+        custody = bp26.receive_handover(custody_id="CUSTODY-26",
+            case_ref="CASE-BRIDGE", arrest_ref="ARREST-26", person_ref="PERSON-26",
+            facility_ref="FACILITY-26", cell_ref="CELL-26",
+            receiving_npc_ref="npc-director:custody-officer", arrest_status="COMPLETED",
+            actor_ref="player", tick=2, event_id="EV-26-CREATE")
+        reg = SpecialistRegistry((SpecialistDispatch("REQ-26","BP26","CUSTODY-26",
+            "d"*64,"player",2,custody),))
+        reg, custody = progress_bp26_custody(self.inv, reg, request_id="REQ-26",
+            actor_ref="player", tick=3, access_policy=self.access_policy,
+            operation="CONTACT", event_id="EV-26-CONTACT", contact_ref="CONTACT-26",
+            outcome="RECORDED", reason="Record authorised contact")
+        self.assertIn("CONTACT-26", custody.contact_refs)
+
+        with self.assertRaises(SpecialistDispatchError):
+            progress_bp17_participant(self.inv, reg, request_id="REQ-26",
+                actor_ref="npc-director:unauthorised", tick=4,
+                access_policy=GameAccessPolicy((), InMemoryGameAccessAudit(), "deny"),
+                operation="CONTACT_OUTCOME", event_id="EV-DENIED", outcome="NO_ANSWER")
 
     def test_bp19_interview_dispatch_can_progress_through_owner_lifecycle_and_turns(self):
         investigation, registry, dispatch = dispatch_specialist_request(
