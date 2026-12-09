@@ -346,6 +346,12 @@ def add_work_item(inv: Investigation, *, record_id: str, kind: str,
         status = "UNASSESSED"
     if kind == "LEAD" and status not in LEAD_DISPOSITIONS:
         raise InvestigationError("invalid lead disposition")
+    if kind == "LEAD" and source_refs:
+        versions = dict(attrs).get("source_versions")
+        if not isinstance(versions, tuple) or {k for k, _ in versions} != set(source_refs):
+            raise InvestigationError("every sourced lead must pin the exact source version available at creation")
+        if any(not isinstance(v, str) or not v.strip() for _, v in versions):
+            raise InvestigationError("lead source versions must be non-empty")
     if kind == "SPECIALIST_REQUEST" and status not in {"DRAFT", "SUBMITTED", "FULFILLED", "PARTIAL", "DECLINED", "UNAVAILABLE", "NO_HIT", "INCONCLUSIVE", "DELAYED", "WITHDRAWN", "INVALID", "CLARIFICATION"}:
         raise InvestigationError("invalid specialist request state")
     if kind == "HYPOTHESIS":
@@ -624,15 +630,19 @@ def add_objective(inv: Investigation, *, objective_id: str, statement: str,
 def add_lead(inv: Investigation, *, lead_id: str, description: str,
              basis: str, actor_ref: str, tick: int, reason: str,
              source_refs: tuple[str, ...] = (),
+             source_versions: Mapping[str, str] | None = None,
              disposition: str = "UNASSESSED",
              priority: str = "NORMAL") -> Investigation:
     if priority not in {"LOW", "NORMAL", "HIGH", "URGENT"}:
         raise InvestigationError("lead priority must be LOW, NORMAL, HIGH or URGENT")
+    versions = dict(source_versions or {})
+    if source_refs and set(versions) != set(source_refs):
+        raise InvestigationError("source_versions must identify the exact version of every lead source")
     return add_work_item(inv, record_id=lead_id, kind="LEAD",
         actor_ref=actor_ref, tick=tick, reason=reason, source_refs=source_refs,
         status=disposition, attributes={"description": _required(description, "description"),
                                         "basis": _required(basis, "basis"),
-                                        "priority": priority})
+                                        "priority": priority, "source_versions": versions})
 
 
 def add_hypothesis(inv: Investigation, *, hypothesis_id: str, proposition: str,
