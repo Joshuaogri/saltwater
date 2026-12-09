@@ -137,5 +137,16 @@ class BP18SuspectRoleTests(unittest.TestCase):
         self.assertEqual(set(record.references), {"case:case-9", "person:person-4"})
         self.assertEqual(record.payload()["role_id"], "sr-1")
 
+    def test_16_bp42_field_deny_overrides_partial_access(self):
+        role = self.make_role()
+        player = GameActor("player:primary", GameActorKind.PLAYER)
+        resource = f"case/{role.case_id}/suspect-role/{role.role_id}/field/*"
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "suspect.read", resource, "active_play"),
+            GameGrant(GameActorKind.PLAYER, "suspect.read", f"{resource[:-1]}basis", "active_play", False),
+        ), InMemoryGameAccessAudit())
+        with self.assertRaises(SuspectError):
+            authorised_role_view_bp42(role, actor=player, policy=policy)
+
 if __name__ == "__main__":
     unittest.main()
