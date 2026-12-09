@@ -1,7 +1,8 @@
 """Trusted PostgreSQL adapter for the BP15 persistent case ledger."""
 from __future__ import annotations
 
-from typing import Any, Callable
+import json
+from typing import Any, Callable, Mapping
 
 
 class PostgresCasePortError(RuntimeError):
@@ -79,7 +80,8 @@ class PostgresCasePort:
                     cur.execute(
                         """SELECT case_id,title,case_state,owner_ref,creation_basis,
                                   incident_refs,classification_decision_ref,created_by,
-                                  created_tick,last_event_tick,source_ref
+                                  created_tick,last_event_tick,source_ref,
+                                  case_admin_version,case_admin_payload
                            FROM sw_police.case_record WHERE case_id=%s""",
                         (case_id,),
                     )
@@ -89,7 +91,8 @@ class PostgresCasePort:
             return dict(zip(
                 ("case_id", "title", "case_state", "owner_ref", "creation_basis",
                  "incident_refs", "classification_decision_ref", "created_by",
-                 "created_tick", "last_event_tick", "source_ref"),
+                 "created_tick", "last_event_tick", "source_ref",
+                 "case_admin_version", "case_admin_payload"),
                 row,
             ))
         except Exception as exc:
@@ -103,7 +106,8 @@ class PostgresCasePort:
                     cur.execute(
                         """SELECT case_event_id,event_kind,prior_state,resulting_state,
                                   prior_owner_ref,resulting_owner_ref,actor_ref,
-                                  effective_tick,reason,source_ref,idempotency_key
+                                  effective_tick,reason,source_ref,idempotency_key,
+                                  case_admin_payload
                            FROM sw_police.case_event
                            WHERE case_id=%s ORDER BY effective_tick,case_event_id""",
                         (case_id,),
@@ -111,10 +115,53 @@ class PostgresCasePort:
                     rows = cur.fetchall()
             fields = ("case_event_id", "event_kind", "prior_state", "resulting_state",
                       "prior_owner_ref", "resulting_owner_ref", "actor_ref",
-                      "effective_tick", "reason", "source_ref", "idempotency_key")
+                      "effective_tick", "reason", "source_ref", "idempotency_key",
+                      "case_admin_payload")
             return tuple(dict(zip(fields, row)) for row in rows)
         except Exception as exc:
             raise PostgresCasePortError("BP15 case history lookup failed") from exc
+
+    def save_case_administration(
+        self, *, case_id: str, expected_version: int,
+        payload: Mapping[str, Any], actor_ref: str, tick: int,
+        reason: str, source_ref: str, idempotency_key: str,
+    ) -> dict:
+        """Persist a complete BP15 administration snapshot with optimistic concurrency."""
+        case_id = self._text(case_id, "case_id", 64)
+        if type(expected_version) is not int or expected_version < 0:
+            raise ValueError("expected_version must be a non-negative integer")
+        if not isinstance(payload, Mapping):
+            raise ValueError("payload must be a mapping")
+        try:
+            encoded = json.dumps(dict(payload), sort_keys=True, separators=(",", ":"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("payload must contain JSON-compatible values") from exc
+        if len(encoded.encode("utf-8")) > 32768:
+            raise ValueError("case administration payload exceeds 32 KiB")
+        actor = self._text(actor_ref, "actor_ref")
+        tick = self._tick(tick)
+        reason = self._text(reason, "reason", 500)
+        source = self._text(source_ref, "source_ref")
+        key = self._text(idempotency_key, "idempotency_key", 128)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT case_id,case_admin_version,replayed
+                           FROM sw_police.update_case_administration(
+                             %s,%s,%s::jsonb,%s,%s,%s,%s,%s
+                           )""",
+                        (case_id, expected_version, encoded, actor, tick,
+                         reason, source, key),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                raise PostgresCasePortError("BP15 administration writer returned no result")
+            return dict(zip(("case_id", "case_admin_version", "replayed"), row))
+        except PostgresCasePortError:
+            raise
+        except Exception as exc:
+            raise PostgresCasePortError("BP15 case administration persistence failed") from exc
 
     def transition_case(
         self, *, case_id: str, expected_state: str, new_state: str,
