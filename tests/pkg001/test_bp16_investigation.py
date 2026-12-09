@@ -307,6 +307,23 @@ class BP16InvestigationTests(unittest.TestCase):
             source_refs=("SRC-1",))
         self.assertEqual(inv.events[-1].source_refs, ("SRC-1",))
 
+
+    def test_specialist_request_cannot_be_closed_without_owner_response_version(self):
+        inv = submit_specialist_request(self.inv, request_id="REQ-NO-RESULT",
+            owner_division="BP24", requested_action="Examination",
+            scope="BP23:EXH-1", purpose="Request a source-owned examination",
+            authority_ref="AUTH:BP24", actor_ref="player", tick=2,
+            reason="Create specialist request")
+        with self.assertRaises(InvestigationError):
+            update_work_item(inv, record_id="REQ-NO-RESULT", status="FULFILLED",
+                actor_ref="npc-director:lab", tick=3, reason="No source record",
+                event_id="NO-RESULT")
+        with self.assertRaises(InvestigationError):
+            record_specialist_response(inv, request_id="REQ-NO-RESULT",
+                outcome="FULFILLED", actor_ref="npc-director:lab", tick=3,
+                reason="Missing version", event_id="NO-VERSION",
+                response_ref="BP24:REPORT-1")
+
     def test_specialist_request_handles_non_success_outcomes(self):
         inv = add_work_item(self.inv, record_id="R-1", kind="SPECIALIST_REQUEST",
             actor_ref="player", tick=2, reason="Request BP24 examination",
