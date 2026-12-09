@@ -4,8 +4,8 @@
 
 ## Preservation rules
 
-1. The 58 criteria currently marked PASS remain PASS with their existing evidence references. This consolidation does not edit their outcomes or require needless re-execution.
-2. The other 62 criteria remain PARTIAL or BLOCKED until their own behaviour is implemented and accepted. Grouping is not evidence and cannot promote a criterion.
+1. The original 58 baseline PASS criteria remain PASS with their existing evidence references; later criterion-specific closures are recorded individually in BP43.
+2. Current disposition is 77 PASS, 20 PARTIAL and 23 BLOCKED. Grouping is not evidence and cannot promote a criterion.
 3. Every INV-AT-001–120 identifier remains individually traceable to one compact suite and its own outcome.
 4. Existing passing tests are reused. A suite adds only the missing assertions for its mapped criteria; it must not duplicate a passing test merely to give it a new name.
 5. Integration suites use disposable PostgreSQL where persistence/transaction behaviour is involved. No production Neon writes are part of this work.
@@ -59,7 +59,7 @@
 The compact catalogue is considered implemented only when:
 - all 30 suites have executable test entry points;
 - every one of the 120 criteria maps to exactly one primary suite (additional cross-suite coverage may be declared explicitly);
-- the 58 existing PASS dispositions and their evidence links are unchanged;
+- all 77 current PASS dispositions and their evidence links are unchanged;
 - all PARTIAL/BLOCKED outcomes remain non-passing until behaviour-level evidence exists;
 - fast and disposable-PostgreSQL workflows pass on the resulting commit.
 

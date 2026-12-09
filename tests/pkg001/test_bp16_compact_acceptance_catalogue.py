@@ -130,7 +130,7 @@ class BP16CompactAcceptanceCatalogueTests(unittest.TestCase):
         recorded_passes = {key for key, value in evidence_status.items() if value == "PASS"}
         newly_accepted = {
             "INV-AT-001", "INV-AT-008", "INV-AT-017", "INV-AT-049",
-            "INV-AT-007", "INV-AT-029", "INV-AT-035", "INV-AT-042", "INV-AT-058", "INV-AT-063", "INV-AT-069", "INV-AT-070", "INV-AT-078", "INV-AT-079", "INV-AT-106", "INV-AT-044", "INV-AT-050", "INV-AT-043",
+            "INV-AT-007", "INV-AT-029", "INV-AT-035", "INV-AT-042", "INV-AT-058", "INV-AT-063", "INV-AT-069", "INV-AT-070", "INV-AT-078", "INV-AT-079", "INV-AT-106", "INV-AT-044", "INV-AT-050", "INV-AT-043", "INV-AT-033",
         }
         self.assertEqual(len(original_passes), 58)
         self.assertEqual({key for key, value in ledger_status.items() if value == "PASS"},
