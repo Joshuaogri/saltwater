@@ -161,6 +161,10 @@ class PostgresNPCCommanderSelectorTests(unittest.TestCase):
                     self.result = ("00000000-0000-0000-0000-000000000123",)
             def fetchone(self):
                 return self.result
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
         class Connection:
             def __init__(self):
                 self.cursor_value = Cursor()
