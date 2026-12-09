@@ -266,6 +266,8 @@ class PostgresBP16SpecialistOwnerPort:
                     dispatch, version, updated_by, updated_tick
                 ))
             return tuple(result)
+        except PermissionError:
+            raise
         except Exception as exc:
             raise PostgresSpecialistOwnerPortError(
                 "BP16 specialist owner record restore failed"
