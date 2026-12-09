@@ -180,7 +180,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
         self.assertEqual(summary.passed, 73)
-        self.assertEqual(summary.blocked, 48)
+        self.assertEqual(summary.blocked, 47)
         self.assertEqual(summary.incomplete, 0)
         self.assertFalse(summary.release_ready)
         self.assertEqual(len(qa.results()), 120)
