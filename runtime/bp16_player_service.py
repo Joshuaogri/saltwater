@@ -27,17 +27,23 @@ class BP16PlayerServiceError(RuntimeError):
 
 def player_investigation_access_policy() -> GameAccessPolicy:
     """Explicit game grants for the single player; all unspecified access denies."""
-    purposes = {
+    player_purposes = {
         "read": ("view_investigation",),
-        "write": ("create_investigation", "edit_investigation"),
+        "write": ("create_investigation", "edit_investigation",
+                  "assign_investigative_task"),
+        "dispatch_specialist": ("specialist_request",),
+        "review": ("supervisory_review",),
         "export": ("prepare_investigation_output",),
     }
-    grants = tuple(
+    grants = [
         GameGrant(GameActorKind.PLAYER, action, "investigation:*", purpose)
-        for action, action_purposes in purposes.items()
+        for action, action_purposes in player_purposes.items()
         for purpose in action_purposes
-    )
-    return GameAccessPolicy(grants, InMemoryGameAccessAudit(), "saltwater-bp16-player-v1")
+    ]
+    grants.append(GameGrant(GameActorKind.NPC_DIRECTOR, "write",
+        "investigation:*", "record_npc_task_result"))
+    return GameAccessPolicy(tuple(grants), InMemoryGameAccessAudit(),
+        "saltwater-bp16-player-v2")
 
 
 class PostgresBP16PlayerService:
