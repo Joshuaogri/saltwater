@@ -10,6 +10,9 @@ from typing import Any, Callable
 from uuid import UUID
 
 from runtime.security import AuthorizationService, PrincipalKind
+from runtime.bp11_emergency_override import authorise_emergency_override
+from runtime.bp30_governance import GovernanceDecision
+from runtime.bp42_game_access import GameAccessPolicy, GameActor
 from runtime.redaction import FieldAccessRule, redact_record
 
 
@@ -336,6 +339,97 @@ class PostgresIncidentService:
             raise
         except Exception as exc:
             raise IncidentServiceError("Incident lifecycle transition could not be completed.") from exc
+
+
+    def override_priority(
+        self,
+        credential: str,
+        incident_id: int,
+        *,
+        priority: int,
+        category_code: str,
+        severity_code: str,
+        confidence: str,
+        rationale: str,
+        idempotency_key: str,
+        override_id: str,
+        actor: GameActor,
+        authority: GovernanceDecision,
+        purpose: str,
+        tick: int,
+        access_policy: GameAccessPolicy,
+    ) -> int:
+        """Apply a priority override only after BP30 approval and BP42 authorisation."""
+        incident_id = self._positive_id(incident_id)
+        if type(priority) is not int or not 1 <= priority <= 5:
+            raise ValueError("Incident priority must be between 1 and 5.")
+        if not isinstance(category_code, str) or not category_code.strip():
+            raise ValueError("Incident category is required.")
+        if severity_code not in _SEVERITIES:
+            raise ValueError("Unsupported incident severity.")
+        if confidence not in {"high", "medium", "low", "unverified", "unknown"}:
+            raise ValueError("Unsupported assessment confidence.")
+        if not isinstance(rationale, str) or not rationale.strip():
+            raise ValueError("An emergency priority rationale is required.")
+        if (not isinstance(idempotency_key, str)
+                or not idempotency_key
+                or len(idempotency_key) > 128
+                or not idempotency_key[0].isalnum()
+                or any(ch not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:._/-"
+                       for ch in idempotency_key)):
+            raise ValueError("A valid assessment idempotency key is required.")
+        scope_ref = f"incident:{incident_id}/priority"
+        decision = self._require(
+            credential, "bp12.incident.assess", f"incident:{incident_id}"
+        )
+        if type(decision.active_person_id) is not int or decision.active_person_id < 1:
+            raise PermissionError("Access denied.")
+        permit = authorise_emergency_override(
+            override_id=override_id,
+            actor=actor,
+            authority=authority,
+            scope_ref=scope_ref,
+            purpose=purpose,
+            reason=rationale,
+            tick=tick,
+            access_policy=access_policy,
+        )
+        actor_ref = permit.actor_ref
+        authority_ref = (
+            f"BP30:{permit.authority_decision_ref}:{permit.authority_ref};"
+            f"BP11:{permit.override_id};BP42:{permit.access_policy_version}"
+        )
+        persisted_rationale = (
+            f"{rationale.strip()} [Emergency override {permit.override_id}; "
+            f"BP30 decision {permit.authority_decision_ref}; "
+            f"BP42 policy {permit.access_policy_version}]"
+        )
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT sw_incident.record_incident_assessment(
+                          %s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+                        )
+                        """,
+                        (
+                            incident_id, category_code.strip(), priority,
+                            severity_code, confidence, persisted_rationale,
+                            actor_ref, authority_ref, idempotency_key, None,
+                        ),
+                    )
+                    row = cur.fetchone()
+                    if row is None or type(row[0]) is not int or row[0] < 1:
+                        raise IncidentServiceError("Emergency priority override returned no event identity.")
+                conn.commit()
+            return row[0]
+        except PermissionError:
+            raise
+        except IncidentServiceError:
+            raise
+        except Exception as exc:
+            raise IncidentServiceError("Emergency priority override could not be recorded.") from exc
 
     def create(
         self,
