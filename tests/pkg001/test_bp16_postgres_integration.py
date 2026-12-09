@@ -449,6 +449,19 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             source_versions={"BP19:STATEMENT-PORT":"v1"})
         port = PostgresInvestigationPort(connect)
 
+        unknown_case_inv = create_investigation(
+            investigation_id="INV-BP16-UNKNOWN-CASE",
+            case_id="SW-CASE-BP16-DOES-NOT-EXIST",
+            title="Must not persist against an unknown case",
+            actor_ref="player", tick=71001,
+        )
+        with self.assertRaises(PostgresInvestigationPortError):
+            port.save(
+                unknown_case_inv, expected_version=0, actor_ref="player",
+                tick=71001, reason="Reject invalid BP15 case reference",
+                idempotency_key="bp16:port:invalid-case",
+            )
+
         first = port.save(inv, expected_version=0, actor_ref="player", tick=71002,
             reason="Initial investigation snapshot", idempotency_key="bp16:port:save:1")
         self.assertEqual(first["record_version"], 1)
