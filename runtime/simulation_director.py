@@ -30,6 +30,7 @@ class DirectorCycleResult:
     schedules_dispatched: int
     schedule_results: tuple[bool, ...]
     runtime_running: bool
+    incident_supervision_result: object | None = None
 
     @property
     def activities_dispatched(self) -> int:
@@ -54,6 +55,7 @@ class SimulationDirector:
         max_events_per_cycle: int = 1,
         game_access_policy: GameAccessPolicy | None = None,
         director_actor: GameActor | None = None,
+        incident_supervisor: object | None = None,
     ) -> None:
         if not callable(getattr(kernel, "status", None)):
             raise TypeError("kernel must expose the canonical runtime status interface")
@@ -72,6 +74,13 @@ class SimulationDirector:
         self.kernel = kernel
         self.scheduler = scheduler
         self.event_engine = event_engine
+        if incident_supervisor is not None and not callable(
+            getattr(incident_supervisor, "run_cycle", None)
+        ):
+            raise SimulationDirectorError(
+                "incident_supervisor must provide run_cycle(world_tick=...)"
+            )
+        self.incident_supervisor = incident_supervisor
         self.max_schedules_per_cycle = max_schedules_per_cycle
         self.max_events_per_cycle = max_events_per_cycle
         if (game_access_policy is None) != (director_actor is None):
@@ -124,6 +133,12 @@ class SimulationDirector:
             purpose="simulation_cycle",
         )
 
+        incident_supervision_result = None
+        if self.incident_supervisor is not None:
+            incident_supervision_result = self.incident_supervisor.run_cycle(
+                world_tick=state.world_tick
+            )
+
         event_results = []
         schedules_dispatched = 0
         schedule_results = []
@@ -159,4 +174,5 @@ class SimulationDirector:
             runtime_running=(
                 final_state.lifecycle == Lifecycle.RUNNING and final_state.player_present
             ),
+            incident_supervision_result=incident_supervision_result,
         )
