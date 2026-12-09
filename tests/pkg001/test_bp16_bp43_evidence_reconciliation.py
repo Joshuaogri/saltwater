@@ -11,7 +11,9 @@ from runtime.bp43_quality_assurance import (
 LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
-RUNS = {\n    "48391742860": {\n        "commit": "12f73d2761a436cb54979dd64ac91734fd4e8803",\n        "environment": "fast-investigation-job",\n        "executed_at": datetime(2026, 12, 9, 19, 56, 21, tzinfo=timezone.utc),\n    },
+RUNS = {
+    "48391742860": {
+        "commit": "12f73d2761a436cb54979dd64ac91734fd4e8803",\n        "environment": "fast-investigation-job",\n        "executed_at": datetime(2026, 12, 9, 19, 56, 21, tzinfo=timezone.utc),\n    },
     "48388971191": {
         "commit": "06810936d333b7037a220e6eab25f757986e4a53",
         "environment": "fast-feedback",
