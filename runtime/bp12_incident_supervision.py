@@ -133,7 +133,8 @@ class BP12IncidentSupervisor:
     """NPC-led escalation, major-incident command and shift handover coordinator."""
 
     def __init__(self, *, assessment_writer: Any, decision_writer: Any,
-                 handover_writer: Any, select_commander: Callable[..., str]):
+                 handover_writer: Any, select_commander: Callable[..., str],
+                 cycle_provider: Callable[[int], dict] | None = None):
         for name, obj, method in (
             ("assessment_writer", assessment_writer, "record"),
             ("decision_writer", decision_writer, "record"),
@@ -147,6 +148,44 @@ class BP12IncidentSupervisor:
         self.decision_writer = decision_writer
         self.handover_writer = handover_writer
         self.select_commander = select_commander
+        if cycle_provider is not None and not callable(cycle_provider):
+            raise TypeError("cycle_provider must be callable")
+        self.cycle_provider = cycle_provider
+
+    def run_cycle(self, *, world_tick: int) -> dict:
+        """Run one bounded NPC supervision batch supplied by canonical BP12 readers."""
+        if self.cycle_provider is None:
+            raise RuntimeError("BP12 incident supervision has no canonical cycle provider")
+        if type(world_tick) is not int or world_tick < 0:
+            raise ValueError("A non-negative current tick is required.")
+        batch = self.cycle_provider(world_tick)
+        if not isinstance(batch, dict):
+            raise ValueError("BP12 supervision provider must return a mapping.")
+        escalations = []
+        for item in batch.get("escalations", []):
+            if not isinstance(item, dict) or not isinstance(item.get("incident"), dict):
+                raise ValueError("Escalation batch item is invalid.")
+            result = self.escalate(
+                item["incident"], tick=world_tick,
+                repeat_contact_count=item.get("repeat_contact_count", 0),
+                response_wait_ticks=item.get("response_wait_ticks", 0),
+            )
+            if result is not None:
+                escalations.append(result)
+        major_commands = []
+        for group in batch.get("major_incident_groups", []):
+            result = self.declare_major_incident(group, tick=world_tick)
+            if result is not None:
+                major_commands.append(result)
+        handovers = self.handover_shift(
+            batch.get("shift_handover_contexts", []), tick=world_tick
+        )
+        return {
+            "world_tick": world_tick,
+            "escalations": escalations,
+            "major_commands": major_commands,
+            "shift_handovers": handovers,
+        }
 
     def escalate(self, incident: dict, *, tick: int,
                  repeat_contact_count: int = 0, response_wait_ticks: int = 0) -> dict | None:
