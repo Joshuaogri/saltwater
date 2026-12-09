@@ -77,7 +77,7 @@ The BP37-02 pause-boundary correction adds a specific guard within BP37-S03, BP3
 - A claim acquired but not yet handed to its owner is released back to pending if the runtime pauses.
 - The due tick, retry tick, event watermark and attempt count are preserved/restored.
 - A claim is not released after owner handoff, because the side effect may have committed; BP39 owner reconciliation remains mandatory.
-- Disposable PostgreSQL acceptance and fast-feedback tests are required before this correction is marked verified.
+- Disposable PostgreSQL acceptance passed in PKG-001 run `48351891847`; pause-after-claim and post-owner-handoff fast-feedback tests passed in run `48352945893` on commit `146d579e`.
 
 ## Explicit non-completion
 
