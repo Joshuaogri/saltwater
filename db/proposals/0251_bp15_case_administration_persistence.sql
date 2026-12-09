@@ -36,7 +36,7 @@ BEGIN
  OR p_idempotency_key IS NULL OR p_idempotency_key !~ '^[A-Za-z0-9][A-Za-z0-9:._/-]{0,127}$'
  THEN RAISE EXCEPTION 'invalid BP15 case administration command'; END IF;
 
- IF EXISTS (SELECT 1 FROM jsonb_object_keys(p_payload) k WHERE k NOT IN (
+ IF EXISTS (SELECT 1 FROM jsonb_object_keys(p_payload) AS object_keys(key) WHERE object_keys.key NOT IN (
   'summary','priority','urgency','complexity','sensitivity','supervisor_ref','unit_ref',
   'assisting_officer_refs','related_case_refs','party_refs','document_refs',
   'referrals','reviews','handovers','next_review_tick','closure_outcome'
@@ -69,18 +69,18 @@ BEGIN
   ('assisting_officer_refs'),('related_case_refs')
  ) AS a(key) WHERE p_payload ? a.key AND jsonb_typeof(p_payload->a.key)<>'array')
  THEN RAISE EXCEPTION 'BP15 reference collections must be arrays'; END IF;
- IF EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'assisting_officer_refs','[]'::jsonb)) x WHERE jsonb_typeof(x)<>'string')
- OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'related_case_refs','[]'::jsonb)) x WHERE jsonb_typeof(x)<>'string')
+ IF EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'assisting_officer_refs','[]'::jsonb)) AS entries(value) WHERE jsonb_typeof(entries.value)<>'string')
+ OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'related_case_refs','[]'::jsonb)) AS entries(value) WHERE jsonb_typeof(entries.value)<>'string')
  THEN RAISE EXCEPTION 'BP15 reference arrays must contain strings'; END IF;
  IF EXISTS (SELECT 1 FROM (VALUES
   ('party_refs'),('document_refs'),('referrals'),('reviews'),('handovers')
  ) AS a(key) WHERE p_payload ? a.key AND jsonb_typeof(p_payload->a.key)<>'array')
  THEN RAISE EXCEPTION 'BP15 structured collections must be arrays'; END IF;
- IF EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'party_refs','[]'::jsonb)) x WHERE jsonb_typeof(x)<>'object')
- OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'document_refs','[]'::jsonb)) x WHERE jsonb_typeof(x)<>'object')
- OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'referrals','[]'::jsonb)) x WHERE jsonb_typeof(x)<>'object')
- OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'reviews','[]'::jsonb)) x WHERE jsonb_typeof(x)<>'object')
- OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'handovers','[]'::jsonb)) x WHERE jsonb_typeof(x)<>'object')
+ IF EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'party_refs','[]'::jsonb)) AS entries(value) WHERE jsonb_typeof(entries.value)<>'object')
+ OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'document_refs','[]'::jsonb)) AS entries(value) WHERE jsonb_typeof(entries.value)<>'object')
+ OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'referrals','[]'::jsonb)) AS entries(value) WHERE jsonb_typeof(entries.value)<>'object')
+ OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'reviews','[]'::jsonb)) AS entries(value) WHERE jsonb_typeof(entries.value)<>'object')
+ OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'handovers','[]'::jsonb)) AS entries(value) WHERE jsonb_typeof(entries.value)<>'object')
  THEN RAISE EXCEPTION 'BP15 structured collections must contain objects'; END IF;
 
  PERFORM pg_advisory_xact_lock(hashtextextended('BP15:CASE:'||p_case_id,0));
