@@ -118,6 +118,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("find", "Search public property, address or business records", "BP-04 Property Lookup", CommandClass.READ_ONLY, "address|property|business plus search text"),
     _definition("inspect", "Inspect one property, address, building, premises, unit, access point, business or establishment", "BP-04 Property Lookup", CommandClass.READ_ONLY, "one entity type and one stable ID"),
     _definition("dispatch", "View the dispatch board, assign a ready unit, or progress a deployment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "assign <incident-id> or a deployment lifecycle action plus deployment ID"),
+    _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create <investigation-id> <case-id> <title>|show <id>|lead <id> <lead-id> <description> <basis>|task <id> <task-id> <description>"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -287,6 +288,35 @@ def parse_player_command(
                 "Use chief [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint].",
                 supplied_token=supplied,
             ))
+    elif definition.token == "investigation":
+        action = args[0] if args else ""
+        expected = {
+            "list": (1, "investigation list"),
+            "create": (4, 'investigation create <investigation-id> <case-id> "<title>"'),
+            "show": (2, "investigation show <investigation-id>"),
+            "lead": (5, 'investigation lead <investigation-id> <lead-id> "<description>" "<basis>"'),
+            "task": (4, 'investigation task <investigation-id> <task-id> "<description>"'),
+        }
+        if action not in expected:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use investigation list|create|show|lead|task. Type help for details.",
+                supplied_token=supplied,
+            ))
+        count, grammar = expected[action]
+        if len(args) != count:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT,
+                f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if action in {"create", "show", "lead", "task"}:
+            identifiers = args[1:2] if action == "show" else args[1:3]
+            if any(not value.strip() for value in identifiers):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Investigation record IDs cannot be blank.",
+                    supplied_token=supplied,
+                ))
     elif definition.token == "dispatch":
         valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available", "issue", "acknowledge", "mobilise", "start", "complete", "cancel", "refuse", "reassign"}
         if args and (len(args) != 2 or args[0] not in valid_actions or not args[1].strip()):
