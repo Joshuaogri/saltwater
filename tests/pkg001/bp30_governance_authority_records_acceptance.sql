@@ -29,6 +29,22 @@ BEGIN
   ) INTO v_ok;
   IF NOT v_ok THEN RAISE EXCEPTION 'valid BP30 governance decision was not authorised'; END IF;
 
+  BEGIN
+    INSERT INTO sw_governance.governance_decision(
+      decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+      authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+    ) VALUES (
+      'TEST-BP30-SELF-APPROVAL','organisation_reorganisation','approved',
+      'TEST-SELF','TEST-SELF','TEST-BP30-REORG-GRANT',
+      'police_service','SWPS-DEP-001',5,
+      'Must reject proposer self-approval','BP30:acceptance','bp30-self-approval-0001'
+    );
+    RAISE EXCEPTION 'BP30 accepted a decision approved by its own proposer';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+
   SELECT sw_governance.decision_authorises(
     v_id,'OTHER-APPROVER','organisation_reorganisation',
     'police_service','SWPS-DEP-001',5
