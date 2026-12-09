@@ -209,6 +209,38 @@ def bind_bp03_identity(role_record, *, canonical_person, actor, tick, event_id):
 
 
 
+def bind_bp03_identity_from_postgres(
+    role_record, *, connect, actor, tick, event_id
+):
+    """Bind only to a pre-existing BP03 person found by exact source_ref.
+
+    The injected connection is read-only at the application boundary: this
+    adapter issues SELECT only and never calls sw_people.create_person.
+    """
+    if not callable(connect):
+        raise SuspectError("an injected BP03 person repository connection is required")
+    if role_record.identity_kind != "UNRESOLVED" or role_record.bp03_person_id is not None:
+        raise SuspectError("only an unresolved BP18 identity can be bound once")
+    conn = connect()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT person_id,source_ref FROM sw_people.person WHERE source_ref=%s",
+                    (role_record.person_ref,),
+                )
+                row = cur.fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        raise SuspectError("no existing BP03 canonical person matches this exact source_ref")
+    return bind_bp03_identity(
+        role_record,
+        canonical_person={"person_id": row[0], "source_ref": row[1]},
+        actor=actor, tick=tick, event_id=event_id,
+    )
+
+
 def authorised_role_view_bp42(role_record, *, actor, policy, purpose="active_play"):
     """Project BP18 fields only after BP42 authorises the case and each field."""
     from runtime.bp42_game_access import GameAccessError, GameActor

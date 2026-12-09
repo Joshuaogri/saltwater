@@ -47,6 +47,55 @@ class BP18BP39RestoreIntegrationTests(unittest.TestCase):
             validate_domain_record_manifest=True,
         )
 
+
+    def test_bp03_identity_binding_reads_existing_person_without_materialising(self):
+        source_ref = f"bp18:existing-person:{self.prefix}"
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            person_id = conn.execute(
+                "SELECT sw_people.create_person(%s,%s,%s,%s,%s)",
+                (f"BP18{self.prefix[:8]}", "Canonical", source_ref,
+                 "test:bp18-identity", "Disposable BP18 identity binding fixture"),
+            ).fetchone()[0]
+        unresolved = create_role(
+            role_id=f"role-identity-{self.prefix}",
+            person_ref=source_ref,
+            case_id=f"case-identity-{self.prefix}",
+            role="PERSON_OF_INTEREST",
+            basis="source-led identity review",
+            source_refs=(f"identity-source-{self.prefix}",),
+            actor="npc-director:bp18-identity-test",
+            tick=10, event_id=f"identity-created-{self.prefix}",
+        )
+        from runtime.bp18_suspects_offenders import bind_bp03_identity_from_postgres
+        bound = bind_bp03_identity_from_postgres(
+            unresolved, connect=self.connect, actor="player",
+            tick=11, event_id=f"identity-bound-{self.prefix}",
+        )
+        self.assertEqual(bound.identity_kind, "BP03_PERSON")
+        self.assertEqual(bound.bp03_person_id, person_id)
+
+        missing_ref = f"bp18:must-not-create:{self.prefix}"
+        missing = create_role(
+            role_id=f"role-missing-{self.prefix}",
+            person_ref=missing_ref,
+            case_id=f"case-missing-{self.prefix}",
+            role="SUSPECT", basis="source-led unresolved identity",
+            source_refs=(f"missing-source-{self.prefix}",),
+            actor="npc-director:bp18-identity-test",
+            tick=20, event_id=f"missing-created-{self.prefix}",
+        )
+        with self.assertRaisesRegex(Exception, "no existing BP03 canonical person"):
+            bind_bp03_identity_from_postgres(
+                missing, connect=self.connect, actor="player",
+                tick=21, event_id=f"missing-bound-{self.prefix}",
+            )
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            missing_count = conn.execute(
+                "SELECT count(*) FROM sw_people.person WHERE source_ref=%s",
+                (missing_ref,),
+            ).fetchone()[0]
+        self.assertEqual(missing_count, 0)
+
     def test_checkpoint_captures_bp18_history_and_rejects_post_checkpoint_change(self):
         self.create_bp18_record("first")
         checkpoint_id = self.recovery.capture_checkpoint(CheckpointSource(
