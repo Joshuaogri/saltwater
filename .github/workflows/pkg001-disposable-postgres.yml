@@ -21,6 +21,8 @@ on:
       - "db/proposals/0251_bp15_case_administration_persistence.sql"
       - "db/proposals/0280_bp16_investigation_persistence.sql"
       - "tests/pkg001/bp16_investigation_persistence_acceptance.sql"
+      - "db/proposals/0061_bp30_governance_authority_records.sql"
+      - "tests/pkg001/bp30_governance_authority_records_acceptance.sql"
       - "runtime/bp16_investigation.py"
       - "runtime/postgres_investigation_port.py"
       - "tests/pkg001/test_bp16_investigation.py"
