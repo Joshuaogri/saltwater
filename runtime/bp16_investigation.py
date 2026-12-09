@@ -459,6 +459,8 @@ def record_review(inv: Investigation, *, review_id: str, reviewer_ref: str,
                   scope: str, outcome: str, actor_ref: str, tick: int,
                   reason: str, event_id: str, source_refs: tuple[str, ...] = (),
                   independent: bool = False) -> Investigation:
+    if _actor(reviewer_ref) != _actor(actor_ref):
+        raise PermissionError("review record must be made by its named reviewer")
     if independent and reviewer_ref == inv.created_by:
         raise PermissionError("independent review requires a different reviewer")
     return add_work_item(inv, record_id=review_id, kind="REVIEW", actor_ref=actor_ref,
