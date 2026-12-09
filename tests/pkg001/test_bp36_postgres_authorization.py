@@ -46,6 +46,25 @@ class BP36PostgresAuthorizationTests(unittest.TestCase):
         self.assertEqual(args["expected_principal_kind"].value, "player")
         self.assertEqual(args["action"], "social_context.household.read")
 
+    def test_npc_director_uses_distinct_trusted_service_principal(self):
+        principal_id = uuid4()
+        actor_ref = f"npc-director:{principal_id}"
+        with patch("runtime.bp36_postgres_authorization.AuthorizationService",
+                   FakeAuthorizationService):
+            authorize = create_bp36_postgres_authorizer(
+                lambda: None,
+                lambda actor: "player-token",
+                lambda actor: "npc-director-service-token",
+            )
+            self.assertTrue(authorize(
+                "npc_director", actor_ref, "social_context.household.read",
+                "household:abc", "social_context_access",
+            ))
+        credential, args = FakeAuthorizationService.instance.calls[0]
+        self.assertEqual(credential, "npc-director-service-token")
+        self.assertEqual(args["expected_principal_id"], principal_id)
+        self.assertEqual(args["expected_principal_kind"].value, "service")
+
     def test_wrong_actor_kind_and_malformed_or_noncanonical_refs_fail_closed(self):
         with patch("runtime.bp36_postgres_authorization.AuthorizationService",
                    FakeAuthorizationService):
