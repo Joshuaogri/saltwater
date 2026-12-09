@@ -1135,14 +1135,26 @@ def get_hypothesis_history(inv: Investigation, *, hypothesis_id: str,
 def record_decision(inv: Investigation, *, decision_id: str, question: str,
                     rationale: str, decision: str, actor_ref: str, tick: int,
                     reason: str, source_refs: tuple[str, ...] = (),
+                    source_versions: Mapping[str, str] | None = None,
                     alternatives_considered: tuple[str, ...] = (),
                     uncertainty: str = "", authority_ref: str = "PLAYER-DIRECTION") -> Investigation:
+    refs = tuple(_required(x, "source_ref") for x in source_refs)
+    if len(refs) != len(set(refs)):
+        raise InvestigationError("decision source references must be unique")
+    versions = dict(source_versions or {})
+    if set(versions) != set(refs):
+        if refs or versions:
+            raise InvestigationError("every decision source reference requires its exact immutable version")
+    if any(not isinstance(version, str) or not version.strip()
+           for version in versions.values()):
+        raise InvestigationError("decision source versions must be non-empty immutable version identifiers")
     return add_work_item(inv, record_id=decision_id, kind="DECISION",
-        actor_ref=actor_ref, tick=tick, reason=reason, source_refs=source_refs,
+        actor_ref=actor_ref, tick=tick, reason=reason, source_refs=refs,
         attributes={"question": _required(question, "question"),
                     "rationale": _required(rationale, "rationale"),
                     "decision": _required(decision, "decision"),
                     "authority_ref": _required(authority_ref, "authority_ref"),
+                    "source_versions": versions,
                     "alternatives_considered": alternatives_considered,
                     "uncertainty": uncertainty}, status="RECORDED")
 
