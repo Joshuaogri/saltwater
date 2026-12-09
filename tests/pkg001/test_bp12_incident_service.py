@@ -422,7 +422,7 @@ class BP12IncidentServiceTests(unittest.TestCase):
             "BP11:BP11:OVERRIDE:7-1;BP30:BP30:DECISION:OVERRIDE-7:BP30:DELEGATION:COMMS-COMMAND;BP42:bp42-override-test-1;reviewer:person:42",
             12,
         ))
-        self.assertEqual(cursor.calls[1][1][8], 888)
+        self.assertEqual(cursor.calls[1][1][7], 888)
         self.assertTrue(connection.committed)
         self.assertTrue(audit.records[-1].allowed)
 
