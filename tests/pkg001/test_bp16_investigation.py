@@ -9,6 +9,7 @@ from runtime.bp16_investigation import (
     add_lead, add_hypothesis, supersede_hypothesis, get_hypothesis_history, record_decision, submit_specialist_request,
     create_handover, record_npc_task_result, assign_npc_task,
     investigation_register_page, record_cross_case_source_link,
+    record_work_item_conflict, reconcile_work_item_conflict,
 )
 
 
@@ -914,6 +915,55 @@ class BP16InvestigationTests(unittest.TestCase):
             tick=3, reason="BP19 response received", event_id="RESP-PENDING",
             response_ref="BP19:INT-1", source_version="v1")
         self.assertTrue(investigation_completion_state(inv)["administratively_complete"])
+
+
+    def test_stale_work_item_edit_preserves_both_versions_for_bp42_reconciliation(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit,
+        )
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "write", "investigation:I-1",
+                      "record_work_item_conflict", True),
+            GameGrant(GameActorKind.PLAYER, "write", "investigation:I-1",
+                      "reconcile_work_item_conflict", True),
+        ), InMemoryGameAccessAudit(), policy_version="bp16-conflict-test")
+        inv = add_work_item(self.inv, record_id="OBJ-CONCURRENT",
+            kind="OBJECTIVE", actor_ref="player", tick=2,
+            reason="Create objective", attributes={"description":"Original objective"})
+        inv = update_work_item(inv, record_id="OBJ-CONCURRENT", status="ACTIVE",
+            actor_ref="player", tick=3, reason="First edit", event_id="OBJ-FIRST",
+            attributes={"description":"Current version"})
+        current = next(x for x in inv.items if x.record_id == "OBJ-CONCURRENT")
+        self.assertEqual(dict(current.attributes)["version_no"], 2)
+        conflicted = update_work_item(inv, record_id="OBJ-CONCURRENT", status="BLOCKED",
+            actor_ref="player", tick=4, reason="Stale concurrent edit",
+            event_id="OBJ-STALE", attributes={"description":"Proposed stale version"},
+            expected_version=1, access_policy=policy)
+        conflict = next(x for x in conflicted.items
+            if dict(x.attributes).get("record_type") == "WORK_ITEM_CONFLICT")
+        cattrs = dict(conflict.attributes)
+        self.assertEqual(cattrs["current_version"], 2)
+        self.assertEqual(cattrs["current_attributes"]["description"], "Current version")
+        self.assertEqual(cattrs["proposed_attributes"]["description"], "Proposed stale version")
+        unchanged = next(x for x in conflicted.items if x.record_id == "OBJ-CONCURRENT")
+        self.assertEqual(unchanged.status, "ACTIVE")
+        self.assertEqual(dict(unchanged.attributes)["description"], "Current version")
+        reconciled = reconcile_work_item_conflict(conflicted,
+            conflict_id=conflict.record_id, resolution="ACCEPT_PROPOSED",
+            actor_ref="player", tick=5, reason="Authorised conflict review",
+            event_id="OBJ-RECONCILE", access_policy=policy)
+        final_item = next(x for x in reconciled.items if x.record_id == "OBJ-CONCURRENT")
+        self.assertEqual(final_item.status, "BLOCKED")
+        self.assertEqual(dict(final_item.attributes)["description"], "Proposed stale version")
+        self.assertEqual(dict(final_item.attributes)["version_no"], 3)
+        final_conflict = next(x for x in reconciled.items if x.record_id == conflict.record_id)
+        self.assertEqual(dict(final_conflict.attributes)["conflict_state"], "RESOLVED")
+        with self.assertRaises(PermissionError):
+            reconcile_work_item_conflict(conflicted, conflict_id=conflict.record_id,
+                resolution="KEEP_CURRENT", actor_ref="player", tick=5,
+                reason="Unauthorised review", event_id="OBJ-DENIED",
+                access_policy=GameAccessPolicy((), InMemoryGameAccessAudit(),
+                    policy_version="deny-all"))
 
     def test_task_submission_idempotency_is_distinct_from_snapshot_idempotency(self):
         inv = add_task(self.inv, task_id="TASK-IDEMPOTENT",
