@@ -903,7 +903,15 @@ def record_npc_task_result(inv: Investigation, *, task_id: str, npc_ref: str,
                            known_source_refs: tuple[str, ...], available: bool,
                            simulation_paused: bool, result_category: str,
                            result_summary: str, result_source_refs: tuple[str, ...],
-                           tick: int, reason: str, event_id: str) -> Investigation:
+                           tick: int, reason: str, event_id: str,
+                           access_policy: Any) -> Investigation:
+    from runtime.bp16_access import require_investigation_access
+    try:
+        require_investigation_access(access_policy, actor_ref=npc_ref,
+            action="write", investigation_id=inv.investigation_id,
+            purpose="record_npc_task_result")
+    except PermissionError as exc:
+        raise PermissionError("BP42 denied NPC investigative task result") from exc
     task = next((x for x in inv.tasks if x.task_id == task_id), None)
     if task is None:
         raise InvestigationError("task not found")
