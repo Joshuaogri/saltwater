@@ -5,7 +5,10 @@ progress and scene notes. BP15/BP16/BP20/BP23 remain the owners of their records
 No media files, forensic conclusions, hidden truth or database persistence.
 """
 from __future__ import annotations
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
+import hashlib
+import json
+from typing import Callable
 
 SCENE_STATES = frozenset({"PROPOSED", "DESIGNATED", "ASSESSED", "CONTROLLED",
                           "EXAMINATION", "SUSPENDED", "RELEASED", "REOPENED", "CLOSED", "CANCELLED"})
@@ -91,6 +94,40 @@ class Scene:
     notes: tuple[SceneNote, ...]
     recovery_refs: tuple[str, ...]
     events: tuple[SceneEvent, ...]
+
+
+
+def source_version_for_ref(source_ref: str, *,
+                           scene_lookup: Callable[[str], Scene | None]) -> str | None:
+    """Return a deterministic content version for a BP22 scene reference.
+
+    BP22 remains the sole owner of scene records. The lookup is supplied by
+    the owning application; this adapter neither copies nor persists scenes.
+    """
+    ref = _required(source_ref, "source_ref")
+    prefix = "BP22:SCENE-"
+    if not ref.startswith(prefix):
+        return None
+    scene_id = ref[len(prefix):]
+    if not scene_id:
+        return None
+    scene = scene_lookup(scene_id)
+    if scene is None or scene.scene_id != scene_id:
+        return None
+    payload = json.dumps(asdict(scene), sort_keys=True,
+                         separators=(",", ":"), ensure_ascii=False)
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    return f"BP22-SHA256:{digest}"
+
+
+def make_source_version_reader(
+    scene_lookup: Callable[[str], Scene | None],
+) -> Callable[[str], str | None]:
+    """Adapt the BP22 scene owner lookup to BP16's source-version reader."""
+    if not callable(scene_lookup):
+        raise SceneError("scene_lookup must be callable")
+    return lambda source_ref: source_version_for_ref(
+        source_ref, scene_lookup=scene_lookup)
 
 
 def _event(scene: Scene, *, event_id: str, kind: str, actor_ref: str,
