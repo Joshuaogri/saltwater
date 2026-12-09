@@ -6,8 +6,8 @@ from runtime.bp13_iccs_crosswalk import crosswalk_for_category, crosswalk_summar
 class BP13ICCSCrosswalkTests(unittest.TestCase):
     def test_every_saltwater_crime_category_has_one_crosswalk_entry(self):
         mappings = saltwater_iccs_crosswalk()
-        self.assertEqual(len(mappings), 16)
-        self.assertEqual(len({item["saltwater_code"] for item in mappings}), 16)
+        self.assertEqual(len(mappings), 29)
+        self.assertEqual(len({item["saltwater_code"] for item in mappings}), 29)
 
     def test_crosswalk_targets_are_valid_iccs_divisions(self):
         self.assertEqual(crosswalk_for_category("THEFT")["candidate_iccs_division_codes"], ["0502"])
