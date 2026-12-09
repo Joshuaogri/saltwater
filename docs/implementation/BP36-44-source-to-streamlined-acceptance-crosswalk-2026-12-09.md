@@ -19,7 +19,7 @@
 
 **Source:** `docs/blueprint/divisions/BP-36-RELATIONSHIPS-AND-SOCIAL-CONTEXT.md`  
 **Implementation asset:** `runtime/bp36_social_context.py`  
-**Focused tests:** `tests/pkg001/test_bp36_social_context.py` (11 tests)
+**Focused tests:** `tests/pkg001/test_bp36_social_context.py` (13 tests)
 
 | Formal criterion | Source requirement anchor | Existing evidence / gap |
 |---|---|---|
@@ -33,7 +33,7 @@
 | BP36-AT-08 NPC knowledge | Simple rules 8 and 10; cross-domain NPC knowledge projection | Protected read hooks can authorize an NPC Director actor, but per-NPC knowledge projection, source-visibility filtering, knowledge timing and dialogue integration remain unimplemented. No pass claim. |
 | BP36-AT-09 Persistence and evidence | Deferred BP38/BP39 persistence; completion boundary | Compact runtime history is in-memory/append-only. BP42 read hooks do not create persistence. Durable BP38/BP39 recovery integration remains deferred; current-commit CI verification is pending. |
 
-**Test inventory:** the eleven named tests cover sourced/unverified assertion, duplicate parties/source validation, explicit verification/audit, dispute history, immutable history, household basis, membership/population separation, and membership chronology. They do not cover all nine formal criteria end-to-end.
+**Test inventory:** the thirteen named tests cover sourced/unverified assertion, duplicate parties/source validation, explicit verification/audit, dispute history, immutable history, household basis, membership/population separation, membership chronology, fail-closed BP42 protected reads, and direct use of the BP42 policy/audit adapter. They do not cover all nine formal criteria end-to-end.
 
 ## 3. BP37 — Time and scheduling (12)
 
