@@ -8,18 +8,18 @@ class BP13ClassificationTests(unittest.TestCase):
     def test_catalogue_is_small_and_versioned(self):
         summary = catalogue_summary()
         self.assertEqual(summary["version"], "SW-CRIME-CLASSIFICATION-V1")
-        self.assertEqual(summary["crime_categories"], 16)
+        self.assertEqual(summary["crime_categories"], 24)
         self.assertEqual(summary["non_crime_categories"], 8)
-        self.assertEqual(summary["gameplay_families"], 111)
+        self.assertEqual(summary["gameplay_families"], 166)
 
     def test_npc_director_can_classify_a_crime(self):
         result = classify(
             decision_id="D1", source_ref="incident:1",
             actor_ref="npc-director:dispatch", reason="Reported property removal",
-            category_code="THEFT",
+            category_code="SEXUAL_VIOLENCE",
         )
         self.assertEqual(result.kind, "crime")
-        self.assertEqual(result.offence_concept_code, "SW-OFF-THEFT")
+        self.assertEqual(result.offence_concept_code, "SW-OFF-SEXUAL-VIOLENCE")
         self.assertEqual(result.status, "PROVISIONAL")
 
     def test_player_can_make_a_classification(self):
