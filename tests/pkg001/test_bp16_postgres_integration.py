@@ -1,5 +1,6 @@
 """End-to-end BP16 adapter integration against disposable PostgreSQL."""
 import os
+from dataclasses import replace
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
@@ -110,6 +111,28 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             restrictions=("Do not infer beyond listed source material",),
             actor_ref="player", tick=72003, reason="Transfer pending investigative work")
         port = PostgresInvestigationPort(connect)
+        # Inject a persistence failure after the BP16 snapshot writer has run:
+        # the chronology projection rejects a NULL source reference. Both writes
+        # must roll back together, leaving the same handover safe to retry.
+        broken_event = replace(inv.events[-1], source_refs=(None,))
+        broken = replace(inv, events=(*inv.events[:-1], broken_event))
+        with self.assertRaises(PostgresInvestigationPortError):
+            port.save(broken, expected_version=0, actor_ref="player", tick=72003,
+                reason="Persist pending handover before simulated interruption",
+                idempotency_key="bp16:handover:save:1")
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.investigation_record WHERE investigation_id=%s",
+                    ("INV-BP16-HANDOVER",),
+                )
+                self.assertEqual(cur.fetchone()[0], 0)
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.case_event WHERE investigation_id=%s",
+                    ("INV-BP16-HANDOVER",),
+                )
+                self.assertEqual(cur.fetchone()[0], 0)
+
         saved = port.save(inv, expected_version=0, actor_ref="player", tick=72003,
             reason="Persist pending handover before simulated interruption",
             idempotency_key="bp16:handover:save:1")
