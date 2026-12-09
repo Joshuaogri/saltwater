@@ -119,7 +119,7 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             kind="ANSWER", content="I can provide an account.",
             source_ref="BP21:INTEL:ATOMIC-SOURCE")
         self.assertEqual(turn["owner_record_version"], 3)
-        restored = owner_port.get_dispatches("INV-BP16-ATOMIC-DISPATCH")[0].dispatch.source_record
+        restored = self._owner_dispatches(owner_port, "INV-BP16-ATOMIC-DISPATCH")[0].dispatch.source_record
         self.assertEqual(restored.state, "ACTIVE")
         self.assertEqual(restored.turns[0].turn_id, "TURN-BP16-ATOMIC")
         progressed = investigation_port.get("INV-BP16-ATOMIC-DISPATCH")
@@ -196,7 +196,7 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             idempotency_key="bp16:owner:save:2")
         self.assertEqual(second, {"record_version":2,"replayed":False})
 
-        registry, versions = owner_port.load_registry("INV-BP16-OWNER")
+        registry, versions = self._owner_registry(owner_port, "INV-BP16-OWNER")
         registry, updated_interview = progress_bp19_interview(inv, registry,
             request_id="REQ-BP16-OWNER", actor_ref="player", tick=81005,
             access_policy=policy, operation="TURN", turn_id="TURN-BP16-OWNER",
