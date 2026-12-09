@@ -538,6 +538,42 @@ def record_source_supersession(inv: Investigation, *, old_source_ref: str,
             "prior_decisions_unchanged":True,"notification_required":True}, event_id=event_id)
 
 
+
+def record_cross_case_source_link(inv: Investigation, other_inv: Investigation, *,
+                                  source_ref: str, source_version: str,
+                                  owner_permission_ref: str, owner_ref: str,
+                                  actor_ref: str, tick: int, reason: str,
+                                  event_id: str, access_policy: Any) -> Investigation:
+    """Link a source already owned by another case without copying its content."""
+    from runtime.bp16_access import require_investigation_access
+    if not isinstance(other_inv, Investigation) or other_inv.case_id == inv.case_id:
+        raise InvestigationError("cross-case source must belong to a different BP15 case")
+    if source_ref not in other_inv.source_refs:
+        raise InvestigationError("source must already be linked in its authoritative case investigation")
+    if not all(isinstance(x, str) and x.strip() for x in
+               (source_version, owner_permission_ref, owner_ref)):
+        raise InvestigationError("source version, owner and permission reference are required")
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="share_source", investigation_id=inv.investigation_id,
+            purpose="cross_case_source_link")
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="share_source", investigation_id=other_inv.investigation_id,
+            purpose="cross_case_source_link")
+    except PermissionError as exc:
+        raise PermissionError("BP42 denied cross-case source linking") from exc
+    return add_work_item(inv, record_id=f"XCASE:{event_id}", kind="CHRONOLOGY_NOTE",
+        actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+        source_refs=(source_ref,),
+        attributes={"record_type":"CROSS_CASE_SOURCE_LINK",
+            "other_case_ref":other_inv.case_id,
+            "other_investigation_ref":other_inv.investigation_id,
+            "source_ref":source_ref,"source_version":source_version,
+            "source_owner_ref":owner_ref,"owner_permission_ref":owner_permission_ref,
+            "content_copied":False,"access_checked_for_both_cases":True})
+
+
+
 def create_plan_version(inv: Investigation, *, plan_id: str, version: int,
                         scope: str, objectives: tuple[str, ...],
                         actor_ref: str, tick: int, reason: str,
