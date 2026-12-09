@@ -117,9 +117,10 @@ class PostgresBP16SpecialistWorkflowService:
             ) from exc
 
     def progress(
-        self, investigation_id: str, request_id: str, operation: str, *,
-        actor_ref: str, authority_ref: str, tick: int, reason: str,
-        event_id: str, idempotency_key: str, **operation_args,
+        self, investigation_id: str, request_id: str, owner_workflow: str, *,
+        operation: str | None = None, actor_ref: str, authority_ref: str,
+        tick: int, reason: str, event_id: str, idempotency_key: str,
+        **operation_args,
     ) -> dict:
         investigation = self._investigations.get(investigation_id)
         if investigation is None:
@@ -129,14 +130,15 @@ class PostgresBP16SpecialistWorkflowService:
                          if item.request_id == request_id), None)
         if dispatch is None:
             raise SpecialistDispatchError("durable specialist owner record not found")
-        mapped = PROGRESS_OPERATIONS.get((dispatch.owner_division, operation))
+        mapped = PROGRESS_OPERATIONS.get((dispatch.owner_division, owner_workflow))
         if mapped is None:
             raise SpecialistDispatchError(
-                f"no connected owner lifecycle adapter for {dispatch.owner_division}:{operation}"
+                f"no connected owner lifecycle adapter for {dispatch.owner_division}:{owner_workflow}"
             )
         progress_function, authority_action = mapped
         if set(operation_args).intersection({
-            "request_id", "actor_ref", "tick", "access_policy", "investigation", "registry"
+            "request_id", "actor_ref", "tick", "access_policy", "investigation", "registry",
+            "event_id", "reason", "operation"
         }):
             raise SpecialistDispatchError("owner operation arguments cannot override governed context")
         try:
@@ -146,10 +148,18 @@ class PostgresBP16SpecialistWorkflowService:
                 scope_ref=f"investigation:{investigation_id}",
                 tick=tick, scope_kind="investigation",
             )
+            call_args = dict(operation_args)
+            call_args.update({
+                "request_id": request_id, "actor_ref": actor_ref,
+                "tick": tick, "access_policy": self._access,
+                "event_id": event_id, "reason": reason,
+            })
+            if owner_workflow != "ARREST":
+                if operation is None:
+                    raise SpecialistDispatchError("specialist owner operation is required")
+                call_args["operation"] = operation
             updated_registry, source_record = progress_function(
-                investigation, registry, request_id=request_id,
-                actor_ref=actor_ref, tick=tick, access_policy=self._access,
-                **operation_args,
+                investigation, registry, **call_args,
             )
             updated_dispatch = next(item for item in updated_registry.dispatches
                                     if item.request_id == request_id)
