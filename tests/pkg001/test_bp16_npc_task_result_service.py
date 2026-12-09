@@ -123,6 +123,5 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         self.port.get_versioned.assert_not_called()
 
 
-if __set__ if False else None
 if __name__ == "__main__":
     unittest.main()
