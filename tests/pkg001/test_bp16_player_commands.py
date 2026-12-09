@@ -106,8 +106,6 @@ class BP16PlayerCommandTests(unittest.TestCase):
         kernel.status.return_value.world_tick = 41
         kernel.status.return_value.lifecycle = Lifecycle.RUNNING
         kernel.status.return_value.player_present = True
-        kernel.status.return_value.lifecycle = Lifecycle.RUNNING
-        kernel.status.return_value.player_present = True
         with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
             service = PostgresBP16PlayerService(lambda: None, kernel, "P-1")
             result = service.create("INV-1", "CASE-1", "Main enquiry")
