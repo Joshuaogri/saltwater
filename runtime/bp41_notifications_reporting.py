@@ -187,10 +187,16 @@ class NotificationReportService:
             return updated
 
     def get_notification(self, notification_id: UUID, *, actor_ref: str) -> Notification:
+        # Check the opaque identifier first, then enforce the recipient scope
+        # before returning any notification fields. The second decision prevents
+        # a broad notification-read grant from silently becoming cross-recipient access.
         self._require_access(actor_ref, "notification.read",
                              f"notification:{notification_id}", "notification_access")
         with self._lock:
-            return self._get_notification(notification_id)
+            item = self._get_notification(notification_id)
+        self._require_access(actor_ref, "notification.read.recipient",
+                             item.recipient_ref, "notification_access")
+        return item
 
     def _get_notification(self, notification_id: UUID) -> Notification:
         try:
