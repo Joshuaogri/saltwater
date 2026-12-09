@@ -1,0 +1,171 @@
+# BP20–BP27 Source-to-Catalogue Traceability Review — 2026-12-09
+
+**Branch:** `main`  
+**Purpose:** Trace the eight streamlined formal acceptance catalogues to the actual compact specifications, detailed source specifications where present, and focused test methods.  
+**Important:** This is a traceability review, not a test result, implementation certification, or completion declaration. No legacy numbered acceptance IDs have been fabricated. The formal parent criteria are the BP20–BP27-AT IDs in the consolidated catalogue.
+
+## Method and evidence limits
+
+- The formal criterion denominator is 9, 9, 9, 10, 9, 10, 12 and 10 respectively (78 total).
+- Existing focused test methods are mapped to the outcomes they exercise. A method mapping does not prove the full criterion passes.
+- The compact division documents are implementation summaries, not complete substitutes for the detailed domain specifications.
+- Several criteria explicitly require BP38/BP39 persistence, BP42 permissions, BP37 time behaviour and BP43 acceptance evidence. The current compact runtime tests are database-free and do not establish those integrations.
+- No Neon writes, migrations, deployment, or production persistence verification were performed.
+
+## BP20 — Surveillance (9 formal criteria)
+
+**Source:** `docs/blueprint/divisions/BP-20-SURVEILLANCE.md`; runtime `runtime/bp20_surveillance.py`; tests `tests/pkg001/test_bp20_surveillance.py`.
+
+| Formal criterion | Source requirement covered | Focused test mapping |
+|---|---|---|
+| BP20-AT-01 | Operation purpose, scope, case/investigation references and fictional authority | `test_operation_links_existing_case_investigation_and_authority`; `test_required_authority_and_actor` |
+| BP20-AT-02 | Source identity/type, limitations, availability and registration | `test_source_registration_and_unique_ids`; `test_unavailable_source_cannot_produce_observation` |
+| BP20-AT-03 | Validated operation lifecycle | `test_lifecycle_and_immutable_history` |
+| BP20-AT-04 | Observation source, observer, certainty and limitations | `test_observation_preserves_uncertainty_and_limits` |
+| BP20-AT-05 | Unavailable source and missing-coverage constraints | `test_unavailable_source_cannot_produce_observation`; `test_only_active_operation_records_observation` |
+| BP20-AT-06 | Reference-only links to original source records | `test_external_source_link_is_reference_only_and_unique` |
+| BP20-AT-07 | Owner boundaries and no duplicate source records | `test_external_source_link_is_reference_only_and_unique` |
+| BP20-AT-08 | Actor validation and no off-screen activity | `test_required_authority_and_actor`; lifecycle tests (pause/time integration not demonstrated) |
+| BP20-AT-09 | Recoverability and BP43 evidence | No focused test demonstrates durable recovery or BP43 end-to-end evidence |
+
+**Unproven:** Source owner/effective-period model depth, exact observation chronology/location/method, derivatives, BP42 permissions, paused-clock integration, BP39 restore and BP43 acceptance. The compact baseline does not satisfy the full nine-criterion sign-off gate.
+
+## BP21 — Intelligence (9 formal criteria)
+
+**Source:** `docs/blueprint/divisions/BP-21-INTELLIGENCE.md`; runtime `runtime/bp21_intelligence.py`; tests `tests/pkg001/test_bp21_intelligence.py`.
+
+| Formal criterion | Source requirement covered | Focused test mapping |
+|---|---|---|
+| BP21-AT-01 | Report origin/source, handling and intake | `test_receipt_preserves_source_origin_and_handling` |
+| BP21-AT-02 | Separate source reliability and information credibility | `test_source_and_content_evaluations_are_separate`; `test_invalid_combined_evaluation_rejected` |
+| BP21-AT-03 | Provenance and duplicate-origin control | `test_links_are_reference_only_and_unique` (only link uniqueness; independent corroboration not proven) |
+| BP21-AT-04 | Products, hypotheses, uncertainty, gaps and caveats | `test_product_preserves_alternative_explanations_and_caveats`; `test_product_requires_sources_and_hypothesis` |
+| BP21-AT-05 | Recipient, purpose and restrictions on dissemination | `test_dissemination_requires_recipient_purpose_and_restrictions` |
+| BP21-AT-06 | Supersession/withdrawal and retained versions | `test_supersede_and_withdraw_preserve_old_version` |
+| BP21-AT-07 | Intelligence is not evidence, charge or guilt | Domain boundary appears in spec; no complete cross-blueprint negative test identified |
+| BP21-AT-08 | BP42 security, hidden-truth and recommendation boundaries | No comprehensive permissions/hidden-truth test demonstrated by this focused suite |
+| BP21-AT-09 | Durable recovery and BP43 evidence | No focused test demonstrates BP39 restore or BP43 end-to-end evidence |
+
+**Unproven:** origin-claim deduplication across reports, full analytical source-version pinning, authority and delivery-result capture, security enforcement, hidden-truth non-leakage, retention, persistence and recovery.
+
+## BP22 — Crime scenes (9 formal criteria)
+
+**Source:** `docs/blueprint/divisions/BP-22-CRIME-SCENES.md`; runtime `runtime/bp22_crime_scenes.py`; tests `tests/pkg001/test_bp22_crime_scenes.py`.
+
+| Formal criterion | Source requirement covered | Focused test mapping |
+|---|---|---|
+| BP22-AT-01 | Stable scene and BP04/BP12/BP15 references | `test_scene_links_canonical_refs_without_copying` |
+| BP22-AT-02 | Authority, control and lifecycle transitions | `test_scene_requires_authority_and_valid_actor`; `test_lifecycle_release_and_reopen` |
+| BP22-AT-03 | Boundaries/zones and uncertainty | Only zone references are exercised in access logging; versioned boundary geometry is not demonstrated |
+| BP22-AT-04 | Entry/exit actor, role, purpose and zone | `test_access_log_records_entries_exits_and_uncertainty`; `test_access_log_never_fabricated_after_scene_closed` |
+| BP22-AT-05 | Safety and contamination recording/escalation | No dedicated focused test identified |
+| BP22-AT-06 | Search-area progress, notes and limitations | `test_search_area_partial_status_preserves_limitations`; `test_completed_search_area_cannot_be_rewritten`; `test_scene_notes_keep_certainty_and_limitations` |
+| BP22-AT-07 | Recovery referral to BP23 without exhibit ownership | `test_recovery_links_bp23_without_owning_exhibits` |
+| BP22-AT-08 | Release, reopening and closure history | `test_lifecycle_release_and_reopen`; `test_access_log_never_fabricated_after_scene_closed` |
+| BP22-AT-09 | BP42, pause/time, BP39 and BP43 | No focused test demonstrates these integrated controls |
+
+**Unproven:** versioned scene geometry and sub-scenes, complete access authorisation, safety/contamination workflows, full search method/personnel provenance, restricted reads, paused-time behaviour, persistence and recovery.
+
+## BP23 — Evidence management (10 formal criteria)
+
+**Source:** `docs/blueprint/divisions/BP-23-EVIDENCE-MANAGEMENT.md`; runtime `runtime/bp23_evidence_management.py`; tests `tests/pkg001/test_bp23_evidence_management.py`.
+
+| Formal criterion | Source requirement covered | Focused test mapping |
+|---|---|---|
+| BP23-AT-01 | Stable exhibit identity, description and source references | `test_registration_links_sources_without_copying` |
+| BP23-AT-02 | Provisional recovery and explicit missing information | `test_provisional_intake_requires_explicit_gap` |
+| BP23-AT-03 | Custody transfer and receiver acknowledgement | `test_transfer_requires_receiver_acknowledgement`; `test_rejected_transfer_does_not_change_custodian` |
+| BP23-AT-04 | Condition, package and seal history | `test_condition_and_packaging_are_additive` |
+| BP23-AT-05 | Authorised examination submission and return | `test_forensic_submission_and_return_are_separate` |
+| BP23-AT-06 | Digital acquisition/hash/source-copy integrity | No digital-integrity test in the compact suite |
+| BP23-AT-07 | BP24 submission/return interface | `test_forensic_submission_and_return_are_separate` |
+| BP23-AT-08 | Disclosure/court/retention/disposal interfaces | No dedicated focused test identified |
+| BP23-AT-09 | Quarantine and exception history | `test_quarantine_preserves_history` |
+| BP23-AT-10 | BP42 controls and BP38/BP39 persistence | No focused test demonstrates fine-grained permissions or durable recovery |
+
+**Unproven:** detailed recovery metadata, full transfer condition/signature capture, opening/sampling controls, digital evidence, disclosure/court production, retention/disposal, fine-grained permissions and durable persistence.
+
+## BP24 — Forensic examination (9 formal criteria)
+
+**Source:** `docs/blueprint/divisions/BP-24-FORENSICS.md` plus runtime `runtime/bp24_forensic_examination.py`; tests `tests/pkg001/test_bp24_forensic_examination.py`.
+
+| Formal criterion | Source requirement covered | Focused test mapping |
+|---|---|---|
+| BP24-AT-01 | Request requires exhibit, case, purpose and authority | `test_links_case_and_bp23_exhibit_without_copying`; `test_request_requires_exhibit_and_authority` |
+| BP24-AT-02 | Method reference and assigned examiner | `test_npc_examiner_accepts_and_records_finding`; `test_only_assigned_examiner_can_author_findings` |
+| BP24-AT-03 | Sampling/subdivision/remaining quantity and custody continuity | No focused sample-integrity test identified |
+| BP24-AT-04 | Explicit finding kinds, limitations and uncertainty | `test_finding_kinds_are_explicit`; `test_npc_examiner_accepts_and_records_finding` |
+| BP24-AT-05 | Independent quality assurance and method validation | Review gate is exercised in `test_report_requires_completion_and_review`; full QA/validation not demonstrated |
+| BP24-AT-06 | Report provenance and addenda without overwriting | `test_addendum_preserves_original_report_and_increments_version` |
+| BP24-AT-07 | Findings do not equal guilt | `test_finding_kinds_are_explicit` |
+| BP24-AT-08 | BP27/BP42 access and disclosure | No dedicated permissions/disclosure test identified |
+| BP24-AT-09 | Durable recovery and BP43 evidence | No focused test demonstrates BP39 restore or BP43 end-to-end evidence |
+
+**Unproven:** examiner competence evidence, equipment/reference standards, sample consumption and return reconciliation, validated controls/deviations, independent review depth, disclosure permissions and persistence.
+
+## BP25 — Arrests and warrants (10 formal criteria)
+
+**Source:** `docs/blueprint/divisions/BP-25-ARRESTS-AND-WARRANTS.md`; runtime `runtime/bp25_arrests_warrants.py`; tests `tests/pkg001/test_bp25_arrests_warrants.py`.
+
+| Formal criterion | Source requirement covered | Focused test mapping |
+|---|---|---|
+| BP25-AT-01 | Explicit fictional authority and separate decisions | `test_arrest_requires_grounds_and_explicit_authority`; `test_warrant_application_is_not_issued_warrant` |
+| BP25-AT-02 | Person/case references | Covered as fixture inputs in arrest/warrant tests; canonical BP03/BP15/BP16 integration not proven |
+| BP25-AT-03 | Grounds, sources and rationale | `test_arrest_requires_grounds_and_explicit_authority` |
+| BP25-AT-04 | Warrant draft, decision and variation/version | `test_warrant_decision_and_variation_are_versioned` |
+| BP25-AT-05 | Separate execution outcome | `test_arrest_decision_and_execution_are_separate`; `test_arrest_cannot_execute_without_authorisation` |
+| BP25-AT-06 | Rights, notices, support and welfare interfaces | No dedicated safeguards test identified |
+| BP25-AT-07 | Seizure links BP23 without owning custody | `test_seizure_links_bp23_exhibit_without_owning_custody`; `test_duplicate_seizure_and_wrong_authority_rejected` |
+| BP25-AT-08 | Explicit BP26 custody acceptance | No BP26 end-to-end handover test in BP25 focused suite |
+| BP25-AT-09 | Invalid/mistaken/withdrawn authority correction | Versioned warrant variation is covered; broader correction/review not demonstrated |
+| BP25-AT-10 | BP42/BP37/BP38/BP39/BP43 integration | No focused integrated test identified |
+
+**Unproven:** complete warrant issue/service/execution/expiry/cancellation, operational execution detail, rights/safeguards, property separation, custody handover acknowledgement, authority correction review, permissions, pause and recovery.
+
+## BP26 — Custody management (12 formal criteria)
+
+**Sources:** compact companion `docs/blueprint/divisions/BP-26-CUSTODY-AND-DETENTION.md`; detailed domain specification `docs/blueprint/divisions/BP-26-CUSTODY-MANAGEMENT.md`; runtime `runtime/bp26_custody_detention.py`; tests `tests/pkg001/test_bp26_custody_detention.py`.
+
+**Material specification conflict:** the compact companion describes a `COMPACT_EXECUTABLE_BASELINE` and a small held/welfare/contact/release/transfer workflow. The detailed BP-26-CUSTODY-MANAGEMENT source still declares `DESIGNED_DRAFT`, implementation `NOT_STARTED`, test execution `NOT_STARTED` and verification `NOT_STARTED`, and specifies a much wider custody lifecycle. The detailed source must remain the scope authority; the compact runtime is only a partial baseline. The two status statements must be reconciled before BP26 can be described as implemented or verified.
+
+| Formal criterion | Detailed source requirement | Focused test mapping |
+|---|---|---|
+| BP26-AT-01 | Stable episode and canonical person/originating action | `test_handover_creates_simple_held_record` (references only; canonical registry integration not proven) |
+| BP26-AT-02 | Offer/arrival/accept/reject/redirect and responsibility | `test_intake_requires_completed_arrest`; `test_handover_creates_simple_held_record` |
+| BP26-AT-03 | Booking, identity confidence and correction history | No booking/identity-correction test identified |
+| BP26-AT-04 | Explicit detention authority and configured rules | `test_release_requires_authority_and_held_status` (release authority only; detention authority lifecycle not proven) |
+| BP26-AT-05 | Canonical BP37 custody clock, reviews and pause freeze | No clock/review/pause test identified |
+| BP26-AT-06 | Facility capacity, staffing and placement | No capacity/allocation test identified |
+| BP26-AT-07 | Risk, welfare, observation and safeguarding | `test_welfare_check_is_logged_not_medical_record`; `test_declined_check_is_preserved` (basic check only) |
+| BP26-AT-08 | Healthcare, medical referral and emergency | No healthcare/emergency workflow test identified |
+| BP26-AT-09 | Communication, visits, legal access and interpreter | `test_contact_is_reference_only_and_unique` (reference-only contact only) |
+| BP26-AT-10 | Property, incidents, movement and chronology | No full property/incident/movement test identified |
+| BP26-AT-11 | Release and acknowledged transfer | `test_release_requires_authority_and_held_status`; `test_transfer_only_completes_on_receiving_acknowledgement`; `test_rejected_transfer_returns_to_held` |
+| BP26-AT-12 | Shift handover, BP42, BP39 and BP43 | No integrated shift handover/security/recovery test identified |
+
+**Unproven:** the majority of the detailed design: identity reconciliation, booking, detention clock and reviews, facility capacity, risk/safeguarding, healthcare, communication/legal access, custody property, incidents/force/complaints, movements/escorts, court/hospital/corrections transfer, shift handover, security, persistence and recovery. BP26 is not complete.
+
+## BP27 — Legal processes (10 formal criteria)
+
+**Source:** `docs/blueprint/divisions/BP-27-LEGAL-PROCESSES.md`; runtime `runtime/bp27_legal_processes.py`; tests `tests/pkg001/test_bp27_legal_processes.py`.
+
+| Formal criterion | Source requirement covered | Focused test mapping |
+|---|---|---|
+| BP27-AT-01 | Stable referral linked to case/person/offence/source | `test_referral_requires_source` |
+| BP27-AT-02 | NPC legal decision authority | `test_referral_submission_and_npc_charge_decision` |
+| BP27-AT-03 | Proposed/submitted/charge/no-charge/defer status | `test_referral_submission_and_npc_charge_decision`; `test_no_charge_and_defer_are_distinct`; `test_charge_requires_charge_reference` |
+| BP27-AT-04 | Disclosure references exact source versions | `test_disclosure_links_source_without_copying_it` (version reference only; full disclosure schedule/redaction/delivery not demonstrated) |
+| BP27-AT-05 | Source preservation and reference-only linking | `test_disclosure_links_source_without_copying_it` |
+| BP27-AT-06 | Witness/victim/participant safeguards | No dedicated safeguards test identified |
+| BP27-AT-07 | BP28 court filing interface | `test_only_authorised_charge_can_be_filed_to_bp28` |
+| BP27-AT-08 | Charge/no-charge/defer distinct from guilt | `test_no_charge_and_defer_are_distinct`; domain boundary in specification |
+| BP27-AT-09 | BP42 permissions and retention | No focused permissions/retention test identified |
+| BP27-AT-10 | Audit chronology and durable recovery | `test_duplicate_event_and_non_monotonic_tick_rejected` (event chronology only; durable recovery not demonstrated) |
+
+**Unproven:** charge amendment/withdrawal/dismissal, full prosecution case assembly, disclosure schedules and redaction, participant safeguards, court acknowledgement/discrepancy, sealed/privileged access, retention and durable recovery.
+
+## Overall conclusion
+
+The 78 formal criteria remain the sign-off denominator. The existing compact runtimes and 71 focused test methods (9+9+10+10+8+8+9+8) provide useful baseline coverage, but the criterion mapping exposes material untested areas. In particular, BP26's detailed design is substantially wider than its compact runtime and has contradictory implementation-status statements.
+
+**No BP20–BP27 blueprint is promoted to COMPLETE by this crosswalk.** Their catalogue reductions are in place; implementation, integrated acceptance, CI and persistence evidence remain separate gates. BP43 must own the reproducible criterion-level evidence before any completion status is upgraded.
