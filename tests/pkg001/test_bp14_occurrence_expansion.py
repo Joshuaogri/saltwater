@@ -41,6 +41,10 @@ class BP14ExpansionTests(unittest.TestCase):
         self.assertEqual(len(game_crime_hierarchy()["categories"]), 29)
         self.assertEqual(len({row["gameplay_family_code"] for row in detailed["archetypes"]}), 196)
         self.assertEqual(len(detailed["variation_profiles"]), 10)
+        counts = {}
+        for row in detailed["archetypes"]:
+            counts[row["gameplay_family_code"]] = counts.get(row["gameplay_family_code"], 0) + 1
+        self.assertTrue(all(count == 10 for count in counts.values()))
 
     def test_rape_gameplay_family_generates_a_detailed_sexual_violence_occurrence(self):
         result = generate_expanded_occurrence(
