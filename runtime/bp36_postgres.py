@@ -225,28 +225,39 @@ class BP36PostgresWriter:
                     )
                     cur.execute(
                         """
-                        SELECT membership_id
+                        SELECT membership_id,status,end_tick
                         FROM sw_social.household_membership m
                         WHERE household_id=%s::uuid AND person_id=%s
-                          AND status='ACTIVE'
                           AND NOT EXISTS (
                             SELECT 1 FROM sw_social.household_membership successor
                             WHERE successor.supersedes_membership_id=m.membership_id
                           )
+                        ORDER BY start_tick DESC,membership_id DESC
                         LIMIT 1
                         """,
                         (household_id, person_id),
                     )
-                    if cur.fetchone():
-                        raise BP36PostgresError("person already has an active household membership")
+                    prior_leaf = cur.fetchone()
+                    supersedes_id = None
+                    if prior_leaf:
+                        prior_id, prior_status, prior_end_tick = prior_leaf
+                        if prior_status == "ACTIVE":
+                            raise BP36PostgresError("person already has an active household membership")
+                        if prior_status != "ENDED":
+                            raise BP36PostgresError("prior membership leaf has an invalid status")
+                        if prior_end_tick is not None and tick < prior_end_tick:
+                            raise SocialContextError("new membership cannot start before prior membership ended")
+                        supersedes_id = prior_id
                     cur.execute(
                         """
                         INSERT INTO sw_social.household_membership
-                          (household_id,person_id,role,status,source_ref,start_tick,end_tick)
-                        VALUES (%s::uuid,%s,%s,'ACTIVE',%s,%s,NULL)
+                          (household_id,person_id,role,status,source_ref,
+                           supersedes_membership_id,start_tick,end_tick)
+                        VALUES (%s::uuid,%s,%s,'ACTIVE',%s,%s::uuid,%s,NULL)
                         RETURNING membership_id::text
                         """,
-                        (household_id, person_id, role, source_ref, tick),
+                        (household_id, person_id, role, source_ref,
+                         supersedes_id, tick),
                     )
                     row = cur.fetchone()
                     if not row or not row[0]:
