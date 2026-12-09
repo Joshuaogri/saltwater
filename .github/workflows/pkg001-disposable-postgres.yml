@@ -202,8 +202,9 @@ on:
       - "db/proposals/0185_bp11_bp09_vehicle_dispatch_readiness_gate.sql"
       - "db/proposals/0188_bp09_extensible_resource_category_catalogue.sql"
       - "db/migrations/0098_bp38_simulation_event_subject_reference.sql"
-          # BP38 canonical domain-record store; disposable PostgreSQL only.
-          psql -v ON_ERROR_STOP=1 -f db/migrations/0099_bp38_canonical_domain_record_store.sql
+      - "db/migrations/0099_bp38_canonical_domain_record_store.sql"
+      - "runtime/bp38_record_store.py"
+      - "tests/pkg001/test_bp38_postgres_integration.py"
       - "tests/pkg001/bp09_*.sql"
       - "tests/pkg001/test_bp09_lifecycle_chain_contract.py"
       - "tests/pkg001/resource_readiness_acceptance.sql"
@@ -426,6 +427,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0207_bp11_privacy_thresholded_aggregate_reporting.sql
           # Generic non-person event subject reference must exist before BP09 writers.
           psql -v ON_ERROR_STOP=1 -f db/migrations/0098_bp38_simulation_event_subject_reference.sql
+          # BP38 canonical domain-record store; disposable PostgreSQL only.
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0099_bp38_canonical_domain_record_store.sql
           # BP09 complete resource-lifecycle proposal chain; disposable PostgreSQL only.
           psql -v ON_ERROR_STOP=1 -f db/proposals/0155_bp09_controlled_asset_movement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0156_bp09_controlled_asset_issue_return.sql
@@ -905,5 +908,5 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp36_postgres_authorization -v
       - name: Run BP36 real PostgreSQL lifecycle, replay, read and authorization acceptance
         run: python -m unittest tests.pkg001.test_bp36_postgres_integration -v
-        - name: Run BP38 real PostgreSQL creation, correction, replay and append-only acceptance
-          run: python -m unittest tests.pkg001.test_bp38_postgres_integration -v
+      - name: Run BP38 real PostgreSQL creation, correction, replay and append-only acceptance
+        run: python -m unittest tests.pkg001.test_bp38_postgres_integration -v
