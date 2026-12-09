@@ -205,7 +205,6 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         self.assertEqual(summary.not_applicable, 9)
         self.assertEqual(summary.incomplete, 0)
         self.assertFalse(summary.release_ready)
-        self.assertFalse(summary.release_ready)
         self.assertEqual(len(qa.results()), 120)
 
     def test_all_passes_reference_reproducible_successful_workflows(self):

@@ -40,11 +40,11 @@
 | BP16-C23 | Query, report, notification and export output use the common access/hidden-truth gate; inaccessible records are not confirmed by denial messages. | 093, 101 |
 | BP16-C24 | Reports identify author, as-of time, scope, source material, limitations and whether content is original or derived. | 094–095 |
 | BP16-C25 | Saves are atomic; retries are idempotent; restore preserves IDs, source links, chronology and handover. | 096–099 |
-| BP16-C26 | Investigation registers are paginated and incomplete work is not labelled complete. | 100–102 |
+| BP16-C26 | Investigation registers are paginated and incomplete work is not labelled complete. | 100, 102 |
 | BP16-C27 | Optional task deadlines use simulation ticks only and do not expire while paused. | 103 |
 | BP16-C28 | Multi-case, shared-source and multi-scene records retain separate ownership and source links. | 106–108 |
 | BP16-C29 | Conflicting times, source corrections, withdrawn sources, cumulative-query safeguards and generated-event causation remain traceable in a simple event/chronology record. | 109–111, 115–116 |
-| BP16-C30 | Failed dependencies do not create false success; interrupted handovers can be retried; reopened leads retain history; BP43 evidence is reproducible. | 112–116, 118–120 |
+| BP16-C30 | Failed dependencies do not create false success; interrupted handovers can be retried; reopened leads retain history; BP43 evidence is reproducible. | 112–113, 118–120 |
 
 ## Execution model
 
