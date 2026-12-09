@@ -23,6 +23,13 @@ class BP42GameAccessTests(unittest.TestCase):
             GameActor("officer:17", GameActorKind.PLAYER)
         with self.assertRaises(GameAccessError):
             GameActor("npc:17", GameActorKind.NPC_DIRECTOR)
+        for malformed in ("player:", "player: ", "player:\\nadmin", "player:officer/17",
+                          "npc-director:", "npc-director: ", "npc-director:main\\n"):
+            kind = GameActorKind.NPC_DIRECTOR if malformed.startswith("npc-director:") else GameActorKind.PLAYER
+            with self.subTest(actor_ref=malformed), self.assertRaises(GameAccessError):
+                GameActor(malformed, kind)
+        with self.assertRaises(GameAccessError):
+            GameActor("player:primary", "unregistered")
 
     def test_explicit_player_and_director_grants(self):
         self.assertTrue(self.policy.decide(self.player, action="case.inspect",
