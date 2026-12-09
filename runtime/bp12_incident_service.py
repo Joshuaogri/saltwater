@@ -516,7 +516,7 @@ class PostgresIncidentService:
                           decision_tick,information_available,options_considered,decision_text,
                           rationale,risk_accepted,review_trigger,source_event_id,source_ref
                         ) VALUES (
-                          %s,'EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW',%s,%s,%s,
+                          %s,'EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW',NULL,%s,%s,
                           %s,%s,%s,%s,NULL,NULL,%s,%s
                         )
                         """,
