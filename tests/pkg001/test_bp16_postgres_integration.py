@@ -7,6 +7,7 @@ import psycopg
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp16_investigation import create_investigation, add_lead, add_objective
 from runtime.postgres_investigation_port import PostgresInvestigationPort
+from runtime.recovery import PostgresRecoveryStore, CheckpointSource
 
 
 @unittest.skipUnless(os.environ.get("DATABASE_URL"), "disposable PostgreSQL is required")
@@ -47,6 +48,27 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         self.assertEqual(restored.case_id, "SW-CASE-BP16-PORT")
         self.assertEqual(restored.items[0].record_id, "BP16-PORT-LEAD")
 
+        # BP39 global checkpoint plus a BP16 domain manifest: after a process/
+        # connection restart, the BP16 snapshot, source refs and event history
+        # must match the checkpoint binding.
+        recovery = PostgresRecoveryStore(connect)
+        checkpoint_id = recovery.capture_checkpoint(CheckpointSource(
+            environment="disposable-ci", project="saltwater", branch="main",
+            database="saltwater_test", actor_ref="test:bp16",
+            approval_ref="approval:bp16-checkpoint"))
+        global_manifest = recovery.validate_checkpoint(checkpoint_id)
+        for gate in ("schema_watermark", "runtime_and_tick", "event_work",
+                     "append_only_history", "population_cap"):
+            self.assertEqual(global_manifest["gates"][gate]["status"], "pass", gate)
+        bound = port.bind_checkpoint(str(checkpoint_id), "INV-BP16-PORT", 1)
+        self.assertFalse(bound["replayed"])
+        binding = port.validate_checkpoint_binding(str(checkpoint_id), "INV-BP16-PORT")
+        self.assertTrue(binding["valid"])
+        self.assertEqual(binding["gates"], {
+            "snapshot_digest": True, "record_version": True,
+            "event_count": True, "source_references": True,
+        })
+
         updated = add_objective(restored, objective_id="BP16-PORT-OBJ",
             statement="Reconcile the source account", rationale="Open enquiry",
             actor_ref="player", tick=71003, reason="Add investigative objective")
@@ -59,6 +81,12 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         history = port.history("INV-BP16-PORT")
         self.assertEqual(len(history), 2)
         self.assertEqual([x["effective_tick"] for x in history], [71002, 71003])
+        # A later write is detected as a post-checkpoint divergence, not silently
+        # accepted as if it were the checkpoint state.
+        divergence = port.validate_checkpoint_binding(str(checkpoint_id), "INV-BP16-PORT")
+        self.assertFalse(divergence["valid"])
+        self.assertFalse(divergence["gates"]["snapshot_digest"])
+        self.assertFalse(divergence["gates"]["record_version"])
 
 
 if __name__ == "__main__":
