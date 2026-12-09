@@ -67,6 +67,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0040_game_execution_roles.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0003_actor_session_authorization.sql
           psql -v ON_ERROR_STOP=1 -f db/migrations/0072_bp42_decision_scoped_permission_reader.sql
+          psql -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
       - name: Verify session scope, deny precedence, role revocation, grant expiry and revocation, and database ACLs
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp42_decision_scoped_permission_reader_acceptance.sql
       - uses: actions/setup-python@v5
