@@ -191,7 +191,7 @@
 | BP43-AT-09 Regression protection | §2 regression preservation | Register and repository suites exist; the catalogue reduction itself preserves detailed source/test assets. Exact before/after assertion equivalence needs separate evidence. |
 | BP43-AT-10 Failure/recovery testing | §15 recovery and resilience; BP39 interface | Bounded BP39 and domain recovery assets exist; complete failure-injection/restore suite remains outstanding. |
 | BP43-AT-11 Reproducibility | §2 reproducibility and current-commit evidence | Tests require execution provenance and append-only retries; stale/cancelled/skipped workflow ingestion needs complete operational verification. |
-| BP43-AT-12 Release gate | §6 verification and quality gate | Tests require missing/failed tests to block release; complete mapping of all 299 BP17–BP44 criteria to current reproducible evidence is not complete. |
+| BP43-AT-12 Release gate | §6 verification and quality gate | Tests require missing, failed, blocked, skipped and NOT_APPLICABLE tests to block release unless a BP44 exception is explicitly authorised. The compact register has no exception-reference field and therefore fails closed for NOT_APPLICABLE. The all-division mapping remains incomplete. |
 
 **Source status:** compact evidence-register baseline implemented; full programme and criterion acceptance remain PARTIAL. A register's own tests do not constitute proof that all divisions are tested.
 
