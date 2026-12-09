@@ -6,6 +6,7 @@ trusted host and ChatGPT tool boundary. Parsing is pure and never dispatches.
 from __future__ import annotations
 
 import shlex
+import json
 from dataclasses import dataclass
 from enum import Enum
 from types import MappingProxyType
@@ -118,7 +119,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("find", "Search public property, address or business records", "BP-04 Property Lookup", CommandClass.READ_ONLY, "address|property|business plus search text"),
     _definition("inspect", "Inspect one property, address, building, premises, unit, access point, business or establishment", "BP-04 Property Lookup", CommandClass.READ_ONLY, "one entity type and one stable ID"),
     _definition("dispatch", "View the dispatch board, assign a ready unit, or progress a deployment", "BP-11 Dispatch", CommandClass.DOMAIN_MUTATION, "assign <incident-id> or a deployment lifecycle action plus deployment ID"),
-    _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create <investigation-id> <case-id> <title>|show <id>|lead <id> <lead-id> <description> <basis>|task <id> <task-id> <description>"),
+    _definition("investigation", "Open and manage player-directed investigative work", "BP-16 Investigation", CommandClass.DOMAIN_MUTATION, "list|create|show|lead|task|request|dispatch"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
 )
 
@@ -296,11 +297,13 @@ def parse_player_command(
             "show": (2, "investigation show <investigation-id>"),
             "lead": (5, 'investigation lead <investigation-id> <lead-id> "<description>" "<basis>"'),
             "task": (4, 'investigation task <investigation-id> <task-id> "<description>"'),
+            "request": (8, 'investigation request <id> <request-id> <BP17-BP27> <action> "<scope>" "<purpose>" <authority-ref>'),
+            "dispatch": (4, 'investigation dispatch <id> <request-id> "<payload-json-object>"'),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use investigation list|create|show|lead|task. Type help for details.",
+                "Use investigation list|create|show|lead|task|request|dispatch. Type help for details.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
@@ -310,11 +313,34 @@ def parse_player_command(
                 f"Use {grammar}.",
                 supplied_token=supplied,
             ))
-        if action in {"create", "show", "lead", "task"}:
+        if action in {"create", "show", "lead", "task", "request", "dispatch"}:
             identifiers = args[1:2] if action == "show" else args[1:3]
             if any(not value.strip() for value in identifiers):
                 return CommandParseResult(error=CommandParseError(
                     ParseErrorCode.INVALID_VALUE, "Investigation record IDs cannot be blank.",
+                    supplied_token=supplied,
+                ))        if action == "request":
+            if args[3] not in {f"BP{number}" for number in range(17, 28)}:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Specialist owner must be BP17 through BP27.",
+                    supplied_token=supplied,
+                ))
+            if any(not value.strip() for value in args[4:]):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Specialist request fields cannot be blank.",
+                    supplied_token=supplied,
+                ))
+        if action == "dispatch":
+            try:
+                payload = json.loads(args[3])
+            except (TypeError, ValueError):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Specialist dispatch payload must be valid JSON.",
+                    supplied_token=supplied,
+                ))
+            if not isinstance(payload, dict):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Specialist dispatch payload must be a JSON object.",
                     supplied_token=supplied,
                 ))
     elif definition.token == "dispatch":
