@@ -547,13 +547,17 @@ def bp36_social_context_restore_validator(connect, checkpoint_tick: int):
                           (SELECT count(*) FROM sw_social.household_record),
                           (SELECT count(*) FROM sw_social.household_membership),
                           (SELECT count(*) FROM sw_social.social_context_event),
-                          (SELECT count(*) FROM all_issues)
+                          (SELECT count(*) FROM all_issues),
+                          (SELECT COALESCE(jsonb_object_agg(issue,issue_count), '{}'::jsonb)
+                           FROM (SELECT issue,count(*)::bigint AS issue_count
+                                 FROM all_issues GROUP BY issue) issue_counts)
                         """,
                         (checkpoint_tick, checkpoint_tick, checkpoint_tick,
                          checkpoint_tick, checkpoint_tick, checkpoint_tick),
                     )
                     row = cur.fetchone()
-            relationship_count, version_count, party_count, household_count, membership_count, event_count, invalid = map(int, row)
+            relationship_count, version_count, party_count, household_count, membership_count, event_count, invalid = map(int, row[:7])
+            issue_counts = row[7] or {}
             return {
                 "status": "pass" if invalid == 0 else "fail",
                 "record_type": "bp36_social_context",
@@ -565,6 +569,7 @@ def bp36_social_context_restore_validator(connect, checkpoint_tick: int):
                 "household_membership_count": membership_count,
                 "event_count": event_count,
                 "invalid_record_count": invalid,
+                "invalid_issue_counts": issue_counts,
                 "source": "sw_social",
             }
         except Exception as exc:
