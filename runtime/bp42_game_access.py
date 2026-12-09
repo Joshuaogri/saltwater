@@ -275,3 +275,51 @@ class GameAccessPolicy:
             except (GameAccessError, TypeError, ValueError):
                 return False
         return authorize
+
+def validate_hidden_truth_restore_gate() -> dict:
+    """Exercise the live BP42 reveal boundary for a BP39 checkpoint gate."""
+    audit = InMemoryGameAccessAudit()
+    policy = GameAccessPolicy((
+        GameGrant(GameActorKind.PLAYER, "reveal_hidden_truth",
+                  "hidden_truth/*", "player_requested_reveal"),
+    ), audit, policy_version="bp42-hidden-truth-restore-1")
+    player = GameActor("player:primary", GameActorKind.PLAYER)
+    director = GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR)
+    checks = []
+    for trigger in ("Bingo", "BINGO", " bingo", "bingo ", "bingo!", "not bingo", None):
+        checks.append(not policy.decide(
+            player, action="reveal_hidden_truth", resource="hidden_truth/checkpoint",
+            purpose="player_requested_reveal", reveal_trigger=trigger,
+        ).allowed)
+    checks.append(policy.decide(
+        player, action="reveal_hidden_truth", resource="hidden_truth/checkpoint",
+        purpose="player_requested_reveal", reveal_trigger="bingo",
+    ).allowed)
+    checks.append(not policy.decide(
+        director, action="reveal_hidden_truth", resource="hidden_truth/checkpoint",
+        purpose="player_requested_reveal", reveal_trigger="bingo",
+    ).allowed)
+    surfaces = (
+        "case_view", "person_profile", "investigation_lead", "suspect_record",
+        "search_index", "map_layer", "notification", "report", "export",
+        "analytics", "application_log", "npc_dialogue", "ai_context", "error_message",
+    )
+    for actor in (player, director):
+        for surface in surfaces:
+            checks.append(not policy.decide(
+                actor, action="read_hidden_truth",
+                resource=f"{surface}/checkpoint", purpose="ordinary_gameplay",
+            ).allowed)
+    audit_safe = all("PROTECTED-TRUTH-PAYLOAD" not in repr(item) for item in audit.records)
+    passed = all(checks) and audit_safe
+    return {
+        "status": "pass" if passed else "fail",
+        "policy_version": "bp42-hidden-truth-restore-1",
+        "checks_passed": sum(bool(value) for value in checks) + int(audit_safe),
+        "checks_total": len(checks) + 1,
+        "player_exact_trigger_only": checks[7],
+        "npc_director_reveal_denied": checks[8],
+        "ordinary_surfaces_default_deny": all(checks[9:]),
+        "audit_excludes_truth_payload": audit_safe,
+    }
+

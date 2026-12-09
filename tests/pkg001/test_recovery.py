@@ -161,6 +161,38 @@ class RecoveryContractTests(unittest.TestCase):
         self.assertEqual(result["gates"]["schema_watermark"]["status"], "pass")
         self.assertEqual(result["domain_owner_gates"]["bp36_social_context"]["record_count"], 4)
 
+
+    def test_checkpoint_technical_gate_can_be_resolved_only_by_explicit_validator(self):
+        technical = {
+            "valid": False,
+            "gates": {
+                "schema_watermark": {"status": "pass"},
+                "permission_hidden_truth": {"status": "not_executed"},
+            },
+        }
+        conn = FakeConnection([(technical,)])
+        result = PostgresRecoveryStore(lambda: conn).validate_checkpoint_with_domains(
+            uuid4(), {},
+            technical_gate_validators={
+                "permission_hidden_truth": lambda report: {
+                    "status": "pass", "checks_total": 3,
+                    "saw_schema_gate": report["gates"]["schema_watermark"]["status"],
+                },
+            },
+        )
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["gates"]["permission_hidden_truth"]["status"], "pass")
+
+    def test_checkpoint_technical_gate_cannot_override_a_measured_failure(self):
+        technical = {"valid": False, "gates": {"permission_hidden_truth": {"status": "fail"}}}
+        with self.assertRaises(RecoveryError):
+            PostgresRecoveryStore(lambda: FakeConnection([(technical,)])).validate_checkpoint_with_domains(
+                uuid4(), {},
+                technical_gate_validators={
+                    "permission_hidden_truth": lambda report: {"status": "pass"},
+                },
+            )
+
     def test_checkpoint_domain_owner_failure_blocks_valid_restore(self):
         technical = {"valid": True, "gates": {"runtime_and_tick": {"status": "pass"}}}
         conn = FakeConnection([(technical,)])

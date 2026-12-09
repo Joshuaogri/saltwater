@@ -86,7 +86,12 @@ class PostgresRecoveryStore:
                         (source.environment, source.project, source.branch,
                          source.database, source.actor_ref, source.approval_ref),
                     )
-                    return cur.fetchone()[0]
+                    checkpoint_id = cur.fetchone()[0]
+                    cur.execute(
+                        "SELECT sw_runtime.capture_domain_record_manifest(%s)",
+                        (checkpoint_id,),
+                    )
+                    return checkpoint_id
         finally:
             conn.close()
 
@@ -107,9 +112,33 @@ class PostgresRecoveryStore:
             conn.close()
 
 
+    def validate_domain_record_manifest(self, checkpoint_id: UUID) -> dict:
+        if not isinstance(checkpoint_id, UUID):
+            raise RecoveryError("checkpoint ID must be a UUID")
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT sw_runtime.validate_domain_record_manifest(%s)",
+                        (checkpoint_id,),
+                    )
+                    result = cur.fetchone()[0]
+                    if isinstance(result, str):
+                        import json
+                        result = json.loads(result)
+                    if not isinstance(result, dict) or result.get("status") not in {"pass", "fail"}:
+                        raise RecoveryError("BP38 domain-record manifest returned an invalid report")
+                    return result
+        finally:
+            conn.close()
+
     def validate_checkpoint_with_domains(
         self, checkpoint_id: UUID,
         domain_validators: dict[str, Callable[[dict], dict]],
+        *,
+        technical_gate_validators: dict[str, Callable[[dict], dict]] | None = None,
+        validate_domain_record_manifest: bool = False,
     ) -> dict:
         """Run owner-domain restore checks after the technical BP39 manifest gates.
 
@@ -117,8 +146,12 @@ class PostgresRecoveryStore:
         with status pass/fail/not_executed. Domain owners retain authority over
         their own record meaning; this coordinator never guesses domain validity.
         """
-        if not isinstance(domain_validators, dict) or not domain_validators:
-            raise RecoveryError("at least one explicit domain-owner validator is required")
+        if not isinstance(domain_validators, dict):
+            raise RecoveryError("domain validators must be a mapping")
+        if technical_gate_validators is not None and not isinstance(technical_gate_validators, dict):
+            raise RecoveryError("technical gate validators must be a mapping")
+        if not domain_validators and not technical_gate_validators:
+            raise RecoveryError("at least one explicit technical or domain validator is required")
         for owner, validator in domain_validators.items():
             if (not isinstance(owner, str) or not owner
                     or len(owner) > 48 or not callable(validator)):
@@ -126,6 +159,26 @@ class PostgresRecoveryStore:
         report = self.validate_checkpoint(checkpoint_id)
         if not isinstance(report, dict) or not isinstance(report.get("gates"), dict):
             raise RecoveryError("BP39 checkpoint validation returned an invalid report")
+        if validate_domain_record_manifest:
+            report["gates"]["domain_record_manifest"] = self.validate_domain_record_manifest(checkpoint_id)
+        if technical_gate_validators is not None:
+            for gate_name, validator in sorted(technical_gate_validators.items()):
+                if (not isinstance(gate_name, str) or not gate_name
+                        or not callable(validator) or gate_name not in report["gates"]):
+                    raise RecoveryError("technical gate validators require known named callable gates")
+                if report["gates"][gate_name].get("status") != "not_executed":
+                    raise RecoveryError("a technical validator may resolve only a not_executed gate")
+                try:
+                    gate = validator(report)
+                    if not isinstance(gate, dict) or gate.get("status") not in {"pass", "fail", "not_executed"}:
+                        raise ValueError("technical validator returned an invalid gate")
+                    report["gates"][gate_name] = gate
+                except Exception as exc:
+                    report["gates"][gate_name] = {
+                        "status": "fail",
+                        "reason": "technical_gate_validation_error",
+                        "detail": type(exc).__name__,
+                    }
         owner_gates = {}
         for owner, validator in sorted(domain_validators.items()):
             try:
@@ -141,8 +194,12 @@ class PostgresRecoveryStore:
                     "detail": type(exc).__name__,
                 }
         report["domain_owner_gates"] = owner_gates
-        all_pass = all(gate["status"] == "pass" for gate in owner_gates.values())
-        report["valid"] = bool(report.get("valid")) and all_pass
+        technical_pass = bool(report["gates"]) and all(
+            isinstance(gate, dict) and gate.get("status") == "pass"
+            for gate in report["gates"].values()
+        )
+        owner_pass = all(gate["status"] == "pass" for gate in owner_gates.values())
+        report["valid"] = technical_pass and owner_pass
         return report
 
     def begin_claim_recovery(self, actor_ref: str, approval_ref: str) -> int:

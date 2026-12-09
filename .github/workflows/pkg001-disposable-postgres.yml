@@ -203,6 +203,11 @@ on:
       - "db/proposals/0188_bp09_extensible_resource_category_catalogue.sql"
       - "db/migrations/0098_bp38_simulation_event_subject_reference.sql"
       - "db/migrations/0099_bp38_canonical_domain_record_store.sql"
+      - "db/migrations/0100_bp39_domain_record_checkpoint_manifest.sql"
+      - "runtime/recovery.py"
+      - "runtime/bp18_suspects_offenders.py"
+      - "runtime/bp42_game_access.py"
+      - "tests/pkg001/test_bp39_bp18_restore_integration.py"
       - "runtime/bp38_record_store.py"
       - "tests/pkg001/test_bp38_postgres_integration.py"
       - "tests/pkg001/bp09_*.sql"
@@ -429,6 +434,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/migrations/0098_bp38_simulation_event_subject_reference.sql
           # BP38 canonical domain-record store; disposable PostgreSQL only.
           psql -v ON_ERROR_STOP=1 -f db/migrations/0099_bp38_canonical_domain_record_store.sql
+          psql -v ON_ERROR_STOP=1 -f db/migrations/0100_bp39_domain_record_checkpoint_manifest.sql
           # BP09 complete resource-lifecycle proposal chain; disposable PostgreSQL only.
           psql -v ON_ERROR_STOP=1 -f db/proposals/0155_bp09_controlled_asset_movement.sql
           psql -v ON_ERROR_STOP=1 -f db/proposals/0156_bp09_controlled_asset_issue_return.sql
@@ -910,3 +916,5 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp36_postgres_integration -v
       - name: Run BP38 real PostgreSQL creation, correction, replay and append-only acceptance
         run: python -m unittest tests.pkg001.test_bp38_postgres_integration -v
+      - name: Run BP18 BP39 owner restore and BP42 hidden-truth integration
+        run: python -m unittest tests.pkg001.test_bp39_bp18_restore_integration -v

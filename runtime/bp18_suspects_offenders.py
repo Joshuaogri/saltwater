@@ -285,3 +285,82 @@ def persist_role_bp38(role_record, *, store, actor_ref, tick, idempotency_key):
         source_ref=f"source:{role_record.source_refs[0]}",
         actor_ref=actor_ref, recorded_tick=tick, idempotency_key=idempotency_key,
     )
+
+def validate_bp18_checkpoint_records(connect, checkpoint_report: dict) -> dict:
+    """Read-only BP18 owner check against the BP38 digest captured by BP39."""
+    if not callable(connect) or not isinstance(checkpoint_report, dict):
+        raise SuspectError("BP18 checkpoint validation requires a connector and BP39 report")
+    checkpoint_id = checkpoint_report.get("checkpoint_id")
+    if not isinstance(checkpoint_id, str) or not checkpoint_id.strip():
+        raise SuspectError("BP39 checkpoint identity is missing")
+    conn = connect()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT record_count,content_digest "
+                    "FROM sw_runtime.checkpoint_domain_record_manifest "
+                    "WHERE checkpoint_id=%s AND owner_domain='investigations' "
+                    "AND record_type='suspect.role'",
+                    (checkpoint_id,),
+                )
+                captured = cur.fetchone()
+                expected_count = int(captured[0]) if captured is not None else 0
+                expected_digest = captured[1] if captured is not None else "d41d8cd98f00b204e9800998ecf8427e"
+                cur.execute(
+                    """
+                    SELECT count(*)::bigint,
+                           md5(COALESCE(string_agg(
+                             r.record_id::text || ':' || r.content_digest || ':' ||
+                             r.version::text || ':' || r.recorded_tick::text || ':' ||
+                             COALESCE(r.supersedes_record_id::text,''),
+                             '|' ORDER BY r.record_id
+                           ),'')),
+                           count(*) FILTER (WHERE NOT EXISTS (
+                             SELECT 1 FROM sw_core.canonical_record_event e
+                             WHERE e.record_id=r.record_id
+                               AND e.event_type=CASE WHEN r.supersedes_record_id IS NULL
+                                                     THEN 'RECORD_CREATED' ELSE 'RECORD_CORRECTED' END
+                               AND e.idempotency_key=r.idempotency_key
+                               AND e.actor_ref=r.actor_ref
+                               AND e.recorded_tick=r.recorded_tick
+                           )),
+                           count(*) FILTER (WHERE
+                             (SELECT count(*) FROM sw_core.canonical_record_event e
+                              WHERE e.record_id=r.record_id)<>1
+                           ),
+                           count(*) FILTER (WHERE
+                             (r.version=1 AND r.supersedes_record_id IS NOT NULL)
+                             OR (r.version>1 AND (
+                               r.supersedes_record_id IS NULL OR NOT EXISTS (
+                                 SELECT 1 FROM sw_core.canonical_record parent
+                                 WHERE parent.record_id=r.supersedes_record_id
+                                   AND parent.owner_domain=r.owner_domain
+                                   AND parent.record_type=r.record_type
+                                   AND parent.version=r.version-1
+                                   AND parent.recorded_tick<r.recorded_tick
+                               )
+                             ))
+                           )
+                    FROM sw_core.canonical_record r
+                    WHERE r.owner_domain='investigations' AND r.record_type='suspect.role'
+                    """,
+                )
+                current = cur.fetchone()
+                actual_count, actual_digest, missing_event, duplicate_events, broken_chain = current
+        passed = (
+            actual_count == expected_count and actual_digest == expected_digest
+            and missing_event == 0 and duplicate_events == 0 and broken_chain == 0
+        )
+        return {
+            "status": "pass" if passed else "fail",
+            "checkpoint_record_count": expected_count,
+            "current_record_count": actual_count,
+            "checkpoint_digest_matches": actual_digest == expected_digest,
+            "records_without_matching_event": missing_event,
+            "records_with_non_single_event_history": duplicate_events,
+            "broken_version_links": broken_chain,
+        }
+    finally:
+        conn.close()
+
