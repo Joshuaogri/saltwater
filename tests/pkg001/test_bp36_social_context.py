@@ -5,6 +5,7 @@ from dataclasses import FrozenInstanceError
 from runtime.bp36_social_context import (
     SocialContextError, add_household_member, create_household,
     create_relationship, end_household_membership, transition_relationship,
+    read_relationship, read_household, read_household_membership,
 )
 
 
@@ -85,6 +86,63 @@ class BP36SocialContextTests(unittest.TestCase):
         with self.assertRaises(SocialContextError):
             end_household_membership(m, source_ref="s3", reason="invalid",
                 actor_kind="player", actor_ref="player:1", tick=4)
+
+
+    def test_bp42_authorization_required_for_relationship_and_household_reads(self):
+        relationship = self.relationship()
+        household = create_household(
+            source_ref="source:household:1", actor_kind="npc_director",
+            actor_ref="npc-director:1", tick=1, premises_ref="premises:1",
+        )
+        membership = add_household_member(
+            household, person_ref="bp03:person:1", role="adult",
+            source_ref="source:membership:1", actor_kind="npc_director",
+            actor_ref="npc-director:1", tick=2,
+        )
+        with self.assertRaises(SocialContextError):
+            read_relationship(
+                relationship, actor_kind="player", actor_ref="player:1",
+                authorize=None,
+            )
+        with self.assertRaises(SocialContextError):
+            read_household(
+                household, actor_kind="player", actor_ref="player:1",
+                authorize=lambda *args: False,
+            )
+        with self.assertRaises(SocialContextError):
+            read_household_membership(
+                membership, actor_kind="npc_director", actor_ref="npc-director:1",
+                authorize=lambda *args: None,
+            )
+
+    def test_bp42_read_authorizer_receives_actor_action_resource_and_purpose(self):
+        relationship = self.relationship()
+        calls = []
+        def authorize(actor_kind, actor_ref, action, resource, purpose):
+            calls.append((actor_kind, actor_ref, action, resource, purpose))
+            return True
+
+        result = read_relationship(
+            relationship, actor_kind="npc_director", actor_ref="npc-director:7",
+            authorize=authorize,
+        )
+        self.assertIs(result, relationship)
+        self.assertEqual(calls, [(
+            "npc_director", "npc-director:7",
+            "social_context.relationship.read",
+            f"relationship:{relationship.relationship_id}",
+            "social_context_access",
+        )])
+
+    def test_bp42_authorizer_exception_fails_closed(self):
+        relationship = self.relationship()
+        def unavailable(*args):
+            raise RuntimeError("policy provider unavailable")
+        with self.assertRaisesRegex(SocialContextError, "authorization is unavailable"):
+            read_relationship(
+                relationship, actor_kind="player", actor_ref="player:1",
+                authorize=unavailable,
+            )
 
 
 if __name__ == "__main__":
