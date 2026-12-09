@@ -214,11 +214,31 @@ class BP12IncidentSupervisor:
         handovers = self.handover_shift(
             batch.get("shift_handover_contexts", []), tick=world_tick
         )
+        related_incidents = self.detect_related_incidents(
+            batch.get("related_incident_groups", []), tick=world_tick
+        )
+        performance = self.monitor_performance(
+            batch.get("performance_incidents", []), tick=world_tick
+        )
+        post_reviews = self.review_closed_incidents(
+            batch.get("post_incident_reviews", []), tick=world_tick
+        )
+        interagency = self.coordinate_agencies(
+            batch.get("interagency_requests", []), tick=world_tick
+        )
+        interagency_updates = self.record_agency_updates(
+            batch.get("interagency_updates", []), tick=world_tick
+        )
         return {
             "world_tick": world_tick,
             "escalations": escalations,
             "major_commands": major_commands,
             "shift_handovers": handovers,
+            "related_incidents": related_incidents,
+            "performance": performance,
+            "post_incident_reviews": post_reviews,
+            "interagency_requests": interagency,
+            "interagency_updates": interagency_updates,
         }
 
     def escalate(self, incident: dict, *, tick: int,
@@ -379,4 +399,230 @@ class BP12IncidentSupervisor:
             )
             results.append({"incident_id": incident_id, "handover_ref": handover_ref,
                             "incoming_commander_ref": incoming, "record_id": record_id})
+        return results
+
+
+    def detect_related_incidents(self, groups: list[dict], *, tick: int) -> list[dict]:
+        """Identify strong candidate links; never merge or relabel incidents automatically."""
+        if not isinstance(groups, list) or type(tick) is not int or tick < 0:
+            raise ValueError("Related-incident input and current tick are invalid.")
+        results = []
+        for group in groups:
+            if not isinstance(group, dict) or not isinstance(group.get("incidents"), list):
+                raise ValueError("Related-incident group must contain canonical incident snapshots.")
+            rows = group["incidents"]
+            if len(rows) < 2:
+                continue
+            if any(not isinstance(row, dict) or type(row.get("incident_id")) is not int
+                   or row["incident_id"] < 1 or row.get("status") in _TERMINAL
+                   for row in rows):
+                raise ValueError("Related-incident candidates must be valid open incidents.")
+            cluster_ref = group.get("cluster_ref")
+            if cluster_ref is not None and (not isinstance(cluster_ref, str) or not cluster_ref.strip()):
+                raise ValueError("Canonical cluster reference must be non-empty.")
+            # Without a source-issued cluster ID, require an exact common location,
+            # category and bounded received-tick window. Similar wording is not enough.
+            if not cluster_ref:
+                locations = {row.get("location_ref") for row in rows}
+                categories = {row.get("category_code") for row in rows}
+                received = [row.get("received_tick") for row in rows]
+                if (len(locations) != 1 or None in locations or len(categories) != 1
+                        or None in categories or any(type(v) is not int or v < 0 for v in received)
+                        or max(received) - min(received) > 2):
+                    continue
+                match_basis = "exact location, category and two-tick receipt window"
+            else:
+                match_basis = f"canonical cluster {cluster_ref}"
+            ids = sorted({row["incident_id"] for row in rows})
+            if len(ids) < 2:
+                continue
+            lead = next(row for row in rows if row["incident_id"] == ids[0])
+            refs = [str(row.get("incident_ref") or f"incident:{row['incident_id']}")
+                    for row in sorted(rows, key=lambda item: item["incident_id"])]
+            event_id = self.decision_writer.record(
+                incident_id=lead["incident_id"],
+                decision_type="RELATED_INCIDENT_CANDIDATES_IDENTIFIED",
+                actor_ref="npc-director:main",
+                authority_ref="BP42:npc.act;BP12:related-incident-policy-v1",
+                tick=tick,
+                information_available="Candidate incidents: " + ", ".join(refs),
+                options_considered="Keep separate, investigate relationship, or link after NPC review",
+                decision_text="Related-incident candidates flagged; no automatic merge or duplicate transition.",
+                rationale=match_basis,
+                idempotency_key=f"bp12-related:{'-'.join(map(str, ids))}:{tick}",
+            )
+            results.append({"incident_ids": ids, "event_id": event_id,
+                            "match_basis": match_basis, "automatic_merge": False})
+        return results
+
+    def monitor_performance(self, incidents: list[dict], *, tick: int,
+                            intake_limit: int = 3, response_limit: int = 5,
+                            stale_limit: int = 5) -> list[dict]:
+        """Produce tick-based service indicators only from explicitly supplied timestamps."""
+        if not isinstance(incidents, list) or type(tick) is not int or tick < 0:
+            raise ValueError("Performance input and current tick are invalid.")
+        if any(type(value) is not int or value < 1 for value in
+               (intake_limit, response_limit, stale_limit)):
+            raise ValueError("Performance thresholds must be positive integer ticks.")
+        alerts = []
+        for incident in incidents:
+            if not isinstance(incident, dict) or type(incident.get("incident_id")) is not int:
+                raise ValueError("Performance input must contain canonical incident snapshots.")
+            if incident.get("status") in _TERMINAL:
+                continue
+            received = incident.get("received_tick")
+            if type(received) is not int or received < 0 or received > tick:
+                raise ValueError("Performance snapshot has an invalid received tick.")
+            age = tick - received
+            reasons = []
+            dispatch_tick = incident.get("first_dispatch_tick")
+            arrival_tick = incident.get("first_arrival_tick")
+            last_update = incident.get("updated_tick")
+            if dispatch_tick is None and age >= intake_limit:
+                reasons.append("NO_DISPATCH_RECORDED")
+            if dispatch_tick is not None:
+                if type(dispatch_tick) is not int or not received <= dispatch_tick <= tick:
+                    raise ValueError("Performance snapshot has an invalid dispatch tick.")
+                if arrival_tick is None and tick - dispatch_tick >= response_limit:
+                    reasons.append("NO_ARRIVAL_RECORDED")
+                if arrival_tick is not None and (
+                    type(arrival_tick) is not int or not dispatch_tick <= arrival_tick <= tick
+                ):
+                    raise ValueError("Performance snapshot has an invalid arrival tick.")
+            if last_update is not None:
+                if type(last_update) is not int or not received <= last_update <= tick:
+                    raise ValueError("Performance snapshot has an invalid update tick.")
+                if tick - last_update >= stale_limit:
+                    reasons.append("STALE_INCIDENT_UPDATE")
+            if not reasons:
+                continue
+            incident_id = incident["incident_id"]
+            event_id = self.decision_writer.record(
+                incident_id=incident_id,
+                decision_type="INCIDENT_PERFORMANCE_EXCEPTION_RECORDED",
+                actor_ref="npc-director:main",
+                authority_ref="BP42:npc.act;BP12:performance-monitor-v1",
+                tick=tick,
+                information_available=f"Incident age {age} ticks; status {incident.get('status')}",
+                options_considered="Maintain current handling or request supervisor intervention",
+                decision_text="Performance exception: " + ", ".join(reasons),
+                rationale="Thresholds: intake "
+                          f"{intake_limit}, response {response_limit}, stale update {stale_limit} ticks.",
+                idempotency_key=f"bp12-performance:{incident_id}:{tick}:{'-'.join(reasons)}",
+            )
+            alerts.append({"incident_id": incident_id, "age_ticks": age,
+                           "exceptions": reasons, "event_id": event_id})
+        return alerts
+
+    def review_closed_incidents(self, reviews: list[dict], *, tick: int) -> list[dict]:
+        """Record a separate NPC post-incident review after an incident reaches terminal state."""
+        if not isinstance(reviews, list) or type(tick) is not int or tick < 0:
+            raise ValueError("Post-incident review input and tick are invalid.")
+        results = []
+        for item in reviews:
+            if not isinstance(item, dict) or not isinstance(item.get("incident"), dict):
+                raise ValueError("Post-incident review requires a canonical incident snapshot.")
+            incident = item["incident"]
+            incident_id = incident.get("incident_id")
+            if type(incident_id) is not int or incident_id < 1:
+                raise ValueError("Post-incident review has an invalid incident ID.")
+            if incident.get("status") not in _TERMINAL:
+                raise ValueError("Post-incident review is only available after terminal status.")
+            outcome = item.get("outcome_summary")
+            if not isinstance(outcome, str) or not outcome.strip():
+                raise ValueError("A sourced outcome summary is required for post-incident review.")
+            reviewer = self.select_commander(
+                exclude_ref=incident.get("commander_ref"), purpose="post_incident_review"
+            )
+            if not isinstance(reviewer, str) or not reviewer.strip() or reviewer == incident.get("commander_ref"):
+                raise RuntimeError("NPC Director did not select an independent reviewer.")
+            source_refs = item.get("source_refs", [])
+            if not isinstance(source_refs, list) or any(
+                not isinstance(ref, str) or not ref.strip() for ref in source_refs
+            ):
+                raise ValueError("Review source references must be explicit.")
+            decision_id = self.decision_writer.record(
+                incident_id=incident_id,
+                decision_type="POST_INCIDENT_REVIEW_RECORDED",
+                actor_ref=reviewer,
+                authority_ref="BP42:npc.act;BP12:post-incident-review-v1",
+                tick=tick,
+                information_available="Outcome: " + outcome
+                    + ("; sources: " + ", ".join(source_refs) if source_refs else ""),
+                options_considered="Record lessons, identify follow-up, or refer a governance concern",
+                decision_text=str(item.get("findings") or "NPC reviewer completed the post-incident review."),
+                rationale=str(item.get("lessons") or "Review recorded against the supplied outcome and source references."),
+                idempotency_key=f"bp12-post-review:{incident_id}:{tick}",
+            )
+            results.append({"incident_id": incident_id, "reviewer_ref": reviewer,
+                            "decision_event_id": decision_id, "status": "RECORDED"})
+        return results
+
+    def coordinate_agencies(self, requests: list[dict], *, tick: int) -> list[dict]:
+        """Request partner assistance through the BP12 decision ledger, not a shadow dispatch system."""
+        if not isinstance(requests, list) or type(tick) is not int or tick < 0:
+            raise ValueError("Interagency request input and tick are invalid.")
+        results = []
+        for request in requests:
+            if not isinstance(request, dict) or type(request.get("incident_id")) is not int:
+                raise ValueError("Interagency request must identify a canonical incident.")
+            agency = request.get("agency")
+            if not isinstance(agency, dict):
+                raise ValueError("Interagency request requires a canonical partner registry entry.")
+            agency_ref, availability, service = (
+                agency.get("agency_ref"), agency.get("availability"), agency.get("service_type")
+            )
+            reason = request.get("request_reason")
+            if not all(isinstance(v, str) and v.strip()
+                       for v in (agency_ref, service, reason)):
+                raise ValueError("Agency, service type and request reason are required.")
+            if availability != "AVAILABLE":
+                raise ValueError("Unavailable or unverified partner agencies cannot be requested.")
+            incident_id = request["incident_id"]
+            event_id = self.decision_writer.record(
+                incident_id=incident_id,
+                decision_type="INTERAGENCY_ASSISTANCE_REQUESTED",
+                actor_ref="npc-director:main",
+                authority_ref="BP42:npc.act;BP12:interagency-coordination-v1",
+                tick=tick,
+                information_available=f"Partner {agency_ref}; service {service}; availability {availability}",
+                options_considered="Request partner assistance or continue police-only response",
+                decision_text=f"Assistance requested from {agency_ref}: {reason}",
+                rationale=str(request.get("rationale") or "NPC command coordination decision."),
+                idempotency_key=f"bp12-interagency-request:{incident_id}:{agency_ref}:{tick}",
+            )
+            results.append({"incident_id": incident_id, "agency_ref": agency_ref,
+                            "event_id": event_id, "status": "REQUESTED"})
+        return results
+
+    def record_agency_updates(self, updates: list[dict], *, tick: int) -> list[dict]:
+        """Record sourced partner acknowledgements/progress while partner systems own their work."""
+        allowed = {"ACKNOWLEDGED", "DECLINED", "EN_ROUTE", "ON_SCENE", "COMPLETED"}
+        if not isinstance(updates, list) or type(tick) is not int or tick < 0:
+            raise ValueError("Interagency update input and tick are invalid.")
+        results = []
+        for update in updates:
+            if not isinstance(update, dict) or type(update.get("incident_id")) is not int:
+                raise ValueError("Interagency update must identify a canonical incident.")
+            agency_ref, state, source_ref = (
+                update.get("agency_ref"), update.get("status"), update.get("source_ref")
+            )
+            if not all(isinstance(v, str) and v.strip()
+                       for v in (agency_ref, state, source_ref)) or state not in allowed:
+                raise ValueError("Partner update requires agency, supported status and source provenance.")
+            incident_id = update["incident_id"]
+            event_id = self.decision_writer.record(
+                incident_id=incident_id,
+                decision_type="INTERAGENCY_ASSISTANCE_STATUS_UPDATED",
+                actor_ref=agency_ref,
+                authority_ref="BP12:interagency-source-linked-update-v1",
+                tick=tick,
+                information_available=f"Partner source {source_ref}",
+                options_considered="Partner assistance remains active or is concluded",
+                decision_text=f"{agency_ref} reports assistance status {state}.",
+                rationale=str(update.get("notes") or "Partner-supplied status update."),
+                idempotency_key=f"bp12-interagency-update:{incident_id}:{agency_ref}:{state}:{tick}",
+            )
+            results.append({"incident_id": incident_id, "agency_ref": agency_ref,
+                            "event_id": event_id, "status": state})
         return results
