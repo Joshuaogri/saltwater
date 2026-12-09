@@ -29,6 +29,35 @@ def _tick(value: int) -> int:
     return value
 
 
+def _existing_event(cur, *, idempotency_key: str, event_kind: str,
+                    actor_ref: str, source_ref: str, tick: int,
+                    payload: dict) -> str | None:
+    """Return the prior aggregate for an exact replay; reject key reuse."""
+    cur.execute(
+        """
+        SELECT event_kind,aggregate_id::text,actor_ref,source_ref,
+               effective_tick,event_payload
+        FROM sw_social.social_context_event
+        WHERE idempotency_key=%s
+        """,
+        (idempotency_key,),
+    )
+    row = cur.fetchone()
+    if not row:
+        return None
+    stored_payload = row[5]
+    if isinstance(stored_payload, str):
+        try:
+            stored_payload = json.loads(stored_payload)
+        except ValueError as exc:
+            raise BP36PostgresError("stored idempotency event payload is invalid") from exc
+    expected = (event_kind, actor_ref, source_ref, tick, payload)
+    actual = (row[0], row[2], row[3], row[4], stored_payload)
+    if actual != expected:
+        raise BP36PostgresError("idempotency key conflicts with an existing event")
+    return str(row[1])
+
+
 class BP36PostgresWriter:
     """Append-only BP36 writer gated by the real BP42 policy adapter.
 
@@ -152,6 +181,14 @@ class BP36PostgresWriter:
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
+                    replay = _existing_event(
+                        cur, idempotency_key=idempotency_key,
+                        event_kind="HOUSEHOLD_MEMBER_ADDED", actor_ref=actor_ref,
+                        source_ref=source_ref, tick=tick,
+                        payload={"household_id": household_id, "person_id": person_id, "role": role},
+                    )
+                    if replay is not None:
+                        return replay
                     cur.execute(
                         "SELECT status FROM sw_social.household_record "
                         "WHERE household_id=%s::uuid FOR UPDATE",
@@ -232,6 +269,14 @@ class BP36PostgresWriter:
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
+                    replay = _existing_event(
+                        cur, idempotency_key=idempotency_key,
+                        event_kind="HOUSEHOLD_MEMBER_ENDED", actor_ref=actor_ref,
+                        source_ref=source_ref, tick=tick,
+                        payload={"membership_id": membership_id},
+                    )
+                    if replay is not None:
+                        return replay
                     cur.execute(
                         """
                         SELECT household_id::text,person_id,role,start_tick,status
@@ -276,8 +321,7 @@ class BP36PostgresWriter:
                         """,
                         (ended_id, tick, actor_kind, actor_ref, source_ref, reason,
                          idempotency_key, json.dumps({
-                             "household_id": household_id, "person_id": person_id,
-                             "supersedes_membership_id": membership_id,
+                             "membership_id": membership_id,
                          })),
                     )
             return ended_id
