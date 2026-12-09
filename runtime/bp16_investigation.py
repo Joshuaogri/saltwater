@@ -539,6 +539,55 @@ def record_source_supersession(inv: Investigation, *, old_source_ref: str,
 
 
 
+
+def record_examiner_interpretation(inv: Investigation, *, interpretation_id: str,
+                                   report_ref: str, source_version: str,
+                                   finding_refs: tuple[str, ...], discipline: str,
+                                   limitations: tuple[str, ...],
+                                   examiner_ref: str, actor_ref: str,
+                                   tick: int, reason: str, event_id: str) -> Investigation:
+    """Reference BP24's interpretation without copying its report into BP16."""
+    if _actor(examiner_ref) != _actor(actor_ref):
+        raise PermissionError("examiner interpretation must be attributed to its author")
+    if not finding_refs or not limitations:
+        raise InvestigationError("examiner interpretation requires finding refs and limitations")
+    return add_work_item(inv, record_id=interpretation_id, kind="CHRONOLOGY_NOTE",
+        actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+        source_refs=tuple(dict.fromkeys((report_ref, *finding_refs))),
+        attributes={"record_type":"EXAMINER_INTERPRETATION",
+            "report_ref":_required(report_ref,"report_ref"),
+            "source_version":_required(source_version,"source_version"),
+            "finding_refs":finding_refs,"discipline":_required(discipline,"discipline"),
+            "limitations":limitations,"examiner_ref":examiner_ref,
+            "copied_report_text":False})
+
+
+def record_investigator_inference(inv: Investigation, *, inference_id: str,
+                                  examiner_interpretation_ref: str,
+                                  proposition: str, rationale: str,
+                                  supporting_refs: tuple[str, ...],
+                                  contrary_refs: tuple[str, ...],
+                                  actor_ref: str, tick: int,
+                                  reason: str, event_id: str) -> Investigation:
+    """Keep the investigator's inference separate and explicitly linked to BP24."""
+    interpretation = next((x for x in inv.items if x.record_id == examiner_interpretation_ref
+        and x.kind == "CHRONOLOGY_NOTE"
+        and dict(x.attributes).get("record_type") == "EXAMINER_INTERPRETATION"), None)
+    if interpretation is None:
+        raise InvestigationError("a BP24 examiner interpretation reference is required")
+    return add_work_item(inv, record_id=inference_id, kind="HYPOTHESIS",
+        actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+        source_refs=tuple(dict.fromkeys((*supporting_refs, *contrary_refs,
+                                         examiner_interpretation_ref))),
+        attributes={"proposition":_required(proposition,"proposition"),
+            "rationale":_required(rationale,"rationale"),
+            "supporting_refs":supporting_refs,"contrary_refs":contrary_refs,
+            "basis_type":"INVESTIGATOR_INFERENCE",
+            "examiner_interpretation_ref":examiner_interpretation_ref,
+            "subjective_confidence":"UNASSESSED"})
+
+
+
 def record_cross_case_source_link(inv: Investigation, other_inv: Investigation, *,
                                   source_ref: str, source_version: str,
                                   owner_permission_ref: str, owner_ref: str,
