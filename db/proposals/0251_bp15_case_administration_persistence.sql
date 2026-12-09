@@ -45,19 +45,19 @@ BEGIN
  IF p_payload ? 'summary' AND
   (jsonb_typeof(p_payload->'summary')<>'string' OR length(p_payload->>'summary')>2000)
  THEN RAISE EXCEPTION 'invalid BP15 case summary'; END IF;
- IF p_payload ? 'priority' AND p_payload->>'priority' NOT IN ('CRITICAL','HIGH','MEDIUM','LOW')
+ IF p_payload ? 'priority' AND (jsonb_typeof(p_payload->'priority')<>'string' OR p_payload->>'priority' NOT IN ('CRITICAL','HIGH','MEDIUM','LOW'))
  THEN RAISE EXCEPTION 'invalid BP15 case priority'; END IF;
- IF p_payload ? 'urgency' AND p_payload->>'urgency' NOT IN ('IMMEDIATE','URGENT','ROUTINE','DEFERRED')
+ IF p_payload ? 'urgency' AND (jsonb_typeof(p_payload->'urgency')<>'string' OR p_payload->>'urgency' NOT IN ('IMMEDIATE','URGENT','ROUTINE','DEFERRED'))
  THEN RAISE EXCEPTION 'invalid BP15 case urgency'; END IF;
- IF p_payload ? 'complexity' AND p_payload->>'complexity' NOT IN ('STRAIGHTFORWARD','STANDARD','COMPLEX','EXCEPTIONAL')
+ IF p_payload ? 'complexity' AND (jsonb_typeof(p_payload->'complexity')<>'string' OR p_payload->>'complexity' NOT IN ('STRAIGHTFORWARD','STANDARD','COMPLEX','EXCEPTIONAL'))
  THEN RAISE EXCEPTION 'invalid BP15 case complexity'; END IF;
- IF p_payload ? 'sensitivity' AND p_payload->>'sensitivity' NOT IN ('ORDINARY','RESTRICTED','HIGHLY_SENSITIVE')
+ IF p_payload ? 'sensitivity' AND (jsonb_typeof(p_payload->'sensitivity')<>'string' OR p_payload->>'sensitivity' NOT IN ('ORDINARY','RESTRICTED','HIGHLY_SENSITIVE'))
  THEN RAISE EXCEPTION 'invalid BP15 case sensitivity'; END IF;
  IF p_payload ? 'supervisor_ref' AND jsonb_typeof(p_payload->'supervisor_ref') NOT IN ('string','null')
  THEN RAISE EXCEPTION 'invalid BP15 supervisor reference'; END IF;
  IF p_payload ? 'unit_ref' AND jsonb_typeof(p_payload->'unit_ref') NOT IN ('string','null')
  THEN RAISE EXCEPTION 'invalid BP15 unit reference'; END IF;
- IF p_payload ? 'next_review_tick' AND jsonb_typeof(p_payload->'next_review_tick') NOT IN ('number','null')
+ IF p_payload ? 'next_review_tick' AND (jsonb_typeof(p_payload->'next_review_tick') NOT IN ('number','null') OR (jsonb_typeof(p_payload->'next_review_tick')='number' AND ((p_payload->>'next_review_tick')::numeric<0 OR trunc((p_payload->>'next_review_tick')::numeric)<>(p_payload->>'next_review_tick')::numeric)))
  THEN RAISE EXCEPTION 'invalid BP15 next review tick'; END IF;
  IF p_payload ? 'closure_outcome' AND
   (jsonb_typeof(p_payload->'closure_outcome') NOT IN ('string','null') OR
