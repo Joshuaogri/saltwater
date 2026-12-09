@@ -12,6 +12,11 @@ LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
 RUNS = {
+    "48394332141": {
+        "commit": "0210762f77789073808fee1a6736e8a9648cd2b3",
+        "environment": "fast-investigation-job",
+        "executed_at": datetime(2026, 12, 9, 20, 9, 42, tzinfo=timezone.utc),
+    },
     "48393669339": {
         "commit": "167f3d4614f6475c5d2bd3d49b39c76b101f13e8",
         "environment": "fast-investigation-job",
@@ -174,7 +179,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_every_original_criterion_has_a_bp43_record_and_explicit_disposition(self):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
-        self.assertEqual(summary.passed, 72)
+        self.assertEqual(summary.passed, 73)
         self.assertEqual(summary.blocked, 48)
         self.assertEqual(summary.incomplete, 0)
         self.assertFalse(summary.release_ready)
@@ -183,7 +188,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_all_passes_reference_reproducible_successful_workflows(self):
         qa, _ = build_bp43_register()
         passed = [result for result in qa.results() if result.status == ResultStatus.PASS]
-        self.assertEqual(len(passed), 72)
+        self.assertEqual(len(passed), 73)
         self.assertTrue(all(result.evidence_ref and result.commit in {
             value["commit"] for value in RUNS.values()
         } for result in passed))
@@ -191,7 +196,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_partial_and_blocked_criteria_cannot_be_promoted_to_pass(self):
         qa, _ = build_bp43_register()
         blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
-        self.assertEqual(len(blocked), 48)
+        self.assertEqual(len(blocked), 47)
         self.assertTrue(all(result.reason and not result.evidence_ref for result in blocked))
 
 
