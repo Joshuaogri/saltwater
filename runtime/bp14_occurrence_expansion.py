@@ -105,10 +105,14 @@ def setting_context_code_for_pattern(context_code: str) -> str:
         return "FINANCIAL_AND_REGULATORY"
     if context_code in {"VESSEL", "COASTAL_HARBOUR", "SHIPPING_OPERATOR", "FISHERIES", "PORT_AUTHORITY", "OFFSHORE_SITE"}:
         return "MARITIME_AND_VESSEL"
-    if context_code in {"PUBLIC_VENUE", "CIVIC_SPACE"}:
+    if context_code in {"PUBLIC_VENUE", "PUBLIC_EVENT", "CIVIC_SPACE", "EVENT_VENUE", "PUBLIC_STREET"}:
         return "PUBLIC_ORDER_AND_EVENTS"
     if context_code in {"BORDER_OFFICE", "IMMIGRATION_SERVICE"}:
         return "BORDER_AND_MIGRATION"
+    if context_code in {"BUSINESS_REGULATOR", "BUSINESS_REGISTRATION"}:
+        return "PUBLIC_SERVICE_DELIVERY"
+    if context_code.startswith(("COMMERCIAL_DISTRICT", "COMMERCIAL_OFFICE", "COMMERCIAL_PREMISES", "COMMERCIAL_SUPPLIER", "SERVICE_BUSINESS", "SMALL_BUSINESS")):
+        return "WORKPLACE_RELATIONSHIPS"
     if context_code.startswith(("RESIDENTIAL", "OCCUPIED_RESIDENCE", "PRIVATE_RESIDENCE", "VACANT_RESIDENCE", "PERSONAL_RELATIONSHIP", "PRIVATE_RELATIONSHIP")):
         return "RESIDENTIAL_DAILY_LIFE"
     if context_code.startswith("RETAIL") or context_code in {"CASH_COLLECTION"}:
