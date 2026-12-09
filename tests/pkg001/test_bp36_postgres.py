@@ -1,0 +1,158 @@
+"""BP36 PostgreSQL writer boundary tests; no live database is contacted."""
+import unittest
+
+from runtime.bp36_postgres import BP36PostgresError, BP36PostgresWriter
+from runtime.bp36_social_context import SocialContextError
+
+
+class Cursor:
+    def __init__(self, *, fail_at=None):
+        self.calls = []
+        self.fail_at = fail_at
+        self.returned = ("00000000-0000-0000-0000-000000000036",)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        return False
+
+    def execute(self, query, params=None):
+        self.calls.append((query, params))
+        if self.fail_at == len(self.calls):
+            raise RuntimeError("simulated database failure")
+
+    def fetchone(self):
+        return self.returned
+
+
+class Connection:
+    def __init__(self, cursor):
+        self.value = cursor
+        self.committed = False
+        self.rolled_back = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.committed = exc_type is None
+        self.rolled_back = exc_type is not None
+        return False
+
+    def cursor(self):
+        return self.value
+
+
+class BP36PostgresWriterTests(unittest.TestCase):
+    def test_relationship_write_authorizes_before_opening_connection(self):
+        opened = []
+        cursor = Cursor()
+        conn = Connection(cursor)
+        decisions = []
+
+        def connect():
+            opened.append(True)
+            return conn
+
+        def authorize(*args):
+            decisions.append(args)
+            return True
+
+        writer = BP36PostgresWriter(connect, authorize)
+        result = writer.create_relationship(
+            relationship_type="friend",
+            person_ids=(101, 202),
+            directionality="RECIPROCAL",
+            source_ref="source:statement:36",
+            basis="reported by participant",
+            confidence="MEDIUM",
+            visibility="RESTRICTED",
+            actor_kind="npc_director",
+            actor_ref="npc-director:director",
+            tick=12,
+            idempotency_key="bp36:relationship:36",
+        )
+        self.assertEqual(result, "00000000-0000-0000-0000-000000000036")
+        self.assertEqual(opened, [True])
+        self.assertEqual(len(decisions), 1)
+        self.assertEqual(decisions[0][2:], (
+            "social_context.relationship.create",
+            "social_context:relationships",
+            "social_context_recording",
+        ))
+        self.assertEqual(len(cursor.calls), 4)
+        self.assertIn("INSERT INTO sw_social.relationship_record", cursor.calls[0][0])
+        self.assertEqual(cursor.calls[1][1], (result, 101, 1))
+        self.assertEqual(cursor.calls[2][1], (result, 202, 2))
+        self.assertIn("INSERT INTO sw_social.social_context_event", cursor.calls[3][0])
+        self.assertTrue(conn.committed)
+
+    def test_denied_relationship_write_never_opens_database(self):
+        opened = []
+        writer = BP36PostgresWriter(
+            lambda: opened.append(True),
+            lambda *args: False,
+        )
+        with self.assertRaisesRegex(SocialContextError, "access denied"):
+            writer.create_relationship(
+                relationship_type="friend", person_ids=(1, 2),
+                directionality="RECIPROCAL", source_ref="s1",
+                basis="reported", confidence="LOW", visibility="RESTRICTED",
+                actor_kind="player", actor_ref="player:1", tick=1,
+                idempotency_key="bp36:deny:1",
+            )
+        self.assertEqual(opened, [])
+
+    def test_relationship_transaction_rolls_back_when_event_insert_fails(self):
+        cursor = Cursor(fail_at=4)
+        conn = Connection(cursor)
+        writer = BP36PostgresWriter(lambda: conn, lambda *args: True)
+        with self.assertRaisesRegex(BP36PostgresError, "transaction failed"):
+            writer.create_relationship(
+                relationship_type="friend", person_ids=(1, 2),
+                directionality="RECIPROCAL", source_ref="s2",
+                basis="reported", confidence="LOW", visibility="RESTRICTED",
+                actor_kind="player", actor_ref="player:1", tick=1,
+                idempotency_key="bp36:rollback:1",
+            )
+        self.assertTrue(conn.rolled_back)
+
+    def test_household_write_requires_exactly_one_premises_or_temporary_basis(self):
+        opened = []
+        writer = BP36PostgresWriter(lambda: opened.append(True), lambda *args: True)
+        with self.assertRaisesRegex(SocialContextError, "exactly one"):
+            writer.create_household(
+                source_ref="household:s1", actor_kind="player",
+                actor_ref="player:1", tick=0,
+                idempotency_key="bp36:household:1",
+            )
+        self.assertEqual(opened, [])
+
+    def test_household_write_uses_bp42_and_records_event_atomically(self):
+        cursor = Cursor()
+        conn = Connection(cursor)
+        decisions = []
+        writer = BP36PostgresWriter(
+            lambda: conn,
+            lambda *args: decisions.append(args) or True,
+        )
+        result = writer.create_household(
+            source_ref="household:s2", actor_kind="player",
+            actor_ref="player:1", tick=3,
+            idempotency_key="bp36:household:2",
+            premises_ref="bp04:premises:88",
+        )
+        self.assertEqual(result, "00000000-0000-0000-0000-000000000036")
+        self.assertEqual(len(decisions), 1)
+        self.assertEqual(decisions[0][2:], (
+            "social_context.household.create",
+            "social_context:households",
+            "social_context_recording",
+        ))
+        self.assertEqual(len(cursor.calls), 2)
+        self.assertTrue(conn.committed)
+
+
+if __name__ == "__main__":
+    unittest.main()
