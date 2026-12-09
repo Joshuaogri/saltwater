@@ -34,6 +34,21 @@ def require_investigation_access(policy: GameAccessPolicy, *, actor_ref: str,
         raise BP16AccessError(str(exc)) from exc
 
 
+def require_source_read(policy: GameAccessPolicy, *, actor_ref: str,
+                        source_ref: str, purpose: str) -> GameAccessDecision:
+    """Require BP42 read permission for one source before it is cited or disclosed."""
+    if not isinstance(policy, GameAccessPolicy):
+        raise BP16AccessError("an authoritative BP42 game access policy is required")
+    if not isinstance(source_ref, str) or not source_ref.strip():
+        raise BP16AccessError("source reference is required")
+    actor = _game_actor(actor_ref)
+    try:
+        return policy.require(actor, action="read",
+            resource=f"source:{source_ref.strip()}", purpose=purpose)
+    except GameAccessError as exc:
+        raise BP16AccessError(str(exc)) from exc
+
+
 def require_source_owner_share(policy: GameAccessPolicy, *, actor_ref: str,
                                source_ref: str) -> GameAccessDecision:
     """Require an explicit BP42 source-owner grant before cross-case sharing."""
