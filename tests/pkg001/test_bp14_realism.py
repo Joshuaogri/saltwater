@@ -9,10 +9,54 @@ from runtime.bp14_realism import (
 from runtime.bp14_occurrence_expansion import (
     load_detailed_scenario_archetypes,
     load_expansion_catalogue,
+    generate_expanded_occurrence,
+    expanded_hidden_context_for_authorised_reveal,
 )
 
 
 class BP14RealismTests(unittest.TestCase):
+    def test_generator_uses_family_filtered_archetypes(self):
+        from runtime.crime_occurrence import WorldLocation, WorldPerson
+        result = generate_expanded_occurrence(
+            occurrence_id="BP14-REALISM-RETAIL-001", seed=441,
+            occurred_tick=100, location=WorldLocation("SW-LOC-TEST", "Test Retail Area"),
+            people=(
+                WorldPerson("SW-PER-A", "Ari Vale"),
+                WorldPerson("SW-PER-B", "Mina Holt"),
+                WorldPerson("SW-PER-C", "Tomas Reed"),
+                WorldPerson("SW-PER-D", "Lena Cross"),
+            ),
+            gameplay_family_code="THEFT-F01",
+        )
+        self.assertIn(result.detailed_archetype["context_pattern_code"], {
+            "RETAIL_PREMISES", "EVENT_VENUE", "HOSPITALITY_SITE", "TRANSPORT_HUB",
+        })
+
+    def test_trust_variation_keeps_relationship_hidden_context_metadata(self):
+        from runtime.crime_occurrence import WorldLocation, WorldPerson
+        people = (
+            WorldPerson("SW-PER-A", "Ari Vale"),
+            WorldPerson("SW-PER-B", "Mina Holt"),
+            WorldPerson("SW-PER-C", "Tomas Reed"),
+            WorldPerson("SW-PER-D", "Lena Cross"),
+        )
+        result = None
+        for seed in range(100):
+            candidate = generate_expanded_occurrence(
+                occurrence_id=f"BP14-REALISM-TRUST-{seed}", seed=seed,
+                occurred_tick=100, location=WorldLocation("SW-LOC-TEST", "Test Area"),
+                people=people, gameplay_family_code="THEFT-F01",
+            )
+            if candidate.variation_profile_code == "TRUST_OR_ACCESS_CONTEXT":
+                result = candidate
+                break
+        self.assertIsNotNone(result)
+        hidden = expanded_hidden_context_for_authorised_reveal(result, "bingo")
+        relationship = hidden["relationship_context"]
+        self.assertIn("perpetrator_person_id", relationship)
+        self.assertIn("victim_person_id", relationship)
+        self.assertEqual(relationship["context_is_hidden_until_bingo"], "true")
+
     @classmethod
     def setUpClass(cls):
         cls.rows = load_detailed_scenario_archetypes()["archetypes"]
