@@ -12,6 +12,11 @@ LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
 RUNS = {
+    "48423925016": {
+        "commit": "90aa0d15addd6f8c67a78c663bcaa191845e66a9",
+        "environment": "fast-feedback",
+        "executed_at": datetime(2026, 12, 9, 22, 48, 32, tzinfo=timezone.utc),
+    },
     "48414981823": {
         "commit": "59d821b744e279ad3aa4eb725f9a12c5e985fad4",
         "environment": "fast-feedback",
@@ -204,8 +209,8 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_every_original_criterion_has_a_bp43_record_and_explicit_disposition(self):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
-        self.assertEqual(summary.passed, 79)
-        self.assertEqual(summary.partial, 32)
+        self.assertEqual(summary.passed, 80)
+        self.assertEqual(summary.partial, 31)
         self.assertEqual(summary.blocked, 0)
         self.assertEqual(summary.not_applicable, 9)
         self.assertEqual(summary.incomplete, 0)
@@ -215,10 +220,22 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_all_passes_reference_reproducible_successful_workflows(self):
         qa, _ = build_bp43_register()
         passed = [result for result in qa.results() if result.status == ResultStatus.PASS]
-        self.assertEqual(len(passed), 79)
+        self.assertEqual(len(passed), 80)
         self.assertTrue(all(result.evidence_ref and result.commit in {
             value["commit"] for value in RUNS.values()
         } for result in passed))
+
+    def test_tick_based_deadline_criterion_has_reproducible_player_facing_evidence(self):
+        row = next(x for x in criterion_rows(EVIDENCE, "BP43-BP16-INV-")
+                   if x[0] == "BP43-BP16-INV-103")
+        self.assertEqual(row[2], "PASS")
+        self.assertIn("task_deadline_status", row[3])
+        self.assertIn("test_show_uses_canonical_simulation_tick", row[3])
+        self.assertIn("48423925016", row[4])
+        qa, _ = build_bp43_register()
+        result = next(x for x in qa.results() if x.test_id == "BP43-BP16-INV-103")
+        self.assertEqual(result.status, ResultStatus.PASS)
+        self.assertEqual(result.commit, RUNS["48423925016"]["commit"])
 
     def test_decision_owner_registry_gap_remains_explicitly_partial(self):
         row = next(x for x in criterion_rows(EVIDENCE, "BP43-BP16-INV-")
@@ -233,7 +250,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         partial = [result for result in qa.results() if result.status == ResultStatus.PARTIAL]
         not_applicable = [result for result in qa.results() if result.status == ResultStatus.NOT_APPLICABLE]
         blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
-        self.assertEqual(len(partial), 32)
+        self.assertEqual(len(partial), 31)
         self.assertEqual(len(not_applicable), 9)
         self.assertEqual(blocked, [])
         self.assertTrue(all(result.reason and not result.evidence_ref

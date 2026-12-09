@@ -66,12 +66,12 @@ For BP23 exhibits, `BP23:EXHIBIT-{exhibit_id}` resolves the exact suffix as the 
 
 ## Optional task deadlines
 
-BP16 uses the existing `due_tick` field and a read-only `task_deadline_status` view, displayed in the player investigation view using the canonical game tick and lifecycle. Deadlines are measured only in simulation ticks; paused or absent-player sessions report `PAUSED`, overdue status does not mutate or cancel the task, and no wall-clock scheduler is introduced. Acceptance remains pending until focused and full CI checks pass.
+BP16 uses the existing `due_tick` field and a read-only `task_deadline_status` view, displayed in the player investigation view using the canonical game tick and lifecycle. Deadlines are measured only in simulation ticks; paused or absent-player sessions report `PAUSED`, overdue status does not mutate or cancel the task, and no wall-clock scheduler is introduced. The focused deadline regressions and full fast-feedback workflow passed in run 48423925016.
 
 ## Current evidence position
 
-- 79 historical criteria have verified PASS evidence.
-- 32 remain PARTIAL against the simplified scope and must not be described as complete.
+- 80 historical criteria have verified PASS evidence.
+- 31 remain PARTIAL against the simplified scope and must not be described as complete.
 - 9 are NOT APPLICABLE to BP16 under the owner boundaries above.
 - 0 criteria remain labelled BLOCKED.
 - BP16 is not release-complete until the 30 active requirements are accepted. The next implementation work should address the PARTIAL requirements through NPC Director defaults and existing owner interfaces, not new player-facing subsystems.
