@@ -225,5 +225,41 @@ class BP36SocialContextTests(unittest.TestCase):
         self.assertEqual(opened, [])
 
 
+    def test_bp36_adapter_uses_real_bp42_policy_and_audits_npc_director_read(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+        )
+        relationship = self.relationship()
+        audit = InMemoryGameAccessAudit()
+        policy = GameAccessPolicy((
+            GameGrant(
+                GameActorKind.NPC_DIRECTOR,
+                "social_context.relationship.read",
+                "relationship:*",
+                "social_context_access",
+            ),
+        ), audit, policy_version="bp42-bp36-read-1")
+        authorize = bp42_social_context_authorizer(policy)
+        result = read_relationship(
+            relationship, actor_kind="npc_director",
+            actor_ref="npc-director:director", authorize=authorize,
+        )
+        self.assertIs(result, relationship)
+        self.assertEqual(len(audit.records), 1)
+        self.assertTrue(audit.records[0].allowed)
+        self.assertEqual(audit.records[0].resource, f"relationship:{relationship.relationship_id}")
+
+    def test_bp36_real_bp42_policy_default_denies_player_without_grant(self):
+        from runtime.bp42_game_access import GameAccessPolicy, InMemoryGameAccessAudit
+        relationship = self.relationship()
+        policy = GameAccessPolicy((), InMemoryGameAccessAudit())
+        authorize = bp42_social_context_authorizer(policy)
+        with self.assertRaisesRegex(SocialContextError, "access denied"):
+            read_relationship(
+                relationship, actor_kind="player", actor_ref="player:1",
+                authorize=authorize,
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
