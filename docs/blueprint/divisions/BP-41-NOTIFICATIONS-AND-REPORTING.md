@@ -370,16 +370,17 @@ BP41 now has a small text-first reference implementation in `runtime/bp41_notifi
 - Duplicate requests with the same idempotency key return the original notification; conflicting replays are rejected.
 - Delivery status is separate from recipient interaction (read, acknowledged, dismissed or archived).
 - Delivery is only marked delivered when an explicit provider receipt is supplied. Unknown outcomes remain unknown and cannot be blindly overwritten as success.
-- Recipient interactions are restricted to the notification's named recipient.
+- Recipient interactions are restricted to the notification's named recipient and require an explicit actor identity.
+- Create, delivery-state mutation, recipient interaction, notification read, report read/history and report issue operations call an injected BP42 authorizer with actor, action, resource and purpose. Missing, failed or denied authorization fails closed before protected content is returned or state is mutated.
 
 **Reports**
 - Reports require explicit scope, period and unique source references.
-- An injected authorisation check runs before report content is assembled; an injected redaction function supplies the presentation-safe text.
+- The BP42 operation authorizer and a separate source-scope authorisation check run before report content is assembled; an injected redaction function supplies the presentation-safe text.
 - Issued and partial reports are distinguished; limitations are retained.
 - Regeneration creates a new immutable report snapshot linked to the prior version; earlier snapshots remain unchanged.
 - Reports are derived outputs and do not mutate source records or create domain actions.
 
-The service is an in-memory reference adapter, not a durable queue or external delivery integration. No email, SMS, push or other provider connectivity is assumed. It does not invent source data, claim delivery without acknowledgement, or independently infer hidden offender truth. The caller must supply authorised source references and a redaction adapter; BP-42 remains the policy owner.
+The service is an in-memory reference adapter, not a durable queue or external delivery integration. No email, SMS, push or other provider connectivity is assumed. It does not invent source data, claim delivery without acknowledgement, or independently infer hidden offender truth. The caller must supply an authorizer that delegates to BP-42, authorised source references and a redaction adapter. The fail-closed hook is implemented and tested, but a durable BP42 provider is not yet wired into a production BP41 composition root.
 
 Focused tests are in `tests/pkg001/test_bp41_notifications_reporting.py` and are included in the main-branch fast-feedback workflow.
 
@@ -387,7 +388,7 @@ Focused tests are in `tests/pkg001/test_bp41_notifications_reporting.py` and are
 
 **Explicitly not performed:** no Neon connection, migration, write, configuration change, export or upload.
 
-**BP41 compact baseline status:** IMPLEMENTED. Automated CI verification remains pending until the workflow run completes successfully.
+**BP41 compact baseline status:** IMPLEMENTED with BP42 authorization hooks at the reference-service boundary. Durable provider composition, persistent queues and complete recipient/channel integrations remain deferred. Automated CI verification remains pending until the workflow run completes successfully.
 
 
 ---
