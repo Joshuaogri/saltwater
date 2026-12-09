@@ -4,7 +4,7 @@ from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_a
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request, retrieve_specialist_record,
-    record_bp25_arrest_execution, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence, progress_bp23_exhibit, progress_bp24_examination,
+    record_bp25_arrest_execution, progress_bp25_warrant, progress_bp25_search, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence, progress_bp23_exhibit, progress_bp24_examination,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
@@ -411,6 +411,93 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(arrest.source_record.status, "CONSIDERED")
 
 
+
+    def test_bp25_warrant_and_search_progression_preserves_bp23_seizure_link(self):
+        inv = submit_specialist_request(self.inv, request_id="REQ-WARRANT",
+            owner_division="BP25", requested_action="Apply for warrant",
+            scope="Named premises and listed items", purpose="Fictional warrant application",
+            authority_ref="AUTH:WARRANT", actor_ref="player", tick=2,
+            reason="Player-directed warrant request")
+        inv, registry, _ = dispatch_specialist_request(inv, SpecialistRegistry(),
+            request_id="REQ-WARRANT", payload={"action":"warrant",
+                "warrant_id":"WARRANT-25-1","target_ref":"PROPERTY-25-1",
+                "target_kind":"PREMISES","scope":["Premises at PROPERTY-25-1 only"],
+                "expiry_ref":"EXPIRY:DAY-1"}, actor_ref="player", tick=3,
+            event_id="WARRANT-CREATE", access_policy=self.access_policy)
+        registry, issued = progress_bp25_warrant(inv, registry,
+            request_id="REQ-WARRANT", actor_ref="player", tick=4,
+            access_policy=self.access_policy, operation="DECISION",
+            event_id="WARRANT-ISSUE", decision="ISSUED",
+            reason="Fictional authority approves defined scope")
+        registry, suspended = progress_bp25_warrant(inv, registry,
+            request_id="REQ-WARRANT", actor_ref="player", tick=5,
+            access_policy=self.access_policy, operation="UPDATE",
+            event_id="WARRANT-SUSPEND", new_status="SUSPENDED",
+            reason="Execution temporarily suspended")
+        registry, reinstated = progress_bp25_warrant(inv, registry,
+            request_id="REQ-WARRANT", actor_ref="player", tick=6,
+            access_policy=self.access_policy, operation="UPDATE",
+            event_id="WARRANT-REINSTATE", new_status="ISSUED",
+            new_expiry_ref="EXPIRY:DAY-2",
+            reason="Fictional authority varies expiry and reinstates warrant")
+        self.assertEqual(issued.status, "ISSUED")
+        self.assertEqual(suspended.status, "SUSPENDED")
+        self.assertEqual(reinstated.version, 2)
+        self.assertEqual(reinstated.expiry_ref, "EXPIRY:DAY-2")
+
+        inv = submit_specialist_request(inv, request_id="REQ-SEARCH",
+            owner_division="BP25", requested_action="Execute search",
+            scope="Same named premises", purpose="Record search activity",
+            authority_ref="AUTH:SEARCH", actor_ref="player", tick=7,
+            reason="Player-directed search request")
+        inv, registry, _ = dispatch_specialist_request(inv, registry,
+            request_id="REQ-SEARCH", payload={"action":"search",
+                "search_id":"SEARCH-25-LINK","target_ref":"PROPERTY-25-1",
+                "target_kind":"PREMISES","scope":["Premises at PROPERTY-25-1 only"]},
+            actor_ref="player", tick=8, event_id="SEARCH-CREATE",
+            access_policy=self.access_policy)
+        inv = submit_specialist_request(inv, request_id="REQ-EXHIBIT",
+            owner_division="BP23", requested_action="Register recovered item",
+            scope="One item", purpose="Preserve recovered exhibit",
+            authority_ref="AUTH:EXHIBIT", actor_ref="player", tick=9,
+            reason="Player-directed exhibit registration")
+        inv, registry, _ = dispatch_specialist_request(inv, registry,
+            request_id="REQ-EXHIBIT", payload={"exhibit_id":"EXHIBIT-25-1",
+                "description":"Fictional recovered paper item","category":"DOCUMENT",
+                "source_refs":["SEARCH:SEARCH-25-LINK"]},
+            actor_ref="player", tick=10, event_id="EXHIBIT-CREATE",
+            access_policy=self.access_policy)
+        registry, authorised = progress_bp25_search(inv, registry,
+            request_id="REQ-SEARCH", actor_ref="player", tick=11,
+            access_policy=self.access_policy, operation="STATE",
+            event_id="SEARCH-AUTH", new_status="AUTHORISED",
+            reason="Search authorised")
+        registry, active = progress_bp25_search(inv, registry,
+            request_id="REQ-SEARCH", actor_ref="player", tick=12,
+            access_policy=self.access_policy, operation="STATE",
+            event_id="SEARCH-START", new_status="IN_PROGRESS",
+            reason="Search begins")
+        registry, seized = progress_bp25_search(inv, registry,
+            request_id="REQ-SEARCH", actor_ref="player", tick=13,
+            access_policy=self.access_policy, operation="SEIZURE",
+            event_id="SEARCH-SEIZURE", exhibit_ref="EXHIBIT-25-1",
+            authority_ref="AUTH:SEARCH", reason="Item recorded as seized")
+        registry, completed = progress_bp25_search(inv, registry,
+            request_id="REQ-SEARCH", actor_ref="player", tick=14,
+            access_policy=self.access_policy, operation="STATE",
+            event_id="SEARCH-COMPLETE", new_status="COMPLETED",
+            reason="Search completed")
+        self.assertEqual(authorised.status, "AUTHORISED")
+        self.assertEqual(active.status, "IN_PROGRESS")
+        self.assertEqual(seized.seized_exhibit_refs, ("EXHIBIT-25-1",))
+        self.assertEqual(completed.status, "COMPLETED")
+        owner, ref, stored = retrieve_specialist_record(inv, registry,
+            request_id="REQ-SEARCH", actor_ref="player",
+            access_policy=self.access_policy)
+        self.assertEqual((owner, ref), ("BP25", "SEARCH-25-LINK"))
+        self.assertEqual(stored.seized_exhibit_refs, ("EXHIBIT-25-1",))
+
+
     def test_bp26_custody_intake_requires_actual_completed_bp25_arrest_record(self):
         inv = submit_specialist_request(self.inv, request_id="REQ-ARREST",
             owner_division="BP25", requested_action="Consider arrest",
@@ -423,11 +510,11 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
                 "grounds_refs":["BP19:STATEMENT-25"],"purpose":"Record arrest consideration"},
             actor_ref="player", tick=3, event_id="ARREST-CREATE",
             access_policy=self.access_policy)
-        registry, arrest = record_bp25_arrest_execution(registry,
+        registry, arrest = record_bp25_arrest_execution(inv, registry,
             request_id="REQ-ARREST", decision="AUTHORISED",
             decision_ref="BP30:AUTH-25", execution_outcome="COMPLETED",
             actor_ref="player", tick=4, event_id="ARREST-EXECUTE",
-            reason="BP25 authorised and completed arrest")
+            reason="BP25 authorised and completed arrest", access_policy=self.access_policy)
         self.assertEqual(arrest.status, "COMPLETED")
         inv = submit_specialist_request(inv, request_id="REQ-CUSTODY",
             owner_division="BP26", requested_action="Receive custody",
