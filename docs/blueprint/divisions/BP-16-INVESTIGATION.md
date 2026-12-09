@@ -5,9 +5,9 @@
 **Division:** BP-16  
 **Specification version:** 1.0-draft  
 **Design status:** DESIGNED_DRAFT — full 120-criterion specification remains unapproved  
-**Implementation status:** MINIMAL_BASELINE_IMPLEMENTED  
-**Test execution status:** MINIMAL_BASELINE_TESTS_PASSED  
-**Verification status:** PARTIAL — minimal baseline only  
+**Implementation status:** EXPANDED_IMPLEMENTATION_VERIFIED — runtime, persistence proposal and disposable PostgreSQL adapter  
+**Test execution status:** 31/31 focused BP16 tests passed; full disposable PostgreSQL integration passed  
+**Verification status:** PARTIAL — full INV-AT-001–120 catalogue, full cross-blueprint contracts and 20 open design decisions remain outstanding  
 **Authority:** Saltwater master blueprint, 52→44 crosswalk v1.2, source JSON (unchanged)  
 **Scope boundary:** Investigation work performed within a case; not case identity/lifecycle, incident dispatch, source-domain evidence production, legal process or hidden occurrence truth.
 
