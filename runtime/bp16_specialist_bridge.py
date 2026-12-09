@@ -25,6 +25,7 @@ from runtime import (
     bp25_arrests_warrants as bp25,
     bp26_custody_detention as bp26,
     bp27_legal_processes as bp27,
+    bp28_courts_outcomes as bp28,
 )
 from runtime.bp16_investigation import (
     Investigation, InvestigationError, record_specialist_dispatch,
@@ -742,3 +743,98 @@ def progress_bp25_search(investigation: Investigation, registry: SpecialistRegis
         for x in registry.dispatches)), changed
 
 
+
+
+
+def progress_bp28_court(investigation: Investigation, registry: SpecialistRegistry, *,
+                        request_id: str, actor_ref: str, tick: int,
+                        access_policy: GameAccessPolicy, operation: str,
+                        event_id: str, court_request_id: str | None = None,
+                        legal_request_id: str | None = None,
+                        legal_filing_ref: str | None = None,
+                        hearing_ref: str | None = None,
+                        outcome: str | None = None,
+                        source_ref: str | None = None,
+                        treatment: str | None = None,
+                        verdict: str | None = None,
+                        judicial_decision_ref: str | None = None,
+                        order_ref: str | None = None,
+                        order_type: str | None = None,
+                        sentence_ref: str | None = None,
+                        reason: str = ""
+                        ) -> tuple[SpecialistRegistry, Any]:
+    """Create BP28 only from a real BP27 FILED record, then progress court-owned events."""
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="dispatch_specialist", investigation_id=investigation.investigation_id,
+            purpose="specialist_request")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied BP28 court progression") from exc
+    try:
+        if operation == "RECEIVE_FILING":
+            legal = next((x for x in registry.dispatches
+                if x.request_id == legal_request_id and x.owner_division == "BP27"
+                and x.source_record.__class__.__name__ == "LegalProcess"), None)
+            if legal is None or legal.source_record.status != "FILED":
+                raise SpecialistDispatchError("BP28 requires an actual BP27 FILED legal process")
+            if not all(isinstance(x, str) and x.strip()
+                       for x in (court_request_id, legal_filing_ref)):
+                raise SpecialistDispatchError("court request and legal filing references are required")
+            if legal.source_record.court_ref is None or legal.source_record.charge_ref is None:
+                raise SpecialistDispatchError("BP27 filing must identify its court and authorised charge")
+            if any(x.request_id == court_request_id for x in registry.dispatches):
+                raise SpecialistDispatchError("court request ID already exists")
+            if type(tick) is not int or tick < (legal.source_record.events[-1].tick if legal.source_record.events else 0):
+                raise SpecialistDispatchError("court receipt cannot precede the BP27 filing")
+            proceeding = bp28.receive_filing(
+                proceeding_id=_text({"id": court_request_id}, "id"),
+                court_ref=legal.source_record.court_ref,
+                legal_filing_ref=legal_filing_ref, legal_status=legal.source_record.status,
+                charge_ref=legal.source_record.charge_ref,
+                case_ref=legal.source_record.case_ref, person_ref=legal.source_record.person_ref,
+                actor_ref=actor_ref, tick=tick, event_id=event_id,
+                reason=reason or "BP27 filed charge received by BP28")
+            dispatch = SpecialistDispatch(court_request_id, "BP28", proceeding.proceeding_id,
+                _digest({"legal_request_id": legal_request_id, "legal_filing_ref": legal_filing_ref}),
+                actor_ref, tick, proceeding)
+            return SpecialistRegistry(registry.dispatches + (dispatch,)), proceeding
+
+        dispatch = next((x for x in registry.dispatches
+            if x.request_id == request_id and x.owner_division == "BP28"
+            and x.source_record.__class__.__name__ == "CourtProceeding"), None)
+        if dispatch is None:
+            raise SpecialistDispatchError("a BP28 court proceeding is required")
+        p = dispatch.source_record
+        common = {"actor_ref": actor_ref, "tick": tick, "event_id": event_id,
+                  "reason": reason or "Court event recorded"}
+        if operation == "LIST_HEARING":
+            if not hearing_ref:
+                raise SpecialistDispatchError("hearing_ref is required")
+            changed = bp28.list_hearing(p, hearing_ref=hearing_ref, **common)
+        elif operation == "HEARING":
+            if outcome not in {"HELD", "ADJOURNED", "CANCELLED"}:
+                raise SpecialistDispatchError("hearing outcome must be HELD, ADJOURNED or CANCELLED")
+            changed = bp28.record_hearing(p, outcome=outcome, **common)
+        elif operation == "MATERIAL":
+            if not source_ref or treatment not in {"RECEIVED", "ADMITTED", "LIMITED", "EXCLUDED", "DISPUTED"}:
+                raise SpecialistDispatchError("court material requires source_ref and a valid treatment")
+            changed = bp28.receive_material(p, source_ref=source_ref, treatment=treatment, **common)
+        elif operation == "VERDICT":
+            if verdict not in {"GUILTY", "NOT_GUILTY", "DISMISSED", "UNRESOLVED"} or not judicial_decision_ref:
+                raise SpecialistDispatchError("verdict and judicial_decision_ref are required")
+            changed = bp28.record_verdict(p, verdict=verdict,
+                judicial_decision_ref=judicial_decision_ref, **common)
+        elif operation == "ORDER":
+            if not order_ref or order_type not in {"BAIL", "REMAND", "RELEASE", "SENTENCE", "OTHER"}:
+                raise SpecialistDispatchError("order_ref and valid order_type are required")
+            changed = bp28.issue_order(p, order_ref=order_ref, order_type=order_type,
+                sentence_ref=sentence_ref, **common)
+        else:
+            raise SpecialistDispatchError("unsupported BP28 court operation")
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError("BP28 rejected court progression") from exc
+    updated = replace(dispatch, source_record=changed)
+    return SpecialistRegistry(tuple(updated if x.request_id == request_id else x
+        for x in registry.dispatches)), changed
