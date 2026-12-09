@@ -148,4 +148,101 @@ REVOKE ALL ON FUNCTION sw_police.save_investigation_snapshot(text,text,integer,j
 GRANT EXECUTE ON FUNCTION sw_police.save_investigation_snapshot(text,text,integer,jsonb,text,bigint,text,text[],text)
  TO sw_game_command;
 
+
+-- Bind the BP16 domain snapshot to a BP39 global checkpoint manifest.
+CREATE TABLE sw_police.investigation_checkpoint_binding (
+ checkpoint_id uuid NOT NULL REFERENCES sw_runtime.checkpoint_manifest(checkpoint_id),
+ investigation_id text NOT NULL REFERENCES sw_police.investigation_record(investigation_id),
+ record_version integer NOT NULL CHECK(record_version>=1),
+ snapshot_digest text NOT NULL CHECK(snapshot_digest ~ '^[0-9a-f]{32}
+),
+ event_count integer NOT NULL CHECK(event_count>=1),
+ source_ref_digest text NOT NULL CHECK(source_ref_digest ~ '^[0-9a-f]{32}
+),
+ snapshot jsonb NOT NULL CHECK(jsonb_typeof(snapshot)='object'),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(checkpoint_id,investigation_id)
+);
+CREATE INDEX investigation_checkpoint_binding_investigation_idx
+ ON sw_police.investigation_checkpoint_binding(investigation_id,created_at DESC);
+
+CREATE FUNCTION sw_police.bind_investigation_checkpoint(
+ p_checkpoint_id uuid,p_investigation_id text,p_expected_version integer
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_runtime
+AS $bp16_bind$
+DECLARE r sw_police.investigation_record%ROWTYPE;
+        prior sw_police.investigation_checkpoint_binding%ROWTYPE;
+        n integer;
+BEGIN
+ IF p_checkpoint_id IS NULL OR p_investigation_id IS NULL OR p_expected_version IS NULL THEN
+  RAISE EXCEPTION 'BP16 checkpoint binding identity is required'; END IF;
+ SELECT * INTO r FROM sw_police.investigation_record
+  WHERE investigation_id=p_investigation_id FOR SHARE;
+ IF NOT FOUND OR r.record_version<>p_expected_version THEN
+  RAISE EXCEPTION 'BP16 checkpoint binding version mismatch'; END IF;
+ SELECT count(*) INTO n FROM sw_police.investigation_event
+  WHERE investigation_id=p_investigation_id;
+ SELECT * INTO prior FROM sw_police.investigation_checkpoint_binding
+  WHERE checkpoint_id=p_checkpoint_id AND investigation_id=p_investigation_id;
+ IF FOUND THEN
+  IF prior.record_version<>r.record_version OR prior.snapshot_digest<>md5(r.snapshot::text) THEN
+   RAISE EXCEPTION 'BP16 checkpoint binding conflicts with existing manifest'; END IF;
+  RETURN jsonb_build_object('checkpoint_id',p_checkpoint_id,'investigation_id',p_investigation_id,
+    'record_version',prior.record_version,'event_count',prior.event_count,'replayed',true);
+ END IF;
+ INSERT INTO sw_police.investigation_checkpoint_binding(
+  checkpoint_id,investigation_id,record_version,snapshot_digest,event_count,
+  source_ref_digest,snapshot
+ ) VALUES (
+  p_checkpoint_id,p_investigation_id,r.record_version,md5(r.snapshot::text),n,
+  md5(coalesce(r.snapshot->'source_refs','[]'::jsonb)::text),r.snapshot
+ );
+ RETURN jsonb_build_object('checkpoint_id',p_checkpoint_id,'investigation_id',p_investigation_id,
+   'record_version',r.record_version,'event_count',n,'replayed',false);
+END
+$bp16_bind$;
+
+CREATE FUNCTION sw_police.validate_investigation_checkpoint(
+ p_checkpoint_id uuid,p_investigation_id text
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_police,sw_runtime
+AS $bp16_validate$
+DECLARE b sw_police.investigation_checkpoint_binding%ROWTYPE;
+        r sw_police.investigation_record%ROWTYPE;
+        n integer;
+        digest_ok boolean;
+        version_ok boolean;
+        events_ok boolean;
+        refs_ok boolean;
+BEGIN
+ SELECT * INTO b FROM sw_police.investigation_checkpoint_binding
+  WHERE checkpoint_id=p_checkpoint_id AND investigation_id=p_investigation_id;
+ IF NOT FOUND THEN RAISE EXCEPTION 'BP16 checkpoint binding not found'; END IF;
+ SELECT * INTO r FROM sw_police.investigation_record
+  WHERE investigation_id=p_investigation_id;
+ IF NOT FOUND THEN
+  RETURN jsonb_build_object('valid',false,'reason','investigation_missing_after_restore'); END IF;
+ SELECT count(*) INTO n FROM sw_police.investigation_event
+  WHERE investigation_id=p_investigation_id;
+ digest_ok:=md5(r.snapshot::text)=b.snapshot_digest;
+ version_ok:=r.record_version=b.record_version;
+ events_ok:=n=b.event_count;
+ refs_ok:=md5(coalesce(r.snapshot->'source_refs','[]'::jsonb)::text)=b.source_ref_digest;
+ RETURN jsonb_build_object('valid',digest_ok AND version_ok AND events_ok AND refs_ok,
+  'checkpoint_id',p_checkpoint_id,'investigation_id',p_investigation_id,
+  'gates',jsonb_build_object('snapshot_digest',digest_ok,'record_version',version_ok,
+    'event_count',events_ok,'source_references',refs_ok),
+  'record_version',r.record_version,'event_count',n);
+END
+$bp16_validate$;
+
+
+REVOKE ALL ON sw_police.investigation_checkpoint_binding FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT SELECT ON sw_police.investigation_checkpoint_binding TO sw_game_readonly,sw_game_command;
+REVOKE ALL ON FUNCTION sw_police.bind_investigation_checkpoint(uuid,text,integer) FROM PUBLIC,sw_game_readonly,sw_game_command;
+GRANT EXECUTE ON FUNCTION sw_police.bind_investigation_checkpoint(uuid,text,integer) TO sw_game_command;
+REVOKE ALL ON FUNCTION sw_police.validate_investigation_checkpoint(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_police.validate_investigation_checkpoint(uuid,text) TO sw_game_readonly,sw_game_command;
+
 COMMIT;
