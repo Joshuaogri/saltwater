@@ -397,6 +397,31 @@ class BP16InvestigationTests(unittest.TestCase):
             add_task(inv, task_id="T-1", description="New work",
                 actor_ref="player", tick=4, reason="Late task")
 
+    def test_closed_investigation_retains_unresolved_leads_and_source_links(self):
+        inv = add_lead(self.inv, lead_id="LEAD-UNRESOLVED-CLOSE",
+            description="Unresolved account requiring later review",
+            basis="Unverified witness information", actor_ref="player", tick=2,
+            reason="Preserve unresolved lead", source_refs=("BP19:STATEMENT-UNRESOLVED",),
+            source_versions={"BP19:STATEMENT-UNRESOLVED":"v2"})
+        inv = record_review(inv, review_id="REV-UNRESOLVED-CLOSE",
+            reviewer_ref="npc-director:supervisor", scope="CLOSURE",
+            outcome="APPROVE_CLOSURE", actor_ref="npc-director:supervisor",
+            tick=3, reason="Administrative closure with unresolved lead",
+            event_id="REV-UNRESOLVED-CLOSE-E")
+        inv = set_investigation_status(inv, new_status="CLOSED",
+            actor_ref="npc-director:supervisor", tick=4,
+            reason="Close while preserving unresolved work",
+            event_id="CLOSE-UNRESOLVED", approval_ref="AUTH:CLOSE-UNRESOLVED",
+            supervisor_ref="npc-director:supervisor")
+        restored = restore_investigation(investigation_snapshot(inv))
+        lead = next(x for x in restored.items if x.record_id=="LEAD-UNRESOLVED-CLOSE")
+        self.assertEqual(restored.status, "CLOSED")
+        self.assertEqual(lead.status, "UNASSESSED")
+        self.assertIn("BP19:STATEMENT-UNRESOLVED", restored.source_refs)
+        self.assertEqual(dict(lead.attributes)["source_versions"],
+            (("BP19:STATEMENT-UNRESOLVED","v2"),))
+
+
     def test_reopening_closed_investigation_requires_a_separate_supervisory_review(self):
         inv = record_review(self.inv, review_id="REV-CLOSE-2", reviewer_ref="npc-director:supervisor",
             scope="CLOSURE", outcome="APPROVE_CLOSURE", actor_ref="npc-director:supervisor",
