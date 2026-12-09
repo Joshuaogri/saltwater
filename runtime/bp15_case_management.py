@@ -171,6 +171,21 @@ def _append(
     return replace(case, events=case.events + (event,), **changes)
 
 
+def record_investigation_activity(
+    case: PoliceCase, *, investigation_id: str, activity_ref: str,
+    actor_ref: str, tick: int, event_id: str, reason: str,
+    source_refs: Iterable[str] = (),
+) -> PoliceCase:
+    """Append a linked BP16 activity to BP15 chronology without changing case state."""
+    investigation_id = _required(investigation_id, "investigation_id")
+    activity_ref = _required(activity_ref, "activity_ref")
+    refs = tuple(dict.fromkeys(_required(ref, "source_ref") for ref in source_refs))
+    return _append(case, event_id=event_id, event_type="INVESTIGATION_ACTIVITY_RECORDED",
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        details=(("investigation_id", investigation_id), ("activity_ref", activity_ref),
+                 ("source_refs", ",".join(refs))))
+
+
 def create_case(
     *, case_id: str, title: str, creation_basis: str, actor_ref: str, tick: int,
     owner_ref: str | None = None, incident_refs: Iterable[str] = (),
