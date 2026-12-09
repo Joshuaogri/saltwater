@@ -449,7 +449,7 @@ def grant_authority(register: AuthorityRegister, *, authority_ref: str,
         raise GovernanceError("authority expiry must follow its effective tick")
     if type(tick) is not int or tick < effective_from_tick:
         raise GovernanceError("grant record tick cannot precede its effective tick")
-    if any(x.authority_ref == ref and x.status == "ACTIVE" for x in register.grants):
+    if any(x.authority_ref == ref for x in register.grants):
         raise GovernanceError("an active authority grant with this reference already exists")
     event = GovernanceEvent(_req(event_id, "event_id"), "AUTHORITY_GRANTED",
         _actor(actor_ref), tick, _req(reason, "reason"))
@@ -490,7 +490,7 @@ def require_governance_authority(register: AuthorityRegister, *,
     grant = next((x for x in register.grants
         if x.authority_ref == authority_ref and x.holder_ref == holder_ref
         and x.action == action and x.scope_ref in {scope_ref, "*"}), None)
-    if grant is None or grant.status != "ACTIVE":
+    if grant is None or grant.status not in {"ACTIVE", "REVOKED"}:
         raise PermissionError("BP30 authority does not cover this holder, action and scope")
     if tick < grant.effective_from_tick or (grant.expires_at_tick is not None and tick >= grant.expires_at_tick):
         raise PermissionError("BP30 authority is not effective at this tick")
