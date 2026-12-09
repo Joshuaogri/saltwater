@@ -379,10 +379,10 @@ Implemented `runtime/bp43_quality_assurance.py` as a small repository-level test
 - Results require exact test version, commit, environment, expected/actual outcome, actor and timezone-aware execution time.
 - PASS requires an execution evidence reference. BLOCKED, SKIPPED and NOT_APPLICABLE require an explicit reason.
 - Results are append-only; retries preserve earlier failures and their evidence.
-- A quality summary reports pass/fail/blocked/skipped/not-applicable/incomplete counts. Missing, failed, blocked or skipped required tests prevent the release-ready flag. A justified not-applicable result remains visible rather than being counted as a pass.
+- A quality summary reports pass/fail/blocked/skipped/not-applicable/incomplete counts. Missing, failed, blocked or skipped required tests prevent the release-ready flag. A not-applicable result remains visible and blocks release readiness unless an explicit BP44-approved exception is recorded; the compact register currently has no exception-reference field, so it fails closed.
 - The register does not execute tests, inspect workflow status or fabricate evidence. A workflow result is recorded only when its actual execution evidence is available.
 
-Focused regression coverage is in `tests/pkg001/test_bp43_quality_assurance.py`. The main-branch fast-feedback workflow includes a dedicated `quality-assurance` test group.
+Focused regression coverage is in `tests/pkg001/test_bp43_quality_assurance.py`. The main-branch fast-feedback workflow includes a dedicated `quality-assurance` test group. A regression correction now ensures NOT_APPLICABLE cannot open the release gate merely because a reason is present; without a BP44 exception reference the result remains visible and release-blocking.
 
 **Existing CI retained:** the repository's existing compile job and per-domain test matrix remain the execution mechanism. The new register supplies evidence semantics; it does not claim that every historical test has been registered or that all 44 divisions have passed.
 
