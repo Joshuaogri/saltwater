@@ -1258,5 +1258,27 @@ class BP16InvestigationTests(unittest.TestCase):
             restore_investigation(snapshot)
 
 
+    def test_npc_task_reassignment_keeps_one_current_owner_and_full_assignment_history(self):
+        inv = add_task(self.inv, task_id="T-REASSIGN",
+            description="Review a source record", actor_ref="player", tick=2,
+            reason="Create assigned work")
+        inv = update_task(inv, task_id="T-REASSIGN", new_status="ASSIGNED",
+            owner_ref="npc-director:one", actor_ref="npc-director:supervisor",
+            tick=3, reason="Initial NPC owner", event_id="REASSIGN-ONE")
+        inv = update_task(inv, task_id="T-REASSIGN", new_status="ASSIGNED",
+            owner_ref="npc-director:two", actor_ref="npc-director:supervisor",
+            tick=4, reason="Transfer to available specialist", event_id="REASSIGN-TWO")
+        task = next(x for x in inv.tasks if x.task_id == "T-REASSIGN")
+        self.assertEqual(task.owner_ref, "npc-director:two")
+        self.assertEqual(task.assignment_history, (
+            ("npc-director:one", "npc-director:supervisor", 3, "Initial NPC owner"),
+            ("npc-director:two", "npc-director:supervisor", 4, "Transfer to available specialist"),
+        ))
+        restored = restore_investigation(investigation_snapshot(inv))
+        restored_task = next(x for x in restored.tasks if x.task_id == "T-REASSIGN")
+        self.assertEqual(restored_task.owner_ref, "npc-director:two")
+        self.assertEqual(restored_task.assignment_history, task.assignment_history)
+
+
 if __name__ == "__main__":
     unittest.main()
