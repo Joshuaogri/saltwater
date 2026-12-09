@@ -6,7 +6,7 @@
 
 | Criterion | Acceptance requirement | Outcome | Evidence / owner | Remaining work |
 |---|---|---|---|---|
-| INV-AT-001 | Creating an investigation requires a valid BP-15 case reference; an unknown case is rejected. | **PARTIAL** | `runtime/bp16_investigation.py + tests/pkg001/test_bp16_investigation.py` | Case existence is enforced by PostgreSQL FK; in-memory creation does not query BP15. |
+| INV-AT-001 | Creating an investigation requires a valid BP-15 case reference; an unknown case is rejected. | **PASS** | `runtime/postgres_investigation_port.py + tests/pkg001/test_bp16_postgres_integration.py` | Disposable PostgreSQL acceptance now explicitly attempts to persist an investigation referencing a nonexistent BP15 case and requires `PostgresInvestigationPortError`; the same test then persists the valid case-linked investigation. BP16 PostgreSQL step passed in PKG-001 run 48381232274. |
 | INV-AT-002 | An investigation cannot belong to two cases simultaneously. | **PASS** | `runtime/bp16_investigation.py + tests/pkg001/test_bp16_investigation.py` | No known blocker within the tested scope. |
 | INV-AT-003 | One case can contain multiple authorised investigations without duplicating the case record. | **PASS** | `runtime/bp16_investigation.py + tests/pkg001/test_bp16_investigation.py` | No known blocker within the tested scope. |
 | INV-AT-004 | Investigation status changes preserve actor, canonical time, reason and prior state. | **PASS** | `runtime/bp16_investigation.py + tests/pkg001/test_bp16_investigation.py` | No known blocker within the tested scope. |
