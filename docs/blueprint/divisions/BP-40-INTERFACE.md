@@ -3,8 +3,8 @@
 **Project:** Saltwater  
 **Division:** BP-40 of the fixed 44-division structure  
 **Version:** 1.0  
-**Specification:** IMPLEMENTED_COMPACT_BASELINE — extended interface features remain deferred  
-**Implementation / test execution / verification:** Existing text-first command and workspace runtime implemented; dedicated regression group added; CI pending.  
+**Specification:** PARTIAL — compact text-first interface baseline exists; extended player workspaces and universal security/accessibility acceptance remain open  
+**Implementation / test execution / verification:** Compact command/workspace baseline implemented. Existing BP40 regression group passed in fast-feedback run `48354880137`; safe-error regression additions are committed on `facaa5a1f9d432bd55ea40c37c1dd41cfba0e1dd` and await their own CI result.  
 **Primary experience:** Laptop-style, text-first individual-officer police simulation.  
 **Write restriction:** This specification authorises no Neon write, migration, seed, import, bulk operation or production configuration change.
 
@@ -307,13 +307,31 @@ The following requirements/tests are mapped to BP-40 by the authoritative 52→4
 
 ## 21. Completion status
 
-- Specification: DESIGNED_DRAFT; review/approval pending.
-- Implementation: NOT_STARTED.
-- Test execution: NOT_STARTED; listed criteria are not executed evidence.
-- Verification: NOT_STARTED.
+### Formal criterion evidence snapshot
+
+| Formal criterion | Current evidence status | Evidence boundary |
+|---|---|---|
+| BP40-AT-01 — Text-first operation | PARTIAL | Text command parser, help, profile, lifecycle and workspace navigation are tested; full essential workflows are not yet available through connected domain panels. |
+| BP40-AT-02 — Role-aware presentation | PARTIAL | Hidden-truth reveal uses an injected trusted service and BP16/dispatch adapters delegate to owning services; universal BP42 enforcement across every read, preview and output is not demonstrated. |
+| BP40-AT-03 — Clear state and next action | PASS for compact baseline | Typed parser errors, explicit runtime status, workspace capability and unavailable-adapter messages are covered by tests. |
+| BP40-AT-04 — Stable references | PARTIAL | BP04 property/address/business lookup and BP16 case-linked commands expose canonical IDs; universal person/case/incident/unit/location search and disambiguation are not complete. |
+| BP40-AT-05 — Error handling | PARTIAL | Malformed input, missing adapters and safe backend failure handling have regression coverage; the latest exception-redaction additions await CI and full cross-domain adversarial testing remains open. |
+| BP40-AT-06 — Confirmation for consequential actions | NOT EVIDENCED | The command catalogue currently has no formal confirmation-required commands; owner-service confirmation and cancellation coverage is not reconciled end-to-end. |
+| BP40-AT-07 — Search and summaries | PARTIAL | Bounded BP04 lookup and BP16 player views exist; universal source-linked search, uncertainty display, summary provenance and permission-filtered counts are not proven. |
+| BP40-AT-08 — Pause and time | PASS for compact baseline | Workspace navigation and read-only views are tested across READY, RUNNING, PAUSED and STOPPED states without advancing world tick. |
+| BP40-AT-09 — Accessibility and usability | PARTIAL | Text-only interaction and international-character preservation are tested; keyboard/assistive-technology, long-record pagination and accessibility certification remain open. |
+| BP40-AT-10 — Security and evidence | PARTIAL | Exact `bingo` reveal boundary and selected authorised adapters are tested; universal BP42 coverage across autocomplete, metadata, exports, notifications and visuals is not demonstrated. |
+
+These statuses are conservative. A passing compact regression group does not promote the full criterion or division to VERIFIED. BP43 must reconcile evidence across the full interface boundary.
+
+
+- Specification: compact baseline defined; full division remains PARTIAL.
+- Implementation: text-first command parser, help catalogue, player profile, runtime lifecycle controls, home/workspace navigation, bounded back history and selected BP04/BP11/BP16 adapters exist.
+- Test execution: existing `test_player_commands`, `test_player_workspace` and `test_player_interface` groups passed in fast-feedback run `48354880137` (commit `9a8fda484f490ea2927e1027156b15bfa97db7ea`). The additional backend-error redaction tests are on `facaa5a1f9d432bd55ea40c37c1dd41cfba0e1dd`; their run is pending.
+- Verification: baseline regression group passed; full BP40 acceptance remains incomplete and requires BP43 evidence.
 - Neon connectivity: no new connection test performed; no claim of live connectivity.
 - Neon writes/configuration changes: none performed or authorised.
-- Next division: BP-41 — Notifications and Reporting.
+- Overall BP40 status: PARTIAL; do not mark the division complete.
 
 ## 22. Compact implementation baseline
 
@@ -341,7 +359,7 @@ Advanced search across every domain, full case/evidence/custody workbenches, exp
 
 **Explicitly not performed:** no Neon connection, migration, write, configuration change or data upload.
 
-**BP40 compact baseline status:** IMPLEMENTED. Automated CI verification remains pending until the workflow run completes successfully.
+**BP40 compact baseline status:** PARTIAL. The existing command/workspace regression group passed in run `48354880137`; the later safe-error redaction tests are committed but not yet verified. This baseline does not complete the 10 formal BP40 criteria.
 
 
 ---
