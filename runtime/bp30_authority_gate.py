@@ -51,14 +51,19 @@ def require_action_authority(register: AuthorityRegister, *, authority_ref: str,
 def dispatch_specialist_request_governed(investigation: Investigation,
         registry: SpecialistRegistry, *, request_id: str, payload: Mapping[str, Any],
         actor_ref: str, tick: int, event_id: str, access_policy: GameAccessPolicy,
-        authority_register: AuthorityRegister, authority_ref: str):
-    require_action_authority(authority_register, authority_ref=authority_ref,
+        authority_ref: str, authority_register: AuthorityRegister | None = None,
+        authority_resolver: Any | None = None):
+    if (authority_register is None) == (authority_resolver is None):
+        raise AuthorityGateError("exactly one BP30 authority register or durable resolver is required")
+    authority_source = authority_resolver if authority_resolver is not None else authority_register
+    require_action_authority(authority_source, authority_ref=authority_ref,
         actor_ref=actor_ref, action="specialist_dispatch",
         investigation=investigation, tick=tick)
     return dispatch_specialist_request(investigation, registry,
         request_id=request_id, payload=payload, actor_ref=actor_ref, tick=tick,
         event_id=event_id, access_policy=access_policy,
-        authority_register=authority_register)
+        authority_register=authority_register,
+        authority_resolver=authority_resolver)
 
 
 def progress_bp28_court_governed(investigation: Investigation,
