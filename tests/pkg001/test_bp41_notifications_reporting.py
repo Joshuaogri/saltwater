@@ -21,6 +21,47 @@ class BP41Tests(unittest.TestCase):
         values.update(overrides)
         return self.service.create_notification(**values)
 
+    def test_notification_source_and_recipient_are_both_gated_by_real_bp42_policy(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+        )
+        actor = "npc-director:main"
+        grants = (
+            GameGrant(GameActorKind.NPC_DIRECTOR, "read",
+                      "source:incident:12", "notification_source"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "notification.create",
+                      "npc:officer:7", "notification_dispatch"),
+        )
+        policy = GameAccessPolicy(grants, InMemoryGameAccessAudit(), "bp41-real-bp42")
+        service = NotificationReportService(
+            authorize=policy.authorizer(),
+            authorize_service=lambda actor_ref, action, resource: False,
+        )
+        item = service.create_notification(
+            source_ref="incident:12", rule_id="rule:incident-update",
+            recipient_ref="npc:officer:7", priority=Priority.WARNING,
+            title="Incident update", body="Source-authorised update.",
+            channel="in_game", actor_ref=actor, created_tick=8,
+            idempotency_key="bp42-notification-source",
+        )
+        self.assertEqual(item.source_ref, "incident:12")
+        denied_policy = GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR, "notification.create",
+                      "npc:officer:7", "notification_dispatch"),
+        ), InMemoryGameAccessAudit(), "bp41-deny-source")
+        denied_service = NotificationReportService(
+            authorize=denied_policy.authorizer(),
+            authorize_service=lambda actor_ref, action, resource: False,
+        )
+        with self.assertRaises(BP41Error):
+            denied_service.create_notification(
+                source_ref="incident:12", rule_id="rule:incident-update",
+                recipient_ref="npc:officer:7", priority=Priority.WARNING,
+                title="Incident update", body="No source authority.",
+                channel="in_game", actor_ref=actor, created_tick=8,
+                idempotency_key="bp42-notification-denied",
+            )
+
     def test_notification_creation_and_idempotent_replay(self):
         first = self.notification()
         self.assertEqual(self.notification(), first)
