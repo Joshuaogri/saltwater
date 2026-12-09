@@ -101,7 +101,7 @@ BEGIN
   RETURN;
  END IF;
 
- IF NOT FOUND THEN
+ IF v_row.investigation_id IS NULL THEN
   IF p_expected_version<>0 THEN RAISE EXCEPTION 'BP16 initial version conflict'; END IF;
   IF NOT EXISTS (SELECT 1 FROM sw_police.case_record c WHERE c.case_id=p_case_id)
    THEN RAISE EXCEPTION 'BP16 parent BP15 case not found'; END IF;
