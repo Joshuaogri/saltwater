@@ -119,6 +119,31 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertNotIn("source_versions", rendered)
         self.assertNotIn("hidden_truth", rendered)
 
+    def test_show_requires_bp42_permission_for_each_referenced_source(self):
+        from runtime.bp16_investigation import link_source
+        from runtime.bp42_game_access import GameGrant, GameActorKind
+        inv = create_investigation(investigation_id="INV-SOURCE",
+            case_id="CASE-SOURCE", title="Source restricted enquiry",
+            actor_ref="player", tick=1)
+        inv = link_source(inv, source_ref="BP19:INTERVIEW-RESTRICTED",
+            source_version="v1", actor_ref="player", tick=2,
+            reason="Link restricted interview", event_id="SOURCE-LINK")
+        class FakePort:
+            def __init__(self, connect): pass
+            def get_versioned(self, investigation_id): return inv, inv.version
+        policy = player_investigation_access_policy()
+        policy._grants = policy._grants + (GameGrant(
+            GameActorKind.PLAYER, "read", "source:BP19:INTERVIEW-RESTRICTED",
+            "investigation_output_source:dialogue", False),)
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(lambda: None, Mock(), "P-1",
+                access_policy=policy)
+            with self.assertRaises(Exception):
+                service.show("INV-SOURCE")
+        self.assertFalse(policy.audit.records[-1].allowed)
+        self.assertEqual(policy.audit.records[-1].resource,
+            "source:BP19:INTERVIEW-RESTRICTED")
+
     def test_lead_write_uses_current_version_and_player_access(self):
         class FakePort:
             def __init__(self, connect):
