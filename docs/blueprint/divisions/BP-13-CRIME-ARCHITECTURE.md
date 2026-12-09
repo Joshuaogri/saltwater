@@ -23,17 +23,17 @@ A classification is a game label, not proof that a crime happened and never proo
 
 ## Catalogue
 
-The initial selectable Saltwater catalogue contains 24 crime categories: theft, burglary, robbery, fraud, embezzlement, extortion, assault, homicide, unlawful restraint, arson, sabotage, cyber intrusion, identity/document abuse, exploitation, corruption and smuggling.
+The selectable Saltwater catalogue contains 24 crime categories, including the original categories plus sexual violence and offences, drug offences, weapons offences, public-order offences, stalking and harassment, environmental offences, animal cruelty and wildlife offences, and justice/process obstruction.
 
-It also contains 8 non-crime categories: welfare check, missing person, accident, public safety hazard, service disruption, false alarm, civil dispute and assistance request. Saltwater does not use an external legal or statistical classification as its gameplay authority. Its own 16 crime categories and 8 non-crime categories are the operational foundation. External classifications are retained only as archived background research and do not determine Saltwater codes, labels, incident generation or outcomes.
+It also contains 8 non-crime categories: welfare check, missing person, accident, public safety hazard, service disruption, false alarm, civil dispute and assistance request. Saltwater does not use an external legal or statistical classification as its gameplay authority. Its own 24 crime categories and 8 non-crime categories are the operational foundation. External classifications are retained only as archived background research and do not determine Saltwater codes, labels, incident generation or outcomes.
 
 The existing 1,600 scenario archetypes remain in BP14's generation catalogue. They are scenario templates, not 1,600 separate legal definitions. BP13 supplies the simple classification labels used by those scenarios.
 
 ## Unified gameplay expansion (v1)
 
-The native Saltwater gameplay classification is committed in `data/crime/reference_catalogues/saltwater_game_crime_hierarchy_v1.json`, exposed through `runtime/bp13_game_crime_hierarchy.py`. It expands all 24 operational crime categories into **166 selectable incident families** with stable family codes. This is the active Saltwater gameplay standard for NPC Director incident generation and player classification choices. The original 16 category IDs remain unchanged. The focused acceptance test is `tests/pkg001/test_bp13_game_crime_hierarchy.py` and is included in the fast-feedback workflow.
+The native Saltwater gameplay classification is committed in `data/crime/reference_catalogues/saltwater_game_crime_hierarchy_v1.json`, exposed through `runtime/bp13_game_crime_hierarchy.py`. It expands all 24 operational crime categories into **166 selectable incident families** with stable family codes. This is the active Saltwater gameplay standard for NPC Director incident generation and player classification choices. The original 16 category IDs remain unchanged; eight additional category IDs extend coverage. The focused acceptance test is `tests/pkg001/test_bp13_game_crime_hierarchy.py` and is included in the fast-feedback workflow.
 
-**No further external catalogue import or crosswalk expansion is planned.** Saltwater's 111 gameplay families are the operative classification. New categories or families should be added only when they improve Saltwater gameplay, and should use native Saltwater naming and stable codes.
+**No further external catalogue import or crosswalk expansion is planned.** Saltwater's 166 gameplay families are the operative classification. New categories or families should be added only when they improve Saltwater gameplay, and should use native Saltwater naming and stable codes.
 
 
 ## External research (archived)
@@ -55,7 +55,7 @@ BP13 links to incidents and occurrences; it does not duplicate them or decide gu
 - `data/crime/reference_catalogues/unodc_iccs_v1_0.json`: archived external reference material; not used by gameplay.
 - `runtime/bp13_reference_catalogues.py`: read-only ICCS reference catalogue loader.
 - `data/crime/reference_catalogues/saltwater_iccs_crosswalk_v1.json`: archived comparison aid; not used by gameplay.
-- `data/crime/reference_catalogues/saltwater_game_crime_hierarchy_v1.json`: 166 playable gameplay families across the 16 Saltwater crime categories.
+- `data/crime/reference_catalogues/saltwater_game_crime_hierarchy_v1.json`: 166 playable gameplay families across the 24 Saltwater crime categories.
 - `runtime/bp13_game_crime_hierarchy.py`: read-only game taxonomy loader and integrity checks.
 - `tests/pkg001/test_bp13_game_crime_hierarchy.py`: family coverage and uniqueness acceptance tests.
 - `data/crime/reference_catalogues/supplementary_classification_sources_v1.json`: archived source register; no operational role.
@@ -69,7 +69,7 @@ The classifier does not guess from narrative, infer guilt, assign suspect roles 
 
 ## Acceptance
 
-BP13's focused tests verify selectable catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, invalid categories, actors and statuses, The native gameplay hierarchy tests verify all 16 operational categories, 166 stable unique family codes and valid category lookup. Archived external reference data is not a completion gate.
+BP13's focused tests verify selectable catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, invalid categories, actors and statuses, The native gameplay hierarchy tests verify all 24 operational categories, 166 stable unique family codes and valid category lookup. Archived external reference data is not a completion gate.
 
 **Verification:** The focused `crime-classification` regression group passed in Saltwater fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), including `tests.pkg001.test_bp13_crime_classification`, the crime scenario catalogue, occurrence and hidden-truth firewall tests. The full PKG-001 disposable PostgreSQL validation [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016) also passed on commit `2de88fc708e8fd90e529f3003d5b5d20906a19f7`. This closes the BP13 scope defined in this document; it does not turn BP14's 1,600 scenario archetypes into 1,600 legal definitions.
 
