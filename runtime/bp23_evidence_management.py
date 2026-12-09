@@ -5,7 +5,10 @@ by their source domains; BP24 owns examinations. Text metadata only, no media
 or binary payloads, no hidden truth, no persistence or Neon writes.
 """
 from __future__ import annotations
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
+import hashlib
+import json
+from typing import Callable
 
 EXHIBIT_STATES = frozenset({"PROVISIONAL", "REGISTERED", "QUARANTINED", "IN_FORENSICS", "STORED", "DISPOSED"})
 CUSTODY_KINDS = frozenset({"RECEIVED", "COLLECTED", "STORED", "ACCESSED", "TRANSFER_DISPATCHED",
@@ -103,6 +106,40 @@ def register_exhibit(*, exhibit_id: str, description: str, category: str,
     return Exhibit(eid, _required(description, "description"),
         _required(category, "category"), "PROVISIONAL" if provisional else "REGISTERED",
         sources, scenes, cases, None, None, None, None, (), (event,), (), gaps)
+
+
+
+def source_version_for_ref(source_ref: str, *,
+                           exhibit_lookup: Callable[[str], Exhibit | None]) -> str | None:
+    """Return a deterministic content version for a BP23 exhibit reference.
+
+    BP23 remains the sole owner of exhibit records. The lookup is supplied by
+    the owning repository; this adapter neither copies nor persists exhibits.
+    """
+    ref = _required(source_ref, "source_ref")
+    prefix = "BP23:"
+    if not ref.startswith(prefix):
+        return None
+    exhibit_id = ref[len(prefix):]
+    if not exhibit_id.startswith("EXHIBIT-"):
+        return None
+    exhibit = exhibit_lookup(exhibit_id)
+    if exhibit is None or exhibit.exhibit_id != exhibit_id:
+        return None
+    payload = json.dumps(asdict(exhibit), sort_keys=True,
+                         separators=(",", ":"), ensure_ascii=False)
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    return f"BP23-SHA256:{digest}"
+
+
+def make_source_version_reader(
+    exhibit_lookup: Callable[[str], Exhibit | None],
+) -> Callable[[str], str | None]:
+    """Adapt the BP23 exhibit owner lookup to BP16's source-version reader."""
+    if not callable(exhibit_lookup):
+        raise EvidenceError("exhibit_lookup must be callable")
+    return lambda source_ref: source_version_for_ref(
+        source_ref, exhibit_lookup=exhibit_lookup)
 
 
 def _append(exhibit: Exhibit, *, event_id: str, kind: str, actor_ref: str,
