@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from typing import Any, Callable, Mapping
 
 from runtime.bp16_investigation import Investigation, investigation_snapshot, restore_investigation
@@ -56,6 +57,29 @@ class PostgresInvestigationPort:
                          expected_version, encoded, actor, tick, reason, refs, key),
                     )
                     row = cur.fetchone()
+                    if row is None:
+                        raise PostgresInvestigationPortError("BP16 writer returned no result")
+                    # BP15 remains the owner of case-level chronology. Project every
+                    # BP16 domain event in the same database transaction; the BP15
+                    # writer is append-only and idempotent, so retries are safe.
+                    for event in investigation.events:
+                        projection_key = "bp16-projection:" + hashlib.sha256(
+                            f"{investigation.investigation_id}:{event.event_id}".encode("utf-8")
+                        ).hexdigest()
+                        cur.execute(
+                            """SELECT case_id,case_event_id,replayed
+                               FROM sw_police.record_investigation_activity(
+                                 %s,%s,%s,%s,%s,%s,%s,%s::text[],%s
+                               )""",
+                            (investigation.case_id, investigation.investigation_id,
+                             event.event_id, event.kind, event.actor_ref, event.tick,
+                             event.reason, list(event.source_refs), projection_key),
+                        )
+                        projected = cur.fetchone()
+                        if projected is None:
+                            raise PostgresInvestigationPortError(
+                                "BP15 chronology projection returned no result"
+                            )
             if row is None:
                 raise PostgresInvestigationPortError("BP16 writer returned no result")
             return dict(zip(("investigation_id", "record_version", "replayed"), row))
