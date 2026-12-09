@@ -13,6 +13,7 @@ from runtime.bp16_access import prepare_investigation_output, require_investigat
 from runtime.bp16_investigation import (
     InvestigationError, add_lead, add_task, create_investigation,
     submit_specialist_request, investigation_completion_state, investigation_snapshot,
+    task_deadline_status,
 )
 from runtime.bp42_game_access import (
     GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit,
@@ -296,6 +297,27 @@ class PostgresBP16PlayerService:
 
     def show(self, investigation_id: str) -> str:
         inv = self._read(investigation_id)
+        deadline_statuses = {}
+        if any(task.due_tick is not None for task in inv.tasks):
+            try:
+                game_state = self._kernel.status()
+                current_tick = getattr(game_state, "world_tick", None)
+                if type(current_tick) is not int or current_tick < 0:
+                    raise BP16PlayerServiceError("canonical simulation tick is unavailable")
+                simulation_paused = (
+                    getattr(game_state, "lifecycle", None) != Lifecycle.RUNNING
+                    or getattr(game_state, "player_present", None) is not True
+                )
+                deadline_statuses = task_deadline_status(
+                    inv, current_tick=current_tick,
+                    simulation_paused=simulation_paused,
+                )
+            except BP16PlayerServiceError:
+                raise
+            except Exception as exc:
+                raise BP16PlayerServiceError(
+                    "task deadline status is unavailable without canonical game time"
+                ) from exc
         # Expose only player-facing work fields. Source material and specialist-
         # owned content remain with their authoritative BP17-BP27 owners.
         item_fields = {
@@ -334,6 +356,7 @@ class PostgresBP16PlayerService:
                 {"task_id": task.task_id, "description": task.description,
                  "status": task.status, "owner_ref": task.owner_ref,
                  "priority": task.priority, "due_tick": task.due_tick,
+                 "deadline_status": deadline_statuses.get(task.task_id, "NO_DEADLINE"),
                  "required_capabilities": task.required_capabilities,
                  "required_authorities": task.required_authorities,
                  "dependencies": task.dependencies,
@@ -371,7 +394,8 @@ class PostgresBP16PlayerService:
             due = task["due_tick"] if task["due_tick"] is not None else "none"
             lines.append(
                 f"- {task['task_id']} | {task['status']} | {task['priority']} | "
-                f"owner {owner} | due tick {due} | {task['description']}"
+                f"owner {owner} | due tick {due} | deadline {task['deadline_status']} | "
+                f"{task['description']}"
             )
             for field, label in (
                 ("required_capabilities", "Capabilities"),

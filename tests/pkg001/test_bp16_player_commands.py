@@ -144,6 +144,33 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertNotIn("you should investigate", rendered.lower())
         self.assertNotIn("next lead to pursue", rendered.lower())
 
+
+    def test_show_uses_canonical_simulation_tick_and_freezes_deadline_status_when_paused(self):
+        inv = create_investigation(investigation_id="INV-DEADLINE-SHOW",
+            case_id="CASE-DEADLINE-SHOW", title="Deadline status enquiry",
+            actor_ref="player", tick=1)
+        inv = add_task(inv, task_id="TASK-DEADLINE-SHOW",
+            description="Review a time-sensitive source", actor_ref="player",
+            tick=2, reason="Create optional deadline", due_tick=5)
+        class FakePort:
+            def __init__(self, connect): pass
+            def get_versioned(self, investigation_id): return inv, inv.version
+            def get(self, investigation_id): return inv
+        kernel = Mock()
+        kernel.status.return_value.world_tick = 6
+        kernel.status.return_value.lifecycle = Lifecycle.RUNNING
+        kernel.status.return_value.player_present = True
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(lambda: None, kernel, "P-1")
+            overdue = service.show("INV-DEADLINE-SHOW")
+            self.assertIn("deadline OVERDUE", overdue)
+            kernel.status.return_value.world_tick = 500
+            kernel.status.return_value.lifecycle = Lifecycle.PAUSED
+            paused = service.show("INV-DEADLINE-SHOW")
+        self.assertIn("deadline PAUSED", paused)
+        self.assertNotIn("deadline OVERDUE", paused)
+
+
     def test_show_surfaces_source_correction_notice_and_preserves_original_lead_basis(self):
         from runtime.bp16_investigation import link_source, record_source_supersession
         inv = create_investigation(investigation_id="INV-SOURCE-CORRECTION",
