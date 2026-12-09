@@ -986,6 +986,57 @@ def add_lead(inv: Investigation, *, lead_id: str, description: str,
                                         "source_refs": source_refs, "source_versions": versions})
 
 
+def add_bp21_anonymous_lead(inv: Investigation, *, lead_id: str,
+                               description: str, basis: str,
+                               intelligence_item: Any, source_version: str,
+                               source_limitations: tuple[str, ...],
+                               actor_ref: str, tick: int, reason: str) -> Investigation:
+    """Create a lead from the actual BP21 anonymous item, preserving its controls.
+
+    BP21 remains the owner of the intelligence item. BP16 stores only the
+    owner reference, pinned source version, handling label and stated limits.
+    """
+    from runtime.bp21_intelligence import IntelligenceItem
+    if not isinstance(intelligence_item, IntelligenceItem):
+        raise InvestigationError("a BP21-owned intelligence item is required")
+    if intelligence_item.source_type.strip().upper() != "ANONYMOUS":
+        raise InvestigationError("BP21 item must be explicitly classified as ANONYMOUS")
+    if intelligence_item.handling not in {"INTERNAL", "RESTRICTED", "COMPARTMENTED"}:
+        raise InvestigationError("BP21 item has an invalid handling restriction")
+    limits = tuple(_required(x, "source limitation") for x in source_limitations)
+    if not limits:
+        raise InvestigationError("anonymous intelligence requires explicit source limitations")
+    version = _required(source_version, "source_version")
+    source_ref = _required(intelligence_item.source_ref, "BP21 source_ref")
+    updated = inv
+    existing = next((x for x in updated.items
+        if x.record_id == f"SRC:{source_ref}" and x.kind == "SOURCE_REFERENCE"), None)
+    if existing is None:
+        updated = link_source(updated, source_ref=source_ref,
+            source_version=version, actor_ref=actor_ref, tick=tick,
+            reason=f"BP21 anonymous intelligence source: {reason}",
+            event_id=f"{lead_id}:BP21-SOURCE")
+    elif dict(existing.attributes).get("source_version") != version:
+        raise InvestigationError("BP21 source is already linked at a different immutable version")
+    updated = add_lead(updated, lead_id=lead_id, description=description,
+        basis=basis, actor_ref=actor_ref, tick=tick, reason=reason,
+        source_refs=(source_ref,), source_versions={source_ref: version})
+    lead = next(x for x in updated.items if x.record_id == lead_id)
+    attributes = {**dict(lead.attributes),
+        "source_owner": "BP21",
+        "bp21_item_ref": intelligence_item.item_id,
+        "source_type": "ANONYMOUS",
+        "anonymous_source": True,
+        "handling": intelligence_item.handling,
+        "source_limitations": limits,
+    }
+    return update_work_item(updated, record_id=lead_id, status=lead.status,
+        actor_ref=actor_ref, tick=tick,
+        reason="Preserve BP21 anonymous-source handling and limitations",
+        event_id=f"{lead_id}:BP21-METADATA", attributes=attributes,
+        source_refs=(source_ref,))
+
+
 def add_hypothesis(inv: Investigation, *, hypothesis_id: str, proposition: str,
                    supporting_refs: tuple[str, ...], contrary_refs: tuple[str, ...],
                    actor_ref: str, tick: int, reason: str,
