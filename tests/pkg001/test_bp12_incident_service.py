@@ -420,7 +420,7 @@ class BP12IncidentServiceTests(unittest.TestCase):
         self.assertTrue(connection.committed)
         self.assertTrue(audit.records[-1].allowed)
 
-    def test_emergency_override_review_rejects_self_review_before_database_write(self):
+    def test_emergency_override_review_rejects_mismatched_incident_before_database_write(self):
         actor, authority, policy, _ = self._override_inputs()
         override = authorise_emergency_override(
             override_id="BP11:OVERRIDE:7-1", actor=actor, authority=authority,
