@@ -26,8 +26,9 @@ class PostgresInvestigationPort:
             raise ValueError(f"{field} must be non-empty text of at most {maximum} characters")
         return value.strip()
 
-    def save(self, investigation: Investigation, *, expected_version: int,
-             actor_ref: str, tick: int, reason: str, idempotency_key: str) -> dict:
+    def save_in_transaction(self, conn, investigation: Investigation, *, expected_version: int,
+                            actor_ref: str, tick: int, reason: str, idempotency_key: str) -> dict:
+        """Persist BP16 snapshot and every BP15 chronology projection on a caller-owned transaction."""
         if not isinstance(investigation, Investigation):
             raise ValueError("investigation must be a BP16 Investigation")
         if type(expected_version) is not int or expected_version < 0:
@@ -46,43 +47,48 @@ class PostgresInvestigationPort:
         key = self._text(idempotency_key, "idempotency_key", 160)
         refs = list(investigation.source_refs)
         try:
-            with self._connect() as conn:
-                with conn.cursor() as cur:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT investigation_id,record_version,replayed
+                       FROM sw_police.save_investigation_snapshot(
+                         %s,%s,%s,%s::jsonb,%s,%s,%s,%s::text[],%s
+                       )""",
+                    (investigation.investigation_id, investigation.case_id,
+                     expected_version, encoded, actor, tick, reason, refs, key),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise PostgresInvestigationPortError("BP16 writer returned no result")
+                for event in investigation.events:
+                    projection_key = "bp16-projection:" + hashlib.sha256(
+                        f"{investigation.investigation_id}:{event.event_id}".encode("utf-8")
+                    ).hexdigest()
                     cur.execute(
-                        """SELECT investigation_id,record_version,replayed
-                           FROM sw_police.save_investigation_snapshot(
-                             %s,%s,%s,%s::jsonb,%s,%s,%s,%s::text[],%s
+                        """SELECT case_id,case_event_id,replayed
+                           FROM sw_police.record_investigation_activity(
+                             %s,%s,%s,%s,%s,%s,%s,%s::text[],%s
                            )""",
-                        (investigation.investigation_id, investigation.case_id,
-                         expected_version, encoded, actor, tick, reason, refs, key),
+                        (investigation.case_id, investigation.investigation_id,
+                         event.event_id, event.kind, event.actor_ref, event.tick,
+                         event.reason, list(event.source_refs), projection_key),
                     )
-                    row = cur.fetchone()
-                    if row is None:
-                        raise PostgresInvestigationPortError("BP16 writer returned no result")
-                    # BP15 remains the owner of case-level chronology. Project every
-                    # BP16 domain event in the same database transaction; the BP15
-                    # writer is append-only and idempotent, so retries are safe.
-                    for event in investigation.events:
-                        projection_key = "bp16-projection:" + hashlib.sha256(
-                            f"{investigation.investigation_id}:{event.event_id}".encode("utf-8")
-                        ).hexdigest()
-                        cur.execute(
-                            """SELECT case_id,case_event_id,replayed
-                               FROM sw_police.record_investigation_activity(
-                                 %s,%s,%s,%s,%s,%s,%s,%s::text[],%s
-                               )""",
-                            (investigation.case_id, investigation.investigation_id,
-                             event.event_id, event.kind, event.actor_ref, event.tick,
-                             event.reason, list(event.source_refs), projection_key),
+                    if cur.fetchone() is None:
+                        raise PostgresInvestigationPortError(
+                            "BP15 chronology projection returned no result"
                         )
-                        projected = cur.fetchone()
-                        if projected is None:
-                            raise PostgresInvestigationPortError(
-                                "BP15 chronology projection returned no result"
-                            )
-            if row is None:
-                raise PostgresInvestigationPortError("BP16 writer returned no result")
             return dict(zip(("investigation_id", "record_version", "replayed"), row))
+        except PostgresInvestigationPortError:
+            raise
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16 investigation save failed") from exc
+
+    def save(self, investigation: Investigation, *, expected_version: int,
+             actor_ref: str, tick: int, reason: str, idempotency_key: str) -> dict:
+        try:
+            with self._connect() as conn:
+                return self.save_in_transaction(conn, investigation,
+                    expected_version=expected_version, actor_ref=actor_ref, tick=tick,
+                    reason=reason, idempotency_key=idempotency_key)
         except PostgresInvestigationPortError:
             raise
         except Exception as exc:
