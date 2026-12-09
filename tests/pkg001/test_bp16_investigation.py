@@ -416,6 +416,22 @@ class BP16InvestigationTests(unittest.TestCase):
             attributes={"proposition":"Alternative A","supporting_refs":["SRC-1"],"contrary_refs":["SRC-2"]})
         self.assertEqual({x.kind for x in inv.items}, {"WORKSTREAM","OBJECTIVE","LEAD","HYPOTHESIS"})
 
+    def test_lead_register_preserves_record_order_without_hidden_relevance_ranking(self):
+        inv = add_lead(self.inv, lead_id="LEAD-LATER", description="Later recorded lead",
+            basis="Player recorded source", actor_ref="player", tick=2,
+            reason="Record later lead", priority="LOW", evidential_direction="CONTRARY")
+        inv = add_lead(inv, lead_id="LEAD-FIRST", description="Earlier recorded lead",
+            basis="Player recorded source", actor_ref="player", tick=3,
+            reason="Record another lead", priority="URGENT", evidential_direction="SUPPORTING")
+        page = investigation_register_page(inv, offset=0, limit=20)
+        leads = [item.record_id for item in page if item.kind=="LEAD"]
+        self.assertEqual(leads, ["LEAD-LATER", "LEAD-FIRST"])
+        for item in page:
+            if item.kind=="LEAD":
+                self.assertNotIn("culprit_probability", dict(item.attributes))
+                self.assertNotIn("generator_relevance", dict(item.attributes))
+                self.assertNotIn("solution_rank", dict(item.attributes))
+
     def test_hypothesis_requires_supporting_and_contrary_material(self):
         with self.assertRaises(InvestigationError):
             add_work_item(self.inv, record_id="H-1", kind="HYPOTHESIS",
