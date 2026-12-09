@@ -45,6 +45,13 @@ class BP14ExpansionTests(unittest.TestCase):
         for row in detailed["archetypes"]:
             counts[row["gameplay_family_code"]] = counts.get(row["gameplay_family_code"], 0) + 1
         self.assertTrue(all(count == 10 for count in counts.values()))
+        from runtime.bp13_crime_classification import CRIME_CATEGORIES
+        for row in detailed["archetypes"]:
+            self.assertEqual(
+                CRIME_CATEGORIES[row["offence_family_code"]]["offence_concept_code"],
+                row["offence_concept_code"],
+            )
+            self.assertEqual(len(row["variation_options"]), 10)
 
     def test_default_expanded_generator_uses_the_full_detailed_catalogue(self):
         result = generate_expanded_occurrence(
