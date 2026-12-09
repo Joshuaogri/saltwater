@@ -81,7 +81,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             reason="Create request")
         payload = {"interview_id":"INT-NO-BP30","participants":["PERSON-1"],
                    "purpose":"Test missing authority"}
-        with self.assertRaises(TypeError):
+        with self.assertRaises(SpecialistDispatchError):
             _dispatch_specialist_request(inv, SpecialistRegistry(),
                 request_id="REQ-NO-BP30", payload=payload,
                 actor_ref="player", tick=3, event_id="EV-NO-BP30",
@@ -90,11 +90,36 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         changed, registry, _ = dispatch_specialist_request(inv, SpecialistRegistry(),
             request_id="REQ-NO-BP30", payload=payload, actor_ref="player",
             tick=3, event_id="EV-NO-BP30-VALID", access_policy=self.access_policy)
-        with self.assertRaises(TypeError):
+        with self.assertRaises(SpecialistDispatchError):
             _dispatch_specialist_request(changed, registry,
                 request_id="REQ-NO-BP30", payload=payload,
                 actor_ref="player", tick=3, event_id="EV-NO-BP30-REPLAY",
                 access_policy=self.access_policy)
+
+    def test_specialist_dispatch_accepts_live_postgres_bp30_resolver_contract(self):
+        class DurableResolver:
+            def __init__(self):
+                self.calls = []
+            def require_authority(self, **kwargs):
+                self.calls.append(kwargs)
+        resolver = DurableResolver()
+        inv = submit_specialist_request(self.inv, request_id="REQ-PERSISTENT-BP30",
+            owner_division="BP19", requested_action="Interview",
+            scope="One participant", purpose="Test durable authority",
+            authority_ref="BP30:DECISION:INVESTIGATION",
+            actor_ref="player", tick=2, reason="Create player request")
+        changed, registry, dispatch = _dispatch_specialist_request(
+            inv, SpecialistRegistry(), request_id="REQ-PERSISTENT-BP30",
+            payload={"interview_id":"INT-PERSISTENT-BP30",
+                     "participants":["PERSON-1"],"purpose":"Test durable authority"},
+            actor_ref="player", tick=3, event_id="EV-PERSISTENT-BP30",
+            access_policy=self.access_policy, authority_resolver=resolver)
+        self.assertEqual(dispatch.record_ref, "INT-PERSISTENT-BP30")
+        self.assertEqual(len(resolver.calls), 1)
+        self.assertEqual(resolver.calls[0]["authority_ref"], "BP30:DECISION:INVESTIGATION")
+        self.assertEqual(resolver.calls[0]["action"], "specialist_dispatch")
+        self.assertEqual(resolver.calls[0]["scope_ref"], "investigation:INV-BRIDGE")
+        self.assertEqual(resolver.calls[0]["tick"], 3)
 
     def test_bp30_authority_register_enforces_holder_action_scope_and_effective_dates(self):
         register = grant_authority(AuthorityRegister(), authority_ref="AUTH:INV",
