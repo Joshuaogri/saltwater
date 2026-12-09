@@ -202,3 +202,68 @@ def end_household_membership(membership: HouseholdMembership, *, source_ref: str
     event = _event("HOUSEHOLD_MEMBER_ENDED", tick, actor_kind, actor_ref, source_ref, reason)
     return replace(membership, status="ENDED", end_tick=tick,
                    events=membership.events + (event,))
+
+
+
+def require_social_context_access(*, authorize, actor_kind: str, actor_ref: str,
+                                  action: str, resource: str, purpose: str) -> None:
+    """Delegate every protected BP36 read to BP42; never infer access from labels.
+
+    The callback must be a trusted adapter to the authoritative BP42 policy and
+    must return the literal boolean True. Missing, failing or ambiguous adapters
+    fail closed. This module deliberately does not duplicate BP42 grant logic.
+    """
+    actor_kind, actor_ref = _actor(actor_kind, actor_ref)
+    action = _ref(action, "access action")
+    resource = _ref(resource, "access resource")
+    purpose = _ref(purpose, "access purpose")
+    if not callable(authorize):
+        raise SocialContextError("BP42 social-context authorization provider is not connected")
+    try:
+        allowed = authorize(actor_kind, actor_ref, action, resource, purpose)
+    except Exception as exc:
+        raise SocialContextError("BP42 social-context authorization is unavailable") from exc
+    if allowed is not True:
+        raise SocialContextError("social-context access denied")
+
+
+def read_relationship(record: Relationship, *, actor_kind: str, actor_ref: str,
+                      authorize) -> Relationship:
+    """Return a relationship only after a BP42 decision for this exact record."""
+    if not isinstance(record, Relationship):
+        raise SocialContextError("relationship record is required")
+    require_social_context_access(
+        authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+        action="social_context.relationship.read",
+        resource=f"relationship:{record.relationship_id}",
+        purpose="social_context_access",
+    )
+    return record
+
+
+def read_household(household: Household, *, actor_kind: str, actor_ref: str,
+                   authorize) -> Household:
+    """Return household context only after a BP42 decision for this exact record."""
+    if not isinstance(household, Household):
+        raise SocialContextError("household record is required")
+    require_social_context_access(
+        authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+        action="social_context.household.read",
+        resource=f"household:{household.household_id}",
+        purpose="social_context_access",
+    )
+    return household
+
+
+def read_household_membership(membership: HouseholdMembership, *, actor_kind: str,
+                              actor_ref: str, authorize) -> HouseholdMembership:
+    """Return membership history only after a BP42 decision for this exact record."""
+    if not isinstance(membership, HouseholdMembership):
+        raise SocialContextError("household membership record is required")
+    require_social_context_access(
+        authorize=authorize, actor_kind=actor_kind, actor_ref=actor_ref,
+        action="social_context.membership.read",
+        resource=f"household:{membership.household_id}",
+        purpose="social_context_access",
+    )
+    return membership
