@@ -24,6 +24,12 @@ class BP21IntelligenceTests(unittest.TestCase):
             gaps="No independent account", limitations="Single-source information",
             actor_ref="player", tick=4, event_id="p1")
 
+    def test_anonymous_source_requires_bp21_owner_namespace(self):
+        with self.assertRaises(IntelligenceError):
+            receive_item(item_id="anonymous-1", source_ref="source-alias-1",
+                source_type="ANONYMOUS", information="Anonymous report",
+                actor_ref="player", tick=1, event_id="anonymous-invalid")
+
     def test_receipt_preserves_source_origin_and_handling(self):
         item = self.item()
         self.assertEqual((item.source_ref, item.origin_ref, item.handling),
