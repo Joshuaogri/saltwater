@@ -3,7 +3,7 @@ import unittest
 import json
 from pathlib import Path
 
-from runtime.bp13_crime_classification import classify, catalogue_summary
+from runtime.bp13_crime_classification import CRIME_CATEGORIES, NON_CRIME_CATEGORIES, classify, catalogue_summary
 
 
 class BP13ClassificationTests(unittest.TestCase):
