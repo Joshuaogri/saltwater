@@ -103,7 +103,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
                 self.kwargs = kwargs
                 return {"record_version": 1, "replayed": False}
         kernel = Mock()
-        kernel.status.return_value.world_tick = 4
+        kernel.status.return_value.world_tick = 41
         kernel.status.return_value.lifecycle = Lifecycle.RUNNING
         kernel.status.return_value.player_present = True
         kernel.status.return_value.lifecycle = Lifecycle.RUNNING
@@ -182,7 +182,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
                 self.saved = (investigation, kwargs)
                 return {"record_version": 2, "replayed": False}
         kernel = Mock()
-        kernel.status.return_value.world_tick = 4
+        kernel.status.return_value.world_tick = 42
         kernel.status.return_value.lifecycle = Lifecycle.RUNNING
         kernel.status.return_value.player_present = True
         with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
@@ -240,7 +240,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
                 self.saved = (investigation, kwargs)
                 return {'record_version':8,'replayed':False}
         kernel = Mock()
-        kernel.status.return_value.world_tick = 4
+        kernel.status.return_value.world_tick = 44
         kernel.status.return_value.lifecycle = Lifecycle.RUNNING
         kernel.status.return_value.player_present = True
         with patch('runtime.bp16_player_service.PostgresInvestigationPort', FakePort):
@@ -265,7 +265,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
             'owner_record_version':1,'replayed':False,
         }
         kernel = Mock()
-        kernel.status.return_value.world_tick = 4
+        kernel.status.return_value.world_tick = 45
         kernel.status.return_value.lifecycle = Lifecycle.RUNNING
         kernel.status.return_value.player_present = True
         with patch('runtime.bp16_player_service.PostgresInvestigationPort', FakePort):
@@ -297,7 +297,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
         workflow = Mock()
         workflow.progress.return_value = {"owner_record_version": 2}
         kernel = Mock()
-        kernel.status.return_value.world_tick = 4
+        kernel.status.return_value.world_tick = 46
         kernel.status.return_value.lifecycle = Lifecycle.RUNNING
         kernel.status.return_value.player_present = True
         service = PostgresBP16PlayerService(lambda: None, kernel, "P-1",
