@@ -2,6 +2,7 @@ import unittest
 
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+from runtime.bp42_game_access import (GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit)
 
 
 
@@ -69,20 +70,57 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
                 self.assertEqual(self.kernel.status(), before)
                 self.assertEqual(tuple(self.store.events), events_before)
 
-    def test_bingo_requires_injected_trusted_revealer_and_returns_its_result(self):
+    def test_bingo_requires_trusted_revealer_and_explicit_bp42_allow(self):
         unavailable = self.interface.execute("bingo")
         self.assertFalse(unavailable.ok)
         self.assertIn("not connected", unavailable.message)
 
         calls = []
+        revealer = lambda player_id: calls.append(player_id) or "Hidden case truth."
+        without_policy = PlayerCommandInterface(
+            self.kernel, self.profile, hidden_truth_revealer=revealer,
+        )
+        denied = without_policy.execute("bingo")
+        self.assertFalse(denied.ok)
+        self.assertIn("BP42", denied.message)
+        self.assertEqual(calls, [])
+
+        audit = InMemoryGameAccessAudit()
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "reveal_hidden_truth", "case/*",
+                      "player_requested_reveal"),
+        ), audit, policy_version="bp42-player-reveal-test-1")
         interface = PlayerCommandInterface(
-            self.kernel, self.profile,
-            hidden_truth_revealer=lambda player_id: calls.append(player_id) or "Hidden case truth.",
+            self.kernel, self.profile, hidden_truth_revealer=revealer,
+            game_access_policy=policy,
         )
         result = interface.execute("bingo")
         self.assertTrue(result.ok)
         self.assertEqual(result.message, "Hidden case truth.")
         self.assertEqual(calls, [self.profile.player_id])
+        self.assertEqual(len(audit.records), 1)
+        self.assertTrue(audit.records[0].allowed)
+        self.assertEqual(audit.records[0].action, "reveal_hidden_truth")
+
+    def test_bingo_explicit_bp42_deny_blocks_trusted_revealer(self):
+        calls = []
+        audit = InMemoryGameAccessAudit()
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "reveal_hidden_truth", "case/*",
+                      "player_requested_reveal"),
+            GameGrant(GameActorKind.PLAYER, "reveal_hidden_truth", "case/all",
+                      "player_requested_reveal", False),
+        ), audit)
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile,
+            hidden_truth_revealer=lambda player_id: calls.append(player_id) or "must not appear",
+            game_access_policy=policy,
+        )
+        result = interface.execute("bingo")
+        self.assertFalse(result.ok)
+        self.assertIn("not authorised", result.message)
+        self.assertEqual(calls, [])
+        self.assertFalse(audit.records[-1].allowed)
 
     def test_profile_is_game_native_and_does_not_invent_officer(self):
         result = self.interface.execute("profile")
