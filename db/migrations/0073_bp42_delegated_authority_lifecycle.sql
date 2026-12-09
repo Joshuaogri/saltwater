@@ -196,7 +196,7 @@ BEGIN
   UPDATE sw_auth.delegated_authority
   SET revoked_at=p_at WHERE delegation_id=p_delegation_id;
   UPDATE sw_auth.permission_grant
-  SET revoked_at=p_at
+  SET revoked_at=greatest(p_at,v_delegation.starts_at)
   WHERE grant_id=v_delegation.grant_id AND revoked_at IS NULL;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'delegated permission grant is absent or already revoked';
