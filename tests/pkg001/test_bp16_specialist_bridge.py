@@ -79,12 +79,21 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             scope="One participant", purpose="Test missing authority",
             authority_ref="AUTH:ABSENT", actor_ref="player", tick=2,
             reason="Create request")
+        payload = {"interview_id":"INT-NO-BP30","participants":["PERSON-1"],
+                   "purpose":"Test missing authority"}
         with self.assertRaises(TypeError):
             _dispatch_specialist_request(inv, SpecialistRegistry(),
-                request_id="REQ-NO-BP30",
-                payload={"interview_id":"INT-NO-BP30","participants":["PERSON-1"],
-                         "purpose":"Test missing authority"},
+                request_id="REQ-NO-BP30", payload=payload,
                 actor_ref="player", tick=3, event_id="EV-NO-BP30",
+                access_policy=self.access_policy)
+        # A prior dispatch must not make an idempotent replay bypass BP30.
+        changed, registry, _ = dispatch_specialist_request(inv, SpecialistRegistry(),
+            request_id="REQ-NO-BP30", payload=payload, actor_ref="player",
+            tick=3, event_id="EV-NO-BP30-VALID", access_policy=self.access_policy)
+        with self.assertRaises(TypeError):
+            _dispatch_specialist_request(changed, registry,
+                request_id="REQ-NO-BP30", payload=payload,
+                actor_ref="player", tick=3, event_id="EV-NO-BP30-REPLAY",
                 access_policy=self.access_policy)
 
     def test_bp30_authority_register_enforces_holder_action_scope_and_effective_dates(self):
