@@ -115,6 +115,24 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(dict(attrs["source_versions"]),
             {"BP21:ANON-SOURCE-1":"BP21-v1"})
 
+    def test_generic_lead_creation_cannot_bypass_bp21_anonymous_owner_controls(self):
+        with self.assertRaises(InvestigationError):
+            add_lead(self.inv, lead_id="LEAD-ANON-BYPASS",
+                description="Anonymous source without owner record",
+                basis="Anonymous report", actor_ref="player", tick=2,
+                reason="Reject generic anonymous lead",
+                source_refs=("BP21:ANON-SOURCE-3",),
+                source_versions={"BP21:ANON-SOURCE-3":"BP21-v1"})
+        with self.assertRaises(InvestigationError):
+            add_work_item(self.inv, record_id="LEAD-ANON-DIRECT",
+                kind="LEAD", actor_ref="player", tick=2,
+                reason="Reject direct generic anonymous lead",
+                source_refs=("BP21:ANON-SOURCE-3",),
+                attributes={"description":"Anonymous report",
+                    "basis":"Anonymous report",
+                    "source_refs":("BP21:ANON-SOURCE-3",),
+                    "source_versions":{"BP21:ANON-SOURCE-3":"BP21-v1"}})
+
     def test_bp21_anonymous_source_lead_rejects_named_or_unqualified_items(self):
         from runtime.bp16_investigation import add_bp21_anonymous_lead
         from runtime.bp21_intelligence import receive_item
