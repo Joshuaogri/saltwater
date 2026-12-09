@@ -16,8 +16,10 @@ from runtime.postgres_investigation_port import PostgresInvestigationPort, Postg
 from runtime.bp16_npc_readiness import BP16NPCReadinessError, PostgresBP16NPCReadinessReader
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
 from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16SpecialistWorkflowService
-from runtime.bp16_specialist_bridge import SpecialistDispatch, progress_bp19_interview
-from runtime import bp19_interviews
+from runtime.bp16_specialist_bridge import (
+    SpecialistDispatch, progress_bp19_interview, assess_bp20_surveillance_coverage,
+)
+from runtime import bp19_interviews, bp20_surveillance
 from runtime.bp16_player_service import player_investigation_access_policy
 from runtime.bp42_game_access import (
     GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
@@ -143,6 +145,83 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             owner_idempotency_key="bp16:atomic-dispatch:owner-save")
         self.assertTrue(replay["replayed"])
         self.assertEqual(len(self._owner_dispatches(owner_port, "INV-BP16-ATOMIC-DISPATCH")), 1)
+
+
+    def test_bp20_surveillance_progress_is_durable_authorised_and_coverage_bounded(self):
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+        class DurableAuthority:
+            def __init__(self): self.calls = []
+            def require_authority(self, **kwargs): self.calls.append(kwargs)
+        case_port = PostgresCasePort(connect)
+        case_port.register_case(
+            case_id="SW-CASE-BP20-DURABLE", title="BP20 bounded surveillance",
+            creation_basis="Disposable BP20 owner workflow acceptance",
+            actor_ref="player", tick=83000, source_ref="acceptance:bp16:bp20",
+            idempotency_key="bp16:bp20:case:create",
+            owner_ref="npc-director:case-owner",
+        )
+        investigation = create_investigation(
+            investigation_id="INV-BP20-DURABLE", case_id="SW-CASE-BP20-DURABLE",
+            title="Bounded surveillance enquiry", actor_ref="player", tick=83001)
+        investigation = submit_specialist_request(
+            investigation, request_id="REQ-BP20-DURABLE",
+            owner_division="BP20", requested_action="Create surveillance operation",
+            scope="One defined fictional source area", purpose="Record bounded coverage",
+            authority_ref="AUTH:BP30:BP20-DURABLE", actor_ref="player", tick=83002,
+            reason="Player requests BP20 surveillance review")
+        investigation_port = PostgresInvestigationPort(connect)
+        investigation_port.save(
+            investigation, expected_version=0, actor_ref="player", tick=83002,
+            reason="Persist BP20 specialist request",
+            idempotency_key="bp16:bp20:request:save")
+        owner_port = PostgresBP16SpecialistOwnerPort(connect)
+        authority = DurableAuthority()
+        policy = player_investigation_access_policy()
+        service = PostgresBP16SpecialistWorkflowService(
+            connect, investigation_port, owner_port, policy, authority)
+        dispatched = service.dispatch(
+            "INV-BP20-DURABLE", "REQ-BP20-DURABLE",
+            {"operation_id":"OP20-DURABLE",
+             "purpose":"Record bounded coverage",
+             "scope":"One defined fictional source area"},
+            actor_ref="player", tick=83003,
+            event_id="REQ-BP20-DURABLE:DISPATCH",
+            reason="Player-directed BP20 dispatch",
+            investigation_idempotency_key="bp16:bp20:dispatch:investigation",
+            owner_event_id="REQ-BP20-DURABLE:OWNER-CREATE",
+            owner_idempotency_key="bp16:bp20:dispatch:owner",
+        )
+        self.assertEqual(dispatched["owner_division"], "BP20")
+        progressed = service.progress(
+            "INV-BP20-DURABLE", "REQ-BP20-DURABLE", "SURVEILLANCE",
+            operation="SOURCE", actor_ref="player",
+            authority_ref="AUTH:BP30:BP20-DURABLE", tick=83004,
+            reason="Record one bounded surveillance source",
+            event_id="EV-BP20-SOURCE",
+            idempotency_key="bp16:bp20:source:1",
+            source_id="CAMERA-BP20-DURABLE", source_type="FIXED_SOURCE",
+            description="Fictional fixed source",
+            location_ref="SW-SPATIAL-BP20-1",
+            limitations="Coverage is limited to the defined field of view.",
+        )
+        self.assertEqual(progressed["owner_record_version"], 2)
+        self.assertEqual(authority.calls[-1]["action"], "surveillance_progress")
+        registry, versions = self._owner_registry(owner_port, "INV-BP20-DURABLE")
+        self.assertEqual(versions, {"REQ-BP20-DURABLE": 2})
+        operation = registry.dispatches[0].source_record
+        self.assertIsInstance(operation, bp20_surveillance.SurveillanceOperation)
+        self.assertEqual(len(operation.sources), 1)
+        assessment = assess_bp20_surveillance_coverage(
+            investigation_port.get("INV-BP20-DURABLE"), registry,
+            request_id="REQ-BP20-DURABLE", actor_ref="player",
+            access_policy=policy,
+        )
+        self.assertEqual(assessment.coverage_state,
+                         "COVERAGE_WITH_NO_RECORDED_OBSERVATIONS")
+        self.assertIn("not evidence", assessment.conclusion)
+        self.assertIn("absent", assessment.conclusion)
+
 
     def test_bp16_specialist_owner_record_is_durable_typed_versioned_and_progressable(self):
         def connect():
