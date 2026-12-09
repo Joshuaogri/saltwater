@@ -129,6 +129,35 @@ class PostgresBP16PlayerService:
             raise BP16PlayerServiceError(str(exc)) from exc
         except Exception as exc:
             raise BP16PlayerServiceError('Specialist dispatch was not committed.') from exc
+    def progress_specialist(self, investigation_id: str, request_id: str,
+                            owner_workflow: str, operation: str,
+                            authority_ref: str, fields_json: str) -> str:
+        if self._specialist_workflow is None:
+            raise BP16PlayerServiceError("Durable specialist workflow is not connected.")
+        require_investigation_access(self._policy, actor_ref="player",
+            action="dispatch_specialist", investigation_id=investigation_id,
+            purpose="specialist_request")
+        try:
+            fields = json.loads(fields_json)
+        except (TypeError, ValueError) as exc:
+            raise BP16PlayerServiceError("Owner progression fields must be valid JSON.") from exc
+        if not isinstance(fields, dict):
+            raise BP16PlayerServiceError("Owner progression fields must be a JSON object.")
+        tick = self._tick()
+        event_id = f"{request_id}:{owner_workflow}:{operation}:{tick}"
+        try:
+            result = self._specialist_workflow.progress(
+                investigation_id, request_id, owner_workflow, operation=operation,
+                actor_ref="player", authority_ref=authority_ref, tick=tick,
+                reason="Player directed specialist owner progression",
+                event_id=event_id, idempotency_key=f"bp16-player:{event_id}",
+                **fields,
+            )
+            return (f"{owner_workflow} {operation} recorded for {request_id}. "
+                    f"Owner version {result['owner_record_version']}.")
+        except Exception as exc:
+            raise BP16PlayerServiceError("Specialist owner progression was not committed.") from exc
+
     def _tick(self) -> int:
         state = self._kernel.status()
         tick = getattr(state, "world_tick", None)
