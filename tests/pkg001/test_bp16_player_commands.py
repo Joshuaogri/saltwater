@@ -57,7 +57,7 @@ class BP16PlayerCommandTests(unittest.TestCase):
             def __enter__(self): return self
             def __exit__(self, *args): return False
             def execute(self, *args): pass
-            def fetchall(self): return [("INV-1", {})]
+            def fetchall(self): return [("INV-1", {}), ("INV-2", {})]
         class Connection:
             def __enter__(self): return self
             def __exit__(self, *args): return False
@@ -66,12 +66,15 @@ class BP16PlayerCommandTests(unittest.TestCase):
             def __init__(self, connect): pass
             def get(self, investigation_id):
                 return create_investigation(investigation_id=investigation_id,
-                    case_id="CASE-1", title="Main enquiry", actor_ref="player", tick=1)
+                    case_id=f"CASE-{investigation_id[-1]}", title=f"Enquiry {investigation_id[-1]}",
+                    actor_ref="player", tick=1)
         with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
             service = PostgresBP16PlayerService(lambda: Connection(), Mock(), "P-1")
             result = service.list_investigations()
         self.assertIn("INV-1", result)
         self.assertIn("CASE-1", result)
+        self.assertIn("CASE-2", result)
+        self.assertEqual(len(result.splitlines()), 2)
 
     def test_service_persists_new_investigation_against_existing_case_reference(self):
         class FakePort:
