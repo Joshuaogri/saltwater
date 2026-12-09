@@ -19,6 +19,10 @@ on:
     paths:
       - ".github/workflows/pkg001-disposable-postgres.yml"
       - "db/proposals/0233_bp36_social_context_persistence_contract.sql"
+      - "db/proposals/0283_bp37_release_unstarted_schedule_claim.sql"
+      - "runtime/scheduling.py"
+      - "tests/pkg001/test_scheduling.py"
+      - "tests/pkg001/scheduling_acceptance.sql"
       - "runtime/bp36_postgres.py"
       - "runtime/bp36_postgres_authorization.py"
       - "runtime/bp36_social_context.py"
@@ -332,6 +336,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/proposals/0005_player_identity_activation.sql
           before_schedule=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           psql -v ON_ERROR_STOP=1 -f db/proposals/0006_bp37_tick_scheduling.sql
+          psql -v ON_ERROR_STOP=1 -f db/proposals/0283_bp37_release_unstarted_schedule_claim.sql
+          psql -v ON_ERROR_STOP=1 -f tests/pkg001/scheduling_acceptance.sql
           before_event_engine=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
           psql -v ON_ERROR_STOP=1 -f db/proposals/0007_bp35_event_dispatch.sql
           after_event_engine=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
