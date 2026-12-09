@@ -160,10 +160,35 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         self.assertEqual(first["record_version"], 1)
         self.assertFalse(first["replayed"])
 
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT investigation_event_id,event_kind
+                       FROM sw_police.case_event
+                       WHERE case_id=%s AND investigation_id=%s
+                       ORDER BY investigation_event_id""",
+                    ("SW-CASE-BP16-PORT", "INV-BP16-PORT"),
+                )
+                projected = cur.fetchall()
+        self.assertEqual({row[0] for row in projected},
+            {event.event_id for event in inv.events})
+        self.assertTrue(all(row[1] == "INVESTIGATION_ACTIVITY_RECORDED"
+            for row in projected))
+        self.assertEqual(case_port.get_case("SW-CASE-BP16-PORT")["case_state"],
+            "REGISTERED")
+
         replay = port.save(inv, expected_version=0, actor_ref="player", tick=71002,
             reason="Initial investigation snapshot", idempotency_key="bp16:port:save:1")
         self.assertTrue(replay["replayed"])
         self.assertEqual(replay["record_version"], 1)
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT count(*) FROM sw_police.case_event
+                       WHERE case_id=%s AND investigation_id=%s""",
+                    ("SW-CASE-BP16-PORT", "INV-BP16-PORT"),
+                )
+                self.assertEqual(cur.fetchone()[0], len(inv.events))
 
         restored = port.get("INV-BP16-PORT")
         self.assertIsNotNone(restored)
@@ -199,6 +224,15 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         saved = port.save(updated, expected_version=1, actor_ref="player", tick=71003,
             reason="Add objective to durable investigation", idempotency_key="bp16:port:save:2")
         self.assertEqual(saved["record_version"], 2)
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT investigation_event_id FROM sw_police.case_event
+                       WHERE case_id=%s AND investigation_id=%s""",
+                    ("SW-CASE-BP16-PORT", "INV-BP16-PORT"),
+                )
+                projected_ids = {row[0] for row in cur.fetchall()}
+        self.assertEqual(projected_ids, {event.event_id for event in updated.events})
 
         final = port.get("INV-BP16-PORT")
         self.assertEqual(len(final.items), 2)
