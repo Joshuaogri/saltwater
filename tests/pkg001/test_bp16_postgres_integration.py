@@ -31,7 +31,8 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         )
         inv = add_lead(inv, lead_id="BP16-PORT-LEAD", description="Unverified account",
             basis="Linked source reference", actor_ref="player", tick=71002,
-            reason="Record an open line of enquiry", source_refs=("BP19:STATEMENT-PORT",))
+            reason="Record an open line of enquiry", source_refs=("BP19:STATEMENT-PORT",),
+            source_versions={"BP19:STATEMENT-PORT":"v1"})
         port = PostgresInvestigationPort(connect)
 
         first = port.save(inv, expected_version=0, actor_ref="player", tick=71002,
