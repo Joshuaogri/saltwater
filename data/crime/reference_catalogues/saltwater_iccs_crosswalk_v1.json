@@ -154,6 +154,129 @@
       ],
       "mapping_status": "context_dependent",
       "note": "The object and conduct determine whether this concerns goods, migrants, weapons, waste or protected species."
+    },
+    {
+      "saltwater_code": "SEXUAL_VIOLENCE",
+      "candidate_iccs_division_codes": [
+        "0301",
+        "0309"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Sexual violence is the primary correspondence; sexual exploitation and other injurious sexual conduct require incident-level distinctions."
+    },
+    {
+      "saltwater_code": "DRUG_OFFENCES",
+      "candidate_iccs_division_codes": [
+        "0601",
+        "0602",
+        "0609"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "The controlled substance and conduct determine the relevant ICCS division; this broad Saltwater category is not a single statistical offence."
+    },
+    {
+      "saltwater_code": "WEAPONS_OFFENCES",
+      "candidate_iccs_division_codes": [
+        "0901"
+      ],
+      "mapping_status": "candidate",
+      "note": "Unlawful weapons conduct is a candidate match for acts involving weapons; exact classification depends on the conduct and context."
+    },
+    {
+      "saltwater_code": "PUBLIC_ORDER",
+      "candidate_iccs_division_codes": [
+        "0801",
+        "0809",
+        "0504"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Public-order behaviour and other state provisions are candidates; vandalism or property damage may instead map to property damage."
+    },
+    {
+      "saltwater_code": "STALKING_HARASSMENT",
+      "candidate_iccs_division_codes": [
+        "0208",
+        "0201"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Repeated conduct may involve inducing fear or emotional distress, threats or assault; select only after reviewing incident facts."
+    },
+    {
+      "saltwater_code": "ENVIRONMENTAL_OFFENCES",
+      "candidate_iccs_division_codes": [
+        "1001",
+        "1002",
+        "1003",
+        "1004",
+        "1009"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Pollution, waste movement, protected species and resource depletion map to different environmental divisions."
+    },
+    {
+      "saltwater_code": "ANIMAL_CRUELTY",
+      "candidate_iccs_division_codes": [
+        "1003",
+        "1009",
+        "1109"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Wildlife trade has a direct environmental candidate; cruelty and neglect require incident-specific review and may fall under other criminal acts."
+    },
+    {
+      "saltwater_code": "JUSTICE_OBSTRUCTION",
+      "candidate_iccs_division_codes": [
+        "0806"
+      ],
+      "mapping_status": "candidate",
+      "note": "Acts against the justice system are the direct statistical correspondence."
+    },
+    {
+      "saltwater_code": "FINANCIAL_CRIME",
+      "candidate_iccs_division_codes": [
+        "0701",
+        "0702",
+        "0703",
+        "0704",
+        "0804"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Fraud, forgery, corruption, proceeds of crime and public-revenue conduct require separate classification by facts."
+    },
+    {
+      "saltwater_code": "MARITIME_SECURITY",
+      "candidate_iccs_division_codes": [
+        "0401",
+        "0504",
+        "0909",
+        "1004"
+      ],
+      "mapping_status": "context_dependent",
+      "note": "Piracy, property damage, public safety and illegal resource extraction are distinct statistical concepts; select by incident facts."
+    },
+    {
+      "saltwater_code": "ORGANISED_CRIME",
+      "candidate_iccs_division_codes": [
+        "0905"
+      ],
+      "mapping_status": "candidate",
+      "note": "Acts related to an organised criminal group are the direct statistical correspondence."
+    },
+    {
+      "saltwater_code": "TERRORISM",
+      "candidate_iccs_division_codes": [
+        "0906"
+      ],
+      "mapping_status": "candidate",
+      "note": "Terrorism is a direct statistical correspondence at division level."
+    },
+    {
+      "saltwater_code": "BORDER_IMMIGRATION",
+      "candidate_iccs_division_codes": [
+        "0805"
+      ],
+      "mapping_status": "candidate",
+      "note": "Acts related to migration are the direct statistical correspondence."
     }
   ],
   "non_crime_policy": "The eight Saltwater non-crime categories remain operational outcomes and receive no ICCS criminal-offence mapping."
