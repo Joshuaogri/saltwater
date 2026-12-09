@@ -346,6 +346,25 @@ def parse_player_command(
                     ParseErrorCode.INVALID_VALUE, "Specialist dispatch payload must be a JSON object.",
                     supplied_token=supplied,
                 ))
+        if action == "progress":
+            if any(not value.strip() for value in args[3:6]):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE,
+                    "Owner workflow, operation and authority reference are required.",
+                    supplied_token=supplied,
+                ))
+            try:
+                payload = json.loads(args[6])
+            except (TypeError, ValueError):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Owner progression fields must be valid JSON.",
+                    supplied_token=supplied,
+                ))
+            if not isinstance(payload, dict):
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Owner progression fields must be a JSON object.",
+                    supplied_token=supplied,
+                ))
     elif definition.token == "dispatch":
         valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available", "issue", "acknowledge", "mobilise", "start", "complete", "cancel", "refuse", "reassign"}
         if args and (len(args) != 2 or args[0] not in valid_actions or not args[1].strip()):
