@@ -45,6 +45,42 @@ BEGIN
   END;
 
 
+
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,source_decision_ref,source_ref
+  ) VALUES (
+    'TEST-BP30-EXEC-GRANT','TEST-ROOT','TEST-EXECUTOR','POLICE-STRUCTURE',
+    'restricted_approval_execution','police_service','SWPS-DEP-001',0,
+    'TEST-ROOT-AUTHORITY','BP30:acceptance'
+  );
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,
+    authority_grant_id,scope_kind,scope_ref,effective_tick,rationale,source_ref,idempotency_key
+  ) VALUES (
+    'TEST-BP30-INDEPENDENT-EXECUTION','restricted_approval_execution','approved',
+    'TEST-PROPOSER','TEST-APPROVER','TEST-BP30-EXEC-GRANT',
+    'police_service','SWPS-DEP-001',5,
+    'Independent executor must differ from proposer and approver',
+    'BP30:acceptance','bp30-independent-execution-0001'
+  );
+  SELECT sw_governance.decision_execution_authorises(
+    'TEST-BP30-INDEPENDENT-EXECUTION','TEST-EXECUTOR',
+    'restricted_approval_execution','police_service','SWPS-DEP-001',5
+  ) INTO v_ok;
+  IF NOT v_ok THEN RAISE EXCEPTION 'independent executor was not authorised'; END IF;
+  SELECT sw_governance.decision_execution_authorises(
+    'TEST-BP30-INDEPENDENT-EXECUTION','TEST-APPROVER',
+    'restricted_approval_execution','police_service','SWPS-DEP-001',5
+  ) INTO v_ok;
+  IF v_ok THEN RAISE EXCEPTION 'approver was allowed to execute the same restricted action'; END IF;
+  SELECT sw_governance.decision_execution_authorises(
+    'TEST-BP30-INDEPENDENT-EXECUTION','TEST-PROPOSER',
+    'restricted_approval_execution','police_service','SWPS-DEP-001',5
+  ) INTO v_ok;
+  IF v_ok THEN RAISE EXCEPTION 'proposer was allowed to execute the restricted action'; END IF;
+
+
   SELECT sw_governance.decision_authorises(
     v_id,'OTHER-APPROVER','organisation_reorganisation',
     'police_service','SWPS-DEP-001',5
