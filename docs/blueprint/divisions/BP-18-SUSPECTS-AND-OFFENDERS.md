@@ -2,7 +2,7 @@
 
 **Project:** Saltwater  
 **Division:** BP-18 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT — full 125-criterion specification remains unapproved  
+**Specification:** DESIGNED_DRAFT — consolidated 12-criterion formal acceptance catalogue adopted; detailed legacy requirements retained for traceability  
 **Implementation:** MINIMAL_BASELINE_IMPLEMENTED  
 **Test execution:** MINIMAL_BASELINE_TESTS_PASSED  
 **Verification:** PARTIAL — minimal baseline only  
