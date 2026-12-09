@@ -6,10 +6,11 @@ from runtime.bp36_social_context import SocialContextError
 
 
 class Cursor:
-    def __init__(self, *, fail_at=None, fetch_results=None):
+    def __init__(self, *, fail_at=None, fetch_results=None, fetchall_results=None):
         self.calls = []
         self.fail_at = fail_at
         self.fetch_results = list(fetch_results or [])
+        self.fetchall_results = list(fetchall_results or [])
         self.returned = ("00000000-0000-0000-0000-000000000036",)
 
     def __enter__(self):
@@ -25,6 +26,9 @@ class Cursor:
 
     def fetchone(self):
         return self.fetch_results.pop(0) if self.fetch_results else self.returned
+
+    def fetchall(self):
+        return self.fetchall_results.pop(0) if self.fetchall_results else []
 
 
 class Connection:
@@ -46,6 +50,81 @@ class Connection:
 
 
 class BP36PostgresWriterTests(unittest.TestCase):
+    def test_relationship_read_authorizes_before_connection_and_returns_canonical_parties(self):
+        cursor = Cursor(
+            fetch_results=[("rel-36", "FRIEND", "RECIPROCAL", "ASSERTED",
+                            "UNVERIFIED", "MEDIUM", "RESTRICTED", "reported",
+                            "source:rel:36", 1, 1)],
+            fetchall_results=[[(101, 1), (202, 2)]],
+        )
+        conn = Connection(cursor)
+        opened = []
+        decisions = []
+        writer = BP36PostgresWriter(
+            lambda: opened.append(True) or conn,
+            lambda *args: decisions.append(args) or True,
+        )
+        result = writer.get_relationship(
+            "rel-36", actor_kind="player", actor_ref="player:1",
+        )
+        self.assertEqual(opened, [True])
+        self.assertEqual(decisions[0][2:], (
+            "social_context.relationship.read", "relationship:rel-36",
+            "social_context_access",
+        ))
+        self.assertEqual(result["person_ids"], (101, 202))
+        self.assertEqual(len(cursor.calls), 2)
+
+    def test_denied_durable_social_read_never_opens_database(self):
+        opened = []
+        writer = BP36PostgresWriter(
+            lambda: opened.append(True),
+            lambda *args: False,
+        )
+        with self.assertRaisesRegex(SocialContextError, "access denied"):
+            writer.get_household(
+                "household-36", actor_kind="player", actor_ref="player:1",
+            )
+        self.assertEqual(opened, [])
+
+    def test_household_read_returns_only_current_membership_chain_leaves(self):
+        cursor = Cursor(
+            fetch_results=[("household-36", "bp04:premises:88", None,
+                            "ACTIVE", "household:source", 3)],
+            fetchall_results=[[
+                ("membership-current", 202, "resident", "ACTIVE", 4, None),
+                ("membership-ended", 303, "former", "ENDED", 1, 2),
+            ]],
+        )
+        conn = Connection(cursor)
+        writer = BP36PostgresWriter(lambda: conn, lambda *args: True)
+        result = writer.get_household(
+            "household-36", actor_kind="npc_director",
+            actor_ref="npc-director:director",
+        )
+        self.assertEqual(len(result["memberships"]), 2)
+        self.assertEqual(result["memberships"][0]["membership_id"], "membership-current")
+        self.assertIn("NOT EXISTS", cursor.calls[1][0])
+
+    def test_membership_read_is_scoped_to_exact_membership(self):
+        cursor = Cursor(fetch_results=[(
+            "membership-36", "household-36", 202, "resident", "ACTIVE",
+            "membership:source", None, 4, None,
+        )])
+        conn = Connection(cursor)
+        decisions = []
+        writer = BP36PostgresWriter(
+            lambda: conn, lambda *args: decisions.append(args) or True,
+        )
+        result = writer.get_household_membership(
+            "membership-36", actor_kind="player", actor_ref="player:1",
+        )
+        self.assertEqual(result["person_id"], 202)
+        self.assertEqual(decisions[0][2:], (
+            "social_context.membership.read", "membership:membership-36",
+            "social_context_access",
+        ))
+
     def test_relationship_write_authorizes_before_opening_connection(self):
         opened = []
         cursor = Cursor(fetch_results=[None, ("00000000-0000-0000-0000-000000000036",)])
