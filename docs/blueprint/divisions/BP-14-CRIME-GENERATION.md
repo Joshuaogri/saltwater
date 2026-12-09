@@ -3,6 +3,7 @@
 **Project:** Saltwater, fictional police simulation  
 **Gameplay:** One human player; all other people are NPCs controlled by the existing NPC Director  
 **Implementation:** Existing generator reused through the BP14 entry point  
+**Status:** COMPLETE — agreed BP14 generation and hidden-truth boundary verified  
 **Neon:** No writes, migrations or uploads
 
 ## Purpose
@@ -49,5 +50,7 @@ The new `runtime/bp14_crime_generation.py` is a small BP14 entry point. It reuse
 ## Acceptance
 
 The BP14 tests check all 1,600 archetypes against BP13, deterministic generation, canonical location references, tick-based clue disclosure, absence of hidden truth from player views, and invalid input rejection. Existing occurrence, catalogue and hidden-truth firewall tests remain in the regression suite.
+
+**Verification:** The `crime-and-hidden-truth` fast-feedback group passed in run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), including the all-archetype BP13 mapping test, deterministic generation, canonical references, future-clue withholding and hidden-truth firewall. Full PKG-001 disposable PostgreSQL validation [48196478016](https://github.com/Joshuaogri/saltwater/actions/runs/48196478016) also passed on commit `2de88fc708e8fd90e529f3003d5b5d20906a19f7`. No production Neon operation was performed.
 
 **Scope deliberately kept small:** no second scenario catalogue, no second NPC Director, no separate clock, no duplicate BP12 incident store, and no Neon database work.
