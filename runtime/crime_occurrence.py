@@ -110,6 +110,7 @@ def generate_crime_occurrence(
     location: WorldLocation,
     people: Iterable[WorldPerson],
     scenario_type_id: str | None = None,
+    detailed_archetype: Mapping[str, object] | None = None,
 ) -> CrimeOccurrence:
     """Generate a solvable occurrence using only caller-supplied canonical IDs.
 
@@ -134,7 +135,17 @@ def generate_crime_occurrence(
 
     catalogue = load_catalogue()
     rng = random.Random(seed)
-    if scenario_type_id is None:
+    if detailed_archetype is not None:
+        if scenario_type_id is not None:
+            raise ValueError("choose either a standard scenario ID or a detailed BP14 archetype")
+        required = (
+            "scenario_type_id", "offence_concept_code", "offence_family_code",
+            "scenario_title", "motive_options", "evidence_channels",
+        )
+        if any(not isinstance(detailed_archetype.get(key), (str, list, tuple)) for key in required):
+            raise ValueError("detailed BP14 archetype is missing required fields")
+        template = dict(detailed_archetype)
+    elif scenario_type_id is None:
         template = catalogue[rng.randrange(len(catalogue))]
     else:
         matches = [row for row in catalogue if row["scenario_type_id"] == scenario_type_id]
@@ -145,9 +156,11 @@ def generate_crime_occurrence(
     shuffled = list(roster)
     rng.shuffle(shuffled)
     perpetrator, victim, witness = shuffled[:3]
-    motives = template["motive_options"].split(";")
+    motive_source = template["motive_options"]
+    motives = motive_source.split(";") if isinstance(motive_source, str) else list(motive_source)
     motive = rng.choice([value for value in motives if value != "undetermined"])
-    channels = template["evidence_channels"].split(";")
+    channel_source = template["evidence_channels"]
+    channels = channel_source.split(";") if isinstance(channel_source, str) else list(channel_source)
     if len(set(channels)) < 3:
         raise ValueError("scenario template lacks three independent evidence channels")
     witness_channel = "witness_observation" if "witness_observation" in channels else None
@@ -196,7 +209,7 @@ def generate_crime_occurrence(
         perpetrator_person_id=perpetrator.person_id,
         victim_person_id=victim.person_id,
         motive=motive,
-        method_pattern_code=template["method_pattern_code"],
+        method_pattern_code=str(template.get("method_pattern_code", "DETAILED_FAMILY_CONTEXT")),
         chronology=chronology,
         solution_fixed_tick=occurred_tick,
     )
