@@ -19,6 +19,12 @@ on:
       - ".github/workflows/pkg001-disposable-postgres.yml"
       - "db/proposals/*_bp08_*.sql"
       - "db/proposals/0251_bp15_case_administration_persistence.sql"
+      - "db/proposals/0280_bp16_investigation_persistence.sql"
+      - "tests/pkg001/bp16_investigation_persistence_acceptance.sql"
+      - "runtime/bp16_investigation.py"
+      - "runtime/postgres_investigation_port.py"
+      - "tests/pkg001/test_bp16_investigation.py"
+      - "tests/pkg001/test_postgres_investigation_port.py"
       - "db/proposals/0261_bp05_chief_position_qualification_policy.sql"
       - "db/proposals/0260_bp05_opening_chief_event_guard.sql"
       - "db/migrations/*_bp08_*.sql"
@@ -680,6 +686,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_emergency_redeployment_acceptance.sql
       - name: Verify BP15 PostgreSQL case adapter
         run: python -m unittest tests.pkg001.test_postgres_case_port -v
+      - name: Verify BP16 durable investigation snapshots and event history
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp16_investigation_persistence_acceptance.sql
+      - name: Verify BP16 PostgreSQL investigation adapter
+        run: python -m unittest tests.pkg001.test_postgres_investigation_port -v
       - name: Verify BP16 PostgreSQL investigation adapter
         run: python -m unittest tests.pkg001.test_postgres_investigation_port -v
       - name: Verify BP08 unit status and dissolution controls
