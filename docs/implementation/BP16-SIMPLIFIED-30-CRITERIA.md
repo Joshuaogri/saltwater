@@ -70,7 +70,7 @@ BP16 uses the existing `due_tick` field and a read-only `task_deadline_status` v
 
 ## BP20 surveillance coverage boundary
 
-BP16 now requires both investigation-level and BP20 owner-record BP42 read permission before returning a surveillance coverage assessment. No available coverage and no recorded observation remain explicitly inconclusive; neither is reported as proof of absence. Fast-feedback run 48425386178 passed these focused regressions. INV-AT-053 remains partial pending a criterion-specific durable BP30-authorised BP20 progression run.
+BP16 now requires both investigation-level and BP20 owner-record BP42 read permission before returning a surveillance coverage assessment. No available coverage and no recorded observation remain explicitly inconclusive; neither is reported as proof of absence. Fast-feedback run 48425386178 and durable PostgreSQL run 48426835038 passed the BP20 coverage and authorised progression regressions.
 
 ## BP19 interview display progress
 
@@ -78,11 +78,11 @@ The BP19 owner record is durable, BP42 authorises investigation and owner-record
 
 ## Current evidence position
 
-- 81 historical criteria have verified PASS evidence.
-- 30 remain PARTIAL against the simplified scope and must not be described as complete.
+- 82 historical criteria have verified PASS evidence.
+- 29 remain PARTIAL against the simplified scope and must not be described as complete.
 - BP43 reconciliation tests now include the verified INV-AT-103 deadline acceptance in those totals.
 - 9 are NOT APPLICABLE to BP16 under the owner boundaries above.
 - 0 criteria remain labelled BLOCKED.
 - BP16-S27 (simulation-tick task deadlines) is now verified PASS with player-facing pause-safe status.
-- INV-AT-054 (surveillance absence safeguard) is now verified PASS; BP16-S13 remains PARTIAL pending full durable BP30-authorised BP20 progression evidence.
+- BP16-S13 (BP20 authority and coverage limits) is now verified PASS with durable PostgreSQL, BP30 authority and BP42 read evidence.
 - BP16 is not release-complete until the 30 active requirements are accepted. The next implementation work should address the PARTIAL requirements through NPC Director defaults and existing owner interfaces, not new player-facing subsystems.

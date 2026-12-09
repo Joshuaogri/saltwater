@@ -12,6 +12,11 @@ LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
 RUNS = {
+    "48426835038": {
+        "commit": "6f44b926a900dc8f412b9c5e8e2f3165b65ea526",
+        "environment": "disposable-postgres",
+        "executed_at": datetime(2026, 12, 9, 23, 6, 3, tzinfo=timezone.utc),
+    },
     "48425386178": {
         "commit": "e9563b8fdaa481f91e8a8dc74b93b191851b001d",
         "environment": "fast-feedback",
@@ -214,8 +219,8 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_every_original_criterion_has_a_bp43_record_and_explicit_disposition(self):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
-        self.assertEqual(summary.passed, 81)
-        self.assertEqual(summary.partial, 30)
+        self.assertEqual(summary.passed, 82)
+        self.assertEqual(summary.partial, 29)
         self.assertEqual(summary.blocked, 0)
         self.assertEqual(summary.not_applicable, 9)
         self.assertEqual(summary.incomplete, 0)
@@ -225,10 +230,21 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
     def test_all_passes_reference_reproducible_successful_workflows(self):
         qa, _ = build_bp43_register()
         passed = [result for result in qa.results() if result.status == ResultStatus.PASS]
-        self.assertEqual(len(passed), 81)
+        self.assertEqual(len(passed), 82)
         self.assertTrue(all(result.evidence_ref and result.commit in {
             value["commit"] for value in RUNS.values()
         } for result in passed))
+
+    def test_bp20_durable_authorised_progression_has_reproducible_evidence(self):
+        row = next(x for x in criterion_rows(EVIDENCE, "BP43-BP16-INV-")
+                   if x[0] == "BP43-BP16-INV-053")
+        self.assertEqual(row[2], "PASS")
+        self.assertIn("test_bp20_surveillance_progress_is_durable_authorised_and_coverage_bounded", row[3])
+        self.assertIn("48426835038", row[4])
+        qa, _ = build_bp43_register()
+        result = next(x for x in qa.results() if x.test_id == "BP43-BP16-INV-053")
+        self.assertEqual(result.status, ResultStatus.PASS)
+        self.assertEqual(result.commit, RUNS["48426835038"]["commit"])
 
     def test_bp20_coverage_absence_boundary_has_reproducible_evidence(self):
         row = next(x for x in criterion_rows(EVIDENCE, "BP43-BP16-INV-")
@@ -266,7 +282,7 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         partial = [result for result in qa.results() if result.status == ResultStatus.PARTIAL]
         not_applicable = [result for result in qa.results() if result.status == ResultStatus.NOT_APPLICABLE]
         blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
-        self.assertEqual(len(partial), 30)
+        self.assertEqual(len(partial), 29)
         self.assertEqual(len(not_applicable), 9)
         self.assertEqual(blocked, [])
         self.assertTrue(all(result.reason and not result.evidence_ref
