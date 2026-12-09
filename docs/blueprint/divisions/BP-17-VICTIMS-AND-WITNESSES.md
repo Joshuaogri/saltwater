@@ -2,10 +2,10 @@
 
 **Project:** Saltwater  
 **Division:** BP-17 of the fixed 44-division structure  
-**Specification:** IMPLEMENTED_BASELINE  
-**Implementation:** IMPLEMENTED  
-**Test execution:** AUTOMATED_CHECK_PENDING  
-**Verification:** PENDING_WORKFLOW  
+**Specification:** DESIGNED_DRAFT — full 125-criterion specification remains unapproved  
+**Implementation:** MINIMAL_BASELINE_IMPLEMENTED  
+**Test execution:** MINIMAL_BASELINE_TESTS_PASSED  
+**Verification:** PARTIAL — minimal baseline only  
 **Authority:** Derived from the unchanged 52-division source blueprint and 52→44 crosswalk. This draft does not approve canon or structural changes.
 
 ## 1. Purpose
@@ -584,11 +584,11 @@ Before DESIGNED status:
 
 This is a full division design draft, not user-approved design or implementation evidence.
 
-- Specification: **DESIGNED_DRAFT**
+- Specification: **DESIGNED_DRAFT — full 125-criterion specification and 15 open policy decisions are not approved.**
 - User approval: **PENDING**
-- Implementation: **NOT_STARTED**
-- Test execution: **NOT_STARTED**
-- Verification: **NOT_STARTED**
+- Implementation: **MINIMAL BASELINE IMPLEMENTED** (BP03 person/BP15 case references, independent role episodes, guarded status transitions, source links, restricted contact preferences, contact outcomes, needs-assessment states and immutable event history).
+- Test execution: **MINIMAL BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-victims-and-witnesses` group.
+- Verification: **PARTIAL** — focused baseline tests passed; provider referrals, detailed safeguarding, fine-grained BP42 permissions, atomic BP03 promotion, durable BP38/BP39 storage and the full VIC-AT catalogue remain unverified.
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-18 — Suspects and Offenders**. It must own suspect/offender role and status semantics without collapsing allegation, suspicion, charge, finding or conviction, and must preserve BP-17's independent victim/witness records.
