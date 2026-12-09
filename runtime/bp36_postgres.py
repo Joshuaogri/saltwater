@@ -167,12 +167,12 @@ class BP36PostgresWriter:
                     cur.execute(
                         """
                         SELECT membership_id
-                        FROM sw_social.household_membership current
+                        FROM sw_social.household_membership m
                         WHERE household_id=%s::uuid AND person_id=%s
                           AND status='ACTIVE'
                           AND NOT EXISTS (
                             SELECT 1 FROM sw_social.household_membership successor
-                            WHERE successor.supersedes_membership_id=current.membership_id
+                            WHERE successor.supersedes_membership_id=m.membership_id
                           )
                         LIMIT 1
                         """,
@@ -236,7 +236,7 @@ class BP36PostgresWriter:
                         """
                         SELECT household_id::text,person_id,role,start_tick,status
                         FROM sw_social.household_membership
-                        WHERE membership_id=%s::uuid AND status='ACTIVE'
+                        WHERE household_membership.membership_id=%s::uuid AND household_membership.status='ACTIVE'
                           AND NOT EXISTS (
                             SELECT 1 FROM sw_social.household_membership successor
                             WHERE successor.supersedes_membership_id=household_membership.membership_id
