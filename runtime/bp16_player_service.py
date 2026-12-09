@@ -6,12 +6,13 @@ with their owning systems. It never reads BP14 hidden occurrence truth.
 """
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
+import json
 
 from runtime.bp16_access import prepare_investigation_output, require_investigation_access
 from runtime.bp16_investigation import (
     InvestigationError, add_lead, add_task, create_investigation,
-    investigation_completion_state, investigation_snapshot,
+    submit_specialist_request, investigation_completion_state, investigation_snapshot,
 )
 from runtime.bp42_game_access import (
     GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit,
@@ -54,7 +55,8 @@ class PostgresBP16PlayerService:
     """Durable command service called only after the player command gateway."""
 
     def __init__(self, connect: Callable[[], Any], kernel: Any, player_id: str,
-                 access_policy: GameAccessPolicy | None = None):
+                 access_policy: GameAccessPolicy | None = None,
+                 specialist_workflow: Any | None = None):
         if not callable(connect):
             raise TypeError("trusted PostgreSQL connection factory required")
         if not player_id or not isinstance(player_id, str):
@@ -64,12 +66,69 @@ class PostgresBP16PlayerService:
         self._player_id = player_id
         self._port = PostgresInvestigationPort(connect)
         self._policy = access_policy or player_investigation_access_policy()
+        self._specialist_workflow = specialist_workflow
 
     @property
     def access_policy(self) -> GameAccessPolicy:
         """Expose the same BP42 policy to trusted composed BP16 services."""
         return self._policy
 
+    def attach_specialist_workflow(self, workflow: Any) -> None:
+        if not callable(getattr(workflow, 'dispatch', None)) or not callable(
+            getattr(workflow, 'progress', None)
+        ):
+            raise TypeError('specialist workflow must provide dispatch and progress')
+        self._specialist_workflow = workflow
+
+    def request_specialist(self, investigation_id: str, request_id: str,
+                           owner_division: str, requested_action: str,
+                           scope: str, purpose: str, authority_ref: str) -> str:
+        require_investigation_access(self._policy, actor_ref='player',
+            action='dispatch_specialist', investigation_id=investigation_id,
+            purpose='specialist_request')
+        inv, record_version = self._read_versioned(investigation_id)
+        tick = self._tick()
+        try:
+            changed = submit_specialist_request(inv, request_id=request_id,
+                owner_division=owner_division, requested_action=requested_action,
+                scope=scope, purpose=purpose, authority_ref=authority_ref,
+                actor_ref='player', tick=tick, reason='Player requested specialist work')
+            saved = self._port.save(changed, expected_version=record_version,
+                actor_ref='player', tick=tick, reason='Persist player specialist request',
+                idempotency_key=f'bp16-player:specialist-request:{investigation_id}:{request_id}')
+            return f'Specialist request {request_id} submitted to {owner_division}. Durable record version {saved["record_version"]}.'
+        except (InvestigationError, PostgresInvestigationPortError, ValueError) as exc:
+            raise BP16PlayerServiceError(str(exc)) from exc
+
+    def dispatch_specialist(self, investigation_id: str, request_id: str,
+                            payload_json: str) -> str:
+        if self._specialist_workflow is None:
+            raise BP16PlayerServiceError('Durable specialist workflow is not connected.')
+        require_investigation_access(self._policy, actor_ref='player',
+            action='dispatch_specialist', investigation_id=investigation_id,
+            purpose='specialist_request')
+        try:
+            payload = json.loads(payload_json)
+        except (TypeError, ValueError) as exc:
+            raise BP16PlayerServiceError('Specialist payload must be valid JSON.') from exc
+        if not isinstance(payload, Mapping):
+            raise BP16PlayerServiceError('Specialist payload must be a JSON object.')
+        tick = self._tick()
+        try:
+            result = self._specialist_workflow.dispatch(
+                investigation_id, request_id, payload, actor_ref='player', tick=tick,
+                event_id=f'{request_id}:DISPATCH',
+                reason='Player directed specialist dispatch',
+                investigation_idempotency_key=f'bp16-player:specialist-dispatch:{investigation_id}:{request_id}',
+                owner_event_id=f'{request_id}:OWNER-CREATE',
+                owner_idempotency_key=f'bp16-player:specialist-owner:{investigation_id}:{request_id}',
+            )
+            return (f'Specialist request {request_id} dispatched to {result["owner_division"]} '
+                    f'as {result["owner_record_ref"]}. Owner version {result["owner_record_version"]}.')
+        except (InvestigationError, PostgresInvestigationPortError, ValueError, PermissionError) as exc:
+            raise BP16PlayerServiceError(str(exc)) from exc
+        except Exception as exc:
+            raise BP16PlayerServiceError('Specialist dispatch was not committed.') from exc
     def _tick(self) -> int:
         state = self._kernel.status()
         tick = getattr(state, "world_tick", None)
