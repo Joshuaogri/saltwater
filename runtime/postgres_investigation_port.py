@@ -94,25 +94,29 @@ class PostgresInvestigationPort:
         except Exception as exc:
             raise PostgresInvestigationPortError("BP16 investigation save failed") from exc
 
-    def get(self, investigation_id: str) -> Investigation | None:
+    def get_versioned(self, investigation_id: str) -> tuple[Investigation, int] | None:
+        """Read the domain snapshot and its independent PostgreSQL optimistic version."""
         investigation_id = self._text(investigation_id, "investigation_id", 128)
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
-                        """SELECT snapshot FROM sw_police.investigation_record
+                        """SELECT record_version,snapshot FROM sw_police.investigation_record
                            WHERE investigation_id=%s""", (investigation_id,)
                     )
                     row = cur.fetchone()
             if row is None:
                 return None
-            snapshot = row[0]
+            snapshot = row[1]
             if isinstance(snapshot, str):
                 snapshot = json.loads(snapshot)
-            return restore_investigation(snapshot)
+            return restore_investigation(snapshot), int(row[0])
         except Exception as exc:
             raise PostgresInvestigationPortError("BP16 investigation read failed") from exc
 
+    def get(self, investigation_id: str) -> Investigation | None:
+        result = self.get_versioned(investigation_id)
+        return result[0] if result is not None else None
 
     def bind_checkpoint(self, checkpoint_id: str, investigation_id: str,
                         expected_version: int) -> dict:
