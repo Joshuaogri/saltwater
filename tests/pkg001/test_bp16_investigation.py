@@ -417,7 +417,8 @@ class BP16InvestigationTests(unittest.TestCase):
         lead = next(x for x in restored.items if x.record_id=="LEAD-UNRESOLVED-CLOSE")
         self.assertEqual(restored.status, "CLOSED")
         self.assertEqual(lead.status, "UNASSESSED")
-        self.assertIn("BP19:STATEMENT-UNRESOLVED", restored.source_refs)
+        lead_attributes = dict(lead.attributes)
+        self.assertEqual(lead_attributes["source_refs"], ("BP19:STATEMENT-UNRESOLVED",))
         self.assertEqual(dict(lead.attributes)["source_versions"],
             (("BP19:STATEMENT-UNRESOLVED","v2"),))
 
