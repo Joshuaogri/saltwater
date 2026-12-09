@@ -117,6 +117,7 @@ class InvestigationTask:
     priority: str = "NORMAL"
     due_tick: int | None = None
     attempt_of: str | None = None
+    idempotency_key: str | None = None
     assignment_history: tuple[tuple[str, str, int, str], ...] = ()
 
 
@@ -196,14 +197,30 @@ def add_task(inv: Investigation, *, task_id: str, description: str,
              knowledge_refs: tuple[str, ...] = (),
              dependencies: tuple[str, ...] = (),
              priority: str = "NORMAL", due_tick: int | None = None,
-             attempt_of: str | None = None) -> Investigation:
+             attempt_of: str | None = None,
+             idempotency_key: str | None = None) -> Investigation:
     if not isinstance(inv, Investigation) or inv.status == "CLOSED":
         raise InvestigationError("an open investigation is required")
     task_id, description = _required(task_id, "task_id"), _required(description, "description")
+    deps = tuple(_required(x, "dependency") for x in dependencies)
+    if idempotency_key is not None:
+        idempotency_key = _required(idempotency_key, "idempotency_key")
+        prior = next((t for t in inv.tasks if t.idempotency_key == idempotency_key), None)
+        if prior is not None:
+            same_request = (
+                prior.task_id == task_id and prior.description == description
+                and prior.required_capabilities == tuple(sorted(set(required_capabilities)))
+                and prior.required_authorities == tuple(sorted(set(required_authorities)))
+                and prior.knowledge_refs == tuple(sorted(set(knowledge_refs)))
+                and prior.dependencies == deps and prior.priority == priority
+                and prior.due_tick == due_tick and prior.attempt_of == attempt_of
+            )
+            if same_request:
+                return inv
+            raise InvestigationError("task idempotency key was already used for a different request")
     if any(t.task_id == task_id for t in inv.tasks):
         raise InvestigationError("task IDs must be unique within an investigation")
     known_ids = {t.task_id for t in inv.tasks}
-    deps = tuple(_required(x, "dependency") for x in dependencies)
     if len(deps) != len(set(deps)) or task_id in deps or any(x not in known_ids for x in deps):
         raise InvestigationError("task dependencies must be unique existing task IDs")
     if any(_required(x, "capability") == "" for x in required_capabilities):
@@ -224,7 +241,7 @@ def add_task(inv: Investigation, *, task_id: str, description: str,
     task = InvestigationTask(task_id, description, "OPEN", None, tick,
         tuple(sorted(set(required_capabilities))), tuple(sorted(set(required_authorities))),
         tuple(sorted(set(knowledge_refs))), deps, priority=priority,
-        due_tick=due_tick, attempt_of=attempt_of)
+        due_tick=due_tick, attempt_of=attempt_of, idempotency_key=idempotency_key)
     return replace(inv, status="ACTIVE", tasks=inv.tasks + (task,), events=events, version=inv.version + 1)
 
 
@@ -1120,6 +1137,7 @@ def investigation_snapshot(inv: Investigation) -> dict[str, Any]:
             "dependencies": list(t.dependencies), "result_category": t.result_category,
             "result_summary": t.result_summary, "priority": t.priority,
             "due_tick": t.due_tick, "attempt_of": t.attempt_of,
+            "idempotency_key": t.idempotency_key,
             "assignment_history": [list(x) for x in t.assignment_history]} for t in inv.tasks],
         "items": [{"record_id": x.record_id, "kind": x.kind, "status": x.status,
             "created_by": x.created_by, "created_tick": x.created_tick,
