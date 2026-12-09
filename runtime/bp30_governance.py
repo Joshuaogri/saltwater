@@ -415,3 +415,85 @@ def acknowledge_review_handover_with_notice(notification_service,
         actor_ref=actor_ref, tick=tick, event_id=event_id, reason=reason,
     )
     return updated, notice
+
+
+@dataclass(frozen=True, slots=True)
+class AuthorityGrant:
+    authority_ref: str
+    holder_ref: str
+    action: str
+    scope_ref: str
+    effective_from_tick: int
+    expires_at_tick: int | None
+    status: str
+    events: tuple[GovernanceEvent, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class AuthorityRegister:
+    grants: tuple[AuthorityGrant, ...] = ()
+
+
+def grant_authority(register: AuthorityRegister, *, authority_ref: str,
+                    holder_ref: str, action: str, scope_ref: str,
+                    effective_from_tick: int, expires_at_tick: int | None,
+                    actor_ref: str, tick: int, event_id: str,
+                    reason: str) -> AuthorityRegister:
+    if not isinstance(register, AuthorityRegister):
+        raise GovernanceError("BP30 authority register is required")
+    ref, holder = _req(authority_ref, "authority_ref"), _req(holder_ref, "holder_ref")
+    action_value, scope = _req(action, "action"), _req(scope_ref, "scope_ref")
+    if type(effective_from_tick) is not int or effective_from_tick < 0:
+        raise GovernanceError("authority effective tick must be non-negative")
+    if expires_at_tick is not None and (type(expires_at_tick) is not int or expires_at_tick <= effective_from_tick):
+        raise GovernanceError("authority expiry must follow its effective tick")
+    if type(tick) is not int or tick < effective_from_tick:
+        raise GovernanceError("grant record tick cannot precede its effective tick")
+    if any(x.authority_ref == ref and x.status == "ACTIVE" for x in register.grants):
+        raise GovernanceError("an active authority grant with this reference already exists")
+    event = GovernanceEvent(_req(event_id, "event_id"), "AUTHORITY_GRANTED",
+        _actor(actor_ref), tick, _req(reason, "reason"))
+    if any(event.event_id == e.event_id for x in register.grants for e in x.events):
+        raise GovernanceError("authority event IDs must be unique")
+    grant = AuthorityGrant(ref, holder, action_value, scope, effective_from_tick,
+        expires_at_tick, "ACTIVE", (event,))
+    return AuthorityRegister(register.grants + (grant,))
+
+
+def revoke_authority(register: AuthorityRegister, *, authority_ref: str,
+                    actor_ref: str, tick: int, event_id: str,
+                    reason: str) -> AuthorityRegister:
+    grants = list(register.grants)
+    index = next((i for i, x in enumerate(grants)
+                  if x.authority_ref == authority_ref and x.status == "ACTIVE"), None)
+    if index is None:
+        raise GovernanceError("active authority grant not found")
+    grant = grants[index]
+    last = grant.events[-1].tick if grant.events else grant.effective_from_tick
+    if type(tick) is not int or tick < last:
+        raise GovernanceError("authority revocation tick must be monotonic")
+    if any(event.event_id == event_id for x in grants for event in x.events):
+        raise GovernanceError("authority event IDs must be unique")
+    event = GovernanceEvent(_req(event_id, "event_id"), "AUTHORITY_REVOKED",
+        _actor(actor_ref), tick, _req(reason, "reason"))
+    grants[index] = replace(grant, status="REVOKED", events=grant.events + (event,))
+    return AuthorityRegister(tuple(grants))
+
+
+def require_governance_authority(register: AuthorityRegister, *,
+                                 authority_ref: str, holder_ref: str,
+                                 action: str, scope_ref: str, tick: int) -> AuthorityGrant:
+    if not isinstance(register, AuthorityRegister):
+        raise PermissionError("a BP30 authority register is required")
+    if type(tick) is not int or tick < 0:
+        raise GovernanceError("authority check tick must be non-negative")
+    grant = next((x for x in register.grants
+        if x.authority_ref == authority_ref and x.holder_ref == holder_ref
+        and x.action == action and x.scope_ref in {scope_ref, "*"}), None)
+    if grant is None or grant.status != "ACTIVE":
+        raise PermissionError("BP30 authority does not cover this holder, action and scope")
+    if tick < grant.effective_from_tick or (grant.expires_at_tick is not None and tick >= grant.expires_at_tick):
+        raise PermissionError("BP30 authority is not effective at this tick")
+    if any(e.kind == "AUTHORITY_REVOKED" and e.tick <= tick for e in grant.events):
+        raise PermissionError("BP30 authority has been revoked")
+    return grant
