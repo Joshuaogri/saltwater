@@ -8,9 +8,9 @@ class BP13ClassificationTests(unittest.TestCase):
     def test_catalogue_is_small_and_versioned(self):
         summary = catalogue_summary()
         self.assertEqual(summary["version"], "SW-CRIME-CLASSIFICATION-V1")
-        self.assertEqual(summary["crime_categories"], 24)
+        self.assertEqual(summary["crime_categories"], 29)
         self.assertEqual(summary["non_crime_categories"], 8)
-        self.assertEqual(summary["gameplay_families"], 166)
+        self.assertEqual(summary["gameplay_families"], 196)
 
     def test_npc_director_can_classify_a_crime(self):
         result = classify(
