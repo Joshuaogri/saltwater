@@ -91,8 +91,8 @@ def compatible_archetypes(rows: Iterable[dict[str, Any]], family_code: str) -> l
         score = sum(1 for token in tokens if token in context)
         scored.append((score, row))
     positive = [row for score, row in scored if score > 0]
-    # Never narrow to fewer than four choices; this keeps useful scenario variety.
-    if len(positive) >= 4:
+    # A family-specific match is safer than retaining contradictory generic settings.
+    if positive:
         return positive
     return family_rows
 
@@ -134,7 +134,7 @@ def apply_variation_effects(
         if match is not None:
             if profile_key == "relationship" and updated[profile_key].get("authority") == "BP36_SOCIAL_CONTEXT":
                 continue
-            updated[profile_key] = dict(match)
+            updated[profile_key] = {**dict(match), **{k: v for k, v in updated[profile_key].items() if k not in match}}
     return updated, {"code": variation_code, "applied": True, "description": effect["description"], "changed_profiles": sorted(k for k in effect if k in lookup_keys)}
 
 def validate_contextual_coherence(
