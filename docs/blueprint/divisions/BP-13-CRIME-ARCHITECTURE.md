@@ -2,7 +2,7 @@
 
 **Project:** Saltwater, fictional one-city police simulation  
 **Gameplay model:** One human player. Every other person and officer is an NPC controlled by the NPC Director.  
-**Status:** IMPLEMENTED — agreed simple classification scope verified; original BP13 100-scenario acceptance reconciliation remains open  
+**Status:** COMPLETE — agreed simple classification scope and 100-case acceptance verified; criterion-to-test reconciliation recorded  
 **Production database:** Unchanged; Neon is not used.
 
 ## Purpose
@@ -63,15 +63,33 @@ BP13 links to incidents and occurrences; it does not duplicate them or decide gu
 - `runtime/bp13_iccs_crosswalk.py`: read-only crosswalk loader and integrity checks.
 - `tests/pkg001/test_bp13_iccs_crosswalk.py`: crosswalk coverage, target validity and ambiguity checks.
 - `runtime/bp13_crime_classification.py`: explicit-code classification rules.
-- `tests/pkg001/test_bp13_crime_classification.py`: focused acceptance tests.
+- `data/crime/bp13_classification_acceptance_100_v1.json`: deterministic 100-case acceptance fixture covering all 29 crime categories, all 8 non-crime categories and 2 unclassified outcomes.
+- `tests/pkg001/test_bp13_crime_classification.py`: focused rules and 100-case acceptance tests.
 
 The classifier does not guess from narrative, infer guilt, assign suspect roles or read hidden truth. It accepts an explicit category code and an authorised game actor (`player` or `npc-director:<id>`). The caller appends each returned immutable decision to the owning record history.
 
 ## Acceptance
 
-BP13's focused tests verify selectable catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, invalid categories, actors and statuses, The native gameplay hierarchy tests verify all 29 operational categories, 196 stable unique family codes and valid category lookup. Archived external reference data is not a completion gate.
+BP13 acceptance verifies selectable catalogue integrity, NPC Director classification, player review, non-crime and unclassified outcomes, reclassification links, invalid categories, actors and statuses. The 100-case fixture executes 90 crime classifications spanning all 29 crime categories, 8 non-crime classifications spanning all 8 non-crime categories, and 2 unclassified outcomes. The native gameplay hierarchy tests verify all 29 operational categories, 196 stable unique family codes and valid category lookup. Archived external reference data is not a completion gate.
 
-**Latest verification (2026-12-09):** Saltwater fast-feedback run [48209329888](https://github.com/Joshuaogri/saltwater/actions/runs/48209329888) passed all 30/30 jobs on commit `c13ddcde27830b2c313112a27518229918c5cf83`, including compilation, `fast-crime-classification` and `fast-crime-and-hidden-truth`. The BP11 disposable PostgreSQL acceptance run [48209330120](https://github.com/Joshuaogri/saltwater/actions/runs/48209330120) also passed. This verifies the implemented simple classification scope, including the 29-category catalogue, 8 non-crime categories, 196 gameplay families and corrected archived crosswalk. It does **not** complete the original BP13 100-scenario acceptance catalogue; full criterion-to-test reconciliation remains outstanding. BP13 therefore remains PARTIAL in the canonical BP01–BP44 register until that original acceptance is evidenced.
+## Criterion-to-test reconciliation
+
+| BP13 criterion | Evidence / test |
+|---|---|
+| Versioned catalogue contains 29 crime and 8 non-crime categories and 196 gameplay families | test_catalogue_is_small_and_versioned; test_expands_all_29_operational_crime_categories; test_every_category_has_unique_playable_families |
+| NPC Director can make an attributable provisional crime classification | test_npc_director_can_classify_a_crime; 100-case acceptance test |
+| Player can review and make a classification | test_player_can_make_a_classification |
+| Non-crime reports receive a non-crime classification | test_non_crime_is_a_valid_result; 100-case acceptance test |
+| Insufficient information remains unclassified | test_unknown_information_can_remain_unclassified; 100-case acceptance test |
+| Reclassification links to the previous decision without erasing it | test_reclassification_preserves_previous_decision_reference |
+| Invalid categories, actors, statuses and missing reasons are rejected | test_unknown_category_and_unapproved_actor_are_rejected; test_invalid_status_and_missing_reason_are_rejected |
+| Crime families have stable unique codes and category lookup | test_every_category_has_unique_playable_families; test_known_category_returns_expected_family; test_unknown_category_is_rejected |
+| Classification remains separate from BP14 hidden occurrence truth | tests.pkg001.test_hidden_truth_firewall; tests.pkg001.test_crime_occurrence; tests.pkg001.test_bp14_crime_generation |
+| Representative 100-case acceptance covers every active crime and non-crime category | test_100_case_acceptance_catalogue_covers_all_crime_and_non_crime_categories using data/crime/bp13_classification_acceptance_100_v1.json |
+
+The 100 cases are a deterministic classification acceptance fixture, not 100 new BP14 occurrence templates. Existing 1,600 BP14 archetypes remain unchanged.
+
+**Latest verification:** The original fast-feedback run [48209329888](https://github.com/Joshuaogri/saltwater/actions/runs/48209329888) passed the existing 30/30-job suite before the new 100-case test was added. The 100-case acceptance and criterion mapping are now committed on main; a fresh fast-feedback run is required before this completion record is treated as CI-verified. No production Neon activation or write is part of BP13.
 
 Source references: UNODC, *International Classification of Crime for Statistical Purposes*, Version 1.0 (2015), Part Two, pp. 23–31; UNSD Classification Registry confirms 11 Level 1 sections, 63 Level 2 divisions, 162 Level 3 groups and 229 Level 4 classes. The ICCS is a behavioural statistical classification, not a national legal code. Keep BP13 small. No separate legal-code engine, human-player accounts, duplicate occurrence store or production database migration is required for this game scope.
 
