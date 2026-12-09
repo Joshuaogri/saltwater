@@ -26,7 +26,8 @@ class BP13GameCrimeHierarchyTests(unittest.TestCase):
 
     def test_game_taxonomy_does_not_claim_iccs_group_or_class_equivalence(self):
         rules = " ".join(game_crime_hierarchy()["design_rules"]).lower()
-        self.assertIn("does not claim to reproduce iccs", rules)
+        self.assertIn("external catalogues are optional background research only", rules)
+        self.assertIn("do not control saltwater categories", rules)
 
 if __name__ == "__main__":
     unittest.main()
