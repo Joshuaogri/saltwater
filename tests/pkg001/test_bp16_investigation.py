@@ -16,6 +16,103 @@ class BP16InvestigationTests(unittest.TestCase):
         self.inv = create_investigation(investigation_id="I-1", case_id="C-1",
             title="Main enquiry", actor_ref="player", tick=1)
 
+
+    def test_task_dependencies_block_start_and_priority_deadline_are_canonical(self):
+        inv = add_task(self.inv, task_id="T-A", description="First task",
+            actor_ref="player", tick=2, reason="Plan", priority="HIGH", due_tick=20)
+        inv = add_task(inv, task_id="T-B", description="Dependent task",
+            actor_ref="player", tick=3, reason="Plan", dependencies=("T-A",), due_tick=25)
+        inv = update_task(inv, task_id="T-B", new_status="ASSIGNED",
+            owner_ref="npc-director:one", actor_ref="player", tick=4,
+            reason="Assign", event_id="E4")
+        with self.assertRaises(InvestigationError):
+            update_task(inv, task_id="T-B", new_status="IN_PROGRESS",
+                actor_ref="npc-director:one", tick=5, reason="Start too early", event_id="E5")
+        self.assertEqual(inv.tasks[0].priority, "HIGH")
+        self.assertEqual(inv.tasks[0].due_tick, 20)
+        self.assertEqual(len(inv.tasks[1].assignment_history), 1)
+
+    def test_task_retry_creates_linked_attempt_without_rewriting_prior(self):
+        from runtime.bp16_investigation import retry_task
+        inv = add_task(self.inv, task_id="T-OLD", description="Check record",
+            actor_ref="player", tick=2, reason="Assign")
+        inv = update_task(inv, task_id="T-OLD", new_status="ASSIGNED",
+            owner_ref="npc-director:one", actor_ref="player", tick=3,
+            reason="Assign", event_id="E3")
+        inv = update_task(inv, task_id="T-OLD", new_status="IN_PROGRESS",
+            actor_ref="npc-director:one", tick=4, reason="Start", event_id="E4")
+        inv = update_task(inv, task_id="T-OLD", new_status="COMPLETED",
+            actor_ref="npc-director:one", tick=5, reason="No record",
+            event_id="E5", result_category="NO_HIT", result_summary="No record located")
+        inv = retry_task(inv, prior_task_id="T-OLD", new_task_id="T-NEW",
+            actor_ref="player", tick=6, reason="New source now available")
+        old = next(x for x in inv.tasks if x.task_id=="T-OLD")
+        new = next(x for x in inv.tasks if x.task_id=="T-NEW")
+        self.assertEqual(old.result_category, "NO_HIT")
+        self.assertEqual(new.attempt_of, "T-OLD")
+
+    def test_lead_duplicate_link_and_reopening_preserve_prior_status(self):
+        from runtime.bp16_investigation import link_duplicate_leads
+        inv = add_work_item(self.inv, record_id="L-PRIMARY", kind="LEAD",
+            actor_ref="player", tick=2, reason="Record", attributes={"description":"A","basis":"B"})
+        inv = add_work_item(inv, record_id="L-DUP", kind="LEAD",
+            actor_ref="player", tick=3, reason="Record", attributes={"description":"A duplicate","basis":"B"})
+        inv = link_duplicate_leads(inv, primary_lead_id="L-PRIMARY", duplicate_lead_id="L-DUP",
+            actor_ref="player", tick=4, reason="Same report", event_id="LINK-1")
+        dup = next(x for x in inv.items if x.record_id=="L-DUP")
+        self.assertEqual(dup.status, "DUPLICATE")
+        inv = update_work_item(inv, record_id="L-DUP", status="REOPENED",
+            actor_ref="player", tick=5, reason="New distinct information", event_id="REOPEN-1")
+        dup = next(x for x in inv.items if x.record_id=="L-DUP")
+        history = dict(dup.attributes)["status_history"]
+        self.assertEqual(history[-1]["status"], "DUPLICATE")
+
+    def test_source_supersession_preserves_original_and_new_versions(self):
+        from runtime.bp16_investigation import record_source_supersession
+        inv = link_source(self.inv, source_ref="SRC-OLD", source_version="v1",
+            actor_ref="player", tick=2, reason="Initial", event_id="SRC-LINK")
+        inv = record_source_supersession(inv, old_source_ref="SRC-OLD",
+            new_source_ref="SRC-NEW", old_version="v1", new_version="v2",
+            actor_ref="player", tick=3, reason="Owner corrected source", event_id="SRC-CORR")
+        item = inv.items[-1]
+        self.assertEqual(dict(item.attributes)["prior_decisions_unchanged"], True)
+        self.assertIn("SRC-OLD", inv.source_refs)
+        self.assertIn("SRC-NEW", item.attributes[0][1] if False else dict(item.attributes)["new_source_ref"])
+
+    def test_hypothesis_assessment_requires_rationale_and_decisions_require_authority(self):
+        from runtime.bp16_investigation import add_hypothesis, record_decision
+        with self.assertRaises(InvestigationError):
+            add_hypothesis(self.inv, hypothesis_id="H-LOW", proposition="Maybe",
+                supporting_refs=("S1",), contrary_refs=("S2",), actor_ref="player",
+                tick=2, reason="Assess", subjective_confidence="LOW")
+        inv = add_hypothesis(self.inv, hypothesis_id="H-LOW", proposition="Maybe",
+            supporting_refs=("S1",), contrary_refs=("S2",), actor_ref="player",
+            tick=2, reason="Assess", subjective_confidence="LOW",
+            confidence_rationale="Limited and conflicting source material")
+        with self.assertRaises(InvestigationError):
+            add_work_item(inv, record_id="DEC-NOAUTH", kind="DECISION",
+                actor_ref="player", tick=3, reason="Decision",
+                attributes={"question":"Q","rationale":"R","decision":"D"})
+        inv = record_decision(inv, decision_id="DEC-AUTH", question="Q",
+            rationale="R", decision="D", authority_ref="AUTH:1",
+            actor_ref="player", tick=3, reason="Recorded decision")
+        self.assertEqual(dict(inv.items[-1].attributes)["authority_ref"], "AUTH:1")
+
+    def test_plan_report_and_paginated_register_are_explicitly_neutral(self):
+        from runtime.bp16_investigation import create_plan_version, create_investigation_report, investigation_register_page, investigation_completion_state
+        inv = create_plan_version(self.inv, plan_id="PLAN-1", version=1,
+            scope="Establish chronology", objectives=("OBJ-1",), actor_ref="player",
+            tick=2, reason="Working plan")
+        inv = create_investigation_report(inv, report_id="REPORT-1", as_of_tick=2,
+            author_ref="player", scope="Internal", summary="The available sources conflict.",
+            source_versions={"BP19:STMT-1":"v2"}, limitations=("Not independently verified",),
+            classification="INTERNAL", actor_ref="player", tick=3, reason="Draft")
+        page = investigation_register_page(inv, offset=0, limit=1)
+        self.assertEqual(len(page), 1)
+        state = investigation_completion_state(inv)
+        self.assertTrue(state["administratively_complete"])
+        self.assertIn("not a finding of truth", state["warning"])
+
     def test_references_bp15_case_without_copying_case(self):
         self.assertEqual(self.inv.case_id, "C-1")
         self.assertFalse(hasattr(self.inv, "case"))
@@ -130,7 +227,7 @@ class BP16InvestigationTests(unittest.TestCase):
     def test_decision_records_rationale_and_source_basis(self):
         inv = add_work_item(self.inv, record_id="D-1", kind="DECISION",
             actor_ref="player", tick=2, reason="Decision",
-            attributes={"question":"Whether to defer","rationale":"Await source response","alternatives":["continue","defer"]},
+            attributes={"question":"Whether to defer","rationale":"Await source response","authority_ref":"AUTH:PLAYER-DIRECTION","alternatives":["continue","defer"]},
             source_refs=("SRC-1",))
         self.assertEqual(inv.events[-1].source_refs, ("SRC-1",))
 
