@@ -93,3 +93,17 @@ The fast-feedback `crime-and-hidden-truth` group now includes the new expansion 
 ## Explicit exclusions and reuse
 
 The detailed catalogue is an additive BP14 layer: the original 1,600-entry catalogue remains unchanged, and the new 1,960-entry catalogue is derived from BP13’s existing 29-category/196-family hierarchy. No second crime taxonomy, NPC Director, simulation clock, incident store, case store or relationship authority is created. BP36 remains the authority for verified social relationships; BP12 owns incidents; BP13 owns classification; BP15 owns case lifecycle; BP16 owns player-directed investigation. No production Neon operation is part of this expansion.
+
+## Final completion record — 2026-12-09
+
+**Blueprint status: COMPLETE.** The original BP14 generator, catalogue, hidden-truth controls and prior acceptance remain in place. The final additive realism work is committed and verified:
+
+- Family-aware context filtering prevents implausible family/setting combinations by selecting compatible existing archetypes without rebuilding or replacing the catalogue.
+- Variation profiles now have concrete generated effects rather than labels alone. Depending on the selected profile, they alter occurrence chronology, reporting/discovery, affected-party counts, relationship-context handling, institutional referrals and related-event discovery.
+- Contextual coherence validation rejects inconsistent generated states, including invalid impact profiles, witness context that disagrees with witness evidence, chronology stages inconsistent with the timeline, and out-of-order availability ticks.
+- BP36 relationship authority remains protected: generated context cannot overwrite a verified BP36 relationship record.
+- Tick-gated disclosure and the exact `bingo` hidden-truth boundary remain intact.
+
+**Final verification:** commit [6015604f6f94ae6a623f23d62955471027cc5c0e](https://github.com/Joshuaogri/saltwater/commit/6015604f6f94ae6a623f23d62955471027cc5c0e); GitHub Actions fast-feedback run [48277728060](https://github.com/Joshuaogri/saltwater/actions/runs/48277728060) passed **30/30 jobs**. The crime-and-hidden-truth group passed **57 tests**, including **9 new BP14 realism tests**; Python compilation passed.
+
+**Scope qualification:** this is a verified implementation and regression-acceptance completion, not a claim that every possible combination across all catalogue archetypes and variation profiles has been exhaustively executed. No production Neon write, migration or upload was performed. Vercel was not used.
