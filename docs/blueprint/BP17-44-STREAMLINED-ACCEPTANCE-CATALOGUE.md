@@ -454,3 +454,14 @@
 4. Run focused catalogue/traceability tests and the existing fast-feedback workflow.
 5. Reconcile any missing mapping or evidence before changing blueprint completion status.
 6. No production Neon migration, upload, seed or data write is part of catalogue reduction.
+
+
+## 33. Initial legacy traceability crosswalks
+
+The following blueprint-specific crosswalks have been created and structurally checked. Each maps every legacy formal criterion ID to the consolidated parent catalogue. These are mappings, not pass results.
+
+- [BP17 — 125 VIC-AT IDs to 12 parent criteria](../implementation/BP17-legacy-to-streamlined-acceptance-crosswalk-2026-12-09.md)
+- [BP18 — 125 SUS-AT IDs to 12 parent criteria](../implementation/BP18-legacy-to-streamlined-acceptance-crosswalk-2026-12-09.md)
+- [BP19 — 140 INT-AT IDs to 12 parent criteria](../implementation/BP19-legacy-to-streamlined-acceptance-crosswalk-2026-12-09.md)
+
+**Crosswalk status:** BP17 125/125 unique legacy IDs mapped; BP18 125/125 unique legacy IDs mapped; BP19 140/140 unique legacy IDs mapped. The existing focused test methods have also been mapped to parent criteria for these three divisions. Test execution and full criterion evidence reconciliation remain separate and are not certified by the crosswalks.
