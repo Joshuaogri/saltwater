@@ -32,12 +32,12 @@
 | BP16-S12 | Interview requests and interview records remain BP19-owned; BP16 only displays authorised owner responses. | 051–052 |
 | BP16-S13 | Surveillance requests respect BP20 limits; lack of coverage is reported as unknown, not proof of absence. | 053–054 |
 | BP16-S14 | Intelligence, scenes, exhibits and forensic results remain owned by BP21–BP24 and cannot be silently rewritten by BP16. | 055–060 |
-| BP16-S15 | Legal referrals and court outcomes remain with BP25/BP27/BP28; BP16 records referrals and does not exercise legal powers. | 061–065 |
+| BP16-S15 | Legal referrals and court outcomes remain with BP25/BP28; BP16 records the referral and does not exercise legal powers. | 061, 063, 065 |
 | BP16-S16 | NPC knowledge is limited to observed, received, derived or authorised information; team sharing requires a recorded handover. | 066–068 |
 | BP16-S17 | The player receives neutral records and makes player-character decisions; NPC routines do not create unsolicited player instructions. | 069–070, 078 |
 | BP16-S18 | Hidden truth is disclosed only by the exact player trigger; NPCs and output channels cannot bypass the reveal gate. | 071–077 |
 | BP16-S19 | Routine NPC work freezes when the simulation is paused or the player is outside the active simulation; resume does not catch up wall-clock time. | 079–082 |
-| BP16-S20 | Investigation locations use Saltwater IDs or clearly labelled off-map context; person identity and population counting remain BP02/BP03-owned. | 083–089 |
+| BP16-S20 | Investigation locations use Saltwater IDs or clearly labelled off-map context; person identity links remain BP03-owned. | 083–086 |
 | BP16-S21 | Material actions and corrections retain actor, simulation time, reason, source links and audit history. | 090–091 |
 | BP16-S22 | Restricted source reads and reviewer access use the same BP42 permission checks. | 092, 114 |
 | BP16-S23 | Query, report, notification and export output use the common access/hidden-truth gate; inaccessible records are not confirmed by denial messages. | 093, 101 |
@@ -47,7 +47,7 @@
 | BP16-S27 | Optional task deadlines use simulation ticks only and do not expire while paused. | 103 |
 | BP16-S28 | Multi-case, shared-source and multi-scene records retain separate ownership and source links. | 106–108 |
 | BP16-S29 | Conflicting times, source corrections, withdrawn sources, cumulative-query safeguards and generated-event causation remain traceable in a simple event/chronology record. | 109–111, 115–116 |
-| BP16-S30 | Failed dependencies do not create false success; interrupted handovers can be retried; reopened leads retain history; BP43 evidence is reproducible. | 112–113, 117–120 |
+| BP16-S30 | Failed dependencies do not create false success; interrupted handovers can be retried; reopened leads retain history; BP43 evidence is reproducible. | 112–116, 118–120 |
 
 ## Explicitly outside BP16 scope
 

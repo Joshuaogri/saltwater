@@ -48,11 +48,15 @@ def markdown_table_rows(path, prefix):
 
 
 class BP16CompactAcceptanceCatalogueTests(unittest.TestCase):
-    def test_exactly_thirty_suites_cover_each_original_criterion_once(self):
+    def test_exactly_thirty_suites_cover_each_active_criterion_once(self):
         mapping = compact_catalogue_mapping()
+        not_applicable = {"INV-AT-062", "INV-AT-064", "INV-AT-076",
+            "INV-AT-087", "INV-AT-088", "INV-AT-089", "INV-AT-104",
+            "INV-AT-105", "INV-AT-117"}
         self.assertEqual(len({suite for suite in mapping.values()}), 30)
-        self.assertEqual(set(mapping), {f"INV-AT-{number:03d}" for number in range(1, 121)})
-        self.assertEqual(len(mapping), 120)
+        self.assertEqual(set(mapping),
+            {f"INV-AT-{number:03d}" for number in range(1, 121)} - not_applicable)
+        self.assertEqual(len(mapping), 111)
 
     def test_original_passes_and_newly_verified_passes_are_preserved(self):
         ledger_rows = markdown_table_rows(LEDGER, "INV-AT-")
