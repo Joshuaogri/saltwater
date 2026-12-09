@@ -13,7 +13,10 @@ EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-
 
 RUNS = {
     "48391742860": {
-        "commit": "12f73d2761a436cb54979dd64ac91734fd4e8803",\n        "environment": "fast-investigation-job",\n        "executed_at": datetime(2026, 12, 9, 19, 56, 21, tzinfo=timezone.utc),\n    },
+        "commit": "12f73d2761a436cb54979dd64ac91734fd4e8803",
+        "environment": "fast-investigation-job",
+        "executed_at": datetime(2026, 12, 9, 19, 56, 21, tzinfo=timezone.utc),
+    },
     "48388971191": {
         "commit": "06810936d333b7037a220e6eab25f757986e4a53",
         "environment": "fast-feedback",
