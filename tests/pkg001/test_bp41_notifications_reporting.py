@@ -33,7 +33,7 @@ class BP41Tests(unittest.TestCase):
     def test_delivery_requires_provider_receipt_and_is_not_acknowledgement(self):
         item = self.notification()
         with self.assertRaises(BP41Error):
-            self.service.record_delivery(item.notification_id, DeliveryState.DELIVERED)
+            self.service.record_delivery(item.notification_id, DeliveryState.DELIVERED, actor_ref="service:bp41-delivery")
         delivered = self.service.record_delivery(item.notification_id, DeliveryState.DELIVERED, "provider:receipt:1", actor_ref="service:bp41-delivery")
         self.assertEqual(delivered.interaction_state, InteractionState.UNREAD)
         self.assertEqual(delivered.delivery_state, DeliveryState.DELIVERED)
