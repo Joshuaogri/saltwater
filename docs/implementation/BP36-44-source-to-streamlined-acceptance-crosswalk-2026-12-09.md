@@ -29,9 +29,9 @@
 | BP36-AT-04 Multiple perspectives | Simple rules 3–5; dispute and correction | Tests cover dispute preserving prior assertion. One-sided/conflicting perspective breadth needs additional acceptance. |
 | BP36-AT-05 No guilt inference | Simple rule 8 | This is an explicit source invariant; no dedicated adversarial guilt-inference test is identified in the focused eight-test file. |
 | BP36-AT-06 Case relevance | “What BP36 does not own”; BP15/BP16 ownership boundary | No case-relevance owner adapter is listed in the compact implementation. |
-| BP36-AT-07 Privacy | Confidential visibility labels; deferred full BP42 permissions | Labels are stored, but full BP42 enforcement across search, aggregation and generated dialogue is expressly deferred. |
-| BP36-AT-08 NPC knowledge | Simple rules 8 and 10; deferred cross-domain NPC knowledge projection | NPC knowledge projection is expressly deferred; no pass claim. |
-| BP36-AT-09 Persistence and evidence | Deferred BP38/BP39 persistence; completion boundary | Compact runtime history is in-memory/append-only. Durable BP38/BP39 recovery integration is deferred; CI verification was pending in the source. |
+| BP36-AT-07 Privacy | Confidential visibility labels; BP42 permission enforcement | `read_relationship`, `read_household` and `read_household_membership` require an injected BP42 decision for exact actor/action/resource/purpose; absent, failed, denied and non-boolean decisions fail closed. Search, aggregation, generated dialogue and durable provider composition remain unimplemented. |
+| BP36-AT-08 NPC knowledge | Simple rules 8 and 10; cross-domain NPC knowledge projection | Protected read hooks can authorize an NPC Director actor, but per-NPC knowledge projection, source-visibility filtering, knowledge timing and dialogue integration remain unimplemented. No pass claim. |
+| BP36-AT-09 Persistence and evidence | Deferred BP38/BP39 persistence; completion boundary | Compact runtime history is in-memory/append-only. BP42 read hooks do not create persistence. Durable BP38/BP39 recovery integration remains deferred; current-commit CI verification is pending. |
 
 **Test inventory:** the eleven named tests cover sourced/unverified assertion, duplicate parties/source validation, explicit verification/audit, dispute history, immutable history, household basis, membership/population separation, and membership chronology. They do not cover all nine formal criteria end-to-end.
 
