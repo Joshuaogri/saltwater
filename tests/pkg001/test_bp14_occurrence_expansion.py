@@ -29,7 +29,7 @@ class BP14ExpansionTests(unittest.TestCase):
         args.update(overrides)
         return generate_expanded_occurrence(**args)
 
-    def test_catalogue_has_all_nine_expansion_dimensions(self):
+    def test_catalogue_has_all_expansion_dimensions(self):
         catalogue = load_expansion_catalogue()
         required = {
             "setting_contexts", "relationship_contexts", "impact_profiles",
@@ -57,6 +57,20 @@ class BP14ExpansionTests(unittest.TestCase):
         self.assertEqual(hidden["perpetrator_person_id"], result.occurrence.hidden_truth.perpetrator_person_id)
         self.assertEqual(hidden["victim_person_id"], result.occurrence.hidden_truth.victim_person_id)
         self.assertIn("NOT_A_BP36_VERIFIED_RELATIONSHIP", hidden["authority"])
+
+    def test_every_crime_family_generates_a_compatible_impact_profile(self):
+        from runtime.crime_scenario_catalogue import load_catalogue
+        templates = {}
+        for row in load_catalogue():
+            templates.setdefault(row["offence_family_code"], row)
+        for index, (family, template) in enumerate(sorted(templates.items())):
+            with self.subTest(family=family):
+                result = self.generate(
+                    seed=9000 + index,
+                    scenario_type_id=template["scenario_type_id"],
+                )
+                self.assertEqual(result.occurrence.offence_family_code, family)
+                self.assertNotEqual(result.impact_profile["code"], "")
 
     def test_expansion_is_deterministic_for_same_seed(self):
         self.assertEqual(self.generate(), self.generate())
