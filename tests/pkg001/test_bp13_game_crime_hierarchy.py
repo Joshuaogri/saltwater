@@ -5,7 +5,7 @@ from runtime.bp13_game_crime_hierarchy import crime_families_for_category, game_
 class BP13GameCrimeHierarchyTests(unittest.TestCase):
     def test_expands_all_existing_operational_crime_categories(self):
         self.assertEqual(game_crime_hierarchy_summary()["categories"], 16)
-        self.assertEqual(len(game_crime_hierarchy()["categories"]), 16)
+        self.assertEqual(len(game_crime_hierarchy()["categories"]), 24)
 
     def test_every_category_has_unique_playable_families(self):
         all_codes = []
@@ -14,11 +14,15 @@ class BP13GameCrimeHierarchyTests(unittest.TestCase):
             self.assertGreaterEqual(len(families), 1)
             all_codes.extend(item["code"] for item in families)
         self.assertEqual(len(all_codes), len(set(all_codes)))
-        self.assertGreaterEqual(len(all_codes), 80)
+        self.assertEqual(len(all_codes), 166)
 
     def test_known_category_returns_expected_family(self):
         labels = [item["label"] for item in crime_families_for_category("THEFT")]
         self.assertIn("Cargo and freight theft", labels)
+        sexual_labels = [item["label"] for item in crime_families_for_category("SEXUAL_VIOLENCE")]
+        self.assertIn("Rape", sexual_labels)
+        self.assertIn("Attempted rape", sexual_labels)
+        self.assertIn("Sexual assault", sexual_labels)
 
     def test_unknown_category_is_rejected(self):
         with self.assertRaises(ValueError):
