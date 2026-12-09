@@ -92,7 +92,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             purpose="Purpose", authority_ref="AUTH:20", actor_ref="player", tick=2, reason="Request")
         with self.assertRaises(SpecialistDispatchError):
             dispatch_specialist_request(inv, SpecialistRegistry(), request_id="REQ-BP20",
-                payload={"operation_id":"OP-1","purpose":"Purpose","scope":"Scope"},
+                payload={"operation_id":"OP-1","purpose":"Purpose"},
                 actor_ref="player", tick=3, event_id="E1")
         changed, registry, _ = dispatch_specialist_request(inv, SpecialistRegistry(),
             request_id="REQ-BP20", payload={"operation_id":"OP-1","purpose":"Purpose","scope":"Scope"},
