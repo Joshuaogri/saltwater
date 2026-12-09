@@ -1,0 +1,300 @@
+"""Compact BP12 NPC supervision extensions.
+
+These adapters reuse BP12's canonical assessment/decision ledgers and durable
+command-handover writer. They do not create duplicate incident or deployment
+records. The shared Simulation Director invokes the supervisor once per cycle.
+"""
+from __future__ import annotations
+
+import json
+from typing import Any, Callable
+
+from runtime.bp12_incident_operational_events import (
+    build_incident_command_handover_record,
+)
+
+
+_TERMINAL = {"CLOSED", "CANCELLED", "DUPLICATE_LINKED"}
+
+
+class PostgresIncidentAssessmentWriter:
+    """Apply an NPC escalation through BP12's existing assessment function."""
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted connection factory")
+        self._connect = connect
+
+    def record(self, *, incident_id: int, category_code: str, priority: int,
+               severity_code: str, confidence: str, rationale: str,
+               actor_ref: str, authority_ref: str, idempotency_key: str) -> int:
+        if type(incident_id) is not int or incident_id < 1:
+            raise ValueError("A positive incident ID is required.")
+        if type(priority) is not int or not 1 <= priority <= 5:
+            raise ValueError("Priority must be between 1 and 5.")
+        for name, value in (("category_code", category_code), ("rationale", rationale),
+                            ("actor_ref", actor_ref), ("authority_ref", authority_ref),
+                            ("idempotency_key", idempotency_key)):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} is required.")
+        if severity_code not in {"critical", "high", "moderate", "low", "unassessed"}:
+            raise ValueError("Unsupported incident severity.")
+        if confidence not in {"high", "medium", "low", "unverified", "unknown"}:
+            raise ValueError("Unsupported assessment confidence.")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT sw_incident.record_incident_assessment(%s,%s,%s,%s,%s,%s,%s,%s,%s,NULL)",
+                        (incident_id, category_code, priority, severity_code, confidence,
+                         rationale, actor_ref, authority_ref, idempotency_key),
+                    )
+                    row = cur.fetchone()
+                conn.commit()
+            if not row or type(row[0]) is not int or row[0] < 1:
+                raise RuntimeError("BP12 returned no assessment event.")
+            return row[0]
+        except Exception as exc:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            raise RuntimeError("NPC incident escalation could not be recorded.") from exc
+
+
+class PostgresIncidentDecisionWriter:
+    """Append an NPC command decision to BP12's existing immutable decision ledger."""
+
+    def __init__(self, connect: Callable[[], Any]):
+        if not callable(connect):
+            raise TypeError("connect must be a trusted connection factory")
+        self._connect = connect
+
+    def record(self, *, incident_id: int, decision_type: str, actor_ref: str,
+               authority_ref: str, tick: int, information_available: str,
+               options_considered: str, decision_text: str, rationale: str,
+               idempotency_key: str) -> int:
+        if type(incident_id) is not int or incident_id < 1 or type(tick) is not int or tick < 0:
+            raise ValueError("Incident identity and non-negative tick are required.")
+        fields = (decision_type, actor_ref, authority_ref, information_available,
+                  options_considered, decision_text, rationale, idempotency_key)
+        if any(not isinstance(value, str) or not value.strip() for value in fields):
+            raise ValueError("Decision type and provenance fields are required.")
+        source_ref = f"incident:{incident_id}:npc-decision:{idempotency_key}"
+        attributes = json.dumps({
+            "decision_type": decision_type, "actor_ref": actor_ref,
+            "authority_ref": authority_ref, "decision_text": decision_text,
+            "rationale": rationale,
+        }, separators=(",", ":"), sort_keys=True)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO sw_core.simulation_event(
+                          event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+                          source_ref,attributes,idempotency_key
+                        )
+                        SELECT et.event_type_id,now(),rs.world_tick,'incident',%s,%s,%s::jsonb,%s
+                        FROM sw_core.event_type et CROSS JOIN sw_runtime.state rs
+                        WHERE et.event_code='INCIDENT_DECISION_RECORDED'
+                          AND rs.singleton=1 AND rs.state=2 AND rs.player_present
+                          AND rs.world_tick >= %s
+                        RETURNING event_id
+                        """,
+                        (incident_id, source_ref, attributes, idempotency_key, tick),
+                    )
+                    event = cur.fetchone()
+                    if not event or type(event[0]) is not int or event[0] < 1:
+                        raise RuntimeError("No eligible BP12 decision event was created.")
+                    cur.execute(
+                        """
+                        INSERT INTO sw_incident.incident_decision(
+                          incident_id,decision_type,decision_maker_personnel_id,authority_ref,
+                          decision_tick,information_available,options_considered,decision_text,
+                          rationale,risk_accepted,review_trigger,source_event_id,source_ref
+                        ) VALUES (%s,%s,NULL,%s,%s,%s,%s,%s,%s,NULL,NULL,%s,%s)
+                        """,
+                        (incident_id, decision_type, authority_ref, tick,
+                         information_available, options_considered, decision_text,
+                         rationale, event[0], source_ref),
+                    )
+                conn.commit()
+            return event[0]
+        except Exception as exc:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            raise RuntimeError("NPC incident command decision could not be recorded.") from exc
+
+
+class BP12IncidentSupervisor:
+    """NPC-led escalation, major-incident command and shift handover coordinator."""
+
+    def __init__(self, *, assessment_writer: Any, decision_writer: Any,
+                 handover_writer: Any, select_commander: Callable[..., str]):
+        for name, obj, method in (
+            ("assessment_writer", assessment_writer, "record"),
+            ("decision_writer", decision_writer, "record"),
+            ("handover_writer", handover_writer, "record"),
+        ):
+            if not callable(getattr(obj, method, None)):
+                raise TypeError(f"{name} must provide {method}()")
+        if not callable(select_commander):
+            raise TypeError("select_commander must be the NPC Director's selection function")
+        self.assessment_writer = assessment_writer
+        self.decision_writer = decision_writer
+        self.handover_writer = handover_writer
+        self.select_commander = select_commander
+
+    def escalate(self, incident: dict, *, tick: int,
+                 repeat_contact_count: int = 0, response_wait_ticks: int = 0) -> dict | None:
+        """Escalate one open incident on criticality, repeat contacts or delay."""
+        if not isinstance(incident, dict):
+            raise TypeError("incident must be a canonical incident snapshot")
+        incident_id = incident.get("incident_id")
+        status = incident.get("status")
+        if type(incident_id) is not int or incident_id < 1:
+            raise ValueError("A positive canonical incident ID is required.")
+        if status in _TERMINAL:
+            return None
+        if type(tick) is not int or tick < 0:
+            raise ValueError("A non-negative current tick is required.")
+        if type(repeat_contact_count) is not int or repeat_contact_count < 0:
+            raise ValueError("repeat_contact_count must be non-negative.")
+        if type(response_wait_ticks) is not int or response_wait_ticks < 0:
+            raise ValueError("response_wait_ticks must be non-negative.")
+        severity = incident.get("severity_code") or "unassessed"
+        priority = incident.get("priority")
+        if type(priority) is not int or not 1 <= priority <= 5:
+            priority = 5
+        reasons = []
+        if severity == "critical":
+            reasons.append("critical severity")
+        if repeat_contact_count >= 3:
+            reasons.append("three or more repeat contacts")
+        if response_wait_ticks >= 3:
+            reasons.append("response delay of at least three ticks")
+        if not reasons or (priority == 1 and severity == "critical"):
+            return None
+        next_priority = max(1, priority - 1)
+        next_severity = (
+            "critical" if severity == "high" and (repeat_contact_count >= 3 or response_wait_ticks >= 3)
+            else "high" if severity in {"moderate", "unassessed", "low"} else severity
+        )
+        rationale = "NPC supervisor escalation: " + "; ".join(reasons) + "."
+        key = f"bp12-escalation:{incident_id}:{tick}:{next_priority}:{next_severity}"
+        event_id = self.assessment_writer.record(
+            incident_id=incident_id,
+            category_code=str(incident.get("category_code") or "unclassified"),
+            priority=next_priority, severity_code=next_severity, confidence="high",
+            rationale=rationale, actor_ref="npc-director:main",
+            authority_ref="BP42:npc.act;BP12:incident-escalation-policy-v1",
+            idempotency_key=key,
+        )
+        return {"incident_id": incident_id, "event_id": event_id,
+                "priority": next_priority, "severity_code": next_severity,
+                "rationale": rationale}
+
+    def declare_major_incident(self, incidents: list[dict], *, tick: int) -> dict | None:
+        """Declare command coordination for a critical incident or a 3+ incident cluster."""
+        if not isinstance(incidents, list) or not incidents:
+            raise ValueError("At least one incident snapshot is required.")
+        if type(tick) is not int or tick < 0:
+            raise ValueError("A non-negative current tick is required.")
+        active = []
+        cluster_refs = {row.get("cluster_ref") for row in incidents
+                        if isinstance(row, dict) and row.get("cluster_ref")}
+        if len(cluster_refs) > 1:
+            raise ValueError("Major incident group must share one canonical cluster reference.")
+        for row in incidents:
+            if not isinstance(row, dict) or type(row.get("incident_id")) is not int:
+                raise ValueError("Major incident group contains an invalid incident.")
+            if row.get("status") not in _TERMINAL:
+                active.append(row)
+        if not active:
+            return None
+        critical = any(row.get("severity_code") == "critical" for row in active)
+        if not critical and len(active) < 3:
+            return None
+        active.sort(key=lambda row: (
+            row.get("priority") if type(row.get("priority")) is int else 5,
+            row["incident_id"],
+        ))
+        lead = active[0]
+        commander = self.select_commander(exclude_ref=None, purpose="major_incident")
+        if not isinstance(commander, str) or not commander.strip():
+            raise RuntimeError("NPC Director did not select a major-incident commander.")
+        refs = [row.get("incident_ref") or f"incident:{row['incident_id']}" for row in active]
+        rationale = (
+            "Major incident declared by NPC Director: "
+            + ("critical severity" if critical else "three or more related active incidents")
+        )
+        event_id = self.decision_writer.record(
+            incident_id=lead["incident_id"],
+            decision_type="MAJOR_INCIDENT_COMMAND_DECLARED",
+            actor_ref="npc-director:main",
+            authority_ref="BP42:npc.act;BP12:major-incident-command-v1",
+            tick=tick,
+            information_available="Active incident group: " + ", ".join(refs),
+            options_considered="Continue separate local command or establish coordinated major-incident command",
+            decision_text=f"Major incident command assigned to {commander}; linked incidents: {', '.join(refs)}",
+            rationale=rationale,
+            idempotency_key=f"bp12-major-command:{lead['incident_id']}:{tick}",
+        )
+        return {"lead_incident_id": lead["incident_id"], "incident_ids": [
+            row["incident_id"] for row in active], "commander_ref": commander,
+            "event_id": event_id, "tick": tick, "status": "DECLARED"}
+
+    def handover_shift(self, contexts: list[dict], *, tick: int) -> list[dict]:
+        """NPC Director selects incoming commanders and persists accepted BP12 handovers."""
+        if not isinstance(contexts, list):
+            raise TypeError("handover contexts must be a list")
+        if type(tick) is not int or tick < 0:
+            raise ValueError("A non-negative current tick is required.")
+        results = []
+        for context in contexts:
+            if not isinstance(context, dict):
+                raise ValueError("Shift handover context is invalid.")
+            incident_id = context.get("incident_id")
+            outgoing = context.get("outgoing_commander_ref")
+            if type(incident_id) is not int or incident_id < 1 or not isinstance(outgoing, str) or not outgoing.strip():
+                raise ValueError("Shift handover requires incident and outgoing commander references.")
+            incoming = self.select_commander(exclude_ref=outgoing, purpose="shift_handover")
+            if not isinstance(incoming, str) or not incoming.strip() or incoming == outgoing:
+                raise RuntimeError("NPC Director did not select a different incoming commander.")
+            handover_ref = f"SHIFT-{incident_id}-{tick}"
+            source_ref = f"npc-shift-handover:{incident_id}:{tick}"
+            actor = "npc-director:main"
+            transfer = {
+                "record_ref": f"{handover_ref}:transfer", "source_ref": source_ref,
+                "world_tick": tick, "actor_ref": actor,
+                "responsibility_ref": f"incident:{incident_id}",
+                "from_ref": outgoing, "to_ref": incoming,
+            }
+            acknowledgement = {
+                "record_ref": f"{handover_ref}:ack", "source_ref": source_ref,
+                "world_tick": tick, "actor_ref": incoming,
+                "handover_ref": handover_ref, "recipient_ref": incoming,
+                "acknowledgement": "ACCEPTED",
+                "notes": "Incoming NPC commander accepts responsibility for the new shift",
+            }
+            document = build_incident_command_handover_record(
+                context["reconciliation"], handover_ref=handover_ref,
+                outgoing_commander_ref=outgoing, incoming_commander_ref=incoming,
+                prepared_by_ref=actor, authority_ref="BP42:npc.act;BP12:shift-handover-v1",
+                source_ref=source_ref, effective_world_tick=tick,
+                commander_decisions=context.get("commander_decisions", []),
+                outstanding_actions=context.get("outstanding_actions", []),
+                responsibility_transfers=[transfer],
+                acknowledgements=[acknowledgement],
+            )
+            if not document["handover_ready"]:
+                raise ValueError("Shift handover is not ready; unresolved deployments or actions remain.")
+            record_id = self.handover_writer.record(
+                document, idempotency_key=f"bp12-shift-handover:{incident_id}:{tick}"
+            )
+            results.append({"incident_id": incident_id, "handover_ref": handover_ref,
+                            "incoming_commander_ref": incoming, "record_id": record_id})
+        return results
