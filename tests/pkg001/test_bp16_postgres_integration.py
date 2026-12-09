@@ -222,6 +222,38 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
                 "00000000-0000-0000-0000-000000000000", world_tick=0
             )
 
+    def test_bp06_bp08_readiness_has_no_fabricated_opening_candidates_or_assignments(self):
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+
+        # PKG-001 deliberately starts without invented opening personnel or
+        # roster assignments. Verify the real consolidated SQL projections,
+        # not merely their function definitions, return no eligible candidates.
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.roster_slot_npc_candidates_at_tick(0)"
+                )
+                self.assertEqual(cur.fetchone()[0], 0)
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.roster_slot_eligibility_at_tick(0)"
+                )
+                self.assertEqual(cur.fetchone()[0], 0)
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.duty_roster_assignment "
+                    "WHERE assignment_state='assigned'"
+                )
+                self.assertEqual(cur.fetchone()[0], 0)
+
+        # A syntactically valid but absent canonical personnel UUID must still
+        # fail closed through the BP16 readiness adapter.
+        with self.assertRaisesRegex(
+            BP16NPCReadinessError, "BP06 personnel record does not exist"
+        ):
+            PostgresBP16NPCReadinessReader(connect).read(
+                "00000000-0000-0000-0000-000000000001", world_tick=0
+            )
+
     def test_concurrent_investigation_edits_preserve_winner_and_reject_stale_writer(self):
         def connect():
             return psycopg.connect(os.environ["DATABASE_URL"])
