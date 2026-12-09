@@ -1,0 +1,119 @@
+import unittest
+
+from runtime.bp12_incident_supervision import BP12IncidentSupervisor
+
+
+class Writer:
+    def __init__(self, result=101):
+        self.calls = []
+        self.result = result
+
+    def record(self, **kwargs):
+        self.calls.append(kwargs)
+        return self.result
+
+
+def supervisor():
+    assessments, decisions, handovers = Writer(), Writer(202), Writer(303)
+    def select_commander(*, exclude_ref, purpose):
+        return "npc:incoming" if exclude_ref else "npc:major-commander"
+    return BP12IncidentSupervisor(
+        assessment_writer=assessments, decision_writer=decisions,
+        handover_writer=handovers, select_commander=select_commander,
+    ), assessments, decisions, handovers
+
+
+class BP12IncidentSupervisionTests(unittest.TestCase):
+    def test_repeat_calls_escalate_priority_and_append_assessment(self):
+        service, assessments, _, _ = supervisor()
+        result = service.escalate({
+            "incident_id": 7, "status": "ACTIVE_MANAGEMENT",
+            "priority": 4, "severity_code": "moderate",
+            "category_code": "public_order",
+        }, tick=12, repeat_contact_count=3)
+        self.assertEqual(result["priority"], 3)
+        self.assertEqual(result["severity_code"], "high")
+        self.assertEqual(assessments.calls[0]["actor_ref"], "npc-director:main")
+
+    def test_terminal_incident_is_not_escalated(self):
+        service, assessments, _, _ = supervisor()
+        self.assertIsNone(service.escalate({
+            "incident_id": 7, "status": "CLOSED", "priority": 3,
+            "severity_code": "high",
+        }, tick=12, response_wait_ticks=8))
+        self.assertEqual(assessments.calls, [])
+
+    def test_no_escalation_without_a_trigger(self):
+        service, assessments, _, _ = supervisor()
+        self.assertIsNone(service.escalate({
+            "incident_id": 7, "status": "RECEIVED", "priority": 4,
+            "severity_code": "low",
+        }, tick=12))
+        self.assertEqual(assessments.calls, [])
+
+    def test_critical_incident_declares_major_command_and_records_decision(self):
+        service, _, decisions, _ = supervisor()
+        result = service.declare_major_incident([{
+            "incident_id": 7, "incident_ref": "SWI-7",
+            "status": "ACTIVE_MANAGEMENT", "priority": 1,
+            "severity_code": "critical",
+        }], tick=15)
+        self.assertEqual(result["commander_ref"], "npc:major-commander")
+        self.assertEqual(decisions.calls[0]["decision_type"], "MAJOR_INCIDENT_COMMAND_DECLARED")
+
+    def test_three_related_active_incidents_trigger_major_command(self):
+        service, _, decisions, _ = supervisor()
+        rows = [{
+            "incident_id": i, "incident_ref": f"SWI-{i}",
+            "cluster_ref": "cluster:abc", "status": "ACTIVE_MANAGEMENT",
+            "priority": 3, "severity_code": "moderate",
+        } for i in (1, 2, 3)]
+        result = service.declare_major_incident(rows, tick=20)
+        self.assertEqual(result["incident_ids"], [1, 2, 3])
+        self.assertEqual(len(decisions.calls), 1)
+
+    def test_unrelated_incident_groups_are_rejected(self):
+        service, _, decisions, _ = supervisor()
+        rows = [
+            {"incident_id": 1, "cluster_ref": "cluster:a", "status": "ACTIVE_MANAGEMENT"},
+            {"incident_id": 2, "cluster_ref": "cluster:b", "status": "ACTIVE_MANAGEMENT"},
+            {"incident_id": 3, "cluster_ref": "cluster:c", "status": "ACTIVE_MANAGEMENT"},
+        ]
+        with self.assertRaises(ValueError):
+            service.declare_major_incident(rows, tick=20)
+        self.assertEqual(decisions.calls, [])
+
+    def test_shift_handover_uses_npc_selection_and_existing_bp12_writer(self):
+        service, _, _, handovers = supervisor()
+        reconciliation = {
+            "incident_id": 7, "incident_status": "ACTIVE_MANAGEMENT",
+            "as_of_world_tick": 10, "assignments": [],
+            "unresolved_assignment_refs": [], "discrepancies": [],
+            "handover_ready": True, "read_only": True,
+        }
+        result = service.handover_shift([{
+            "incident_id": 7, "outgoing_commander_ref": "npc:outgoing",
+            "reconciliation": reconciliation,
+        }], tick=11)
+        self.assertEqual(result[0]["record_id"], 303)
+        self.assertEqual(result[0]["incoming_commander_ref"], "npc:incoming")
+        self.assertTrue(handovers.calls[0]["document"]["handover_ready"])
+
+    def test_shift_handover_fails_closed_with_unresolved_deployment(self):
+        service, _, _, handovers = supervisor()
+        reconciliation = {
+            "incident_id": 7, "incident_status": "ACTIVE_MANAGEMENT",
+            "as_of_world_tick": 10, "assignments": [],
+            "unresolved_assignment_refs": ["assignment:1"], "discrepancies": [],
+            "handover_ready": False, "read_only": True,
+        }
+        with self.assertRaises(ValueError):
+            service.handover_shift([{
+                "incident_id": 7, "outgoing_commander_ref": "npc:outgoing",
+                "reconciliation": reconciliation,
+            }], tick=11)
+        self.assertEqual(handovers.calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
