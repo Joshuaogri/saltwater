@@ -369,3 +369,132 @@ class PostgresRecordStore:
             )
         finally:
             conn.close()
+
+
+    def correct_record(
+        self, record_id: UUID, *, payload: dict[str, Any],
+        references: tuple[str, ...] | list[str] | None = None,
+        source_ref: str, actor_ref: str, recorded_tick: int,
+        reason: str, idempotency_key: str,
+    ) -> CanonicalRecord:
+        """Append a durable correction; never update an existing record row."""
+        if not isinstance(record_id, UUID):
+            raise RecordStoreError("record_id must be a UUID")
+        encoded = InMemoryRecordStore._payload(payload)
+        source = InMemoryRecordStore._text(source_ref, "source_ref", _REF, 160)
+        actor = InMemoryRecordStore._actor(actor_ref)
+        tick = InMemoryRecordStore._tick(recorded_tick)
+        why = InMemoryRecordStore._text(reason, "reason", maximum=500)
+        key = InMemoryRecordStore._text(idempotency_key, "idempotency_key", _KEY, 128)
+        new_id, event_id = uuid4(), uuid4()
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT record_id,owner_domain,record_type,schema_version,version,"
+                        "payload_json,references_json,source_ref,actor_ref,recorded_tick,"
+                        "idempotency_key,supersedes_record_id FROM sw_core.canonical_record "
+                        "WHERE record_id=%s FOR UPDATE", (record_id,),
+                    )
+                    base = cur.fetchone()
+                    if base is None:
+                        raise RecordStoreError("record does not exist")
+                    # Resolve the root, then lock it to serialize all corrections in this chain.
+                    root_id = record_id
+                    while True:
+                        cur.execute(
+                            "SELECT supersedes_record_id FROM sw_core.canonical_record "
+                            "WHERE record_id=%s", (root_id,),
+                        )
+                        parent = cur.fetchone()
+                        if parent is None or parent[0] is None:
+                            break
+                        root_id = parent[0]
+                    cur.execute(
+                        "SELECT record_id FROM sw_core.canonical_record "
+                        "WHERE record_id=%s FOR UPDATE", (root_id,),
+                    )
+                    cur.fetchone()
+                    signature_data = [str(root_id), encoded, None, source, actor, tick, why]
+                    cur.execute(
+                        "SELECT r.record_id,r.owner_domain,r.record_type,r.schema_version,r.version,"
+                        "r.payload_json,r.references_json,r.source_ref,r.actor_ref,r.recorded_tick,"
+                        "r.idempotency_key,r.supersedes_record_id,e.reason,r.content_digest "
+                        "FROM sw_core.canonical_record r JOIN sw_core.canonical_record_event e "
+                        "ON e.record_id=r.record_id AND e.idempotency_key=r.idempotency_key "
+                        "WHERE r.idempotency_key=%s AND e.event_type='RECORD_CORRECTED'",
+                        (key,),
+                    )
+                    prior = cur.fetchone()
+                    if prior is not None:
+                        prior_refs = prior[6] if not isinstance(prior[6], str) else json.loads(prior[6])
+                        requested_refs = prior_refs if references is None else InMemoryRecordStore._refs(references)
+                        signature_data[2] = list(requested_refs)
+                        digest = hashlib.sha256(json.dumps(
+                            signature_data, ensure_ascii=False, separators=(",", ":")
+                        ).encode("utf-8")).hexdigest()
+                        if prior[12] == why and prior[13] == digest:
+                            row = prior[:12]
+                        else:
+                            raise RecordStoreError("idempotency key conflicts with a different correction")
+                    else:
+                        cur.execute(
+                            "SELECT record_id,owner_domain,record_type,schema_version,version,"
+                            "payload_json,references_json,source_ref,actor_ref,recorded_tick,"
+                            "idempotency_key,supersedes_record_id FROM sw_core.canonical_record "
+                            "WHERE record_id=%s OR supersedes_record_id=%s "
+                            "ORDER BY version DESC LIMIT 1 FOR UPDATE",
+                            (root_id, root_id),
+                        )
+                        current = cur.fetchone()
+                        # Follow the chain to its leaf; the root lock serializes writers.
+                        while current is not None:
+                            cur.execute(
+                                "SELECT record_id,owner_domain,record_type,schema_version,version,"
+                                "payload_json,references_json,source_ref,actor_ref,recorded_tick,"
+                                "idempotency_key,supersedes_record_id FROM sw_core.canonical_record "
+                                "WHERE supersedes_record_id=%s", (current[0],),
+                            )
+                            child = cur.fetchone()
+                            if child is None:
+                                break
+                            current = child
+                        if current is None:
+                            raise RecordStoreError("record history is unavailable")
+                        if tick < current[9]:
+                            raise RecordStoreError("correction tick cannot precede the latest record version")
+                        current_refs = current[6] if not isinstance(current[6], str) else json.loads(current[6])
+                        refs = tuple(current_refs) if references is None else InMemoryRecordStore._refs(references)
+                        signature_data[2] = list(refs)
+                        digest = hashlib.sha256(json.dumps(
+                            signature_data, ensure_ascii=False, separators=(",", ":")
+                        ).encode("utf-8")).hexdigest()
+                        cur.execute(
+                            "INSERT INTO sw_core.canonical_record("
+                            "record_id,owner_domain,record_type,schema_version,version,payload_json,"
+                            "references_json,source_ref,actor_ref,recorded_tick,idempotency_key,"
+                            "content_digest,supersedes_record_id) "
+                            "VALUES (%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb,%s,%s,%s,%s,%s,%s) "
+                            "RETURNING record_id,owner_domain,record_type,schema_version,version,"
+                            "payload_json,references_json,source_ref,actor_ref,recorded_tick,"
+                            "idempotency_key,supersedes_record_id",
+                            (new_id,current[1],current[2],current[3],current[4]+1,encoded,
+                             json.dumps(refs),source,actor,tick,key,digest,current[0]),
+                        )
+                        row = cur.fetchone()
+                        cur.execute(
+                            "INSERT INTO sw_core.canonical_record_event("
+                            "event_id,record_id,event_type,actor_ref,recorded_tick,reason,idempotency_key"
+                            ") VALUES (%s,%s,'RECORD_CORRECTED',%s,%s,%s,%s)",
+                            (event_id,new_id,actor,tick,why,key),
+                        )
+            payload_value = row[5] if not isinstance(row[5], str) else json.loads(row[5])
+            refs_value = row[6] if not isinstance(row[6], str) else json.loads(row[6])
+            return CanonicalRecord(
+                row[0],row[1],row[2],row[3],row[4],
+                json.dumps(payload_value,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False),
+                tuple(refs_value),row[7],row[8],row[9],row[10],row[11],
+            )
+        finally:
+            conn.close()
