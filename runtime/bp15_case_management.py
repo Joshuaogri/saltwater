@@ -457,3 +457,49 @@ def case_management_metrics(cases: Sequence[PoliceCase], *, current_tick: int) -
             for case in rows for handover in case.handovers
         ),
     }
+
+
+
+def case_administration_payload(case: PoliceCase) -> dict:
+    """Return the complete JSON-safe administrative snapshot for durable BP15 storage."""
+    if not isinstance(case, PoliceCase):
+        raise TypeError("case must be a PoliceCase")
+    return {
+        "summary": case.summary,
+        "priority": case.priority,
+        "urgency": case.urgency,
+        "complexity": case.complexity,
+        "sensitivity": case.sensitivity,
+        "supervisor_ref": case.supervisor_ref,
+        "unit_ref": case.unit_ref,
+        "assisting_officer_refs": list(case.assisting_officer_refs),
+        "related_case_refs": list(case.related_case_refs),
+        "party_refs": [
+            {"party_ref": item.party_ref, "role": item.role}
+            for item in case.party_refs
+        ],
+        "document_refs": [
+            {"document_ref": item.document_ref, "category": item.category,
+             "version_ref": item.version_ref}
+            for item in case.document_refs
+        ],
+        "referrals": [
+            {"referral_id": item.referral_id, "institution_ref": item.institution_ref,
+             "purpose": item.purpose, "state": item.state, "created_tick": item.created_tick}
+            for item in case.referrals
+        ],
+        "reviews": [
+            {"review_id": item.review_id, "reviewer_ref": item.reviewer_ref,
+             "outcome": item.outcome, "reviewed_tick": item.reviewed_tick,
+             "next_review_tick": item.next_review_tick}
+            for item in case.reviews
+        ],
+        "handovers": [
+            {"handover_id": item.handover_id, "from_owner_ref": item.from_owner_ref,
+             "to_owner_ref": item.to_owner_ref, "initiated_tick": item.initiated_tick,
+             "acknowledged_tick": item.acknowledged_tick}
+            for item in case.handovers
+        ],
+        "next_review_tick": case.next_review_tick,
+        "closure_outcome": case.closure_outcome,
+    }
