@@ -4,7 +4,7 @@ import unittest
 
 import psycopg
 
-from runtime.bp15_case_port import PostgresCasePort
+from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp16_investigation import create_investigation, add_lead, add_objective
 from runtime.postgres_investigation_port import PostgresInvestigationPort
 
