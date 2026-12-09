@@ -35,6 +35,11 @@ A first playable expansion is now committed in `data/crime/reference_catalogues/
 
 The full ICCS Level 3/Level 4 reference import remains a separate outstanding source-data task. The 111 gameplay families are not represented as the official 162 ICCS groups or 229 ICCS classes. Additional national/regional reference crosswalks and detailed mapping review remain future expansions.
 
+
+## Supplementary international and national sources
+
+A source register is now maintained at `data/crime/reference_catalogues/supplementary_classification_sources_v1.json`. It records Eurostat's 2017 ICCS implementation guidance (including ECRIS/EULOCS correspondence material), Colombia's ICCS A.C. 2022 adaptation, the Dominican Republic's ICCS A.R.D. adaptation, and the UNODC-INEGI correspondence-table hub. These are registered as source material only; their detailed mappings have not yet been extracted or validated. Country-specific additions and exclusions must remain separate from the base ICCS.
+
 ## Ownership
 
 - **BP12:** owns incident records and incident lifecycle.
@@ -53,6 +58,8 @@ BP13 links to incidents and occurrences; it does not duplicate them or decide gu
 - `data/crime/reference_catalogues/saltwater_game_crime_hierarchy_v1.json`: 111 playable gameplay families across the 16 Saltwater crime categories.
 - `runtime/bp13_game_crime_hierarchy.py`: read-only game taxonomy loader and integrity checks.
 - `tests/pkg001/test_bp13_game_crime_hierarchy.py`: family coverage and uniqueness acceptance tests.
+- `data/crime/reference_catalogues/supplementary_classification_sources_v1.json`: source register for additional regional/national classification materials.
+- `tests/pkg001/test_bp13_supplementary_sources.py`: source-register integrity and honest extraction-status tests.
 - `runtime/bp13_iccs_crosswalk.py`: read-only crosswalk loader and integrity checks.
 - `tests/pkg001/test_bp13_iccs_crosswalk.py`: crosswalk coverage, target validity and ambiguity checks.
 - `runtime/bp13_crime_classification.py`: explicit-code classification rules.

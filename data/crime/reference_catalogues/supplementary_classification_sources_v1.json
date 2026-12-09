@@ -1,0 +1,68 @@
+{
+  "catalogue_id": "SW-CRIME-REFERENCE-SOURCES-V1",
+  "title": "Saltwater supplementary crime-classification source register",
+  "purpose": "Track official regional and national classification materials for future source-linked crosswalks. This register does not claim that mappings have already been extracted or validated.",
+  "sources": [
+    {
+      "source_id": "EUROSTAT-ICCS-GUIDELINES-2017",
+      "name": "EU Guidelines for the International Classification of Crime for Statistical Purposes",
+      "publisher": "Eurostat",
+      "version": "2017 edition",
+      "jurisdiction_scope": "European Union / European Statistical System",
+      "source_url": "https://ec.europa.eu/eurostat/documents/3859598/8305054/KS-GQ-17-010-EN-N.pdf/feefb266-becc-441c-8283-3f9f74b29156",
+      "relevant_content": [
+        "ICCS implementation guidance",
+        "ECRIS correspondence",
+        "EULOCS correspondence"
+      ],
+      "mapping_data_status": "REFERENCE_AVAILABLE_REQUIRES_EXTRACTION",
+      "mapping_policy": "Preserve ECRIS and EULOCS source identifiers and their distinct operational purposes; do not treat them as identical to ICCS."
+    },
+    {
+      "source_id": "COLOMBIA-ICCS-AC-2022",
+      "name": "Clasificación Internacional de Delitos con Fines Estadísticos Adaptada para Colombia",
+      "publisher": "UNODC-INEGI Center of Excellence / Colombia",
+      "version": "ICCS A.C. 2022",
+      "jurisdiction_scope": "Colombia",
+      "source_url": "https://www.cdeunodc.inegi.org.mx/unodc/files/sen/clasificacion/ICCS_A_C.pdf",
+      "relevant_content": [
+        "Colombia-adapted ICCS hierarchy",
+        "National adaptation notes",
+        "Source-specific category availability"
+      ],
+      "mapping_data_status": "REFERENCE_AVAILABLE_REQUIRES_EXTRACTION",
+      "mapping_policy": "Keep Colombia-only adaptations and disabled categories separate from the base UNODC ICCS."
+    },
+    {
+      "source_id": "DOMINICAN-REPUBLIC-ICCS-ARD",
+      "name": "Clasificación Internacional de Delitos con Fines Estadísticos Adaptada a República Dominicana",
+      "publisher": "Oficina Nacional de Estadística / UNODC-INEGI Center of Excellence",
+      "version": "ICCS A.R.D.",
+      "jurisdiction_scope": "Dominican Republic",
+      "source_url": "https://www.one.gob.do/media/zjdbgwmk/borrador-iccs-a-r-d.pdf",
+      "relevant_content": [
+        "Dominican Republic-adapted ICCS hierarchy",
+        "National category adaptations",
+        "Jurisdiction-specific terminology"
+      ],
+      "mapping_data_status": "REFERENCE_AVAILABLE_REQUIRES_EXTRACTION",
+      "mapping_policy": "Retain national additions, omissions and terminology as jurisdiction-specific; do not overwrite base ICCS labels."
+    },
+    {
+      "source_id": "UNODC-INEGI-CORRESPONDENCE-HUB",
+      "name": "UNODC-INEGI ICCS correspondence tables and implementation materials",
+      "publisher": "UNODC-INEGI Center of Excellence",
+      "version": "Online resource",
+      "jurisdiction_scope": "Multi-country reference hub",
+      "source_url": "https://www.cdeunodc.inegi.org.mx/unodc/index.php/inicio-international-classification-of-crime-for-statistical-purposes-materials/index.htm",
+      "relevant_content": [
+        "ICCS correspondence table templates",
+        "National classification implementation materials",
+        "Country-specific materials including Colombia, Mexico, Panama and Dominican Republic"
+      ],
+      "mapping_data_status": "REFERENCE_AVAILABLE_REQUIRES_EXTRACTION",
+      "mapping_policy": "Use the hub to locate source-specific tables; do not infer country mappings from the presence of a country link."
+    }
+  ],
+  "status": "SOURCE_REGISTER_ONLY"
+}
