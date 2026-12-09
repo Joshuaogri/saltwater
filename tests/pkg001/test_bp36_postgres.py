@@ -203,6 +203,26 @@ class BP36PostgresWriterTests(unittest.TestCase):
         self.assertIn("HOUSEHOLD_MEMBER_ENDED", cursor.calls[3][0])
         self.assertTrue(conn.committed)
 
+    def test_end_household_membership_exact_replay_returns_existing_successor(self):
+        event = (
+            "HOUSEHOLD_MEMBER_ENDED", "membership-ended-36", "player:1",
+            "membership:source:end:1", 20,
+            {"membership_id": "membership-active-36", "reason": "person moved out"},
+        )
+        cursor = Cursor(fetch_results=[event])
+        conn = Connection(cursor)
+        writer = BP36PostgresWriter(lambda: conn, lambda *args: True)
+        result = writer.end_household_membership(
+            membership_id="membership-active-36",
+            source_ref="membership:source:end:1",
+            reason="person moved out",
+            actor_kind="player", actor_ref="player:1",
+            tick=20, idempotency_key="bp36:membership:end:1",
+        )
+        self.assertEqual(result, "membership-ended-36")
+        self.assertEqual(len(cursor.calls), 1)
+        self.assertTrue(conn.committed)
+
     def test_household_write_requires_exactly_one_premises_or_temporary_basis(self):
         opened = []
         writer = BP36PostgresWriter(lambda: opened.append(True), lambda *args: True)
