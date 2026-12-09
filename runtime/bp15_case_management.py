@@ -1,19 +1,32 @@
-"""Compact BP15 case lifecycle for the fictional Saltwater game.
+"""BP15 case administration, supervision and lifecycle for fictional Saltwater.
 
-BP15 owns case identity and lifecycle only. BP12 incidents and BP13
-classification decisions are linked by reference and never copied or rewritten.
-Persistence is intentionally left to BP38/BP39; this module has no I/O.
+BP15 owns case administration and case-level chronology. Source records and
+investigative work remain with their owning blueprints. This module is pure,
+immutable and deterministic; persistence is provided separately.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Iterable
-
+from typing import Iterable, Sequence
 
 CASE_STATES = frozenset({
     "REGISTERED", "TRIAGE", "ALLOCATED", "ACTIVE", "SUSPENDED",
     "DORMANT", "COLD", "REVIEW", "REFERRED", "CLOSED",
 })
+PRIORITIES = frozenset({"CRITICAL", "HIGH", "MEDIUM", "LOW"})
+URGENCIES = frozenset({"IMMEDIATE", "URGENT", "ROUTINE", "DEFERRED"})
+COMPLEXITIES = frozenset({"STRAIGHTFORWARD", "STANDARD", "COMPLEX", "EXCEPTIONAL"})
+SENSITIVITIES = frozenset({"ORDINARY", "RESTRICTED", "HIGHLY_SENSITIVE"})
+PARTY_ROLES = frozenset({"REPORTING_PARTY", "AFFECTED_PARTY", "WITNESS", "SUBJECT", "OTHER"})
+DOCUMENT_CATEGORIES = frozenset({
+    "REPORT_REFERENCE", "STATEMENT_REFERENCE", "IMAGE_REFERENCE",
+    "RECORD_REFERENCE", "CORRESPONDENCE_REFERENCE", "COURT_REFERENCE", "OTHER",
+})
+REVIEW_OUTCOMES = frozenset({
+    "CONTINUE", "REASSIGN", "ESCALATE", "SUSPEND", "DORMANT",
+    "COLD_REVIEW", "REFER", "CLOSE_RECOMMENDED",
+})
+REFERRAL_STATES = frozenset({"PREPARED", "SENT", "ACKNOWLEDGED", "DECLINED", "COMPLETED", "WITHDRAWN"})
 _ALLOWED = {
     "REGISTERED": {"TRIAGE", "ALLOCATED", "ACTIVE", "CLOSED"},
     "TRIAGE": {"ALLOCATED", "ACTIVE", "SUSPENDED", "CLOSED"},
@@ -41,6 +54,47 @@ class CaseEvent:
     reason: str
     previous_state: str | None = None
     new_state: str | None = None
+    details: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class CaseParty:
+    party_ref: str
+    role: str
+
+
+@dataclass(frozen=True, slots=True)
+class CaseDocument:
+    document_ref: str
+    category: str
+    version_ref: str
+
+
+@dataclass(frozen=True, slots=True)
+class CaseReferral:
+    referral_id: str
+    institution_ref: str
+    purpose: str
+    state: str
+    created_tick: int
+
+
+@dataclass(frozen=True, slots=True)
+class CaseReview:
+    review_id: str
+    reviewer_ref: str
+    outcome: str
+    reviewed_tick: int
+    next_review_tick: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class CaseHandover:
+    handover_id: str
+    from_owner_ref: str | None
+    to_owner_ref: str
+    initiated_tick: int
+    acknowledged_tick: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +109,26 @@ class PoliceCase:
     incident_refs: tuple[str, ...]
     classification_decision_id: str | None
     events: tuple[CaseEvent, ...]
+    summary: str = ""
+    priority: str = "MEDIUM"
+    urgency: str = "ROUTINE"
+    complexity: str = "STANDARD"
+    sensitivity: str = "ORDINARY"
+    supervisor_ref: str | None = None
+    unit_ref: str | None = None
+    assisting_officer_refs: tuple[str, ...] = ()
+    related_case_refs: tuple[str, ...] = ()
+    party_refs: tuple[CaseParty, ...] = ()
+    document_refs: tuple[CaseDocument, ...] = ()
+    referrals: tuple[CaseReferral, ...] = ()
+    reviews: tuple[CaseReview, ...] = ()
+    handovers: tuple[CaseHandover, ...] = ()
+    next_review_tick: int | None = None
+    closure_outcome: str | None = None
+
+    @property
+    def last_event_tick(self) -> int:
+        return self.events[-1].tick if self.events else self.created_tick
 
 
 def _required(value: str, field: str) -> str:
@@ -72,15 +146,34 @@ def _actor(value: str) -> str:
     raise PermissionError("case actions must be performed by the player or NPC Director")
 
 
+def _choice(value: str, allowed: frozenset[str], field: str) -> str:
+    value = _required(value, field).upper()
+    if value not in allowed:
+        raise CaseManagementError(f"invalid {field}: {value}")
+    return value
+
+
+def _append(
+    case: PoliceCase, *, event_id: str, event_type: str, actor_ref: str,
+    tick: int, reason: str, details: tuple[tuple[str, str], ...] = (),
+    **changes,
+) -> PoliceCase:
+    if not isinstance(case, PoliceCase):
+        raise TypeError("case must be a PoliceCase")
+    event_id = _required(event_id, "event_id")
+    actor = _actor(actor_ref)
+    reason = _required(reason, "reason")
+    if type(tick) is not int or tick < case.last_event_tick:
+        raise CaseManagementError("case event tick must be a non-negative monotonic simulation tick")
+    if any(event.event_id == event_id for event in case.events):
+        raise CaseManagementError("case event IDs must be unique")
+    event = CaseEvent(event_id, event_type, actor, tick, reason, details=details)
+    return replace(case, events=case.events + (event,), **changes)
+
+
 def create_case(
-    *,
-    case_id: str,
-    title: str,
-    creation_basis: str,
-    actor_ref: str,
-    tick: int,
-    owner_ref: str | None = None,
-    incident_refs: Iterable[str] = (),
+    *, case_id: str, title: str, creation_basis: str, actor_ref: str, tick: int,
+    owner_ref: str | None = None, incident_refs: Iterable[str] = (),
     classification_decision_id: str | None = None,
 ) -> PoliceCase:
     """Create a case record; source incidents/classification remain BP12/BP13-owned."""
@@ -90,65 +183,273 @@ def create_case(
     actor = _actor(actor_ref)
     if type(tick) is not int or tick < 0:
         raise CaseManagementError("tick must be a non-negative integer")
-    owner = _actor(owner_ref) if owner_ref is not None else None
+    owner = _required(owner_ref, "owner_ref") if owner_ref is not None else None
     incidents = tuple(dict.fromkeys(_required(ref, "incident_ref") for ref in incident_refs))
-    classification = (
-        _required(classification_decision_id, "classification_decision_id")
-        if classification_decision_id is not None else None
-    )
-    event = CaseEvent(
-        event_id=f"{case_id}:E001", event_type="CASE_REGISTERED",
-        actor_ref=actor, tick=tick, reason=basis,
-        previous_state=None, new_state="REGISTERED",
-    )
-    return PoliceCase(
-        case_id, title, basis, actor, tick, "REGISTERED", owner,
-        incidents, classification, (event,),
-    )
+    classification = _required(classification_decision_id, "classification_decision_id") if classification_decision_id is not None else None
+    event = CaseEvent(f"{case_id}:E001", "CASE_REGISTERED", actor, tick, basis, None, "REGISTERED")
+    return PoliceCase(case_id, title, basis, actor, tick, "REGISTERED", owner,
+                      incidents, classification, (event,))
 
 
-def transition_case(
-    case: PoliceCase,
-    *,
-    event_id: str,
-    new_state: str,
-    actor_ref: str,
-    tick: int,
-    reason: str,
-) -> PoliceCase:
-    """Append one valid state event; CLOSED -> ACTIVE is an explicit reopening."""
+def transition_case(case: PoliceCase, *, event_id: str, new_state: str,
+                    actor_ref: str, tick: int, reason: str) -> PoliceCase:
+    """Append one valid state event; CLOSED -> ACTIVE is explicit reopening."""
     if not isinstance(case, PoliceCase):
         raise TypeError("case must be a PoliceCase")
+    new_state = _choice(new_state, CASE_STATES, "case state")
+    if new_state not in _ALLOWED.get(case.state, set()):
+        raise CaseManagementError(f"invalid case transition: {case.state} -> {new_state}")
+    event_type = "CASE_REOPENED" if case.state == "CLOSED" and new_state == "ACTIVE" else "CASE_STATE_CHANGED"
     event_id = _required(event_id, "event_id")
     actor = _actor(actor_ref)
     reason = _required(reason, "reason")
-    if type(tick) is not int or tick < case.created_tick:
-        raise CaseManagementError("transition tick cannot precede case creation")
-    if new_state not in _ALLOWED.get(case.state, set()):
-        raise CaseManagementError(f"invalid case transition: {case.state} -> {new_state}")
+    if type(tick) is not int or tick < case.last_event_tick:
+        raise CaseManagementError("transition tick cannot precede the last case event")
     if any(event.event_id == event_id for event in case.events):
         raise CaseManagementError("case event IDs must be unique")
-    event_type = "CASE_REOPENED" if case.state == "CLOSED" and new_state == "ACTIVE" else "CASE_STATE_CHANGED"
-    event = CaseEvent(
-        event_id, event_type, actor, tick, reason, case.state, new_state,
-    )
+    event = CaseEvent(event_id, event_type, actor, tick, reason, case.state, new_state)
     return replace(case, state=new_state, events=case.events + (event,))
 
 
-def assign_case(
-    case: PoliceCase, *, owner_ref: str, actor_ref: str, tick: int, reason: str,
-    event_id: str,
-) -> PoliceCase:
+def assign_case(case: PoliceCase, *, owner_ref: str, actor_ref: str,
+                tick: int, reason: str, event_id: str) -> PoliceCase:
     """Transfer case ownership with an attributable history event."""
-    if not isinstance(case, PoliceCase):
-        raise TypeError("case must be a PoliceCase")
-    owner = _actor(owner_ref)
-    actor = _actor(actor_ref)
-    event_id = _required(event_id, "event_id")
-    reason = _required(reason, "reason")
-    if type(tick) is not int or tick < case.created_tick:
-        raise CaseManagementError("assignment tick cannot precede case creation")
-    if any(event.event_id == event_id for event in case.events):
-        raise CaseManagementError("case event IDs must be unique")
-    event = CaseEvent(event_id, "CASE_OWNER_ASSIGNED", actor, tick, reason)
-    return replace(case, owner_ref=owner, events=case.events + (event,))
+    owner = _required(owner_ref, "owner_ref")
+    return _append(case, event_id=event_id, event_type="CASE_OWNER_ASSIGNED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("prior_owner_ref", case.owner_ref or ""), ("owner_ref", owner)),
+                   owner_ref=owner)
+
+
+def update_case_management(
+    case: PoliceCase, *, actor_ref: str, tick: int, event_id: str, reason: str,
+    summary: str | None = None, priority: str | None = None,
+    urgency: str | None = None, complexity: str | None = None,
+    sensitivity: str | None = None, supervisor_ref: str | None = None,
+    unit_ref: str | None = None,
+) -> PoliceCase:
+    """Update administrative assessment; priority, urgency and complexity are distinct."""
+    changes = {}
+    for name, value, allowed in (
+        ("priority", priority, PRIORITIES), ("urgency", urgency, URGENCIES),
+        ("complexity", complexity, COMPLEXITIES), ("sensitivity", sensitivity, SENSITIVITIES),
+    ):
+        if value is not None:
+            changes[name] = _choice(value, allowed, name)
+    if summary is not None:
+        if not isinstance(summary, str) or len(summary) > 2000:
+            raise CaseManagementError("summary must be text of at most 2000 characters")
+        changes["summary"] = summary.strip()
+    for name, value in (("supervisor_ref", supervisor_ref), ("unit_ref", unit_ref)):
+        if value is not None:
+            changes[name] = _required(value, name)
+    if not changes:
+        raise CaseManagementError("at least one case-management field must change")
+    details = tuple((key, str(value)) for key, value in sorted(changes.items()))
+    return _append(case, event_id=event_id, event_type="CASE_ADMINISTRATION_UPDATED",
+                   actor_ref=actor_ref, tick=tick, reason=reason, details=details, **changes)
+
+
+def assign_case_team(case: PoliceCase, *, actor_ref: str, tick: int,
+                     event_id: str, reason: str, assisting_officer_refs: Iterable[str]) -> PoliceCase:
+    refs = tuple(dict.fromkeys(_required(ref, "assisting_officer_ref") for ref in assisting_officer_refs))
+    if case.owner_ref and case.owner_ref in refs:
+        raise CaseManagementError("lead owner cannot also be listed as an assisting officer")
+    return _append(case, event_id=event_id, event_type="CASE_TEAM_UPDATED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("assisting_officer_refs", ",".join(refs)),),
+                   assisting_officer_refs=refs)
+
+
+def link_related_case(case: PoliceCase, *, related_case_ref: str, actor_ref: str,
+                      tick: int, event_id: str, reason: str) -> PoliceCase:
+    ref = _required(related_case_ref, "related_case_ref")
+    if ref == case.case_id:
+        raise CaseManagementError("a case cannot be related to itself")
+    if ref in case.related_case_refs:
+        raise CaseManagementError("related case is already linked")
+    return _append(case, event_id=event_id, event_type="CASE_RELATIONSHIP_LINKED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("related_case_ref", ref),),
+                   related_case_refs=case.related_case_refs + (ref,))
+
+
+def register_case_party(case: PoliceCase, *, party_ref: str, role: str,
+                        actor_ref: str, tick: int, event_id: str, reason: str) -> PoliceCase:
+    """Store BP17 party references and case roles, never duplicate person records."""
+    ref = _required(party_ref, "party_ref")
+    role = _choice(role, PARTY_ROLES, "party role")
+    if any(p.party_ref == ref for p in case.party_refs):
+        raise CaseManagementError("party is already linked to this case")
+    party = CaseParty(ref, role)
+    return _append(case, event_id=event_id, event_type="CASE_PARTY_LINKED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("party_ref", ref), ("role", role)),
+                   party_refs=case.party_refs + (party,))
+
+
+def register_case_document(case: PoliceCase, *, document_ref: str, category: str,
+                           version_ref: str, actor_ref: str, tick: int,
+                           event_id: str, reason: str) -> PoliceCase:
+    """Link a document/version; document contents and custody remain elsewhere."""
+    ref = _required(document_ref, "document_ref")
+    category = _choice(category, DOCUMENT_CATEGORIES, "document category")
+    version = _required(version_ref, "version_ref")
+    if any(d.document_ref == ref and d.version_ref == version for d in case.document_refs):
+        raise CaseManagementError("document version is already linked")
+    document = CaseDocument(ref, category, version)
+    return _append(case, event_id=event_id, event_type="CASE_DOCUMENT_LINKED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("document_ref", ref), ("category", category), ("version_ref", version)),
+                   document_refs=case.document_refs + (document,))
+
+
+def schedule_case_review(case: PoliceCase, *, next_review_tick: int,
+                         actor_ref: str, tick: int, event_id: str, reason: str) -> PoliceCase:
+    if type(next_review_tick) is not int or next_review_tick < tick:
+        raise CaseManagementError("next review tick cannot precede scheduling tick")
+    return _append(case, event_id=event_id, event_type="CASE_REVIEW_SCHEDULED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("next_review_tick", str(next_review_tick)),),
+                   next_review_tick=next_review_tick)
+
+
+def record_case_review(case: PoliceCase, *, review_id: str, reviewer_ref: str,
+                       outcome: str, actor_ref: str, tick: int, event_id: str,
+                       reason: str, next_review_tick: int | None = None) -> PoliceCase:
+    review_id = _required(review_id, "review_id")
+    reviewer = _required(reviewer_ref, "reviewer_ref")
+    outcome = _choice(outcome, REVIEW_OUTCOMES, "review outcome")
+    if any(r.review_id == review_id for r in case.reviews):
+        raise CaseManagementError("review IDs must be unique")
+    if next_review_tick is not None and (type(next_review_tick) is not int or next_review_tick < tick):
+        raise CaseManagementError("next review tick cannot precede review tick")
+    review = CaseReview(review_id, reviewer, outcome, tick, next_review_tick)
+    return _append(case, event_id=event_id, event_type="CASE_SUPERVISORY_REVIEWED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("review_id", review_id), ("reviewer_ref", reviewer), ("outcome", outcome)),
+                   reviews=case.reviews + (review,), next_review_tick=next_review_tick)
+
+
+def create_case_referral(case: PoliceCase, *, referral_id: str, institution_ref: str,
+                         purpose: str, actor_ref: str, tick: int,
+                         event_id: str, reason: str) -> PoliceCase:
+    referral_id = _required(referral_id, "referral_id")
+    institution = _required(institution_ref, "institution_ref")
+    purpose = _required(purpose, "purpose")
+    if any(r.referral_id == referral_id for r in case.referrals):
+        raise CaseManagementError("referral IDs must be unique")
+    referral = CaseReferral(referral_id, institution, purpose, "PREPARED", tick)
+    return _append(case, event_id=event_id, event_type="CASE_REFERRAL_PREPARED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("referral_id", referral_id), ("institution_ref", institution)),
+                   referrals=case.referrals + (referral,))
+
+
+def update_case_referral(case: PoliceCase, *, referral_id: str, new_state: str,
+                         actor_ref: str, tick: int, event_id: str, reason: str) -> PoliceCase:
+    state = _choice(new_state, REFERRAL_STATES, "referral state")
+    found = False
+    updated = []
+    for referral in case.referrals:
+        if referral.referral_id == referral_id:
+            found = True
+            allowed = {
+                "PREPARED": {"SENT", "WITHDRAWN"},
+                "SENT": {"ACKNOWLEDGED", "DECLINED", "WITHDRAWN"},
+                "ACKNOWLEDGED": {"COMPLETED", "DECLINED", "WITHDRAWN"},
+                "DECLINED": {"SENT", "WITHDRAWN"},
+                "COMPLETED": set(), "WITHDRAWN": set(),
+            }
+            if state not in allowed[referral.state]:
+                raise CaseManagementError(f"invalid referral transition: {referral.state} -> {state}")
+            updated.append(replace(referral, state=state))
+        else:
+            updated.append(referral)
+    if not found:
+        raise CaseManagementError("case referral not found")
+    return _append(case, event_id=event_id, event_type="CASE_REFERRAL_STATE_CHANGED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("referral_id", referral_id), ("state", state)),
+                   referrals=tuple(updated))
+
+
+def initiate_case_handover(case: PoliceCase, *, handover_id: str, to_owner_ref: str,
+                           actor_ref: str, tick: int, event_id: str, reason: str) -> PoliceCase:
+    handover_id = _required(handover_id, "handover_id")
+    to_owner = _required(to_owner_ref, "to_owner_ref")
+    if to_owner == case.owner_ref:
+        raise CaseManagementError("handover destination is already the case owner")
+    if any(h.handover_id == handover_id for h in case.handovers):
+        raise CaseManagementError("handover IDs must be unique")
+    handover = CaseHandover(handover_id, case.owner_ref, to_owner, tick, None)
+    return _append(case, event_id=event_id, event_type="CASE_HANDOVER_INITIATED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("handover_id", handover_id), ("to_owner_ref", to_owner)),
+                   handovers=case.handovers + (handover,))
+
+
+def acknowledge_case_handover(case: PoliceCase, *, handover_id: str,
+                              actor_ref: str, tick: int, event_id: str, reason: str) -> PoliceCase:
+    found = False
+    updated = []
+    new_owner = None
+    for handover in case.handovers:
+        if handover.handover_id == handover_id:
+            found = True
+            if handover.acknowledged_tick is not None:
+                raise CaseManagementError("handover is already acknowledged")
+            if actor_ref != handover.to_owner_ref and actor_ref != "player":
+                raise PermissionError("handover must be acknowledged by its recipient or player")
+            new_owner = handover.to_owner_ref
+            updated.append(replace(handover, acknowledged_tick=tick))
+        else:
+            updated.append(handover)
+    if not found:
+        raise CaseManagementError("case handover not found")
+    return _append(case, event_id=event_id, event_type="CASE_HANDOVER_ACKNOWLEDGED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("handover_id", handover_id), ("new_owner_ref", new_owner or "")),
+                   handovers=tuple(updated), owner_ref=new_owner)
+
+
+def record_case_closure_outcome(case: PoliceCase, *, outcome: str, actor_ref: str,
+                                tick: int, event_id: str, reason: str,
+                                outstanding_management_actions: int = 0) -> PoliceCase:
+    outcome = _required(outcome, "closure outcome").upper()
+    if outcome not in {"ADMINISTRATIVE", "REFERRED", "NO_FURTHER_ACTION", "DUPLICATE_LINKED", "OTHER"}:
+        raise CaseManagementError("invalid case closure outcome")
+    if type(outstanding_management_actions) is not int or outstanding_management_actions < 0:
+        raise CaseManagementError("outstanding management actions must be a non-negative integer")
+    if outstanding_management_actions:
+        raise CaseManagementError("case cannot be closure-cleared with outstanding management actions")
+    if any(r.state in {"PREPARED", "SENT", "ACKNOWLEDGED"} for r in case.referrals):
+        raise CaseManagementError("case cannot be closure-cleared while a referral is unresolved")
+    return _append(case, event_id=event_id, event_type="CASE_CLOSURE_CHECKLIST_PASSED",
+                   actor_ref=actor_ref, tick=tick, reason=reason,
+                   details=(("outcome", outcome), ("outstanding_actions", "0")),
+                   closure_outcome=outcome)
+
+
+def case_management_metrics(cases: Sequence[PoliceCase], *, current_tick: int) -> dict[str, int]:
+    """Deterministic management counts; no wall-clock or inferred staffing data."""
+    if type(current_tick) is not int or current_tick < 0:
+        raise CaseManagementError("current_tick must be a non-negative integer")
+    rows = tuple(cases)
+    return {
+        "total": len(rows),
+        "unallocated": sum(case.owner_ref is None for case in rows),
+        "open": sum(case.state != "CLOSED" for case in rows),
+        "closed": sum(case.state == "CLOSED" for case in rows),
+        "critical": sum(case.priority == "CRITICAL" for case in rows),
+        "overdue_reviews": sum(
+            case.next_review_tick is not None and case.next_review_tick < current_tick
+            for case in rows if case.state != "CLOSED"
+        ),
+        "high_complexity": sum(case.complexity in {"COMPLEX", "EXCEPTIONAL"} for case in rows),
+        "highly_sensitive": sum(case.sensitivity == "HIGHLY_SENSITIVE" for case in rows),
+        "pending_handovers": sum(
+            handover.acknowledged_tick is None
+            for case in rows for handover in case.handovers
+        ),
+    }
