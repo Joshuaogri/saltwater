@@ -9,7 +9,7 @@ from runtime.bp16_investigation import (
     add_lead, add_hypothesis, supersede_hypothesis, get_hypothesis_history, record_decision, submit_specialist_request,
     create_handover, record_npc_task_result, assign_npc_task,
     investigation_register_page, record_cross_case_source_link,
-    record_work_item_conflict, reconcile_work_item_conflict,
+    record_work_item_conflict, reconcile_work_item_conflict, record_source_supersession,
 )
 
 
@@ -86,6 +86,55 @@ class BP16InvestigationTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             get_hypothesis_history(inv, hypothesis_id="HYP-2",
                 actor_ref="player", access_policy=denied)
+
+    def test_source_supersession_links_affected_leads_without_rewriting_original_basis(self):
+        inv = link_source(self.inv, source_ref="SOURCE-OLD", actor_ref="player",
+            tick=2, reason="Link original source", event_id="SOURCE-LINK-OLD",
+            source_version="v1")
+        inv = link_source(inv, source_ref="SOURCE-NEW", actor_ref="player",
+            tick=3, reason="Link corrected source", event_id="SOURCE-LINK-NEW",
+            source_version="v2")
+        inv = add_lead(inv, lead_id="LEAD-CORRECTION",
+            description="Unverified account", basis="Original account at intake",
+            actor_ref="player", tick=4, reason="Create lead",
+            source_refs=("SOURCE-OLD",), source_versions={"SOURCE-OLD":"v1"})
+        corrected = record_source_supersession(inv,
+            old_source_ref="SOURCE-OLD", new_source_ref="SOURCE-NEW",
+            old_version="v1", new_version="v2", actor_ref="player",
+            tick=5, reason="Source owner issued a correction",
+            event_id="SOURCE-CORRECTION-1",
+            affected_lead_ids=("LEAD-CORRECTION",))
+        lead = next(x for x in corrected.items if x.record_id=="LEAD-CORRECTION")
+        attrs = dict(lead.attributes)
+        self.assertEqual(attrs["basis"], "Original account at intake")
+        self.assertEqual(attrs["source_versions"], {"SOURCE-OLD":"v1"})
+        self.assertEqual(attrs["source_corrections"],
+            (("SOURCE-OLD","v1","SOURCE-NEW","v2","SOURCE-CORRECTION-1"),))
+        note = next(x for x in corrected.items if x.record_id=="SOURCE-SUPERSESSION:SOURCE-CORRECTION-1")
+        self.assertEqual(dict(note.attributes)["affected_lead_ids"], ("LEAD-CORRECTION",))
+        self.assertTrue(dict(note.attributes)["prior_decisions_unchanged"])
+
+    def test_source_supersession_rejects_unlinked_replacement_or_unrelated_lead(self):
+        inv = link_source(self.inv, source_ref="SOURCE-OLD", actor_ref="player",
+            tick=2, reason="Link original source", event_id="SOURCE-LINK-OLD",
+            source_version="v1")
+        inv = add_lead(inv, lead_id="LEAD-OTHER", description="Other",
+            basis="Independent basis", actor_ref="player", tick=3,
+            reason="Create unrelated lead", source_refs=("SOURCE-OLD",),
+            source_versions={"SOURCE-OLD":"v1"})
+        with self.assertRaises(InvestigationError):
+            record_source_supersession(inv, old_source_ref="SOURCE-OLD",
+                new_source_ref="SOURCE-NEW", old_version="v1", new_version="v2",
+                actor_ref="player", tick=4, reason="Bad replacement",
+                event_id="SOURCE-CORRECTION-BAD")
+        inv = link_source(inv, source_ref="SOURCE-NEW", actor_ref="player",
+            tick=4, reason="Link replacement", event_id="SOURCE-LINK-NEW")
+        with self.assertRaises(InvestigationError):
+            record_source_supersession(inv, old_source_ref="SOURCE-OLD",
+                new_source_ref="SOURCE-NEW", old_version="v1", new_version="v2",
+                actor_ref="player", tick=5, reason="Wrong lead",
+                event_id="SOURCE-CORRECTION-OTHER",
+                affected_lead_ids=("MISSING-LEAD",))
 
     def test_task_dependencies_block_start_and_priority_deadline_are_canonical(self):
         inv = add_task(self.inv, task_id="T-A", description="First task",
