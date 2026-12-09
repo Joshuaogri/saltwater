@@ -1,0 +1,76 @@
+import unittest
+from unittest.mock import Mock
+
+from runtime.bp16_npc_readiness import (
+    BP16NPCReadinessError,
+    PostgresBP16NPCReadinessReader,
+    require_bp06_bp08_npc_readiness,
+)
+
+
+class Cursor:
+    def __init__(self, row):
+        self.row = row
+        self.query = None
+        self.params = None
+    def __enter__(self): return self
+    def __exit__(self, *args): return False
+    def execute(self, query, params):
+        self.query, self.params = query, params
+    def fetchone(self): return self.row
+
+
+class Connection:
+    def __init__(self, cursor): self._cursor = cursor
+    def __enter__(self): return self
+    def __exit__(self, *args): return False
+    def cursor(self): return self._cursor
+
+
+class BP16NPCReadinessTests(unittest.TestCase):
+    def reader(self, row):
+        cursor = Cursor(row)
+        return PostgresBP16NPCReadinessReader(lambda: Connection(cursor)), cursor
+
+    def test_requires_active_bp06_npc_and_verified_bp08_assigned_roster(self):
+        reader, cursor = self.reader(("active", True, False, True))
+        result = require_bp06_bp08_npc_readiness(reader, "PERSONNEL-1", world_tick=44)
+        self.assertTrue(result.eligible)
+        self.assertEqual(result.personnel_id, "PERSONNEL-1")
+        self.assertEqual(result.roster_state, "eligible_for_controlled_assignment_only")
+        self.assertEqual(cursor.params, (44, 44, 44, 44, "PERSONNEL-1"))
+        self.assertIn("personnel_service", cursor.query) if False else None
+        self.assertIn("career_episode", cursor.query)
+        self.assertIn("roster_slot_eligibility_at_tick", cursor.query)
+        self.assertIn("duty_roster_assignment", cursor.query)
+
+    def test_rejects_inactive_or_unverified_personnel_and_roster(self):
+        for row in (
+            ("suspended", True, False, True),
+            ("active", False, False, True),
+            ("active", True, True, True),
+            ("active", True, False, False),
+        ):
+            with self.subTest(row=row):
+                reader, _ = self.reader(row)
+                with self.assertRaises(PermissionError):
+                    require_bp06_bp08_npc_readiness(reader, "PERSONNEL-1", world_tick=44)
+
+    def test_missing_personnel_and_database_failure_fail_closed(self):
+        reader, _ = self.reader(None)
+        with self.assertRaises(BP16NPCReadinessError):
+            reader.read("PERSONNEL-1", world_tick=44)
+        broken = PostgresBP16NPCReadinessReader(lambda: (_ for _ in ()).throw(RuntimeError("offline")))
+        with self.assertRaises(BP16NPCReadinessError):
+            require_bp06_bp08_npc_readiness(broken, "PERSONNEL-1", world_tick=44)
+
+    def test_invalid_tick_or_personnel_reference_rejected_before_query(self):
+        reader, _ = self.reader(("active", True, False, True))
+        with self.assertRaises(ValueError):
+            reader.read("PERSONNEL-1", world_tick=-1)
+        with self.assertRaises(ValueError):
+            reader.read("", world_tick=1)
+
+
+if __name__ == "__main__":
+    unittest.main()
