@@ -500,5 +500,165 @@
       "label": "A later review may clarify outstanding questions",
       "offset": 8
     }
+  ],
+  "environmental_contexts": [
+    {
+      "code": "ORDINARY_ACTIVITY",
+      "label": "Ordinary background activity"
+    },
+    {
+      "code": "BUSY_SHARED_ENVIRONMENT",
+      "label": "Busy shared environment"
+    },
+    {
+      "code": "QUIET_OR_LOW_ACTIVITY",
+      "label": "Quiet or low-activity environment"
+    },
+    {
+      "code": "LIMITED_VISIBILITY",
+      "label": "Visibility may be limited"
+    },
+    {
+      "code": "LOW_LIGHT_CONTEXT",
+      "label": "Low-light context"
+    },
+    {
+      "code": "NOISY_ENVIRONMENT",
+      "label": "Noisy environment"
+    },
+    {
+      "code": "CONTROLLED_INDOOR_SETTING",
+      "label": "Controlled indoor setting"
+    },
+    {
+      "code": "OPEN_OR_EXPOSED_SETTING",
+      "label": "Open or exposed setting"
+    },
+    {
+      "code": "MULTI_USER_ENVIRONMENT",
+      "label": "Multiple people use the same environment"
+    },
+    {
+      "code": "ENVIRONMENT_NOT_ESTABLISHED",
+      "label": "Environmental conditions not established"
+    }
+  ],
+  "economic_contexts": [
+    {
+      "code": "NO_ECONOMIC_CONTEXT",
+      "label": "No material economic context established"
+    },
+    {
+      "code": "PERSONAL_FINANCIAL_PRESSURE",
+      "label": "Personal financial pressure may be relevant; not evidence of guilt"
+    },
+    {
+      "code": "BUSINESS_CONTINUITY_PRESSURE",
+      "label": "Business continuity pressures form part of the background"
+    },
+    {
+      "code": "TRANSACTION_DISPUTE",
+      "label": "A transaction or payment is disputed"
+    },
+    {
+      "code": "CONTRACTUAL_DISPUTE",
+      "label": "A contractual relationship forms part of the background"
+    },
+    {
+      "code": "CASH_FLOW_PRESSURE",
+      "label": "Cash-flow pressure is part of the background; not proof of motive"
+    },
+    {
+      "code": "COMPETITIVE_BUSINESS_CONTEXT",
+      "label": "Commercial competition forms part of the background"
+    },
+    {
+      "code": "PUBLIC_CONTRACT_CONTEXT",
+      "label": "A public contract or procurement relationship is involved"
+    },
+    {
+      "code": "INSURANCE_OR_CLAIM_CONTEXT",
+      "label": "An insurance or compensation claim is part of the context"
+    },
+    {
+      "code": "ECONOMIC_CONTEXT_UNVERIFIED",
+      "label": "Economic background has not been independently verified"
+    }
+  ],
+  "affected_party_contexts": [
+    {
+      "code": "SINGLE_INDIVIDUAL",
+      "label": "One individual initially identified as affected"
+    },
+    {
+      "code": "HOUSEHOLD_CONTEXT",
+      "label": "A household may be affected"
+    },
+    {
+      "code": "MULTIPLE_INDIVIDUALS",
+      "label": "Multiple individuals may be affected"
+    },
+    {
+      "code": "EMPLOYEE_GROUP",
+      "label": "Employees or colleagues may be affected"
+    },
+    {
+      "code": "CUSTOMER_OR_CLIENT_GROUP",
+      "label": "Customers or clients may be affected"
+    },
+    {
+      "code": "BUSINESS_OR_OPERATOR",
+      "label": "A business or operator may be affected"
+    },
+    {
+      "code": "PUBLIC_SERVICE_USERS",
+      "label": "Users of a public service may be affected"
+    },
+    {
+      "code": "COMMUNITY_GROUP",
+      "label": "A wider community group may be affected"
+    },
+    {
+      "code": "DATA_SUBJECTS",
+      "label": "People whose information is involved may be affected"
+    },
+    {
+      "code": "AFFECTED_PARTIES_NOT_YET_KNOWN",
+      "label": "Affected parties are not yet fully established"
+    }
+  ],
+  "institutional_contexts": [
+    {
+      "code": "NO_INSTITUTIONAL_LINK",
+      "label": "No institutional connection established"
+    },
+    {
+      "code": "HOUSEHOLD_OR_PRIVATE",
+      "label": "Household or private setting"
+    },
+    {
+      "code": "SMALL_BUSINESS",
+      "label": "Small-business context"
+    },
+    {
+      "code": "LARGE_COMMERCIAL_OPERATOR",
+      "label": "Larger commercial operator"
+    },
+    {
+      "code": "PUBLIC_AUTHORITY",
+      "label": "Public-authority context"
+    },
+    {
+      "code": "REGULATED_SERVICE",
+      "label": "Regulated service context"
+    },
+    {
+      "code": "PORT_OR_LOGISTICS_OPERATOR",
+      "label": "Port or logistics operator"
+    },
+    {
+      "code": "COMMUNITY_OR_VOLUNTARY_GROUP",
+      "label": "Community or voluntary organisation"
+    }
   ]
 }
