@@ -483,6 +483,8 @@ Implemented contract:
 
 The existing contract tests in `tests/pkg001/test_recovery.py` cover checkpoint provenance, repeatable-read capture, validation gates, explicit owner reconciliation, quarantine protection, completion identity and rejection of invalid decisions. They are now included in the main-branch fast-feedback workflow.
 
+A new additive `PostgresRecoveryStore.validate_checkpoint_with_domains` coordinator runs explicitly supplied owner-domain validators after the technical checkpoint report. Each owner returns a separate `pass`, `fail` or `not_executed` gate; exceptions fail closed and any non-pass owner gate blocks aggregate validity. BP36 supplies `bp36_bp03_knowledge_restore_validator`, which checks the existing BP03 `person_knowledge_item` ledger against a supplied checkpoint tick, including source-event chronology. The callback must be bound to the isolated restore target. This does not make BP36 relationship assertions durable, does not automatically register every domain owner, and does not upgrade BP39-01's historical restore evidence or full-division status.
+
 **Operational boundary:** This implementation is the tested contract/interface layer, not an executed backup service. It does not schedule backups, create provider snapshots, copy secrets, perform a live restore, claim an RPO/RTO, or prove disaster-recovery readiness. Those require an explicitly approved provider/environment and measured policy. No numeric RPO/RTO is invented.
 
 **Explicitly not performed:** no Neon connection, migration, schema application, backup, export, restore, seed, import, upload or production database write. Existing SQL proposal `db/proposals/0008_bp39_checkpoint_recovery.sql` remains a proposal only and was not applied.
