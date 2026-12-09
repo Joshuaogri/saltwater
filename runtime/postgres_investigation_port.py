@@ -38,8 +38,8 @@ class PostgresInvestigationPort:
             encoded = json.dumps(snapshot, sort_keys=True, separators=(",", ":"), allow_nan=False)
         except (TypeError, ValueError) as exc:
             raise ValueError("investigation snapshot must be finite JSON") from exc
-        if len(encoded.encode("utf-8")) > 32768:
-            raise ValueError("investigation snapshot exceeds 32 KiB")
+        if len(encoded.encode("utf-8")) > 1048576:
+            raise ValueError("investigation snapshot exceeds 1 MiB")
         actor = self._text(actor_ref, "actor_ref")
         reason = self._text(reason, "reason", 1000)
         key = self._text(idempotency_key, "idempotency_key", 160)
