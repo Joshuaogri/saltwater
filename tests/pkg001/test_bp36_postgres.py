@@ -230,7 +230,8 @@ class BP36PostgresWriterTests(unittest.TestCase):
             tick=15, idempotency_key="bp36:membership:add:1",
         )
         self.assertEqual(result, "membership-36")
-        self.assertEqual(len(cursor.calls), 1)
+        self.assertEqual(len(cursor.calls), 2)
+        self.assertIn("pg_advisory_xact_lock", cursor.calls[0][0])
         self.assertTrue(conn.committed)
 
     def test_end_membership_appends_successor_instead_of_mutating_history(self):
