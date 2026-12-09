@@ -494,6 +494,44 @@ def record_specialist_response(inv: Investigation, *, request_id: str, outcome: 
         source_refs=(response_ref,) if response_ref else ())
 
 
+
+def record_investigative_conclusion(inv: Investigation, *, conclusion_id: str,
+                                   assessment: str, rationale: str,
+                                   supporting_refs: tuple[str, ...],
+                                   contrary_refs: tuple[str, ...],
+                                   limitations: tuple[str, ...],
+                                   author_ref: str, review_ref: str,
+                                   actor_ref: str, tick: int,
+                                   reason: str, event_id: str) -> Investigation:
+    """Record a reviewed investigative assessment, never an adjudicated finding."""
+    author = _actor(author_ref)
+    if author != _actor(actor_ref):
+        raise PermissionError("conclusion must be attributed to its author")
+    review = next((x for x in inv.items if x.record_id == review_ref
+        and x.kind == "REVIEW" and x.status == "RECORDED"), None)
+    if review is None:
+        raise InvestigationError("a recorded independent conclusion review is required")
+    review_attrs = dict(review.attributes)
+    if (review_attrs.get("scope") != "INVESTIGATIVE_CONCLUSION"
+        or review_attrs.get("outcome") != "APPROVE_ASSESSMENT"
+        or review_attrs.get("independent") is not True
+        or review_attrs.get("reviewer_ref") == author):
+        raise InvestigationError("conclusion requires an independent approval of assessment only")
+    if not limitations:
+        raise InvestigationError("investigative assessment requires explicit limitations")
+    refs = tuple(dict.fromkeys((*supporting_refs, *contrary_refs, review_ref)))
+    return add_work_item(inv, record_id=conclusion_id, kind="CHRONOLOGY_NOTE",
+        actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+        source_refs=refs, status="ASSESSMENT_ONLY",
+        attributes={"record_type":"INVESTIGATIVE_CONCLUSION",
+            "classification":"INVESTIGATIVE_ASSESSMENT",
+            "assessment":_required(assessment,"assessment"),
+            "rationale":_required(rationale,"rationale"),
+            "supporting_refs":supporting_refs,"contrary_refs":contrary_refs,
+            "limitations":limitations,"author_ref":author,
+            "review_ref":review_ref,"adjudicated_fact":False,
+            "court_finding":False})
+
 def record_review(inv: Investigation, *, review_id: str, reviewer_ref: str,
                   scope: str, outcome: str, actor_ref: str, tick: int,
                   reason: str, event_id: str, source_refs: tuple[str, ...] = (),
