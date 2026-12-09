@@ -33,13 +33,13 @@ This is a compact optional extension to the already accepted BP12 incident servi
 - `incident_supervision_provider(world_tick)`: reads current BP12 incidents, repeat-contact/response-delay signals, related-incident cluster groups, and handover contexts from their canonical owning services.
 - `npc_commander_selector(exclude_ref, purpose)`: delegates commander selection to the existing NPC Director/workforce authority and returns the selected NPC reference.
 
-Both must be supplied together. The provider must not infer repeat contacts from a generic source count or invent assignments, commanders, or cluster references. The handover context must include an authorised BP08/BP10 reconciliation snapshot. This preserves source ownership and prevents fabricated operational state.
+The application composition now supplies these dependencies automatically: `PostgresBP12IncidentSupervisionProvider` reads the canonical BP12 incident/location/event records, and `PostgresNPCCommanderSelector` selects from effective BP08 command authority and eligible active NPC personnel. The provider remains read-only and deliberately leaves optional datasets empty when no canonical owner data is exposed; it does not infer repeat contacts, fabricate assignments, commanders or cluster references. Any supplied handover context must include an authorised BP08/BP10 reconciliation snapshot. This preserves source ownership and prevents fabricated operational state.
 
 ## Verification boundary
 
 Focused tests cover escalation rules, terminal-state protection, critical and clustered major-incident declarations, NPC selection, accepted handover persistence projection, unresolved-deployment rejection, and Simulation Director cycle/freeze integration. PostgreSQL adapters use existing BP12 tables/functions; production Neon is not touched.
 
-The extension code is present and the composition hook is available. Automatic gameplay activation remains dependent on the trusted host supplying the canonical provider and NPC commander selector; this document does not claim those host dependencies are already configured in production.
+The provider and selector are implemented and automatically wired through the application composition path. Fast-feedback run [48202307929](https://github.com/Joshuaogri/saltwater/actions/runs/48202307929) passed all 30 jobs, including compile and incident-command tests. Disposable PostgreSQL validation [48202308034](https://github.com/Joshuaogri/saltwater/actions/runs/48202308034) passed. This verifies the implementation and disposable database gate; a live production simulation session has not been claimed or run. Production Neon remains untouched.
 
 
 ## Additional compact integrations
