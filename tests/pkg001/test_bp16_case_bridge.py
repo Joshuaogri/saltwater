@@ -1,7 +1,7 @@
 import unittest
 
 from runtime.bp15_case_management import create_case
-from runtime.bp16_investigation import create_investigation, add_task
+from runtime.bp16_investigation import create_investigation, add_task, update_task
 from runtime.bp16_case_bridge import BP16CaseBridgeError, route_case_transition
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
@@ -18,7 +18,7 @@ class BP16CaseBridgeTests(unittest.TestCase):
             actor_ref="player", tick=2, reason="Player instruction")
         self.inv = add_task(self.inv, task_id="TASK-COMPLETE", description="Preserve concluded work",
             actor_ref="player", tick=3, reason="Completed historical task")
-        self.inv = __import__("runtime.bp16_investigation", fromlist=["update_task"]).update_task(
+        self.inv = update_task(
             self.inv, task_id="TASK-COMPLETE", new_status="ASSIGNED",
             owner_ref="npc-director:one", actor_ref="player", tick=4,
             reason="Assign", event_id="TASK-COMPLETE:ASSIGN")
