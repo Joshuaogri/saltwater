@@ -56,8 +56,11 @@ class BP16PlayerCommandTests(unittest.TestCase):
         class Cursor:
             def __enter__(self): return self
             def __exit__(self, *args): return False
-            def execute(self, *args): pass
-            def fetchall(self): return [("INV-1", {}), ("INV-2", {})]
+            def execute(self, query, *args):
+                self.query = query
+                if "snapshot" in query.lower():
+                    raise AssertionError("register search must not fetch snapshots before BP42 authorization")
+            def fetchall(self): return [("INV-1",), ("INV-2",)]
         class Connection:
             def __enter__(self): return self
             def __exit__(self, *args): return False
