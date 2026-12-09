@@ -6,13 +6,76 @@ from concurrent.futures import ThreadPoolExecutor
 import psycopg
 
 from runtime.postgres_case_port import PostgresCasePort
-from runtime.bp16_investigation import create_investigation, add_lead, add_objective
+from runtime.bp16_investigation import (create_investigation, add_lead, add_objective,\n    add_task, create_handover, acknowledge_handover)
 from runtime.postgres_investigation_port import PostgresInvestigationPort, PostgresInvestigationPortError
 from runtime.recovery import PostgresRecoveryStore, CheckpointSource
 
 
 @unittest.skipUnless(os.environ.get("DATABASE_URL"), "disposable PostgreSQL is required")
 class BP16PostgresIntegrationTests(unittest.TestCase):
+    def test_pending_handover_survives_bp39_checkpoint_restore_and_acknowledgement(self):
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+
+        case_port = PostgresCasePort(connect)
+        case_port.register_case(
+            case_id="SW-CASE-BP16-HANDOVER", title="BP16 interrupted handover",
+            creation_basis="Disposable checkpoint recovery acceptance",
+            actor_ref="player", tick=72000, source_ref="acceptance:bp16:handover",
+            idempotency_key="bp16:handover:case:create",
+            owner_ref="npc-director:case-owner",
+        )
+        inv = create_investigation(
+            investigation_id="INV-BP16-HANDOVER", case_id="SW-CASE-BP16-HANDOVER",
+            title="Pending handover recovery", actor_ref="player", tick=72001)
+        inv = add_task(inv, task_id="TASK-HANDOVER-1",
+            description="Review the outstanding source record",
+            actor_ref="player", tick=72002, reason="Create open handover task",
+            knowledge_refs=("BP19:INTERVIEW:HANDOVER-1",))
+        inv = create_handover(inv, handover_id="HO-BP39-1", from_ref="player",
+            to_ref="npc-director:receiving-investigator",
+            open_task_refs=("TASK-HANDOVER-1",),
+            knowledge_refs=("BP19:INTERVIEW:HANDOVER-1",),
+            restrictions=("Do not infer beyond listed source material",),
+            actor_ref="player", tick=72003, reason="Transfer pending investigative work")
+        port = PostgresInvestigationPort(connect)
+        saved = port.save(inv, expected_version=0, actor_ref="player", tick=72003,
+            reason="Persist pending handover before simulated interruption",
+            idempotency_key="bp16:handover:save:1")
+        self.assertEqual(saved["record_version"], 1)
+
+        recovery = PostgresRecoveryStore(connect)
+        checkpoint_id = recovery.capture_checkpoint(CheckpointSource(
+            environment="disposable-ci", project="saltwater", branch="main",
+            database="saltwater_test", actor_ref="test:bp16-handover",
+            approval_ref="approval:bp16-handover"))
+        manifest = recovery.validate_checkpoint(checkpoint_id)
+        self.assertTrue(all(manifest["gates"][gate]["status"] == "pass"
+            for gate in ("schema_watermark", "runtime_and_tick", "event_work",
+                         "append_only_history", "population_cap")))
+        port.bind_checkpoint(str(checkpoint_id), "INV-BP16-HANDOVER", 1)
+
+        # Simulate a fresh process/connection by loading only from PostgreSQL.
+        recovered = port.get("INV-BP16-HANDOVER")
+        handover = next(x for x in recovered.items if x.record_id == "HO-BP39-1")
+        self.assertEqual(handover.status, "PENDING")
+        self.assertEqual(dict(handover.attributes)["to_ref"], "npc-director:receiving-investigator")
+        self.assertEqual(handover.source_refs, ("BP19:INTERVIEW:HANDOVER-1",))
+
+        acknowledged = acknowledge_handover(recovered, handover_id="HO-BP39-1",
+            receiving_actor_ref="npc-director:receiving-investigator", tick=72004,
+            reason="Receiving investigator accepts the outstanding work",
+            event_id="HO-BP39-ACK")
+        self.assertEqual(acknowledged.items[-1].status, "ACKNOWLEDGED")
+        result = port.save(acknowledged, expected_version=1, actor_ref="npc-director:receiving-investigator",
+            tick=72004, reason="Persist acknowledged handover after recovery",
+            idempotency_key="bp16:handover:save:2")
+        self.assertEqual(result["record_version"], 2)
+        restored = port.get("INV-BP16-HANDOVER")
+        self.assertEqual(next(x for x in restored.items if x.record_id == "HO-BP39-1").status,
+            "ACKNOWLEDGED")
+        self.assertEqual(restored.events[-1].event_id, "HO-BP39-ACK")
+
     def test_case_linked_investigation_snapshot_replay_update_and_restore(self):
         def connect():
             return psycopg.connect(os.environ["DATABASE_URL"])
