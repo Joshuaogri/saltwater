@@ -14,6 +14,7 @@ from runtime.kernel import KernelError, Lifecycle, RuntimeKernel
 from runtime.recruitment import PostgresRecruitmentService, RecruitmentError
 from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, render_home, render_workspace_catalogue)
 from runtime.player_commands import parse_player_command, render_command_help
+from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,7 +55,8 @@ class PlayerCommandInterface:
                  hidden_truth_revealer: Callable[[str], str] | None = None,
                  chief_renewal: Any | None = None,
                  chief_selection_cycle: Any | None = None,
-                 chief_appointment: Any | None = None):
+                 chief_appointment: Any | None = None,
+                 investigation_service: PostgresBP16PlayerService | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -65,6 +67,7 @@ class PlayerCommandInterface:
         self.chief_renewal = chief_renewal
         self.chief_selection_cycle = chief_selection_cycle
         self.chief_appointment = chief_appointment
+        self.investigation_service = investigation_service
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -98,6 +101,8 @@ class PlayerCommandInterface:
             return self._dispatch(command.arguments)
         if command.token == "chief":
             return self._chief(command.arguments)
+        if command.token == "investigation":
+            return self._investigation(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -391,6 +396,30 @@ class PlayerCommandInterface:
     def _where(self) -> CommandResult:
         current = WORKSPACE_BY_ID[self.workspace_navigation.current]
         return CommandResult(True, f"Workspace: {current.label} ({current.id})\nSelected record: none\nCapability: {current.availability}")
+
+    def _investigation(self, arguments: tuple[str, ...]) -> CommandResult:
+        if self.investigation_service is None:
+            return CommandResult(False, "BP16 investigation service is not connected.")
+        action = arguments[0]
+        try:
+            if action == "list":
+                return CommandResult(True, self.investigation_service.list_investigations())
+            if action == "create":
+                return CommandResult(True, self.investigation_service.create(
+                    arguments[1], arguments[2], arguments[3]))
+            if action == "show":
+                return CommandResult(True, self.investigation_service.show(arguments[1]))
+            if action == "lead":
+                return CommandResult(True, self.investigation_service.add_lead(
+                    arguments[1], arguments[2], arguments[3], arguments[4]))
+            if action == "task":
+                return CommandResult(True, self.investigation_service.add_task(
+                    arguments[1], arguments[2], arguments[3]))
+            return CommandResult(False, "Unsupported investigation action.")
+        except (BP16PlayerServiceError, PermissionError, ValueError) as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Investigation command unavailable.")
 
     def _help(self) -> CommandResult:
         return CommandResult(True, HELP.rstrip())
