@@ -80,4 +80,5 @@ BP16 now requires both investigation-level and BP20 owner-record BP42 read permi
 - 9 are NOT APPLICABLE to BP16 under the owner boundaries above.
 - 0 criteria remain labelled BLOCKED.
 - BP16-S27 (simulation-tick task deadlines) is now verified PASS with player-facing pause-safe status.
+- INV-AT-054 (surveillance absence safeguard) is now verified PASS; BP16-S13 remains PARTIAL pending full durable BP30-authorised BP20 progression evidence.
 - BP16 is not release-complete until the 30 active requirements are accepted. The next implementation work should address the PARTIAL requirements through NPC Director defaults and existing owner interfaces, not new player-facing subsystems.
