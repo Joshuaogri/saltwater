@@ -1,19 +1,19 @@
 """Catalogue completeness checks; not a substitute for behaviour-level PASS evidence."""
 from pathlib import Path
-import re
 import unittest
 
 CATALOGUE = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
-LINE = re.compile(r"^\\| (INV-AT-\\d{3}) \\| (.+?) \\| \\*\\*(PASS|PARTIAL|BLOCKED)\\*\\* \\| (.+?) \\| (.+?) \\|$")
-
 def load_rows():
     rows = []
     for line in CATALOGUE.read_text(encoding="utf-8").splitlines():
-        match = LINE.match(line)
-        if match:
-            rows.append({"id":match.group(1),"requirement":match.group(2),
-                         "status":match.group(3),"evidence":match.group(4),
-                         "blocker":match.group(5)})
+        if not line.startswith("| INV-AT-"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) != 5:
+            continue
+        rows.append({"id":cells[0],"requirement":cells[1],
+                     "status":cells[2].strip("*"),"evidence":cells[3],
+                     "blocker":cells[4]})
     return rows
 
 ROWS = load_rows()
