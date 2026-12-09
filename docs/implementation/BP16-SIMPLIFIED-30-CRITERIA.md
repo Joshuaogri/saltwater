@@ -60,6 +60,10 @@ These legacy criteria are retained for traceability but are not BP16 completion 
 - **INV-AT-104:** Optional visual outputs are not required; text is authoritative.
 - **INV-AT-105:** Storage compaction is not required for the current simulation scale; history is retained rather than compacted.
 
+## Typed specialist source references
+
+For BP23 exhibits, `BP23:EXHIBIT-{exhibit_id}` resolves the exact suffix as the BP23-owned exhibit ID. BP16 stores only the typed reference and verified owner version; it does not duplicate or rename the owner record.
+
 ## Current evidence position
 
 - 79 historical criteria have verified PASS evidence.
