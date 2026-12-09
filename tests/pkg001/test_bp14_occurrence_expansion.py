@@ -6,6 +6,7 @@ from runtime.bp14_occurrence_expansion import (
     expanded_player_occurrence_view,
     generate_expanded_occurrence,
     load_expansion_catalogue,
+    setting_context_code_for_pattern,
 )
 from runtime.crime_occurrence import WorldLocation, WorldPerson
 
@@ -38,6 +39,22 @@ class BP14ExpansionTests(unittest.TestCase):
         self.assertTrue(required.issubset(catalogue))
         for key in required:
             self.assertTrue(catalogue[key], key)
+
+    def test_every_existing_scenario_context_resolves_to_a_supported_world_setting(self):
+        from runtime.crime_scenario_catalogue import load_catalogue
+        contexts = {row["context_pattern_code"] for row in load_catalogue()}
+        supported = {row["code"] for row in load_expansion_catalogue()["setting_contexts"]}
+        for context in contexts:
+            with self.subTest(context=context):
+                self.assertIn(setting_context_code_for_pattern(context), supported)
+
+    def test_hidden_relationship_context_is_unverified_and_person_linked(self):
+        result = self.generate()
+        hidden = result.hidden_relationship_context
+        self.assertEqual(hidden["verification_state"], "UNVERIFIED")
+        self.assertEqual(hidden["perpetrator_person_id"], result.occurrence.hidden_truth.perpetrator_person_id)
+        self.assertEqual(hidden["victim_person_id"], result.occurrence.hidden_truth.victim_person_id)
+        self.assertIn("NOT_A_BP36_VERIFIED_RELATIONSHIP", hidden["authority"])
 
     def test_expansion_is_deterministic_for_same_seed(self):
         self.assertEqual(self.generate(), self.generate())
