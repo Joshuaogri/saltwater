@@ -414,6 +414,125 @@ def npc_task_eligibility(task: InvestigationTask, *, npc_ref: str,
     return True, "eligible for explicitly assigned task"
 
 
+def create_workstream(inv: Investigation, *, workstream_id: str, title: str,
+                      scope: str, actor_ref: str, tick: int, reason: str) -> Investigation:
+    return add_work_item(inv, record_id=workstream_id, kind="WORKSTREAM",
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        attributes={"title": _required(title, "title"), "scope": _required(scope, "scope")})
+
+
+def add_objective(inv: Investigation, *, objective_id: str, statement: str,
+                  rationale: str, actor_ref: str, tick: int, reason: str,
+                  closure_criteria: str = "") -> Investigation:
+    return add_work_item(inv, record_id=objective_id, kind="OBJECTIVE",
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        attributes={"statement": _required(statement, "statement"),
+                    "rationale": _required(rationale, "rationale"),
+                    "closure_criteria": closure_criteria})
+
+
+def add_lead(inv: Investigation, *, lead_id: str, description: str,
+             basis: str, actor_ref: str, tick: int, reason: str,
+             source_refs: tuple[str, ...] = (),
+             disposition: str = "UNASSESSED") -> Investigation:
+    return add_work_item(inv, record_id=lead_id, kind="LEAD",
+        actor_ref=actor_ref, tick=tick, reason=reason, source_refs=source_refs,
+        status=disposition, attributes={"description": _required(description, "description"),
+                                        "basis": _required(basis, "basis")})
+
+
+def add_hypothesis(inv: Investigation, *, hypothesis_id: str, proposition: str,
+                   supporting_refs: tuple[str, ...], contrary_refs: tuple[str, ...],
+                   actor_ref: str, tick: int, reason: str,
+                   assumptions: tuple[str, ...] = (),
+                   subjective_confidence: str | None = None) -> Investigation:
+    if subjective_confidence is not None and subjective_confidence not in {
+        "LOW", "MODERATE", "HIGH", "UNASSESSED"
+    }:
+        raise InvestigationError("hypothesis confidence must be a subjective label")
+    return add_work_item(inv, record_id=hypothesis_id, kind="HYPOTHESIS",
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        source_refs=tuple(dict.fromkeys((*supporting_refs, *contrary_refs))),
+        attributes={"proposition": _required(proposition, "proposition"),
+                    "supporting_refs": supporting_refs, "contrary_refs": contrary_refs,
+                    "assumptions": assumptions,
+                    "subjective_confidence": subjective_confidence})
+
+
+def record_decision(inv: Investigation, *, decision_id: str, question: str,
+                    rationale: str, decision: str, actor_ref: str, tick: int,
+                    reason: str, source_refs: tuple[str, ...] = (),
+                    alternatives_considered: tuple[str, ...] = (),
+                    uncertainty: str = "") -> Investigation:
+    return add_work_item(inv, record_id=decision_id, kind="DECISION",
+        actor_ref=actor_ref, tick=tick, reason=reason, source_refs=source_refs,
+        attributes={"question": _required(question, "question"),
+                    "rationale": _required(rationale, "rationale"),
+                    "decision": _required(decision, "decision"),
+                    "alternatives_considered": alternatives_considered,
+                    "uncertainty": uncertainty}, status="RECORDED")
+
+
+def submit_specialist_request(inv: Investigation, *, request_id: str,
+                              owner_division: str, requested_action: str,
+                              scope: str, purpose: str, authority_ref: str,
+                              actor_ref: str, tick: int, reason: str,
+                              source_refs: tuple[str, ...] = ()) -> Investigation:
+    division = _required(owner_division, "owner_division").upper()
+    if division not in {f"BP{x}" for x in range(17, 28)}:
+        raise InvestigationError("specialist request owner must be BP17-BP27")
+    return add_work_item(inv, record_id=request_id, kind="SPECIALIST_REQUEST",
+        actor_ref=actor_ref, tick=tick, reason=reason, source_refs=source_refs,
+        status="SUBMITTED", attributes={"owner_division": division,
+            "requested_action": _required(requested_action, "requested_action"),
+            "scope": _required(scope, "scope"), "purpose": _required(purpose, "purpose"),
+            "authority_ref": _required(authority_ref, "authority_ref")})
+
+
+def create_handover(inv: Investigation, *, handover_id: str,
+                    from_ref: str, to_ref: str, open_task_refs: tuple[str, ...],
+                    knowledge_refs: tuple[str, ...], restrictions: tuple[str, ...] = (),
+                    actor_ref: str, tick: int, reason: str) -> Investigation:
+    if not to_ref.startswith("npc-director:") and to_ref != "player":
+        raise InvestigationError("handover recipient must be a player or NPC Director actor")
+    known_tasks = {t.task_id for t in inv.tasks}
+    if any(ref not in known_tasks for ref in open_task_refs):
+        raise InvestigationError("handover contains an unknown task reference")
+    return add_work_item(inv, record_id=handover_id, kind="HANDOVER",
+        actor_ref=actor_ref, tick=tick, reason=reason,
+        attributes={"from_ref": _actor(from_ref), "to_ref": _actor(to_ref),
+                    "open_task_refs": open_task_refs, "knowledge_refs": knowledge_refs,
+                    "restrictions": restrictions}, status="PENDING",
+        source_refs=knowledge_refs)
+
+
+def record_npc_task_result(inv: Investigation, *, task_id: str, npc_ref: str,
+                           capabilities: tuple[str, ...], authorities: tuple[str, ...],
+                           known_source_refs: tuple[str, ...], available: bool,
+                           simulation_paused: bool, result_category: str,
+                           result_summary: str, result_source_refs: tuple[str, ...],
+                           tick: int, reason: str, event_id: str) -> Investigation:
+    task = next((x for x in inv.tasks if x.task_id == task_id), None)
+    if task is None:
+        raise InvestigationError("task not found")
+    eligible, explanation = npc_task_eligibility(task, npc_ref=npc_ref,
+        capabilities=capabilities, authorities=authorities,
+        known_source_refs=known_source_refs, available=available,
+        simulation_paused=simulation_paused)
+    if not eligible:
+        raise PermissionError(explanation)
+    if not set(result_source_refs).issubset(known_source_refs):
+        raise PermissionError("NPC cannot cite source material outside its known information")
+    events = _append(inv, event_id=event_id, kind="NPC_TASK_RESULT_RECORDED",
+        actor_ref=npc_ref, tick=tick, reason=reason, subject_ref=task_id,
+        source_refs=result_source_refs)
+    changed = replace(task, status="COMPLETED",
+        result_category=_required(result_category, "result_category"),
+        result_summary=_required(result_summary, "result_summary"))
+    tasks = tuple(changed if x.task_id == task_id else x for x in inv.tasks)
+    return replace(inv, status="ACTIVE", tasks=tasks, events=events, version=inv.version + 1)
+
+
 def task_summary(inv: Investigation) -> dict[str, int]:
     """Neutral administrative counts only; no lead scoring or next-step advice."""
     return {state.lower(): sum(t.status == state for t in inv.tasks) for state in sorted(TASK_STATES)} | {
