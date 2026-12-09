@@ -117,6 +117,7 @@ class BP14ExpansionTests(unittest.TestCase):
     def test_every_existing_scenario_context_resolves_to_a_supported_world_setting(self):
         from runtime.crime_scenario_catalogue import load_catalogue
         contexts = {row["context_pattern_code"] for row in load_catalogue()}
+        contexts.update(row["context_pattern_code"] for row in load_detailed_scenario_archetypes()["archetypes"])
         supported = {row["code"] for row in load_expansion_catalogue()["setting_contexts"]}
         for context in contexts:
             with self.subTest(context=context):
