@@ -144,6 +144,32 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertNotIn("you should investigate", rendered.lower())
         self.assertNotIn("next lead to pursue", rendered.lower())
 
+    def test_player_view_never_generates_unrequested_recommended_leads_or_best_next_action(self):
+        inv = create_investigation(investigation_id="INV-NEUTRAL-VIEW",
+            case_id="CASE-NEUTRAL-VIEW", title="Neutral administrative view",
+            actor_ref="player", tick=1)
+        inv = add_lead(inv, lead_id="LEAD-NEUTRAL",
+            description="Unverified account requiring assessment",
+            basis="Player supplied information", actor_ref="player", tick=2,
+            reason="Record unverified lead")
+        inv = add_task(inv, task_id="TASK-NEUTRAL",
+            description="Review the supplied account", actor_ref="player",
+            tick=3, reason="Record actual assigned work")
+        class FakePort:
+            def __init__(self, connect): pass
+            def get_versioned(self, investigation_id): return inv, inv.version
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(lambda: None, Mock(), "P-1")
+            rendered = service.show("INV-NEUTRAL-VIEW")
+        lowered = rendered.lower()
+        self.assertIn("LEAD-NEUTRAL", rendered)
+        self.assertIn("TASK-NEUTRAL", rendered)
+        for phrase in ("recommended lead", "best next action",
+                       "you should investigate", "next lead to pursue",
+                       "recommended next", "suspect to pursue"):
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, lowered)
+
     def test_show_requires_bp42_permission_for_each_referenced_source(self):
         from runtime.bp16_investigation import link_source
         from runtime.bp42_game_access import GameGrant, GameActorKind
