@@ -851,3 +851,160 @@ def progress_bp28_court(investigation: Investigation, registry: SpecialistRegist
     updated = replace(dispatch, source_record=changed)
     return SpecialistRegistry(tuple(updated if x.request_id == request_id else x
         for x in registry.dispatches)), changed
+
+
+def _progress_owner_record(investigation, registry, request_id, owner_division, actor_ref, tick, access_policy):
+    if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
+        raise SpecialistDispatchError('investigation and specialist registry are required')
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action='dispatch_specialist', investigation_id=investigation.investigation_id,
+            purpose='specialist_request')
+    except PermissionError as exc:
+        raise SpecialistDispatchError('BP42 denied specialist owner progression') from exc
+    dispatch = next((item for item in registry.dispatches
+        if item.request_id == request_id and item.owner_division == owner_division), None)
+    if dispatch is None:
+        raise SpecialistDispatchError(f'{owner_division} owner record is not dispatched')
+    return dispatch
+
+
+def _replace_owner_record(registry, dispatch, changed):
+    updated = replace(dispatch, source_record=changed)
+    return SpecialistRegistry(tuple(updated if item.request_id == dispatch.request_id else item
+        for item in registry.dispatches)), changed
+
+
+def progress_bp17_participant(investigation, registry, *, request_id, actor_ref, tick,
+                              access_policy, operation, event_id, reason='',
+                              participant_id=None, new_status=None, safe_contact_ref=None,
+                              allowed_methods=(), outcome=None, needs_state=None,
+                              source_ref=None, new_person_ref=None, new_role=None):
+    dispatch = _progress_owner_record(investigation, registry, request_id, 'BP17',
+        actor_ref, tick, access_policy)
+    try:
+        record = dispatch.source_record
+        if operation == 'ROLE_STATUS':
+            changed = bp17.change_role_status(record, participant_id=participant_id,
+                new_status=new_status, actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
+        elif operation == 'CONTACT_PREFERENCES':
+            changed = bp17.set_contact_preferences(record, safe_contact_ref=safe_contact_ref,
+                allowed_methods=allowed_methods, actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
+        elif operation == 'CONTACT_OUTCOME':
+            changed = bp17.record_contact_outcome(record, outcome=outcome,
+                actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
+        elif operation == 'NEEDS_STATE':
+            changed = bp17.set_needs_state(record, state=needs_state,
+                actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
+        elif operation == 'SOURCE_LINK':
+            changed = bp17.link_source(record, source_ref=source_ref,
+                actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
+        elif operation == 'ADD_ROLE':
+            changed = bp17.add_role(record, participant_id=participant_id,
+                person_ref=new_person_ref, case_id=investigation.case_id, role=new_role,
+                source_ref=source_ref, actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
+        else:
+            raise SpecialistDispatchError('unsupported BP17 participant operation')
+        return _replace_owner_record(registry, dispatch, changed)
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError('BP17 rejected participant progression') from exc
+
+
+def progress_bp18_suspect_role(investigation, registry, *, request_id, actor_ref, tick,
+                               access_policy, operation, event_id, state=None,
+                               source_refs=(), source_ref=None, detail=''):
+    dispatch = _progress_owner_record(investigation, registry, request_id, 'BP18',
+        actor_ref, tick, access_policy)
+    try:
+        if operation == 'STATE':
+            changed = bp18.transition(dispatch.source_record, state=state, actor=actor_ref,
+                tick=tick, event_id=event_id, source_refs=source_refs, detail=detail)
+        elif operation == 'SOURCE':
+            changed = bp18.add_source(dispatch.source_record, source_ref=source_ref,
+                actor=actor_ref, tick=tick, event_id=event_id, detail=detail)
+        else:
+            raise SpecialistDispatchError('unsupported BP18 suspect-role operation')
+        return _replace_owner_record(registry, dispatch, changed)
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError('BP18 rejected suspect-role progression') from exc
+
+
+def progress_bp22_scene(investigation, registry, *, request_id, actor_ref, tick,
+                        access_policy, operation, event_id, reason='', state=None,
+                        access_id=None, person_ref=None, role=None, action=None,
+                        purpose=None, zone_ref=None, uncertainty='NONE_REPORTED',
+                        area_id=None, description=None, limitations='Not yet assessed',
+                        note_id=None, certainty=None, limitation=None, source_ref=None,
+                        recovery_ref=None):
+    dispatch = _progress_owner_record(investigation, registry, request_id, 'BP22',
+        actor_ref, tick, access_policy)
+    try:
+        scene = dispatch.source_record
+        if operation == 'STATE':
+            changed = bp22.set_scene_state(scene, state=state, actor_ref=actor_ref,
+                tick=tick, event_id=event_id, reason=reason)
+        elif operation == 'ACCESS':
+            changed = bp22.record_access(scene, access_id=access_id, person_ref=person_ref,
+                role=role, action=action, purpose=purpose, zone_ref=zone_ref,
+                actor_ref=actor_ref, tick=tick, event_id=event_id, uncertainty=uncertainty)
+        elif operation == 'SEARCH_AREA_CREATE':
+            changed = bp22.add_search_area(scene, area_id=area_id, description=description,
+                actor_ref=actor_ref, tick=tick, event_id=event_id, limitations=limitations)
+        elif operation == 'SEARCH_AREA_UPDATE':
+            changed = bp22.update_search_area(scene, area_id=area_id, state=state,
+                limitations=limitations, actor_ref=actor_ref, tick=tick,
+                event_id=event_id, reason=reason)
+        elif operation == 'NOTE':
+            changed = bp22.add_scene_note(scene, note_id=note_id, description=description,
+                actor_ref=actor_ref, tick=tick, event_id=event_id, certainty=certainty,
+                limitation=limitation, source_ref=source_ref)
+        elif operation == 'RECOVERY_LINK':
+            changed = bp22.link_recovery_request(scene, recovery_ref=recovery_ref,
+                actor_ref=actor_ref, tick=tick, event_id=event_id, reason=reason)
+        else:
+            raise SpecialistDispatchError('unsupported BP22 scene operation')
+        return _replace_owner_record(registry, dispatch, changed)
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError('BP22 rejected scene progression') from exc
+
+
+def progress_bp26_custody(investigation, registry, *, request_id, actor_ref, tick,
+                          access_policy, operation, event_id, reason='',
+                          check_id=None, status=None, note=None, contact_ref=None,
+                          outcome=None, authority_ref=None, destination_ref=None,
+                          accepted=None, receiving_facility_ref=None, receiving_cell_ref=None):
+    dispatch = _progress_owner_record(investigation, registry, request_id, 'BP26',
+        actor_ref, tick, access_policy)
+    try:
+        record = dispatch.source_record
+        if operation == 'WELFARE_CHECK':
+            changed = bp26.record_welfare_check(record, check_id=check_id, status=status,
+                actor_ref=actor_ref, tick=tick, event_id=event_id, note=note)
+        elif operation == 'CONTACT':
+            changed = bp26.record_contact(record, contact_ref=contact_ref,
+                actor_ref=actor_ref, tick=tick, event_id=event_id, outcome=outcome)
+        elif operation == 'RELEASE':
+            changed = bp26.release_person(record, authority_ref=authority_ref,
+                actor_ref=actor_ref, tick=tick, event_id=event_id, reason=reason)
+        elif operation == 'TRANSFER_BEGIN':
+            changed = bp26.begin_transfer(record, destination_ref=destination_ref,
+                authority_ref=authority_ref, actor_ref=actor_ref, tick=tick,
+                event_id=event_id, reason=reason)
+        elif operation == 'TRANSFER_RESOLVE':
+            changed = bp26.resolve_transfer(record, accepted=accepted,
+                receiving_facility_ref=receiving_facility_ref,
+                receiving_cell_ref=receiving_cell_ref, authority_ref=authority_ref,
+                actor_ref=actor_ref, tick=tick, event_id=event_id, reason=reason)
+        else:
+            raise SpecialistDispatchError('unsupported BP26 custody operation')
+        return _replace_owner_record(registry, dispatch, changed)
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError('BP26 rejected custody progression') from exc
