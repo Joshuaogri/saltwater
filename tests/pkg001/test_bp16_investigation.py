@@ -655,12 +655,20 @@ class BP16InvestigationTests(unittest.TestCase):
             reason="Assign", event_id="E3")
         inv = update_task(inv, task_id="T-1", new_status="IN_PROGRESS",
             actor_ref="npc-director:one", tick=4, reason="Started", event_id="E4")
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit,
+        )
+        access = GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR, "write",
+                "investigation:I-1", "record_npc_task_result"),
+        ), InMemoryGameAccessAudit(), "bp16-npc-result-test")
         inv = record_npc_task_result(inv, task_id="T-1", npc_ref="npc-director:one",
             capabilities=("records",), authorities=("case-read",),
             known_source_refs=("BP19:STATEMENT-1",), available=True, simulation_paused=False,
             result_category="NO_HIT", result_summary="No matching record located",
             result_source_refs=("BP19:STATEMENT-1",), tick=5,
-            reason="NPC completed assigned search", event_id="E5")
+            reason="NPC completed assigned search", event_id="E5",
+            access_policy=access)
         self.assertEqual(inv.tasks[0].status, "COMPLETED")
         self.assertEqual(inv.tasks[0].result_category, "NO_HIT")
 
