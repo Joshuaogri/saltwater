@@ -387,7 +387,6 @@ def create_postgres_player_application(
         PostgresBP16SpecialistOwnerPort(connect), investigations.access_policy,
         PostgresBP30AuthorityResolver(connect),
     )
-    command_options["specialist_workflow"] = specialist_workflow
     investigations.attach_specialist_workflow(specialist_workflow)
     npc_investigation_supervisor = None
     npc_investigation_task_service = None
