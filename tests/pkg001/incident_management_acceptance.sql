@@ -366,6 +366,16 @@ BEGIN
        ) THEN
       RAISE EXCEPTION 'BP12 emergency override/review decision history failed';
     END IF;
+    BEGIN
+      UPDATE sw_incident.incident_decision
+      SET rationale='tampered review history'
+      WHERE incident_id=v_incident_id
+        AND decision_type='EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW';
+      RAISE EXCEPTION 'historical emergency override review update was accepted';
+    EXCEPTION WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;
+      IF v_error<>'incident_decision is append-only; record a new incident event' THEN RAISE; END IF;
+    END;
     v_event_id:=sw_incident.transition_incident(
       v_incident_id,'AWAITING_TRIAGE','test:bp12','test-authority','Initial triage queue test',
       'BP12-ACCEPTANCE-TRANSITION-001'
