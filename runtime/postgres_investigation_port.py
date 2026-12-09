@@ -83,6 +83,49 @@ class PostgresInvestigationPort:
         except Exception as exc:
             raise PostgresInvestigationPortError("BP16 investigation read failed") from exc
 
+
+    def bind_checkpoint(self, checkpoint_id: str, investigation_id: str,
+                        expected_version: int) -> dict:
+        """Bind the current BP16 snapshot to a BP39 checkpoint manifest."""
+        if not isinstance(checkpoint_id, str) or not checkpoint_id.strip():
+            raise ValueError("checkpoint_id is required")
+        investigation_id = self._text(investigation_id, "investigation_id", 128)
+        if type(expected_version) is not int or expected_version < 1:
+            raise ValueError("expected_version must be positive")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT sw_police.bind_investigation_checkpoint(%s,%s,%s)",
+                        (checkpoint_id, investigation_id, expected_version),
+                    )
+                    result = cur.fetchone()[0]
+            if isinstance(result, str):
+                result = json.loads(result)
+            return result
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16/BP39 checkpoint binding failed") from exc
+
+    def validate_checkpoint_binding(self, checkpoint_id: str,
+                                    investigation_id: str) -> dict:
+        """Verify BP16 snapshot/version/event/source continuity after BP39 restore."""
+        if not isinstance(checkpoint_id, str) or not checkpoint_id.strip():
+            raise ValueError("checkpoint_id is required")
+        investigation_id = self._text(investigation_id, "investigation_id", 128)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT sw_police.validate_investigation_checkpoint(%s,%s)",
+                        (checkpoint_id, investigation_id),
+                    )
+                    result = cur.fetchone()[0]
+            if isinstance(result, str):
+                result = json.loads(result)
+            return result
+        except Exception as exc:
+            raise PostgresInvestigationPortError("BP16/BP39 checkpoint validation failed") from exc
+
     def history(self, investigation_id: str) -> tuple[dict, ...]:
         investigation_id = self._text(investigation_id, "investigation_id", 128)
         try:
