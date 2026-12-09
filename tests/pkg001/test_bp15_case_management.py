@@ -125,8 +125,10 @@ class BP15CaseManagementTests(unittest.TestCase):
             actor_ref="npc-director:institution", tick=15, event_id="E004", reason="Acknowledged")
         updated = update_case_referral(updated, referral_id="REF-1", new_state="COMPLETED",
             actor_ref="npc-director:institution", tick=16, event_id="E005", reason="Referral complete")
+        updated = transition_case(updated, event_id="E006", new_state="CLOSED",
+            actor_ref="player", tick=17, reason="Close after completed referral")
         updated = record_case_closure_outcome(updated, outcome="REFERRED",
-            actor_ref="player", tick=17, event_id="E006", reason="Checklist complete")
+            actor_ref="player", tick=18, event_id="E007", reason="Checklist complete")
         self.assertEqual(updated.closure_outcome, "REFERRED")
 
     def test_handover_requires_acknowledgement_before_owner_changes(self):
