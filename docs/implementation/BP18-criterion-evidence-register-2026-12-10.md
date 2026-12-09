@@ -6,7 +6,7 @@
 
 | Criterion | Current disposition | Implementation / test reference | Remaining evidence or owner dependency |
 |---|---|---|---|
-| BP18-AT-01 Person identity | PARTIAL | Controlled BP03_PERSON/UNRESOLVED reference types; test 01 | BP03 opening seeds explicitly remain candidates; no canonical person materialisation/resolver exists to verify a live person reference. |
+| BP18-AT-01 Person identity | PARTIAL | Explicit unresolved default, positive canonical person_id requirement and append-only bind operation; tests 01, 17, 18 | BP18 now defaults all references to UNRESOLVED and requires an existing BP03 person row (positive person_id plus exact source_ref) before binding; test 17. This is a repository adapter contract, not yet a live database query integration. BP03 opening seed materialisation remains unauthorised. |
 | BP18-AT-02 Role separation | PARTIAL | Controlled role vocabulary; tests 02, 07 | Need integrated role-history behaviour across BP17/BP18 and owner-backed charged/acquitted/adjudicated outcomes. |
 | BP18-AT-03 Evidence-based basis | PARTIAL | Basis/source/confidence/limitations/scope fields; test 03 | Phrase deny-list is a narrow guard, not an authoritative policy engine or comprehensive source assessment. |
 | BP18-AT-04 Status transitions | PARTIAL | Validated append-only transitions and correction events; tests 04, 11, 12 | Full configured authority matrix and legal-event references remain with BP27/BP28 and are not integrated. |
@@ -25,4 +25,4 @@ A local execution of twelve corresponding behavioural checks passed on 2026-12-1
 
 ## Release decision
 
-**BP18 remains PARTIAL and must not be marked complete yet.** The implementation now has direct BP27 charge-reference, BP42 field-authorisation and BP38 in-memory snapshot adapters, with focused regression coverage authored. BP03 canonical identity materialisation, complete cross-surface/NPC hidden-truth proof, durable BP38 Postgres storage and BP39 checkpoint/restore remain genuine blockers. No production Neon write, migration, seed or import was performed or authorised. The latest GitHub Actions fast-feedback run is pending; its success is not claimed.
+**BP18 remains PARTIAL and must not be marked complete yet.** The implementation now has exact-source BP03 identity binding (against a supplied existing canonical BP03 row), direct BP27 charge-reference, BP42 field-authorisation and BP38 in-memory snapshot adapters, with focused regression coverage authored. BP03 canonical identity materialisation, complete cross-surface/NPC hidden-truth proof, durable BP38 Postgres storage and BP39 checkpoint/restore remain genuine blockers. No production Neon write, migration, seed or import was performed or authorised. The latest GitHub Actions fast-feedback run is pending; its success is not claimed.
