@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 from runtime.bp16_investigation import (
-    create_investigation, add_task, update_task,
+    create_investigation, add_task, update_task, investigation_snapshot,
 )
 from runtime.bp16_npc_task_result_service import (
     PostgresBP16NPCTaskResultService,
@@ -38,6 +38,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         )
         self.inv = inv
         self.port = Mock()
+        self.port.find_idempotent_snapshot.return_value = None
         self.port.get_versioned.return_value = (inv, 9)
         self.port.save.return_value = {"record_version": 10, "replayed": False}
         self.readiness = Mock()
@@ -96,6 +97,86 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         changed = self.port.save.call_args.args[0]
         self.assertEqual(changed.tasks[0].status, "IN_PROGRESS")
         self.assertEqual(self.port.save.call_args.kwargs["expected_version"], 9)
+
+    def test_start_replay_returns_prior_success_without_reapplying_transition(self):
+        from dataclasses import replace
+        assigned_task = replace(
+            self.inv.tasks[0], status="ASSIGNED", owner_ref="npc-director:one"
+        )
+        assigned = replace(self.inv, tasks=(assigned_task,))
+        self.port.get_versioned.return_value = (assigned, 9)
+        args = {
+            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "authority_ref": "AUTH:INVESTIGATIVE-START", "world_tick": 5,
+            "reason": "NPC began assigned task", "event_id": "EV-START-DB",
+            "idempotency_key": "bp16-start-001", "simulation_paused": False,
+        }
+        self.service.start_task("INV-RESULT", "TASK-RESULT", **args)
+        changed = self.port.save.call_args.args[0]
+        self.port.find_idempotent_snapshot.return_value = {
+            "actor_ref": "npc-director:one", "effective_tick": 5,
+            "reason": args["reason"], "source_refs": (),
+            "snapshot": investigation_snapshot(changed), "record_version": 10,
+        }
+        self.port.get_versioned.reset_mock()
+        self.port.save.reset_mock()
+        replay = self.service.start_task("INV-RESULT", "TASK-RESULT", **args)
+        self.assertTrue(replay["replayed"])
+        self.assertEqual(replay["record_version"], 10)
+        self.port.get_versioned.assert_not_called()
+        self.port.save.assert_not_called()
+
+    def test_result_replay_returns_prior_success_without_duplicate_event(self):
+        args = {
+            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "authority_ref": "AUTH:INVESTIGATIVE-RESULT", "world_tick": 5,
+            "result_category": "NO_HIT",
+            "result_summary": "No matching record located.",
+            "result_source_refs": ("BP19:STATEMENT-1",),
+            "reason": "NPC completed the assigned record check",
+            "event_id": "EV-RESULT", "idempotency_key": "bp16-result-001",
+            "simulation_paused": False,
+        }
+        self.service.record_result("INV-RESULT", "TASK-RESULT", **args)
+        changed = self.port.save.call_args.args[0]
+        self.port.find_idempotent_snapshot.return_value = {
+            "actor_ref": "npc-director:one", "effective_tick": 5,
+            "reason": args["reason"], "source_refs": (),
+            "snapshot": investigation_snapshot(changed), "record_version": 10,
+        }
+        self.port.get_versioned.reset_mock()
+        self.port.save.reset_mock()
+        replay = self.service.record_result("INV-RESULT", "TASK-RESULT", **args)
+        self.assertTrue(replay["replayed"])
+        self.assertEqual(replay["result_category"], "NO_HIT")
+        self.assertEqual(replay["record_version"], 10)
+        self.port.get_versioned.assert_not_called()
+        self.port.save.assert_not_called()
+
+    def test_reused_idempotency_key_with_different_reason_is_rejected(self):
+        from dataclasses import replace
+        assigned_task = replace(
+            self.inv.tasks[0], status="ASSIGNED", owner_ref="npc-director:one"
+        )
+        assigned = replace(self.inv, tasks=(assigned_task,))
+        self.port.get_versioned.return_value = (assigned, 9)
+        args = {
+            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "authority_ref": "AUTH:INVESTIGATIVE-START", "world_tick": 5,
+            "reason": "Original start reason", "event_id": "EV-START-DB",
+            "idempotency_key": "bp16-start-conflict", "simulation_paused": False,
+        }
+        self.service.start_task("INV-RESULT", "TASK-RESULT", **args)
+        changed = self.port.save.call_args.args[0]
+        self.port.find_idempotent_snapshot.return_value = {
+            "actor_ref": "npc-director:one", "effective_tick": 5,
+            "reason": args["reason"], "source_refs": (),
+            "snapshot": investigation_snapshot(changed), "record_version": 10,
+        }
+        with self.assertRaisesRegex(RuntimeError, "idempotency key conflicts"):
+            self.service.start_task(
+                "INV-RESULT", "TASK-RESULT", **{**args, "reason": "Altered reason"}
+            )
 
     def test_result_requires_bp42_bp30_bp06_bp08_and_director_context_then_persists(self):
         result = self.submit()
