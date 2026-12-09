@@ -372,6 +372,216 @@ class PostgresBP03PersonKnowledgeReader:
 
 
 
+
+def bp36_social_context_restore_validator(connect, checkpoint_tick: int):
+    """Build a read-only BP39 owner gate for BP36 relationships and households.
+
+    The caller must bind connect to the isolated restore target. This validates
+    append-only state chains, canonical-party links, household membership chains,
+    source events and effective ticks; it never repairs or mutates restored data.
+    """
+    if not callable(connect):
+        raise TypeError("connect must be a trusted isolated-restore connection factory")
+    checkpoint_tick = _tick(checkpoint_tick)
+
+    def validate(checkpoint_report: dict) -> dict:
+        if not isinstance(checkpoint_report, dict):
+            return {
+                "status": "fail",
+                "record_type": "bp36_social_context",
+                "checkpoint_tick": checkpoint_tick,
+                "reason": "invalid_bp39_checkpoint_report",
+            }
+        conn = connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        WITH relationship_issues AS (
+                          SELECT 'future_relationship' AS issue
+                          FROM sw_social.relationship_record WHERE created_tick>%s
+                          UNION ALL
+                          SELECT 'relationship_party_count'
+                          FROM sw_social.relationship_record r
+                          WHERE (SELECT count(*) FROM sw_social.relationship_party p
+                                 WHERE p.relationship_id=r.relationship_id)<2
+                          UNION ALL
+                          SELECT 'relationship_root_count'
+                          FROM sw_social.relationship_record r
+                          WHERE (SELECT count(*) FROM sw_social.relationship_state_version v
+                                 WHERE v.relationship_id=r.relationship_id
+                                   AND v.supersedes_version_id IS NULL)<>1
+                          UNION ALL
+                          SELECT 'relationship_leaf_count'
+                          FROM sw_social.relationship_record r
+                          WHERE (SELECT count(*) FROM sw_social.relationship_state_version v
+                                 WHERE v.relationship_id=r.relationship_id
+                                   AND NOT EXISTS (
+                                     SELECT 1 FROM sw_social.relationship_state_version n
+                                     WHERE n.supersedes_version_id=v.version_id
+                                   ))<>1
+                          UNION ALL
+                          SELECT 'relationship_version_chronology'
+                          FROM sw_social.relationship_state_version v
+                          WHERE v.effective_tick>%s
+                             OR (v.supersedes_version_id IS NOT NULL AND NOT EXISTS (
+                               SELECT 1 FROM sw_social.relationship_state_version p
+                               WHERE p.version_id=v.supersedes_version_id
+                                 AND p.relationship_id=v.relationship_id
+                                 AND p.effective_tick<=v.effective_tick
+                             ))
+                          UNION ALL
+                          SELECT 'relationship_version_event'
+                          FROM sw_social.relationship_state_version v
+                          WHERE NOT EXISTS (
+                            SELECT 1 FROM sw_social.social_context_event e
+                            WHERE e.aggregate_kind='relationship'
+                              AND e.aggregate_id=v.relationship_id
+                              AND e.source_ref=v.source_ref
+                              AND e.effective_tick=v.effective_tick
+                          )
+                          UNION ALL
+                          SELECT 'relationship_assertion_event'
+                          FROM sw_social.relationship_record r
+                          WHERE NOT EXISTS (
+                            SELECT 1 FROM sw_social.social_context_event e
+                            WHERE e.aggregate_kind='relationship'
+                              AND e.aggregate_id=r.relationship_id
+                              AND e.event_kind='RELATIONSHIP_ASSERTED'
+                              AND e.source_ref=r.source_ref
+                              AND e.effective_tick=r.created_tick
+                          )
+                        ),
+                        membership_chain_issues AS (
+                          SELECT 'membership_root_count' AS issue
+                          FROM sw_social.household_membership
+                          GROUP BY household_id,person_id
+                          HAVING count(*) FILTER (WHERE supersedes_membership_id IS NULL)<>1
+                          UNION ALL
+                          SELECT 'membership_leaf_count'
+                          FROM sw_social.household_membership m
+                          GROUP BY household_id,person_id
+                          HAVING count(*) FILTER (WHERE NOT EXISTS (
+                            SELECT 1 FROM sw_social.household_membership n
+                            WHERE n.supersedes_membership_id=m.membership_id
+                          ))<>1
+                        ),
+                        household_issues AS (
+                          SELECT 'future_household' AS issue
+                          FROM sw_social.household_record WHERE created_tick>%s
+                          UNION ALL
+                          SELECT 'household_creation_event'
+                          FROM sw_social.household_record h
+                          WHERE NOT EXISTS (
+                            SELECT 1 FROM sw_social.social_context_event e
+                            WHERE e.aggregate_kind='household'
+                              AND e.aggregate_id=h.household_id
+                              AND e.event_kind='HOUSEHOLD_CREATED'
+                              AND e.source_ref=h.source_ref
+                              AND e.effective_tick=h.created_tick
+                          )
+                          UNION ALL
+                          SELECT 'membership_tick'
+                          FROM sw_social.household_membership m
+                          WHERE m.start_tick>%s OR m.end_tick>%s
+                          UNION ALL
+                          SELECT 'membership_successor'
+                          FROM sw_social.household_membership m
+                          WHERE m.supersedes_membership_id IS NOT NULL
+                            AND NOT EXISTS (
+                              SELECT 1 FROM sw_social.household_membership p
+                              WHERE p.membership_id=m.supersedes_membership_id
+                                AND p.household_id=m.household_id
+                                AND p.person_id=m.person_id
+                                AND p.status='ENDED'
+                                AND p.end_tick<=m.start_tick
+                            )
+                          UNION ALL
+                          SELECT 'membership_event'
+                          FROM sw_social.household_membership m
+                          WHERE NOT EXISTS (
+                            SELECT 1 FROM sw_social.social_context_event e
+                            WHERE e.aggregate_kind='membership'
+                              AND e.aggregate_id=m.membership_id
+                              AND e.source_ref=m.source_ref
+                              AND e.effective_tick=CASE
+                                WHEN m.status='ENDED' THEN m.end_tick ELSE m.start_tick END
+                              AND e.event_kind=CASE
+                                WHEN m.status='ENDED' THEN 'HOUSEHOLD_MEMBER_ENDED'
+                                ELSE 'HOUSEHOLD_MEMBER_ADDED' END
+                          )
+                        ),
+                        event_issues AS (
+                          SELECT 'future_event' AS issue
+                          FROM sw_social.social_context_event WHERE effective_tick>%s
+                          UNION ALL
+                          SELECT 'orphan_relationship_event'
+                          FROM sw_social.social_context_event e
+                          WHERE e.aggregate_kind='relationship'
+                            AND NOT EXISTS (SELECT 1 FROM sw_social.relationship_record r
+                                            WHERE r.relationship_id=e.aggregate_id)
+                          UNION ALL
+                          SELECT 'orphan_household_event'
+                          FROM sw_social.social_context_event e
+                          WHERE e.aggregate_kind='household'
+                            AND NOT EXISTS (SELECT 1 FROM sw_social.household_record h
+                                            WHERE h.household_id=e.aggregate_id)
+                          UNION ALL
+                          SELECT 'orphan_membership_event'
+                          FROM sw_social.social_context_event e
+                          WHERE e.aggregate_kind='membership'
+                            AND NOT EXISTS (SELECT 1 FROM sw_social.household_membership m
+                                            WHERE m.membership_id=e.aggregate_id)
+                        ),
+                        all_issues AS (
+                          SELECT issue FROM relationship_issues
+                          UNION ALL SELECT issue FROM membership_chain_issues
+                          UNION ALL SELECT issue FROM household_issues
+                          UNION ALL SELECT issue FROM event_issues
+                        )
+                        SELECT
+                          (SELECT count(*) FROM sw_social.relationship_record),
+                          (SELECT count(*) FROM sw_social.relationship_state_version),
+                          (SELECT count(*) FROM sw_social.relationship_party),
+                          (SELECT count(*) FROM sw_social.household_record),
+                          (SELECT count(*) FROM sw_social.household_membership),
+                          (SELECT count(*) FROM sw_social.social_context_event),
+                          (SELECT count(*) FROM all_issues)
+                        """,
+                        (checkpoint_tick, checkpoint_tick, checkpoint_tick,
+                         checkpoint_tick, checkpoint_tick, checkpoint_tick,
+                         checkpoint_tick),
+                    )
+                    row = cur.fetchone()
+            relationship_count, version_count, party_count, household_count, membership_count, event_count, invalid = map(int, row)
+            return {
+                "status": "pass" if invalid == 0 else "fail",
+                "record_type": "bp36_social_context",
+                "checkpoint_tick": checkpoint_tick,
+                "relationship_count": relationship_count,
+                "relationship_state_version_count": version_count,
+                "relationship_party_count": party_count,
+                "household_count": household_count,
+                "household_membership_count": membership_count,
+                "event_count": event_count,
+                "invalid_record_count": invalid,
+                "source": "sw_social",
+            }
+        except Exception as exc:
+            return {
+                "status": "fail",
+                "record_type": "bp36_social_context",
+                "checkpoint_tick": checkpoint_tick,
+                "reason": "bp36_social_context_restore_validation_failed",
+                "detail": type(exc).__name__,
+            }
+        finally:
+            conn.close()
+
+    return validate
+
+
 def bp36_bp03_knowledge_restore_validator(connect, checkpoint_tick: int):
     """Build a read-only BP39 restore gate for BP03's authoritative knowledge ledger.
 
