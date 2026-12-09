@@ -29,6 +29,12 @@ It also contains 8 non-crime categories: welfare check, missing person, accident
 
 The existing 1,600 scenario archetypes remain in BP14's generation catalogue. They are scenario templates, not 1,600 separate legal definitions. BP13 supplies the simple classification labels used by those scenarios.
 
+## Unified gameplay expansion (v1)
+
+A first playable expansion is now committed in `data/crime/reference_catalogues/saltwater_game_crime_hierarchy_v1.json`, exposed through `runtime/bp13_game_crime_hierarchy.py`. It expands all 16 existing operational crime categories into **111 selectable incident families** with stable family codes. This is a game-facing taxonomy: it broadens NPC Director incident generation and player classification choices without changing the original 16 category IDs or turning every family into a separate legal offence. The focused acceptance test is `tests/pkg001/test_bp13_game_crime_hierarchy.py` and is included in the fast-feedback workflow.
+
+The full ICCS Level 3/Level 4 reference import remains a separate outstanding source-data task. The 111 gameplay families are not represented as the official 162 ICCS groups or 229 ICCS classes. Additional national/regional reference crosswalks and detailed mapping review remain future expansions.
+
 ## Ownership
 
 - **BP12:** owns incident records and incident lifecycle.
@@ -44,6 +50,9 @@ BP13 links to incidents and occurrences; it does not duplicate them or decide gu
 - `data/crime/reference_catalogues/unodc_iccs_v1_0.json`: first sourced international reference catalogue (11 ICCS Level 1 sections).
 - `runtime/bp13_reference_catalogues.py`: read-only ICCS reference catalogue loader.
 - `data/crime/reference_catalogues/saltwater_iccs_crosswalk_v1.json`: versioned candidate mapping for all 16 Saltwater crime labels.
+- `data/crime/reference_catalogues/saltwater_game_crime_hierarchy_v1.json`: 111 playable gameplay families across the 16 Saltwater crime categories.
+- `runtime/bp13_game_crime_hierarchy.py`: read-only game taxonomy loader and integrity checks.
+- `tests/pkg001/test_bp13_game_crime_hierarchy.py`: family coverage and uniqueness acceptance tests.
 - `runtime/bp13_iccs_crosswalk.py`: read-only crosswalk loader and integrity checks.
 - `tests/pkg001/test_bp13_iccs_crosswalk.py`: crosswalk coverage, target validity and ambiguity checks.
 - `runtime/bp13_crime_classification.py`: explicit-code classification rules.
