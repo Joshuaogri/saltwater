@@ -1388,6 +1388,39 @@ def task_summary(inv: Investigation) -> dict[str, int]:
     }
 
 
+
+def task_deadline_status(inv: Investigation, *, current_tick: int,
+                         simulation_paused: bool) -> dict[str, str]:
+    """Report optional deadlines using simulation ticks only.
+
+    This is a read-only status view: it never mutates or automatically cancels
+    tasks. Paused simulations report PAUSED for open deadline-bearing tasks,
+    so no deadline advances until the simulation tick advances again.
+    """
+    if not isinstance(inv, Investigation):
+        raise InvestigationError("an investigation is required")
+    if type(current_tick) is not int or current_tick < 0:
+        raise InvestigationError("current_tick must be a non-negative integer")
+    if type(simulation_paused) is not bool:
+        raise InvestigationError("simulation_paused must be boolean")
+    statuses = {}
+    for task in inv.tasks:
+        if task.due_tick is None:
+            status = "NO_DEADLINE"
+        elif task.status in {"COMPLETED", "CANCELLED"}:
+            status = "CLOSED"
+        elif simulation_paused:
+            status = "PAUSED"
+        elif current_tick < task.due_tick:
+            status = "ON_TRACK"
+        elif current_tick == task.due_tick:
+            status = "DUE"
+        else:
+            status = "OVERDUE"
+        statuses[task.task_id] = status
+    return statuses
+
+
 def investigation_snapshot(inv: Investigation) -> dict[str, Any]:
     """JSON-safe durable snapshot; excludes no audit events and contains no hidden truth."""
     return {

@@ -222,6 +222,31 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(len(inv.tasks[1].assignment_history), 1)
 
 
+
+    def test_optional_task_deadlines_use_simulation_ticks_and_pause_without_mutation(self):
+        from runtime.bp16_investigation import task_deadline_status
+        inv = add_task(self.inv, task_id="T-DEADLINE",
+            description="Review time-sensitive source", actor_ref="player",
+            tick=2, reason="Create optional deadline", due_tick=5)
+        inv = add_task(inv, task_id="T-NO-DEADLINE",
+            description="Routine review", actor_ref="player",
+            tick=2, reason="Create task without deadline")
+        self.assertEqual(task_deadline_status(
+            inv, current_tick=4, simulation_paused=False),
+            {"T-DEADLINE": "ON_TRACK", "T-NO-DEADLINE": "NO_DEADLINE"})
+        self.assertEqual(task_deadline_status(
+            inv, current_tick=5, simulation_paused=False)["T-DEADLINE"], "DUE")
+        self.assertEqual(task_deadline_status(
+            inv, current_tick=50, simulation_paused=True)["T-DEADLINE"], "PAUSED")
+        self.assertEqual(task_deadline_status(
+            inv, current_tick=6, simulation_paused=False)["T-DEADLINE"], "OVERDUE")
+        self.assertEqual(next(t for t in inv.tasks if t.task_id == "T-DEADLINE").status, "OPEN")
+        with self.assertRaises(InvestigationError):
+            task_deadline_status(inv, current_tick=True, simulation_paused=False)
+        with self.assertRaises(InvestigationError):
+            task_deadline_status(inv, current_tick=6, simulation_paused=1)
+
+
     def test_independent_tasks_progress_concurrently_without_overwriting_each_other(self):
         inv = add_task(self.inv, task_id="T-INDEPENDENT-A",
             description="Review first independent source", actor_ref="player",
