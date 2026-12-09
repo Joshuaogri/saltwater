@@ -228,12 +228,14 @@ class PostgresBP16SpecialistOwnerPort:
                  dispatched_tick, version, snapshot, updated_by, updated_tick,
                  record_type, snapshot_digest_valid, event_count, latest_version,
                  history_digests_valid, latest_snapshot) in rows:
+                if isinstance(snapshot, str):
+                    snapshot = json.loads(snapshot)
+                if isinstance(latest_snapshot, str):
+                    latest_snapshot = json.loads(latest_snapshot)
                 if (not snapshot_digest_valid or event_count != version
                         or latest_version != version or not history_digests_valid
                         or latest_snapshot != snapshot):
                     raise ValueError("specialist owner snapshot and append-only event history do not reconcile")
-                if isinstance(snapshot, str):
-                    snapshot = json.loads(snapshot)
                 source_record = _decode(snapshot)
                 actual_type = f"{source_record.__class__.__module__}.{source_record.__class__.__name__}"
                 if actual_type != record_type or OWNER_MODULES[owner].__name__ != source_record.__class__.__module__:
