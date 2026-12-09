@@ -283,6 +283,67 @@ def progress_bp19_interview(investigation: Investigation, registry: SpecialistRe
         for x in registry.dispatches)), changed
 
 
+def progress_bp20_surveillance(investigation: Investigation, registry: SpecialistRegistry, *,
+                                request_id: str, actor_ref: str, tick: int,
+                                access_policy: GameAccessPolicy, operation: str,
+                                event_id: str, reason: str = "",
+                                state: str | None = None,
+                                source_id: str | None = None,
+                                source_type: str | None = None,
+                                description: str | None = None,
+                                location_ref: str | None = None,
+                                limitations: str | None = None,
+                                observation_id: str | None = None,
+                                observer_ref: str | None = None,
+                                certainty: str | None = None
+                                ) -> tuple[SpecialistRegistry, Any]:
+    """Progress BP20's source-owned operation without copying observations into BP16."""
+    if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
+        raise SpecialistDispatchError("investigation and specialist registry are required")
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="dispatch_specialist", investigation_id=investigation.investigation_id,
+            purpose="specialist_request")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied surveillance progression") from exc
+    dispatch = next((x for x in registry.dispatches
+        if x.request_id == request_id and x.owner_division == "BP20"), None)
+    if dispatch is None or dispatch.source_record.__class__.__name__ != "SurveillanceOperation":
+        raise SpecialistDispatchError("a dispatched BP20 surveillance operation is required")
+    try:
+        record = dispatch.source_record
+        if operation == "STATE":
+            if not isinstance(state, str):
+                raise SpecialistDispatchError("surveillance state is required")
+            changed = bp20.set_operation_state(record, state=state,
+                actor_ref=actor_ref, tick=tick, event_id=event_id, reason=reason or state)
+        elif operation == "SOURCE":
+            if not all(isinstance(x, str) and x.strip() for x in
+                       (source_id, source_type, description, location_ref, limitations)):
+                raise SpecialistDispatchError("source registration requires type, description, location and limitations")
+            changed = bp20.register_source(record, source_id=source_id,
+                source_type=source_type, description=description,
+                location_ref=location_ref, limitations=limitations,
+                actor_ref=actor_ref, tick=tick, event_id=event_id)
+        elif operation == "OBSERVATION":
+            if not all(isinstance(x, str) and x.strip() for x in
+                       (observation_id, source_id, observer_ref, description, certainty, limitations)):
+                raise SpecialistDispatchError("observation requires source, observer, description, certainty and limitation")
+            changed = bp20.record_observation(record, observation_id=observation_id,
+                source_id=source_id, observer_ref=observer_ref, tick=tick,
+                description=description, certainty=certainty,
+                limitation=limitations, event_id=event_id)
+        else:
+            raise SpecialistDispatchError("BP20 operation must be STATE, SOURCE or OBSERVATION")
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError("BP20 rejected surveillance progression") from exc
+    updated = replace(dispatch, source_record=changed)
+    return SpecialistRegistry(tuple(updated if x.request_id == request_id else x
+        for x in registry.dispatches)), changed
+
+
 def retrieve_specialist_record(investigation: Investigation, registry: SpecialistRegistry, *,
                                request_id: str, actor_ref: str,
                                access_policy: GameAccessPolicy) -> tuple[str, str, Any]:
