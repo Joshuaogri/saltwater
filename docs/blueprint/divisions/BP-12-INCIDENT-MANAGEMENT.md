@@ -74,3 +74,11 @@ BP12 is complete when all of the following work:
 The existing BP12 SQL proposals, runtime adapters and acceptance tests are the implementation. Keep changes on the GitHub `main` branch. Run database acceptance only against disposable PostgreSQL. **Do not apply, upload or migrate anything to Neon.**
 
 No additional BP12 features are required for this scope.
+
+## Optional NPC supervision integrations
+
+The accepted BP12 core remains complete. Its optional supervision adapter now also supports related-incident candidate detection, incident performance exceptions, independent post-incident review, and multi-agency assistance requests/status updates. These use the existing BP12 immutable decision history and the shared Simulation Director; they do not add a second incident store or take ownership of BP11 partner communications, BP08 staffing, or BP10 field deployments.
+
+Related incidents are only flagged using a canonical cluster reference or a strict shared-location/category/time-window match. They are never merged automatically. Performance alerts use supplied canonical simulation ticks. Post-incident review requires a terminal incident and a different NPC reviewer. Partner requests require a canonical registry entry marked AVAILABLE, and partner updates require source provenance.
+
+See the implementation and regression boundary in [BP12 NPC incident supervision](../../implementation/BP12-NPC-INCIDENT-SUPERVISION.md). Host activation still requires canonical providers and the NPC Director selector; no fabricated defaults or production Neon writes are enabled.
