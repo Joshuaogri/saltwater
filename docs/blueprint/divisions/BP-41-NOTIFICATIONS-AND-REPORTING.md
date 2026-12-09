@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-41 of the fixed 44-division structure  
 **Specification:** IMPLEMENTED_COMPACT_BASELINE — extended channels and dashboard features deferred  
-**Implementation / test execution / verification:** Compact text-first runtime and focused regression tests committed; CI pending.  
+**Implementation / test execution / verification:** Compact text-first runtime and focused regression tests passed in fast-feedback run `48355550252` on commit `97aa8909a8a6c826d8adbdf32e052ffaadd96881` (`fast-notifications-reporting`; 11 focused tests). This verifies the bounded in-memory reference baseline only; BP41 remains PARTIAL.  
 **Primary responsibility:** Authoritative notification and reporting workflows, rules, queues, generation and delivery state.  
 **Write restriction:** No Neon write, migration, seed, import, bulk operation or production configuration change is authorised by this specification.
 
