@@ -6,9 +6,10 @@ from runtime.bp36_social_context import SocialContextError
 
 
 class Cursor:
-    def __init__(self, *, fail_at=None):
+    def __init__(self, *, fail_at=None, fetch_results=None):
         self.calls = []
         self.fail_at = fail_at
+        self.fetch_results = list(fetch_results or [])
         self.returned = ("00000000-0000-0000-0000-000000000036",)
 
     def __enter__(self):
@@ -23,7 +24,7 @@ class Cursor:
             raise RuntimeError("simulated database failure")
 
     def fetchone(self):
-        return self.returned
+        return self.fetch_results.pop(0) if self.fetch_results else self.returned
 
 
 class Connection:
@@ -117,6 +118,65 @@ class BP36PostgresWriterTests(unittest.TestCase):
                 idempotency_key="bp36:rollback:1",
             )
         self.assertTrue(conn.rolled_back)
+
+    def test_add_household_member_checks_household_and_writes_event(self):
+        cursor = Cursor(fetch_results=[("ACTIVE",), ("membership-36",)])
+        conn = Connection(cursor)
+        decisions = []
+        writer = BP36PostgresWriter(
+            lambda: conn, lambda *args: decisions.append(args) or True,
+        )
+        result = writer.add_household_member(
+            household_id="00000000-0000-0000-0000-000000000036",
+            person_id=202, role="resident", source_ref="membership:source:1",
+            actor_kind="npc_director", actor_ref="npc-director:director",
+            tick=15, idempotency_key="bp36:membership:add:1",
+        )
+        self.assertEqual(result, "membership-36")
+        self.assertEqual(len(decisions), 1)
+        self.assertEqual(decisions[0][2:], (
+            "social_context.membership.create",
+            "household:00000000-0000-0000-0000-000000000036",
+            "social_context_recording",
+        ))
+        self.assertEqual(len(cursor.calls), 3)
+        self.assertIn("FOR UPDATE", cursor.calls[0][0])
+        self.assertIn("INSERT INTO sw_social.household_membership", cursor.calls[1][0])
+        self.assertIn("HOUSEHOLD_MEMBER_ADDED", cursor.calls[2][0])
+        self.assertTrue(conn.committed)
+
+    def test_end_membership_appends_successor_instead_of_mutating_history(self):
+        cursor = Cursor(fetch_results=[
+            ("household-36", 202, "resident", 10, "ACTIVE"),
+            ("membership-ended-36",),
+        ])
+        conn = Connection(cursor)
+        decisions = []
+        writer = BP36PostgresWriter(
+            lambda: conn, lambda *args: decisions.append(args) or True,
+        )
+        result = writer.end_household_membership(
+            membership_id="membership-active-36",
+            source_ref="membership:source:end:1",
+            reason="person moved out",
+            actor_kind="player", actor_ref="player:1",
+            tick=20, idempotency_key="bp36:membership:end:1",
+        )
+        self.assertEqual(result, "membership-ended-36")
+        self.assertEqual(len(decisions), 1)
+        self.assertEqual(decisions[0][2:], (
+            "social_context.membership.end",
+            "membership:membership-active-36",
+            "social_context_recording",
+        ))
+        self.assertIn("FOR UPDATE", cursor.calls[0][0])
+        self.assertIn("supersedes_membership_id", cursor.calls[1][0])
+        self.assertEqual(cursor.calls[1][1], (
+            "household-36", 202, "resident", "membership:source:end:1",
+            "membership-active-36", 10, 20,
+        ))
+        self.assertIn("HOUSEHOLD_MEMBER_ENDED", cursor.calls[2][0])
+        self.assertTrue(conn.committed)
 
     def test_household_write_requires_exactly_one_premises_or_temporary_basis(self):
         opened = []
