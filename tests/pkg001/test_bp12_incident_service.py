@@ -413,7 +413,7 @@ class BP12IncidentServiceTests(unittest.TestCase):
         self.assertIn("EMERGENCY_PRIORITY_OVERRIDE_POST_EVENT_REVIEW", cursor.calls[1][0])
         self.assertEqual(cursor.calls[1][1][0:4], (
             7, 42,
-            "BP11:BP11:OVERRIDE:7-1;BP30:BP30:DECISION:OVERRIDE-7:BP30:DELEGATION:COMMS-COMMAND;BP42:bp42-override-test-1;reviewer:npc:independent-command-reviewer",
+            "BP11:BP11:OVERRIDE:7-1;BP30:BP30:DECISION:OVERRIDE-7:BP30:DELEGATION:COMMS-COMMAND;BP42:bp42-override-test-1;reviewer:person:42",
             12,
         ))
         self.assertEqual(cursor.calls[1][1][8], 888)
