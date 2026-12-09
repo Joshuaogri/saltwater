@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from runtime.bp16_access import require_investigation_access
+from runtime.bp16_investigation import add_work_item
 from runtime.bp16_specialist_bridge import (
     progress_bp17_participant,
     progress_bp18_suspect_role,
@@ -130,66 +132,101 @@ class PostgresBP16SpecialistWorkflowService:
         tick: int, reason: str, event_id: str, idempotency_key: str,
         **operation_args,
     ) -> dict:
-        investigation = self._investigations.get(investigation_id)
-        if investigation is None:
-            raise SpecialistDispatchError("investigation not found")
+        versioned = self._investigations.get_versioned(investigation_id)
+        if versioned is None:
+            raise SpecialistDispatchError('investigation not found')
+        investigation, investigation_version = versioned
         registry, owner_versions = self._owners.load_registry(investigation_id)
         dispatch = next((item for item in registry.dispatches
                          if item.request_id == request_id), None)
         if dispatch is None:
-            raise SpecialistDispatchError("durable specialist owner record not found")
+            raise SpecialistDispatchError('durable specialist owner record not found')
         mapped = PROGRESS_OPERATIONS.get((dispatch.owner_division, owner_workflow))
         if mapped is None:
             raise SpecialistDispatchError(
-                f"no connected owner lifecycle adapter for {dispatch.owner_division}:{owner_workflow}"
+                f'no connected owner lifecycle adapter for {dispatch.owner_division}:{owner_workflow}'
             )
         progress_function, authority_action = mapped
         if set(operation_args).intersection({
-            "request_id", "actor_ref", "tick", "access_policy", "investigation", "registry",
-            "event_id", "reason", "operation"
+            'request_id', 'actor_ref', 'tick', 'access_policy', 'investigation', 'registry',
+            'event_id', 'reason', 'operation'
         }):
-            raise SpecialistDispatchError("owner operation arguments cannot override governed context")
+            raise SpecialistDispatchError('owner operation arguments cannot override governed context')
         try:
+            require_investigation_access(self._access, actor_ref=actor_ref,
+                action='dispatch_specialist', investigation_id=investigation_id,
+                purpose='specialist_request')
             self._authority.require_authority(
                 authority_ref=authority_ref, actor_ref=actor_ref,
-                action=authority_action,
-                scope_ref=f"investigation:{investigation_id}",
-                tick=tick, scope_kind="investigation",
+                action=authority_action, scope_ref=f'investigation:{investigation_id}',
+                tick=tick, scope_kind='investigation',
             )
+            prior_activity = next((item for item in investigation.items
+                if item.record_id == event_id and item.kind == 'SPECIALIST_PROGRESS'), None)
+            if prior_activity is not None:
+                attrs = dict(prior_activity.attributes)
+                if attrs.get('idempotency_key') != idempotency_key:
+                    raise SpecialistDispatchError('specialist progress idempotency conflict')
+                return {
+                    'investigation_id': investigation_id, 'request_id': request_id,
+                    'owner_division': dispatch.owner_division,
+                    'owner_record_ref': dispatch.record_ref,
+                    'investigation_record_version': investigation_version,
+                    'owner_record_version': owner_versions[request_id],
+                    'replayed': True,
+                }
             call_args = dict(operation_args)
             call_args.update({
-                "request_id": request_id, "actor_ref": actor_ref,
-                "tick": tick, "access_policy": self._access,
-                "event_id": event_id,
+                'request_id': request_id, 'actor_ref': actor_ref,
+                'tick': tick, 'access_policy': self._access, 'event_id': event_id,
             })
-            if owner_workflow != "INTERVIEW":
-                call_args["reason"] = reason
-            if owner_workflow != "ARREST":
+            if owner_workflow != 'INTERVIEW':
+                call_args['reason'] = reason
+            if owner_workflow != 'ARREST':
                 if operation is None:
-                    raise SpecialistDispatchError("specialist owner operation is required")
-                call_args["operation"] = operation
+                    raise SpecialistDispatchError('specialist owner operation is required')
+                call_args['operation'] = operation
             updated_registry, source_record = progress_function(
                 investigation, registry, **call_args,
             )
             updated_dispatch = next(item for item in updated_registry.dispatches
                                     if item.request_id == request_id)
-            saved = self._owners.save_dispatch(
-                investigation_id, updated_dispatch,
-                expected_version=owner_versions[request_id],
+            changed_investigation = add_work_item(
+                investigation, record_id=event_id, kind='SPECIALIST_PROGRESS',
                 actor_ref=actor_ref, tick=tick, reason=reason,
-                event_id=event_id, idempotency_key=idempotency_key,
+                attributes={
+                    'request_id': request_id, 'owner_division': dispatch.owner_division,
+                    'owner_record_ref': dispatch.record_ref, 'owner_workflow': owner_workflow,
+                    'operation': operation or 'ARREST',
+                    'owner_record_version': owner_versions[request_id] + 1,
+                    'idempotency_key': idempotency_key,
+                }, status='RECORDED', source_refs=(dispatch.record_ref,),
+                event_id=f'{event_id}:BP16',
             )
+            with self._connect() as conn:
+                investigation_result = self._investigations.save_in_transaction(
+                    conn, changed_investigation, expected_version=investigation_version,
+                    actor_ref=actor_ref, tick=tick, reason=reason,
+                    idempotency_key=f'bp16-specialist-progress:{investigation_id}:{request_id}:{event_id}',
+                )
+                owner_result = self._owners.save_dispatch_in_transaction(
+                    conn, investigation_id, updated_dispatch,
+                    expected_version=owner_versions[request_id],
+                    actor_ref=actor_ref, tick=tick, reason=reason,
+                    event_id=event_id, idempotency_key=idempotency_key,
+                )
             return {
-                "investigation_id": investigation_id,
-                "request_id": request_id,
-                "owner_division": dispatch.owner_division,
-                "owner_record_ref": dispatch.record_ref,
-                "owner_record_version": saved["record_version"],
-                "replayed": saved["replayed"],
+                'investigation_id': investigation_id, 'request_id': request_id,
+                'owner_division': dispatch.owner_division,
+                'owner_record_ref': dispatch.record_ref,
+                'investigation_record_version': investigation_result['record_version'],
+                'owner_record_version': owner_result['record_version'],
+                'replayed': investigation_result['replayed'] and owner_result['replayed'],
             }
         except SpecialistDispatchError:
             raise
         except Exception as exc:
             raise SpecialistDispatchError(
-                "BP30/BP42 denied or specialist owner rejected the requested progression"
+                'BP30/BP42 denied or specialist owner rejected the requested progression'
             ) from exc
+
