@@ -10,15 +10,106 @@ import psycopg
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp16_investigation import (
     create_investigation, add_lead, add_objective, add_task,
-    create_handover, acknowledge_handover,
+    create_handover, acknowledge_handover, submit_specialist_request,
 )
 from runtime.postgres_investigation_port import PostgresInvestigationPort, PostgresInvestigationPortError
 from runtime.bp16_npc_readiness import BP16NPCReadinessError, PostgresBP16NPCReadinessReader
+from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
+from runtime.bp16_specialist_bridge import SpecialistDispatch, progress_bp19_interview
+from runtime import bp19_interviews
+from runtime.bp16_player_service import player_investigation_access_policy
 from runtime.recovery import PostgresRecoveryStore, CheckpointSource
 
 
 @unittest.skipUnless(os.environ.get("DATABASE_URL"), "disposable PostgreSQL is required")
 class BP16PostgresIntegrationTests(unittest.TestCase):
+    def test_bp16_specialist_owner_record_is_durable_typed_versioned_and_progressable(self):
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+        case_port = PostgresCasePort(connect)
+        case_port.register_case(
+            case_id="SW-CASE-BP16-OWNER", title="BP16 specialist owner persistence",
+            creation_basis="Disposable specialist owner record acceptance",
+            actor_ref="player", tick=81000, source_ref="acceptance:bp16:owner",
+            idempotency_key="bp16:owner:case:create",
+            owner_ref="npc-director:case-owner",
+        )
+        inv = create_investigation(investigation_id="INV-BP16-OWNER",
+            case_id="SW-CASE-BP16-OWNER", title="Persistent interview owner record",
+            actor_ref="player", tick=81001)
+        inv = submit_specialist_request(inv, request_id="REQ-BP16-OWNER",
+            owner_division="BP19", requested_action="Interview",
+            scope="One registered participant", purpose="Record an interview",
+            authority_ref="AUTH:BP30:OWNER", actor_ref="player", tick=81002,
+            reason="Player requests BP19 interview")
+        investigation_port = PostgresInvestigationPort(connect)
+        investigation_port.save(inv, expected_version=0, actor_ref="player", tick=81002,
+            reason="Persist BP19 specialist request", idempotency_key="bp16:owner:inv:save:1")
+
+        interview = bp19_interviews.create_interview(
+            interview_id="INT-BP16-OWNER", case_id="SW-CASE-BP16-OWNER",
+            participants=("PERSON-BP16-OWNER",), purpose="Record an interview",
+            actor="player", tick=81003, event_id="EV-INT-BP16-OWNER")
+        dispatch = SpecialistDispatch(
+            "REQ-BP16-OWNER", "BP19", "INT-BP16-OWNER", "a" * 64,
+            "player", 81003, interview,
+        )
+        owner_port = PostgresBP16SpecialistOwnerPort(connect)
+        first = owner_port.save_dispatch("INV-BP16-OWNER", dispatch,
+            expected_version=0, actor_ref="player", tick=81003,
+            reason="Persist BP19 owner record", event_id="EV-OWNER-CREATE",
+            idempotency_key="bp16:owner:save:1")
+        self.assertEqual(first, {"record_version":1,"replayed":False})
+
+        registry, versions = owner_port.load_registry("INV-BP16-OWNER")
+        self.assertEqual(versions, {"REQ-BP16-OWNER":1})
+        self.assertIsInstance(registry.dispatches[0].source_record, bp19_interviews.Interview)
+        policy = player_investigation_access_policy()
+        registry, active_interview = progress_bp19_interview(inv, registry,
+            request_id="REQ-BP16-OWNER", actor_ref="player", tick=81004,
+            access_policy=policy, operation="STATE", state="ACTIVE",
+            event_id="EV-INT-BP16-ACTIVE")
+        active_dispatch = registry.dispatches[0]
+        second = owner_port.save_dispatch("INV-BP16-OWNER", active_dispatch,
+            expected_version=1, actor_ref="player", tick=81004,
+            reason="Activate persisted interview", event_id="EV-OWNER-ACTIVE",
+            idempotency_key="bp16:owner:save:2")
+        self.assertEqual(second, {"record_version":2,"replayed":False})
+
+        registry, versions = owner_port.load_registry("INV-BP16-OWNER")
+        registry, updated_interview = progress_bp19_interview(inv, registry,
+            request_id="REQ-BP16-OWNER", actor_ref="player", tick=81005,
+            access_policy=policy, operation="TURN", turn_id="TURN-BP16-OWNER",
+            speaker_ref="PERSON-BP16-OWNER", kind="ANSWER",
+            content="I can provide an account of the event.",
+            source_ref="BP21:INTEL:OWNER-SOURCE")
+        updated_dispatch = registry.dispatches[0]
+        third = owner_port.save_dispatch("INV-BP16-OWNER", updated_dispatch,
+            expected_version=2, actor_ref="player", tick=81005,
+            reason="Persist interview turn", event_id="EV-OWNER-TURN",
+            idempotency_key="bp16:owner:save:3")
+        self.assertEqual(third, {"record_version":3,"replayed":False})
+
+        restored = owner_port.get_dispatches("INV-BP16-OWNER")
+        self.assertEqual(len(restored), 1)
+        restored_interview = restored[0].dispatch.source_record
+        self.assertIsInstance(restored_interview, bp19_interviews.Interview)
+        self.assertEqual(restored_interview.state, "ACTIVE")
+        self.assertEqual(restored_interview.turns[0].turn_id, "TURN-BP16-OWNER")
+        replay = owner_port.save_dispatch("INV-BP16-OWNER", updated_dispatch,
+            expected_version=2, actor_ref="player", tick=81005,
+            reason="Persist interview turn", event_id="EV-OWNER-TURN",
+            idempotency_key="bp16:owner:save:3")
+        self.assertTrue(replay["replayed"])
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT count(*) FROM sw_police.investigation_specialist_owner_event
+                       WHERE investigation_id=%s AND request_id=%s""",
+                    ("INV-BP16-OWNER","REQ-BP16-OWNER"),
+                )
+                self.assertEqual(cur.fetchone()[0], 3)
+
     def test_bp16_npc_readiness_reader_executes_against_canonical_bp06_bp08_schema(self):
         def connect():
             return psycopg.connect(os.environ["DATABASE_URL"])
