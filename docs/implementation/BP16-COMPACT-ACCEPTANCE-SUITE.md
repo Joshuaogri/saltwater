@@ -1,11 +1,11 @@
 # BP16 compact acceptance suite
 
-**Status:** Consolidation plan, additive to the canonical 120-criterion register. This document reduces the *distinct acceptance scenarios* to 30 integrated suites. It does not delete, renumber, weaken, or reclassify any original criterion.
+**Status:** Approved simplified active scope. The 120 original IDs remain as a historical crosswalk, while BP16's active completion gate is reduced to 30 integrated acceptance requirements. No original identifier is deleted or silently marked passed.
 
 ## Preservation rules
 
 1. The original 58 baseline PASS criteria remain PASS with their existing evidence references; later criterion-specific closures are recorded individually in BP43.
-2. Current disposition is 78 PASS, 19 PARTIAL and 23 BLOCKED. Grouping is not evidence and cannot promote a criterion.
+2. Historical disposition after scope reduction: 78 PASS, 33 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED. The active gate contains 30 requirements; a grouped requirement passes only when its simplified behaviour has evidence.
 3. Every INV-AT-001–120 identifier remains individually traceable to one compact suite and its own outcome.
 4. Existing passing tests are reused. A suite adds only the missing assertions for its mapped criteria; it must not duplicate a passing test merely to give it a new name.
 5. Integration suites use disposable PostgreSQL where persistence/transaction behaviour is involved. No production Neon writes are part of this work.
@@ -56,11 +56,11 @@
 
 ## Completion gate
 
-The compact catalogue is considered implemented only when:
-- all 30 suites have executable test entry points;
+The simplified 30-item catalogue is considered complete only when:
+- all 30 suites have executable test entry points and each represents one active acceptance requirement;
 - every one of the 120 criteria maps to exactly one primary suite (additional cross-suite coverage may be declared explicitly);
-- all 78 current PASS dispositions and their evidence links are unchanged;
-- all PARTIAL/BLOCKED outcomes remain non-passing until behaviour-level evidence exists;
+- all 78 evidenced PASS dispositions and their evidence links are unchanged;
+- all PARTIAL outcomes remain open until simplified behaviour-level evidence exists; NOT APPLICABLE items are outside BP16 scope under the approved owner boundaries;
 - fast and disposable-PostgreSQL workflows pass on the resulting commit.
 
 **This document defines the reduced catalogue; it does not claim that all 30 suites are already implemented or that BP16 is complete.**

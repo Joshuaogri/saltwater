@@ -169,17 +169,22 @@ def build_bp43_register():
                 executed_at=run["executed_at"],
             )
         else:
-            if not reason or "No passing run recorded" not in execution:
-                raise AssertionError(f"{criterion_id} non-pass must state its outstanding blocker")
+            if not reason:
+                raise AssertionError(f"{criterion_id} non-pass must state its scope or remaining work")
+            if disposition == "PARTIAL" and "No passing run recorded" not in execution:
+                raise AssertionError(f"{criterion_id} partial must distinguish scoped evidence from full acceptance")
+            status = (ResultStatus.PARTIAL if disposition == "PARTIAL"
+                      else ResultStatus.NOT_APPLICABLE if disposition == "NOT APPLICABLE"
+                      else ResultStatus.BLOCKED)
             result = TestResult(
                 test_id=test_id, test_version="1",
-                commit="49f70c70ae6d3be7e38310293e673a72f724d52e",
-                environment="BP43-reconciliation",
-                status=ResultStatus.BLOCKED,
-                expected="The full criterion is implemented and reproducibly accepted.",
-                actual=f"{disposition}: not accepted as complete.",
-                evidence_ref=None, actor="BP43 reconciliation",
-                executed_at=datetime(2026, 12, 9, 14, 0, tzinfo=timezone.utc),
+                commit="07186e1099cd8ddde211d28129f0457c5ce1062f",
+                environment="BP43-simplified-scope",
+                status=status,
+                expected="The simplified active criterion is implemented and reproducibly accepted.",
+                actual=f"{disposition}: not recorded as a complete PASS.",
+                evidence_ref=None, actor="BP43 scope reconciliation",
+                executed_at=datetime(2026, 12, 9, 21, 35, tzinfo=timezone.utc),
                 reason=reason,
             )
         qa.record(result)
@@ -195,8 +200,11 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
         qa, summary = build_bp43_register()
         self.assertEqual(summary.total, 120)
         self.assertEqual(summary.passed, 78)
-        self.assertEqual(summary.blocked, 42)
+        self.assertEqual(summary.partial, 33)
+        self.assertEqual(summary.blocked, 0)
+        self.assertEqual(summary.not_applicable, 9)
         self.assertEqual(summary.incomplete, 0)
+        self.assertFalse(summary.release_ready)
         self.assertFalse(summary.release_ready)
         self.assertEqual(len(qa.results()), 120)
 
@@ -208,11 +216,16 @@ class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
             value["commit"] for value in RUNS.values()
         } for result in passed))
 
-    def test_partial_and_blocked_criteria_cannot_be_promoted_to_pass(self):
+    def test_partial_and_out_of_scope_criteria_are_not_promoted_to_pass(self):
         qa, _ = build_bp43_register()
+        partial = [result for result in qa.results() if result.status == ResultStatus.PARTIAL]
+        not_applicable = [result for result in qa.results() if result.status == ResultStatus.NOT_APPLICABLE]
         blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
-        self.assertEqual(len(blocked), 42)
-        self.assertTrue(all(result.reason and not result.evidence_ref for result in blocked))
+        self.assertEqual(len(partial), 33)
+        self.assertEqual(len(not_applicable), 9)
+        self.assertEqual(blocked, [])
+        self.assertTrue(all(result.reason and not result.evidence_ref
+            for result in (*partial, *not_applicable)))
 
 
 if __name__ == "__main__":

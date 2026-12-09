@@ -138,7 +138,7 @@ class BP16CompactAcceptanceCatalogueTests(unittest.TestCase):
         self.assertTrue(original_passes.issubset(recorded_passes))
         self.assertEqual(recorded_passes, original_passes | newly_accepted)
 
-    def test_no_partial_or_blocked_criterion_is_promoted_by_grouping(self):
+    def test_partial_and_out_of_scope_legacy_criteria_keep_their_dispositions(self):
         ledger_rows = markdown_table_rows(LEDGER, "INV-AT-")
         evidence_rows = markdown_table_rows(EVIDENCE, "BP43-BP16-INV-")
         ledger_status = {row[0]: row[2].replace("*", "") for row in ledger_rows}

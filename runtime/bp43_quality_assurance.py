@@ -19,6 +19,7 @@ class ResultStatus(StrEnum):
     PASS = "pass"
     FAIL = "fail"
     BLOCKED = "blocked"
+    PARTIAL = "partial"
     SKIPPED = "skipped"
     NOT_APPLICABLE = "not_applicable"
 
@@ -60,7 +61,7 @@ class TestResult:
             raise QAError("execution time must include a timezone")
         if self.status == ResultStatus.PASS and not self.evidence_ref:
             raise QAError("a pass requires an execution evidence reference")
-        if self.status in (ResultStatus.BLOCKED, ResultStatus.SKIPPED,
+        if self.status in (ResultStatus.PARTIAL, ResultStatus.BLOCKED, ResultStatus.SKIPPED,
                            ResultStatus.NOT_APPLICABLE) and not self.reason:
             raise QAError("blocked, skipped and not-applicable results require a reason")
 
@@ -70,6 +71,7 @@ class QualitySummary:
     total: int
     passed: int
     failed: int
+    partial: int
     blocked: int
     skipped: int
     not_applicable: int
@@ -121,13 +123,14 @@ class QARegister:
                     incomplete += 1
                 else:
                     counts[result.status] += 1
-            blocked_gate = (counts[ResultStatus.FAIL] + counts[ResultStatus.BLOCKED]
+            blocked_gate = (counts[ResultStatus.FAIL] + counts[ResultStatus.PARTIAL] + counts[ResultStatus.BLOCKED]
                             + counts[ResultStatus.SKIPPED] + counts[ResultStatus.NOT_APPLICABLE]
                             + incomplete)
             return QualitySummary(
                 total=len(required_test_ids),
                 passed=counts[ResultStatus.PASS],
                 failed=counts[ResultStatus.FAIL],
+                partial=counts[ResultStatus.PARTIAL],
                 blocked=counts[ResultStatus.BLOCKED],
                 skipped=counts[ResultStatus.SKIPPED],
                 not_applicable=counts[ResultStatus.NOT_APPLICABLE],
