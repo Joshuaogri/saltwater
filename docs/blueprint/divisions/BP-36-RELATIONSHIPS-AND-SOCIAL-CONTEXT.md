@@ -52,3 +52,10 @@ Detailed social groups, support networks, household split/merge, specialised saf
 ## Completion boundary
 
 The compact BP36 baseline is implemented. Automated verification remains pending until the main GitHub Actions test group completes successfully.
+
+
+---
+
+## BP17–BP44 formal acceptance catalogue authority
+
+The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **9 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
