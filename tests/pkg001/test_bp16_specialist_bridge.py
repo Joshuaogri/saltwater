@@ -41,6 +41,8 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
                 "investigation:INV-BRIDGE", "specialist_source_retrieval", True),
             GameGrant(GameActorKind.PLAYER, "read",
                 "investigation:INV-BRIDGE", "view_investigation", True),
+            GameGrant(GameActorKind.PLAYER, "read",
+                "source:*", "specialist_owner_record_read", True),
             GameGrant(GameActorKind.NPC_DIRECTOR, "dispatch_specialist",
                 "investigation:INV-BRIDGE", "specialist_request", True),
         ), InMemoryGameAccessAudit(), policy_version="bp16-bridge-test")
@@ -317,6 +319,50 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(assessment.coverage_state,
                          "OBSERVATIONS_WITHIN_LIMITED_COVERAGE")
         self.assertIn("Only the recorded observations", assessment.conclusion)
+
+
+    def test_bp20_coverage_reports_unknown_without_coverage_or_observation_and_requires_source_read(self):
+        investigation, registry, _ = dispatch_specialist_request(
+            submit_specialist_request(self.inv, request_id="REQ-BP20-UNKNOWN",
+                owner_division="BP20", requested_action="Create surveillance operation",
+                scope="One defined fictional area", purpose="Assess bounded coverage",
+                authority_ref="AUTH:BP20", actor_ref="player", tick=2,
+                reason="Player-directed surveillance request"),
+            SpecialistRegistry(), request_id="REQ-BP20-UNKNOWN",
+            payload={"operation_id":"OP20-UNKNOWN","purpose":"Assess bounded coverage",
+                     "scope":"One defined fictional source area"},
+            actor_ref="player", tick=3, event_id="EV20-UNKNOWN",
+            access_policy=self.access_policy)
+        denied = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read",
+                "investigation:INV-BRIDGE", "view_investigation", True),
+        ), InMemoryGameAccessAudit(), policy_version="bp20-deny-source")
+        with self.assertRaisesRegex(SpecialistDispatchError, "BP42 denied surveillance owner-record read"):
+            assess_bp20_surveillance_coverage(
+                investigation, registry, request_id="REQ-BP20-UNKNOWN",
+                actor_ref="player", access_policy=denied)
+        assessment = assess_bp20_surveillance_coverage(
+            investigation, registry, request_id="REQ-BP20-UNKNOWN",
+            actor_ref="player", access_policy=self.access_policy)
+        self.assertEqual(assessment.coverage_state, "NO_AVAILABLE_COVERAGE")
+        self.assertIn("no conclusion about absence", assessment.conclusion)
+
+        registry, _operation = progress_bp20_surveillance(
+            investigation, registry, request_id="REQ-BP20-UNKNOWN",
+            actor_ref="npc-director:surveillance-lead", tick=4,
+            access_policy=self.access_policy, operation="SOURCE",
+            event_id="EV20-UNKNOWN-SOURCE", source_id="CAMERA-UNKNOWN",
+            source_type="FIXED_SOURCE", description="Fictional fixed source",
+            location_ref="SW-SPATIAL-2",
+            limitations="No coverage beyond the defined field of view.")
+        assessment = assess_bp20_surveillance_coverage(
+            investigation, registry, request_id="REQ-BP20-UNKNOWN",
+            actor_ref="player", access_policy=self.access_policy)
+        self.assertEqual(assessment.coverage_state,
+                         "COVERAGE_WITH_NO_RECORDED_OBSERVATIONS")
+        self.assertIn("not evidence", assessment.conclusion)
+        self.assertIn("absent", assessment.conclusion)
+
 
     def test_bp21_intelligence_item_retains_separate_source_grading_and_links(self):
         investigation, registry, _ = dispatch_specialist_request(

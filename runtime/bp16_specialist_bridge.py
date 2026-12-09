@@ -374,6 +374,11 @@ def assess_bp20_surveillance_coverage(investigation: Investigation, registry: Sp
         if x.request_id == request_id and x.owner_division == "BP20"), None)
     if dispatch is None or dispatch.source_record.__class__.__name__ != "SurveillanceOperation":
         raise SpecialistDispatchError("a BP20 surveillance operation is required")
+    try:
+        require_source_read(access_policy, actor_ref=actor_ref,
+            source_ref=dispatch.record_ref, purpose="specialist_owner_record_read")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied surveillance owner-record read") from exc
     return bp20.assess_coverage(dispatch.source_record)
 
 
