@@ -415,6 +415,13 @@ class PlayerCommandInterface:
             if action == "task":
                 return CommandResult(True, self.investigation_service.add_task(
                     arguments[1], arguments[2], arguments[3]))
+            if action == "request":
+                return CommandResult(True, self.investigation_service.request_specialist(
+                    arguments[1], arguments[2], arguments[3], arguments[4],
+                    arguments[5], arguments[6], arguments[7]))
+            if action == "dispatch":
+                return CommandResult(True, self.investigation_service.dispatch_specialist(
+                    arguments[1], arguments[2], arguments[3]))
             return CommandResult(False, "Unsupported investigation action.")
         except (BP16PlayerServiceError, PermissionError, ValueError) as exc:
             return CommandResult(False, str(exc))
