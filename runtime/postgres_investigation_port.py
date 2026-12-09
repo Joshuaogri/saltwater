@@ -162,6 +162,45 @@ class PostgresInvestigationPort:
         except Exception as exc:
             raise PostgresInvestigationPortError("BP16/BP39 checkpoint validation failed") from exc
 
+    def find_idempotent_snapshot(self, investigation_id: str,
+                                 idempotency_key: str) -> dict | None:
+        """Find the exact durable snapshot written by an earlier command key."""
+        investigation_id = self._text(investigation_id, "investigation_id", 128)
+        key = self._text(idempotency_key, "idempotency_key", 160)
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT e.actor_ref,e.effective_tick,e.reason,e.source_refs,
+                                  e.event_payload,r.record_version
+                           FROM sw_police.investigation_event e
+                           JOIN sw_police.investigation_record r
+                             ON r.investigation_id=e.investigation_id
+                           WHERE e.investigation_id=%s AND e.idempotency_key=%s""",
+                        (investigation_id, key),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                return None
+            snapshot = row[4]
+            if isinstance(snapshot, str):
+                snapshot = json.loads(snapshot)
+            if not isinstance(snapshot, Mapping):
+                raise PostgresInvestigationPortError(
+                    "BP16 idempotent snapshot payload is not an object"
+                )
+            return {
+                "actor_ref": row[0], "effective_tick": int(row[1]),
+                "reason": row[2], "source_refs": tuple(row[3]),
+                "snapshot": snapshot, "record_version": int(row[5]),
+            }
+        except PostgresInvestigationPortError:
+            raise
+        except Exception as exc:
+            raise PostgresInvestigationPortError(
+                "BP16 idempotent snapshot lookup failed"
+            ) from exc
+
     def history(self, investigation_id: str) -> tuple[dict, ...]:
         investigation_id = self._text(investigation_id, "investigation_id", 128)
         try:
