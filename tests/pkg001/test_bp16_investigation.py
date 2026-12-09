@@ -915,6 +915,38 @@ class BP16InvestigationTests(unittest.TestCase):
             response_ref="BP19:INT-1", source_version="v1")
         self.assertTrue(investigation_completion_state(inv)["administratively_complete"])
 
+    def test_task_submission_idempotency_is_distinct_from_snapshot_idempotency(self):
+        inv = add_task(self.inv, task_id="TASK-IDEMPOTENT",
+            description="Review a named source", actor_ref="player", tick=2,
+            reason="Explicit player instruction",
+            required_capabilities=("records",),
+            knowledge_refs=("BP19:STATEMENT-1",),
+            idempotency_key="TASK-REQUEST-KEY-001")
+        replay = add_task(inv, task_id="TASK-IDEMPOTENT",
+            description="Review a named source", actor_ref="player", tick=9,
+            reason="Retry after lost response",
+            required_capabilities=("records",),
+            knowledge_refs=("BP19:STATEMENT-1",),
+            idempotency_key="TASK-REQUEST-KEY-001")
+        self.assertIs(replay, inv)
+        self.assertEqual(len(replay.tasks), 1)
+        self.assertEqual(len(replay.events), len(inv.events))
+        with self.assertRaises(InvestigationError):
+            add_task(inv, task_id="TASK-DIFFERENT",
+                description="Different work", actor_ref="player", tick=9,
+                reason="Conflicting retry",
+                idempotency_key="TASK-REQUEST-KEY-001")
+        restored = restore_investigation(investigation_snapshot(inv))
+        self.assertEqual(restored.tasks[0].idempotency_key, "TASK-REQUEST-KEY-001")
+        replayed_after_restore = add_task(restored, task_id="TASK-IDEMPOTENT",
+            description="Review a named source", actor_ref="player", tick=10,
+            reason="Retry after restore",
+            required_capabilities=("records",),
+            knowledge_refs=("BP19:STATEMENT-1",),
+            idempotency_key="TASK-REQUEST-KEY-001")
+        self.assertEqual(len(replayed_after_restore.tasks), 1)
+        self.assertEqual(len(replayed_after_restore.events), len(restored.events))
+
     def test_neutral_metrics_and_durable_snapshot_roundtrip(self):
         inv = add_task(self.inv, task_id="T-1", description="Check record", actor_ref="player",
             tick=2, reason="Player instruction")
