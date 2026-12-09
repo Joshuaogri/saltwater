@@ -51,7 +51,7 @@ def _existing_event(cur, *, idempotency_key: str, event_kind: str,
     row = cur.fetchone()
     if not row:
         return None
-    stored_payload = row[5]
+    stored_payload = row[6]
     if isinstance(stored_payload, str):
         try:
             stored_payload = json.loads(stored_payload)
