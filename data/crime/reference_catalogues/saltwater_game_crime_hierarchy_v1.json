@@ -6,11 +6,12 @@
   "purpose": "Game-facing descriptive taxonomy expanding the existing Saltwater operational crime categories into consistent incident families. This is fictional gameplay content, not real-world criminal legislation.",
   "design_rules": [
     "Saltwater's own fictional gameplay classification is authoritative for this simulation.",
-    "The 16 operational crime categories and their 111 selectable gameplay families are the native Saltwater taxonomy.",
+    "The 24 operational crime categories and their 166 selectable gameplay families are the native Saltwater taxonomy.",
     "Families describe incident patterns for gameplay; they are not real-world legal offences or proof that an offence occurred.",
     "The NPC Director may propose classifications from information available in an incident; the player may review or change them.",
     "Non-crime incident types remain separate from the crime taxonomy.",
-    "External catalogues are optional background research only and do not control Saltwater categories, codes, labels or gameplay."
+    "External catalogues are optional background research only and do not control Saltwater categories, codes, labels or gameplay.",
+    "Sexual violence is separately classified; rape and attempted rape have explicit family codes and are not hidden under the broad exploitation label."
   ],
   "categories": [
     {
@@ -534,6 +535,266 @@
         {
           "code": "SMUGGLING-F08",
           "label": "Maritime cargo concealment"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "SEXUAL_VIOLENCE",
+      "families": [
+        {
+          "code": "SEXUAL_VIOLENCE-F01",
+          "label": "Rape"
+        },
+        {
+          "code": "SEXUAL_VIOLENCE-F02",
+          "label": "Attempted rape"
+        },
+        {
+          "code": "SEXUAL_VIOLENCE-F03",
+          "label": "Sexual assault"
+        },
+        {
+          "code": "SEXUAL_VIOLENCE-F04",
+          "label": "Sexual assault of a child"
+        },
+        {
+          "code": "SEXUAL_VIOLENCE-F05",
+          "label": "Sexual coercion"
+        },
+        {
+          "code": "SEXUAL_VIOLENCE-F06",
+          "label": "Non-consensual intimate-image abuse"
+        },
+        {
+          "code": "SEXUAL_VIOLENCE-F07",
+          "label": "Indecent exposure"
+        },
+        {
+          "code": "SEXUAL_VIOLENCE-F08",
+          "label": "Sexual harassment"
+        },
+        {
+          "code": "SEXUAL_VIOLENCE-F09",
+          "label": "Other reported sexual violence"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "DRUG_OFFENCES",
+      "families": [
+        {
+          "code": "DRUG_OFFENCES-F01",
+          "label": "Drug possession"
+        },
+        {
+          "code": "DRUG_OFFENCES-F02",
+          "label": "Drug supply and distribution"
+        },
+        {
+          "code": "DRUG_OFFENCES-F03",
+          "label": "Drug production and cultivation"
+        },
+        {
+          "code": "DRUG_OFFENCES-F04",
+          "label": "Drug importation and exportation"
+        },
+        {
+          "code": "DRUG_OFFENCES-F05",
+          "label": "Drug-related premises operation"
+        },
+        {
+          "code": "DRUG_OFFENCES-F06",
+          "label": "Prescription-drug diversion"
+        },
+        {
+          "code": "DRUG_OFFENCES-F07",
+          "label": "Drug-facilitated offending"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "WEAPONS_OFFENCES",
+      "families": [
+        {
+          "code": "WEAPONS_OFFENCES-F01",
+          "label": "Unlawful possession of a weapon"
+        },
+        {
+          "code": "WEAPONS_OFFENCES-F02",
+          "label": "Unlawful carrying of a weapon"
+        },
+        {
+          "code": "WEAPONS_OFFENCES-F03",
+          "label": "Prohibited weapon manufacture or supply"
+        },
+        {
+          "code": "WEAPONS_OFFENCES-F04",
+          "label": "Illegal weapons trafficking"
+        },
+        {
+          "code": "WEAPONS_OFFENCES-F05",
+          "label": "Use or discharge of a weapon in an offence"
+        },
+        {
+          "code": "WEAPONS_OFFENCES-F06",
+          "label": "Possession of an imitation weapon during an offence"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "PUBLIC_ORDER",
+      "families": [
+        {
+          "code": "PUBLIC_ORDER-F01",
+          "label": "Violent disorder"
+        },
+        {
+          "code": "PUBLIC_ORDER-F02",
+          "label": "Affray and public fighting"
+        },
+        {
+          "code": "PUBLIC_ORDER-F03",
+          "label": "Rioting"
+        },
+        {
+          "code": "PUBLIC_ORDER-F04",
+          "label": "Unlawful assembly"
+        },
+        {
+          "code": "PUBLIC_ORDER-F05",
+          "label": "Public nuisance and disorder"
+        },
+        {
+          "code": "PUBLIC_ORDER-F06",
+          "label": "Vandalism and criminal damage"
+        },
+        {
+          "code": "PUBLIC_ORDER-F07",
+          "label": "Hate-motivated public-order offence"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "STALKING_HARASSMENT",
+      "families": [
+        {
+          "code": "STALKING_HARASSMENT-F01",
+          "label": "Stalking"
+        },
+        {
+          "code": "STALKING_HARASSMENT-F02",
+          "label": "Repeated harassment"
+        },
+        {
+          "code": "STALKING_HARASSMENT-F03",
+          "label": "Threatening communications"
+        },
+        {
+          "code": "STALKING_HARASSMENT-F04",
+          "label": "Cyberstalking"
+        },
+        {
+          "code": "STALKING_HARASSMENT-F05",
+          "label": "Domestic or family harassment"
+        },
+        {
+          "code": "STALKING_HARASSMENT-F06",
+          "label": "Intimidation and coercive harassment"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "ENVIRONMENTAL_OFFENCES",
+      "families": [
+        {
+          "code": "ENVIRONMENTAL_OFFENCES-F01",
+          "label": "Illegal dumping and waste disposal"
+        },
+        {
+          "code": "ENVIRONMENTAL_OFFENCES-F02",
+          "label": "Pollution of water or land"
+        },
+        {
+          "code": "ENVIRONMENTAL_OFFENCES-F03",
+          "label": "Illegal emissions and air pollution"
+        },
+        {
+          "code": "ENVIRONMENTAL_OFFENCES-F04",
+          "label": "Protected habitat destruction"
+        },
+        {
+          "code": "ENVIRONMENTAL_OFFENCES-F05",
+          "label": "Illegal extraction of natural resources"
+        },
+        {
+          "code": "ENVIRONMENTAL_OFFENCES-F06",
+          "label": "Hazardous-waste offences"
+        },
+        {
+          "code": "ENVIRONMENTAL_OFFENCES-F07",
+          "label": "Illegal wildlife trade"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "ANIMAL_CRUELTY",
+      "families": [
+        {
+          "code": "ANIMAL_CRUELTY-F01",
+          "label": "Animal cruelty and neglect"
+        },
+        {
+          "code": "ANIMAL_CRUELTY-F02",
+          "label": "Organised animal fighting"
+        },
+        {
+          "code": "ANIMAL_CRUELTY-F03",
+          "label": "Illegal capture or trade of animals"
+        },
+        {
+          "code": "ANIMAL_CRUELTY-F04",
+          "label": "Poaching and unlawful hunting"
+        },
+        {
+          "code": "ANIMAL_CRUELTY-F05",
+          "label": "Livestock abuse and theft-related cruelty"
+        },
+        {
+          "code": "ANIMAL_CRUELTY-F06",
+          "label": "Cruelty during animal transport"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "JUSTICE_OBSTRUCTION",
+      "families": [
+        {
+          "code": "JUSTICE_OBSTRUCTION-F01",
+          "label": "Perjury and false testimony"
+        },
+        {
+          "code": "JUSTICE_OBSTRUCTION-F02",
+          "label": "Witness intimidation"
+        },
+        {
+          "code": "JUSTICE_OBSTRUCTION-F03",
+          "label": "Evidence tampering or destruction"
+        },
+        {
+          "code": "JUSTICE_OBSTRUCTION-F04",
+          "label": "Obstruction of an investigation"
+        },
+        {
+          "code": "JUSTICE_OBSTRUCTION-F05",
+          "label": "Escape from lawful custody"
+        },
+        {
+          "code": "JUSTICE_OBSTRUCTION-F06",
+          "label": "Harbouring or assisting an offender"
+        },
+        {
+          "code": "JUSTICE_OBSTRUCTION-F07",
+          "label": "False report or fabricated evidence"
         }
       ]
     }
