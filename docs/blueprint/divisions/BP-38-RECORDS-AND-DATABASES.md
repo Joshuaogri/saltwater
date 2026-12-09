@@ -635,6 +635,28 @@ Disposable proposal `db/proposals/0009_universal_name_registry.sql` adds immutab
 
 ## 25. Completion status
 
+### Formal criterion evidence snapshot
+
+| Formal criterion | Current evidence status | Boundary |
+|---|---|---|
+| BP38-AT-01 — Single ownership | PARTIAL | The reference adapter records an owner domain; universal ownership registry coverage is not demonstrated. |
+| BP38-AT-02 — Referential integrity | PARTIAL | Typed reference syntax and duplicate rejection are tested; universal target resolution/orphan detection is not. |
+| BP38-AT-03 — Schema contracts | NOT EVIDENCED | No complete cross-domain schema compatibility acceptance. |
+| BP38-AT-04 — Lifecycle constraints | NOT EVIDENCED | Domain lifecycle enforcement remains with domain owners; no universal data-boundary proof. |
+| BP38-AT-05 — Population and business invariants | NOT EVIDENCED | BP03/BP04 concurrency and cap/minimum invariants are not proven by this adapter. |
+| BP38-AT-06 — Provenance and source integrity | PARTIAL | Source/actor/tick attribution and additive correction lineage are tested; source classification and import provenance are incomplete. |
+| BP38-AT-07 — Versioning and correction | PARTIAL | In-memory append-only versions, correction reasons and canonical-chain replay are tested; durable cross-domain correction is not. |
+| BP38-AT-08 — Atomic transactions | NOT EVIDENCED | The in-memory lock is not PostgreSQL transaction evidence. |
+| BP38-AT-09 — Concurrency and idempotency | PARTIAL | In-memory idempotency/conflict checks and locking exist; concurrent PostgreSQL stale-write/retry evidence is outstanding. |
+| BP38-AT-10 — Event and outbox consistency | NOT EVIDENCED | No universal transactional outbox acceptance. |
+| BP38-AT-11 — Search and read models | NOT EVIDENCED | Reference lookup is a test adapter, not a rebuildable authorised projection. |
+| BP38-AT-12 — Security and privacy | NOT EVIDENCED | BP42 integration, classification, masking and export auditing are not proven across all stores. |
+| BP38-AT-13 — Environment and migration control | PARTIAL | Disposable proposals and explicit no-production-write boundary exist; full migration governance and production separation acceptance remain open. |
+| BP38-AT-14 — Integrity and evidence | PARTIAL | Bounded SW-NAM-001 SQL/concurrency/restore evidence and adapter tests exist; complete BP43 reconciliation is outstanding. |
+
+These statuses are conservative snapshots, not promotion by documentation. The in-memory record-store tests are supporting regression evidence only. No production Neon migration, upload, seed or write has been performed.
+
+
 - Specification: DESIGNED_DRAFT; review/approval pending.
 - Implementation: Bounded SW-NAM-001 registry persistence and PostgreSQL adapter slice implemented; remainder of BP-38 not started.
 - Test execution: SW-NAM-001 bounded SQL/concurrency/restore tests passed in run `45409845359`; the remaining BP-38 acceptance criteria are not executed evidence.
@@ -665,7 +687,7 @@ The compact regression suite is `tests/pkg001/test_bp38_record_store.py`, added 
 
 **Explicitly not performed:** no Neon connection, migration, schema change, seed, import, upload, production write or database mutation. Any future durable persistence work requires a separate user-authorised scope and storage estimate before a write.
 
-**BP38 compact baseline status:** IMPLEMENTED. Automated CI verification remains pending until the workflow run completes successfully.
+**BP38 compact reference-adapter status:** PARTIAL. The in-memory record contract is implemented for deterministic tests only; it is not durable persistence and does not establish overall BP38 completion. The 14 formal criteria remain separately evidence-gated.
 
 
 ## Implemented retention policy slice — 2026-12-07
