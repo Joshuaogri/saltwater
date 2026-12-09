@@ -473,3 +473,10 @@ BP11 now has a focused consumer-side gate in `runtime/bp11_emergency_override.py
 ### BP11 emergency priority command integration
 
 The BP12 incident service consumes the BP11 override permit in `override_priority`, after ordinary BP12 assessment permission, exact-scope active BP30 approval and explicit BP42 action permission. It uses the existing `sw_incident.record_incident_assessment` database function, retaining the actor, rationale, authority reference and resulting priority in BP12's canonical event-backed history. No new schema or production Neon change was required. BP12 now persists the independent post-event review in its append-only incident-decision history. Review requires the separate BP42 `bp11.emergency_override.review` permission and an authenticated BP12 officer session; the reviewer identity is derived from that session. The shared Simulation Director baseline grants this narrowly scoped review action to the NPC Director for `post_event_review` purpose. This narrow integration does not complete BP42's wider 142-criterion acceptance.
+
+
+---
+
+## BP17–BP44 formal acceptance catalogue authority
+
+The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **14 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
