@@ -126,8 +126,12 @@ def receive_item(*, item_id: str, source_ref: str, source_type: str,
     tick = _tick(tick)
     if handling not in {"INTERNAL", "RESTRICTED", "COMPARTMENTED"}:
         raise IntelligenceError("unknown handling restriction")
-    item = IntelligenceItem(_required(item_id, "item_id"),
-        _required(source_ref, "source_ref"), _required(source_type, "source_type"),
+    item_id = _required(item_id, "item_id")
+    source_ref = _required(source_ref, "source_ref")
+    source_type = _required(source_type, "source_type")
+    if source_type.upper() == "ANONYMOUS" and not source_ref.upper().startswith("BP21:ANON-"):
+        raise IntelligenceError("anonymous BP21 source references must use the BP21:ANON- owner namespace")
+    item = IntelligenceItem(item_id, source_ref, source_type,
         _required(origin_ref, "origin_ref") if origin_ref is not None else None,
         tick, _required(information, "information"), handling, "CURRENT", (), (), ())
     events = _append((), event_id=event_id, kind="RECEIVED", actor_ref=actor,
