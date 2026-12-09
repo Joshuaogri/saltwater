@@ -54,3 +54,21 @@ def player_occurrence_view(
     if not isinstance(occurrence, CrimeOccurrence):
         raise TypeError("a trusted generated occurrence is required")
     return occurrence.player_brief(as_of_tick=current_tick)
+
+
+def generate_expanded_occurrence(**kwargs):
+    """Generate the full BP14 occurrence with contextual expansion layers."""
+    from runtime.bp14_occurrence_expansion import generate_expanded_occurrence as generate
+    return generate(**kwargs)
+
+
+def expanded_player_occurrence_view(occurrence, *, current_tick: int):
+    """Project the expanded BP14 occurrence without disclosing hidden truth."""
+    from runtime.bp14_occurrence_expansion import expanded_player_occurrence_view as project
+    return project(occurrence, current_tick=current_tick)
+
+
+def expanded_hidden_context_for_authorised_reveal(occurrence, command: str):
+    """Apply the exact existing bingo token to all expanded hidden context."""
+    from runtime.bp14_occurrence_expansion import expanded_hidden_context_for_authorised_reveal as reveal
+    return reveal(occurrence, command)
