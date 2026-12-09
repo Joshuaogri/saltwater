@@ -140,8 +140,8 @@ class BP16PlayerCommandTests(unittest.TestCase):
                 access_policy=policy)
             with self.assertRaises(Exception):
                 service.show("INV-SOURCE")
-        self.assertFalse(policy.audit.records[-1].allowed)
-        self.assertEqual(policy.audit.records[-1].resource,
+        self.assertFalse(policy._audit.records[-1].allowed)
+        self.assertEqual(policy._audit.records[-1].resource,
             "source:BP19:INTERVIEW-RESTRICTED")
 
     def test_lead_write_uses_current_version_and_player_access(self):
