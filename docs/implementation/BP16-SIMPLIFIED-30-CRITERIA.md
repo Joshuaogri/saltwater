@@ -62,7 +62,7 @@ These legacy criteria are retained for traceability but are not BP16 completion 
 
 ## Current evidence position
 
-- 78 historical criteria have verified PASS evidence.
+- 79 historical criteria have verified PASS evidence.
 - 32 remain PARTIAL against the simplified scope and must not be described as complete.
 - 9 are NOT APPLICABLE to BP16 under the owner boundaries above.
 - 0 criteria remain labelled BLOCKED.
