@@ -285,7 +285,7 @@ def set_investigation_status(inv: Investigation, *, new_status: str,
 def add_work_item(inv: Investigation, *, record_id: str, kind: str,
                   actor_ref: str, tick: int, reason: str,
                   attributes: Mapping[str, Any], status: str = "OPEN",
-                  source_refs: tuple[str, ...] = ()) -> Investigation:
+                  source_refs: tuple[str, ...] = (), event_id: str | None = None) -> Investigation:
     """Create a workstream, objective, lead, hypothesis, decision, request, review or handover."""
     if inv.status == "CLOSED":
         raise InvestigationError("closed investigation cannot receive new work")
@@ -303,7 +303,7 @@ def add_work_item(inv: Investigation, *, record_id: str, kind: str,
         names = {k for k, _ in attrs}
         if "supporting_refs" not in names or "contrary_refs" not in names:
             raise InvestigationError("hypotheses must preserve supporting and contrary references")
-    events = _append(inv, event_id=f"{record_id}:CREATED", kind=kind + "_CREATED",
+    events = _append(inv, event_id=event_id or f"{record_id}:CREATED", kind=kind + "_CREATED",
         actor_ref=actor_ref, tick=tick, reason=reason, subject_ref=record_id, source_refs=source_refs)
     item = InvestigationItem(record_id, kind, status, _actor(actor_ref), tick, attrs)
     return replace(inv, status="ACTIVE", items=inv.items + (item,), events=events, version=inv.version + 1)
@@ -336,7 +336,7 @@ def assign_team_member(inv: Investigation, *, member_ref: str, role: str,
         kind="TEAM_MEMBER", actor_ref=actor_ref, tick=tick, reason=reason,
         attributes={"member_ref": member_ref, "role": _required(role, "role"),
                     "capabilities": capability_refs, "authorities": authority_refs},
-        status="ASSIGNED")
+        status="ASSIGNED", event_id=event_id)
 
 
 def acknowledge_handover(inv: Investigation, *, handover_id: str,
@@ -379,7 +379,7 @@ def record_review(inv: Investigation, *, review_id: str, reviewer_ref: str,
         tick=tick, reason=reason, source_refs=source_refs,
         attributes={"reviewer_ref": _required(reviewer_ref, "reviewer_ref"),
                     "scope": _required(scope, "scope"), "outcome": _required(outcome, "outcome"),
-                    "independent": bool(independent)}, status="RECORDED")
+                    "independent": bool(independent)}, status="RECORDED", event_id=event_id)
 
 
 def npc_task_eligibility(task: InvestigationTask, *, npc_ref: str,
