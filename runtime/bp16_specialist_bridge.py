@@ -512,6 +512,7 @@ def progress_bp24_examination(investigation: Investigation, registry: Specialist
                               finding_kind: str | None = None,
                               finding_text: str | None = None,
                               limitation: str | None = None,
+                              raw_result: str | None = None,
                               report_id: str | None = None,
                               addendum_text: str | None = None
                               ) -> tuple[SpecialistRegistry, Any]:
@@ -539,11 +540,12 @@ def progress_bp24_examination(investigation: Investigation, registry: Specialist
                 examiner_ref=examiner_ref, method_ref=method_ref)
         elif operation == "FINDING":
             if not all(isinstance(x, str) and x.strip() for x in
-                       (finding_id, finding_kind, finding_text, limitation)):
-                raise SpecialistDispatchError("finding requires ID, kind, text and explicit limitation")
+                       (finding_id, finding_kind, finding_text, limitation, raw_result)):
+                raise SpecialistDispatchError("finding requires ID, kind, text, raw result and explicit limitation")
             changed = bp24.add_finding(exam, finding_id=finding_id,
                 kind=finding_kind, text=finding_text, limitation=limitation,
-                actor_ref=actor_ref, tick=tick, event_id=event_id)
+                actor_ref=actor_ref, tick=tick, event_id=event_id,
+                raw_result=raw_result)
         elif operation == "REPORT":
             if not isinstance(report_id, str) or not report_id.strip():
                 raise SpecialistDispatchError("report issue requires report_id")
