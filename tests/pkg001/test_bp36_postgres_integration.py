@@ -11,7 +11,7 @@ from runtime.bp36_social_context import (
 )
 from runtime.bp42_game_access import (
     GameAccessPolicy,
-    GameAccessAudit,
+    InMemoryGameAccessAudit,
     GameGrant,
     GameActorKind,
 )
@@ -62,7 +62,7 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
             ("social_context.relationship.create", "social_context:relationships", "social_context_recording"),
             ("social_context.relationship.read", "relationship:*", "social_context_access"),
         )
-        audit = GameAccessAudit()
+        audit = InMemoryGameAccessAudit()
         policy = GameAccessPolicy(
             tuple(GameGrant(GameActorKind.PLAYER, action, resource, purpose)
                   for action, resource, purpose in actions),
@@ -171,7 +171,7 @@ class BP36PostgresIntegrationTests(unittest.TestCase):
         denied_connects = []
         denied_policy = GameAccessPolicy(
             (),
-            GameAccessAudit(),
+            InMemoryGameAccessAudit(),
             policy_version="bp36-disposable-default-deny-v1",
         )
         denied = BP36PostgresWriter(
