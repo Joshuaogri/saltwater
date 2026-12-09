@@ -15,6 +15,7 @@ from runtime.bp16_investigation import (
 from runtime.postgres_investigation_port import PostgresInvestigationPort, PostgresInvestigationPortError
 from runtime.bp16_npc_readiness import BP16NPCReadinessError, PostgresBP16NPCReadinessReader
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
+from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16SpecialistWorkflowService
 from runtime.bp16_specialist_bridge import SpecialistDispatch, progress_bp19_interview
 from runtime import bp19_interviews
 from runtime.bp16_player_service import player_investigation_access_policy
@@ -23,6 +24,68 @@ from runtime.recovery import PostgresRecoveryStore, CheckpointSource
 
 @unittest.skipUnless(os.environ.get("DATABASE_URL"), "disposable PostgreSQL is required")
 class BP16PostgresIntegrationTests(unittest.TestCase):
+    def test_specialist_dispatch_atomically_saves_bp16_bp15_and_owner_record(self):
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+        class DurableAuthority:
+            def __init__(self): self.calls = []
+            def require_authority(self, **kwargs): self.calls.append(kwargs)
+        case_port = PostgresCasePort(connect)
+        case_port.register_case(case_id="SW-CASE-BP16-ATOMIC-DISPATCH",
+            title="BP16 atomic specialist dispatch",
+            creation_basis="Disposable atomic specialist dispatch acceptance",
+            actor_ref="player", tick=82000, source_ref="acceptance:bp16:atomic-dispatch",
+            idempotency_key="bp16:atomic-dispatch:case:create",
+            owner_ref="npc-director:case-owner")
+        inv = create_investigation(investigation_id="INV-BP16-ATOMIC-DISPATCH",
+            case_id="SW-CASE-BP16-ATOMIC-DISPATCH", title="Atomic specialist request",
+            actor_ref="player", tick=82001)
+        inv = submit_specialist_request(inv, request_id="REQ-BP16-ATOMIC-DISPATCH",
+            owner_division="BP19", requested_action="Interview",
+            scope="Registered participant", purpose="Obtain an interview record",
+            authority_ref="AUTH:BP30:ATOMIC-DISPATCH", actor_ref="player", tick=82002,
+            reason="Player requests interview")
+        investigation_port = PostgresInvestigationPort(connect)
+        investigation_port.save(inv, expected_version=0, actor_ref="player", tick=82002,
+            reason="Persist submitted specialist request",
+            idempotency_key="bp16:atomic-dispatch:request-save")
+        owner_port = PostgresBP16SpecialistOwnerPort(connect)
+        authority = DurableAuthority()
+        service = PostgresBP16SpecialistWorkflowService(
+            connect, investigation_port, owner_port,
+            player_investigation_access_policy(), authority)
+        payload = {"interview_id":"INT-BP16-ATOMIC-DISPATCH",
+                   "participants":["PERSON-BP16-ATOMIC"],
+                   "purpose":"Obtain an interview record"}
+        result = service.dispatch("INV-BP16-ATOMIC-DISPATCH",
+            "REQ-BP16-ATOMIC-DISPATCH", payload, actor_ref="player", tick=82003,
+            event_id="REQ-BP16-ATOMIC-DISPATCH:DISPATCH",
+            reason="Player directed BP19 dispatch",
+            investigation_idempotency_key="bp16:atomic-dispatch:inv-save",
+            owner_event_id="REQ-BP16-ATOMIC-DISPATCH:OWNER-CREATE",
+            owner_idempotency_key="bp16:atomic-dispatch:owner-save")
+        self.assertEqual(result["owner_division"], "BP19")
+        self.assertEqual(result["investigation_record_version"], 2)
+        self.assertEqual(result["owner_record_version"], 1)
+        self.assertFalse(result["replayed"])
+        self.assertEqual(authority.calls[0]["action"], "specialist_dispatch")
+        persisted = investigation_port.get("INV-BP16-ATOMIC-DISPATCH")
+        request = next(item for item in persisted.items
+                       if item.record_id == "REQ-BP16-ATOMIC-DISPATCH")
+        self.assertEqual(request.status, "DISPATCHED")
+        owner_records = owner_port.get_dispatches("INV-BP16-ATOMIC-DISPATCH")
+        self.assertEqual(owner_records[0].dispatch.record_ref, "INT-BP16-ATOMIC-DISPATCH")
+        self.assertIsInstance(owner_records[0].dispatch.source_record, bp19_interviews.Interview)
+        replay = service.dispatch("INV-BP16-ATOMIC-DISPATCH",
+            "REQ-BP16-ATOMIC-DISPATCH", payload, actor_ref="player", tick=82004,
+            event_id="REQ-BP16-ATOMIC-DISPATCH:DISPATCH",
+            reason="Player repeated dispatch command",
+            investigation_idempotency_key="bp16:atomic-dispatch:inv-save",
+            owner_event_id="REQ-BP16-ATOMIC-DISPATCH:OWNER-CREATE",
+            owner_idempotency_key="bp16:atomic-dispatch:owner-save")
+        self.assertTrue(replay["replayed"])
+        self.assertEqual(len(owner_port.get_dispatches("INV-BP16-ATOMIC-DISPATCH")), 1)
+
     def test_bp16_specialist_owner_record_is_durable_typed_versioned_and_progressable(self):
         def connect():
             return psycopg.connect(os.environ["DATABASE_URL"])
