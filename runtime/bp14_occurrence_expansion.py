@@ -96,6 +96,7 @@ def generate_expanded_occurrence(
     location: WorldLocation,
     people: tuple[WorldPerson, ...] | list[WorldPerson],
     scenario_type_id: str | None = None,
+    social_relationship: object | None = None,
 ) -> ExpandedCrimeOccurrence:
     """Generate a complete contextual occurrence from the existing BP14 truth."""
     base = generate_occurrence(
@@ -159,6 +160,32 @@ def generate_expanded_occurrence(
     relationship["context_is_hidden_until_bingo"] = "true"
     relationship["verification_state"] = "UNVERIFIED"
     relationship["authority"] = "BP14_GENERATED_CONTEXT_NOT_A_BP36_VERIFIED_RELATIONSHIP"
+    relationship["source_ref"] = None
+    if social_relationship is not None:
+        parties = getattr(social_relationship, "party_refs", ())
+        if not {base.hidden_truth.perpetrator_person_id, base.hidden_truth.victim_person_id}.issubset(set(parties)):
+            raise ValueError("supplied BP36 relationship must link the generated perpetrator and victim")
+        relationship_type = str(getattr(social_relationship, "relationship_type", "")).upper()
+        type_map = {
+            "FAMILY": "FAMILY_OR_HOUSEHOLD", "HOUSEHOLD": "FAMILY_OR_HOUSEHOLD",
+            "FRIEND": "FRIEND_OR_ACQUAINTANCE", "ACQUAINTANCE": "FRIEND_OR_ACQUAINTANCE",
+            "WORK": "WORKPLACE_CONNECTION", "COLLEAGUE": "WORKPLACE_CONNECTION",
+            "COMMERCIAL": "COMMERCIAL_CONNECTION", "BUSINESS": "COMMERCIAL_CONNECTION",
+            "NEIGHBOUR": "NEIGHBOURHOOD_CONNECTION", "NEIGHBOR": "NEIGHBOURHOOD_CONNECTION",
+            "FORMER": "FORMER_RELATIONSHIP", "ONLINE": "ONLINE_ONLY_CONNECTION",
+            "STRANGER": "NO_ESTABLISHED_CONNECTION",
+        }
+        mapped_code = type_map.get(relationship_type, "KNOWN_PERSONAL")
+        relationship = dict(next(row for row in catalogue["relationship_contexts"] if row["code"] == mapped_code))
+        relationship.update({
+            "perpetrator_person_id": base.hidden_truth.perpetrator_person_id,
+            "victim_person_id": base.hidden_truth.victim_person_id,
+            "context_is_hidden_until_bingo": "true",
+            "verification_state": str(getattr(social_relationship, "verification", "UNVERIFIED")),
+            "relationship_status": str(getattr(social_relationship, "status", "ASSERTED")),
+            "authority": "BP36_SOCIAL_CONTEXT",
+            "source_ref": str(getattr(social_relationship, "source_ref", "")),
+        })
 
     stages = list(chronology["stages"])
     offsets = [0, 1, 2, 4, 6, 8]
