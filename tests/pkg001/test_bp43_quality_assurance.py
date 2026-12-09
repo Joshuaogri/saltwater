@@ -70,12 +70,19 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertEqual(history[0].evidence_ref, "run://ci/first")
         self.assertTrue(self.qa.summary(("QA-AT-001",)).release_ready)
 
-    def test_not_applicable_does_not_open_release_gate_without_bp44_exception(self):
+    def test_not_applicable_requires_bp44_exception_to_open_release_gate(self):
         self.qa.record(self.result(ResultStatus.NOT_APPLICABLE, evidence=None,
                                    reason="not applicable; no approved BP44 exception supplied"))
         summary = self.qa.summary(("QA-AT-001",))
         self.assertEqual(summary.not_applicable, 1)
         self.assertFalse(summary.release_ready)
+
+        approved = TestResult("QA-AT-001", "1", "abc123", "disposable-ci",
+            ResultStatus.NOT_APPLICABLE, "not applicable", "approved exception",
+            None, "github-actions", datetime.now(timezone.utc),
+            "BP44-approved scope exception", "BP44:CHANGE-001")
+        self.qa.record(approved)
+        self.assertTrue(self.qa.summary(("QA-AT-001",)).release_ready)
 
     def test_duplicate_required_scope_ids_are_rejected(self):
         with self.assertRaises(QAError):
