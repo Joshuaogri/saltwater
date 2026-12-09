@@ -1,0 +1,210 @@
+"""BP16-to-BP17..BP27 specialist dispatch adapters for Saltwater.
+
+This bridge creates source-owned records by calling the existing domain APIs.
+It never copies specialist source content into BP16. The owning BP17..BP27
+runtime remains authoritative for each returned object. Dispatch is explicit,
+player/NPC-Director attributed, tick-gated and idempotent within the supplied
+immutable bridge registry. No hidden truth or real-world external actions.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+from typing import Any, Mapping
+
+from runtime import (
+    bp17_victims_witnesses as bp17,
+    bp18_suspects_offenders as bp18,
+    bp19_interviews as bp19,
+    bp20_surveillance as bp20,
+    bp21_intelligence as bp21,
+    bp22_crime_scenes as bp22,
+    bp23_evidence_management as bp23,
+    bp24_forensic_examination as bp24,
+    bp25_arrests_warrants as bp25,
+    bp26_custody_detention as bp26,
+    bp27_legal_processes as bp27,
+)
+from runtime.bp16_investigation import (
+    Investigation, InvestigationError, record_specialist_dispatch,
+)
+
+class SpecialistDispatchError(ValueError):
+    """A specialist request cannot be safely routed to its owner."""
+
+@dataclass(frozen=True, slots=True)
+class SpecialistDispatch:
+    request_id: str
+    owner_division: str
+    record_ref: str
+    payload_digest: str
+    dispatched_by: str
+    dispatched_tick: int
+    source_record: Any
+
+@dataclass(frozen=True, slots=True)
+class SpecialistRegistry:
+    """Runtime index of source-owned records; never a duplicate source store."""
+    dispatches: tuple[SpecialistDispatch, ...] = ()
+
+def _need(payload: Mapping[str, Any], key: str) -> Any:
+    value = payload.get(key)
+    if value is None or value == "" or value == ():
+        raise SpecialistDispatchError(f"specialist payload requires {key}")
+    return value
+
+def _text(payload: Mapping[str, Any], key: str) -> str:
+    value = _need(payload, key)
+    if not isinstance(value, str) or not value.strip():
+        raise SpecialistDispatchError(f"{key} must be non-empty text")
+    return value.strip()
+
+def _refs(payload: Mapping[str, Any], key: str) -> tuple[str, ...]:
+    value = _need(payload, key)
+    if not isinstance(value, (tuple, list)) or not value or any(not isinstance(x, str) or not x.strip() for x in value):
+        raise SpecialistDispatchError(f"{key} must contain non-empty references")
+    return tuple(value)
+
+def _digest(payload: Mapping[str, Any]) -> str:
+    try:
+        raw = json.dumps(dict(payload), sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise SpecialistDispatchError("specialist payload must be finite JSON data") from exc
+    if len(raw.encode("utf-8")) > 32768:
+        raise SpecialistDispatchError("specialist dispatch payload exceeds 32 KiB")
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+def _record_ref(owner: str, payload: Mapping[str, Any]) -> str:
+    keys = {
+        "BP17": "participant_id", "BP18": "role_id", "BP19": "interview_id",
+        "BP20": "operation_id", "BP21": "item_id", "BP22": "scene_id",
+        "BP23": "exhibit_id", "BP24": "examination_id",
+        "BP25": {"warrant": "warrant_id", "search": "search_id", "arrest": "arrest_id"},
+        "BP26": "custody_id", "BP27": "referral_id",
+    }
+    key = keys[owner]
+    if isinstance(key, dict):
+        action = _text(payload, "action").lower()
+        if action not in key:
+            raise SpecialistDispatchError("BP25 action must be warrant, search or arrest")
+        key = key[action]
+    return _text(payload, key)
+
+def _create_source_record(owner: str, payload: Mapping[str, Any], *,
+                          investigation: Investigation, actor_ref: str,
+                          tick: int, event_id: str, authority_ref: str) -> Any:
+    common = {"actor_ref": actor_ref, "tick": tick}
+    if owner == "BP17":
+        return bp17.create_participant(participant_id=_text(payload, "participant_id"),
+            person_ref=_text(payload, "person_ref"), case_id=investigation.case_id,
+            role=_text(payload, "role"), source_ref=_text(payload, "source_ref"), **common)
+    if owner == "BP18":
+        return bp18.create_role(role_id=_text(payload, "role_id"),
+            person_ref=_text(payload, "person_ref"), case_id=investigation.case_id,
+            role=_text(payload, "role"), basis=_text(payload, "basis"),
+            source_refs=_refs(payload, "source_refs"), actor=actor_ref, tick=tick, event_id=event_id)
+    if owner == "BP19":
+        return bp19.create_interview(interview_id=_text(payload, "interview_id"),
+            case_id=investigation.case_id, participants=_refs(payload, "participants"),
+            purpose=_text(payload, "purpose"), actor=actor_ref, tick=tick, event_id=event_id)
+    if owner == "BP20":
+        return bp20.create_operation(operation_id=_text(payload, "operation_id"),
+            case_id=investigation.case_id, investigation_id=investigation.investigation_id,
+            purpose=_text(payload, "purpose"), authority_ref=authority_ref,
+            scope=_text(payload, "scope"), actor_ref=actor_ref, tick=tick, event_id=event_id)
+    if owner == "BP21":
+        return bp21.receive_item(item_id=_text(payload, "item_id"),
+            source_ref=_text(payload, "source_ref"), source_type=_text(payload, "source_type"),
+            information=_text(payload, "information"), actor_ref=actor_ref, tick=tick,
+            event_id=event_id, handling=payload.get("handling", "INTERNAL"),
+            origin_ref=payload.get("origin_ref"))
+    if owner == "BP22":
+        return bp22.create_scene(scene_id=_text(payload, "scene_id"),
+            scene_type=_text(payload, "scene_type"), location_ref=_text(payload, "location_ref"),
+            authority_ref=authority_ref, purpose=_text(payload, "purpose"),
+            actor_ref=actor_ref, tick=tick, event_id=event_id,
+            case_refs=(investigation.case_id,))
+    if owner == "BP23":
+        return bp23.register_exhibit(exhibit_id=_text(payload, "exhibit_id"),
+            description=_text(payload, "description"), category=_text(payload, "category"),
+            source_refs=_refs(payload, "source_refs"), actor_ref=actor_ref,
+            tick=tick, event_id=event_id, scene_refs=tuple(payload.get("scene_refs", ())),
+            case_refs=(investigation.case_id,), provisional=bool(payload.get("provisional", False)),
+            unresolved_gaps=tuple(payload.get("unresolved_gaps", ())))
+    if owner == "BP24":
+        return bp24.request_examination(examination_id=_text(payload, "examination_id"),
+            case_ref=investigation.case_id, exhibit_refs=_refs(payload, "exhibit_refs"),
+            purpose=_text(payload, "purpose"), question=_text(payload, "question"),
+            discipline=_text(payload, "discipline"), method_ref=_text(payload, "method_ref"),
+            authority_ref=authority_ref, actor_ref=actor_ref, tick=tick, event_id=event_id)
+    if owner == "BP25":
+        action = _text(payload, "action").lower()
+        if action == "warrant":
+            return bp25.create_warrant(warrant_id=_text(payload, "warrant_id"),
+                case_ref=investigation.case_id, target_ref=_text(payload, "target_ref"),
+                target_kind=_text(payload, "target_kind"), scope=_refs(payload, "scope"),
+                authority_ref=authority_ref, expiry_ref=_text(payload, "expiry_ref"),
+                actor_ref=actor_ref, tick=tick, event_id=event_id)
+        if action == "search":
+            return bp25.create_search(search_id=_text(payload, "search_id"),
+                case_ref=investigation.case_id, target_ref=_text(payload, "target_ref"),
+                target_kind=_text(payload, "target_kind"), authority_ref=authority_ref,
+                scope=_refs(payload, "scope"), actor_ref=actor_ref, tick=tick, event_id=event_id)
+        if action == "arrest":
+            return bp25.consider_arrest(arrest_id=_text(payload, "arrest_id"),
+                case_ref=investigation.case_id, person_ref=_text(payload, "person_ref"),
+                grounds_refs=_refs(payload, "grounds_refs"), authority_ref=authority_ref,
+                purpose=_text(payload, "purpose"), actor_ref=actor_ref, tick=tick, event_id=event_id)
+        raise SpecialistDispatchError("BP25 action must be warrant, search or arrest")
+    if owner == "BP26":
+        if _text(payload, "arrest_status") != "COMPLETED":
+            raise SpecialistDispatchError("BP26 intake requires completed BP25 arrest handover")
+        return bp26.receive_handover(custody_id=_text(payload, "custody_id"),
+            case_ref=investigation.case_id, arrest_ref=_text(payload, "arrest_ref"),
+            person_ref=_text(payload, "person_ref"), facility_ref=_text(payload, "facility_ref"),
+            cell_ref=_text(payload, "cell_ref"), receiving_npc_ref=_text(payload, "receiving_npc_ref"),
+            arrest_status="COMPLETED", actor_ref=actor_ref, tick=tick, event_id=event_id)
+    if owner == "BP27":
+        return bp27.create_referral(referral_id=_text(payload, "referral_id"),
+            case_ref=investigation.case_id, person_ref=_text(payload, "person_ref"),
+            offence_ref=_text(payload, "offence_ref"), source_refs=_refs(payload, "source_refs"),
+            actor_ref=actor_ref, tick=tick, event_id=event_id, reason=_text(payload, "reason"))
+    raise SpecialistDispatchError("specialist owner must be BP17 through BP27")
+
+def dispatch_specialist_request(investigation: Investigation, registry: SpecialistRegistry, *,
+                                request_id: str, payload: Mapping[str, Any],
+                                actor_ref: str, tick: int, event_id: str
+                                ) -> tuple[Investigation, SpecialistRegistry, SpecialistDispatch]:
+    """Create a real BP17..BP27 owner record and link its stable ref into BP16."""
+    if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
+        raise SpecialistDispatchError("investigation and specialist registry are required")
+    if not isinstance(payload, Mapping):
+        raise SpecialistDispatchError("payload must be a mapping")
+    item = next((x for x in investigation.items if x.record_id == request_id
+                 and x.kind == "SPECIALIST_REQUEST"), None)
+    if item is None or item.status != "SUBMITTED":
+        raise SpecialistDispatchError("request must be submitted and awaiting dispatch")
+    attrs = dict(item.attributes)
+    owner = attrs.get("owner_division")
+    if owner not in {f"BP{x}" for x in range(17, 28)}:
+        raise SpecialistDispatchError("request has no valid specialist owner")
+    digest = _digest(payload)
+    prior = next((x for x in registry.dispatches if x.request_id == request_id), None)
+    if prior:
+        if prior.payload_digest != digest or prior.owner_division != owner:
+            raise SpecialistDispatchError("dispatch idempotency conflict")
+        return investigation, registry, prior
+    authority = attrs.get("authority_ref")
+    if not isinstance(authority, str) or not authority.strip():
+        raise SpecialistDispatchError("request authority reference is required")
+    if type(tick) is not int or tick < investigation.events[-1].tick:
+        raise SpecialistDispatchError("dispatch tick must not precede investigation chronology")
+    record = _create_source_record(owner, payload, investigation=investigation,
+        actor_ref=actor_ref, tick=tick, event_id=event_id, authority_ref=authority)
+    ref = _record_ref(owner, payload)
+    updated = record_specialist_dispatch(investigation, request_id=request_id,
+        dispatch_ref=f"{owner}:{ref}", actor_ref=actor_ref, tick=tick,
+        reason=f"Dispatched to {owner} owner workflow", event_id=f"{event_id}:BP16")
+    result = SpecialistDispatch(request_id, owner, ref, digest, actor_ref, tick, record)
+    return updated, SpecialistRegistry(registry.dispatches + (result,)), result
