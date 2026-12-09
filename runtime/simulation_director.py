@@ -85,12 +85,20 @@ class SimulationDirector:
             "npc-director:main", GameActorKind.NPC_DIRECTOR
         )
         self.game_access_policy = game_access_policy or GameAccessPolicy(
-            (GameGrant(
-                GameActorKind.NPC_DIRECTOR,
-                "npc.act",
-                "npc/simulation/*",
-                "simulation_cycle",
-            ),),
+            (
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "npc.act",
+                    "npc/simulation/*",
+                    "simulation_cycle",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "bp11.emergency_override.review",
+                    "bp11/emergency_override/*",
+                    "post_event_review",
+                ),
+            ),
             self.game_access_audit,
             policy_version="bp42-director-baseline-1",
         )
