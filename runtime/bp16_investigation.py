@@ -517,7 +517,7 @@ def reconcile_work_item_conflict(inv: Investigation, *, conflict_id: str,
         changed = update_work_item(inv, record_id=current.record_id,
             status=attrs["proposed_status"], actor_ref=actor_ref, tick=tick,
             reason=reason, event_id=f"{event_id}:APPLY",
-            attributes=attrs["proposed_attributes"],
+            attributes=dict(attrs["proposed_attributes"]),
             expected_version=attrs["current_version"])
     attrs.update({"conflict_state":"RESOLVED", "resolution":resolution,
                   "resolved_by":_actor(actor_ref), "resolved_tick":tick})
