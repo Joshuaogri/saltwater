@@ -3,9 +3,9 @@
 **Project:** Saltwater  
 **Division:** BP-18 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — consolidated 12-criterion formal acceptance catalogue adopted; detailed legacy requirements retained for traceability  
-**Implementation:** ADDITIVE_BASELINE_STRENGTHENED — case-scoped role records, source/uncertainty fields, alternative explanations, append-only correction events, BP27 charge-link validation, BP42 field-authorised read adapter and BP38 typed in-memory snapshot adapter  
-**Test execution:** 15 focused acceptance regressions authored; GitHub Actions verification pending  
-**Verification:** PARTIAL — core BP18 behaviour strengthened; canonical owner validation, integrated BP42/BP27 enforcement, NPC knowledge boundary and durable BP39 recovery remain unverified  
+**Implementation:** ADDITIVE_BASELINE_STRENGTHENED — case-scoped role records, source/uncertainty fields, alternative explanations, append-only correction events, BP27 charge-link validation, BP42 field-authorised read adapter and BP38 PostgreSQL record-store adapter  
+**Test execution:** 18 focused BP18 regressions; fast-feedback and disposable PostgreSQL integration passed on commit `21fd4f4` (PKG-001 run `48434144085`, steps 126–127)  
+**Verification:** PARTIAL — BP38 durable creation/correction and BP39 BP18 checkpoint-integrity validation are demonstrated; BP42 hidden-truth gate is executable. Live BP03 identity reconciliation, full BP27/BP28 owner integration, complete NPC/output-surface enforcement and physical backup/restore remain unverified  
 **Authority:** Derived from the unchanged 52-division source blueprint and 52→44 crosswalk. This draft does not approve canon or structural changes.
 
 ## 1. Purpose
