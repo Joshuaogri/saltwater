@@ -351,7 +351,6 @@ class PostgresRecordStore:
                             ) VALUES (%s,%s,'RECORD_CREATED',%s,%s,'initial record',%s)
                             """, (event_id, row[0], actor, tick, key),
                         )
-            payload_value = row[9] if False else None
             raw_payload = payload if row[0] == record_id else None
             if raw_payload is None:
                 # The idempotent path returns the stored payload in row[5].
