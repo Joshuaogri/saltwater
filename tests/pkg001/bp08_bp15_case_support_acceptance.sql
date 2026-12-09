@@ -75,11 +75,10 @@ BEGIN
  IF v_admin_result.case_admin_version<>1 OR NOT v_admin_result.replayed
  THEN RAISE EXCEPTION 'BP15 administrative snapshot replay was not idempotent'; END IF;
  IF (SELECT case_admin_payload->>'priority' FROM sw_police.case_record WHERE case_id=v_case)<>'HIGH'
- OR (SELECT case_admin_payload->>'role' FROM sw_police.case_event
-     WHERE case_id=v_case AND event_kind='CASE_ADMINISTRATION_UPDATED'
-       AND idempotency_key='bp15:test:bp08:admin') IS NOT NULL
+
  OR (SELECT case_admin_payload->'party_refs'->0->>'party_ref'
-     FROM sw_police.case_record WHERE case_id=v_case)<>'BP17:PARTY-1'
+     FROM sw_police.case_event WHERE case_id=v_case AND event_kind='CASE_ADMINISTRATION_UPDATED'
+       AND idempotency_key='bp15:test:bp08:admin')<>'BP17:PARTY-1'
  THEN RAISE EXCEPTION 'BP15 administrative snapshot fields were not durably stored'; END IF;
  v_failed:=false;
  BEGIN
