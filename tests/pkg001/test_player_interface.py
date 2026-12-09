@@ -233,6 +233,46 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("Hidden-truth reveal service is not connected", result.message)
 
+    def test_backend_exception_details_are_not_exposed_by_dispatch(self):
+        class BrokenConsole:
+            def execute(self, arguments=()):
+                raise RuntimeError("postgres://secret-host/private-db token=hidden")
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile, dispatch_console=BrokenConsole()
+        )
+        result = interface.execute("dispatch assign SWINC-1")
+        self.assertFalse(result.ok)
+        self.assertIn("Check the authorised dispatch record", result.message)
+        self.assertNotIn("secret-host", result.message)
+        self.assertNotIn("token=", result.message)
+
+    def test_backend_exception_details_are_not_exposed_by_chief(self):
+        class BrokenRenewal:
+            def pending_offer(self):
+                raise RuntimeError("postgres://secret-host/private-db token=hidden")
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile, chief_renewal=BrokenRenewal()
+        )
+        result = interface.execute("chief status")
+        self.assertFalse(result.ok)
+        self.assertIn("Check the current succession record", result.message)
+        self.assertNotIn("secret-host", result.message)
+        self.assertNotIn("token=", result.message)
+
+    def test_property_lookup_exception_details_are_not_exposed(self):
+        class BrokenLookup:
+            def search(self, kind, query, limit=20):
+                raise RuntimeError("postgres://secret-host/private-db token=hidden")
+        interface = PlayerCommandInterface(
+            self.kernel, self.profile, bp04_lookup=BrokenLookup()
+        )
+        result = interface.execute("find address Harbour")
+        self.assertFalse(result.ok)
+        self.assertEqual(result.message, "Property lookup unavailable.")
+        self.assertNotIn("secret-host", result.message)
+        self.assertNotIn("token=", result.message)
+
+
 
 if __name__ == "__main__":
     unittest.main()
