@@ -1,0 +1,149 @@
+"""Reconcile all 120 BP16 criteria into reproducible BP43 QA records."""
+from datetime import datetime, timezone
+from pathlib import Path
+import re
+import unittest
+
+from runtime.bp43_quality_assurance import (
+    QARegister, TestDefinition, TestResult, ResultStatus,
+)
+
+LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
+EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
+
+RUNS = {
+    "48317298018": {
+        "commit": "6c15a2dd0c93ff8c9c061eb5d7b380606a391615",
+        "environment": "fast-feedback",
+        "executed_at": datetime(2026, 12, 9, 13, 53, 9, tzinfo=timezone.utc),
+    },
+    "48317884172": {
+        "commit": "49f70c70ae6d3be7e38310293e673a72f724d52e",
+        "environment": "disposable-postgres",
+        "executed_at": datetime(2026, 12, 9, 13, 56, 16, tzinfo=timezone.utc),
+    },
+}
+
+
+def split_markdown_row(line):
+    """Split a Markdown table row while respecting escaped literal pipes."""
+    body = line.strip()
+    if body.startswith("|"):
+        body = body[1:]
+    if body.endswith("|"):
+        body = body[:-1]
+    cells, current, escaped = [], [], False
+    for char in body:
+        if char == "|" and not escaped:
+            cells.append("".join(current).strip())
+            current = []
+            continue
+        current.append(char)
+        if char == "\\" and not escaped:
+            escaped = True
+        else:
+            escaped = False
+    cells.append("".join(current).strip())
+    return cells
+
+
+def criterion_rows(path, prefix):
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| " + prefix):
+            continue
+        cells = split_markdown_row(line)
+        if len(cells) >= 6:
+            rows.append(cells)
+    return rows
+
+
+def build_bp43_register():
+    ledger_rows = criterion_rows(LEDGER, "INV-AT-")
+    evidence_rows = criterion_rows(EVIDENCE, "BP43-BP16-INV-")
+    if len(ledger_rows) != 120 or len(evidence_rows) != 120:
+        raise AssertionError("BP16/BP43 evidence must cover exactly 120 criteria")
+
+    ledger_by_id = {row[1]: row for row in ledger_rows}
+    qa = QARegister()
+    required = []
+    for row in evidence_rows:
+        evidence_id, criterion_cell, disposition, implementation, execution, reason = row[:6]
+        criterion_id = criterion_cell.split(" — ", 1)[0]
+        if criterion_id not in ledger_by_id:
+            raise AssertionError(f"unknown BP16 criterion {criterion_id}")
+        canonical = ledger_by_id[criterion_id]
+        if disposition != canonical[3].replace("*", ""):
+            raise AssertionError(f"{criterion_id} BP43 disposition differs from canonical ledger")
+        test_id = evidence_id
+        required.append(test_id)
+        description = canonical[2]
+        qa.register(TestDefinition(
+            test_id=test_id,
+            version="1",
+            owner_division="BP16",
+            requirement_refs=(criterion_id,),
+            description=description,
+        ))
+        if disposition == "PASS":
+            match = re.search(r"runs/(\d+)", execution)
+            if match is None or match.group(1) not in RUNS:
+                raise AssertionError(f"{criterion_id} PASS lacks a known successful workflow run")
+            run = RUNS[match.group(1)]
+            result = TestResult(
+                test_id=test_id, test_version="1", commit=run["commit"],
+                environment=run["environment"], status=ResultStatus.PASS,
+                expected="The complete criterion-specific behaviour is accepted.",
+                actual="The criterion-specific test evidence passed.",
+                evidence_ref=execution, actor="GitHub Actions",
+                executed_at=run["executed_at"],
+            )
+        else:
+            if not reason or "No passing run recorded" not in execution:
+                raise AssertionError(f"{criterion_id} non-pass must state its outstanding blocker")
+            result = TestResult(
+                test_id=test_id, test_version="1",
+                commit="49f70c70ae6d3be7e38310293e673a72f724d52e",
+                environment="BP43-reconciliation",
+                status=ResultStatus.BLOCKED,
+                expected="The full criterion is implemented and reproducibly accepted.",
+                actual=f"{disposition}: not accepted as complete.",
+                evidence_ref=None, actor="BP43 reconciliation",
+                executed_at=datetime(2026, 12, 9, 14, 0, tzinfo=timezone.utc),
+                reason=reason,
+            )
+        qa.record(result)
+
+    if len(set(required)) != 120:
+        raise AssertionError("BP43 evidence IDs must be unique")
+    summary = qa.summary(tuple(required))
+    return qa, summary
+
+
+class BP16BP43EvidenceReconciliationTests(unittest.TestCase):
+    def test_every_original_criterion_has_a_bp43_record_and_explicit_disposition(self):
+        qa, summary = build_bp43_register()
+        self.assertEqual(summary.total, 120)
+        self.assertEqual(summary.passed, 57)
+        self.assertEqual(summary.blocked, 63)
+        self.assertEqual(summary.incomplete, 0)
+        self.assertFalse(summary.release_ready)
+        self.assertEqual(len(qa.results()), 120)
+
+    def test_all_passes_reference_reproducible_successful_workflows(self):
+        qa, _ = build_bp43_register()
+        passed = [result for result in qa.results() if result.status == ResultStatus.PASS]
+        self.assertEqual(len(passed), 57)
+        self.assertTrue(all(result.evidence_ref and result.commit in {
+            value["commit"] for value in RUNS.values()
+        } for result in passed))
+
+    def test_partial_and_blocked_criteria_cannot_be_promoted_to_pass(self):
+        qa, _ = build_bp43_register()
+        blocked = [result for result in qa.results() if result.status == ResultStatus.BLOCKED]
+        self.assertEqual(len(blocked), 63)
+        self.assertTrue(all(result.reason and not result.evidence_ref for result in blocked))
+
+
+if __name__ == "__main__":
+    unittest.main()
