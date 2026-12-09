@@ -4,7 +4,7 @@ from runtime.bp16_investigation import (
     InvestigationError, InvestigationPortfolio, add_investigation, create_investigation,
     add_task, update_task, link_source, record_action, set_investigation_status,
     add_work_item, update_work_item, assign_team_member, end_team_membership, acknowledge_handover,
-    record_specialist_response, record_review, npc_task_eligibility, task_summary,
+    record_specialist_response, record_review, record_investigative_conclusion, npc_task_eligibility, task_summary,
     investigation_snapshot, restore_investigation, create_workstream, add_objective,
     add_lead, add_hypothesis, record_decision, submit_specialist_request,
     create_handover, record_npc_task_result, assign_npc_task,
@@ -17,6 +17,39 @@ class BP16InvestigationTests(unittest.TestCase):
         self.inv = create_investigation(investigation_id="I-1", case_id="C-1",
             title="Main enquiry", actor_ref="player", tick=1)
 
+
+    def test_investigative_conclusion_is_independently_reviewed_assessment_not_adjudicated_fact(self):
+        reviewed = record_review(self.inv, review_id="REVIEW-CONCLUSION",
+            reviewer_ref="npc-director:supervisor", scope="INVESTIGATIVE_CONCLUSION",
+            outcome="APPROVE_ASSESSMENT", actor_ref="npc-director:supervisor",
+            tick=2, reason="Independent supervisory review",
+            event_id="REVIEW-CONCLUSION-EVENT", independent=True)
+        concluded = record_investigative_conclusion(reviewed,
+            conclusion_id="CONCLUSION-1",
+            assessment="The available material supports a provisional account.",
+            rationale="The assessment weighs both supporting and contrary material.",
+            supporting_refs=("BP19:STATEMENT-1",),
+            contrary_refs=("BP21:INTELLIGENCE-2",),
+            limitations=("The source accounts have not been independently corroborated.",),
+            author_ref="player", review_ref="REVIEW-CONCLUSION",
+            actor_ref="player", tick=3, reason="Record reviewed assessment",
+            event_id="CONCLUSION-1-EVENT")
+        item = next(x for x in concluded.items if x.record_id == "CONCLUSION-1")
+        attrs = dict(item.attributes)
+        self.assertEqual(item.status, "ASSESSMENT_ONLY")
+        self.assertEqual(attrs["classification"], "INVESTIGATIVE_ASSESSMENT")
+        self.assertFalse(attrs["adjudicated_fact"])
+        self.assertFalse(attrs["court_finding"])
+        self.assertEqual(attrs["review_ref"], "REVIEW-CONCLUSION")
+        self.assertEqual(attrs["contrary_refs"], ("BP21:INTELLIGENCE-2",))
+        with self.assertRaises(InvestigationError):
+            record_investigative_conclusion(self.inv,
+                conclusion_id="CONCLUSION-UNREVIEWED",
+                assessment="Provisional account", rationale="Reason",
+                supporting_refs=("S1",), contrary_refs=(),
+                limitations=("Unverified",), author_ref="player",
+                review_ref="MISSING", actor_ref="player", tick=4,
+                reason="Reject unreviewed conclusion", event_id="CONCLUSION-BAD")
 
     def test_task_dependencies_block_start_and_priority_deadline_are_canonical(self):
         inv = add_task(self.inv, task_id="T-A", description="First task",
