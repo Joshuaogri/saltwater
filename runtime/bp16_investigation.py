@@ -540,6 +540,34 @@ def record_source_supersession(inv: Investigation, *, old_source_ref: str,
 
 
 
+
+def link_source_representation(inv: Investigation, *, representation_id: str,
+                               source_ref: str, source_version: str,
+                               representation_kind: str,
+                               derived_from_ref: str | None,
+                               actor_ref: str, tick: int,
+                               reason: str, event_id: str) -> Investigation:
+    """Keep original and summary source representations explicitly distinct."""
+    if representation_kind not in {"ORIGINAL", "SUMMARY"}:
+        raise InvestigationError("source representation must be ORIGINAL or SUMMARY")
+    if source_ref not in inv.source_refs:
+        raise InvestigationError("source representation must reference a linked source")
+    if representation_kind == "ORIGINAL" and derived_from_ref is not None:
+        raise InvestigationError("an original source cannot be labelled as derived")
+    if representation_kind == "SUMMARY" and (
+        not derived_from_ref or derived_from_ref not in inv.source_refs
+    ):
+        raise InvestigationError("a summary must identify its linked original source")
+    return add_work_item(inv, record_id=representation_id, kind="CHRONOLOGY_NOTE",
+        actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id,
+        source_refs=tuple(x for x in (source_ref, derived_from_ref) if x),
+        attributes={"record_type":"SOURCE_REPRESENTATION",
+            "representation_kind":representation_kind,
+            "source_ref":source_ref,"source_version":_required(source_version,"source_version"),
+            "derived_from_ref":derived_from_ref,"content_copied":False})
+
+
+
 def record_examiner_interpretation(inv: Investigation, *, interpretation_id: str,
                                    report_ref: str, source_version: str,
                                    finding_refs: tuple[str, ...], discipline: str,
