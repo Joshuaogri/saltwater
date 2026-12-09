@@ -100,6 +100,8 @@ from runtime.bp05_organisation_command_handover_handler import (
 )
 from runtime.npc_deployment_progression_scheduler import register_npc_deployment_progression_schedule
 from runtime.bp08_roster_scheduler import register_bp08_roster_plan_schedule
+from runtime.bp36_postgres import BP36PostgresWriter
+from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 
 
 def _compose_authoritative_npc_patrol_services(connect, access_resolver=None):
@@ -154,6 +156,7 @@ class PostgresPlayerApplication:
     specialist_workflow: PostgresBP16SpecialistWorkflowService | None = None
     npc_investigation_supervisor: BP16NPCInvestigationSupervisor | None = None
     npc_investigation_task_service: PostgresBP16NPCTaskResultService | None = None
+    social_context: BP36PostgresWriter | None = None
 
     def restart_reconciliation_snapshot(self) -> dict:
         """Expose durable unfinished BP11 work to the NPC Director before resuming."""
@@ -284,6 +287,7 @@ def create_postgres_player_application(
     npc_investigation_proposal_provider: Callable[[int], Any] | None = None,
     npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
     npc_investigation_task_action_provider: Callable[[int], Any] | None = None,
+    bp36_credential_for_player: Callable[[str], str | None] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -304,6 +308,8 @@ def create_postgres_player_application(
         raise TypeError("npc_investigation_proposal_provider must be a trusted callable")
     if npc_investigation_context_provider is not None and not callable(npc_investigation_context_provider):
         raise TypeError("npc_investigation_context_provider must be a trusted callable")
+    if bp36_credential_for_player is not None and not callable(bp36_credential_for_player):
+        raise TypeError("bp36_credential_for_player must be a trusted callable")
     if npc_investigation_task_action_provider is not None:
         if not callable(npc_investigation_task_action_provider):
             raise TypeError("npc_investigation_task_action_provider must be a trusted callable")
@@ -537,6 +543,12 @@ def create_postgres_player_application(
             chief_succession_cycle_registrar,
         ),
     )
+    social_context = None
+    if bp36_credential_for_player is not None:
+        social_context = BP36PostgresWriter(
+            connect,
+            create_bp36_postgres_authorizer(connect, bp36_credential_for_player),
+        )
     return PostgresPlayerApplication(
         kernel=kernel,
         recruitment=recruitment,
@@ -547,6 +559,7 @@ def create_postgres_player_application(
         specialist_workflow=specialist_workflow,
         npc_investigation_supervisor=npc_investigation_supervisor,
         npc_investigation_task_service=npc_investigation_task_service,
+        social_context=social_context,
         simulation_director=simulation_director,
         event_engine=event_engine,
         event_handler_count=len(event_handlers) + (3 if event_engine is not None else 0),
