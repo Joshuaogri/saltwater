@@ -365,31 +365,31 @@
   "recurrence_profiles": [
     {
       "code": "NO_LINK_KNOWN",
-      "label": "No related occurrence currently known"
+      "label": "No related occurrence currently supplied"
     },
     {
       "code": "POSSIBLE_PRIOR_SIMILARITY",
-      "label": "Possible similarity to an earlier occurrence; not yet linked"
+      "label": "Possible similarity to an earlier occurrence; not linked"
     },
     {
       "code": "POSSIBLE_REPEAT_AFFECTED_PARTY",
-      "label": "Possible repeat impact on an affected party; requires verification"
+      "label": "Possible repeat impact; canonical person match not established"
     },
     {
       "code": "POSSIBLE_SERIES_PATTERN",
-      "label": "Possible wider pattern; no confirmed series"
+      "label": "Possible wider pattern; requires independent comparison"
     },
     {
-      "code": "KNOWN_CONTEXTUAL_LINK",
-      "label": "A contextual link exists, but does not establish common responsibility"
-    },
-    {
-      "code": "FIRST_RECORDED_IN_CONTEXT",
-      "label": "First recorded occurrence in the supplied context"
+      "code": "HISTORY_NOT_AVAILABLE",
+      "label": "Relevant historical occurrence records were not supplied"
     },
     {
       "code": "INSUFFICIENT_HISTORY",
       "label": "Insufficient history to assess recurrence"
+    },
+    {
+      "code": "NO_RECURRENCE_ASSESSMENT",
+      "label": "No recurrence assessment has been made"
     }
   ],
   "chronology_profiles": [
