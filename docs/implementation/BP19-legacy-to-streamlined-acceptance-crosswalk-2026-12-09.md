@@ -336,3 +336,21 @@ Every legacy criterion maps to one or more consolidated parent outcomes. Mapping
 - Passed criteria from mapping alone: **0**
 - Focused suite: `tests/pkg001/test_bp19_interviews.py`; map each test method to parent criteria and require a successful run tied to the current commit.
 - Current BP19 verification is unchanged. Catalogue reduction does not imply completion.
+
+## Existing BP19 focused-test mapping
+
+Source: `tests/pkg001/test_bp19_interviews.py` (9 test methods).
+
+| Existing test | Parent criterion(s) |
+|---|---|
+| `test_interview_references_case_and_participants` | BP19-AT-01, BP19-AT-03 |
+| `test_planned_interview_starts_without_assuming_outcome` | BP19-AT-02, BP19-AT-08 |
+| `test_unique_participants_and_purpose_required` | BP19-AT-01, BP19-AT-03 |
+| `test_turn_sequence_preserves_exact_words_and_speaker` | BP19-AT-04, BP19-AT-05 |
+| `test_non_answer_is_explicit_not_inferred` | BP19-AT-04, BP19-AT-08 |
+| `test_unregistered_speaker_rejected` | BP19-AT-03 |
+| `test_correction_appends_and_preserves_original` | BP19-AT-06 |
+| `test_lifecycle_event_cannot_precede_or_equal_latest_turn` | BP19-AT-04, BP19-AT-11 |
+| `test_closed_interview_cannot_receive_turns` | BP19-AT-04 |
+
+**Coverage limitation:** the focused suite does not by itself demonstrate recording/media integrity, transcript/interpreter lifecycle, disclosure authority, NPC knowledge boundaries, hidden-truth protection, full BP42 output enforcement or durable BP39 restore. These are not marked passed by the mapping.
