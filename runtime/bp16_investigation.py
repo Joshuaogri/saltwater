@@ -56,11 +56,18 @@ def _tick(value: int, minimum: int = 0) -> int:
     return value
 
 
+def _contains_protected_key(value: Any) -> bool:
+    if isinstance(value, Mapping):
+        return any(str(k).strip().lower() in PROTECTED_KEYS or _contains_protected_key(v) for k, v in value.items())
+    if isinstance(value, (list, tuple)):
+        return any(_contains_protected_key(v) for v in value)
+    return False
+
+
 def _attributes(values: Mapping[str, Any]) -> tuple[tuple[str, Any], ...]:
     if not isinstance(values, Mapping):
         raise InvestigationError("record attributes must be a mapping")
-    keys = {str(k).strip().lower() for k in values}
-    if keys & PROTECTED_KEYS:
+    if _contains_protected_key(values):
         raise PermissionError("protected occurrence truth is not an investigative input")
     try:
         encoded = json.dumps(dict(values), sort_keys=True, separators=(",", ":"), allow_nan=False)
