@@ -177,6 +177,7 @@ DECLARE r sw_police.investigation_record%ROWTYPE;
 BEGIN
  IF p_checkpoint_id IS NULL OR p_investigation_id IS NULL OR p_expected_version IS NULL THEN
   RAISE EXCEPTION 'BP16 checkpoint binding identity is required'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('BP16:CHECKPOINT:'||p_checkpoint_id::text||':'||p_investigation_id,0));
  SELECT * INTO r FROM sw_police.investigation_record
   WHERE investigation_id=p_investigation_id FOR SHARE;
  IF NOT FOUND OR r.record_version<>p_expected_version THEN
