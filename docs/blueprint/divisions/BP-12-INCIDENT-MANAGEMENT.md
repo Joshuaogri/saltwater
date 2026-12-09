@@ -2,7 +2,7 @@
 
 **Project:** Saltwater, fictional one-city police simulation  
 **Gameplay model:** One human player. Every other person, officer, commander and partner is an NPC controlled by the shared NPC Director.  
-**Status:** IMPLEMENTED — disposable integration and focused runtime tests passed  
+**Status:** COMPLETE — accepted BP12 scope and NPC supervision integration verified  
 **Production database:** Unchanged; Neon is not used.
 
 ## Purpose
@@ -81,4 +81,4 @@ The accepted BP12 core remains complete. Its optional supervision adapter now al
 
 Related incidents are only flagged using a canonical cluster reference or a strict shared-location/category/time-window match. They are never merged automatically. Performance alerts use supplied canonical simulation ticks. Post-incident review requires a terminal incident and a different NPC reviewer. Partner requests require a canonical registry entry marked AVAILABLE, and partner updates require source provenance.
 
-See the implementation and regression boundary in [BP12 NPC incident supervision](../../implementation/BP12-NPC-INCIDENT-SUPERVISION.md). Host activation still requires canonical providers and the NPC Director selector; no fabricated defaults or production Neon writes are enabled.
+See the implementation and regression boundary in [BP12 NPC incident supervision](../../implementation/BP12-NPC-INCIDENT-SUPERVISION.md). The application composition path now automatically wires the read-only canonical PostgreSQL incident provider and NPC commander selector. The selector uses effective BP08 command authority and eligible active NPC personnel; it does not fabricate personnel or assignments. Fast-feedback run [48202307929](https://github.com/Joshuaogri/saltwater/actions/runs/48202307929) passed all 30 jobs, including compile and incident-command tests. Disposable PostgreSQL validation [48202308034](https://github.com/Joshuaogri/saltwater/actions/runs/48202308034) passed. These results verify the implemented code and disposable database acceptance; live production-session activation has not been claimed. No production Neon operation was performed.
