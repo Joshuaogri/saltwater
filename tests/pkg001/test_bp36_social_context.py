@@ -145,5 +145,85 @@ class BP36SocialContextTests(unittest.TestCase):
             )
 
 
+    def test_bp36_reads_existing_bp03_knowledge_with_bp42_and_as_of_tick(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+        )
+        class Cursor:
+            def __init__(self):
+                self.query = None
+                self.params = None
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, query, params):
+                self.query, self.params = query, params
+            def fetchall(self):
+                return [(17, 42, "received", "SW-INFO:STATEMENT-17",
+                         901, 12, 6, 0.85, "BP03-KNOWLEDGE:17")]
+        class Connection:
+            def __init__(self, cursor): self.cursor_value = cursor
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return self.cursor_value
+
+        cursor = Cursor()
+        audit = InMemoryGameAccessAudit()
+        policy = GameAccessPolicy((
+            GameGrant(
+                GameActorKind.NPC_DIRECTOR,
+                "social_context.person_knowledge.read",
+                "person:42",
+                "npc_knowledge_projection",
+            ),
+        ), audit, policy_version="bp42-bp03-knowledge-1")
+        reader = PostgresBP03PersonKnowledgeReader(
+            lambda: Connection(cursor), bp42_social_context_authorizer(policy),
+        )
+        items = reader.read_for_person(
+            42, actor_kind="npc_director", actor_ref="npc-director:director",
+            as_of_tick=8,
+        )
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].information_ref, "SW-INFO:STATEMENT-17")
+        self.assertEqual(items[0].source_person_id, 12)
+        self.assertEqual(cursor.params, (42, 8, 8))
+        self.assertIn("acquired_tick<=%s", cursor.query)
+        self.assertIn("recorded_tick<=%s", cursor.query)
+        self.assertIn("FROM sw_people.person_knowledge_item", cursor.query)
+        self.assertEqual(len(audit.records), 1)
+        self.assertTrue(audit.records[0].allowed)
+
+    def test_bp36_denied_knowledge_read_does_not_open_database(self):
+        from runtime.bp42_game_access import GameAccessPolicy, InMemoryGameAccessAudit
+        opened = []
+        reader = PostgresBP03PersonKnowledgeReader(
+            lambda: opened.append(True),
+            bp42_social_context_authorizer(
+                GameAccessPolicy((), InMemoryGameAccessAudit())
+            ),
+        )
+        with self.assertRaisesRegex(SocialContextError, "access denied"):
+            reader.read_for_person(
+                42, actor_kind="npc_director", actor_ref="npc-director:director",
+                as_of_tick=8,
+            )
+        self.assertEqual(opened, [])
+
+    def test_bp36_knowledge_reader_rejects_invalid_person_and_tick_before_query(self):
+        opened = []
+        reader = PostgresBP03PersonKnowledgeReader(
+            lambda: opened.append(True),
+            authorize=lambda *args: True,
+        )
+        for person_id, tick in ((0, 1), (42, -1), (True, 1)):
+            with self.subTest(person_id=person_id, tick=tick):
+                with self.assertRaises(SocialContextError):
+                    reader.read_for_person(
+                        person_id, actor_kind="npc_director",
+                        actor_ref="npc-director:director", as_of_tick=tick,
+                    )
+        self.assertEqual(opened, [])
+
+
 if __name__ == "__main__":
     unittest.main()
