@@ -57,6 +57,37 @@ def load_expansion_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
     return payload
 
 
+def setting_context_code_for_pattern(context_code: str) -> str:
+    """Resolve catalogue location context to one coherent fictional city setting."""
+    if not isinstance(context_code, str) or not context_code:
+        raise ValueError("scenario context pattern code is required")
+    if context_code.startswith(("RESIDENTIAL", "OCCUPIED_RESIDENCE", "PRIVATE_RESIDENCE", "VACANT_RESIDENCE", "PERSONAL_RELATIONSHIP", "PRIVATE_RELATIONSHIP")):
+        return "RESIDENTIAL_DAILY_LIFE"
+    if context_code.startswith("RETAIL") or context_code in {"CASH_COLLECTION"}:
+        return "RETAIL_CUSTOMER_ACTIVITY"
+    if context_code.startswith(("OFFICE", "WORKPLACE", "EMPLOYMENT", "CONSTRUCTION", "AGRICULTURAL", "INDUSTRIAL", "CONTRACT", "PROCUREMENT", "BUSINESS", "CORPORATE", "PRIVATE_COMPANY", "CONTRACTOR")):
+        return "WORKPLACE_RELATIONSHIPS"
+    if context_code.startswith(("MARITIME", "FREIGHT", "WAREHOUSE", "LOGISTICS", "AIRPORT", "COMMERCIAL_PORT", "PRIVATE_STORAGE")):
+        return "PORT_LOGISTICS_ACTIVITY"
+    if context_code.startswith(("TRANSPORT", "ROAD_CHECKPOINT", "VEHICLE", "TRAVEL")):
+        return "TRANSPORT_AND_TRAVEL"
+    if context_code.startswith(("HOSPITALITY", "TEMPORARY_ACCOMMODATION")):
+        return "HOSPITALITY_AND_LEISURE"
+    if context_code.startswith("EDUCATION"):
+        return "EDUCATION_AND_CAMPUS"
+    if context_code.startswith("HEALTH"):
+        return "HEALTH_AND_CARE"
+    if context_code.startswith(("FINANCIAL", "BANKING", "INSURANCE", "FUNDRAISING", "CHARITY")):
+        return "FINANCIAL_AND_COMMERCIAL"
+    if context_code.startswith(("PUBLIC", "INSTITUTIONAL", "POLICE", "LICENSING", "UTILITIES", "TRANSPORT_AUTHORITY")):
+        return "PUBLIC_SERVICE_DELIVERY"
+    if context_code.startswith(("DIGITAL", "ONLINE", "COMMUNICATIONS", "PERSONAL_DEVICE")):
+        return "DIGITAL_AND_REMOTE_ACTIVITY"
+    if context_code.startswith(("COMMUNITY", "EVENT", "OPEN_SPACE", "REMOTE", "CITY_EDGE", "MIXED_USE")):
+        return "COMMUNITY_AND_CIVIC_LIFE"
+    return "COMMUNITY_AND_CIVIC_LIFE"
+
+
 def generate_expanded_occurrence(
     *,
     occurrence_id: str,
@@ -81,31 +112,7 @@ def generate_expanded_occurrence(
 
     template = next(row for row in load_catalogue() if row["scenario_type_id"] == base.scenario_type_id)
     context_code = template["context_pattern_code"]
-    setting_code = "COMMUNITY_AND_CIVIC_LIFE"
-    if context_code.startswith(("RESIDENTIAL", "OCCUPIED_RESIDENCE", "PRIVATE_RESIDENCE", "VACANT_RESIDENCE", "PERSONAL_RELATIONSHIP", "PRIVATE_RELATIONSHIP")):
-        setting_code = "RESIDENTIAL_DAILY_LIFE"
-    elif context_code.startswith("RETAIL") or context_code in {"CASH_COLLECTION"}:
-        setting_code = "RETAIL_CUSTOMER_ACTIVITY"
-    elif context_code.startswith(("OFFICE", "WORKPLACE", "EMPLOYMENT", "CONSTRUCTION", "AGRICULTURAL", "INDUSTRIAL", "CONTRACT", "PROCUREMENT", "BUSINESS", "CORPORATE", "PRIVATE_COMPANY", "CONTRACTOR")):
-        setting_code = "WORKPLACE_RELATIONSHIPS"
-    elif context_code.startswith(("MARITIME", "FREIGHT", "WAREHOUSE", "LOGISTICS", "AIRPORT", "COMMERCIAL_PORT", "PRIVATE_STORAGE")):
-        setting_code = "PORT_LOGISTICS_ACTIVITY"
-    elif context_code.startswith(("TRANSPORT", "ROAD_CHECKPOINT", "VEHICLE", "TRAVEL")):
-        setting_code = "TRANSPORT_AND_TRAVEL"
-    elif context_code.startswith(("HOSPITALITY", "TEMPORARY_ACCOMMODATION")):
-        setting_code = "HOSPITALITY_AND_LEISURE"
-    elif context_code.startswith(("EDUCATION",)):
-        setting_code = "EDUCATION_AND_CAMPUS"
-    elif context_code.startswith(("HEALTH",)):
-        setting_code = "HEALTH_AND_CARE"
-    elif context_code.startswith(("FINANCIAL", "BANKING", "INSURANCE", "FUNDRAISING", "CHARITY")):
-        setting_code = "FINANCIAL_AND_COMMERCIAL"
-    elif context_code.startswith(("PUBLIC", "INSTITUTIONAL", "POLICE", "LICENSING", "UTILITIES", "TRANSPORT_AUTHORITY")):
-        setting_code = "PUBLIC_SERVICE_DELIVERY"
-    elif context_code.startswith(("DIGITAL", "ONLINE", "COMMUNICATIONS", "PERSONAL_DEVICE")):
-        setting_code = "DIGITAL_AND_REMOTE_ACTIVITY"
-    elif context_code.startswith(("COMMUNITY", "EVENT", "OPEN_SPACE", "REMOTE", "CITY_EDGE", "MIXED_USE")):
-        setting_code = "COMMUNITY_AND_CIVIC_LIFE"
+    setting_code = setting_context_code_for_pattern(context_code)
     setting = dict(next(row for row in catalogue["setting_contexts"] if row["code"] == setting_code))
 
     impact_by_family = {
@@ -150,6 +157,8 @@ def generate_expanded_occurrence(
     relationship["perpetrator_person_id"] = base.hidden_truth.perpetrator_person_id
     relationship["victim_person_id"] = base.hidden_truth.victim_person_id
     relationship["context_is_hidden_until_bingo"] = "true"
+    relationship["verification_state"] = "UNVERIFIED"
+    relationship["authority"] = "BP14_GENERATED_CONTEXT_NOT_A_BP36_VERIFIED_RELATIONSHIP"
 
     stages = list(chronology["stages"])
     offsets = [0, 1, 2, 4, 6, 8]
