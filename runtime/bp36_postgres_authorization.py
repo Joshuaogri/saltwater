@@ -1,9 +1,9 @@
 """BP36 adapter to Saltwater's durable BP42 session, grant and audit services.
 
-The host supplies an opaque credential resolver. Actor labels are never accepted
-as proof of identity: player references must contain the UUID bound to the
-verified BP42 session. NPC Director writes remain denied until a trusted service
-principal mapping is explicitly supplied.
+The host supplies opaque credential resolvers. Actor labels are never accepted
+as proof of identity: player references bind to player principals, while NPC
+Director references bind to distinct BP42 service principals. NPCs themselves
+do not receive login accounts or authentication sessions.
 """
 from __future__ import annotations
 
@@ -29,11 +29,12 @@ def create_bp36_postgres_authorizer(
 ):
     """Build a fail-closed BP36 callback over durable BP42 authorization.
 
-    credential_for_player receives the canonical `player:<principal-uuid>`
-    actor reference and must return the opaque credential held by the trusted
-    host. The BP42 verifier checks it against PostgreSQL; expected principal ID
-    and kind prevent a credential for another actor from being substituted.
-    BP42 grants are loaded per decision and every decision is durably audited.
+    The player resolver receives `player:<principal-uuid>`; the optional
+    Director resolver receives `npc-director:<service-principal-uuid>`. Each
+    must return an opaque credential held by the trusted host. BP42 verifies
+    the credential against PostgreSQL and checks both expected principal UUID
+    and kind. Grants are loaded per decision and every decision is durably
+    audited. NPCs never receive these service credentials.
     """
     if not callable(connect):
         raise TypeError("trusted PostgreSQL connection factory required")
