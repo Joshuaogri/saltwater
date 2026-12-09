@@ -121,6 +121,31 @@
       "code": "JUSTICE_OBSTRUCTION",
       "label": "Justice and process obstruction",
       "offence_concept_code": "SW-OFF-JUSTICE-OBSTRUCTION"
+    },
+    {
+      "code": "FINANCIAL_CRIME",
+      "label": "Financial and market offences",
+      "offence_concept_code": "SW-OFF-FINANCIAL-CRIME"
+    },
+    {
+      "code": "MARITIME_SECURITY",
+      "label": "Maritime security offences",
+      "offence_concept_code": "SW-OFF-MARITIME-SECURITY"
+    },
+    {
+      "code": "ORGANISED_CRIME",
+      "label": "Organised criminal activity",
+      "offence_concept_code": "SW-OFF-ORGANISED-CRIME"
+    },
+    {
+      "code": "TERRORISM",
+      "label": "Terrorism and extremist violence",
+      "offence_concept_code": "SW-OFF-TERRORISM"
+    },
+    {
+      "code": "BORDER_IMMIGRATION",
+      "label": "Border and immigration offences",
+      "offence_concept_code": "SW-OFF-BORDER-IMMIGRATION"
     }
   ],
   "non_crime_categories": [
