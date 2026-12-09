@@ -69,6 +69,23 @@ class BP16AccessTests(unittest.TestCase):
                         investigation_id="INV-1", channel="report", purpose="report",
                         payload=payload)
 
+    def test_output_source_requires_its_own_bp42_read_grant(self):
+        audit = InMemoryGameAccessAudit()
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "export", "investigation:INV-1",
+                      "report", True),
+            GameGrant(GameActorKind.PLAYER, "read", "source:BP19:STMT-1",
+                      "investigation_output_source:report", False),
+        ), audit)
+        with self.assertRaises(BP16AccessError):
+            prepare_investigation_output(policy, actor_ref="player",
+                investigation_id="INV-1", channel="report", purpose="report",
+                payload={"summary":"Restricted source summary"},
+                source_refs=("BP19:STMT-1",))
+        self.assertEqual(len(audit.records), 2)
+        self.assertFalse(audit.records[-1].allowed)
+        self.assertEqual(audit.records[-1].resource, "source:BP19:STMT-1")
+
     def test_shared_output_gateway_fails_closed_without_bp42_grant(self):
         denied = GameAccessPolicy((), InMemoryGameAccessAudit())
         with self.assertRaises(BP16AccessError):
