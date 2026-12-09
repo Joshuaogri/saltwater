@@ -325,7 +325,7 @@ def set_investigation_status(inv: Investigation, *, new_status: str,
             raise InvestigationError(f"{required_scope.lower()} requires a matching recorded supervisory review")
     event_kind = "INVESTIGATION_REOPENED" if inv.status == "CLOSED" else "INVESTIGATION_" + new_status
     events = _append(inv, event_id=event_id, kind=event_kind,
-        actor_ref=actor_ref, tick=tick, reason=f"{reason}; approval={approval_ref}" if approval_ref else reason)
+        actor_ref=actor_ref, tick=tick, reason=f"{reason}; prior_status={inv.status}; new_status={new_status}; approval={approval_ref or 'none'}")
     return replace(inv, status=new_status, events=events, version=inv.version + 1)
 
 
