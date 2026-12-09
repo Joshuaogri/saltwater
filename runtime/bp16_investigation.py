@@ -851,18 +851,53 @@ def submit_specialist_request(inv: Investigation, *, request_id: str,
 def create_handover(inv: Investigation, *, handover_id: str,
                     from_ref: str, to_ref: str, open_task_refs: tuple[str, ...],
                     knowledge_refs: tuple[str, ...], restrictions: tuple[str, ...] = (),
+                    unresolved_lead_refs: tuple[str, ...] = (),
                     actor_ref: str, tick: int, reason: str) -> Investigation:
     if not to_ref.startswith("npc-director:") and to_ref != "player":
         raise InvestigationError("handover recipient must be a player or NPC Director actor")
-    known_tasks = {t.task_id for t in inv.tasks}
-    if any(ref not in known_tasks for ref in open_task_refs):
-        raise InvestigationError("handover contains an unknown task reference")
+    tasks = {t.task_id: t for t in inv.tasks}
+    if len(open_task_refs) != len(set(open_task_refs)) or any(
+        ref not in tasks or tasks[ref].status in {"COMPLETED", "CANCELLED"}
+        for ref in open_task_refs
+    ):
+        raise InvestigationError("handover must reference unique existing open tasks")
+    leads = {x.record_id: x for x in inv.items if x.kind == "LEAD"}
+    resolved = {"COMPLETED", "EXHAUSTED", "UNSUPPORTED", "CONTRADICTED",
+                "DUPLICATE", "OUT_OF_SCOPE"}
+    if len(unresolved_lead_refs) != len(set(unresolved_lead_refs)) or any(
+        ref not in leads or leads[ref].status in resolved
+        for ref in unresolved_lead_refs
+    ):
+        raise InvestigationError("handover must reference unique unresolved leads")
+    if any(not isinstance(ref, str) or not ref.strip()
+           for ref in (*knowledge_refs, *restrictions)):
+        raise InvestigationError("handover knowledge and restrictions must be non-empty text")
+    if len(knowledge_refs) != len(set(knowledge_refs)) or len(restrictions) != len(set(restrictions)):
+        raise InvestigationError("handover knowledge and restrictions must be unique")
+    source_versions = {}
+    source_refs = list(knowledge_refs)
+    for lead_ref in unresolved_lead_refs:
+        lead = leads[lead_ref]
+        versions = dict(lead.attributes).get("source_versions", {})
+        if not isinstance(versions, Mapping) or set(versions) != set(lead.source_refs):
+            if lead.source_refs:
+                raise InvestigationError("unresolved handover lead lacks exact source-version pins")
+        for source_ref, version in versions.items():
+            if not isinstance(version, str) or not version.strip():
+                raise InvestigationError("handover source versions must be non-empty version identifiers")
+            prior = source_versions.get(source_ref)
+            if prior is not None and prior != version:
+                raise InvestigationError("handover contains conflicting source-version pins")
+            source_versions[source_ref] = version
+            source_refs.append(source_ref)
     return add_work_item(inv, record_id=handover_id, kind="HANDOVER",
         actor_ref=actor_ref, tick=tick, reason=reason,
         attributes={"from_ref": _actor(from_ref), "to_ref": _actor(to_ref),
                     "open_task_refs": open_task_refs, "knowledge_refs": knowledge_refs,
+                    "unresolved_lead_refs": unresolved_lead_refs,
+                    "source_versions": source_versions,
                     "restrictions": restrictions}, status="PENDING",
-        source_refs=knowledge_refs)
+        source_refs=tuple(dict.fromkeys(source_refs)))
 
 
 
