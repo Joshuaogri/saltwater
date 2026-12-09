@@ -17,6 +17,7 @@ from runtime.bp14_crime_generation import generate_occurrence
 from runtime.crime_occurrence import CrimeOccurrence, WorldLocation, WorldPerson
 from runtime.crime_scenario_catalogue import load_catalogue
 from runtime.bp13_game_crime_hierarchy import game_crime_hierarchy
+from runtime.bp14_realism import compatible_archetypes, apply_variation_effects, validate_contextual_coherence
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE_PATH = ROOT / "data" / "crime" / "bp14_expansion_catalogue_v1.json"
@@ -42,6 +43,7 @@ class ExpandedCrimeOccurrence:
     chronology_profile: dict[str, Any]
     contextual_timeline: tuple[dict[str, Any], ...]
     hidden_relationship_context: dict[str, str]
+    variation_effects: dict[str, Any]
 
 
 def load_expansion_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
@@ -206,9 +208,7 @@ def generate_expanded_occurrence(
         if gameplay_family_code is not None and detailed["gameplay_family_code"] != gameplay_family_code:
             raise ValueError("detailed archetype does not belong to the requested gameplay family")
     elif gameplay_family_code is not None:
-        family_rows = [row for row in detailed_rows if row["gameplay_family_code"] == gameplay_family_code]
-        if not family_rows:
-            raise ValueError("unknown BP13 gameplay family code")
+        family_rows = compatible_archetypes(detailed_rows, gameplay_family_code)
         detailed = rng.choice(family_rows)
     elif scenario_type_id is None:
         detailed = rng.choice(detailed_rows)
@@ -253,6 +253,21 @@ def generate_expanded_occurrence(
     affected_party = choose("affected_party_contexts")
     institutional = choose("institutional_contexts")
     chronology = choose("chronology_profiles")
+
+    profiles, variation_effects = apply_variation_effects(
+        variation_code, catalogue=catalogue, profiles={
+            "chronology": chronology, "recurrence": recurrence, "reporting": reporting,
+            "affected": affected_party, "institutional": institutional,
+            "environment": environmental, "economic": economic,
+        },
+    )
+    chronology = profiles["chronology"]
+    recurrence = profiles["recurrence"]
+    reporting = profiles["reporting"]
+    affected_party = profiles["affected"]
+    institutional = profiles["institutional"]
+    environmental = profiles["environment"]
+    economic = profiles["economic"]
 
     # One or two uncertainty factors are selected without replacement.
     uncertainty_pool = [
@@ -304,6 +319,11 @@ def generate_expanded_occurrence(
         }
         for index, stage in enumerate(stages)
     )
+    validate_contextual_coherence(
+        family_code=base.offence_family_code, impact=impact, witness=witness,
+        has_witness_fact=any(fact.channel == "witness_observation" for fact in base.facts),
+        chronology=chronology, timeline=timeline,
+    )
     return ExpandedCrimeOccurrence(
         occurrence=base,
         setting_context=setting,
@@ -322,6 +342,7 @@ def generate_expanded_occurrence(
         chronology_profile=chronology,
         contextual_timeline=timeline,
         hidden_relationship_context=relationship,
+        variation_effects=variation_effects,
     )
 
 
@@ -355,6 +376,10 @@ def expanded_player_occurrence_view(
         ),
         "variation_profile_code": (
             expanded.variation_profile_code
+            if current_tick >= base.occurred_tick + 1 else None
+        ),
+        "variation_effects": (
+            dict(expanded.variation_effects)
             if current_tick >= base.occurred_tick + 1 else None
         ),
         "setting_context": dict(expanded.setting_context),
