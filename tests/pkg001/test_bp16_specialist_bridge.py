@@ -267,7 +267,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             request_id="REQ-BP23-PROGRESS", actor_ref="player",
             access_policy=self.access_policy)
         self.assertEqual((owner, ref), ("BP23", "EXH23-PROGRESS"))
-        self.assertEqual(len(persisted.custody), 4)
+        self.assertEqual(len(persisted.custody), 5)
 
 
     def test_bp24_examination_progresses_findings_review_report_and_addendum(self):
