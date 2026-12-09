@@ -227,141 +227,13 @@ BP-35 coordinates execution and pause/resume. BP-38 validates schema and transac
 
 All domain divisions consume time services through documented contracts. Domain owners publish schedule definitions and action handlers; BP-37 does not duplicate their business rules.
 
-## 25. Acceptance tests
+## 25. Compact acceptance catalogue
 
-These 130 criteria are required design acceptance criteria. None is claimed executed.
+The original 130 individual design criteria have been consolidated into **28 integrated acceptance suites**, below the project-wide maximum of 40. Every original identifier AT-001–AT-130 is preserved and mapped exactly once; no requirement is deleted or weakened.
 
-- AT-001: One authoritative in-world clock exists.
-- AT-002: The clock uses one canonical instant and stable advancement sequence.
-- AT-003: Timezone and calendar configuration are explicit and versioned.
-- AT-004: Local civil time and canonical instant remain distinguishable.
-- AT-005: Leap days and month/year boundaries are calculated deterministically.
-- AT-006: Ambiguous or nonexistent local times follow an explicit policy.
-- AT-007: Historical timestamps retain the calendar version under which they were recorded.
-- AT-008: Device timezone never silently configures the fictional calendar.
-- AT-009: Changing calendar configuration does not rewrite historical timestamps.
-- AT-010: Clock state reconciles with the committed runtime watermark.
-- AT-011: Leaving the simulation freezes all world time.
-- AT-012: Real-world elapsed time never becomes fictional elapsed time.
-- AT-013: No offline catch-up occurs after reopening.
-- AT-014: Resume begins at the exact committed pause point.
-- AT-015: Paused inspection is read-only with respect to world state.
-- AT-016: Pause and resume transitions are attributable and ordered.
-- AT-017: Repeated pause commands do not create duplicate transitions.
-- AT-018: Repeated resume commands do not create duplicate active intervals.
-- AT-019: Invalid or negative time increments are rejected.
-- AT-020: A failed advancement leaves the last committed clock state intact.
-- AT-021: Ordinary play cannot move the clock backwards.
-- AT-022: Historical corrections are separate audited records.
-- AT-023: Concurrent advancement requests serialize or reject without double advancement.
-- AT-024: Every committed advancement has a unique sequence.
-- AT-025: A zero-duration advance does not trigger future events.
-- AT-026: Advancement is bounded by configured limits.
-- AT-027: Clock and event transaction boundaries are atomic.
-- AT-028: Interrupted advancement is fully committed or rolled back.
-- AT-029: Recovery restores the exact committed watermark.
-- AT-030: Clock drift is recorded rather than silently corrected.
-- AT-031: Every schedule has a stable identifier.
-- AT-032: Every schedule has one authoritative owner domain.
-- AT-033: Schedules reference canonical entities rather than duplicating identity.
-- AT-034: Schedule type is explicit and validated.
-- AT-035: One-off schedules differ from recurrence definitions.
-- AT-036: Schedule versions preserve prior definitions.
-- AT-037: Creation records actor, authority, reason and provenance.
-- AT-038: Modification records actor, authority, reason and prior version.
-- AT-039: Cancellation preserves history and does not erase occurrences.
-- AT-040: A schedule never grants authority to perform its action.
-- AT-041: Recurrence generation is bounded to a configured horizon.
-- AT-042: Month-end recurrence follows explicit calendar rules.
-- AT-043: Leap-year recurrence is deterministic.
-- AT-044: Civil-time transitions follow configured rules.
-- AT-045: Exceptions affect only their declared scope.
-- AT-046: Skipped occurrences remain auditable.
-- AT-047: Rescheduled occurrences preserve original timing and change lineage.
-- AT-048: Completed occurrences are not rewritten by future edits.
-- AT-049: Recurrence expansion cannot create unbounded future rows.
-- AT-050: Every occurrence references the schedule version that generated it.
-- AT-051: An event cannot execute before its due time.
-- AT-052: Due-time evaluation uses simulation time only.
-- AT-053: Equal-time events have deterministic tie-breaking.
-- AT-054: Priority cannot bypass causal prerequisites.
-- AT-055: Dependencies between scheduled events are explicit.
-- AT-056: Unavailable dependencies hold or reject work under declared policy.
-- AT-057: Expired events follow owner-defined expiry policy.
-- AT-058: Overdue status derives from active simulation time only.
-- AT-059: Queue rebuild preserves deterministic ordering.
-- AT-060: Queue rebuild does not duplicate committed actions.
-- AT-061: BP-37 makes occurrences eligible but does not execute domain actions itself.
-- AT-062: BP-35 coordinates runtime execution.
-- AT-063: The owning domain validates current state before commit.
-- AT-064: Idempotency keys prevent duplicate execution.
-- AT-065: Retries are bounded and attributable.
-- AT-066: Retry cannot bypass a domain validation failure.
-- AT-067: Execution result distinguishes committed, rejected, deferred, failed and expired.
-- AT-068: Compensation belongs to the owning domain.
-- AT-069: A stale projection cannot authorise a resource-consuming action.
-- AT-070: Failure records retain owner, schedule, occurrence and reason.
-- AT-071: Deadlines do not elapse while paused.
-- AT-072: Extensions and suspensions are explicit authorised transitions.
-- AT-073: Completion records actual completion time and source action.
-- AT-074: Cancellation preserves reason and authority.
-- AT-075: A late-recorded fact is not assumed to have occurred late.
-- AT-076: Occurred, effective, observed, recorded and committed times remain distinct.
-- AT-077: Backdated facts require provenance and correction lineage.
-- AT-078: Date-only facts are not converted into invented exact times.
-- AT-079: Approximate times preserve uncertainty.
-- AT-080: Unknown timezones remain unresolved rather than guessed.
-- AT-081: A scheduled appointment does not prove attendance.
-- AT-082: Attendance requires an authoritative attendance event.
-- AT-083: A schedule does not prove a person was physically present.
-- AT-084: Conflicting schedule claims are surfaced to the relevant owner.
-- AT-085: Person availability derives from authoritative domain records.
-- AT-086: BP-33 owns employment shifts and attendance policy.
-- AT-087: BP-08 owns police rosters and deployment.
-- AT-088: BP-26 owns custody clock policy.
-- AT-089: BP-27 and BP-28 own legal deadlines and court listings.
-- AT-090: BP-37 never duplicates canonical person identity.
-- AT-091: BP-04 owns business opening-hour policy.
-- AT-092: BP-37 provides temporal services to business schedules.
-- AT-093: A scheduled delivery does not prove receipt of goods.
-- AT-094: Resource availability is validated by its owning domain.
-- AT-095: Travel feasibility is validated against canonical spatial/transport data.
-- AT-096: Weather and environmental cycles freeze while paused.
-- AT-097: Healthcare and public-service schedules freeze while paused.
-- AT-098: Sentence progression freezes while paused.
-- AT-099: NPC routines and social gatherings freeze while paused.
-- AT-100: Domain owners retain authority over scheduled action meaning.
-- AT-101: NPCs know only facts they observed, received or lawfully accessed.
-- AT-102: A schedule cannot grant omniscient knowledge.
-- AT-103: Scheduled attendance cannot be treated as proof of guilt.
-- AT-104: Time data cannot reveal hidden offender truth.
-- AT-105: The exact bingo reveal gate remains unchanged.
-- AT-106: No schedule feature gives unsolicited investigative hints.
-- AT-107: Generated NPC actions cannot silently replace player commands.
-- AT-108: An empty queue does not cause invented NPC activity on resume.
-- AT-109: Case-relevant persons remain permanently promoted.
-- AT-110: Temporal compaction cannot remove case-relevant facts.
-- AT-111: Sensitive schedules follow BP-42 access controls.
-- AT-112: Protected persons' locations are not exposed to unauthorised actors.
-- AT-113: Informant, witness, victim and medical schedules receive restricted handling.
-- AT-114: Police personnel schedules have role-authorised visibility.
-- AT-115: Reads and changes are attributable where required.
-- AT-116: Exports preserve source references and uncertainty.
-- AT-117: Historical schedule versions remain queryable.
-- AT-118: Correction lineage cannot be silently deleted.
-- AT-119: Schemas and constraints are validated through BP-38.
-- AT-120: Durable clock and schedule state are managed through BP-39.
-- AT-121: Queue processing avoids polling all 10,000 people continuously.
-- AT-122: Person schedules use relevance-based activation and bounded wake-ups.
-- AT-123: Business schedules use proportionate aggregate processing where safe.
-- AT-124: Case-relevant events are never aggregated away.
-- AT-125: Recurring schedule storage remains bounded.
-- AT-126: Indexes support due-time, owner, status and priority lookup.
-- AT-127: Monitoring exposes clock watermark and queue depth.
-- AT-128: Diagnostics distinguish blocked, deferred, rejected and failed work.
-- AT-129: Safe halt preserves last known-good clock and queue state.
-- AT-130: No BP-37 specification action authorises a Neon write.
+The authoritative compact catalogue records each suite's scope, original-ID mapping and current evidence status: [BP37 Compact Acceptance Catalogue](../../implementation/BP37-COMPACT-ACCEPTANCE-CATALOGUE.md).
 
+A suite is not PASS merely because a design, adapter or partial test exists. The catalogue distinguishes PARTIAL evidence from NOT EVIDENCED requirements. BP37 remains PARTIAL; the full 28-suite catalogue has not passed as a whole.
 ## 26. Source traceability
 
 The authoritative crosswalk maps the following requirements and tests to BP-37. Original wording remains in docs/governance/SALTWATER_MASTER_BLUEPRINT.json.
@@ -387,45 +259,46 @@ The authoritative crosswalk maps the following requirements and tests to BP-37. 
 
 ## 27. Open configuration decisions
 
-1. **Approved 2026-12-04:** Gregorian calendar with standard Gregorian leap-year rules, 12 conventional months and a 24-hour civil day.
-2. **Approved 2026-12-04:** fixed UTC+00:00; no daylight-saving or seasonal offset transitions.
-   The exact in-world epoch date, tick precision/ticks-per-day mapping and weekday display catalogue remain unselected; these are not inferred from the approval above.
-3. Timestamp precision and canonical ordering sequence.
-4. Maximum active-time advancement per player command and simulation-step granularity.
-5. Whether active simulation time advances continuously while the player is actively playing or only through explicit commands.
-6. Schedule type catalogue and required fields by type.
-7. Recurrence syntax, bounded expansion horizon and exception semantics.
-8. Event priority classes, fairness and starvation bounds.
-9. Expiry, retry, deferral and dependency-timeout policies.
-10. External timestamp ingestion, clock-drift tolerance and uncertainty representation.
-11. Historical correction authority and permissible correction scope.
-12. Queue partitioning, idempotency-key format and replay compatibility.
-13. Sensitive schedule access matrix and audit retention.
-14. Operational thresholds for queue depth, lateness, retry and recovery.
-15. Exact BP-43 evidence format and test harness.
+The following decisions remain open. The approved calendar foundation is not reopened by this list.
 
-These are fictional/technical configuration decisions, not permission to introduce real-world legal assumptions or advance time while paused.
+1. Timestamp precision and canonical ordering sequence.
+2. Maximum active-time advancement per player command and simulation-step granularity.
+3. Whether active simulation time advances continuously while the player is actively playing or only through explicit commands.
+4. Schedule type catalogue and required fields by type.
+5. Recurrence syntax, bounded expansion horizon and exception semantics.
+6. Event priority classes, fairness and starvation bounds.
+7. Expiry, retry, deferral and dependency-timeout policies.
+8. External timestamp ingestion, clock-drift tolerance and uncertainty representation.
+9. Historical correction authority and permissible correction scope.
+10. Queue partitioning, idempotency-key format and replay compatibility.
+11. Sensitive schedule access matrix and audit retention.
+12. Operational thresholds for queue depth, lateness, retry and recovery.
+13. Exact BP-43 evidence format and test harness.
+
+**Approved temporal foundation (BP37-04, 2026-12-04):** proleptic Gregorian calendar; world tick 0 = 2026-01-01 00:00; one tick = one fictional minute (1,440 ticks/day); 24-hour civil time; fixed UTC+00:00 without daylight-saving transitions; Thursday weekday epoch; calendar `saltwater-gregorian` v1 and timezone `UTC` v1. These values are governed by [BP37-04](../../implementation/design-decisions/BP37-04-gregorian-calendar-and-utc.md).
+
+Remaining decisions are fictional/technical configuration decisions, not permission to introduce real-world legal assumptions or advance time while paused.
 
 ## 28. Completion status
 
-- Specification: DESIGNED_DRAFT. The Gregorian calendar and fixed UTC+00:00 basis are approved; epoch date, tick precision, weekday catalogue and the remaining schedule/policy decisions remain open.
+- Specification: IMPLEMENTED_COMPACT_BASELINE. Gregorian calendar, epoch, one-minute tick scale, 24-hour civil time, fixed UTC+00:00 and weekday epoch are approved; the remaining schedule/policy decisions remain open.
 - Implementation: PARTIAL — BP37-01/02/03 foundations, immutable configuration registry, controlled activation, BP39 checkpoint/recovery binding, runtime reader and historical `world_date_at_tick` proposal are implemented. The full scheduling, recurrence, exception, occurrence-history and remaining BP-37 contracts are not complete.
 - Test execution: disposable PostgreSQL workflow [47375247745](https://github.com/Joshuaogri/saltwater/actions/runs/47375247745) passed configuration activation, checkpoint/recovery, synthetic Gregorian/UTC date reader and BP32 academy age integration. Earlier isolated BP37 Python suites also passed. The 130 division-level acceptance criteria have not been executed as a complete suite.
 - Verification: historical date-at-tick reader resolves the calendar version effective at the requested tick; synthetic Gregorian tests cover 2028 leap day and the non-leap century year 2100. The workflow used a disposable fixture and did not configure production Neon.
 - Neon: No production database write performed or authorised.
-- Current increment: complete the remaining BP37 calendar epoch/tick-scale decision and wider schedule contracts before claiming BP37 complete. BP-38 must not begin until BP-37 is complete.
+- Current increment: close the remaining schedule lifecycle, recurrence/exception, occurrence-history, domain-owner access, recovery and integrated acceptance gaps before claiming BP37 complete. The BP37-04 calendar decision is resolved; it is not a remaining blocker.
 
 
-## 22. BP37-01 implementation and verification record
+## Implementation record — BP37-01
 
 BP37-01 implements the existing persisted monotonic `world_tick` as the sole clock input to a first tick-based schedule registry. It does not assign tick duration or calendar semantics. The implementation adds deterministic due ordering (due tick, descending priority, stable schedule ID), one-off and interval schedules, expiry, claim tokens, attempt counts, idempotent registration, transactional claim/finalization, retryable failure, owner-domain handler dispatch and runtime lifecycle gates. Recurring schedules are re-anchored to the actual committed dispatch tick plus interval, avoiding missed-interval catch-up bursts. Domain handlers receive stable idempotency keys and must validate their own action authority.
 
 The implementation is in `runtime/scheduling.py`; disposable SQL proposal `db/proposals/0006_bp37_tick_scheduling.sql`; tests `tests/pkg001/test_scheduling.py` and `tests/pkg001/scheduling_acceptance.sql`. Verification: [full Python and disposable PostgreSQL workflow](https://github.com/Joshuaogri/saltwater/actions/runs/45310150181) passed; [database migration validation](https://github.com/Joshuaogri/saltwater/actions/runs/45310150194) passed. Schema growth was 131,072 bytes. A 1,001-row fixture measured 466,944 bytes total heap plus indexes, approximately 466.48 bytes per schedule. Fixtures were rolled back. No production Neon schema or data was changed.
 
-This is a bounded first implementation slice, not completion of all BP-37. Calendar, civil-time, timezone, richer recurrence/exception/version semantics, occurrence history, cancellation policy, abandoned-claim recovery and domain-specific schedule policies remain outstanding. Abandoned claims are not automatically reclaimed in this increment, preventing uncertain duplicate execution.
+This is a bounded first implementation slice, not completion of all BP-37. Calendar and timezone configuration are now approved and integrated through BP37-04. Richer recurrence/exception/version semantics, occurrence history, cancellation policy, domain-specific schedule policies and crash reconciliation after owner handoff remain outstanding. A later additive BP37-02 increment handles only the safe pre-handoff pause boundary; claims after owner handoff are not automatically reclaimed.
 
 
-## 23. BP37-02 configurable temporal foundation
+## Implementation record — BP37-02 configurable temporal foundation
 
 Added `runtime/temporal.py` with immutable, versioned configuration objects for calendar, timezone and the mapping from canonical world ticks to local civil time. Calendar definitions use an explicit repeating cycle of year/month lengths, allowing leap patterns without choosing a Saltwater calendar. Date/day-index conversion supports dates before and after the configured epoch; weekday names and epoch alignment are optional explicit configuration.
 
@@ -434,7 +307,7 @@ Timezone definitions retain an explicit initial offset and ordered transitions, 
 Tests are in `tests/pkg001/test_temporal.py`. They cover calendar cycle round trips, negative years, weekday mapping, fixed offsets, day-boundary crossings, exact transition boundaries, ambiguous/nonexistent local times and invalid configuration. The tests are wired into both the Python regression and disposable PostgreSQL workflows. The isolated Python CI workflow [46206301028](https://github.com/Joshuaogri/saltwater/actions/runs/46206301028) passed compilation and all 11 foundation tests. The later runtime-integration workflow [46206793924](https://github.com/Joshuaogri/saltwater/actions/runs/46206793924) passed compilation and all 14 tests. The broad disposable PostgreSQL workflow did not reach its BP37 test step because an unrelated BP05 command-handover acceptance failed earlier in its sequence; no BP37 database changes are involved. This increment adds no SQL migration and makes no production Neon write.
 
 
-## 24. BP37-02 runtime clock projection
+## Implementation record — BP37-02 runtime clock projection
 
 Added `RuntimeClockSnapshot` and `RuntimeTemporalClock` to `runtime/temporal.py`. The adapter reads one authoritative runtime status snapshot and projects its committed `world_tick` through the explicitly supplied `TemporalConfiguration`. It reports the local civil date/time, configured weekday, timezone offset, lifecycle/presence/active status, and calendar/timezone/configuration identifiers and versions.
 
@@ -443,16 +316,16 @@ The adapter is deliberately read-only: it does not advance time, persist configu
 Three runtime integration tests were added, bringing the isolated BP37 temporal suite to 14 passing tests. GitHub Actions workflow [46206793924](https://github.com/Joshuaogri/saltwater/actions/runs/46206793924) passed. Durable clock/configuration persistence and recovery remain the next implementation concern under BP37-03/BP-39. No SQL migration or production Neon write was made.
 
 
-## 25. BP37-03 checkpoint and configuration persistence boundary
+## Implementation record — BP37-03 checkpoint and configuration persistence
 
 Inspection confirmed that BP-39 already provides the authoritative checkpoint mechanism in `db/proposals/0008_bp39_checkpoint_recovery.sql`. Its checkpoint manifest records the committed `world_tick`, `last_event_id`, event count, event-work counts and schedule counts under a repeatable-read consistency boundary. BP37-03 must extend this existing manifest rather than create a second clock watermark or duplicate checkpoint system.
 
 The existing checkpoint manifest does not identify the active temporal configuration or preserve its content identity. `TemporalConfiguration.canonical_payload()` now produces deterministic canonical JSON, and `TemporalConfiguration.sha256` produces a content fingerprint. The runtime temporal snapshot exposes that fingerprint alongside the configuration/calendar/timezone IDs and versions. The fingerprint is a content-integrity reference; it does not replace stable configuration identity/version fields.
 
-The isolated temporal suite now contains 15 tests and passed in [workflow 46207078552](https://github.com/Joshuaogri/saltwater/actions/runs/46207078552). BP37-03's persistence design is recorded in [`docs/implementation/design-decisions/BP37-03-temporal-configuration-persistence.md`](../../implementation/design-decisions/BP37-03-temporal-configuration-persistence.md). It specifies immutable configuration ID/version/payload/fingerprint records, a controlled and event-audited active reference, and integration with the existing BP-39 checkpoint digest, validation and recovery gates. Inspection also confirmed that temporal activation must respect the existing simulation-event lifecycle allowlist; it must not bypass the runtime state guard or invent a parallel event watermark. The existing `world_tick` and `last_event_id` remain the sole time/event watermarks. This is a design milestone only: the database proposal, runtime activation path and acceptance tests remain outstanding. No production write has been made; production Neon remains untouched.
+The isolated temporal suite now contains 15 tests and passed in [workflow 46207078552](https://github.com/Joshuaogri/saltwater/actions/runs/46207078552). BP37-03's persistence design is recorded in [`docs/implementation/design-decisions/BP37-03-temporal-configuration-persistence.md`](../../implementation/design-decisions/BP37-03-temporal-configuration-persistence.md). It specifies immutable configuration ID/version/payload/fingerprint records, a controlled and event-audited active reference, and integration with the existing BP-39 checkpoint digest, validation and recovery gates. Inspection also confirmed that temporal activation must respect the existing simulation-event lifecycle allowlist; it must not bypass the runtime state guard or invent a parallel event watermark. The existing `world_tick` and `last_event_id` remain the sole time/event watermarks. Implementation was subsequently completed in the disposable-only persistence layer and verified by the BP37-03 design decision record and workflow 46262598122. The active configuration is now loaded by the runtime reader and pinned to BP39 checkpoints. Production Neon remains untouched.
 
 
-## 26. Compact implementation boundary
+## Compact implementation boundary
 
 BP37 is delivered as a compact playable foundation by reusing the existing canonical runtime rather than creating a second clock or scheduler:
 
@@ -461,12 +334,12 @@ BP37 is delivered as a compact playable foundation by reusing the existing canon
 - `runtime/scheduling.py` provides one-off and recurring tick schedules, stable due ordering, idempotent registration, expiry, bounded retry metadata and owner-handler delegation. It does not perform the owner's domain action itself.
 - Paused, stopped, recovering, safe-halted or player-absent states freeze both time advancement and due dispatch. Resuming continues from the last committed tick; there is no offline catch-up.
 - The existing Simulation Director remains the NPC coordinator. Schedule execution does not independently advance time or create NPC choices.
-- No Saltwater calendar, epoch, timezone or tick duration is silently invented. A configured fixture proves conversion mechanics; production canon must supply its own explicit versioned configuration before displaying civil dates.
-- BP38/BP39 remain responsible for authoritative durable records and checkpoint/recovery integration. The existing adapters are interfaces only; this change makes no database write.
+- The approved Saltwater temporal configuration is Gregorian/UTC+00:00 with epoch 2026-01-01 00:00 and one fictional minute per tick. Runtime conversion still requires the active versioned configuration record; no host clock or device timezone is used.
+- BP38 validates record/schema integrity; BP39 owns checkpoint/recovery. The temporal configuration is durably persisted and bound to BP39 checkpoints through disposable-tested proposals. No production Neon write is authorised.
 
 The fast-feedback workflow now runs `test_temporal`, `test_scheduling` and `test_runtime_kernel` as a dedicated BP37 group. The full specification's advanced exception editing, complete occurrence history, administrative correction workflow and domain-specific policies remain deferred; they are not required for the simple player-facing clock and schedule loop.
 
-**BP37 compact baseline status:** IMPLEMENTED. Automated CI status is determined by the workflow run triggered by this commit.
+**BP37 compact baseline status:** PARTIAL. The clock, calendar configuration, runtime projection and compact scheduler foundation exist; the full 28-suite acceptance catalogue and remaining domain integrations are not complete. The pause-boundary claim-release increment is awaiting its current CI result.
 
 
 ---
