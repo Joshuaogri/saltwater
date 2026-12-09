@@ -173,6 +173,28 @@ class PostgresBP16SpecialistWorkflowService:
                 "BP16/BP15 specialist dispatch transaction failed; no partial dispatch was committed"
             ) from exc
 
+    def read_interview(self, investigation_id: str, request_id: str, *,
+                       actor_ref: str = "player"):
+        """Return the BP19-owned interview record only after BP42 investigation/source checks."""
+        try:
+            require_investigation_access(self._access, actor_ref=actor_ref,
+                action="read", investigation_id=investigation_id,
+                purpose="view_investigation")
+        except PermissionError as exc:
+            raise SpecialistDispatchError("BP42 denied interview access before record retrieval") from exc
+        try:
+            registry, _versions = self._owners.load_registry(
+                investigation_id, access_policy=self._access, actor_ref=actor_ref,
+                purpose="specialist_owner_record_read",
+            )
+        except Exception as exc:
+            raise SpecialistDispatchError("BP42 denied or BP19 interview record could not be read") from exc
+        dispatch = next((item for item in registry.dispatches
+            if item.request_id == request_id and item.owner_division == "BP19"), None)
+        if dispatch is None or dispatch.source_record.__class__.__name__ != "Interview":
+            raise SpecialistDispatchError("BP19 interview record not found")
+        return dispatch.source_record
+
     def progress(
         self, investigation_id: str, request_id: str, owner_workflow: str, *,
         operation: str | None = None, actor_ref: str, authority_ref: str,
