@@ -12,7 +12,7 @@
 - `sw_core.simulation_event` enforces the committed runtime tick and lifecycle gates. Ordinary events are rejected while paused, recovering, stopped or player-absent; only the existing lifecycle event codes and a narrow tick-zero bootstrap allowlist bypass that gate.
 - BP-39 captures a repeatable-read checkpoint in `sw_runtime.checkpoint_manifest`, including runtime state, player presence, world tick, event watermark/count, event-work counts and schedule counts. Manifest evidence is immutable except for the one-way validation state.
 - BP-39 validation recalculates a manifest digest and checks the current runtime/event/schedule/population state. Its existing digest is an MD5 corruption fingerprint, not an authenticity signature.
-- BP-39 recovery already refuses to proceed while BP37 schedule claims remain unresolved.
+- BP-39 recovery refuses to proceed while BP37 schedule claims remain unresolved. A claim released before owner handoff at a pause boundary returns to pending; a claim retained after owner handoff remains unresolved until the owner determines whether its side effect committed.
 
 ## Design decisions for the implementation
 
