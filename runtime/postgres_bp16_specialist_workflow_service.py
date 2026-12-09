@@ -193,7 +193,10 @@ class PostgresBP16SpecialistWorkflowService:
         if versioned is None:
             raise SpecialistDispatchError('investigation not found')
         investigation, investigation_version = versioned
-        registry, owner_versions = self._owners.load_registry(investigation_id)
+        registry, owner_versions = self._owners.load_registry(
+            investigation_id, access_policy=self._access, actor_ref=actor_ref,
+            purpose="specialist_owner_record_read",
+        )
         dispatch = next((item for item in registry.dispatches
                          if item.request_id == request_id), None)
         if dispatch is None:
