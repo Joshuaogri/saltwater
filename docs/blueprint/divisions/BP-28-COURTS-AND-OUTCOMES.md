@@ -33,3 +33,10 @@ BP28 receives a charge filing from BP27, lists and records a hearing, records ho
 - All events have unique IDs, actor attribution and monotonic in-game ticks.
 - Only the player or NPC Director acts; all NPC judges and court staff are NPC Director-controlled.
 - Text-first and lightweight. No database persistence or Neon writes; durable storage remains BP38/BP39.
+
+
+---
+
+## BP17–BP44 formal acceptance catalogue authority
+
+The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **9 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
