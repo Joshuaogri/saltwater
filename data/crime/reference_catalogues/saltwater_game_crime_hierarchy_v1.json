@@ -2,14 +2,15 @@
   "catalogue_id": "SW-GAME-CRIME-HIERARCHY-V1",
   "title": "Saltwater Unified Gameplay Crime Classification",
   "version": "1.0",
-  "status": "INITIAL_PLAYABLE_EXPANSION",
+  "status": "ACTIVE_SALTWATER_GAMEPLAY_STANDARD",
   "purpose": "Game-facing descriptive taxonomy expanding the existing Saltwater operational crime categories into consistent incident families. This is fictional gameplay content, not real-world criminal legislation.",
   "design_rules": [
-    "Existing 16 Saltwater operational category codes remain authoritative and unchanged.",
-    "Families are selectable incident classifications; NPC Director may propose them from reported facts, while the player may review or change the recorded classification.",
-    "A family is a gameplay description, not proof that an offence occurred or that any person is responsible.",
-    "Non-crime incident types remain outside this crime taxonomy.",
-    "ICCS is retained as a separate reference and crosswalk layer; this gameplay taxonomy does not claim to reproduce ICCS Level 3 groups or Level 4 classes."
+    "Saltwater's own fictional gameplay classification is authoritative for this simulation.",
+    "The 16 operational crime categories and their 111 selectable gameplay families are the native Saltwater taxonomy.",
+    "Families describe incident patterns for gameplay; they are not real-world legal offences or proof that an offence occurred.",
+    "The NPC Director may propose classifications from information available in an incident; the player may review or change them.",
+    "Non-crime incident types remain separate from the crime taxonomy.",
+    "External catalogues are optional background research only and do not control Saltwater categories, codes, labels or gameplay."
   ],
   "categories": [
     {

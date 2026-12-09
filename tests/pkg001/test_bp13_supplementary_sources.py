@@ -6,7 +6,7 @@ from pathlib import Path
 _PATH = Path(__file__).resolve().parents[2] / "data" / "crime" / "reference_catalogues" / "supplementary_classification_sources_v1.json"
 
 class BP13SupplementarySourcesTests(unittest.TestCase):
-    def test_register_contains_distinct_official_and_national_source_families(self):
+    def test_archived_register_preserves_source_provenance_without_gameplay_authority(self):
         with _PATH.open(encoding="utf-8") as handle:
             data = json.load(handle)
         ids = {item["source_id"] for item in data["sources"]}
@@ -19,7 +19,8 @@ class BP13SupplementarySourcesTests(unittest.TestCase):
     def test_unextracted_sources_are_not_misrepresented_as_mappings(self):
         with _PATH.open(encoding="utf-8") as handle:
             data = json.load(handle)
-        self.assertEqual(data["status"], "SOURCE_REGISTER_ONLY")
+        self.assertEqual(data["status"], "ARCHIVED_REFERENCE_ONLY")
+        self.assertEqual(data["operational_use"], "NONE")
         self.assertTrue(all(item["source_url"].startswith("https://") for item in data["sources"]))
         for item in data["sources"]:
             self.assertIn(item["mapping_data_status"], {

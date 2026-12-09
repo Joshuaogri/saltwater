@@ -1,7 +1,7 @@
 {
   "catalogue_id": "SW-CRIME-REFERENCE-SOURCES-V1",
-  "title": "Saltwater supplementary crime-classification source register",
-  "purpose": "Track official regional and national classification materials for future source-linked crosswalks. This register does not claim that mappings have already been extracted or validated.",
+  "title": "Saltwater archived external classification research",
+  "purpose": "Historical research register retained for provenance only. External classification sources are not used to define or expand Saltwater gameplay.",
   "sources": [
     {
       "source_id": "EUROSTAT-ICCS-GUIDELINES-2017",
@@ -80,5 +80,7 @@
       "mapping_policy": "Use as a secondary comparison and discovery source only. It is a Finland-maintained 2025 implementation, not the authoritative UNODC ICCS v1.0 dataset. Preserve its national version and never silently merge changed labels, code structures or notes into the base ICCS."
     }
   ],
-  "status": "SOURCE_REGISTER_ONLY"
+  "status": "ARCHIVED_REFERENCE_ONLY",
+  "operational_use": "NONE",
+  "note": "Saltwater uses its own native gameplay crime classification. Do not import external groups, classes, legal codes or national adaptations into the operational game catalogue."
 }
