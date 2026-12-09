@@ -174,7 +174,11 @@ BEGIN
   END;
 
 
-  -- Delegation derives authority from an explicitly delegable durable parent.
+  -- Delegation is exercised only where the BP42 authentication owner schema is installed.
+  -- BP03's focused BP30 contract intentionally has no BP42 session/policy tables.
+  IF to_regclass('sw_auth.policy_version') IS NOT NULL
+     AND to_regclass('sw_auth.session') IS NOT NULL
+     AND to_regclass('sw_auth.principal') IS NOT NULL THEN
   DECLARE
     v_policy text;
     v_session uuid := gen_random_uuid();
@@ -194,7 +198,7 @@ BEGIN
     INSERT INTO sw_auth.session(
       session_id,principal_id,credential_digest,issued_at,expires_at,policy_version
     ) VALUES (
-      v_session,v_principal,gen_random_bytes(32),clock_timestamp()-interval '1 minute',
+      v_session,v_principal,decode(repeat('00',32),'hex'),clock_timestamp()-interval '1 minute',
       clock_timestamp()+interval '1 hour',v_policy
     );
 
@@ -275,7 +279,7 @@ BEGIN
     ) INTO v_ok;
     IF v_ok THEN RAISE EXCEPTION 'revoked parent authority did not invalidate its child'; END IF;
   END;
-
+  END IF;
 
   IF has_table_privilege('sw_game_command','sw_governance.governance_decision','INSERT')
      OR has_table_privilege('sw_game_readonly','sw_governance.governance_decision','SELECT') THEN
