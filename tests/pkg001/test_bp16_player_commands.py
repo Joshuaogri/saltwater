@@ -1,0 +1,97 @@
+import unittest
+from unittest.mock import Mock, patch
+
+from runtime.player_commands import parse_player_command
+from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+from runtime.bp16_player_service import (
+    PostgresBP16PlayerService, player_investigation_access_policy,
+)
+from runtime.bp16_investigation import create_investigation
+
+
+class BP16PlayerCommandTests(unittest.TestCase):
+    def test_player_investigation_commands_have_exact_grammar(self):
+        cases = (
+            'investigation list',
+            'investigation create INV-1 CASE-1 "Main enquiry"',
+            'investigation show INV-1',
+            'investigation lead INV-1 LEAD-1 "Unverified account" "Player observation"',
+            'investigation task INV-1 TASK-1 "Review supplied record"',
+        )
+        for command in cases:
+            with self.subTest(command=command):
+                parsed = parse_player_command(command)
+                self.assertTrue(parsed.ok, parsed.error)
+                self.assertEqual(parsed.command.token, "investigation")
+
+    def test_investigation_commands_reject_missing_or_unknown_actions(self):
+        for command in ("investigation", "investigation unknown",
+                        "investigation show", "investigation create I-1 C-1"):
+            with self.subTest(command=command):
+                self.assertFalse(parse_player_command(command).ok)
+
+    def test_player_interface_routes_investigation_commands_to_service(self):
+        service = Mock()
+        service.list_investigations.return_value = "INV-1 | CASE-1 | OPEN | Main enquiry"
+        interface = PlayerCommandInterface(Mock(), PlayerProfile("P-1", "Player"),
+            investigation_service=service)
+        result = interface.execute("investigation list")
+        self.assertTrue(result.ok)
+        self.assertIn("INV-1", result.message)
+        service.list_investigations.assert_called_once_with()
+
+    def test_player_policy_allows_scoped_player_work_and_denies_npc_without_grant(self):
+        from runtime.bp16_access import require_investigation_access, BP16AccessError
+        from runtime.bp42_game_access import GameAccessError, GameActor, GameActorKind
+        policy = player_investigation_access_policy()
+        decision = require_investigation_access(policy, actor_ref="player",
+            action="write", investigation_id="INV-1", purpose="create_investigation")
+        self.assertTrue(decision.allowed)
+        with self.assertRaises(BP16AccessError):
+            require_investigation_access(policy, actor_ref="npc-director:one",
+                action="write", investigation_id="INV-1", purpose="create_investigation")
+
+    def test_service_persists_new_investigation_against_existing_case_reference(self):
+        class FakePort:
+            def __init__(self, connect):
+                self.saved = None
+            def save(self, investigation, **kwargs):
+                self.saved = investigation
+                self.kwargs = kwargs
+                return {"record_version": 1, "replayed": False}
+        kernel = Mock()
+        kernel.status.return_value.world_tick = 41
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(lambda: None, kernel, "P-1")
+            result = service.create("INV-1", "CASE-1", "Main enquiry")
+        self.assertIn("INV-1", result)
+        self.assertEqual(service._port.saved.case_id, "CASE-1")
+        self.assertEqual(service._port.kwargs["expected_version"], 0)
+        self.assertEqual(service._port.kwargs["tick"], 41)
+
+    def test_lead_write_uses_current_version_and_player_access(self):
+        class FakePort:
+            def __init__(self, connect):
+                self.current = create_investigation(investigation_id="INV-1",
+                    case_id="CASE-1", title="Main enquiry", actor_ref="player", tick=1)
+                self.saved = None
+            def get(self, investigation_id):
+                return self.current
+            def save(self, investigation, **kwargs):
+                self.saved = (investigation, kwargs)
+                return {"record_version": 2, "replayed": False}
+        kernel = Mock()
+        kernel.status.return_value.world_tick = 42
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(lambda: None, kernel, "P-1")
+            result = service.add_lead("INV-1", "LEAD-1", "Unverified account",
+                "Player observation")
+        self.assertIn("UNASSESSED", result)
+        changed, kwargs = service._port.saved
+        self.assertEqual(changed.items[0].record_id, "LEAD-1")
+        self.assertEqual(changed.items[0].status, "UNASSESSED")
+        self.assertEqual(kwargs["expected_version"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
