@@ -465,3 +465,7 @@ The following blueprint-specific crosswalks have been created and structurally c
 - [BP19 — 140 INT-AT IDs to 12 parent criteria](../implementation/BP19-legacy-to-streamlined-acceptance-crosswalk-2026-12-09.md)
 
 **Crosswalk status:** BP17 125/125 unique legacy IDs mapped; BP18 125/125 unique legacy IDs mapped; BP19 140/140 unique legacy IDs mapped. The existing focused test methods have also been mapped to parent criteria for these three divisions. Test execution and full criterion evidence reconciliation remain separate and are not certified by the crosswalks.
+
+## 34. BP36–BP44 source-to-catalogue reconciliation
+
+The source-first crosswalk for BP36–BP44 is recorded in [BP36–BP44 source-to-streamlined acceptance crosswalk](../implementation/BP36-44-source-to-streamlined-acceptance-crosswalk-2026-12-09.md). It maps all 105 formal criteria to their actual division source requirements and identifies existing implementation/test assets and explicit gaps. No criterion is marked passed by the crosswalk, and no division status is promoted. Test assets and bounded workflow evidence remain distinct from full division verification.
