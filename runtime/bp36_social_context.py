@@ -494,8 +494,16 @@ def bp36_social_context_restore_validator(connect, checkpoint_tick: int):
                               WHERE p.membership_id=m.supersedes_membership_id
                                 AND p.household_id=m.household_id
                                 AND p.person_id=m.person_id
-                                AND p.status='ENDED'
-                                AND p.end_tick<=m.start_tick
+                                AND (
+                                  (m.status='ENDED' AND p.status='ACTIVE'
+                                   AND p.end_tick IS NULL
+                                   AND p.start_tick=m.start_tick
+                                   AND p.start_tick<=m.end_tick)
+                                  OR
+                                  (m.status='ACTIVE' AND p.status='ENDED'
+                                   AND p.end_tick IS NOT NULL
+                                   AND p.end_tick<=m.start_tick)
+                                )
                             )
                           UNION ALL
                           SELECT 'membership_event'
