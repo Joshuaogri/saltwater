@@ -241,6 +241,18 @@ class BP16InvestigationTests(unittest.TestCase):
                 actor_ref="player", tick=2, reason="Missing target grant",
                 event_id="XCASE-DENY",
                 access_policy=GameAccessPolicy((), InMemoryGameAccessAudit()))
+        no_owner_grant = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "share_source", "investigation:I-1",
+                "cross_case_source_link", True),
+            GameGrant(GameActorKind.PLAYER, "share_source", "investigation:I-OTHER",
+                "cross_case_source_link", True),
+        ), InMemoryGameAccessAudit())
+        with self.assertRaises(PermissionError):
+            record_cross_case_source_link(self.inv, other,
+                source_ref="BP23:SHARED-EXHIBIT", source_version="v3",
+                owner_permission_ref="BP42:GRANT-1", owner_ref="BP23",
+                actor_ref="player", tick=2, reason="Missing owner grant",
+                event_id="XCASE-NO-OWNER", access_policy=no_owner_grant)
 
     def test_multiple_investigations_per_case(self):
         portfolio = InvestigationPortfolio("C-1")
