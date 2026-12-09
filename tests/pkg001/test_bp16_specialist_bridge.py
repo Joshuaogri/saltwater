@@ -4,7 +4,7 @@ from runtime.bp30_governance import AuthorityRegister, grant_authority, revoke_a
 from runtime.bp16_investigation import create_investigation, submit_specialist_request, record_specialist_response
 from runtime.bp16_specialist_bridge import (
     SpecialistDispatchError, SpecialistRegistry, dispatch_specialist_request, retrieve_specialist_record,
-    record_bp25_arrest_execution, progress_bp19_interview, progress_bp20_surveillance,
+    record_bp25_arrest_execution, progress_bp19_interview, progress_bp20_surveillance, progress_bp21_intelligence,
 )
 from runtime.bp42_game_access import GameAccessPolicy, GameGrant, GameActorKind, InMemoryGameAccessAudit
 
@@ -180,6 +180,49 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             access_policy=self.access_policy)
         self.assertEqual((owner, ref), ("BP20", "OP20-PROGRESS"))
         self.assertEqual(persisted.observations[0].observation_id, "OBS-1")
+
+    def test_bp21_intelligence_item_retains_separate_source_grading_and_links(self):
+        investigation, registry, _ = dispatch_specialist_request(
+            submit_specialist_request(self.inv, request_id="REQ-BP21-PROGRESS",
+                owner_division="BP21", requested_action="Receive intelligence",
+                scope="One source report", purpose="Evaluate report reliability",
+                authority_ref="AUTH:BP21", actor_ref="player", tick=2,
+                reason="Player-directed intelligence request"),
+            SpecialistRegistry(), request_id="REQ-BP21-PROGRESS",
+            payload={"item_id":"INTEL21-PROGRESS","source_ref":"REPORT-21",
+                     "source_type":"REPORT","information":"Unverified account from a named source",
+                     "handling":"RESTRICTED"},
+            actor_ref="player", tick=3, event_id="EV21-RECEIVE",
+            access_policy=self.access_policy)
+        registry, evaluated = progress_bp21_intelligence(investigation, registry,
+            request_id="REQ-BP21-PROGRESS", actor_ref="npc-director:intelligence-analyst",
+            tick=4, access_policy=self.access_policy, operation="EVALUATE",
+            event_id="EV21-EVALUATE", evaluation_id="EVAL-RELIABILITY",
+            dimension="SOURCE_RELIABILITY", grade="C",
+            framework="Fictional source grading framework",
+            caveat="Single-source reporting; independent corroboration absent.")
+        registry, evaluated = progress_bp21_intelligence(investigation, registry,
+            request_id="REQ-BP21-PROGRESS", actor_ref="npc-director:intelligence-analyst",
+            tick=5, access_policy=self.access_policy, operation="EVALUATE",
+            event_id="EV21-CREDIBILITY", evaluation_id="EVAL-CREDIBILITY",
+            dimension="INFORMATION_CREDIBILITY", grade="UNKNOWN",
+            framework="Fictional information grading framework",
+            caveat="Claim not independently verified.")
+        registry, evaluated = progress_bp21_intelligence(investigation, registry,
+            request_id="REQ-BP21-PROGRESS", actor_ref="npc-director:intelligence-analyst",
+            tick=6, access_policy=self.access_policy, operation="LINK",
+            event_id="EV21-LINK", source_ref="BP19:INT19-1",
+            reason="Related interview reference; not corroboration by itself.")
+        self.assertEqual(evaluated.handling, "RESTRICTED")
+        self.assertEqual({x.dimension for x in evaluated.evaluations},
+                         {"SOURCE_RELIABILITY", "INFORMATION_CREDIBILITY"})
+        self.assertEqual(evaluated.linked_refs, ("BP19:INT19-1",))
+        self.assertIn("not corroboration", evaluated.events[-1].detail)
+        owner, ref, persisted = retrieve_specialist_record(investigation, registry,
+            request_id="REQ-BP21-PROGRESS", actor_ref="player",
+            access_policy=self.access_policy)
+        self.assertEqual((owner, ref), ("BP21", "INTEL21-PROGRESS"))
+        self.assertEqual(len(persisted.evaluations), 2)
 
     def test_dispatch_calls_ten_specialist_owners_with_bp26_separately_gated(self):
         payloads = {
