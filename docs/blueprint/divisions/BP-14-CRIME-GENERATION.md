@@ -22,7 +22,7 @@ The original 1,600-entry catalogue remains the offence/method/context foundation
 
 ## Comprehensive expansion
 
-The versioned `data/crime/bp14_expansion_catalogue_v1.json` provides additional reusable profiles:
+The versioned `data/crime/bp14_expansion_catalogue_v1.json` provides additional reusable profiles across 13 dimensions:
 
 | Dimension | Available profiles | Purpose |
 |---|---:|---|
@@ -36,8 +36,12 @@ The versioned `data/crime/bp14_expansion_catalogue_v1.json` provides additional 
 | Recurrence | 7 | No known link, possible similarity/repeat/pattern, missing history or insufficient assessment; no unverified series is treated as fact |
 | Chronology profile | 8 | Single episode, prolonged dispute, repeated-event shape, delayed discovery, institutional process, digital-to-physical, multi-party sequence and uncertain sequence |
 | Discovery stages | 6 | Time-gated contextual milestones |
+| Environmental context | 10 | Activity, visibility, noise and setting conditions |
+| Economic context | 10 | Personal, business, contractual, transaction and public-contract background without treating it as proof of motive |
+| Affected-party context | 10 | Individual, household, employee, customer, operator, public-service, community and data-subject impact |
+| Institutional context | 8 | Household, small business, commercial operator, public authority, regulated service, port/logistics and community settings |
 
-The generator selects profiles deterministically from the supplied seed. Setting profiles are resolved from the original scenario context; impact profiles are constrained by the offence family; witness profiles respect whether the generated occurrence contains a witness-observation channel. This avoids arbitrary combinations that contradict the source scenario.
+The generator selects profiles deterministically from the supplied seed. Setting profiles are resolved from the original scenario context; impact profiles are constrained by the offence family; witness profiles respect whether the generated occurrence contains a witness-observation channel. Environmental, economic, affected-party and institutional context is released at controlled simulation ticks. This avoids arbitrary combinations that contradict the source scenario.
 
 ## Runtime integration
 
@@ -46,7 +50,7 @@ The generator selects profiles deterministically from the supplied seed. Setting
 - `expanded_player_occurrence_view` provides a time-gated player projection.
 - `expanded_hidden_context_for_authorised_reveal` applies the exact `bingo` token to expanded hidden relationship context as well as the underlying crime truth.
 - The expansion is deterministic, database-free and uses the caller's canonical NPC and location references.
-- The generated relationship context is explicitly marked UNVERIFIED and is not misrepresented as a BP36 verified social-relationship record. A future trusted adapter may supply BP36-verified records; BP14 does not invent them.
+- The generated relationship context is explicitly marked UNVERIFIED and is not misrepresented as a BP36 verified social-relationship record. The generator can accept an existing BP36 relationship record when its party references match the generated perpetrator and victim; it reuses the record and source reference without creating a new BP36 relationship. A mismatched record is rejected.
 - Possible recurrence is only a candidate/context flag. No actual linked case, repeat victim or criminal series is asserted without source records.
 - Reporting, witness context, uncertainty, aftermath and recurrence are released at their configured simulation ticks. No background progression occurs outside the simulation.
 
@@ -64,7 +68,7 @@ The generator selects profiles deterministically from the supplied seed. Setting
 
 New acceptance suite: `tests/pkg001/test_bp14_occurrence_expansion.py`.
 
-It covers catalogue dimensions and stable codes, deterministic output, variation across seeds, canonical location preservation, setting resolution for every context in the existing 1,600-entry catalogue, offence-family-compatible impact profiles, witness-channel compatibility, tick-gated context, hidden-truth exclusion, exact `bingo` reveal and BP36 verification boundaries.
+It covers catalogue dimensions and stable codes, deterministic output, variation across seeds, canonical location preservation, setting resolution for every context in the existing 1,600-entry catalogue, offence-family-compatible impact profiles, witness-channel compatibility, tick-gated context, hidden-truth exclusion, exact `bingo` reveal and BP36 verified-record reuse/party matching.
 
 The fast-feedback `crime-and-hidden-truth` group now includes the new expansion suite. Compileall remains part of the workflow. Existing BP14 baseline, occurrence and hidden-truth firewall tests remain in place.
 
