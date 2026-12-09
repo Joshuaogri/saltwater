@@ -1,0 +1,504 @@
+{
+  "catalogue_version": "SW-BP14-EXPANSION-V1",
+  "description": "Data-driven, non-operational context layers for fictional occurrence generation. Profiles add narrative diversity without changing offence definitions or exposing hidden truth.",
+  "setting_contexts": [
+    {
+      "code": "RESIDENTIAL_DAILY_LIFE",
+      "label": "Residential daily life",
+      "description": "An ordinary household or neighbourhood routine is disrupted."
+    },
+    {
+      "code": "RETAIL_CUSTOMER_ACTIVITY",
+      "label": "Retail customer activity",
+      "description": "The occurrence intersects with customer, staff, supplier or delivery activity."
+    },
+    {
+      "code": "WORKPLACE_RELATIONSHIPS",
+      "label": "Workplace relationships",
+      "description": "The occurrence sits within a workplace with established roles and relationships."
+    },
+    {
+      "code": "PORT_LOGISTICS_ACTIVITY",
+      "label": "Port and logistics activity",
+      "description": "The occurrence intersects with freight, shipping, storage or transport activity."
+    },
+    {
+      "code": "PUBLIC_SERVICE_DELIVERY",
+      "label": "Public-service delivery",
+      "description": "The occurrence affects a public-facing service, office or institution."
+    },
+    {
+      "code": "HOSPITALITY_AND_LEISURE",
+      "label": "Hospitality and leisure",
+      "description": "The occurrence takes place around accommodation, dining or leisure activity."
+    },
+    {
+      "code": "EDUCATION_AND_CAMPUS",
+      "label": "Education and campus life",
+      "description": "The occurrence intersects with an education setting and its daily routines."
+    },
+    {
+      "code": "HEALTH_AND_CARE",
+      "label": "Health and care services",
+      "description": "The occurrence affects a care environment, service users or staff."
+    },
+    {
+      "code": "FINANCIAL_AND_COMMERCIAL",
+      "label": "Financial and commercial activity",
+      "description": "The occurrence is connected to a transaction, business relationship or commercial process."
+    },
+    {
+      "code": "TRANSPORT_AND_TRAVEL",
+      "label": "Transport and travel",
+      "description": "The occurrence intersects with passenger movement or transport services."
+    },
+    {
+      "code": "COMMUNITY_AND_CIVIC_LIFE",
+      "label": "Community and civic life",
+      "description": "The occurrence affects a shared community space, meeting or civic activity."
+    },
+    {
+      "code": "DIGITAL_AND_REMOTE_ACTIVITY",
+      "label": "Digital and remote activity",
+      "description": "The occurrence is primarily associated with online, remote or distributed activity."
+    }
+  ],
+  "relationship_contexts": [
+    {
+      "code": "KNOWN_PERSONAL",
+      "label": "Known personal relationship"
+    },
+    {
+      "code": "FAMILY_OR_HOUSEHOLD",
+      "label": "Family or household relationship"
+    },
+    {
+      "code": "FRIEND_OR_ACQUAINTANCE",
+      "label": "Friend or acquaintance"
+    },
+    {
+      "code": "WORKPLACE_CONNECTION",
+      "label": "Workplace connection"
+    },
+    {
+      "code": "COMMERCIAL_CONNECTION",
+      "label": "Commercial or service connection"
+    },
+    {
+      "code": "NEIGHBOURHOOD_CONNECTION",
+      "label": "Neighbourhood connection"
+    },
+    {
+      "code": "FORMER_RELATIONSHIP",
+      "label": "Former relationship"
+    },
+    {
+      "code": "ONLINE_ONLY_CONNECTION",
+      "label": "Online-only connection"
+    },
+    {
+      "code": "BRIEF_PRIOR_CONTACT",
+      "label": "Brief prior contact"
+    },
+    {
+      "code": "NO_ESTABLISHED_CONNECTION",
+      "label": "No established prior connection"
+    }
+  ],
+  "impact_profiles": [
+    {
+      "code": "LIMITED_PROPERTY_LOSS",
+      "label": "Limited property impact",
+      "dimensions": [
+        "property",
+        "time"
+      ]
+    },
+    {
+      "code": "SIGNIFICANT_PROPERTY_LOSS",
+      "label": "Significant property impact",
+      "dimensions": [
+        "property",
+        "financial",
+        "time"
+      ]
+    },
+    {
+      "code": "PERSONAL_DISTRESS",
+      "label": "Personal distress",
+      "dimensions": [
+        "emotional",
+        "personal_safety",
+        "time"
+      ]
+    },
+    {
+      "code": "PHYSICAL_HARM_REPORTED",
+      "label": "Physical harm reported",
+      "dimensions": [
+        "physical",
+        "emotional",
+        "care"
+      ]
+    },
+    {
+      "code": "BUSINESS_INTERRUPTION",
+      "label": "Business interruption",
+      "dimensions": [
+        "financial",
+        "operational",
+        "reputational"
+      ]
+    },
+    {
+      "code": "PUBLIC_SERVICE_DISRUPTION",
+      "label": "Public-service disruption",
+      "dimensions": [
+        "service_access",
+        "operational",
+        "community"
+      ]
+    },
+    {
+      "code": "DIGITAL_OR_DATA_IMPACT",
+      "label": "Digital or data impact",
+      "dimensions": [
+        "privacy",
+        "financial",
+        "service_access"
+      ]
+    },
+    {
+      "code": "COMMUNITY_WIDE_CONCERN",
+      "label": "Wider community concern",
+      "dimensions": [
+        "community",
+        "emotional",
+        "service_access"
+      ]
+    },
+    {
+      "code": "MULTIPLE_AFFECTED_PARTIES",
+      "label": "Multiple affected parties",
+      "dimensions": [
+        "personal",
+        "financial",
+        "community"
+      ]
+    },
+    {
+      "code": "IMPACT_NOT_YET_ESTABLISHED",
+      "label": "Impact not yet established",
+      "dimensions": [
+        "unknown"
+      ]
+    }
+  ],
+  "reporting_paths": [
+    {
+      "code": "IMMEDIATE_CALL",
+      "label": "Prompt emergency or police contact"
+    },
+    {
+      "code": "DELAYED_REPORT",
+      "label": "Delayed report after the event"
+    },
+    {
+      "code": "THIRD_PARTY_REPORT",
+      "label": "Reported by a third party"
+    },
+    {
+      "code": "INSTITUTIONAL_REFERRAL",
+      "label": "Referred by an institution or service"
+    },
+    {
+      "code": "BUSINESS_NOTIFICATION",
+      "label": "Reported by a business or organisation"
+    },
+    {
+      "code": "DISCOVERED_BY_ROUTINE_CHECK",
+      "label": "Discovered during a routine check"
+    },
+    {
+      "code": "RELATED_EVENT_DISCOVERY",
+      "label": "Discovered while dealing with another event"
+    },
+    {
+      "code": "REPORTING_ROUTE_UNKNOWN",
+      "label": "Reporting route not yet established"
+    }
+  ],
+  "witness_contexts": [
+    {
+      "code": "CLEAR_OPPORTUNITY",
+      "label": "Potential clear opportunity to observe",
+      "limits": [
+        "observation still requires corroboration"
+      ]
+    },
+    {
+      "code": "BRIEF_OBSERVATION",
+      "label": "Brief or interrupted observation",
+      "limits": [
+        "short observation period"
+      ]
+    },
+    {
+      "code": "DISTANT_OBSERVATION",
+      "label": "Observation from a distance",
+      "limits": [
+        "distance may affect detail"
+      ]
+    },
+    {
+      "code": "HIGH_ACTIVITY_ENVIRONMENT",
+      "label": "Busy or distracting environment",
+      "limits": [
+        "competing activity may affect recall"
+      ]
+    },
+    {
+      "code": "STRESSFUL_CIRCUMSTANCES",
+      "label": "Stressful circumstances",
+      "limits": [
+        "stress may affect recall"
+      ]
+    },
+    {
+      "code": "PARTIAL_SECOND_HAND_ACCOUNT",
+      "label": "Partial second-hand account",
+      "limits": [
+        "account is not direct observation"
+      ]
+    },
+    {
+      "code": "CONFLICTING_ACCOUNTS",
+      "label": "Accounts contain differences",
+      "limits": [
+        "differences require careful comparison"
+      ]
+    },
+    {
+      "code": "NO_KNOWN_WITNESS",
+      "label": "No known witness at initial generation",
+      "limits": [
+        "absence of a known witness is not proof no one observed events"
+      ]
+    }
+  ],
+  "uncertainty_factors": [
+    {
+      "code": "TIME_WINDOW_UNCERTAIN",
+      "label": "Exact event time is uncertain"
+    },
+    {
+      "code": "IDENTITY_NOT_ESTABLISHED",
+      "label": "Identity of relevant people is not established"
+    },
+    {
+      "code": "OWNERSHIP_OR_PERMISSION_DISPUTED",
+      "label": "Ownership, consent or permission is disputed"
+    },
+    {
+      "code": "RECORD_COMPLETENESS_UNKNOWN",
+      "label": "Relevant records may be incomplete"
+    },
+    {
+      "code": "ACCOUNT_RECALL_LIMITED",
+      "label": "Accounts may be incomplete or affected by recall"
+    },
+    {
+      "code": "CAUSATION_UNCLEAR",
+      "label": "Causal connection between events is unclear"
+    },
+    {
+      "code": "LOSS_OR_HARM_UNQUANTIFIED",
+      "label": "Loss or harm has not been fully quantified"
+    },
+    {
+      "code": "MULTIPLE_PLAUSIBLE_EXPLANATIONS",
+      "label": "More than one explanation remains plausible"
+    },
+    {
+      "code": "CONTEXT_NOT_YET_VERIFIED",
+      "label": "Background context has not yet been independently verified"
+    },
+    {
+      "code": "NO_SPECIAL_UNCERTAINTY_FLAG",
+      "label": "No additional uncertainty flag generated"
+    }
+  ],
+  "aftermath_profiles": [
+    {
+      "code": "NORMAL_ACTIVITY_CONTINUES",
+      "label": "Routine activity continues"
+    },
+    {
+      "code": "TEMPORARY_SERVICE_DISRUPTION",
+      "label": "Temporary service disruption"
+    },
+    {
+      "code": "PROPERTY_OR_ASSET_REVIEW",
+      "label": "Property or asset review follows"
+    },
+    {
+      "code": "CARE_OR_SUPPORT_REQUIRED",
+      "label": "Care or support may be required"
+    },
+    {
+      "code": "BUSINESS_REVIEW_REQUIRED",
+      "label": "Business continuity or financial review follows"
+    },
+    {
+      "code": "COMMUNITY_CONCERN_CONTINUES",
+      "label": "Community concern continues"
+    },
+    {
+      "code": "INSTITUTIONAL_REVIEW",
+      "label": "Institutional review is initiated"
+    },
+    {
+      "code": "LONG_TERM_EFFECTS_UNCLEAR",
+      "label": "Longer-term effects remain unclear"
+    }
+  ],
+  "recurrence_profiles": [
+    {
+      "code": "NO_LINK_KNOWN",
+      "label": "No related occurrence currently known"
+    },
+    {
+      "code": "POSSIBLE_PRIOR_SIMILARITY",
+      "label": "Possible similarity to an earlier occurrence; not yet linked"
+    },
+    {
+      "code": "POSSIBLE_REPEAT_AFFECTED_PARTY",
+      "label": "Possible repeat impact on an affected party; requires verification"
+    },
+    {
+      "code": "POSSIBLE_SERIES_PATTERN",
+      "label": "Possible wider pattern; no confirmed series"
+    },
+    {
+      "code": "KNOWN_CONTEXTUAL_LINK",
+      "label": "A contextual link exists, but does not establish common responsibility"
+    },
+    {
+      "code": "FIRST_RECORDED_IN_CONTEXT",
+      "label": "First recorded occurrence in the supplied context"
+    },
+    {
+      "code": "INSUFFICIENT_HISTORY",
+      "label": "Insufficient history to assess recurrence"
+    }
+  ],
+  "chronology_profiles": [
+    {
+      "code": "SINGLE_EPISODE",
+      "stages": [
+        "background",
+        "event",
+        "immediate_aftermath",
+        "discovery"
+      ]
+    },
+    {
+      "code": "PROLONGED_DISPUTE",
+      "stages": [
+        "background_tension",
+        "prior_contact",
+        "event",
+        "aftermath",
+        "later_report"
+      ]
+    },
+    {
+      "code": "REPEATED_EVENTS",
+      "stages": [
+        "background",
+        "earlier_related_event",
+        "current_event",
+        "later_discovery"
+      ]
+    },
+    {
+      "code": "DELAYED_DISCOVERY",
+      "stages": [
+        "background",
+        "event",
+        "unnoticed_period",
+        "discovery",
+        "report"
+      ]
+    },
+    {
+      "code": "INSTITUTIONAL_PROCESS",
+      "stages": [
+        "routine_process",
+        "irregularity_or_event",
+        "internal_detection",
+        "referral"
+      ]
+    },
+    {
+      "code": "DIGITAL_TO_PHYSICAL",
+      "stages": [
+        "initial_contact",
+        "remote_event",
+        "offline_consequence",
+        "discovery"
+      ]
+    },
+    {
+      "code": "MULTI_PARTY_SEQUENCE",
+      "stages": [
+        "background",
+        "first_event",
+        "intervening_event",
+        "main_event",
+        "aftermath"
+      ]
+    },
+    {
+      "code": "UNCERTAIN_SEQUENCE",
+      "stages": [
+        "known_background",
+        "uncertain_event_window",
+        "first_confirmed_record",
+        "later_discovery"
+      ]
+    }
+  ],
+  "discovery_stages": [
+    {
+      "code": "INITIAL_CONTEXT",
+      "label": "Initial context becomes available",
+      "offset": 0
+    },
+    {
+      "code": "FIRST_ACCOUNT",
+      "label": "First account becomes available",
+      "offset": 1
+    },
+    {
+      "code": "INDEPENDENT_RECORD",
+      "label": "An independent record becomes available",
+      "offset": 2
+    },
+    {
+      "code": "ADDITIONAL_CONTEXT",
+      "label": "Additional contextual information becomes available",
+      "offset": 4
+    },
+    {
+      "code": "ALTERNATIVE_LINE",
+      "label": "A competing explanation becomes available",
+      "offset": 5
+    },
+    {
+      "code": "LATER_REVIEW",
+      "label": "A later review may clarify outstanding questions",
+      "offset": 8
+    }
+  ]
+}
