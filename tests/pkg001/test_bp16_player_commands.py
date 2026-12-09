@@ -7,7 +7,7 @@ from runtime.player_interface import PlayerCommandInterface, PlayerProfile
 from runtime.bp16_player_service import (
     PostgresBP16PlayerService, player_investigation_access_policy,
 )
-from runtime.bp16_investigation import create_investigation
+from runtime.bp16_investigation import create_investigation, add_lead, add_task
 
 
 class BP16PlayerCommandTests(unittest.TestCase):
@@ -90,6 +90,31 @@ class BP16PlayerCommandTests(unittest.TestCase):
         self.assertEqual(service._port.saved.case_id, "CASE-1")
         self.assertEqual(service._port.kwargs["expected_version"], 0)
         self.assertEqual(service._port.kwargs["tick"], 41)
+
+    def test_show_renders_task_and_lead_detail_without_exposing_owner_source_payloads(self):
+        inv = create_investigation(investigation_id="INV-SHOW",
+            case_id="CASE-SHOW", title="Detailed enquiry", actor_ref="player", tick=1)
+        inv = add_lead(inv, lead_id="LEAD-SHOW", description="Check the north gate",
+            basis="Player supplied observation", actor_ref="player", tick=2,
+            reason="Record lead")
+        inv = add_task(inv, task_id="TASK-SHOW", description="Review the gate register",
+            actor_ref="player", tick=3, reason="Create task")
+        class FakePort:
+            def __init__(self, connect): pass
+            def get_versioned(self, investigation_id): return inv, inv.version
+            def get(self, investigation_id): return inv
+        kernel = Mock()
+        kernel.status.return_value.world_tick = 4
+        with patch("runtime.bp16_player_service.PostgresInvestigationPort", FakePort):
+            service = PostgresBP16PlayerService(lambda: None, kernel, "P-1")
+            rendered = service.show("INV-SHOW")
+        self.assertIn("Check the north gate", rendered)
+        self.assertIn("Player supplied observation", rendered)
+        self.assertIn("Review the gate register", rendered)
+        self.assertIn("LEAD-SHOW | LEAD | UNASSESSED", rendered)
+        self.assertIn("TASK-SHOW | OPEN", rendered)
+        self.assertNotIn("source_versions", rendered)
+        self.assertNotIn("hidden_truth", rendered)
 
     def test_lead_write_uses_current_version_and_player_access(self):
         class FakePort:
