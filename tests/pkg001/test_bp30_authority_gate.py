@@ -80,7 +80,7 @@ class BP30AuthorityGateTests(unittest.TestCase):
             authority_ref="BP30:GRANT:INTERVIEW", holder_ref="npc-director:judge",
             action="interview_progress", scope_ref="investigation:INV-AUTH-GATE",
             effective_from_tick=3, expires_at_tick=20,
-            actor_ref="npc-director:governor", tick=2,
+            actor_ref="npc-director:governor", tick=3,
             event_id="AUTH-EVENT-INTERVIEW", reason="Interview progression delegation")
         with patch("runtime.bp16_specialist_bridge.progress_bp19_interview",
                    return_value=("registry-updated", "interview-updated")) as owner_api:
@@ -123,7 +123,7 @@ class BP30AuthorityGateTests(unittest.TestCase):
                     authority_ref=authority_ref, holder_ref="npc-director:owner",
                     action=action, scope_ref="investigation:INV-AUTH-GATE",
                     effective_from_tick=3, expires_at_tick=20,
-                    actor_ref="npc-director:governor", tick=2,
+                    actor_ref="npc-director:governor", tick=3,
                     event_id=f"AUTH-ROUTE-{index}", reason="Delegated owner progression")
                 sentinel = (owner_operation, "accepted")
                 with patch.object(bridge, function_name, return_value=sentinel) as owner_api:
