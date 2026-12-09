@@ -185,5 +185,96 @@ class BP42GameAccessTests(unittest.TestCase):
             )
 
 
+    def test_delegation_is_scoped_time_bounded_and_audited(self):
+        from datetime import datetime, timedelta, timezone
+        now = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+        officer = GameActor("npc-director:supervisor", GameActorKind.NPC_DIRECTOR)
+        assignee = GameActor("npc-director:investigator", GameActorKind.NPC_DIRECTOR)
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR, "delegate_authority",
+                      "case/12", "investigation"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "revoke_authority",
+                      "delegation:*", "delegation_administration"),
+        ), self.audit)
+        policy.delegate_authority(
+            officer, assignee, authority_id="DEL-TEST-001",
+            action="case.read", resource_pattern="case/12",
+            purpose="investigation", starts_at=now,
+            expires_at=now + timedelta(hours=1),
+        )
+        self.assertTrue(policy.decide(
+            assignee, action="case.read", resource="case/12",
+            purpose="investigation", now=now + timedelta(minutes=5),
+        ).allowed)
+        self.assertFalse(policy.decide(
+            assignee, action="case.read", resource="case/13",
+            purpose="investigation", now=now + timedelta(minutes=5),
+        ).allowed)
+        self.assertFalse(policy.decide(
+            assignee, action="case.read", resource="case/12",
+            purpose="investigation", now=now + timedelta(hours=1),
+        ).allowed)
+        self.assertEqual(self.audit.records[-1].reason, "default_deny")
+
+    def test_delegation_rejects_self_reuse_and_revocation_takes_effect(self):
+        from datetime import datetime, timedelta, timezone
+        now = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.NPC_DIRECTOR, "delegate_authority",
+                      "case/12", "investigation"),
+            GameGrant(GameActorKind.NPC_DIRECTOR, "revoke_authority",
+                      "delegation:*", "delegation_administration"),
+        ), self.audit)
+        with self.assertRaises(GameAccessError):
+            policy.delegate_authority(
+                self.director, self.director, authority_id="DEL-SELF-001",
+                action="case.read", resource_pattern="case/12",
+                purpose="investigation", starts_at=now,
+                expires_at=now + timedelta(hours=1),
+            )
+        policy.delegate_authority(
+            self.director, self.player, authority_id="DEL-REVOKE-001",
+            action="case.read", resource_pattern="case/12",
+            purpose="investigation", starts_at=now,
+            expires_at=now + timedelta(hours=1),
+        )
+        self.assertTrue(policy.decide(
+            self.player, action="case.read", resource="case/12",
+            purpose="investigation", now=now,
+        ).allowed)
+        policy.revoke_authority(self.director, "DEL-REVOKE-001", now=now)
+        self.assertFalse(policy.decide(
+            self.player, action="case.read", resource="case/12",
+            purpose="investigation", now=now,
+        ).allowed)
+        with self.assertRaises(GameAccessError):
+            policy.delegate_authority(
+                self.director, self.player, authority_id="DEL-REVOKE-001",
+                action="case.read", resource_pattern="case/12",
+                purpose="investigation", starts_at=now,
+                expires_at=now + timedelta(hours=1),
+            )
+
+    def test_shared_source_gate_checks_every_reference_and_rejects_duplicates(self):
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "export", "source:CASE-1",
+                      "approved_export"),
+        ), self.audit)
+        self.assertEqual(policy.require_sources(
+            self.player, ("CASE-1",), action="export",
+            purpose="approved_export",
+        ), ("CASE-1",))
+        with self.assertRaises(GameAccessError):
+            policy.require_sources(
+                self.player, ("CASE-1", "CASE-2"), action="export",
+                purpose="approved_export",
+            )
+        with self.assertRaises(GameAccessError):
+            policy.require_sources(
+                self.player, ("CASE-1", "CASE-1"), action="export",
+                purpose="approved_export",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
