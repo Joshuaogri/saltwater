@@ -1,5 +1,6 @@
 name: Saltwater fast feedback
 # BP12 NPC escalation, major-incident command and accepted shift-handover extensions are covered in incident-command and runtime-orchestration groups.
+# BP12 supervision adapters are composed through the player application only when trusted canonical snapshot and NPC selector providers are supplied.
 
 on:
   push:
