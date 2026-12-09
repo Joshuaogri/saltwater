@@ -6,12 +6,13 @@
   "purpose": "Game-facing descriptive taxonomy expanding the existing Saltwater operational crime categories into consistent incident families. This is fictional gameplay content, not real-world criminal legislation.",
   "design_rules": [
     "Saltwater's own fictional gameplay classification is authoritative for this simulation.",
-    "The 24 operational crime categories and their 166 selectable gameplay families are the native Saltwater taxonomy.",
+    "The 29 operational crime categories and their 196 selectable gameplay families are the native Saltwater taxonomy.",
     "Families describe incident patterns for gameplay; they are not real-world legal offences or proof that an offence occurred.",
     "The NPC Director may propose classifications from information available in an incident; the player may review or change them.",
     "Non-crime incident types remain separate from the crime taxonomy.",
     "External catalogues are optional background research only and do not control Saltwater categories, codes, labels or gameplay.",
-    "Sexual violence is separately classified; rape and attempted rape have explicit family codes and are not hidden under the broad exploitation label."
+    "Sexual violence is separately classified; rape and attempted rape have explicit family codes and are not hidden under the broad exploitation label.",
+    "Additional coverage includes financial and market crime, maritime security, organised crime, terrorism-related incidents, and border/immigration offences. Classification remains a report label, not a finding of guilt."
   ],
   "categories": [
     {
@@ -795,6 +796,151 @@
         {
           "code": "JUSTICE_OBSTRUCTION-F07",
           "label": "False report or fabricated evidence"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "FINANCIAL_CRIME",
+      "families": [
+        {
+          "code": "FINANCIAL_CRIME-F01",
+          "label": "Money laundering"
+        },
+        {
+          "code": "FINANCIAL_CRIME-F02",
+          "label": "Tax evasion"
+        },
+        {
+          "code": "FINANCIAL_CRIME-F03",
+          "label": "Insider trading"
+        },
+        {
+          "code": "FINANCIAL_CRIME-F04",
+          "label": "Market manipulation"
+        },
+        {
+          "code": "FINANCIAL_CRIME-F05",
+          "label": "Currency counterfeiting"
+        },
+        {
+          "code": "FINANCIAL_CRIME-F06",
+          "label": "Counterfeit-goods distribution"
+        },
+        {
+          "code": "FINANCIAL_CRIME-F07",
+          "label": "Sanctions and financial-restriction evasion"
+        },
+        {
+          "code": "FINANCIAL_CRIME-F08",
+          "label": "Concealment of criminal proceeds"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "MARITIME_SECURITY",
+      "families": [
+        {
+          "code": "MARITIME_SECURITY-F01",
+          "label": "Maritime piracy"
+        },
+        {
+          "code": "MARITIME_SECURITY-F02",
+          "label": "Vessel hijacking"
+        },
+        {
+          "code": "MARITIME_SECURITY-F03",
+          "label": "Illegal fishing"
+        },
+        {
+          "code": "MARITIME_SECURITY-F04",
+          "label": "Maritime trespass in restricted areas"
+        },
+        {
+          "code": "MARITIME_SECURITY-F05",
+          "label": "Unlawful interference with vessel navigation"
+        },
+        {
+          "code": "MARITIME_SECURITY-F06",
+          "label": "Crew exploitation or abuse at sea"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "ORGANISED_CRIME",
+      "families": [
+        {
+          "code": "ORGANISED_CRIME-F01",
+          "label": "Organised criminal enterprise"
+        },
+        {
+          "code": "ORGANISED_CRIME-F02",
+          "label": "Racketeering"
+        },
+        {
+          "code": "ORGANISED_CRIME-F03",
+          "label": "Gang-related criminal activity"
+        },
+        {
+          "code": "ORGANISED_CRIME-F04",
+          "label": "Contract violence"
+        },
+        {
+          "code": "ORGANISED_CRIME-F05",
+          "label": "Illegal gambling operations"
+        },
+        {
+          "code": "ORGANISED_CRIME-F06",
+          "label": "Coordinated illicit-market operations"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "TERRORISM",
+      "families": [
+        {
+          "code": "TERRORISM-F01",
+          "label": "Terrorist violence"
+        },
+        {
+          "code": "TERRORISM-F02",
+          "label": "Attempted terrorist violence"
+        },
+        {
+          "code": "TERRORISM-F03",
+          "label": "Terrorism financing"
+        },
+        {
+          "code": "TERRORISM-F04",
+          "label": "Terrorist recruitment or material support"
+        },
+        {
+          "code": "TERRORISM-F05",
+          "label": "Terrorist threat or hoax"
+        }
+      ]
+    },
+    {
+      "saltwater_code": "BORDER_IMMIGRATION",
+      "families": [
+        {
+          "code": "BORDER_IMMIGRATION-F01",
+          "label": "Unlawful border entry"
+        },
+        {
+          "code": "BORDER_IMMIGRATION-F02",
+          "label": "Facilitation of unlawful entry"
+        },
+        {
+          "code": "BORDER_IMMIGRATION-F03",
+          "label": "Immigration-status document fraud"
+        },
+        {
+          "code": "BORDER_IMMIGRATION-F04",
+          "label": "Immigration-related identity abuse"
+        },
+        {
+          "code": "BORDER_IMMIGRATION-F05",
+          "label": "Evasion of lawful border controls"
         }
       ]
     }
