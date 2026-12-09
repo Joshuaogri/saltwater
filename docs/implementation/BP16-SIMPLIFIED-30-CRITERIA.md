@@ -72,6 +72,7 @@ BP16 uses the existing `due_tick` field and a read-only `task_deadline_status` v
 
 - 80 historical criteria have verified PASS evidence.
 - 31 remain PARTIAL against the simplified scope and must not be described as complete.
+- BP43 reconciliation tests now include the verified INV-AT-103 deadline acceptance in those totals.
 - 9 are NOT APPLICABLE to BP16 under the owner boundaries above.
 - 0 criteria remain labelled BLOCKED.
 - BP16-S27 (simulation-tick task deadlines) is now verified PASS with player-facing pause-safe status.
