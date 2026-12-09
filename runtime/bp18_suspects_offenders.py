@@ -53,6 +53,7 @@ class SuspectRole:
     restricted_to: tuple[str, ...] = ()
     alternatives: tuple[str, ...] = ()
     legal_process_refs: tuple[str, ...] = ()
+    bp03_person_id: int | None = None
 
 
 def _actor(value):
@@ -71,7 +72,7 @@ def _event_id(value, events=()):
 
 
 def create_role(*, role_id, person_ref, case_id, role, basis, source_refs,
-                actor, tick, event_id, identity_kind="BP03_PERSON",
+                actor, tick, event_id, identity_kind="UNRESOLVED", bp03_person_id=None,
                 confidence="UNASSESSED", limitations=(), scope="",
                 sensitivity="STANDARD", restricted_to=()):
     _actor(actor)
@@ -83,6 +84,11 @@ def create_role(*, role_id, person_ref, case_id, role, basis, source_refs,
         raise SuspectError("identity must be BP03 canonical or explicitly unresolved")
     if identity_kind == "UNRESOLVED" and not source_refs:
         raise SuspectError("unresolved identity requires source-backed reference")
+    if identity_kind == "BP03_PERSON":
+        if isinstance(bp03_person_id, bool) or not isinstance(bp03_person_id, int) or bp03_person_id <= 0:
+            raise SuspectError("canonical BP03 identity requires its positive person_id")
+    elif bp03_person_id is not None:
+        raise SuspectError("unresolved identity cannot carry a canonical person_id")
     if confidence not in {"UNASSESSED", "LOW", "MODERATE", "HIGH", "DISPUTED"}:
         raise SuspectError("confidence must use the controlled vocabulary")
     if sensitivity not in {"STANDARD", "RESTRICTED", "SEALED"}:
@@ -104,7 +110,7 @@ def create_role(*, role_id, person_ref, case_id, role, basis, source_refs,
     event = RoleEvent(event_id, actor, tick, "CREATED", basis)
     return SuspectRole(role_id, person_ref, case_id, role, "PROPOSED", basis, refs,
                        actor, tick, (event,), identity_kind, confidence, limits, scope,
-                       sensitivity, recipients, ())
+                       sensitivity, recipients, (), (), bp03_person_id)
 
 
 def transition(role_record, *, state, actor, tick, event_id, source_refs=(), detail=""):
@@ -167,6 +173,7 @@ def authorised_role_view(role_record, *, case_id, principal, include_restricted=
             raise SuspectError("role access denied")
     return {
         "role_id": role_record.role_id, "person_ref": role_record.person_ref,
+        "bp03_person_id": role_record.bp03_person_id,
         "case_id": role_record.case_id, "role": role_record.role,
         "state": role_record.state, "basis": role_record.basis,
         "source_refs": role_record.source_refs, "identity_kind": role_record.identity_kind,
@@ -174,6 +181,31 @@ def authorised_role_view(role_record, *, case_id, principal, include_restricted=
         "scope": role_record.scope, "alternatives": role_record.alternatives,
         "history": role_record.events,
     }
+
+
+
+
+def bind_bp03_identity(role_record, *, canonical_person, actor, tick, event_id):
+    """Resolve an unresolved BP18 identity against an existing BP03 person row.
+
+    canonical_person is the row returned by the BP03 person repository query and
+    must contain person_id and source_ref. BP18 never calls create_person and
+    never materialises or merges identities.
+    """
+    _actor(actor)
+    if role_record.identity_kind != "UNRESOLVED" or role_record.bp03_person_id is not None:
+        raise SuspectError("only an unresolved BP18 identity can be bound once")
+    person_id = canonical_person.get("person_id") if isinstance(canonical_person, dict) else None
+    source_ref = canonical_person.get("source_ref") if isinstance(canonical_person, dict) else None
+    if isinstance(person_id, bool) or not isinstance(person_id, int) or person_id <= 0:
+        raise SuspectError("BP03 canonical person row must contain a positive person_id")
+    if not isinstance(source_ref, str) or source_ref != role_record.person_ref:
+        raise SuspectError("BP03 source_ref must exactly match the BP18 person reference")
+    _tick(tick, role_record.events[-1].tick + 1)
+    _event_id(event_id, role_record.events)
+    event = RoleEvent(event_id, actor, tick, "BP03_IDENTITY_BOUND", f"BP03 person_id={person_id}")
+    return replace(role_record, identity_kind="BP03_PERSON", bp03_person_id=person_id,
+                   events=role_record.events + (event,))
 
 
 
@@ -185,7 +217,7 @@ def authorised_role_view_bp42(role_record, *, actor, policy, purpose="active_pla
     resource = f"case/{role_record.case_id}/suspect-role/{role_record.role_id}"
     fields = ("role_id", "person_ref", "case_id", "role", "state", "basis",
               "source_refs", "identity_kind", "confidence", "limitations",
-              "scope", "alternatives", "history", "legal_process_refs")
+              "scope", "alternatives", "history", "legal_process_refs", "bp03_person_id")
     try:
         policy.require_fields(actor, fields, action="suspect.read",
                               resource=resource, purpose=purpose)
