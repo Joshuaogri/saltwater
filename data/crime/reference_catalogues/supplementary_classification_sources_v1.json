@@ -62,6 +62,22 @@
       ],
       "mapping_data_status": "REFERENCE_AVAILABLE_REQUIRES_EXTRACTION",
       "mapping_policy": "Use the hub to locate source-specific tables; do not infer country mappings from the presence of a country link."
+    },
+    {
+      "source_id": "STATISTICS-FINLAND-ICCS-2025",
+      "name": "Statistics Finland International Classification of Crime (ICCS), 2025 implementation",
+      "publisher": "Statistics Finland",
+      "version": "Validity start 2025-01-01",
+      "jurisdiction_scope": "Finland; national implementation based on ICCS",
+      "source_url": "https://api.stat.fi/classificationservice/open/api/classifications/v2/classifications/rikokset_23_20250101/classificationItems?content=data&format=json&lang=en&meta=max",
+      "landing_page_url": "https://stat.fi/en/luokitukset/rikokset/rikokset_23_20250101",
+      "relevant_content": [
+        "Machine-readable hierarchical classification items",
+        "English category labels and parent-code relationships",
+        "Explanatory notes, inclusions and exclusions"
+      ],
+      "mapping_data_status": "MACHINE_READABLE_REFERENCE_REQUIRES_VERSION_RECONCILIATION",
+      "mapping_policy": "Use as a secondary comparison and discovery source only. It is a Finland-maintained 2025 implementation, not the authoritative UNODC ICCS v1.0 dataset. Preserve its national version and never silently merge changed labels, code structures or notes into the base ICCS."
     }
   ],
   "status": "SOURCE_REGISTER_ONLY"

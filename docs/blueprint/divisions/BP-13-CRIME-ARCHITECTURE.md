@@ -38,7 +38,7 @@ The full ICCS Level 3/Level 4 reference import remains a separate outstanding so
 
 ## Supplementary international and national sources
 
-A source register is now maintained at `data/crime/reference_catalogues/supplementary_classification_sources_v1.json`. It records Eurostat's 2017 ICCS implementation guidance (including ECRIS/EULOCS correspondence material), Colombia's ICCS A.C. 2022 adaptation, the Dominican Republic's ICCS A.R.D. adaptation, and the UNODC-INEGI correspondence-table hub. These are registered as source material only; their detailed mappings have not yet been extracted or validated. Country-specific additions and exclusions must remain separate from the base ICCS.
+A source register is maintained at `data/crime/reference_catalogues/supplementary_classification_sources_v1.json`. It records Eurostat's 2017 ICCS implementation guidance (including ECRIS/EULOCS correspondence material), Colombia's ICCS A.C. 2022 adaptation, the Dominican Republic's ICCS A.R.D. adaptation, the UNODC-INEGI correspondence-table hub, and Statistics Finland's machine-readable 2025 ICCS implementation. The Finland API exposes hierarchical items, parent codes and explanatory notes, but is a national implementation requiring version reconciliation; it is not silently treated as the authoritative UNODC ICCS v1.0. Detailed supplementary mappings remain unextracted and unvalidated. Country-specific additions and exclusions must remain separate from the base ICCS.
 
 ## Ownership
 
