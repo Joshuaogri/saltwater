@@ -302,16 +302,30 @@ def record_action(inv: Investigation, *, action: str, actor_ref: str,
 
 def set_investigation_status(inv: Investigation, *, new_status: str,
                              actor_ref: str, tick: int, reason: str,
-                             event_id: str) -> Investigation:
+                             event_id: str, approval_ref: str | None = None,
+                             supervisor_ref: str | None = None) -> Investigation:
     allowed = {"OPEN": {"ACTIVE", "PAUSED", "BLOCKED", "DORMANT", "CLOSED"},
         "ACTIVE": {"PAUSED", "BLOCKED", "DORMANT", "CLOSED"},
         "PAUSED": {"ACTIVE", "BLOCKED", "DORMANT", "CLOSED"},
         "BLOCKED": {"ACTIVE", "PAUSED", "DORMANT", "CLOSED"},
-        "DORMANT": {"ACTIVE", "CLOSED"}, "CLOSED": set()}
+        "DORMANT": {"ACTIVE", "CLOSED"}, "CLOSED": {"ACTIVE"}}
     if new_status not in allowed.get(inv.status, set()):
         raise InvestigationError(f"invalid investigation transition: {inv.status} -> {new_status}")
-    events = _append(inv, event_id=event_id, kind="INVESTIGATION_" + new_status,
-        actor_ref=actor_ref, tick=tick, reason=reason)
+    if new_status == "CLOSED" or inv.status == "CLOSED":
+        if not approval_ref or not supervisor_ref or supervisor_ref != actor_ref:
+            raise PermissionError("closure and reopening require an attributed supervisory approval reference")
+        required_scope = "CLOSURE" if new_status == "CLOSED" else "REOPENING"
+        required_outcome = "APPROVE_CLOSURE" if new_status == "CLOSED" else "APPROVE_REOPEN"
+        approved = any(x.kind == "REVIEW" and x.status == "RECORDED"
+            and dict(x.attributes).get("scope") == required_scope
+            and dict(x.attributes).get("outcome") == required_outcome
+            and dict(x.attributes).get("reviewer_ref") == supervisor_ref
+            for x in inv.items)
+        if not approved:
+            raise InvestigationError(f"{required_scope.lower()} requires a matching recorded supervisory review")
+    event_kind = "INVESTIGATION_REOPENED" if inv.status == "CLOSED" else "INVESTIGATION_" + new_status
+    events = _append(inv, event_id=event_id, kind=event_kind,
+        actor_ref=actor_ref, tick=tick, reason=f"{reason}; approval={approval_ref}" if approval_ref else reason)
     return replace(inv, status=new_status, events=events, version=inv.version + 1)
 
 
@@ -361,6 +375,10 @@ def update_work_item(inv: Investigation, *, record_id: str, status: str,
         raise InvestigationError("investigative work item not found")
     if item.kind == "LEAD" and status not in LEAD_DISPOSITIONS:
         raise InvestigationError("invalid lead disposition")
+    if item.kind == "LEAD" and attributes is not None:
+        priority = dict(_attributes(attributes)).get("priority", "NORMAL")
+        if priority not in {"LOW", "NORMAL", "HIGH", "URGENT"}:
+            raise InvestigationError("lead priority must be LOW, NORMAL, HIGH or URGENT")
     if item.kind == "SPECIALIST_REQUEST" and status not in REQUEST_OUTCOMES | {"DRAFT", "SUBMITTED"}:
         raise InvestigationError("invalid specialist request outcome")
     attrs_dict = dict(item.attributes if attributes is None else _attributes(attributes))
@@ -604,11 +622,15 @@ def add_objective(inv: Investigation, *, objective_id: str, statement: str,
 def add_lead(inv: Investigation, *, lead_id: str, description: str,
              basis: str, actor_ref: str, tick: int, reason: str,
              source_refs: tuple[str, ...] = (),
-             disposition: str = "UNASSESSED") -> Investigation:
+             disposition: str = "UNASSESSED",
+             priority: str = "NORMAL") -> Investigation:
+    if priority not in {"LOW", "NORMAL", "HIGH", "URGENT"}:
+        raise InvestigationError("lead priority must be LOW, NORMAL, HIGH or URGENT")
     return add_work_item(inv, record_id=lead_id, kind="LEAD",
         actor_ref=actor_ref, tick=tick, reason=reason, source_refs=source_refs,
         status=disposition, attributes={"description": _required(description, "description"),
-                                        "basis": _required(basis, "basis")})
+                                        "basis": _required(basis, "basis"),
+                                        "priority": priority})
 
 
 def add_hypothesis(inv: Investigation, *, hypothesis_id: str, proposition: str,
