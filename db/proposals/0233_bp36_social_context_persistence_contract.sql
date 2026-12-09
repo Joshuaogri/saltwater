@@ -6,6 +6,8 @@
 
 BEGIN;
 
+CREATE SCHEMA IF NOT EXISTS sw_social;
+
 CREATE TABLE sw_social.relationship_record (
   relationship_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   relationship_type text NOT NULL CHECK(length(btrim(relationship_type)) BETWEEN 1 AND 64),
@@ -93,6 +95,18 @@ BEGIN
   RAISE EXCEPTION 'BP36 social-context history is append-only';
 END
 $guard$;
+CREATE TRIGGER relationship_record_append_only
+BEFORE UPDATE OR DELETE ON sw_social.relationship_record
+FOR EACH ROW EXECUTE FUNCTION sw_social.reject_history_mutation();
+CREATE TRIGGER relationship_party_append_only
+BEFORE UPDATE OR DELETE ON sw_social.relationship_party
+FOR EACH ROW EXECUTE FUNCTION sw_social.reject_history_mutation();
+CREATE TRIGGER household_record_append_only
+BEFORE UPDATE OR DELETE ON sw_social.household_record
+FOR EACH ROW EXECUTE FUNCTION sw_social.reject_history_mutation();
+CREATE TRIGGER household_membership_append_only
+BEFORE UPDATE OR DELETE ON sw_social.household_membership
+FOR EACH ROW EXECUTE FUNCTION sw_social.reject_history_mutation();
 CREATE TRIGGER social_context_event_append_only
 BEFORE UPDATE OR DELETE ON sw_social.social_context_event
 FOR EACH ROW EXECUTE FUNCTION sw_social.reject_history_mutation();
