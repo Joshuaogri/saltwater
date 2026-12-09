@@ -28,6 +28,7 @@ from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16Specia
 from runtime.postgres_investigation_port import PostgresInvestigationPort
 from runtime.bp16_npc_readiness import PostgresBP16NPCReadinessReader
 from runtime.bp16_npc_assignment_service import PostgresBP16NPCAssignmentService
+from runtime.bp16_npc_task_result_service import PostgresBP16NPCTaskResultService
 from runtime.bp16_npc_investigation_supervisor import BP16NPCInvestigationSupervisor
 from runtime.postgres_bp30_authority import PostgresBP30AuthorityResolver
 from runtime.bp05_chief_renewal_scheduler import (
@@ -152,6 +153,7 @@ class PostgresPlayerApplication:
     investigations: PostgresBP16PlayerService | None = None
     specialist_workflow: PostgresBP16SpecialistWorkflowService | None = None
     npc_investigation_supervisor: BP16NPCInvestigationSupervisor | None = None
+    npc_investigation_task_service: PostgresBP16NPCTaskResultService | None = None
 
     def restart_reconciliation_snapshot(self) -> dict:
         """Expose durable unfinished BP11 work to the NPC Director before resuming."""
@@ -281,6 +283,7 @@ def create_postgres_player_application(
     npc_commander_selector: Callable[..., str] | None = None,
     npc_investigation_proposal_provider: Callable[[int], Any] | None = None,
     npc_investigation_context_provider: Callable[[str, str, int], Any] | None = None,
+    npc_investigation_task_action_provider: Callable[[int], Any] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -301,6 +304,11 @@ def create_postgres_player_application(
         raise TypeError("npc_investigation_proposal_provider must be a trusted callable")
     if npc_investigation_context_provider is not None and not callable(npc_investigation_context_provider):
         raise TypeError("npc_investigation_context_provider must be a trusted callable")
+    if npc_investigation_task_action_provider is not None:
+        if not callable(npc_investigation_task_action_provider):
+            raise TypeError("npc_investigation_task_action_provider must be a trusted callable")
+        if npc_investigation_proposal_provider is None:
+            raise ValueError("NPC task-action provider requires the assignment and context providers")
     # Default BP12 to canonical read-only incident and command-authority readers.
     # A host may still inject an established selector/provider explicitly.
     if incident_supervision_provider is None:
@@ -382,14 +390,27 @@ def create_postgres_player_application(
     command_options["specialist_workflow"] = specialist_workflow
     investigations.attach_specialist_workflow(specialist_workflow)
     npc_investigation_supervisor = None
+    npc_investigation_task_service = None
     if npc_investigation_proposal_provider is not None:
         assignment_service = PostgresBP16NPCAssignmentService(
             PostgresInvestigationPort(connect), PostgresBP16NPCReadinessReader(connect),
             investigations.access_policy, PostgresBP30AuthorityResolver(connect),
             npc_investigation_context_provider,
         )
+        supervisor_options = {}
+        if npc_investigation_task_action_provider is not None:
+            npc_investigation_task_service = PostgresBP16NPCTaskResultService(
+                PostgresInvestigationPort(connect), PostgresBP16NPCReadinessReader(connect),
+                investigations.access_policy, PostgresBP30AuthorityResolver(connect),
+                npc_investigation_context_provider,
+            )
+            supervisor_options = {
+                "task_service": npc_investigation_task_service,
+                "next_task_action": npc_investigation_task_action_provider,
+            }
         npc_investigation_supervisor = BP16NPCInvestigationSupervisor(
             assignment_service, npc_investigation_proposal_provider,
+            **supervisor_options,
         )
     if dispatch_console is not None:
         command_options["dispatch_console"] = dispatch_console
@@ -526,6 +547,7 @@ def create_postgres_player_application(
         investigations=investigations,
         specialist_workflow=specialist_workflow,
         npc_investigation_supervisor=npc_investigation_supervisor,
+        npc_investigation_task_service=npc_investigation_task_service,
         simulation_director=simulation_director,
         event_engine=event_engine,
         event_handler_count=len(event_handlers) + (3 if event_engine is not None else 0),
