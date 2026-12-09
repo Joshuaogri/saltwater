@@ -62,7 +62,7 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         self.assertEqual([kind for kind, _ in outcomes].count("saved"), 1, outcomes)
         self.assertEqual([kind for kind, _ in outcomes].count("conflict"), 1, outcomes)
         winner = port.get("INV-BP16-CONCURRENT")
-        self.assertEqual(winner.version, 1)  # Domain version is not the SQL record version.
+        self.assertEqual(winner.version, 2)  # One accepted domain edit advances the snapshot version.
         self.assertEqual(len(winner.tasks), 1)
         self.assertIn(winner.tasks[0].task_id,
             {"TASK-CONCURRENT-LEFT", "TASK-CONCURRENT-RIGHT"})
