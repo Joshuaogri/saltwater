@@ -1,4 +1,5 @@
 name: Saltwater fast feedback
+# BP12 NPC escalation, major-incident command and accepted shift-handover extensions are covered in incident-command and runtime-orchestration groups.
 
 on:
   push:
