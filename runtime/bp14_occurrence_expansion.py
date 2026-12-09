@@ -91,6 +91,20 @@ def setting_context_code_for_pattern(context_code: str) -> str:
     """Resolve catalogue location context to one coherent fictional city setting."""
     if not isinstance(context_code, str) or not context_code:
         raise ValueError("scenario context pattern code is required")
+    if context_code in {"WATERWAY", "PROTECTED_HABITAT", "WASTE_FACILITY", "WILDLIFE_HABITAT"}:
+        return "ENVIRONMENTAL_AND_LAND_USE"
+    if context_code in {"VETERINARY_SERVICE", "ANIMAL_CARE_FACILITY", "MARKETPLACE"}:
+        return "ANIMAL_AND_VETERINARY"
+    if context_code in {"COURT_FACILITY", "CUSTODY_FACILITY", "WITNESS_COMMUNITY", "POLICE_INSTITUTION"}:
+        return "COURT_AND_JUSTICE"
+    if context_code in {"TAX_AUTHORITY", "INSURANCE_SERVICE", "PORT_LOGISTICS"}:
+        return "FINANCIAL_AND_REGULATORY"
+    if context_code in {"VESSEL", "COASTAL_HARBOUR", "SHIPPING_OPERATOR", "FISHERIES", "PORT_AUTHORITY", "OFFSHORE_SITE"}:
+        return "MARITIME_AND_VESSEL"
+    if context_code in {"PUBLIC_VENUE", "CIVIC_SPACE"}:
+        return "PUBLIC_ORDER_AND_EVENTS"
+    if context_code in {"BORDER_OFFICE", "IMMIGRATION_SERVICE"}:
+        return "BORDER_AND_MIGRATION"
     if context_code.startswith(("RESIDENTIAL", "OCCUPIED_RESIDENCE", "PRIVATE_RESIDENCE", "VACANT_RESIDENCE", "PERSONAL_RELATIONSHIP", "PRIVATE_RELATIONSHIP")):
         return "RESIDENTIAL_DAILY_LIFE"
     if context_code.startswith("RETAIL") or context_code in {"CASH_COLLECTION"}:
