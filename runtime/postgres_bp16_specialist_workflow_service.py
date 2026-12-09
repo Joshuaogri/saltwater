@@ -73,6 +73,12 @@ class PostgresBP16SpecialistWorkflowService:
         investigation_idempotency_key: str,
         owner_event_id: str, owner_idempotency_key: str,
     ) -> dict:
+        try:
+            require_investigation_access(self._access, actor_ref=actor_ref,
+                action="dispatch_specialist", investigation_id=investigation_id,
+                purpose="specialist_request")
+        except PermissionError as exc:
+            raise SpecialistDispatchError("BP42 denied specialist dispatch before record retrieval") from exc
         versioned = self._investigations.get_versioned(investigation_id)
         if versioned is None:
             raise SpecialistDispatchError("investigation not found")
@@ -132,6 +138,12 @@ class PostgresBP16SpecialistWorkflowService:
         tick: int, reason: str, event_id: str, idempotency_key: str,
         **operation_args,
     ) -> dict:
+        try:
+            require_investigation_access(self._access, actor_ref=actor_ref,
+                action="dispatch_specialist", investigation_id=investigation_id,
+                purpose="specialist_request")
+        except PermissionError as exc:
+            raise SpecialistDispatchError("BP42 denied specialist progression before record retrieval") from exc
         versioned = self._investigations.get_versioned(investigation_id)
         if versioned is None:
             raise SpecialistDispatchError('investigation not found')
