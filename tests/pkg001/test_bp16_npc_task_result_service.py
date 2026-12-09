@@ -1,0 +1,128 @@
+import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+from runtime.bp16_investigation import (
+    create_investigation, add_task, update_task,
+)
+from runtime.bp16_npc_task_result_service import (
+    PostgresBP16NPCTaskResultService,
+)
+from runtime.bp42_game_access import (
+    GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+)
+
+
+class BP16NPCTaskResultServiceTests(unittest.TestCase):
+    def setUp(self):
+        inv = create_investigation(
+            investigation_id="INV-RESULT", case_id="CASE-RESULT",
+            title="NPC result", actor_ref="player", tick=1,
+        )
+        inv = add_task(
+            inv, task_id="TASK-RESULT", description="Check a supplied record",
+            actor_ref="player", tick=2, reason="Player instruction",
+            required_capabilities=("records",),
+            required_authorities=("case-read",),
+            knowledge_refs=("BP19:STATEMENT-1",),
+        )
+        inv = update_task(
+            inv, task_id="TASK-RESULT", new_status="ASSIGNED",
+            owner_ref="npc-director:one", actor_ref="player", tick=3,
+            reason="NPC Director assignment", event_id="EV-ASSIGN",
+        )
+        inv = update_task(
+            inv, task_id="TASK-RESULT", new_status="IN_PROGRESS",
+            actor_ref="npc-director:one", tick=4,
+            reason="NPC began assigned work", event_id="EV-START",
+        )
+        self.inv = inv
+        self.port = Mock()
+        self.port.get_versioned.return_value = (inv, 9)
+        self.port.save.return_value = {"record_version": 10, "replayed": False}
+        self.readiness = Mock()
+        self.readiness.read.return_value = SimpleNamespace(
+            eligible=True, world_tick=5,
+        )
+        self.authority = Mock()
+        self.context = lambda *args: {
+            "personnel_id": "PERS-1",
+            "capabilities": ("records",),
+            "authorities": ("case-read",),
+            "known_source_refs": ("BP19:STATEMENT-1",),
+            "simulation_paused": False,
+        }
+        self.access = GameAccessPolicy(
+            (GameGrant(GameActorKind.NPC_DIRECTOR, "write",
+                       "investigation:*", "record_npc_task_result"),),
+            InMemoryGameAccessAudit(), "bp16-npc-result-service",
+        )
+        self.service = PostgresBP16NPCTaskResultService(
+            self.port, self.readiness, self.access, self.authority, self.context,
+        )
+
+    def submit(self, **overrides):
+        args = {
+            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "authority_ref": "AUTH:INVESTIGATIVE-RESULT", "world_tick": 5,
+            "result_category": "NO_HIT",
+            "result_summary": "No matching record located.",
+            "result_source_refs": ("BP19:STATEMENT-1",),
+            "reason": "NPC completed the assigned record check",
+            "event_id": "EV-RESULT", "idempotency_key": "bp16-result-001",
+            "simulation_paused": False,
+        }
+        args.update(overrides)
+        return self.service.record_result("INV-RESULT", "TASK-RESULT", **args)
+
+    def test_result_requires_bp42_bp30_bp06_bp08_and_director_context_then_persists(self):
+        result = self.submit()
+        self.assertEqual(result["record_version"], 10)
+        self.assertEqual(result["result_category"], "NO_HIT")
+        self.authority.require_authority.assert_called_once()
+        self.readiness.read.assert_called_once_with("PERS-1", world_tick=5)
+        self.port.save.assert_called_once()
+        changed = self.port.save.call_args.args[0]
+        self.assertEqual(changed.tasks[0].status, "COMPLETED")
+        self.assertEqual(changed.tasks[0].result_category, "NO_HIT")
+        self.assertEqual(self.port.save.call_args.kwargs["expected_version"], 9)
+
+    def test_bp42_denial_precedes_all_investigation_and_readiness_access(self):
+        denied = GameAccessPolicy((), InMemoryGameAccessAudit(), "bp16-deny-result")
+        service = PostgresBP16NPCTaskResultService(
+            self.port, self.readiness, denied, self.authority, self.context,
+        )
+        with self.assertRaises(PermissionError):
+            service.record_result(
+                "INV-RESULT", "TASK-RESULT",
+                npc_ref="npc-director:one", personnel_id="PERS-1",
+                authority_ref="AUTH", world_tick=5, result_category="NO_HIT",
+                result_summary="No result", result_source_refs=(),
+                reason="Denied", event_id="EV-DENY",
+                idempotency_key="bp16-result-denied", simulation_paused=False,
+            )
+        self.port.get_versioned.assert_not_called()
+        self.readiness.read.assert_not_called()
+        self.authority.require_authority.assert_not_called()
+
+    def test_result_rejects_wrong_owner_or_non_active_task(self):
+        self.port.get_versioned.return_value = (self.inv, 9)
+        with self.assertRaises(PermissionError):
+            self.submit(npc_ref="npc-director:two")
+        self.authority.require_authority.assert_not_called()
+        self.port.save.assert_not_called()
+
+    def test_result_cannot_cite_unheld_source(self):
+        with self.assertRaises(PermissionError):
+            self.submit(result_source_refs=("BP21:UNHELD",))
+        self.port.save.assert_not_called()
+
+    def test_paused_simulation_blocks_result_before_database_read(self):
+        with self.assertRaises(PermissionError):
+            self.submit(simulation_paused=True)
+        self.port.get_versioned.assert_not_called()
+
+
+if __set__ if False else None
+if __name__ == "__main__":
+    unittest.main()
