@@ -52,6 +52,7 @@ class SuspectRole:
     sensitivity: str = "STANDARD"
     restricted_to: tuple[str, ...] = ()
     alternatives: tuple[str, ...] = ()
+    legal_process_refs: tuple[str, ...] = ()
 
 
 def _actor(value):
@@ -173,3 +174,79 @@ def authorised_role_view(role_record, *, case_id, principal, include_restricted=
         "scope": role_record.scope, "alternatives": role_record.alternatives,
         "history": role_record.events,
     }
+
+
+
+def authorised_role_view_bp42(role_record, *, actor, policy, purpose="active_play"):
+    """Project BP18 fields only after BP42 authorises the case and each field."""
+    from runtime.bp42_game_access import GameAccessError, GameActor
+    if not isinstance(actor, GameActor):
+        raise SuspectError("a canonical BP42 game actor is required")
+    resource = f"case/{role_record.case_id}/suspect-role/{role_record.role_id}"
+    fields = ("role_id", "person_ref", "case_id", "role", "state", "basis",
+              "source_refs", "identity_kind", "confidence", "limitations",
+              "scope", "alternatives", "history", "legal_process_refs")
+    try:
+        policy.require_fields(actor, fields, action="suspect.read",
+                              resource=resource, purpose=purpose)
+    except GameAccessError as exc:
+        raise SuspectError("BP42 denied BP18 role disclosure") from exc
+    return {
+        "role_id": role_record.role_id, "person_ref": role_record.person_ref,
+        "case_id": role_record.case_id, "role": role_record.role,
+        "state": role_record.state, "basis": role_record.basis,
+        "source_refs": role_record.source_refs, "identity_kind": role_record.identity_kind,
+        "confidence": role_record.confidence, "limitations": role_record.limitations,
+        "scope": role_record.scope, "alternatives": role_record.alternatives,
+        "history": role_record.events, "legal_process_refs": role_record.legal_process_refs,
+    }
+
+
+def link_bp27_legal_process(role_record, *, legal_process, actor, tick, event_id):
+    """Link a BP27 charge-authorised process without creating or deciding a charge."""
+    _actor(actor)
+    if (getattr(legal_process, "case_ref", None) != role_record.case_id
+            or getattr(legal_process, "person_ref", None) != role_record.person_ref):
+        raise SuspectError("BP27 legal process must match this exact person and case")
+    if (getattr(legal_process, "status", None) not in {"CHARGE_AUTHORISED", "FILED"}
+            or not getattr(legal_process, "charge_ref", None)):
+        raise SuspectError("BP18 can link only a BP27-authorised charge")
+    referral = getattr(legal_process, "referral_id", None)
+    if not isinstance(referral, str) or not referral.strip():
+        raise SuspectError("BP27 referral identity is required")
+    if referral in role_record.legal_process_refs:
+        raise SuspectError("BP27 legal process is already linked")
+    _tick(tick, role_record.events[-1].tick + 1)
+    _event_id(event_id, role_record.events)
+    event = RoleEvent(event_id, actor, tick, "BP27_CHARGE_LINKED", referral)
+    return replace(role_record,
+                   legal_process_refs=role_record.legal_process_refs + (referral,),
+                   events=role_record.events + (event,))
+
+
+def persist_role_bp38(role_record, *, store, actor_ref, tick, idempotency_key):
+    """Write a BP18 snapshot through BP38's injected store adapter.
+
+    An InMemoryRecordStore is preview/test persistence only; this function does
+    not claim BP39 durable storage or recovery.
+    """
+    from dataclasses import asdict
+    payload = {
+        "role_id": role_record.role_id, "person_ref": role_record.person_ref,
+        "case_id": role_record.case_id, "role": role_record.role,
+        "state": role_record.state, "basis": role_record.basis,
+        "source_refs": list(role_record.source_refs), "identity_kind": role_record.identity_kind,
+        "confidence": role_record.confidence, "limitations": list(role_record.limitations),
+        "scope": role_record.scope, "sensitivity": role_record.sensitivity,
+        "restricted_to": list(role_record.restricted_to),
+        "alternatives": list(role_record.alternatives),
+        "legal_process_refs": list(role_record.legal_process_refs),
+        "events": [asdict(event) for event in role_record.events],
+    }
+    return store.create_record(
+        owner_domain="investigations", record_type="suspect.role",
+        schema_version=1, payload=payload,
+        references=(f"case:{role_record.case_id}", f"person:{role_record.person_ref}"),
+        source_ref=f"source:{role_record.source_refs[0]}",
+        actor_ref=actor_ref, recorded_tick=tick, idempotency_key=idempotency_key,
+    )
