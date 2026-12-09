@@ -6,7 +6,8 @@ from runtime.bp36_social_context import (
     SocialContextError, add_household_member, create_household,
     create_relationship, end_household_membership, transition_relationship,
     read_relationship, read_household, read_household_membership,
-    bp36_bp03_knowledge_restore_validator, bp42_social_context_authorizer,
+    bp36_bp03_knowledge_restore_validator, bp36_social_context_restore_validator,
+    bp42_social_context_authorizer,
     PostgresBP03PersonKnowledgeReader,
 )
 
@@ -327,6 +328,67 @@ class BP36SocialContextTests(unittest.TestCase):
         gate = bp36_bp03_knowledge_restore_validator(lambda: conn, 120)({})
         self.assertEqual(gate["status"], "fail")
         self.assertEqual(gate["invalid_chronology_or_source_count"], 2)
+        self.assertTrue(conn.closed)
+
+
+    def test_bp39_social_context_restore_validator_passes_consistent_owner_history(self):
+        class Cursor:
+            def __init__(self): self.calls = []
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, query, params): self.calls.append((query, params))
+            def fetchone(self): return (3, 3, 4, 1, 2, 7, 0)
+        class Connection:
+            def __init__(self): self.cursor_value = Cursor(); self.closed = False
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return self.cursor_value
+            def close(self): self.closed = True
+        conn = Connection()
+        validate = bp36_social_context_restore_validator(lambda: conn, 106)
+        gate = validate({"checkpoint_id": "checkpoint:bp39"})
+        self.assertEqual(gate["status"], "pass")
+        self.assertEqual(gate["relationship_state_version_count"], 3)
+        self.assertEqual(gate["household_membership_count"], 2)
+        self.assertEqual(gate["invalid_record_count"], 0)
+        self.assertEqual(len(conn.cursor_value.calls[0][1]), 6)
+        self.assertIn("relationship_state_version", conn.cursor_value.calls[0][0])
+        self.assertIn("household_membership", conn.cursor_value.calls[0][0])
+        self.assertTrue(conn.closed)
+
+    def test_bp39_social_context_restore_validator_fails_on_invalid_history(self):
+        class Cursor:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, query, params): pass
+            def fetchone(self): return (3, 3, 4, 1, 2, 7, 2)
+        class Connection:
+            def __init__(self): self.closed = False
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor()
+            def close(self): self.closed = True
+        conn = Connection()
+        gate = bp36_social_context_restore_validator(lambda: conn, 106)({"checkpoint_id": "checkpoint:bp39"})
+        self.assertEqual(gate["status"], "fail")
+        self.assertEqual(gate["invalid_record_count"], 2)
+        self.assertTrue(conn.closed)
+
+    def test_bp39_social_context_restore_validator_fails_closed_on_query_error(self):
+        class Cursor:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def execute(self, query, params): raise RuntimeError("restore target unavailable")
+        class Connection:
+            def __init__(self): self.closed = False
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def cursor(self): return Cursor()
+            def close(self): self.closed = True
+        conn = Connection()
+        gate = bp36_social_context_restore_validator(lambda: conn, 106)({"checkpoint_id": "checkpoint:bp39"})
+        self.assertEqual(gate["status"], "fail")
+        self.assertEqual(gate["reason"], "bp36_social_context_restore_validation_failed")
         self.assertTrue(conn.closed)
 
 
