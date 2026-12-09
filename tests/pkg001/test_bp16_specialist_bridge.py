@@ -49,7 +49,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(replay_registry, registry)
         return changed, result
 
-    def test_dispatch_calls_all_eleven_existing_specialist_owners(self):
+    def test_dispatch_calls_ten_specialist_owners_with_bp26_separately_gated(self):
         payloads = {
             "BP17": {"participant_id":"P17-1","person_ref":"PERSON-1","role":"WITNESS","source_ref":"BP19:STMT-1"},
             "BP18": {"role_id":"R18-1","person_ref":"PERSON-2","role":"SUSPECT","basis":"Unverified allegation","source_refs":["BP19:STMT-2"]},
@@ -60,7 +60,6 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             "BP23": {"exhibit_id":"EXH23-1","description":"Unexamined item","category":"DOCUMENT","source_refs":["BP22:SCENE-1"]},
             "BP24": {"examination_id":"EXAM24-1","exhibit_refs":["BP23:EXH-1"],"purpose":"Examination request","question":"What can be observed?","discipline":"DOCUMENT","method_ref":"METHOD:1"},
             "BP25": {"action":"warrant","warrant_id":"WARRANT25-1","target_ref":"PROPERTY-1","target_kind":"PREMISES","scope":["Defined premises only"],"expiry_ref":"TICK:100"},
-            "BP26": {"custody_id":"CUSTODY26-1","arrest_ref":"BP25:ARREST-1","person_ref":"PERSON-3","facility_ref":"FACILITY-1","cell_ref":"CELL-1","receiving_npc_ref":"npc-director:custody-1","arrest_status":"COMPLETED"},
             "BP27": {"referral_id":"LEGAL27-1","person_ref":"PERSON-2","offence_ref":"BP13:OFFENCE-1","source_refs":["BP19:STMT-2"],"reason":"Submit a source-linked legal referral"},
         }
         for owner, payload in payloads.items():
@@ -172,7 +171,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
                 actor_ref="player", tick=3, event_id="E1", access_policy=self.access_policy)
         changed, registry, _ = dispatch_specialist_request(inv, SpecialistRegistry(),
             request_id="REQ-BP20", payload={"operation_id":"OP-1","purpose":"Purpose","scope":"Scope"},
-            actor_ref="player", tick=3, event_id="E1")
+            actor_ref="player", tick=3, event_id="E1", access_policy=self.access_policy)
         with self.assertRaises(SpecialistDispatchError):
             dispatch_specialist_request(changed, registry, request_id="REQ-BP20",
                 payload={"operation_id":"OP-2","purpose":"Purpose","scope":"Scope"},
