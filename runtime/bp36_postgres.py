@@ -437,10 +437,12 @@ class BP36PostgresWriter:
                     row = cur.fetchone()
                     if not row:
                         return None
+                    # Household authorization does not implicitly grant access
+                    # to each linked membership record. Discover IDs only, authorize
+                    # every membership, then fetch protected membership details.
                     cur.execute(
                         """
-                        SELECT m.membership_id::text,m.person_id,m.role,m.status,
-                               m.start_tick,m.end_tick
+                        SELECT m.membership_id::text
                         FROM sw_social.household_membership m
                         WHERE m.household_id=%s::uuid
                           AND NOT EXISTS (
@@ -451,7 +453,29 @@ class BP36PostgresWriter:
                         """,
                         (household_id,),
                     )
-                    memberships = cur.fetchall()
+                    membership_ids = [item[0] for item in cur.fetchall()]
+                    for membership_id in membership_ids:
+                        require_social_context_access(
+                            authorize=self._authorize, actor_kind=actor_kind,
+                            actor_ref=actor_ref,
+                            action="social_context.membership.read",
+                            resource=f"membership:{membership_id}",
+                            purpose="social_context_access",
+                        )
+                    if membership_ids:
+                        cur.execute(
+                            """
+                            SELECT membership_id::text,person_id,role,status,
+                                   start_tick,end_tick
+                            FROM sw_social.household_membership
+                            WHERE membership_id = ANY(%s::uuid[])
+                            ORDER BY start_tick,membership_id
+                            """,
+                            (membership_ids,),
+                        )
+                        memberships = cur.fetchall()
+                    else:
+                        memberships = []
             return {
                 "household_id": row[0], "premises_ref": row[1],
                 "temporary_basis": row[2], "status": row[3],
