@@ -181,3 +181,20 @@ Every legacy acceptance criterion is mapped to its consolidated parent outcome. 
 - Passed criteria from mapping alone: **0**
 - The focused implementation suite is `tests/pkg001/test_bp18_suspects_offenders.py`. Its individual test methods must be mapped to parent criteria and run against a recorded commit before any BP18 verification upgrade.
 - Current BP18 verification remains as previously recorded; catalogue reduction does not imply completion.
+
+## Existing BP18 focused-test mapping
+
+Source: `tests/pkg001/test_bp18_suspects_offenders.py` (8 test methods).
+
+| Existing test | Parent criterion(s) |
+|---|---|
+| `test_role_references_existing_person_and_case` | BP18-AT-01, BP18-AT-02 |
+| `test_suspicion_starts_proposed_not_guilt` | BP18-AT-03 |
+| `test_role_requires_basis_and_source` | BP18-AT-03 |
+| `test_status_transition_is_audited` | BP18-AT-04 |
+| `test_invalid_transition_rejected` | BP18-AT-04 |
+| `test_duplicate_event_and_non_monotonic_tick_rejected` | BP18-AT-04, BP18-AT-11 |
+| `test_sources_are_linked_and_history_append_only` | BP18-AT-05, BP18-AT-11 |
+| `test_records_are_immutable` | BP18-AT-04, BP18-AT-11 |
+
+**Coverage limitation:** the focused suite does not by itself demonstrate the full cross-case, court-status, multi-person offence, specialist-owner, hidden-truth, permission, population-cap or restore requirements. These are not marked passed by the mapping.
