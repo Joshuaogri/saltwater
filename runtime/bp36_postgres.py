@@ -117,6 +117,7 @@ class BP36PostgresWriter:
                         payload={
                             "relationship_type": relationship_type,
                             "person_ids": list(person_ids),
+                            "basis": basis,
                             "directionality": directionality,
                             "confidence": confidence,
                             "visibility": visibility,
@@ -165,6 +166,7 @@ class BP36PostgresWriter:
                              "directionality": directionality,
                              "confidence": confidence,
                              "visibility": visibility,
+                             "basis": basis,
                          })),
                     )
             return relationship_id
@@ -371,7 +373,8 @@ class BP36PostgresWriter:
                     replay = _existing_event(
                         cur, idempotency_key=idempotency_key,
                         event_kind="HOUSEHOLD_CREATED", actor_ref=actor_ref,
-                        source_ref=source_ref, tick=tick, payload={},
+                        source_ref=source_ref, tick=tick,
+                        payload={"premises_ref": premises_ref, "temporary_basis": temporary_basis},
                     )
                     if replay is not None:
                         return replay
@@ -394,9 +397,10 @@ class BP36PostgresWriter:
                           (aggregate_kind,aggregate_id,event_kind,effective_tick,
                            actor_kind,actor_ref,source_ref,reason,idempotency_key,event_payload)
                         VALUES ('household',%s::uuid,'HOUSEHOLD_CREATED',%s,
-                                %s,%s,%s,'household formed',%s,'{}'::jsonb)
+                                %s,%s,%s,'household formed',%s,%s::jsonb)
                         """,
-                        (household_id, tick, actor_kind, actor_ref, source_ref, idempotency_key),
+                        (household_id, tick, actor_kind, actor_ref, source_ref, idempotency_key,
+                         json.dumps({"premises_ref": premises_ref, "temporary_basis": temporary_basis})),
                     )
             return household_id
         except SocialContextError:
