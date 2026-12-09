@@ -83,6 +83,12 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             tick=82004, reason="Activate interview", event_id="EV-OWNER-ACTIVE",
             idempotency_key="bp16:atomic-dispatch:owner-active", state="ACTIVE")
         self.assertEqual(active["owner_record_version"], 2)
+        active_replay = service.progress("INV-BP16-ATOMIC-DISPATCH",
+            "REQ-BP16-ATOMIC-DISPATCH", "INTERVIEW", operation="STATE",
+            actor_ref="player", authority_ref="AUTH:BP30:ATOMIC-DISPATCH",
+            tick=82004, reason="Activate interview", event_id="EV-OWNER-ACTIVE",
+            idempotency_key="bp16:atomic-dispatch:owner-active", state="ACTIVE")
+        self.assertTrue(active_replay["replayed"])
         turn = service.progress("INV-BP16-ATOMIC-DISPATCH",
             "REQ-BP16-ATOMIC-DISPATCH", "INTERVIEW", operation="TURN",
             actor_ref="player", authority_ref="AUTH:BP30:ATOMIC-DISPATCH",
@@ -95,6 +101,17 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         restored = owner_port.get_dispatches("INV-BP16-ATOMIC-DISPATCH")[0].dispatch.source_record
         self.assertEqual(restored.state, "ACTIVE")
         self.assertEqual(restored.turns[0].turn_id, "TURN-BP16-ATOMIC")
+        progressed = investigation_port.get("INV-BP16-ATOMIC-DISPATCH")
+        progress_items = [item for item in progressed.items if item.kind == "SPECIALIST_PROGRESS"]
+        self.assertEqual({item.record_id for item in progress_items},
+            {"EV-OWNER-ACTIVE","EV-OWNER-TURN"})
+        with connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT count(*) FROM sw_police.case_event WHERE investigation_id=%s AND investigation_event_id IN (%s,%s)",
+                    ("INV-BP16-ATOMIC-DISPATCH","EV-OWNER-ACTIVE:BP16","EV-OWNER-TURN:BP16"),
+                )
+                self.assertEqual(cur.fetchone()[0], 2)
         replay = service.dispatch("INV-BP16-ATOMIC-DISPATCH",
             "REQ-BP16-ATOMIC-DISPATCH", payload, actor_ref="player", tick=82006,
             event_id="REQ-BP16-ATOMIC-DISPATCH:DISPATCH",
