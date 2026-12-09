@@ -278,7 +278,7 @@ def progress_bp19_interview(investigation: Investigation, registry: SpecialistRe
             if not isinstance(state, str) or not isinstance(event_id, str):
                 raise SpecialistDispatchError("state progression requires state and event ID")
             changed = bp19.change_state(dispatch.source_record, state=state,
-                actor=actor_ref, tick=tick, event_id=event_id, detail=detail or reason)
+                actor=actor_ref, tick=tick, event_id=event_id, detail=detail)
         elif operation == "TURN":
             if not all(isinstance(x, str) and x.strip()
                        for x in (turn_id, speaker_ref, kind, content)):
@@ -923,7 +923,7 @@ def progress_bp18_suspect_role(investigation, registry, *, request_id, actor_ref
                 tick=tick, event_id=event_id, source_refs=source_refs, detail=detail or reason)
         elif operation == 'SOURCE':
             changed = bp18.add_source(dispatch.source_record, source_ref=source_ref,
-                actor=actor_ref, tick=tick, event_id=event_id, detail=detail)
+                actor=actor_ref, tick=tick, event_id=event_id, detail=detail or reason)
         else:
             raise SpecialistDispatchError('unsupported BP18 suspect-role operation')
         return _replace_owner_record(registry, dispatch, changed)
