@@ -138,6 +138,35 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(dict(inference.attributes)["examiner_interpretation_ref"], "BP24-INTERP-1")
         self.assertNotEqual(examiner.record_id, inference.record_id)
 
+
+    def test_original_and_summary_source_representations_cannot_be_conflated(self):
+        from runtime.bp16_investigation import link_source_representation
+        inv = link_source(self.inv, source_ref="BP19:ORIGINAL-1", source_version="v1",
+            actor_ref="player", tick=2, reason="Link original interview",
+            event_id="ORIGINAL-LINK")
+        inv = link_source(inv, source_ref="BP19:SUMMARY-1", source_version="v2",
+            actor_ref="player", tick=3, reason="Link interview summary",
+            event_id="SUMMARY-LINK")
+        inv = link_source_representation(inv, representation_id="REP-ORIGINAL",
+            source_ref="BP19:ORIGINAL-1", source_version="v1",
+            representation_kind="ORIGINAL", derived_from_ref=None,
+            actor_ref="player", tick=4, reason="Record original", event_id="REP-O")
+        inv = link_source_representation(inv, representation_id="REP-SUMMARY",
+            source_ref="BP19:SUMMARY-1", source_version="v2",
+            representation_kind="SUMMARY", derived_from_ref="BP19:ORIGINAL-1",
+            actor_ref="player", tick=5, reason="Record derivative", event_id="REP-S")
+        original = dict(next(x for x in inv.items if x.record_id=="REP-ORIGINAL").attributes)
+        summary = dict(next(x for x in inv.items if x.record_id=="REP-SUMMARY").attributes)
+        self.assertEqual(original["representation_kind"], "ORIGINAL")
+        self.assertEqual(summary["representation_kind"], "SUMMARY")
+        self.assertEqual(summary["derived_from_ref"], "BP19:ORIGINAL-1")
+        self.assertFalse(summary["content_copied"])
+        with self.assertRaises(InvestigationError):
+            link_source_representation(inv, representation_id="REP-BAD",
+                source_ref="BP19:SUMMARY-1", source_version="v2",
+                representation_kind="ORIGINAL", derived_from_ref="BP19:ORIGINAL-1",
+                actor_ref="player", tick=6, reason="Mislabel summary", event_id="REP-BAD")
+
     def test_plan_report_and_paginated_register_are_explicitly_neutral(self):
         from runtime.bp16_investigation import create_plan_version, create_investigation_report, investigation_register_page, investigation_completion_state
         inv = create_plan_version(self.inv, plan_id="PLAN-1", version=1,
