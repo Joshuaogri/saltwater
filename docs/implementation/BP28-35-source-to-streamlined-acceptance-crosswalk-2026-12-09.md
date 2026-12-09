@@ -61,7 +61,7 @@ The formal denominator for BP28–BP35 is 80 criteria: 9, 9, 10, 10, 10, 10, 12 
 | BP30-AT-09 | Downstream divisions consume versioned governance decisions | Specialist owner-route, real BP19–BP27 API and unlisted-route denial tests |
 | BP30-AT-10 | Durable authority records and recovery with BP43 evidence | PostgreSQL resolver and SQL recovery acceptance assets exist; no claim of production migration or live Neon verification |
 
-**Important scope note:** BP30 source documents a substantial NPC promotion-review service, downstream owner acknowledgements and references to a disposable QA run. The notification provider receipt remains in-memory, and the source itself says the transactional delivery-to-review/cross-owner outbox remains a release gate. Database proposal/SQL assets are not production persistence. Do not treat reference designs or file presence as completed durable integration.
+**Important scope note:** BP30 source documents a substantial NPC promotion-review service and downstream owner acknowledgements. The BP30-to-BP41 handoff now supplies explicit BP42-authorized actor context for notification creation, provider-receipt recording and recipient acknowledgement; the BP41 reference adapter fails closed when its authorizer is absent or denies. The provider receipt remains an in-memory reference receipt, and the transactional delivery-to-review/cross-owner outbox remains a release gate. Database proposal/SQL assets are not production persistence. Do not treat this bounded handoff as completed durable integration.
 
 ## BP31 — Professional standards (10)
 
