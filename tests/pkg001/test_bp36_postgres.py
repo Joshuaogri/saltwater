@@ -82,11 +82,13 @@ class BP36PostgresWriterTests(unittest.TestCase):
             "social_context:relationships",
             "social_context_recording",
         ))
-        self.assertEqual(len(cursor.calls), 4)
-        self.assertIn("INSERT INTO sw_social.relationship_record", cursor.calls[0][0])
-        self.assertEqual(cursor.calls[1][1], (result, 101, 1))
-        self.assertEqual(cursor.calls[2][1], (result, 202, 2))
-        self.assertIn("INSERT INTO sw_social.social_context_event", cursor.calls[3][0])
+        self.assertEqual(len(cursor.calls), 6)
+        self.assertIn("pg_advisory_xact_lock", cursor.calls[0][0])
+        self.assertIn("idempotency_key", cursor.calls[1][0])
+        self.assertIn("INSERT INTO sw_social.relationship_record", cursor.calls[2][0])
+        self.assertEqual(cursor.calls[3][1], (result, 101, 1))
+        self.assertEqual(cursor.calls[4][1], (result, 202, 2))
+        self.assertIn("INSERT INTO sw_social.social_context_event", cursor.calls[5][0])
         self.assertTrue(conn.committed)
 
     def test_denied_relationship_write_never_opens_database(self):
@@ -138,7 +140,8 @@ class BP36PostgresWriterTests(unittest.TestCase):
             tick=12, idempotency_key="bp36:relationship:36",
         )
         self.assertEqual(result, "relationship-36")
-        self.assertEqual(len(cursor.calls), 1)
+        self.assertEqual(len(cursor.calls), 2)
+        self.assertIn("pg_advisory_xact_lock", cursor.calls[0][0])
         self.assertTrue(conn.committed)
 
     def test_household_exact_replay_returns_existing_id_without_mutation(self):
@@ -175,7 +178,8 @@ class BP36PostgresWriterTests(unittest.TestCase):
                 idempotency_key="bp36:household:2",
                 premises_ref="bp04:premises:88",
             )
-        self.assertEqual(len(cursor.calls), 1)
+        self.assertEqual(len(cursor.calls), 2)
+        self.assertIn("pg_advisory_xact_lock", cursor.calls[0][0])
         self.assertTrue(conn.rolled_back)
 
     def test_add_household_member_checks_household_and_writes_event(self):
@@ -198,13 +202,14 @@ class BP36PostgresWriterTests(unittest.TestCase):
             "household:00000000-0000-0000-0000-000000000036",
             "social_context_recording",
         ))
-        self.assertEqual(len(cursor.calls), 6)
-        self.assertIn("idempotency_key", cursor.calls[0][0])
-        self.assertIn("FOR UPDATE", cursor.calls[1][0])
-        self.assertIn("pg_advisory_xact_lock", cursor.calls[2][0])
-        self.assertIn("NOT EXISTS", cursor.calls[3][0])
-        self.assertIn("INSERT INTO sw_social.household_membership", cursor.calls[4][0])
-        self.assertIn("HOUSEHOLD_MEMBER_ADDED", cursor.calls[5][0])
+        self.assertEqual(len(cursor.calls), 7)
+        self.assertIn("pg_advisory_xact_lock", cursor.calls[0][0])
+        self.assertIn("idempotency_key", cursor.calls[1][0])
+        self.assertIn("FOR UPDATE", cursor.calls[2][0])
+        self.assertIn("pg_advisory_xact_lock", cursor.calls[3][0])
+        self.assertIn("NOT EXISTS", cursor.calls[4][0])
+        self.assertIn("INSERT INTO sw_social.household_membership", cursor.calls[5][0])
+        self.assertIn("HOUSEHOLD_MEMBER_ADDED", cursor.calls[6][0])
         self.assertTrue(conn.committed)
 
     def test_add_household_member_exact_replay_returns_existing_id_without_mutation(self):
@@ -252,14 +257,15 @@ class BP36PostgresWriterTests(unittest.TestCase):
             "membership:membership-active-36",
             "social_context_recording",
         ))
-        self.assertIn("idempotency_key", cursor.calls[0][0])
-        self.assertIn("FOR UPDATE", cursor.calls[1][0])
-        self.assertIn("supersedes_membership_id", cursor.calls[2][0])
-        self.assertEqual(cursor.calls[2][1], (
+        self.assertIn("pg_advisory_xact_lock", cursor.calls[0][0])
+        self.assertIn("idempotency_key", cursor.calls[1][0])
+        self.assertIn("FOR UPDATE", cursor.calls[2][0])
+        self.assertIn("supersedes_membership_id", cursor.calls[3][0])
+        self.assertEqual(cursor.calls[3][1], (
             "household-36", 202, "resident", "membership:source:end:1",
             "membership-active-36", 10, 20,
         ))
-        self.assertIn("HOUSEHOLD_MEMBER_ENDED", cursor.calls[3][0])
+        self.assertIn("HOUSEHOLD_MEMBER_ENDED", cursor.calls[4][0])
         self.assertTrue(conn.committed)
 
     def test_end_household_membership_exact_replay_returns_existing_successor(self):
@@ -314,7 +320,8 @@ class BP36PostgresWriterTests(unittest.TestCase):
             "social_context:households",
             "social_context_recording",
         ))
-        self.assertEqual(len(cursor.calls), 2)
+        self.assertEqual(len(cursor.calls), 4)
+        self.assertIn("pg_advisory_xact_lock", cursor.calls[0][0])
         self.assertTrue(conn.committed)
 
 
