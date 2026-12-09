@@ -66,7 +66,7 @@ For BP23 exhibits, `BP23:EXHIBIT-{exhibit_id}` resolves the exact suffix as the 
 
 ## Optional task deadlines
 
-BP16 uses the existing `due_tick` field and a read-only `task_deadline_status` view. Deadlines are measured only in simulation ticks; paused tasks report `PAUSED`, overdue status does not mutate or cancel the task, and no wall-clock scheduler is introduced. Acceptance remains pending until the focused and full CI checks pass.
+BP16 uses the existing `due_tick` field and a read-only `task_deadline_status` view, displayed in the player investigation view using the canonical game tick and lifecycle. Deadlines are measured only in simulation ticks; paused or absent-player sessions report `PAUSED`, overdue status does not mutate or cancel the task, and no wall-clock scheduler is introduced. Acceptance remains pending until focused and full CI checks pass.
 
 ## Current evidence position
 
