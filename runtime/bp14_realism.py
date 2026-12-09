@@ -82,7 +82,7 @@ def compatible_archetypes(rows: Iterable[dict[str, Any]], family_code: str) -> l
         "maritime_security": ("PORT", "VESSEL", "HARBOUR", "MARITIME", "SHIPPING", "FISHER", "LOGISTICS", "TRANSPORT", "OFFSHORE"),
         "environmental_offences": ("WATER", "INDUSTRIAL", "RESIDENTIAL", "COMMERCIAL", "CONSTRUCTION", "MARITIME", "HABITAT", "WASTE", "TRANSPORT", "PUBLIC"),
     }.get(category, ())
-    tokens = tuple(dict.fromkeys((*hints, *category_hints)))
+    tokens = tuple(dict.fromkeys(hints if hints else category_hints))
     if not tokens:
         return family_rows
     scored = []
