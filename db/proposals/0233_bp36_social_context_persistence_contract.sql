@@ -61,9 +61,10 @@ CREATE TABLE sw_social.household_membership (
   CHECK((status='ACTIVE' AND end_tick IS NULL) OR
         (status='ENDED' AND end_tick IS NOT NULL))
 );
-CREATE UNIQUE INDEX household_one_active_membership_idx
-  ON sw_social.household_membership(household_id,person_id)
-  WHERE status='ACTIVE';
+-- Current membership state is the leaf of an append-only successor chain.
+-- Do not constrain every historical ACTIVE version with a partial unique index.
+CREATE INDEX household_membership_household_person_idx
+  ON sw_social.household_membership(household_id,person_id,start_tick,membership_id);
 CREATE UNIQUE INDEX household_membership_one_successor_idx
   ON sw_social.household_membership(supersedes_membership_id)
   WHERE supersedes_membership_id IS NOT NULL;
