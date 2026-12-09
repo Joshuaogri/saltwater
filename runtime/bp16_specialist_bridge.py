@@ -550,6 +550,65 @@ def retrieve_specialist_record(investigation: Investigation, registry: Specialis
 
 
 
+
+def progress_bp27_legal_referral(investigation: Investigation, registry: SpecialistRegistry, *,
+                                 request_id: str, actor_ref: str, tick: int,
+                                 access_policy: GameAccessPolicy, operation: str,
+                                 event_id: str, reason: str = "",
+                                 decision: str | None = None,
+                                 decision_ref: str | None = None,
+                                 charge_ref: str | None = None,
+                                 source_ref: str | None = None,
+                                 court_ref: str | None = None,
+                                 filing_ref: str | None = None
+                                 ) -> tuple[SpecialistRegistry, Any]:
+    """Progress BP27 referral submission, charging decision, disclosure and BP28 filing."""
+    try:
+        require_investigation_access(access_policy, actor_ref=actor_ref,
+            action="dispatch_specialist", investigation_id=investigation.investigation_id,
+            purpose="specialist_request")
+    except PermissionError as exc:
+        raise SpecialistDispatchError("BP42 denied BP27 legal referral progression") from exc
+    dispatch = next((x for x in registry.dispatches
+        if x.request_id == request_id and x.owner_division == "BP27"), None)
+    if dispatch is None or dispatch.source_record.__class__.__name__ != "LegalProcess":
+        raise SpecialistDispatchError("a dispatched BP27 legal referral is required")
+    try:
+        record = dispatch.source_record
+        if operation == "SUBMIT":
+            changed = bp27.submit_referral(record, actor_ref=actor_ref,
+                tick=tick, event_id=event_id,
+                reason=reason or "Legal referral submitted for review")
+        elif operation == "DECISION":
+            if decision not in {"CHARGE", "NO_CHARGE", "DEFER"} or not isinstance(decision_ref, str) or not decision_ref.strip():
+                raise SpecialistDispatchError("legal decision requires CHARGE, NO_CHARGE or DEFER and a decision reference")
+            changed = bp27.decide_referral(record, decision=decision,
+                decision_ref=decision_ref, actor_ref=actor_ref, tick=tick,
+                event_id=event_id, reason=reason or f"Legal decision: {decision}",
+                charge_ref=charge_ref)
+        elif operation == "DISCLOSURE":
+            if not isinstance(source_ref, str) or not source_ref.strip():
+                raise SpecialistDispatchError("disclosure requires a source reference")
+            changed = bp27.add_disclosure_reference(record, source_ref=source_ref,
+                actor_ref=actor_ref, tick=tick, event_id=event_id,
+                reason=reason or "Disclosure reference recorded")
+        elif operation == "FILE":
+            if not all(isinstance(x, str) and x.strip() for x in (court_ref, filing_ref)):
+                raise SpecialistDispatchError("court filing requires court_ref and filing_ref")
+            changed = bp27.file_with_court(record, court_ref=court_ref,
+                filing_ref=filing_ref, actor_ref=actor_ref, tick=tick,
+                event_id=event_id, reason=reason or "Filed with BP28 court workflow")
+        else:
+            raise SpecialistDispatchError("BP27 operation must be SUBMIT, DECISION, DISCLOSURE or FILE")
+    except SpecialistDispatchError:
+        raise
+    except Exception as exc:
+        raise SpecialistDispatchError("BP27 rejected legal referral progression") from exc
+    updated = replace(dispatch, source_record=changed)
+    return SpecialistRegistry(tuple(updated if x.request_id == request_id else x
+        for x in registry.dispatches)), changed
+
+
 def record_bp25_arrest_execution(investigation: Investigation, registry: SpecialistRegistry, *, request_id: str,
                                  decision: str, decision_ref: str,
                                  execution_outcome: str, actor_ref: str,
