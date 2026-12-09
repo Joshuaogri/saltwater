@@ -96,6 +96,9 @@ def prepare_investigation_output(policy: GameAccessPolicy, *, actor_ref: str,
     actions = {
         "dialogue": "read",
         "search": "read",
+        "count": "read",
+        "cache": "read",
+        "media": "export",
         "report": "export",
         "notification": "export",
         "export": "export",
@@ -110,11 +113,17 @@ def prepare_investigation_output(policy: GameAccessPolicy, *, actor_ref: str,
         not isinstance(ref, str) or not ref.strip() for ref in source_refs
     ) or len(source_refs) != len(set(source_refs)):
         raise BP16AccessError("output source references must be unique non-empty strings")
+    source_required_channels = {"search", "count", "cache", "media", "report",
+                                "notification", "export", "visualization"}
+    if channel in source_required_channels and not source_refs:
+        raise BP16AccessError("this output channel requires explicit source references")
     actor = _game_actor(actor_ref)
-    for source_ref in source_refs:
+    if source_refs:
         try:
-            policy.require(actor, action="read", resource=f"source:{source_ref}",
-                           purpose=f"investigation_output_source:{channel}")
+            policy.require_sources(
+                actor, tuple(source_refs), action="read",
+                purpose=f"investigation_output_source:{channel}",
+            )
         except GameAccessError as exc:
             raise BP16AccessError("BP42 denied an investigative output source") from exc
     if _contains_protected_output(payload):
