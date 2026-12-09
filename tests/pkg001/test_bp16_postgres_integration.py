@@ -63,7 +63,7 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         handover = next(x for x in recovered.items if x.record_id == "HO-BP39-1")
         self.assertEqual(handover.status, "PENDING")
         self.assertEqual(dict(handover.attributes)["to_ref"], "npc-director:receiving-investigator")
-        self.assertEqual(handover.source_refs, ("BP19:INTERVIEW:HANDOVER-1",))
+        self.assertEqual(dict(handover.attributes)["knowledge_refs"], ("BP19:INTERVIEW:HANDOVER-1",))
 
         acknowledged = acknowledge_handover(recovered, handover_id="HO-BP39-1",
             receiving_actor_ref="npc-director:receiving-investigator", tick=72004,
