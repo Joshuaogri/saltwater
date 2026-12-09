@@ -3,7 +3,7 @@ import unittest
 from runtime.bp13_game_crime_hierarchy import crime_families_for_category, game_crime_hierarchy, game_crime_hierarchy_summary
 
 class BP13GameCrimeHierarchyTests(unittest.TestCase):
-    def test_expands_all_24_operational_crime_categories(self):
+    def test_expands_all_29_operational_crime_categories(self):
         self.assertEqual(game_crime_hierarchy_summary()["categories"], 29)
         self.assertEqual(len(game_crime_hierarchy()["categories"]), 29)
 
