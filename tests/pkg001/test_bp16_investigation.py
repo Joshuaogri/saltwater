@@ -379,6 +379,9 @@ class BP16InvestigationTests(unittest.TestCase):
         self.assertEqual(dict(lead.attributes)["evidential_direction"], "EXCULPATORY")
         self.assertEqual(lead.status, "UNASSESSED")
         self.assertEqual(lead.kind, "LEAD")
+        snapshot_lead = next(x for x in investigation_snapshot(inv)["items"]
+            if x["record_id"] == "LEAD-EXCULPATORY")
+        self.assertEqual(snapshot_lead["attributes"]["evidential_direction"], "EXCULPATORY")
 
     def test_workstreams_objectives_leads_and_hypotheses(self):
         inv = add_work_item(self.inv, record_id="W-1", kind="WORKSTREAM",
