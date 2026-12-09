@@ -16,15 +16,19 @@ from typing import Any
 from runtime.bp14_crime_generation import generate_occurrence
 from runtime.crime_occurrence import CrimeOccurrence, WorldLocation, WorldPerson
 from runtime.crime_scenario_catalogue import load_catalogue
+from runtime.bp13_game_crime_hierarchy import game_crime_hierarchy
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE_PATH = ROOT / "data" / "crime" / "bp14_expansion_catalogue_v1.json"
+DETAILED_ARCHETYPES_PATH = ROOT / "data" / "crime" / "bp14_detailed_scenario_archetypes_v1.json"
 
 
 @dataclass(frozen=True, slots=True)
 class ExpandedCrimeOccurrence:
     occurrence: CrimeOccurrence
     setting_context: dict[str, Any]
+    detailed_archetype: dict[str, Any] | None
+    variation_profile_code: str | None
     impact_profile: dict[str, Any]
     reporting_path: dict[str, Any]
     witness_context: dict[str, Any]
@@ -59,6 +63,27 @@ def load_expansion_catalogue(path: Path = CATALOGUE_PATH) -> dict[str, Any]:
             raise ValueError(f"BP14 expansion catalogue has invalid code in {key}")
         if len(codes) != len(set(codes)):
             raise ValueError(f"BP14 expansion catalogue has duplicate codes in {key}")
+    return payload
+
+
+def load_detailed_scenario_archetypes(path: Path = DETAILED_ARCHETYPES_PATH) -> dict[str, Any]:
+    """Load the detailed archetype catalogue covering all BP13 families."""
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    rows = payload.get("archetypes")
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("BP14 detailed archetype catalogue is empty")
+    ids = [row.get("scenario_type_id") for row in rows]
+    if len(ids) != len(set(ids)):
+        raise ValueError("BP14 detailed archetype IDs must be unique")
+    family_codes = {
+        family["code"]
+        for category in game_crime_hierarchy()["categories"]
+        for family in category["families"]
+    }
+    if any(row.get("gameplay_family_code") not in family_codes for row in rows):
+        raise ValueError("BP14 detailed archetype references an unknown BP13 gameplay family")
+    if len(rows) != 1960 or payload.get("crime_category_count") != 29 or payload.get("gameplay_family_count") != 196:
+        raise ValueError("BP14 detailed archetype catalogue does not cover the approved 29/196 hierarchy")
     return payload
 
 
