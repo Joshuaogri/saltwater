@@ -113,17 +113,10 @@ class PostgresBP16SpecialistOwnerPort:
             raise ValueError(f"{field} must be non-empty text of at most {maximum} characters")
         return value.strip()
 
-    def save_dispatch(
-        self,
-        investigation_id: str,
-        dispatch: SpecialistDispatch,
-        *,
-        expected_version: int,
-        actor_ref: str,
-        tick: int,
-        reason: str,
-        event_id: str,
-        idempotency_key: str,
+    def save_dispatch_in_transaction(
+        self, conn, investigation_id: str, dispatch: SpecialistDispatch, *,
+        expected_version: int, actor_ref: str, tick: int, reason: str,
+        event_id: str, idempotency_key: str,
     ) -> dict:
         investigation_id = self._text(investigation_id, "investigation_id", 128)
         if not isinstance(dispatch, SpecialistDispatch):
@@ -151,24 +144,40 @@ class PostgresBP16SpecialistOwnerPort:
             raise ValueError("specialist owner snapshot exceeds 1 MiB")
         record_type = f"{source_record.__class__.__module__}.{source_record.__class__.__name__}"
         try:
-            with self._connect() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        """SELECT record_version,replayed
-                           FROM sw_police.save_investigation_specialist_owner_record(
-                             %s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,
-                             %s,%s,%s,%s,%s
-                           )""",
-                        (investigation_id, self._text(dispatch.request_id, "request_id", 160),
-                         dispatch.owner_division, self._text(dispatch.record_ref, "record_ref", 160),
-                         record_type, digest, self._text(dispatch.dispatched_by, "dispatched_by"),
-                         dispatch.dispatched_tick, expected_version, encoded_snapshot,
-                         actor, tick, reason, event_id, key),
-                    )
-                    row = cur.fetchone()
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT record_version,replayed
+                       FROM sw_police.save_investigation_specialist_owner_record(
+                         %s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,
+                         %s,%s,%s,%s,%s
+                       )""",
+                    (investigation_id, self._text(dispatch.request_id, "request_id", 160),
+                     dispatch.owner_division, self._text(dispatch.record_ref, "record_ref", 160),
+                     record_type, digest, self._text(dispatch.dispatched_by, "dispatched_by"),
+                     dispatch.dispatched_tick, expected_version, encoded_snapshot,
+                     actor, tick, reason, event_id, key),
+                )
+                row = cur.fetchone()
             if row is None:
                 raise PostgresSpecialistOwnerPortError("BP16 specialist owner writer returned no result")
             return {"record_version": row[0], "replayed": row[1]}
+        except PostgresSpecialistOwnerPortError:
+            raise
+        except Exception as exc:
+            raise PostgresSpecialistOwnerPortError(
+                "BP16 specialist owner persistence failed"
+            ) from exc
+
+    def save_dispatch(
+        self, investigation_id: str, dispatch: SpecialistDispatch, *,
+        expected_version: int, actor_ref: str, tick: int, reason: str,
+        event_id: str, idempotency_key: str,
+    ) -> dict:
+        try:
+            with self._connect() as conn:
+                return self.save_dispatch_in_transaction(conn, investigation_id, dispatch,
+                    expected_version=expected_version, actor_ref=actor_ref, tick=tick,
+                    reason=reason, event_id=event_id, idempotency_key=idempotency_key)
         except PostgresSpecialistOwnerPortError:
             raise
         except Exception as exc:
