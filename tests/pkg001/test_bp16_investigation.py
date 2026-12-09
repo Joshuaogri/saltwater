@@ -107,7 +107,7 @@ class BP16InvestigationTests(unittest.TestCase):
         lead = next(x for x in corrected.items if x.record_id=="LEAD-CORRECTION")
         attrs = dict(lead.attributes)
         self.assertEqual(attrs["basis"], "Original account at intake")
-        self.assertEqual(attrs["source_versions"], {"SOURCE-OLD":"v1"})
+        self.assertEqual(dict(attrs["source_versions"]), {"SOURCE-OLD":"v1"})
         self.assertEqual(attrs["source_corrections"],
             (("SOURCE-OLD","v1","SOURCE-NEW","v2","SOURCE-CORRECTION-1"),))
         note = next(x for x in corrected.items if x.record_id=="SOURCE-SUPERSESSION:SOURCE-CORRECTION-1")
