@@ -3,8 +3,9 @@ from dataclasses import FrozenInstanceError
 from runtime.bp20_surveillance import (
     SurveillanceError, create_operation, register_source, set_operation_state,
     record_observation, set_source_status, link_source_record, assess_coverage,
-    record_derivative
+    record_derivative, PostgresSurveillanceStore
 )
+from runtime.bp38_record_store import InMemoryRecordStore
 
 
 class BP20SurveillanceTests(unittest.TestCase):
@@ -170,6 +171,37 @@ class BP20SurveillanceTests(unittest.TestCase):
             tick=5, event_id="e5", reason="Player summary")
         self.assertEqual(op.observations[0], original)
         self.assertEqual(op.derivatives[0].source_observation_ids, ("o-source",))
+
+    def test_bp38_store_round_trips_operation_across_store_instances(self):
+        records = InMemoryRecordStore()
+        first = PostgresSurveillanceStore(records)
+        operation = self.active()
+        first.save(operation)
+        restored = PostgresSurveillanceStore(records).get("surv-1")
+        self.assertEqual(restored, operation)
+        self.assertEqual(PostgresSurveillanceStore(records).list(), (operation,))
+
+    def test_bp38_store_preserves_source_observation_and_derivative_history(self):
+        records = InMemoryRecordStore()
+        store = PostgresSurveillanceStore(records)
+        operation = self.active()
+        operation = record_observation(operation, observation_id="persist-observation",
+            source_id="src-1", observer_ref="player", tick=4,
+            description="A vehicle passed", certainty="uncertain",
+            limitation="Partial view", event_id="e4")
+        operation = record_derivative(operation, derivative_id="persist-summary",
+            content="One uncertain vehicle passage.",
+            source_observation_ids=("persist-observation",), actor_ref="player",
+            tick=5, event_id="e5", reason="Player summary")
+        store.save(operation)
+        restored = PostgresSurveillanceStore(records).get("surv-1")
+        self.assertEqual(restored, operation)
+        self.assertEqual(restored.observations[0].description, "A vehicle passed")
+        self.assertEqual(restored.derivatives[0].source_observation_ids,
+                         ("persist-observation",))
+        history = records.get_history(records.find_by_reference(
+            PostgresSurveillanceStore._reference("surv-1"))[0].record_id)
+        self.assertEqual([item.version for item in history], [1])
 
 
 if __name__ == "__main__":
