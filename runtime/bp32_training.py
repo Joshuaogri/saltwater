@@ -57,6 +57,11 @@ class LearnerRecord:
     qualification_award_ref: str | None
     qualification_valid_to_tick: int | None
     events: tuple[TrainingEvent, ...]
+    completion_authority_ref: str | None = None
+    assessment_evidence_ref: str | None = None
+    assessor_ref: str | None = None
+    qualification_authority_ref: str | None = None
+    qualification_issuer_ref: str | None = None
 
 
 def _append(events: tuple[TrainingEvent, ...], *, event_id: str,
@@ -115,10 +120,10 @@ def complete_course(r: LearnerRecord, *, completion_authority_ref: str,
                     reason: str) -> LearnerRecord:
     if r.status != "IN_PROGRESS" or not r.attendance:
         raise TrainingError("course completion requires recorded attendance")
-    _req(completion_authority_ref, "completion_authority_ref")
+    authority = _req(completion_authority_ref, "completion_authority_ref")
     events = _append(r.events, event_id=event_id, kind="COURSE_COMPLETED",
-        actor_ref=actor_ref, tick=tick, reason=reason)
-    return replace(r, status="COMPLETED", events=events)
+        actor_ref=actor_ref, tick=tick, reason=f"{reason}; authority: {authority}")
+    return replace(r, status="COMPLETED", completion_authority_ref=authority, events=events)
 
 
 def assess(r: LearnerRecord, *, assessment_ref: str, outcome: str,
@@ -128,14 +133,15 @@ def assess(r: LearnerRecord, *, assessment_ref: str, outcome: str,
         raise TrainingError("assessment requires course completion")
     if outcome not in {"PASS", "FAIL", "DEFERRED"}:
         raise TrainingError("unsupported assessment outcome")
-    _req(evidence_ref, "evidence_ref")
-    _req(assessor_ref, "assessor_ref")
+    evidence = _req(evidence_ref, "evidence_ref")
+    assessor = _req(assessor_ref, "assessor_ref")
     ref = _req(assessment_ref, "assessment_ref")
     events = _append(r.events, event_id=event_id, kind=f"ASSESSMENT_{outcome}",
-        actor_ref=actor_ref, tick=tick, reason=reason)
+        actor_ref=actor_ref, tick=tick, reason=f"{reason}; assessor: {assessor}; evidence: {evidence}")
     status = "PASSED" if outcome == "PASS" else "FAILED" if outcome == "FAIL" else "DEFERRED"
     return replace(r, status=status, assessment_outcome=outcome,
-        assessment_ref=ref, events=events)
+        assessment_ref=ref, assessment_evidence_ref=evidence,
+        assessor_ref=assessor, events=events)
 
 
 def award_qualification(r: LearnerRecord, *, course: Course,
@@ -151,13 +157,15 @@ def award_qualification(r: LearnerRecord, *, course: Course,
     if type(tick) is not int or (valid_to_tick is not None and
        (type(valid_to_tick) is not int or valid_to_tick <= tick)):
         raise TrainingError("qualification validity end must be after award tick")
-    _req(authority_ref, "authority_ref")
-    _req(issuer_ref, "issuer_ref")
+    authority = _req(authority_ref, "authority_ref")
+    issuer = _req(issuer_ref, "issuer_ref")
     ref = _req(award_ref, "award_ref")
     events = _append(r.events, event_id=event_id, kind="QUALIFICATION_AWARDED",
-        actor_ref=actor_ref, tick=tick, reason=reason)
+        actor_ref=actor_ref, tick=tick, reason=f"{reason}; authority: {authority}; issuer: {issuer}")
     return replace(r, status="QUALIFIED", qualification_award_ref=ref,
-        qualification_valid_to_tick=valid_to_tick, events=events)
+        qualification_valid_to_tick=valid_to_tick,
+        qualification_authority_ref=authority, qualification_issuer_ref=issuer,
+        events=events)
 
 
 def qualification_is_valid(r: LearnerRecord, *, tick: int) -> bool:
