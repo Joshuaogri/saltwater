@@ -287,6 +287,10 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
                 "SELECT owning_blueprint FROM sw_core.record_reference_namespace_contract "
                 "WHERE namespace='case'"
             ).fetchone()[0]
+            person_owner = conn.execute(
+                "SELECT owning_blueprint FROM sw_core.record_reference_namespace_contract "
+                "WHERE namespace='person'"
+            ).fetchone()[0]
             owner_counts = conn.execute(
                 "SELECT count(*),count(DISTINCT blueprint_code),"
                 "count(DISTINCT owner_namespace) FROM sw_core.blueprint_owner_registry"
@@ -301,6 +305,7 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
                 "FROM sw_core.canonical_record_integrity"
             ).fetchone()
         self.assertEqual(namespace_owner, "BP-15")
+        self.assertEqual(person_owner, "BP-03")
         self.assertEqual(owner_counts, (44, 44, 44))
         self.assertEqual(namespace_count, 44)
         self.assertEqual(integrity, (0, 0, 0, 0))
