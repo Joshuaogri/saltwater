@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "bingo",
+            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -47,14 +47,15 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         second = [(x.token, x.command_id) for x in COMMAND_CATALOGUE]
         self.assertEqual(first, second)
         self.assertEqual(first[0], ("help", "player.help.v1"))
-        self.assertEqual(first[-3], ("investigation", "player.investigation.v1"))
-        self.assertEqual(first[-2], ("interview", "player.interview.v1"))
+        self.assertEqual(first[-4], ("investigation", "player.investigation.v1"))
+        self.assertEqual(first[-3], ("interview", "player.interview.v1"))
+        self.assertEqual(first[-2], ("surveillance", "player.surveillance.v1"))
 
     def test_classification_distinguishes_all_reads_navigation_and_mutations(self):
         expected = {
             CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
-            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview"},
+            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance"},
         }
         for classification, tokens in expected.items():
             actual = {
@@ -73,7 +74,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview"}:
+            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
@@ -84,6 +85,13 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertTrue(parse_player_command("inspect property SWPROP-001").ok)
         self.assertTrue(parse_player_command("dispatch").ok)
         self.assertTrue(parse_player_command("investigation list").ok)
+        self.assertTrue(parse_player_command("surveillance list").ok)
+        self.assertTrue(parse_player_command('surveillance create OP-1 CASE-1 INV-1 AUTH-1 AREA-1 "Check a timeline"').ok)
+        self.assertTrue(parse_player_command('surveillance source OP-1 SRC-1 FIXED_SOURCE AREA-1 "Fixed source" "Limited view"').ok)
+        self.assertTrue(parse_player_command('surveillance observe OP-1 OBS-1 SRC-1 uncertain "Vehicle passed" "Partial view"').ok)
+        self.assertTrue(parse_player_command("surveillance coverage OP-1").ok)
+        self.assertFalse(parse_player_command("surveillance nonsense").ok)
+        self.assertFalse(parse_player_command("surveillance create OP-1").ok)
         self.assertTrue(parse_player_command("interview list").ok)
         self.assertTrue(parse_player_command('interview create INT-1 CASE-1 PERSON-1 "Timeline"').ok)
         self.assertTrue(parse_player_command('interview turn INT-1 PERSON-1 QUESTION "Where were you?"').ok)
