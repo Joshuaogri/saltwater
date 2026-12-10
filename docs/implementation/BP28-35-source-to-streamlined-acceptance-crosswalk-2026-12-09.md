@@ -170,3 +170,20 @@ The formal denominator for BP28–BP35 is 80 criteria: 9, 9, 10, 10, 10, 10, 12 
 - BP28 appeals/access/recovery, BP29 sentence administration and welfare, BP31 fair process/conflicts, BP32 resource/appeal integration, BP33 protected HR/workforce reconciliation, and BP34 procurement/payment workflows remain material gaps.
 - BP35 is intentionally assembled from existing shared runtime components; do not create a duplicate engine module.
 - **No BP28–BP35 status is promoted to COMPLETE by this document.** Implementation, test execution, CI, durable persistence and BP43 evidence remain separate gates.
+
+## 2026-12-10 compact player-workflow completion update
+
+The following compact player-facing workflows were connected to the existing domain runtimes and recorded COMPLETE on `main` after focused tests passed. This update supplements the source-to-catalogue mappings above; it does not claim that every formal criterion or durable platform integration is complete.
+
+| Blueprint | Compact playable scope | Focused verification |
+|---|---|---|
+| BP28 Courts and Outcomes | Filed legal referral → hearing/material → verdict and court order | [48554122904](https://github.com/Joshuaogri/saltwater/actions/runs/48554122904) |
+| BP29 Corrections | Receive exact BP28 guilty sentence; custodial admission/community supervision; authorised completion/release | [48555978216](https://github.com/Joshuaogri/saltwater/actions/runs/48555978216) |
+| BP30 Department Governance | NPC-led governance decisions, status history, active/suspended/revoked state | [48556359416](https://github.com/Joshuaogri/saltwater/actions/runs/48556359416) |
+| BP31 Professional Standards | Complaint intake, allegation/source, NPC review, finding and outcome | [48556931074](https://github.com/Joshuaogri/saltwater/actions/runs/48556931074) |
+| BP32 Training and Development | Course registration, enrolment, attendance, completion, assessment and qualification award | [48557408804](https://github.com/Joshuaogri/saltwater/actions/runs/48557408804) |
+| BP33 Human Resources | Leave decisions/cancellation and actual attendance; verified attendance only as BP34 input | [48557822018](https://github.com/Joshuaogri/saltwater/actions/runs/48557822018) |
+| BP34 Finance and Procurement | Approved budgets, commitments, settled/cancelled reservations and balanced journals | [48558137996](https://github.com/Joshuaogri/saltwater/actions/runs/48558137996) |
+| BP35 Simulation Engine | Existing kernel clock, scheduler and single Simulation Director retained and verified | [48558259529](https://github.com/Joshuaogri/saltwater/actions/runs/48558259529) |
+
+These are compact single-player gameplay completions, not claims of durable restart persistence, production database deployment or completion of every legacy requirement. All records remain in-session where specified; no production Neon write or upload was made.
