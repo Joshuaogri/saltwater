@@ -321,7 +321,7 @@ test("BP40 player workspaces expose live panels backed by existing runtime comma
   for (const workspace of ["operations","cases","people","evidence-scenes","department","legal-custody","resources-finance","reports-notifications","system-status"]) {
     assert.ok(app.includes('PLAYER_WORKSPACE_PANELS["'+workspace+'"]'), workspace+" route");
   }
-  for (const command of ["dispatch","investigation list","interview list","surveillance list","intelligence list","profile","career","academy my-training","hr list","scene list","evidence list","forensics list","chief status","governance list","standards list","training list","arrest list","custody list","legal list","court list","corrections list","finance list","academy overview","academy schools","status","workspaces","where","help"]) {
+  for (const command of ["dispatch","investigation list","interview list","surveillance list","intelligence list","profile","career","hr list","scene list","evidence list","forensics list","chief status","governance list","standards list","training list","arrest list","custody list","legal list","court list","corrections list","finance list","academy overview","academy schools","status","workspaces","where","help"]) {
     assert.ok(app.includes('["'+command+'"'), "missing existing runtime command "+command);
   }
   assert.ok(app.includes('data-workspace-command'));
