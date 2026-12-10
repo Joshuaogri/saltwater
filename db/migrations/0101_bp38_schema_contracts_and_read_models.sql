@@ -66,7 +66,9 @@ FROM generate_series(1,44) AS number;
 
 INSERT INTO sw_core.record_reference_namespace_contract(
   namespace,owning_blueprint,reference_kind,unresolved_allowed
-) VALUES ('case','BP-15','Canonical case reference',true);
+) VALUES
+ ('case','BP-15','Canonical case reference',true),
+ ('person','BP-03','Canonical person reference; target is resolved by BP03 owner service',true);
 
 CREATE FUNCTION sw_core.reject_record_schema_contract_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $guard$
