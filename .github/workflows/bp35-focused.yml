@@ -1,0 +1,37 @@
+name: BP35 focused verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/kernel.py"
+      - "runtime/event_engine.py"
+      - "runtime/scheduling.py"
+      - "runtime/simulation_director.py"
+      - "tests/pkg001/test_runtime_kernel.py"
+      - "tests/pkg001/test_event_engine.py"
+      - "tests/pkg001/test_simulation_director.py"
+      - ".github/workflows/bp35-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp35-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp35-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP35 runtime core
+        run: python -m compileall -q runtime/kernel.py runtime/event_engine.py runtime/scheduling.py runtime/simulation_director.py
+      - name: Run BP35 runtime, event and Director tests
+        run: python -m unittest tests.pkg001.test_runtime_kernel tests.pkg001.test_event_engine tests.pkg001.test_simulation_director -v
