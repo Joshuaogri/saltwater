@@ -121,19 +121,23 @@ def create_participant(*, participant_id, person_ref, case_id, role,
         raise ParticipantError("tick must be a non-negative integer")
     item = ParticipantRole(pid, person, case, role, "PROPOSED", source, tick)
     event = ParticipantEvent(f"{pid}:E001", "ROLE_PROPOSED", actor, tick,
-                              "Participant role recorded as provisional", pid)
+                              "Participant role recorded as provisional", pid,
+                              source_ref=source, source_version=1)
     return ParticipantRecord((item,), None, (), "NOT_ASSESSED", (source,), (event,),
                              source_versions=((source, 1),))
 
 
-def _append(record, *, event_id, kind, actor_ref, tick, reason, participant_id):
+def _append(record, *, event_id, kind, actor_ref, tick, reason, participant_id,
+            purpose=None, channel=None, authority_ref=None, source_ref=None,
+            source_version=None):
     event_id = _required(event_id, "event_id")
-    if type(tick) is not int or (record.events and tick < record.events[-1].tick):
-        raise ParticipantError("event tick must be monotonic")
+    if type(tick) is not int or tick < 0 or (record.events and tick < record.events[-1].tick):
+        raise ParticipantError("event tick must be a non-negative monotonic integer")
     if any(e.event_id == event_id for e in record.events):
         raise ParticipantError("event IDs must be unique")
     return record.events + (ParticipantEvent(event_id, kind, _actor(actor_ref),
-        tick, _required(reason, "reason"), participant_id),)
+        tick, _required(reason, "reason"), participant_id,
+        purpose, channel, authority_ref, source_ref, source_version),)
 
 
 def change_role_status(record, *, participant_id, new_status, actor_ref,
@@ -240,6 +244,7 @@ def record_need(record, *, category, detail, source_ref, attributed_to,
     return replace(record, needs_state="NEEDS_RECORDED",
                    needs_details=record.needs_details + (need,),
                    source_refs=record.source_refs + (() if source in record.source_refs else (source,)),
+                   source_versions=record.source_versions + (() if source in record.source_refs else ((source, 1),)),
                    events=events)
 
 
@@ -276,7 +281,7 @@ def update_safeguarding_status(record, *, concern_id, status, actor_ref,
     _required(authority_ref, "safeguarding authority")
     events = _append(record, event_id=event_id, kind="SAFEGUARDING_" + status,
         actor_ref=actor_ref, tick=tick, reason=reason,
-        participant_id=record.roles[0].participant_id)
+        participant_id=record.roles[0].participant_id, authority_ref=authority_ref)
     changed = replace(concern, status=status)
     return replace(record, safeguarding=tuple(changed if x.concern_id == concern_id else x
                                                for x in record.safeguarding),
@@ -300,7 +305,8 @@ def create_support_referral(record, *, referral_id, provider_ref, purpose,
         "PROPOSED", tick)
     events = _append(record, event_id=event_id, kind="SUPPORT_REFERRAL_PROPOSED",
         actor_ref=actor_ref, tick=tick, reason=reason,
-        participant_id=record.roles[0].participant_id)
+        participant_id=record.roles[0].participant_id, authority_ref=authority_ref,
+        purpose=purpose, source_ref=disclosures[0] if disclosures else None)
     return replace(record, referrals=record.referrals + (referral,), events=events)
 
 
@@ -320,7 +326,8 @@ def progress_support_referral(record, *, referral_id, status, actor_ref,
                       outcome=_required(outcome, "referral outcome") if outcome else referral.outcome)
     events = _append(record, event_id=event_id, kind="SUPPORT_REFERRAL_" + status,
         actor_ref=actor_ref, tick=tick, reason=reason,
-        participant_id=record.roles[0].participant_id)
+        participant_id=record.roles[0].participant_id, authority_ref=referral.authority_ref,
+        purpose=referral.purpose)
     return replace(record, referrals=tuple(changed if x.referral_id == referral_id else x
                                             for x in record.referrals),
                    events=events)
@@ -333,7 +340,7 @@ def set_confidentiality(record, *, state, authority_ref, actor_ref, tick,
     _required(authority_ref, "confidentiality authority")
     events = _append(record, event_id=event_id, kind="CONFIDENTIALITY_" + state,
         actor_ref=actor_ref, tick=tick, reason=reason,
-        participant_id=record.roles[0].participant_id)
+        participant_id=record.roles[0].participant_id, authority_ref=authority_ref)
     return replace(record, confidentiality_state=state, events=events)
 
 
