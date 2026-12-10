@@ -289,15 +289,9 @@ def link_bp27_legal_process(role_record, *, legal_process, actor, tick, event_id
                    events=role_record.events + (event,))
 
 
-def persist_role_bp38(role_record, *, store, actor_ref, tick, idempotency_key):
-    """Write a BP18 snapshot through BP38's injected store adapter.
-
-    Inject InMemoryRecordStore for preview/tests or PostgresRecordStore for
-    durable BP38 storage. BP39 checkpoint/recovery validation remains separate
-    and is not implied by a successful record write.
-    """
+def _bp18_role_payload(role_record):
     from dataclasses import asdict
-    payload = {
+    return {
         "role_id": role_record.role_id, "person_ref": role_record.person_ref,
         "bp03_person_id": role_record.bp03_person_id,
         "case_id": role_record.case_id, "role": role_record.role,
@@ -310,6 +304,11 @@ def persist_role_bp38(role_record, *, store, actor_ref, tick, idempotency_key):
         "legal_process_refs": list(role_record.legal_process_refs),
         "events": [asdict(event) for event in role_record.events],
     }
+
+
+def persist_role_bp38(role_record, *, store, actor_ref, tick, idempotency_key):
+    """Create a BP18 snapshot through BP38's injected record-store adapter."""
+    payload = _bp18_role_payload(role_record)
     return store.create_record(
         owner_domain="investigations", record_type="suspect.role",
         schema_version=1, payload=payload,
@@ -317,6 +316,33 @@ def persist_role_bp38(role_record, *, store, actor_ref, tick, idempotency_key):
         source_ref=f"source:{role_record.source_refs[0]}",
         actor_ref=actor_ref, recorded_tick=tick, idempotency_key=idempotency_key,
     )
+
+
+def persist_role_correction_bp38(
+    role_record, *, record_id, store, actor_ref, tick, source_ref, reason, idempotency_key
+):
+    """Append a corrected BP18 role version without mutating its prior BP38 record."""
+    _actor(actor_ref)
+    if not callable(getattr(store, "correct_record", None)):
+        raise SuspectError("BP38 record store must support append-only correction")
+    if (not role_record.events or role_record.events[-1].actor != actor_ref
+            or role_record.events[-1].tick != tick):
+        raise SuspectError("BP18 correction actor and tick must match its latest role event")
+    if not isinstance(source_ref, str) or not source_ref.strip():
+        raise SuspectError("BP18 correction requires a new source reference")
+    if not isinstance(reason, str) or not reason.strip():
+        raise SuspectError("BP18 correction requires a reason")
+    return store.correct_record(
+        record_id,
+        payload=_bp18_role_payload(role_record),
+        references=(f"case:{role_record.case_id}", f"person:{role_record.person_ref}"),
+        source_ref=source_ref,
+        actor_ref=actor_ref,
+        recorded_tick=tick,
+        reason=reason,
+        idempotency_key=idempotency_key,
+    )
+
 
 def validate_bp18_checkpoint_records(connect, checkpoint_report: dict) -> dict:
     """Read-only BP18 owner check against the BP38 digest captured by BP39."""
