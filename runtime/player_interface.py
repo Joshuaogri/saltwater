@@ -30,6 +30,7 @@ from runtime.bp30_governance import (GovernanceError, record_decision, change_de
 from runtime.bp31_professional_standards import (StandardsError, create_matter, add_allegation, add_source_reference, set_status as set_standards_status, record_finding, record_outcome)
 from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
+from runtime.bp34_finance import (FinanceError, JournalLine, post_journal, create_budget, create_commitment, close_commitment)
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +111,9 @@ class PlayerCommandInterface:
         self._training_records: dict[str, Any] = {}
         self._hr_leave_records: dict[str, Any] = {}
         self._hr_attendance_records: dict[str, Any] = {}
+        self._finance_budgets: dict[str, Any] = {}
+        self._finance_commitments: dict[str, Any] = {}
+        self._finance_journals: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
             "help": self._help,
@@ -175,6 +179,8 @@ class PlayerCommandInterface:
             return self._training_command(command.arguments)
         if command.token == "hr":
             return self._hr_command(command.arguments)
+        if command.token == "finance":
+            return self._finance_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -1125,6 +1131,128 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Custody command unavailable.")
+
+    def _finance_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        """Simple BP34 budget, commitment and balanced-journal workflow."""
+        action = arguments[0]
+        try:
+            if action == "list":
+                lines = [
+                    f"BUDGET {b.budget_ref} | {b.currency} {b.approved_minor} | authority {b.authority_ref}"
+                    for b in self._finance_budgets.values()
+                ]
+                lines.extend(
+                    f"COMMITMENT {c.commitment_ref} | {c.amount_minor} | {c.status} | budget {c.budget_ref}"
+                    for c in self._finance_commitments.values()
+                )
+                lines.extend(
+                    f"JOURNAL {j.journal_ref} | {j.currency} | source {j.source_ref}"
+                    for j in self._finance_journals.values()
+                )
+                return CommandResult(True, "\n".join(lines) if lines else "No finance budgets, commitments or journals.")
+            if action == "budget":
+                budget_ref, currency, amount, authority, start, end = arguments[1:]
+                if budget_ref in self._finance_budgets:
+                    return CommandResult(False, "That budget reference already exists.")
+                self._advance_interview_tick()
+                budget = create_budget(
+                    budget_ref=budget_ref, currency=currency,
+                    approved_minor=int(amount), authority_ref=authority,
+                    effective_from_tick=int(start),
+                    effective_to_tick=None if end == "-" else int(end),
+                )
+                self._finance_budgets[budget_ref] = budget
+                return CommandResult(True, f"Budget {budget_ref} registered: {budget.currency} {budget.approved_minor} minor units.")
+            if action == "budget-show":
+                budget = self._finance_budgets.get(arguments[1])
+                if budget is None:
+                    return CommandResult(False, "Budget not found.")
+                tick = self.kernel.status().world_tick
+                active = tick >= budget.effective_from_tick and (
+                    budget.effective_to_tick is None or tick < budget.effective_to_tick
+                )
+                committed = sum(
+                    x.amount_minor for x in self._finance_commitments.values()
+                    if x.budget_ref == budget.budget_ref and x.status in {"OPEN", "SETTLED"}
+                )
+                return CommandResult(True,
+                    f"Budget: {budget.budget_ref} | {budget.currency} {budget.approved_minor} minor units\n"
+                    f"Authority: {budget.authority_ref} | active: {'YES' if active else 'NO'}\n"
+                    f"Committed/spent: {committed} | available: {budget.approved_minor - committed}")
+            if action == "commit":
+                commitment_ref, budget_ref, amount, currency, source, authority = arguments[1:]
+                if commitment_ref in self._finance_commitments:
+                    return CommandResult(False, "That commitment reference already exists.")
+                budget = self._finance_budgets.get(budget_ref)
+                if budget is None:
+                    return CommandResult(False, "Budget not found.")
+                tick = self._advance_interview_tick()
+                already = sum(
+                    x.amount_minor for x in self._finance_commitments.values()
+                    if x.budget_ref == budget_ref and x.status in {"OPEN", "SETTLED"}
+                )
+                commitment = create_commitment(
+                    commitment_ref=commitment_ref, budget=budget,
+                    amount_minor=int(amount), currency=currency,
+                    already_committed_minor=already, source_ref=source,
+                    authority_ref=authority, actor_ref="npc-director:finance",
+                    tick=tick,
+                )
+                self._finance_commitments[commitment_ref] = commitment
+                return CommandResult(True, f"Commitment {commitment_ref} opened for {commitment.amount_minor} minor units.")
+            if action == "commit-show":
+                commitment = self._finance_commitments.get(arguments[1])
+                if commitment is None:
+                    return CommandResult(False, "Commitment not found.")
+                return CommandResult(True,
+                    f"Commitment: {commitment.commitment_ref} | {commitment.status}\n"
+                    f"Budget / amount: {commitment.budget_ref} / {commitment.amount_minor}\n"
+                    f"Source / authority: {commitment.source_ref} / {commitment.authority_ref}")
+            if action == "close":
+                commitment_ref, outcome, authority = arguments[1:]
+                commitment = self._finance_commitments.get(commitment_ref)
+                if commitment is None:
+                    return CommandResult(False, "Commitment not found.")
+                self._advance_interview_tick()
+                updated = close_commitment(
+                    commitment, outcome=outcome, authority_ref=authority,
+                    actor_ref="npc-director:finance",
+                )
+                self._finance_commitments[commitment_ref] = updated
+                return CommandResult(True, f"Commitment {commitment_ref} closed as {outcome}.")
+            if action == "journal":
+                journal_ref, currency, source, authority, encoded_lines, reason = arguments[1:]
+                if journal_ref in self._finance_journals:
+                    return CommandResult(False, "That journal reference already exists.")
+                lines = []
+                for entry in encoded_lines.split(","):
+                    account, debit, credit = entry.split(":")
+                    lines.append(JournalLine(account, int(debit), int(credit)))
+                tick = self._advance_interview_tick()
+                journal = post_journal(
+                    journal_ref=journal_ref, currency=currency,
+                    source_ref=source, authority_ref=authority, tick=tick,
+                    lines=lines, actor_ref="npc-director:finance", reason=reason,
+                )
+                self._finance_journals[journal_ref] = journal
+                return CommandResult(True, f"Balanced journal {journal_ref} posted.")
+            if action == "journal-show":
+                journal = self._finance_journals.get(arguments[1])
+                if journal is None:
+                    return CommandResult(False, "Journal not found.")
+                lines = [
+                    f"Journal: {journal.journal_ref} | {journal.currency}",
+                    f"Source / authority: {journal.source_ref} / {journal.authority_ref}",
+                    f"Tick / actor: {journal.tick} / {journal.actor_ref}",
+                ]
+                lines.extend(
+                    f"{line.account_ref} | debit {line.debit_minor} | credit {line.credit_minor}"
+                    for line in journal.lines
+                )
+                return CommandResult(True, "\n".join(lines))
+            return CommandResult(False, "Unsupported finance action.")
+        except (FinanceError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
 
     def _hr_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP33 leave and actual-attendance register."""
