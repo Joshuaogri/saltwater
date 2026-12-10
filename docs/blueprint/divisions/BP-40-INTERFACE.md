@@ -326,7 +326,7 @@ The following requirements/tests are mapped to BP-40 by the authoritative 52→4
 
 **Overall BP40 disposition: VERIFIED.** This status is bounded to the interface and exposed integrations described above. BP41 notification/report data is not represented as connected; no production Neon write or Vercel operation was performed.
 
-## 22. Compact implementation baseline
+> **Historical snapshot notice:** Sections 22–30 preserve implementation notes written before the completed workspace/runtime integration. Their PARTIAL/open statements describe those earlier commits and are superseded by the current verified status in section 21 and BP40-05 evidence.\n\n## 22. Compact implementation baseline
 
 BP40 is implemented by reusing the existing player-facing runtime rather than introducing a second interface stack.
 
@@ -458,7 +458,7 @@ The focused BP40 workflow compiles the existing command runtime and host adapter
 
 The focused run [48640967308](https://github.com/Joshuaogri/saltwater/actions/runs/48640967308) passed all five workflow steps, including the browser test proving that a gameplay command is sent once to the Render command endpoint with the in-memory bearer credential. This verifies the browser-to-API request contract and the backend component suites; it is not a live production sign-in or end-to-end gameplay session test.
 
-## 30. Remaining BP40 work
+## 30. Historical snapshot — remaining BP40 work at that stage
 
 BP40 remains **PARTIAL**. The working command bridge is a meaningful integration step, but it does not complete the original interface catalogue. The remaining work is to connect the most useful record and workflow screens to their owning services, ensure every visible action has a real result or an honest unavailable state, and complete the original BP40 acceptance mapping for permissions, record presentation, accessibility, errors, privacy and continuity.
 
