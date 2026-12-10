@@ -58,7 +58,8 @@ class PlayerCommandInterface:
                  chief_selection_cycle: Any | None = None,
                  chief_appointment: Any | None = None,
                  investigation_service: PostgresBP16PlayerService | None = None,
-                 npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None):
+                 npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
+                 interview_store: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -71,6 +72,7 @@ class PlayerCommandInterface:
         self.chief_appointment = chief_appointment
         self.investigation_service = investigation_service
         self.npc_interview_responder = npc_interview_responder
+        self.interview_store = interview_store
         self._interviews: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
@@ -443,17 +445,23 @@ class PlayerCommandInterface:
         action = arguments[0]
         try:
             if action == "list":
-                if not self._interviews:
-                    return CommandResult(True, "No interviews have been created in this session.")
+                records = self.interview_store.list() if self.interview_store is not None else tuple(self._interviews.values())
+                if not records:
+                    return CommandResult(True, "No interviews have been created.")
                 lines = [
                     f"{item.interview_id} | case {item.case_id} | {item.state} | {item.purpose}"
-                    for item in self._interviews.values()
+                    for item in records
                 ]
                 return CommandResult(True, "\n".join(lines))
 
             if action == "create":
                 interview_id, case_id, participant_ref, purpose = arguments[1:]
-                if interview_id in self._interviews:
+                existing = (
+                    self.interview_store.get(interview_id)
+                    if self.interview_store is not None
+                    else self._interviews.get(interview_id)
+                )
+                if existing is not None:
                     return CommandResult(False, "That interview ID already exists.")
                 tick = self._advance_interview_tick()
                 record = create_interview(
@@ -461,13 +469,20 @@ class PlayerCommandInterface:
                     participants=(participant_ref,), purpose=purpose,
                     actor="player", tick=tick, event_id=f"{interview_id}:created",
                 )
-                self._interviews[interview_id] = record
+                if self.interview_store is not None:
+                    self.interview_store.save(record)
+                else:
+                    self._interviews[interview_id] = record
                 return CommandResult(True, f"Interview {interview_id} created for case {case_id}. State: PLANNED.")
 
             interview_id = arguments[1]
-            record = self._interviews.get(interview_id)
+            record = (
+                self.interview_store.get(interview_id)
+                if self.interview_store is not None
+                else self._interviews.get(interview_id)
+            )
             if record is None:
-                return CommandResult(False, "Interview not found in this play session.")
+                return CommandResult(False, "Interview not found.")
 
             if action == "show":
                 lines = [
@@ -491,7 +506,10 @@ class PlayerCommandInterface:
                     record, state=target, actor="player", tick=tick,
                     event_id=f"{interview_id}:{target.lower()}:{tick}",
                 )
-                self._interviews[interview_id] = updated
+                if self.interview_store is not None:
+                    self.interview_store.save(updated)
+                else:
+                    self._interviews[interview_id] = updated
                 return CommandResult(True, f"Interview {interview_id} is now {target}.")
 
             if action == "npc-turn":
@@ -519,7 +537,10 @@ class PlayerCommandInterface:
                     return CommandResult(False, str(exc))
                 except Exception:
                     return CommandResult(False, "NPC Director response was unavailable.")
-                self._interviews[interview_id] = updated
+                if self.interview_store is not None:
+                    self.interview_store.save(updated)
+                else:
+                    self._interviews[interview_id] = updated
                 return CommandResult(True, f"Recorded NPC {kind} in interview {interview_id}.")
 
             if action == "turn":
@@ -529,7 +550,10 @@ class PlayerCommandInterface:
                     record, turn_id=f"{interview_id}:turn:{len(record.turns) + 1}",
                     speaker_ref=speaker_ref, kind=kind, content=exact_text, tick=tick,
                 )
-                self._interviews[interview_id] = updated
+                if self.interview_store is not None:
+                    self.interview_store.save(updated)
+                else:
+                    self._interviews[interview_id] = updated
                 return CommandResult(True, f"Recorded {kind} in interview {interview_id}.")
 
             return CommandResult(False, "Unsupported interview action.")
