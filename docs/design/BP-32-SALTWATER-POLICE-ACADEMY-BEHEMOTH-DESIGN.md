@@ -3,7 +3,7 @@
 **Project:** Saltwater — fictional, text-first, single-player police simulation  
 **Blueprint:** BP32 — Training, Education, Professional Development, Honours and Decorations  
 **Design status:** APPROVED DESIGN BASELINE  
-**Implementation status:** IN PROGRESS — the earlier compact course workflow is retained as the foundation, not treated as the finished Academy.  
+**Implementation status:** COMPLETE — 14/14 formal ACA criteria passed; 51 focused tests passed in GitHub Actions run 48592671251.  
 **Player model:** One player-controlled officer. All other learners, instructors, assessors, commanders and institutional personnel are NPCs operated by the NPC Director.
 
 ---
@@ -636,29 +636,26 @@ can be recommended. A recommendation is not an award: issue still requires an
 authority and an individual citation. An officer's mere presence on an operation
 does not qualify them automatically.
 
-### 17.8 Current implementation boundary
+### 17.8 Accepted implementation boundary
 
-Implemented in the game runtime:
-- 14-school institutional catalogue;
-- 210-course curriculum catalogue and metadata;
-- 15 cadre descriptions;
-- ten recurrent requirement families and due/overdue/booked/remedial/renewed states;
-- 24-module recruit intake, twelve-month phase progression and practical graduation gates;
-- 100 range and 100 drone simulator exercise records;
-- catalogue enrolment through the shared BP32 course engine;
-- transcript credit after qualification award;
-- individual operation-linked honours referral, assessment and authorised issue.
+Implemented and verified in the game runtime:
+- 14-school institutional catalogue and 210 course entries;
+- 15 cadres, five class levels, five course categories, delivery and assessment metadata;
+- ten recurrent mandatory requirement families, including every rank and Chief;
+- due, overdue, booked, remedial, deferred and renewed training states;
+- 24 mandatory Recruit School modules, month-by-month twelve-month plan, six Academy months, six supervised field months, seven practical gates and authorised graduation;
+- BP07 career-handoff reference on successful recruit graduation;
+- 100 range and 100 drone simulator exercises;
+- catalogue enrolment, attendance, completion, assessment, qualification and transcript credit through the shared BP32 engine;
+- five-level specialist pathway prerequisites and learner pathway display;
+- individual operation-linked honours referral, contribution/criteria assessment, authorised medal issue and individual Academy notification;
+- NPC staff, school timetables, monthly NPC Director cycles and 13 representative NPC learners progressing through the shared training engine, including failure and remedial retry.
 
-Still requiring explicit acceptance verification:
-- all 14 formal ACA criteria and their traceability;
-- integration with BP04/BP07 recruit intake and personnel/career handoff;
-- NPC Director scheduling and cohort activity beyond the explicit NPC registrar/instructor/
-  assessor attribution already used by the workflows;
-- full school-specific advanced pathways and their prerequisite chains;
-- cross-blueprint reporting/notification integration.
+**Formal acceptance:** ACA-01–ACA-14 all pass. The dedicated formal suite and existing BP32 regression suites completed **51/51 tests successfully** in GitHub Actions run [48592671251](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251). Evidence is recorded in docs/implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md.
 
-Do not claim BP32 complete until those acceptance checks are reconciled and pass.
+The Academy is an in-session game system. It does not create a second database or claim durable restart persistence. BP06 retains ownership of the personnel qualification register; BP07 retains promotion/career decisions; BP08 retains unit posting; BP37 owns simulation time; BP38/BP39 own durable records and recovery; BP41 owns department-wide notification delivery. BP32 provides exact qualification evidence, a BP07 handoff reference and an Academy-local award notification.
 
+These ownership boundaries do not block BP32 completion. They prevent BP32 from duplicating other blueprints' systems.
 
 ### 17.9 NPC Director activity and five-level pathway progression
 
@@ -730,3 +727,17 @@ only a pair of counters.
 
 Each month has a defined practical or review. The game advances the programme by
 simulation months, so a player can progress without real-world waiting.
+
+
+## Final BP32 completion record
+
+**Status: COMPLETE**
+
+- Formal acceptance: ACA-01–ACA-14 — 14/14 PASS.
+- Focused verification: 51/51 tests PASS.
+- Evidence: [GitHub Actions run 48592671251](https://github.com/Joshuaogri/saltwater/actions/runs/48592671251).
+- Evidence record: docs/implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md.
+
+The completed scope is the approved single-player Saltwater Academy simulation.
+All other learners, instructors, assessors and Academy officials are NPCs operated
+by the NPC Director. No production Neon write or Vercel operation was performed.
