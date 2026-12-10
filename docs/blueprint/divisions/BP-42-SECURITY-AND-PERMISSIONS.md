@@ -513,3 +513,12 @@ BP42's existing `PostgresAuditSink` and canonical `sw_auth.audit` table remain t
 - The original audit reason remains unchanged after both rejected attempts.
 
 The new test is included in the BP42 disposable PostgreSQL workflow. This verifies persistence and owner-level append-only enforcement against an isolated PostgreSQL 16 instance; it is not a production Neon check, backup/restore test, tamper-evident cryptographic chain, or independent audit-review workflow. The process-local BP42 game-access hash chain remains a separate lightweight integrity detector. No production Neon access, migration, credential change or write was performed.
+
+
+## 33. BP42-AT-10 — notification and report output boundaries — 2026-12-11
+
+The focused BP42 verification workflow now includes the existing BP41 notification/report authorization tests and shared field-redaction tests alongside the compact game-access suite. The existing BP41 service checks authorization before notification creation and recipient reads; report issuance requires report-level and per-source BP42 decisions before the report redaction callback runs. Report retrieval and report-history reads recheck access to every underlying source. The shared redaction helper returns only explicitly configured fields that pass an independent authorization decision, omits unknown fields, and deep-copies allowed values.
+
+The existing regression cases cover denied notification creation, recipient-scoped notification reads, missing/failed authorizers, denied report source access before redaction or persistence, report read/history source rechecks, and field-level redaction including fail-closed credentials and omission of unconfigured fields. The workflow will run these suites on relevant changes so this integration remains continuously checked.
+
+**Scope limitation:** this is verified coverage for the BP41 notification/report service and the shared field-redaction helper, not proof that every output surface is protected. The separate BP41 mailbox read/list methods do not yet accept an explicit BP42 actor authorization context; exports/downloads and other generated-output consumers have not been comprehensively traced or acceptance-tested. Those remain open under BP42-AT-10. BP42 remains PARTIAL. No production Neon access, migration or write was performed.
