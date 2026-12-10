@@ -176,6 +176,8 @@ def _build_courses() -> tuple[CourseSpec, ...]:
                 mandatory=mandatory, duration_weeks=2 + (index % 5),
                 credits=1 + (level // 2), delivery=_DELIVERY[(index - 1) % len(_DELIVERY)],
                 assessment=_ASSESSMENT[(index - 1) % len(_ASSESSMENT)],
+                competency_refs=(f"COMP-{school_ref}-{index:03d}",),
+                assessment_rubric_ref=f"RUBRIC-{school_ref}-{level:02d}", pass_mark=70,
             ))
     return tuple(courses)
 
@@ -255,7 +257,7 @@ def describe_course(course_ref: str) -> str | None:
     return (f"{c.course_ref} | {c.title}\nSchool: {c.school_ref} | Category: {c.category}\n"
             f"Level {c.level} — {_LEVEL_NAMES[c.level]} | Cadre: {c.cadre}\n"
             f"{'MANDATORY' if c.mandatory else 'ELECTIVE'} | {c.duration_weeks} weeks | "
-            f"{c.credits} credits | Capacity: {c.capacity} | Delivery: {c.delivery} | Assessment: {c.assessment}")
+            f"{c.credits} credits | Capacity: {c.capacity} | Competencies: {c.competency_refs} | Rubric: {c.assessment_rubric_ref} (pass {c.pass_mark}) | Delivery: {c.delivery} | Assessment: {c.assessment}")
 
 
 # 100 range-training scenarios and 100 drone/sUAS simulation scenarios. Scores
