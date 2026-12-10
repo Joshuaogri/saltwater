@@ -8,6 +8,8 @@
 
 Every legacy criterion maps to one or more consolidated parent outcomes. Mapping is traceability only; it does not mark implementation, tests or verification as passed. Existing test assertions remain regression subtests. The BP19 implementation and verification status is not upgraded by this document.
 
+**Current gameplay scope:** The active BP19 specification is the simplified text-interview feature for a fictional single-player game. The 140 legacy IDs below are retained only to show where the older specification came from. They are not 140 additional build requirements. Legacy items concerning real-world legal procedure, recording media, safeguarding, formal permissions or compliance are out of the active gameplay scope unless the user later asks for them.
+
 ## Crosswalk
 
 | Legacy criterion | Consolidated parent | Coverage |
