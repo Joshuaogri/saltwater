@@ -448,3 +448,12 @@ Within the same PostgreSQL transaction, the writer records the append-only BP15 
 Migration `0103_bp15_case_owner_assignment_event.sql` registers the event type. The player application registers a read-only BP15 reconciler that checks the case-history row and canonical source-event attributes. On successful reconciliation, the existing BP42-authorised Simulation Director and BP38-backed BP41 completion listener create a deterministic alert titled **Case owner assigned** in Notifications.
 
 The focused test group now includes command parsing, player command execution, PostgreSQL adapter/outbox contract, event reconciliation and application handler registration. [Saltwater fast feedback run 48670061172](https://github.com/Joshuaogri/saltwater/actions/runs/48670061172) passed compilation and the BP15 case-management, runtime orchestration, BP41 notification/reporting and player-interface groups. This remains source-code/test integration only: no live PostgreSQL dispatch, BP38 notification persistence or BP39 restart recovery has been exercised. No production Neon migration/write/import or Vercel operation was performed. **BP41 remains PARTIAL.**
+
+
+## 20. BP05 Chief-term lifecycle notification bridge — 2026-12-11
+
+The existing BP05 CHIEF_TERM_LIFECYCLE_RECORDED event is now connected to BP35 without changing the Chief decision process. Migration 0104_bp05_chief_term_event_bp35_bridge.sql adds an AFTER INSERT trigger on the immutable sw_police.chief_term_event ledger. The trigger queues a BP35 work item in the same transaction, using the canonical sw_core.simulation_event.event_id as causation and a stable source-event idempotency key. A queue failure rolls back the lifecycle event.
+
+The player application registers a read-only BP05 reconciler. It verifies the immutable lifecycle row, event type, source reference, tick, actor and canonical event attributes before the existing BP42-authorised NPC Director can deliver a BP38-backed BP41 notification titled **Chief term update**. The notification reports a BP05 lifecycle event already recorded; it does not make renewal choices, invent player/NPC intentions or create an appointment.
+
+The handler and migration contract have been added to the BP41 focused workflow. Verification is pending. The migration has not been applied to production Neon; no live PostgreSQL event dispatch, BP38 notification write or BP39 restart recovery is claimed. BP41 remains PARTIAL.
