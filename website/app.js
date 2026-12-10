@@ -214,6 +214,30 @@ async function runRecordSearch(event){
   if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null;
  }
 }
+const OUTPUT_PAGE_SIZE=40;
+function renderOutputPage(output,status,pagination){
+ const lines=output._pageLines||[];
+ const total=Math.max(1,Math.ceil(lines.length/OUTPUT_PAGE_SIZE));
+ const page=Math.max(0,Math.min(output._pageIndex||0,total-1));
+ output._pageIndex=page;
+ output.textContent=lines.slice(page*OUTPUT_PAGE_SIZE,(page+1)*OUTPUT_PAGE_SIZE).join("\n");
+ if(pagination){
+  pagination.innerHTML=total>1?'<button type="button" data-output-page="prev" aria-label="Previous results page">Previous</button><span>Page '+(page+1)+' of '+total+'</span><button type="button" data-output-page="next" aria-label="Next results page">Next</button>':"";
+  const previous=pagination.querySelector('[data-output-page="prev"]');
+  const next=pagination.querySelector('[data-output-page="next"]');
+  if(previous){previous.disabled=page===0;previous.onclick=()=>{output._pageIndex=page-1;renderOutputPage(output,status,pagination)}}
+  if(next){next.disabled=page>=total-1;next.onclick=()=>{output._pageIndex=page+1;renderOutputPage(output,status,pagination)}}
+ }
+ if(status){
+  status.textContent=status.textContent.replace(/ · Page \d+ of \d+$/,"");
+  if(total>1)status.textContent+=" · Page "+(page+1)+" of "+total;
+ }
+}
+function renderPagedText(output,status,text){
+ output._pageLines=String(text==null?"":text).split(/\r?\n/);
+ output._pageIndex=0;
+ renderOutputPage(output,status,document.getElementById(output.id+"-pagination"));
+}
 const PLAYER_WORKSPACE_PANELS={
  operations:{title:"Operations",bp:"BP10–BP12",description:"Dispatch and live operational status from the existing game runtime.",commands:[["dispatch","Dispatch board"],["status","Runtime status"],["where","Current player location and workspace"]]},
  cases:{title:"Cases and investigations",bp:"BP16–BP21",description:"Existing investigation, interview, surveillance and intelligence records.",commands:[["investigation list","Investigations"],["interview list","Interviews"],["surveillance list","Surveillance operations"],["intelligence list","Intelligence reports"]]},
