@@ -559,6 +559,8 @@ class PlayerCommandInterface:
             return CommandResult(False, "Unsupported interview action.")
         except (InterviewError, KernelError) as exc:
             return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Interview storage is unavailable. Check the interview record before retrying.")
 
     def _advance_interview_tick(self) -> int:
         state = self.kernel.status()
