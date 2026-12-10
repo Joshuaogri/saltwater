@@ -610,3 +610,8 @@ Tests cover the allowed read path, export denial without a distinct export grant
 BP17 now provides `authorised_participant_view_bp42`. It requires a canonical BP42 actor and policy, a case/participant-scoped record-read decision, independent read permission for every linked source, and individual field decisions before returning participant information. Sensitive contact references are not returned unless explicitly requested and separately granted; unknown or denied fields are omitted.
 
 Regression tests prove a permitted participant-role projection, omission of an ungranted contact reference and denial when source permission is absent. The BP17 suite is included in focused BP42 verification, which passed on commit `b23021a9afe06477b8cda1a3f84a2a95b8723799` in [run 48676049852](https://github.com/Joshuaogri/saltwater/actions/runs/48676049852). This is a read-projection boundary; participant lifecycle mutations, contact workflows, safeguarding referrals and all recipient-specific outputs still require their own policy checks. No production Neon operation was performed.
+
+
+## 43. BP18 suspect/offender role-view verification
+
+BP18 already exposes `authorised_role_view_bp42`, which requires a canonical BP42 actor and independent `suspect.read` decisions for every field in the case-scoped role view. The existing BP18 tests exercise denial without grants and permitted field-scoped views. The focused BP42 workflow now runs the full BP18 suspect/offender suite so this integration remains part of the security regression gate. This verifies the role-view boundary only; it does not imply BP18 mutation, search, export or every derivative is universally guarded. No production Neon operation was performed.
