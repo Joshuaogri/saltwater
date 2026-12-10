@@ -19,16 +19,18 @@
 | Formal criterion | Source requirement covered | Focused test mapping |
 |---|---|---|
 | BP20-AT-01 | Operation purpose, scope, case/investigation references and fictional authority | `test_operation_links_existing_case_investigation_and_authority`; `test_required_authority_and_actor` |
-| BP20-AT-02 | Source identity/type, limitations, availability and registration | `test_source_registration_and_unique_ids`; `test_unavailable_source_cannot_produce_observation` |
-| BP20-AT-03 | Validated operation lifecycle | `test_lifecycle_and_immutable_history` |
-| BP20-AT-04 | Observation source, observer, certainty and limitations | `test_observation_preserves_uncertainty_and_limits` |
-| BP20-AT-05 | Unavailable source and missing-coverage constraints | `test_unavailable_source_cannot_produce_observation`; `test_only_active_operation_records_observation` |
-| BP20-AT-06 | Reference-only links to original source records | `test_external_source_link_is_reference_only_and_unique` |
+| BP20-AT-02 | Source identity/type, owner, effective period, limitations, availability and registration | `test_source_registration_and_unique_ids`; `test_source_owner_and_effective_period_are_preserved`; `test_source_effective_period_blocks_out_of_period_observation`; `test_unavailable_source_cannot_produce_observation` |
+| BP20-AT-03 | Validated planned/authorised/active/paused/completed/cancelled lifecycle | `test_lifecycle_and_immutable_history`; `test_authorized_operation_can_be_activated` |
+| BP20-AT-04 | Observation source, observer, certainty, limitations, context and method | `test_observation_preserves_uncertainty_and_limits`; `test_observation_records_context_and_method` |
+| BP20-AT-05 | Unavailable/degraded source and missing-coverage constraints | `test_unavailable_source_cannot_produce_observation`; `test_coverage_assessment_never_treats_no_observation_as_absence`; `test_unavailable_sources_report_no_coverage_not_absence`; `test_only_active_operation_records_observation` |
+| BP20-AT-06 | Reference-only external links and derivative summaries linked to exact observations | `test_external_source_link_is_reference_only_and_unique`; `test_derivative_links_original_observation_without_rewriting_it` |
 | BP20-AT-07 | Owner boundaries and no duplicate source records | `test_external_source_link_is_reference_only_and_unique` |
-| BP20-AT-08 | Actor validation and no off-screen activity | `test_required_authority_and_actor`; lifecycle tests (pause/time integration not demonstrated) |
-| BP20-AT-09 | Recoverability and BP43 evidence | No focused test demonstrates durable recovery or BP43 end-to-end evidence |
+| BP20-AT-08 | Actor validation and no off-screen activity | `test_required_authority_and_actor`; lifecycle tests (full BP42 and paused-clock integration not demonstrated) |
+| BP20-AT-09 | Recoverability and BP43 evidence | `test_bp38_store_round_trips_operation_across_store_instances`; `test_bp38_store_preserves_source_observation_and_derivative_history` (in-memory BP38 test double only; no PostgreSQL or BP43 end-to-end evidence) |
 
-**Unproven:** Source owner/effective-period model depth, exact observation chronology/location/method, derivatives, BP42 permissions, paused-clock integration, BP39 restore and BP43 acceptance. The compact baseline does not satisfy the full nine-criterion sign-off gate.
+**Player-facing implementation:** The interface exposes list/create/show/authorize/start/pause/resume/complete/cancel/source/source-status/observe/link/summary/coverage commands. `tests/pkg001/test_player_interface.py` covers command use and BP38 adapter restore; `tests/pkg001/test_player_commands.py` covers command parsing. GitHub Actions run **48541651973** on `c9ba19a59aa984cbc9be24c24e7f1270865a7223` passed the compile, fast-surveillance and fast-player-interface jobs; the complete fast-feedback workflow passed. Disposable BP11 PostgreSQL acceptance run **48541651897** also passed on that commit, but it is not a BP20 PostgreSQL test.
+
+**Unproven:** BP42 permissions, full paused-clock integration, a real PostgreSQL-backed BP20 restore test and BP43 criterion-level acceptance evidence. The BP38 adapter round-trip currently uses an in-memory record-store test double. BP20 remains PARTIAL.
 
 ## BP21 — Intelligence (9 formal criteria)
 
