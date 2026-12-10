@@ -204,3 +204,26 @@ def record_derivative(record, *, derivative_id, kind, content, source_turn_ids, 
                            f"kind={kind}|sources={','.join(sources)}")
     return replace(record, derivatives=record.derivatives + (item,),
                    events=record.events + (event,))
+
+
+def record_dispute(record, *, dispute_id, target_ref, reason, status, actor, tick):
+    """Append a correction/adoption/translation dispute without rewriting its source."""
+    _actor(actor)
+    if record.state not in {"PLANNED", "ACTIVE", "PAUSED"}:
+        raise InterviewError("disputes can only be recorded on an open interview")
+    if not isinstance(dispute_id, str) or not dispute_id.strip() or dispute_id in {e.event_id for e in record.events}:
+        raise InterviewError("dispute ID must be new and non-empty")
+    if not isinstance(target_ref, str) or not target_ref.strip() or not isinstance(reason, str) or not reason.strip():
+        raise InterviewError("dispute target and reason are required")
+    known_targets = {turn.turn_id for turn in record.turns} | {item.derivative_id for item in record.derivatives}
+    if target_ref not in known_targets:
+        raise InterviewError("dispute must reference an existing original or derivative record")
+    if status not in {"OPEN", "RESOLVED", "WITHDRAWN", "REFUSED_TO_ADOPT"}:
+        raise InterviewError("unknown dispute status")
+    latest_tick = max([event.tick for event in record.events] + [turn.tick for turn in record.turns]
+                      + [item.tick for item in record.derivatives])
+    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= latest_tick:
+        raise InterviewError("dispute tick must increase beyond the latest interview record")
+    event = InterviewEvent(dispute_id, actor, tick, "RECORD_DISPUTE",
+                           f"target={target_ref}|status={status}|reason={reason}")
+    return replace(record, events=record.events + (event,))
