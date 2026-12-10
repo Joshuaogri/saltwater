@@ -118,6 +118,7 @@ class PlayerCommandInterface:
         self._academy_honours_referrals: dict[str, Any] = {}
         self._academy_credits: dict[str, list[tuple[str, int]]] = {}
         self._academy_credit_records: set[str] = set()
+        self._academy_notifications: dict[str, list[str]] = {}
         self._academy_calendar_month = 1
         self._academy_npc_cycles: dict[int, Any] = {}
         self._hr_leave_records: dict[str, Any] = {}
@@ -1516,6 +1517,10 @@ class PlayerCommandInterface:
                 total = sum(x[1] for x in rows)
                 detail = "\n".join(f"{ref} | {credits} credits" for ref, credits in rows)
                 return CommandResult(True, f"ACADEMY TRANSCRIPT | {person_ref} | {total} credits\n" + (detail or "No credits recorded."))
+            if action == "notifications":
+                person_ref = arguments[1]
+                rows = self._academy_notifications.get(person_ref, [])
+                return CommandResult(True, "\n".join(rows) if rows else f"No Academy notifications for {person_ref}.")
             if action == "honours-refer":
                 referral_ref, operation_ref, person_ref, award_class, reason = arguments[1:]
                 if referral_ref in self._academy_honours_referrals:
@@ -1543,7 +1548,10 @@ class PlayerCommandInterface:
                     return CommandResult(False, "Honours referral not found.")
                 referral = issue_honours(referral, authority, citation, reason)
                 self._academy_honours_referrals[referral_ref] = referral
-                return CommandResult(True, self._academy_honours_text(referral))
+                self._academy_notifications.setdefault(referral.person_ref, []).append(
+                    f"DECORATION ISSUED | {referral.award_class} | {referral.referral_ref} | {referral.citation}"
+                )
+                return CommandResult(True, self._academy_honours_text(referral) + "\nIndividual award notification recorded.")
             if action == "exercise":
                 family, exercise_ref, score_text, notes = arguments[1:]
                 score = int(score_text)
