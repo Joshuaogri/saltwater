@@ -238,6 +238,7 @@ test("BP40 console reports the real backend bridge and its unconnected host boun
   assert.match(adapter, /PostgresPlayerCommandRuntime/);
   assert.match(contract, /POST \/api\/player\/command/);
   assert.match(app, /PKG-005 runtime/);
-  assert.match(app, /PKG-006 adapter/);\n  assert.match(app, /fetch\("\/api\/player\/command"/);
+  assert.match(app, /PKG-006 adapter/ );
+  assert.match(app, /fetch\("\/api\/player\/command"/);
   assert.match(app, /No browser credential, player ID or permission is accepted/);
 });
