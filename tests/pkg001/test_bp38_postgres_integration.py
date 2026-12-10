@@ -255,6 +255,24 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
                 idempotency_key=f"bp38:unknown-ref:{uuid4().hex}",
             )
 
+    def test_reference_namespace_requiring_resolution_rejects_missing_target(self):
+        with self.assertRaises(psycopg.errors.RaiseException):
+            self.store.create_record(
+                owner_domain="investigations", record_type="interview.session",
+                schema_version=1,
+                payload={
+                    "interview_id": "INT-MISSING", "case_id": "CASE-1",
+                    "participants": ["person:1"], "purpose": "test",
+                    "state": "PLANNED", "created_actor": "player",
+                    "created_tick": 100,
+                },
+                references=["bp19:interview:missing-target"],
+                source_ref=f"source:unrelated-{uuid4().hex}", actor_ref="player",
+                recorded_tick=100,
+                idempotency_key=f"bp38:missing-target:{uuid4().hex}",
+            )
+
+
     def test_reference_namespace_owner_and_integrity_are_registered(self):
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
             namespace_owner = conn.execute(
