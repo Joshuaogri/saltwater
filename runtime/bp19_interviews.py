@@ -111,3 +111,25 @@ def append_correction(record, *, turn_id, speaker_ref, content, tick, source_ref
     return add_turn(record, turn_id=f"{turn_id}:correction:{len(record.turns)}",
                     speaker_ref=speaker_ref, kind="CLARIFICATION", content=content,
                     tick=tick, source_ref=source_ref or original.source_ref)
+
+
+def record_notice(record, *, notice, recipient_ref, authority_ref, actor, tick, event_id, status="DELIVERED"):
+    """Append a fictional procedural-notice event without assuming legal rules."""
+    _actor(actor)
+    if record.state not in {"PLANNED", "ACTIVE", "PAUSED"}:
+        raise InterviewError("notices can only be recorded on an open interview")
+    if not all(isinstance(v, str) and v.strip() for v in
+               (notice, recipient_ref, authority_ref, event_id)):
+        raise InterviewError("notice, recipient, authority and event IDs are required")
+    if recipient_ref not in record.participants:
+        raise InterviewError("notice recipient must be a registered participant")
+    if status not in {"PREPARED", "DELIVERED", "ACKNOWLEDGED", "DISPUTED"}:
+        raise InterviewError("unknown notice status")
+    if event_id in {event.event_id for event in record.events}:
+        raise InterviewError("event ID must be unique")
+    latest_tick = max([event.tick for event in record.events] + [turn.tick for turn in record.turns])
+    if isinstance(tick, bool) or not isinstance(tick, int) or tick <= latest_tick:
+        raise InterviewError("notice tick must increase beyond the latest interview event or turn")
+    detail = f"{status}|{notice}|recipient={recipient_ref}|authority={authority_ref}"
+    event = InterviewEvent(event_id, actor, tick, "NOTICE_" + status, detail)
+    return replace(record, events=record.events + (event,))
