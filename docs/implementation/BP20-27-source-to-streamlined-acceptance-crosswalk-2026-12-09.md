@@ -130,7 +130,9 @@
 | BP25-AT-09 | Invalid/mistaken/withdrawn authority correction | Versioned warrant variation is covered; broader correction/review not demonstrated |
 | BP25-AT-10 | BP42/BP37/BP38/BP39/BP43 integration | No focused integrated test identified |
 
-**Unproven:** complete warrant issue/service/execution/expiry/cancellation, operational execution detail, rights/safeguards, property separation, custody handover acknowledgement, authority correction review, permissions, pause and recovery.
+**Player-facing implementation:** the `arrest` command now provides `list`, `consider`, `show`, `decide`, `execute`, `warrant`, `warrant-show`, `warrant-decide`, `warrant-update`, `search`, `search-show`, `search-state` and `seizure`. It reuses the existing BP25 domain functions and stores records in the in-session player interface. NPC Director actors record arrest decisions/execution and warrant/search authorisation steps. Seizures link BP23 exhibit IDs without duplicating exhibit custody. The focused player test exercises arrest decision/execution, warrant issue/suspension/versioned variation, search authorisation/progression, seizure linking, list/show and blocked shortcuts. The BP25 player test is now included in the `fast-arrests-warrants` CI group.
+
+**Unproven:** BP26 custody handover acknowledgement, rights/safeguard notices, authority correction review, full warrant service/expiry/cancellation detail, BP42/BP38/BP39/BP43 integration and durable restart recovery. BP25 remains PARTIAL.
 
 ## BP26 — Custody management (12 formal criteria)
 
