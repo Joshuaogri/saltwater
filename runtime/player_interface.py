@@ -491,6 +491,13 @@ class PlayerCommandInterface:
             return CommandResult(False, "BP41 mailbox is not connected to the authoritative personnel directory.")
         action = arguments[0] if arguments else "inbox"
         try:
+            if action == "directory":
+                rows = self.bp41_mailbox.list_recipients(" ".join(arguments[1:]))
+                if not rows:
+                    return CommandResult(True, "No active NPC personnel matched the directory search.")
+                lines = ["ACTIVE POLICE PERSONNEL DIRECTORY"]
+                lines.extend(f"{row['person_ref']} | {row['display_name']}" for row in rows)
+                return CommandResult(True, "\\n".join(lines))
             if action in {"inbox", "sent"}:
                 messages = self.bp41_mailbox.list_folder(action)
                 if not messages:
@@ -512,7 +519,7 @@ class PlayerCommandInterface:
                 from uuid import UUID
                 item = self.bp41_mailbox.archive(UUID(arguments[1]))
                 return CommandResult(True, f"Message {item.message_id} archived.")
-            return CommandResult(False, 'Use mail inbox, mail sent, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
+            return CommandResult(False, 'Use mail directory [search], mail inbox, mail sent, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
         except (MailboxError, ValueError) as exc:
             return CommandResult(False, f"Mailbox action unavailable: {exc}")
 
