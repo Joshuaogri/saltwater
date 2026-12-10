@@ -605,9 +605,9 @@ This is a full division design draft, not user-approved design or implementation
 
 - Specification: **DESIGNED_DRAFT — full 140-criterion specification and open policy decisions are not approved.**
 - User approval: **PENDING**
-- Implementation: **MINIMAL BASELINE IMPLEMENTED** (text-first interview episodes, BP15 case/participant references, attributed event history, ordered exact-text turns, distinct non-answer/break/interruption types, append-only corrections and active-episode participant validation).
-- Test execution: **MINIMAL BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-interviews` group.
-- Verification: **PARTIAL** — focused baseline tests passed; procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, fine-grained permissions, NPC knowledge constraints and durable BP38/BP39 persistence remain unverified.
+- Implementation: **MINIMAL BASELINE IMPLEMENTED** (text-first interview episodes, BP15 case/participant references, attributed event history, ordered exact-text turns, distinct non-answer/break/interruption types, append-only corrections, active-episode participant validation and simple player commands for list/create/show/start/turn/complete).
+- Test execution: **BASELINE PASSED** in fast-feedback run [48196477975](https://github.com/Joshuaogri/saltwater/actions/runs/48196477975), `fast-interviews` group. The new player-command tests are awaiting the current GitHub Actions run.
+- Verification: **PARTIAL** — player-facing text workflow is now present; the latest player-command tests are pending. Procedural notices, qualification/authority integrations, safeguarding, media/recording integrity, fine-grained permissions, NPC knowledge constraints and durable BP38/BP39 persistence remain unverified.
 - Neon/database writes: **NONE; NOT AUTHORISED**
 
 Next fixed division: **BP-20 — Surveillance**. BP-20 owns surveillance planning/authorisation, observation operations, technical monitoring, source/coverage/collection/retrieval and surveillance products, while BP-23 owns evidential continuity after collection.
