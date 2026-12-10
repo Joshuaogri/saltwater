@@ -31,7 +31,7 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - No external provider is configured. A delivered state requires an explicit provider receipt.
 - Unknown delivery outcomes cannot be overwritten blindly as successful delivery.
 - Reports are immutable in-memory snapshots linked by supersession; this is not durable report storage.
-- The separate notification/report service is not yet connected to the BP40 player workspace or live BP11/BP12/source-domain events.
+- BP41 mailbox and Notifications folder are connected to the player command surface. BP12 incident intake now atomically enqueues an `INCIDENT_CREATED` work item in the existing BP35 queue; the player application registers a BP12 read-only reconciler, after which the existing BP42-authorised completion listener writes the BP41 notification through BP38. The code path is covered by unit tests, but has not been exercised against a live PostgreSQL runtime.
 - No production Neon writes, migrations, seeds, imports, uploads or configuration changes were performed. No Vercel operation was performed.
 
 **Disposition:** BP41 is not complete. The compact reference baseline is retained and mapped to all ten formal criteria. The next implementation work is the smallest safe player/runtime integration over existing owner records, with current BP42 authorization and explicit unavailable-source states; durable persistence/provider integrations remain outside this no-Neon-write boundary.
@@ -57,3 +57,13 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - The initial event rules cover the existing event-engine codes for unit deployment issue/acknowledgement/change/start/completion/cancellation, field-activity handover and organisational command handover. This is not yet a complete notification catalogue: incident reports, case assignments, overdue tasks, leave decisions and Chief updates still need their authoritative source events and recipient rules.
 - Focused verification passed: [GitHub Actions run 48660732610](https://github.com/Joshuaogri/saltwater/actions/runs/48660732610). GitHub Pages deployment passed: [run 48660732792](https://github.com/Joshuaogri/saltwater/actions/runs/48660732792).
 - The event-to-Postgres write path and restart recovery have not been exercised against a live database. No Neon production writes, migrations, seeds or imports were performed; no Vercel operations were performed.
+
+
+## 2026-12-10 implementation update — BP12 incident notification bridge
+
+- `PostgresIncidentService.create()` now enqueues `INCIDENT_CREATED` through the existing `sw_runtime.submit_event_work` function inside the same PostgreSQL transaction as canonical incident creation. If event-work insertion fails, the incident transaction rolls back; an idempotent repeat detects the existing work item and does not enqueue a duplicate.
+- `runtime/bp12_incident_created_handler.py` verifies the canonical incident identity and original `created_event_id` causation link without recreating or changing the incident. The existing player application registers this handler with BP35.
+- `runtime/bp41_mailbox.py` now recognises `INCIDENT_CREATED` as an allowed notification type. On successful BP35 reconciliation, the existing completion listener and BP42 NPC Director grant persist one deterministic BP38-backed alert in the Notifications folder.
+- Verification: [Saltwater fast feedback run 48665712477](https://github.com/Joshuaogri/saltwater/actions/runs/48665712477) passed, including compilation, the BP12 incident-command group (99 tests) and runtime orchestration tests.
+- The integration is source-code and unit-test verified only. No live PostgreSQL event queue, BP38 notification write, runtime dispatch or restart recovery was exercised. Case-owner assignment, overdue tasks, leave decisions, Chief updates, official reports and full BP41 reconciliation remain outstanding.
+- Formal criterion disposition remains **2 PASS, 7 PARTIAL, 1 UNVERIFIED**. No Neon production writes, migrations, seeds or imports were performed; no Vercel operations were performed.
