@@ -312,6 +312,7 @@ def create_postgres_player_application(
     training_record_store=None,
     mailbox_recipient_exists: Callable[[str], bool] | None = None,
     mailbox_npc_exists: Callable[[str], bool] | None = None,
+    mailbox_authorize: Callable[[str, str, str, str], bool] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -328,6 +329,8 @@ def create_postgres_player_application(
         raise ValueError("BP41 personnel and NPC identity resolvers must be supplied together")
     if mailbox_recipient_exists is not None and (not callable(mailbox_recipient_exists) or not callable(mailbox_npc_exists)):
         raise TypeError("BP41 identity resolvers must be trusted callables")
+    if mailbox_authorize is not None and not callable(mailbox_authorize):
+        raise TypeError("mailbox_authorize must be a trusted BP42 authorization callback")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
     if npc_interview_responder is not None and not callable(npc_interview_responder):
@@ -429,6 +432,7 @@ def create_postgres_player_application(
         lambda: kernel.status().world_tick,
         mailbox_recipient_exists, mailbox_npc_exists,
         recipient_lister=mailbox_recipient_lister,
+        authorize=mailbox_authorize,
     )
     command_options = {
         "interview_store": PostgresInterviewStore(bp38_records),
