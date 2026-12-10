@@ -7,6 +7,7 @@ on:
     paths:
       - "runtime/bp38_record_store.py"
       - "tests/pkg001/test_bp38_record_store.py"
+      - "docs/blueprint/divisions/BP-38-RECORDS-AND-DATABASES.md"
       - ".github/workflows/bp38-focused.yml"
   workflow_dispatch:
 
