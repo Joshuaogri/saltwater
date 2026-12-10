@@ -31,7 +31,7 @@ from runtime.bp31_professional_standards import (StandardsError, create_matter, 
 from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
 from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)
-from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, ACADEMY_NPC_LEARNERS, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
+from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, ACADEMY_NPC_LEARNERS, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, register_academy_eligibility, eligibility_allows, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
 from runtime.bp34_finance import (FinanceError, JournalLine, post_journal, create_budget, create_commitment, close_commitment)
 
@@ -113,7 +113,7 @@ class PlayerCommandInterface:
         self._training_courses: dict[tuple[str, str], Any] = {}
         self._training_records: dict[str, Any] = {}
         self._recruit_cohorts: dict[str, Any] = {}
-        self._academy_career_handoffs: dict[str, str] = {}
+        self._academy_career_handoffs: dict[str, str] = {}\n        self._academy_eligibility: dict[str, Any] = {}
         self._academy_practical_records: dict[str, dict[str, Any]] = {}
         self._academy_obligations: dict[tuple[str, str], Any] = {}
         self._academy_honours_referrals: dict[str, Any] = {}
@@ -126,6 +126,11 @@ class PlayerCommandInterface:
             person_ref: {"course_index": 0, "attempt": 1, "cycle": 1}
             for person_ref, _, _ in ACADEMY_NPC_LEARNERS
         }
+        for person_ref, _, cadre in ACADEMY_NPC_LEARNERS:
+            self._academy_eligibility[person_ref] = register_academy_eligibility(
+                person_ref, 28, 0 if cadre == "RECRUIT" else 4, cadre,
+                "NPC-ACADEMY-ELIGIBILITY-AUTHORITY",
+            )
         self._hr_leave_records: dict[str, Any] = {}
         self._hr_attendance_records: dict[str, Any] = {}
         self._finance_budgets: dict[str, Any] = {}
@@ -1406,6 +1411,9 @@ class PlayerCommandInterface:
                 spec = COURSE_BY_REF.get(course_ref.upper())
                 if spec is None:
                     return CommandResult(False, "Course not found. Use academy courses.")
+                eligibility = self._academy_eligibility.get(person_ref)
+                if eligibility is None or not eligibility_allows(eligibility, spec.cadre):
+                    return CommandResult(False, f"Eligibility blocked: {person_ref} needs an approved {spec.cadre} Academy eligibility record.")
                 if spec.level > 1:
                     prior_level_passed = any(
                         learner.person_ref == person_ref and learner.status == "QUALIFIED"
@@ -1440,6 +1448,11 @@ class PlayerCommandInterface:
                 )
                 self._training_records[record_id] = learner
                 return CommandResult(True, f"{person_ref} enrolled on {spec.course_ref} — {spec.title}. Use training attendance, complete, assess and award to finish the shared course workflow.")
+            if action == "eligibility":
+                person_ref, age_text, service_text, cadre, authority = arguments[1:]
+                eligibility = register_academy_eligibility(person_ref, int(age_text), int(service_text), cadre, authority)
+                self._academy_eligibility[person_ref] = eligibility
+                return CommandResult(True, f"{person_ref} | {eligibility.cadre} | age {eligibility.age} | service {eligibility.service_years} years | {eligibility.status} | authority {eligibility.authority_ref}")
             if action == "cadres":
                 return CommandResult(True, "\n".join(f"{x.cadre_ref} | {x.name} — {x.description}" for x in CADRES))
             if action == "staff":
@@ -1585,6 +1598,9 @@ class PlayerCommandInterface:
                 cohort_id, person_ref = arguments[1:]
                 if cohort_id in self._recruit_cohorts:
                     return CommandResult(False, "That recruit cohort ID already exists.")
+                eligibility = self._academy_eligibility.get(person_ref)
+                if eligibility is None or eligibility.cadre != "RECRUIT":
+                    return CommandResult(False, "Recruit intake requires an approved RECRUIT eligibility record; use academy eligibility first.")
                 cohort = create_recruit_cohort(cohort_id, person_ref)
                 tick = self._advance_interview_tick()
                 for module in REQUIRED_RECRUIT_MODULES:
