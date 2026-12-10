@@ -494,7 +494,7 @@ The player console now asks for confirmation before runtime lifecycle changes, r
 
 Runtime results use complete text in bounded, scrollable, line-wrapped regions with 40-line client-side pages, previous/next controls, an accessible live region, and descriptive labels/controls for workspace load buttons. Result regions are keyboard-focusable. The interface retains visible keyboard focus, skip navigation and active-route semantics.
 
-Focused verification [run 203](https://github.com/Joshuaogri/saltwater/actions/runs/48647466370) passed 26 browser tests, 115 Python command/interface/host/owner-boundary tests, 7 HTTP transport tests and JavaScript syntax validation. GitHub Pages deployment [run 63](https://github.com/Joshuaogri/saltwater/actions/runs/48647466351) succeeded. No new command, data store, migration or production Neon write was introduced.
+Focused verification [run 216](https://github.com/Joshuaogri/saltwater/actions/runs/48649049226) passed 27 browser tests, 115 Python command/interface/host/owner-boundary tests, 7 HTTP transport tests and JavaScript syntax validation. GitHub Pages deployment [run 70](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355) succeeded. No new command, data store, migration or production Neon write was introduced.
 
 
 ## 33. Reproducible connected-workspace evidence
