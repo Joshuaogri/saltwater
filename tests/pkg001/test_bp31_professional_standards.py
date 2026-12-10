@@ -2,6 +2,7 @@ import unittest
 from runtime.bp31_professional_standards import (
     StandardsError, create_matter, add_allegation, add_source_reference,
     set_status, record_finding, record_outcome,
+    prepare_standards_output, BP31AccessError,
 )
 
 
@@ -30,6 +31,32 @@ def progressed():
 
 
 class BP31ProfessionalStandardsTests(unittest.TestCase):
+    def test_standards_view_requires_bp42_record_source_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "standards:PS1", "standards_review"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:OFFICER1",
+                      "standards_review:source"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:INCIDENT1",
+                      "standards_review:source"),
+            GameGrant(GameActorKind.PLAYER, "standards.read_field",
+                      "standards:PS1/field/status", "standards_review"),
+        ), InMemoryGameAccessAudit(), "bp31-output-test")
+        visible = prepare_standards_output(
+            policy, actor=actor, matter=progressed(), action="read",
+            purpose="standards_review", fields=("status", "outcome"),
+        )
+        self.assertEqual(visible, {"status": "REVIEW"})
+        with self.assertRaises(BP31AccessError):
+            prepare_standards_output(
+                policy, actor=actor, matter=progressed(), action="export",
+                purpose="standards_review", fields=("status",),
+            )
+
     def test_receives_matter_and_links_subject(self):
         m = matter()
         self.assertEqual(m.status, "RECEIVED")
