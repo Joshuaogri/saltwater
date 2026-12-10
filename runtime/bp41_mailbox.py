@@ -1,0 +1,199 @@
+"""BP41 internal mailbox service over the shared BP38 record contract.
+
+The reference adapter is process-local when supplied an InMemoryRecordStore.
+Production durability is deliberately not enabled by this module.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable, Any
+from uuid import UUID, uuid4
+import re
+
+from runtime.bp38_record_store import RecordStoreError
+
+
+class MailboxError(ValueError):
+    pass
+
+
+_REF = re.compile(r"^(?:player:[0-9a-fA-F-]{36}|person:[1-9][0-9]{0,11}|npc-director:[A-Za-z0-9][A-Za-z0-9:._/-]{0,114})$")
+
+
+@dataclass(frozen=True, slots=True)
+class MailMessage:
+    message_id: UUID
+    sender_ref: str
+    recipient_ref: str
+    subject: str
+    body: str
+    created_tick: int
+    read_tick: int | None
+    archived: bool
+
+    @property
+    def unread(self) -> bool:
+        return self.read_tick is None
+
+
+class BP41MailboxService:
+    """Internal messages stored as versioned BP38 records, with recipient checks."""
+
+    OWNER = "bp41"
+    RECORD_TYPE = "mail_message"
+
+    def __init__(
+        self,
+        record_store: Any,
+        player_ref: str,
+        tick_provider: Callable[[], int],
+        recipient_exists: Callable[[str], bool],
+        npc_exists: Callable[[str], bool],
+    ) -> None:
+        if not callable(getattr(record_store, "create_record", None)) or not callable(
+            getattr(record_store, "list_records", None)
+        ) or not callable(getattr(record_store, "correct_record", None)):
+            raise TypeError("mailbox requires the BP38 record-store contract")
+        if not isinstance(player_ref, str) or not player_ref.startswith("player:"):
+            raise TypeError("player_ref must be the active player reference")
+        if not all(callable(x) for x in (tick_provider, recipient_exists, npc_exists)):
+            raise TypeError("mailbox requires tick and authoritative identity resolvers")
+        self._store = record_store
+        self._player_ref = player_ref
+        self._tick = tick_provider
+        self._recipient_exists = recipient_exists
+        self._npc_exists = npc_exists
+
+    @staticmethod
+    def _text(value: str, label: str, maximum: int) -> str:
+        if not isinstance(value, str) or not value.strip() or len(value.strip()) > maximum:
+            raise MailboxError(f"{label} must contain 1 to {maximum} characters")
+        return value.strip()
+
+    def _now(self) -> int:
+        value = self._tick()
+        if type(value) is not int or value < 0:
+            raise MailboxError("simulation tick is unavailable")
+        return value
+
+    @staticmethod
+    def _decode(record) -> MailMessage:
+        data = record.payload()
+        return MailMessage(
+            UUID(data["message_id"]), data["sender_ref"], data["recipient_ref"],
+            data["subject"], data["body"], data["created_tick"],
+            data.get("read_tick"), bool(data.get("archived", False)),
+        )
+
+    def send(self, recipient_ref: str, subject: str, body: str) -> MailMessage:
+        recipient_ref = self._text(recipient_ref, "recipient reference", 160)
+        if not _REF.fullmatch(recipient_ref) or recipient_ref == self._player_ref:
+            raise MailboxError("select an existing department recipient")
+        if self._recipient_exists(recipient_ref) is not True:
+            raise MailboxError("recipient is not present in the authoritative personnel directory")
+        subject = self._text(subject, "subject", 200)
+        body = self._text(body, "message", 8000)
+        tick = self._now()
+        message_id = uuid4()
+        source_ref = f"message:{message_id}"
+        payload = {
+            "message_id": str(message_id), "sender_ref": self._player_ref,
+            "recipient_ref": recipient_ref, "subject": subject, "body": body,
+            "created_tick": tick, "read_tick": None, "archived": False,
+            "message_kind": "direct",
+        }
+        record = self._store.create_record(
+            owner_domain=self.OWNER, record_type=self.RECORD_TYPE,
+            schema_version=1, payload=payload,
+            references=(self._player_ref, recipient_ref),
+            source_ref=source_ref, actor_ref="player", recorded_tick=tick,
+            idempotency_key=f"bp41-message:{message_id}",
+        )
+        return self._decode(record)
+
+    def receive_from_npc(
+        self, sender_ref: str, subject: str, body: str, *, actor_ref: str
+    ) -> MailMessage:
+        sender_ref = self._text(sender_ref, "NPC sender reference", 160)
+        if not sender_ref.startswith("npc-director:") or actor_ref != sender_ref:
+            raise MailboxError("NPC messages must be submitted by the NPC Director as that NPC")
+        if self._npc_exists(sender_ref) is not True:
+            raise MailboxError("NPC sender is not present in the authoritative personnel directory")
+        subject = self._text(subject, "subject", 200)
+        body = self._text(body, "message", 8000)
+        tick = self._now()
+        message_id = uuid4()
+        source_ref = f"message:{message_id}"
+        payload = {
+            "message_id": str(message_id), "sender_ref": sender_ref,
+            "recipient_ref": self._player_ref, "subject": subject, "body": body,
+            "created_tick": tick, "read_tick": None, "archived": False,
+            "message_kind": "direct",
+        }
+        record = self._store.create_record(
+            owner_domain=self.OWNER, record_type=self.RECORD_TYPE,
+            schema_version=1, payload=payload,
+            references=(sender_ref, self._player_ref),
+            source_ref=source_ref, actor_ref=actor_ref, recorded_tick=tick,
+            idempotency_key=f"bp41-message:{message_id}",
+        )
+        return self._decode(record)
+
+    def list_folder(self, folder: str = "inbox") -> tuple[MailMessage, ...]:
+        if folder not in {"inbox", "sent", "archive"}:
+            raise MailboxError("folder must be inbox, sent or archive")
+        records = self._store.list_records(self.OWNER, self.RECORD_TYPE)
+        items = [self._decode(row) for row in records]
+        if folder == "inbox":
+            items = [m for m in items if m.recipient_ref == self._player_ref and not m.archived]
+        elif folder == "sent":
+            items = [m for m in items if m.sender_ref == self._player_ref]
+        else:
+            items = [m for m in items if m.archived and (
+                m.sender_ref == self._player_ref or m.recipient_ref == self._player_ref
+            )]
+        return tuple(sorted(items, key=lambda m: (m.created_tick, str(m.message_id)), reverse=True))
+
+    def mark_read(self, message_id: UUID) -> MailMessage:
+        if not isinstance(message_id, UUID):
+            raise MailboxError("message ID must be a UUID")
+        record = next((row for row in self._store.list_records(self.OWNER, self.RECORD_TYPE)
+                       if row.payload().get("message_id") == str(message_id)), None)
+        if record is None:
+            raise MailboxError("message not found")
+        data = record.payload()
+        if data.get("recipient_ref") != self._player_ref:
+            raise MailboxError("only the recipient can mark this message as read")
+        if data.get("read_tick") is not None:
+            return self._decode(record)
+        tick = self._now()
+        data["read_tick"] = tick
+        corrected = self._store.correct_record(
+            record.record_id, payload=data, source_ref=record.source_ref,
+            actor_ref="player", recorded_tick=tick,
+            reason="recipient marked message as read",
+            idempotency_key=f"bp41-read:{message_id}:{tick}",
+        )
+        return self._decode(corrected)
+
+    def archive(self, message_id: UUID) -> MailMessage:
+        if not isinstance(message_id, UUID):
+            raise MailboxError("message ID must be a UUID")
+        record = next((row for row in self._store.list_records(self.OWNER, self.RECORD_TYPE)
+                       if row.payload().get("message_id") == str(message_id)), None)
+        if record is None:
+            raise MailboxError("message not found")
+        data = record.payload()
+        if data.get("recipient_ref") != self._player_ref:
+            raise MailboxError("only the recipient can archive this message")
+        if data.get("archived"):
+            return self._decode(record)
+        tick = self._now()
+        data["archived"] = True
+        corrected = self._store.correct_record(
+            record.record_id, payload=data, source_ref=record.source_ref,
+            actor_ref="player", recorded_tick=tick,
+            reason="recipient archived message",
+            idempotency_key=f"bp41-archive:{message_id}:{tick}",
+        )
+        return self._decode(corrected)
