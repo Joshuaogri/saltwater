@@ -155,6 +155,6 @@ def issue_order(p: CourtProceeding, *, order_ref: str, order_type: str,
             raise CourtError("sentence requires a guilty verdict")
         sentence = _req(sentence_ref, "sentence_ref")
     events = _append(p, event_id=event_id, kind="COURT_ORDER_" + order_type,
-        actor_ref=actor_ref, tick=tick, reason=reason)
+        actor_ref=actor_ref, tick=tick, reason=f"{reason}; order_ref: {ref}")
     return replace(p, status="SENTENCED" if order_type == "SENTENCE" else p.status,
         sentence_ref=sentence, order_refs=p.order_refs + (ref,), events=events)
