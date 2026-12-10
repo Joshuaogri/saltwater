@@ -627,6 +627,45 @@ class PostgresIncidentService:
                     row = cur.fetchone()
                     if row is None or type(row[0]) is not int or row[0] < 1:
                         raise IncidentServiceError("Incident creation returned no identity.")
+                    incident_id = row[0]
+                    # The BP35 work item is written in this same transaction. A
+                    # failed enqueue therefore rolls back the incident as well.
+                    event_key = f"bp12-incident-created:{incident_id}"
+                    cur.execute(
+                        "SELECT event_id FROM sw_runtime.event_work WHERE idempotency_key=%s",
+                        (event_key,),
+                    )
+                    if cur.fetchone() is None:
+                        cur.execute(
+                            """
+                            SELECT i.created_event_id, s.world_tick
+                            FROM sw_incident.incident i
+                            CROSS JOIN sw_runtime.state s
+                            WHERE i.incident_id=%s AND s.singleton=1
+                            """,
+                            (incident_id,),
+                        )
+                        event_source = cur.fetchone()
+                        if (event_source is None or type(event_source[0]) is not int
+                                or event_source[0] < 1 or type(event_source[1]) is not int
+                                or event_source[1] < 0):
+                            raise IncidentServiceError("Incident event provenance is unavailable.")
+                        cur.execute(
+                            """
+                            SELECT sw_runtime.submit_event_work(
+                              %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+                            )
+                            """,
+                            (
+                                "INCIDENT_CREATED", "police", "bp12:incident:created",
+                                1, 1, event_source[1], 0, event_key, actor_ref,
+                                "bp12", f"incident:{incident_id}", event_source[0],
+                                None, "internal", 5,
+                            ),
+                        )
+                        queued = cur.fetchone()
+                        if queued is None or type(queued[0]) is not int or queued[0] < 1:
+                            raise IncidentServiceError("Incident notification work was not queued.")
                 conn.commit()
             return row[0]
         except PermissionError:
