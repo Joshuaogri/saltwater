@@ -15,6 +15,7 @@ on:
       - "website/index.html"
       - "website/app.js"
       - "website/academy-data.js"
+      - "website/blueprint-workspaces.js"
       - "website/styles.css"
       - "website/tests/bp40-navigation.test.js"
       - ".github/workflows/bp40-focused.yml"
@@ -44,6 +45,6 @@ jobs:
         with:
           node-version: "20"
       - name: Check browser workstation JavaScript syntax
-        run: node --check website/app.js && node --check website/academy-data.js
+        run: node --check website/app.js && node --check website/academy-data.js && node --check website/blueprint-workspaces.js
       - name: Test BP40 navigation and Academy catalogue
         run: node --test website/tests/bp40-navigation.test.js
