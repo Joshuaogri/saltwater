@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-41 of the fixed 44-division structure  
 **Specification:** IMPLEMENTED_COMPACT_BASELINE — extended channels and dashboard features deferred  
-**Implementation / test execution / verification:** Compact text-first runtime and focused regression tests are rerun independently by `.github/workflows/bp41-focused.yml`; this verifies the bounded in-memory reference baseline only. BP41 remains PARTIAL.  
+**Implementation / test execution / verification:** Compact text-first runtime compiled and all 11 focused regression tests passed in GitHub Actions run `48559783768`. This verifies the bounded in-memory reference baseline only. BP41 remains PARTIAL.  
 **Primary responsibility:** Authoritative notification and reporting workflows, rules, queues, generation and delivery state.  
 **Write restriction:** No Neon write, migration, seed, import, bulk operation or production configuration change is authorised by this specification.
 
@@ -389,7 +389,7 @@ Focused tests are in `tests/pkg001/test_bp41_notifications_reporting.py` and are
 
 **Explicitly not performed:** no Neon connection, migration, write, configuration change, export or upload.
 
-**BP41 compact baseline status:** IMPLEMENTED with BP42 authorization hooks at the reference-service boundary. Durable provider composition, persistent queues and complete recipient/channel integrations remain deferred. The independent focused workflow compiles the service and runs its 11 focused regression tests.
+**BP41 compact baseline status:** IMPLEMENTED with BP42 authorization hooks at the reference-service boundary. Durable provider composition, persistent queues and complete recipient/channel integrations remain deferred. The independent focused workflow compiled the service and passed all 11 focused regression tests in run `48559783768`.
 
 
 ---
@@ -397,3 +397,8 @@ Focused tests are in `tests/pkg001/test_bp41_notifications_reporting.py` and are
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **10 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+
+
+## Focused verification evidence
+
+GitHub Actions run `48559783768` passed compilation and all 11 tests in `tests/pkg001/test_bp41_notifications_reporting.py`. This verifies the compact reference service and its BP42 authorization hooks only. Persistent queues, provider delivery, extended channels, full operational report catalogue and universal recipient/source integration remain deferred; no Neon changes were made.
