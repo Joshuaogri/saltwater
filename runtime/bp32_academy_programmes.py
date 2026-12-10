@@ -21,6 +21,10 @@ class CourseSpec:
     credits: int
     delivery: str
     assessment: str
+    capacity: int = 24
+    competency_refs: tuple[str, ...] = ()
+    assessment_rubric_ref: str = "RUBRIC-BASELINE"
+    pass_mark: int = 70
 
 
 @dataclass(frozen=True, slots=True)
