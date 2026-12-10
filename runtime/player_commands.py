@@ -375,7 +375,7 @@ def parse_player_command(
             "show": (2, "interview show <interview-id>"),
             "start": (2, "interview start <interview-id>"),
             "turn": (5, 'interview turn <interview-id> <speaker-id> <QUESTION|ANSWER|NON_ANSWER|VOLUNTEERED|CLARIFICATION|NOTE|BREAK|INTERRUPTION> "<exact text>"'),
-            "npc-turn": (5, 'interview npc-turn <interview-id> <npc:person-id> <ANSWER|NON_ANSWER|VOLUNTEERED|CLARIFICATION> "<player question>'),
+            "npc-turn": (5, `interview npc-turn <interview-id> <npc:person-id> <ANSWER|NON_ANSWER|VOLUNTEERED|CLARIFICATION> "<player question>"`),
             "complete": (2, "interview complete <interview-id>"),
         }
         if action not in expected:
