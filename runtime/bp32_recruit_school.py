@@ -77,7 +77,8 @@ class RecruitCohort:
     graduation_reason: str | None = None
     academy_months: int = 0
     field_months: int = 0
-    practical_results: tuple[tuple[str, int, str], ...] = ()\n    career_handoff_ref: str | None = None
+    practical_results: tuple[tuple[str, int, str], ...] = ()
+    career_handoff_ref: str | None = None
 
 
 def create_recruit_cohort(cohort_id: str, person_ref: str) -> RecruitCohort:
@@ -180,6 +181,7 @@ def show_recruit_cohort(cohort: RecruitCohort, training_records: dict) -> str:
                  if training_records.get(rid) is not None and training_records[rid].status == "PASSED")
     lines.append(f"Passed modules: {passed}/{len(cohort.module_record_ids)}")
     if cohort.status == "GRADUATED":
-        lines.append(f"Graduation authority: {cohort.graduation_authority_ref}")\n        lines.append(f"Personnel/career handoff: {cohort.career_handoff_ref} | READY FOR BP07")
+        lines.append(f"Graduation authority: {cohort.graduation_authority_ref}")
+        lines.append(f"Personnel/career handoff: {cohort.career_handoff_ref} | READY FOR BP07")
         lines.append(f"Graduation reason: {cohort.graduation_reason}")
     return "\n".join(lines)
