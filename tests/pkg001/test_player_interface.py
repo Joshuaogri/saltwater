@@ -100,6 +100,69 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("WITHDRAWN", shown.message)
         self.assertIn("ITEM_WITHDRAWN", shown.message)
 
+    def test_bp23_evidence_player_commands_cover_custody_and_forensic_return(self):
+        self.assertTrue(self.interface.execute("start").ok)
+        registered = self.interface.execute(
+            'evidence register EX-PLAY PHYSICAL BP22:REC-1 BP22:SC-PLAY CASE-1 "Metal fragment"'
+        )
+        self.assertTrue(registered.ok, registered.message)
+        custody = self.interface.execute("evidence custody EX-PLAY OFFICER-1 STORE-1")
+        self.assertTrue(custody.ok, custody.message)
+        dispatched = self.interface.execute(
+            'evidence transfer EX-PLAY T-PLAY LAB-1 "Forensic examination"'
+        )
+        self.assertTrue(dispatched.ok, dispatched.message)
+        pending = self.interface.execute("evidence show EX-PLAY")
+        self.assertIn("OFFICER-1 / STORE-1", pending.message)
+        accepted = self.interface.execute(
+            'evidence accept EX-PLAY T-PLAY LAB-STORE "Received by laboratory"'
+        )
+        self.assertTrue(accepted.ok, accepted.message)
+        condition = self.interface.execute(
+            'evidence condition EX-PLAY C-1 OFFICER-1 "Packaging intact" "Visual check only"'
+        )
+        self.assertTrue(condition.ok, condition.message)
+        packaged = self.interface.execute(
+            'evidence package EX-PLAY PKG-1 SEAL-1 "Secure storage"'
+        )
+        self.assertTrue(packaged.ok, packaged.message)
+        submitted = self.interface.execute(
+            'evidence forensic-submit EX-PLAY FS-1 LAB-1 "Specialist examination"'
+        )
+        self.assertTrue(submitted.ok, submitted.message)
+        returned = self.interface.execute(
+            'evidence forensic-return EX-PLAY LAB-1 OFFICER-2 STORE-2 "Examination complete"'
+        )
+        self.assertTrue(returned.ok, returned.message)
+        quarantined = self.interface.execute(
+            'evidence quarantine EX-PLAY "Seal discrepancy requires review"'
+        )
+        self.assertTrue(quarantined.ok, quarantined.message)
+        shown = self.interface.execute("evidence show EX-PLAY")
+        self.assertIn("QUARANTINED", shown.message)
+        self.assertIn("OFFICER-2 / STORE-2", shown.message)
+        self.assertIn("BP22:REC-1", shown.message)
+        self.assertIn("SEAL-1", shown.message)
+        self.assertIn("Visual check only", shown.message)
+        self.assertIn("EX-PLAY", self.interface.execute("evidence list").message)
+
+        self.assertTrue(self.interface.execute(
+            'evidence register EX-REJECT PHYSICAL BP22:REC-2 - CASE-1 "Glass fragment"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            "evidence custody EX-REJECT OFFICER-3 STORE-3"
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'evidence transfer EX-REJECT T-REJECT LAB-2 "Move for review"'
+        ).ok)
+        rejected = self.interface.execute(
+            'evidence reject EX-REJECT T-REJECT "Manifest mismatch"'
+        )
+        self.assertTrue(rejected.ok, rejected.message)
+        rejected_show = self.interface.execute("evidence show EX-REJECT")
+        self.assertIn("OFFICER-3 / STORE-3", rejected_show.message)
+        self.assertIn("TRANSFER_REJECTED", rejected_show.message)
+
     def test_bp22_scene_player_commands_cover_lifecycle_access_search_notes_and_bp23_link(self):
         self.assertTrue(self.interface.execute("start").ok)
         created = self.interface.execute(
