@@ -85,18 +85,20 @@
 
 ## 5. BP19 — Interviews and interrogations (12)
 
-- **BP19-AT-01 — Episode identity and scope:** Each interview episode has a stable ID and references the correct BP15 case, BP16 investigation and BP17/BP18 participants.
-- **BP19-AT-02 — Authority and safeguards:** Interview type, authority, notices, participant rights, required approvals and applicable safeguards are recorded before the relevant activity.
-- **BP19-AT-03 — Participant and role validation:** Only registered participants can be attributed as speakers; role, interpreter, representative and support-person capacities remain distinct.
-- **BP19-AT-04 — Exact chronology:** Questions, answers, volunteered information, non-answers, breaks, interruptions and resumptions preserve order, actor and canonical time.
-- **BP19-AT-05 — Original versus derivative:** Original notes/recording references, transcript, translation, summary and adopted statement remain distinct and traceable.
-- **BP19-AT-06 — Correction and dispute:** Clarifications, corrections, refusal to adopt, withdrawal and translation disputes append new versions without overwriting originals.
-- **BP19-AT-07 — NPC knowledge boundary:** NPC responses use only plausible known information and cannot access hidden truth, private player notes or undisclosed records.
-- **BP19-AT-08 — No coercive inference:** Silence, demeanour, distress, inconsistency or refusal is not automatically scored as deception, guilt or credibility.
-- **BP19-AT-09 — Player control:** The player chooses interviewees and questions; the interface does not suggest the next question, suspect or solution.
-- **BP19-AT-10 — Permissions and disclosure:** Access, playback, copying, export, sealing and disclosure obey BP27/BP42 authority and are audited.
-- **BP19-AT-11 — Pause and persistence:** No interview advances while the simulation is paused or outside play; committed turns restore without duplication or loss.
-- **BP19-AT-12 — Evidence:** BP43 covers authority, chronology, source fidelity, translation, NPC knowledge, permissions, pause and recovery.
+- **BP19-AT-01 — Interview identity:** Each session has a stable ID and links to an existing case and existing participant IDs.
+- **BP19-AT-02 — Simple lifecycle:** The player can create, start, pause, resume and complete an interview; invalid transitions are rejected.
+- **BP19-AT-03 — Participants and roles:** Only registered participants can speak; simple interview roles are recorded against the session.
+- **BP19-AT-04 — Exact dialogue:** Questions, answers, non-answers, volunteered information, notes, breaks and interruptions retain their exact text, speaker, type and order.
+- **BP19-AT-05 — NPC replies:** NPC dialogue comes from information already known to that NPC; unknown information produces no fabricated answer.
+- **BP19-AT-06 — Hidden-truth boundary:** BP14 hidden occurrence truth is never supplied to an NPC or exposed through ordinary interview dialogue.
+- **BP19-AT-07 — Neutral outcomes:** Interviews do not score guilt, credibility or deception from silence, refusal, demeanour or inconsistency.
+- **BP19-AT-08 — Player control:** The player chooses interviewees and questions; the system does not reveal the solution or direct the next question.
+- **BP19-AT-09 — Derivatives:** Transcripts, summaries, translations and adopted statements remain linked to their source turns.
+- **BP19-AT-10 — Corrections and disputes:** Corrections and disputes append history without silently changing original dialogue.
+- **BP19-AT-11 — Save and restore:** Interview sessions and turns restore through the existing BP38 record store without duplication or loss.
+- **BP19-AT-12 — Test evidence:** BP43 provides passing focused tests for lifecycle, dialogue, NPC source checks, derivatives, corrections, pause and restore.
+
+**Gameplay scope:** BP19 is a text-based feature in a fictional single-player game. Legacy procedural, legal, safeguarding, recording-media and multi-layer permission requirements are traceability material only; they do not require separate real-world systems or new infrastructure.
 
 ## 6. BP20 — Surveillance (9)
 
