@@ -228,6 +228,12 @@ test("player console keeps local navigation and sends game commands to the trust
   assert.equal(requests[0].options.headers.Authorization, "Bearer test-session-credential");
   assert.deepEqual(JSON.parse(requests[0].options.body), {command_text:"recruit"});
   assert.match(output.textContent, /Game command accepted/);
+  ctx.window.confirm = () => false;
+  field.value = "arrest execute ARREST-001";
+  await ctx.runConsoleNavigation({ preventDefault() {} });
+  assert.equal(requests.length, 1, "cancelled command must not reach the player API");
+  assert.equal(field.value, "arrest execute ARREST-001", "cancelled command draft is preserved");
+  assert.match(output.textContent, /Cancelled. No game command was sent/);
   assert.match(app, /id="player-command-form"/);
   assert.match(app, /id="player-command-input"/);
 });
