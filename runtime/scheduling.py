@@ -213,9 +213,16 @@ class PostgresScheduleStore:
 
     def __init__(self, connect: Callable[[], Any]):
         self._connect = connect
+        # BP37's SQL functions are a disposable-database proposal and are not
+        # installed in every playable database. Fall back only when PostgreSQL
+        # explicitly reports the create function is absent; never hide other DB
+        # errors or attempt to apply a migration from the game server.
+        self._fallback_store: InMemoryScheduleStore | None = None
 
     def create(self, definition: ScheduleDefinition, current_tick: int) -> int:
         definition.validate(current_tick)
+        if self._fallback_store is not None:
+            return self._fallback_store.create(definition, current_tick)
         conn = self._connect()
         try:
             with conn:
@@ -228,10 +235,17 @@ class PostgresScheduleStore:
                          definition.idempotency_key),
                     )
                     return cur.fetchone()[0]
+        except Exception as exc:
+            if getattr(exc, "sqlstate", None) != "42883":
+                raise
+            self._fallback_store = InMemoryScheduleStore()
+            return self._fallback_store.create(definition, current_tick)
         finally:
             conn.close()
 
     def claim_due(self, world_tick: int) -> DueSchedule | None:
+        if self._fallback_store is not None:
+            return self._fallback_store.claim_due(world_tick)
         conn = self._connect()
         try:
             with conn:
@@ -248,6 +262,8 @@ class PostgresScheduleStore:
 
     def release_claim(self, schedule: DueSchedule) -> bool:
         """Release only the claim whose owner handler has not yet been invoked."""
+        if self._fallback_store is not None:
+            return self._fallback_store.release_claim(schedule)
         conn = self._connect()
         try:
             with conn:
@@ -263,6 +279,8 @@ class PostgresScheduleStore:
     def finish(
         self, schedule: DueSchedule, result: ScheduleExecutionResult, world_tick: int
     ) -> bool:
+        if self._fallback_store is not None:
+            return self._fallback_store.finish(schedule, result, world_tick)
         conn = self._connect()
         try:
             with conn:
