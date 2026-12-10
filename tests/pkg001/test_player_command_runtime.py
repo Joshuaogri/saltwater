@@ -277,6 +277,13 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
             create_app.call_args.kwargs["npc_interview_responder"], responder,
         )
 
+    def test_npc_interview_responder_must_be_trusted_callable(self):
+        with self.assertRaises(TypeError):
+            PostgresPlayerCommandRuntime(
+                self.connect, self.verifier, self.authorization,
+                npc_interview_responder={"content": "untrusted"},
+            )
+
     def test_npc_director_proposal_and_context_providers_must_be_paired(self):
         with self.assertRaises(TypeError):
             PostgresPlayerCommandRuntime(
