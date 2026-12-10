@@ -37,7 +37,7 @@ The interface distinguishes player, officer persona, administrator, operator and
 
 ## 5. Information architecture
 
-Logical workspaces include Home/shift desk; Operations; Cases; People; Evidence/Scenes; Department; Legal/Custody; Resources/Finance; Reports/Notifications; and System Status. These are logical areas, not a requirement for a separate page per area. Keep navigation compact, predictable and free of duplicated domain content. Every view identifies workspace, selected record, owning domain and available authorised actions.
+The browser workstation and text command surface share one information architecture. The main dashboard exposes all BP01–BP44 as individually clickable blueprint entries. Opening a blueprint reveals its owned sections as clickable entries; each section opens a substantive detail view with its purpose, relevant records/lifecycle, player and NPC gameplay, evidence position and connections to other blueprints. Nested institutions and complex systems may have further levels of navigation. BP32 is the reference example: BP32 opens the Saltwater Police Academy; the Academy opens its 14 schools/offices; each school opens pathways, course catalogue, assessments, qualifications and learner records; each course/pathway opens its own detail. A clickable item must not lead to an empty or decorative page. Navigation remains compact, predictable and free of duplicated domain content. Every view identifies its parent, selected item, owning domain and current service/evidence status.
 
 ## 6. Command and action contract
 
@@ -372,3 +372,33 @@ The formal sign-off catalogue for this division is now the consolidated [BP17–
 ## Focused verification
 
 The compact command/workspace interface passed independent workflow run `48559583590`, which compiled the existing player command, interface and workspace modules and ran `test_player_commands`, `test_player_workspace` and `test_player_interface`. This verifies the compact text-first baseline only; it does not promote the full 10 formal criteria or claim universal BP42/accessibility coverage.
+
+
+## 23. Expanded clickable browser workstation
+
+The private browser workstation in `website/index.html`, `website/app.js`, `website/styles.css` and `website/academy-data.js` provides the navigable visual presentation of BP-40. The Python command interface remains a parallel text-first entry point; neither interface owns domain truth.
+
+### 23.1 Navigation hierarchy
+
+1. The Saltwater home dashboard lists all 44 active blueprints. Each BP card and sidebar entry opens that blueprint.
+2. Every blueprint page presents its own sections as clickable cards. The section opens a dedicated view rather than remaining a static label.
+3. Each section view offers deeper clickable views for overview, records/lifecycle, player and NPC gameplay, and blueprint connections.
+4. A nested institution may define its own information architecture below the BP level. The Academy is the reference model and is not limited to a single generic training page.
+5. Navigation supports direct links, browser history/hash routes, back-to-parent controls and return to the 44-blueprint dashboard.
+6. Pages must remain useful at desktop, laptop and narrow mobile widths, with keyboard-operable native controls and clear labels.
+
+### 23.2 BP32 Academy reference implementation
+
+The Academy landing page presents Recruit School; General Police School; Continuing Professional Development School; Supervisory Development School; Command College; Intelligence College; Detective and Investigations School; Forensic and Scientific School; Aviation and Flight School; Traffic and Road Policing School; Public Order and Major Incident School; Specialist Operations School; Leadership, Excellence and Professional Development College; and the Honours and Decorations Office.
+
+Each school opens a school page with clickable pathways, courses, examinations/assessments, qualifications/awards and learner-record views. Individual course and pathway entries open detailed pages covering purpose, learning design, assessment, progression and resulting records. Recruit School exposes its eight mandatory foundation modules. Intelligence College exposes five progression levels. Aviation exposes candidate-to-examiner progression and recurrent qualification checks. The Honours Office distinguishes referral, individual contribution assessment, recommendation, board decision, citation and service-record entry; mere participation in an operation does not automatically earn an award.
+
+### 23.3 Truthful integration boundary
+
+The browser pages are navigation and design views. They must not invent learner enrolments, examination results, awards, officer profiles, cases or live service health. Existing BP32 course records remain the source for connected training facts. NPC instructors, assessors, registrars and boards are operated by the NPC Director. The Academy does not grant rank, posting, operational authority, aircraft assignment or mission authority.
+
+No new database, production Neon write, migration, seed, external learning platform, Vercel deployment or public deployment is part of this interface increment.
+
+### 23.4 Initial acceptance coverage
+
+The clickable navigation increment maps to BP40-AT-01 (text-first operation), BP40-AT-03 (clear state and next action), BP40-AT-04 (stable references), and BP40-AT-09 (accessibility and usability). Browser catalogue tests verify the 14-school structure, eight recruit modules, five intelligence levels, aviation qualification progression, individual honours assessment records and required content sections. JavaScript syntax is checked in the BP40 focused workflow. This is bounded browser-navigation evidence; it does not complete BP40 or establish live domain-service integration.
