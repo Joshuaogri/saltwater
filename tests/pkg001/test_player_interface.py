@@ -20,7 +20,7 @@ class FakeBP04Lookup:
         if identifier != "SWPROP-1":
             return None
         return {
-            "property": {"property_id": identifier, "primary_use": "commercial", "source_district_id": "SW-D01", "source_neighbourhood_id": "SW-D01-N1"},
+            "property": {"property_id": identifier, "primary_use": "commercial", "source_district_id": "SW-D01", "source_neighbourhood_id": "SW-D01-N1", "provenance": {"source_ref": "BP04:PROP-SOURCE-1", "uncertainty": "source map locator only"}},
             "address": {"address_label": "10 Harbour Avenue", "address_id": "SWADDR-1", "source_ref": "BP04:ADDR-SOURCE-1"},
             "buildings": [{"building_id": "SWBLD-1"}],
             "businesses": [{"business_id": "SWBIZ-1", "trading_name": "Harbour Bank"}],
@@ -35,7 +35,7 @@ class FakeBP04Lookup:
     def business_detail(self, identifier):
         if identifier != "SWBIZ-1":
             return None
-        return {"business": {"business_id": identifier, "trading_name": "Harbour Bank", "sector": "finance", "status": "active"}, "establishments": [{"establishment_id": "SWEST-1", "establishment_name": "Harbour Bank HQ", "address": {"address_label": "10 Harbour Avenue"}, "property_id": "SWPROP-1"}]}
+        return {"business": {"business_id": identifier, "trading_name": "Harbour Bank", "sector": "finance", "status": "active", "provenance": {"source_ref": "BP04:BIZ-SOURCE-1", "uncertainty": "source archive assertion"}}, "establishments": [{"establishment_id": "SWEST-1", "establishment_name": "Harbour Bank HQ", "address": {"address_label": "10 Harbour Avenue"}, "property_id": "SWPROP-1"}]}
 
     def get(self, kind, identifier):
         if identifier != "SWBLD-1":
@@ -630,8 +630,11 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("source_geography_reference_only", prop.message)
         self.assertIn("SWPROP-1", address.message)
         self.assertIn("Source: BP04:ADDR-SOURCE-1", address.message)
+        self.assertIn("Recorded / effective time: not recorded", address.message)
         self.assertIn("Uncertainty: not recorded", address.message)
         self.assertIn("SWEST-1", business.message)
+        self.assertIn("Source: BP04:BIZ-SOURCE-1", business.message)
+        self.assertIn("Recorded / effective time: not recorded", business.message)
         self.assertIn("office", building.message)
 
     def test_lookup_commands_fail_honestly_without_lookup_provider(self):
