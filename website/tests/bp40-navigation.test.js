@@ -280,3 +280,12 @@ test("BP40 console reports the trusted backend bridge and Render player-session 
   assert.match(app, /fetch\(PLAYER_API\+"\/api\/player\/bootstrap"/);
   assert.match(app, /let playerCredential=null/);
 });
+
+
+test("BP16 investigation register calls the existing authenticated player command", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  assert.ok(app.includes('else if(p==="investigations")'));
+  assert.ok(app.includes('body:JSON.stringify({command_text:"investigation list"})'));
+  assert.ok(app.includes('if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}'));
+  assert.ok(app.includes('if(!playerCredential){status.textContent="Sign in through the player console first."'));
+});
