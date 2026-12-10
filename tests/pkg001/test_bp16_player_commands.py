@@ -188,12 +188,12 @@ class BP16PlayerCommandTests(unittest.TestCase):
             content="I arrived after the alarm sounded.",
             tick=3, source_ref="BP19:STATEMENT-1")
         workflow = Mock()
-        workflow.read_interview.return_value = interview
+        workflow.read_interview_versioned.return_value = (interview, 1)
         with patch("runtime.bp16_player_service.PostgresInvestigationPort", Mock()):
             service = PostgresBP16PlayerService(
                 lambda: None, Mock(), "P-1", specialist_workflow=workflow)
             rendered = service.show_interview("INV-PLAYER-SHOW", "REQ-PLAYER-SHOW")
-        workflow.read_interview.assert_called_once_with(
+        workflow.read_interview_versioned.assert_called_once_with(
             "INV-PLAYER-SHOW", "REQ-PLAYER-SHOW", actor_ref="player")
         self.assertIn("Interview INT-PLAYER-SHOW", rendered)
         self.assertIn("Purpose: Establish the reported sequence", rendered)
