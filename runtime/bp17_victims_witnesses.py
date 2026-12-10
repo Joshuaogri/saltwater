@@ -66,6 +66,7 @@ class ParticipantNeed:
     source_ref: str
     attributed_to: str
     recorded_tick: int
+    source_version: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +78,7 @@ class SafeguardingConcern:
     authority_ref: str
     status: str
     recorded_tick: int
+    source_version: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,17 +207,24 @@ def set_contact_preferences(record, *, safe_contact_ref, allowed_methods,
 
 
 def record_contact_outcome(record, *, outcome, actor_ref, tick, reason, event_id,
-                           purpose, channel, authority_ref, source_ref=None):
+                           purpose, channel, authority_ref, source_ref=None,
+                           source_version=1):
     if outcome not in CONTACT_OUTCOMES:
         raise ParticipantError("unknown contact outcome")
+    if type(source_version) is not int or source_version < 1:
+        raise ParticipantError("contact source version must be positive")
+    source = _required(source_ref, "contact source") if source_ref else None
     events = _append(record, event_id=event_id, kind="CONTACT_" + outcome,
         actor_ref=actor_ref, tick=tick, reason=reason,
         participant_id=record.roles[0].participant_id,
         purpose=_required(purpose, "contact purpose"),
         channel=_required(channel, "contact channel"),
         authority_ref=_required(authority_ref, "contact authority"),
-        source_ref=_required(source_ref, "contact source") if source_ref else None)
-    return replace(record, events=events)
+        source_ref=source, source_version=source_version if source else None)
+    versions = record.source_versions + (() if not source or (source, source_version) in record.source_versions
+                                         else ((source, source_version),))
+    refs = record.source_refs + (() if not source or source in record.source_refs else (source,))
+    return replace(record, events=events, source_refs=refs, source_versions=versions)
 
 
 def set_needs_state(record, *, state, actor_ref, tick, reason, event_id):
@@ -228,39 +237,44 @@ def set_needs_state(record, *, state, actor_ref, tick, reason, event_id):
 
 
 def record_need(record, *, category, detail, source_ref, attributed_to,
-                actor_ref, tick, reason, event_id):
+                actor_ref, tick, reason, event_id, source_version=1):
     category = _required(category, "need category")
     detail = _required(detail, "need detail")
     source = _required(source_ref, "need source")
     attribution = _required(attributed_to, "need attribution")
-    need = ParticipantNeed(category, detail, source, attribution, tick)
+    if type(source_version) is not int or source_version < 1:
+        raise ParticipantError("need source version must be positive")
+    need = ParticipantNeed(category, detail, source, attribution, tick, source_version)
     events = _append(record, event_id=event_id, kind="NEED_DETAIL_RECORDED",
         actor_ref=actor_ref, tick=tick, reason=reason,
-        participant_id=record.roles[0].participant_id, source_ref=source, source_version=1)
+        participant_id=record.roles[0].participant_id, source_ref=source,
+        source_version=source_version)
     return replace(record, needs_state="NEEDS_RECORDED",
                    needs_details=record.needs_details + (need,),
                    source_refs=record.source_refs + (() if source in record.source_refs else (source,)),
-                   source_versions=record.source_versions + (() if source in record.source_refs else ((source, 1),)),
+                   source_versions=record.source_versions + (() if (source, source_version) in record.source_versions else ((source, source_version),)),
                    events=events)
 
 
 def record_safeguarding_concern(record, *, concern_id, basis, uncertainty,
                                 source_ref, authority_ref, actor_ref, tick,
-                                reason, event_id):
+                                reason, event_id, source_version=1):
     cid = _required(concern_id, "concern_id")
     if any(item.concern_id == cid for item in record.safeguarding):
         raise ParticipantError("safeguarding concern ID must be unique")
     uncertainty = _required(uncertainty, "uncertainty")
+    if type(source_version) is not int or source_version < 1:
+        raise ParticipantError("safeguarding source version must be positive")
     item = SafeguardingConcern(cid, _required(basis, "safeguarding basis"),
         uncertainty, _required(source_ref, "safeguarding source"),
-        _required(authority_ref, "safeguarding authority"), "OPEN", tick)
+        _required(authority_ref, "safeguarding authority"), "OPEN", tick, source_version)
     events = _append(record, event_id=event_id, kind="SAFEGUARDING_CONCERN_RECORDED",
         actor_ref=actor_ref, tick=tick, reason=reason,
         participant_id=record.roles[0].participant_id, authority_ref=authority_ref,
-        source_ref=item.source_ref, source_version=1)
+        source_ref=item.source_ref, source_version=source_version)
     return replace(record, safeguarding=record.safeguarding + (item,),
                    source_refs=record.source_refs + (() if item.source_ref in record.source_refs else (item.source_ref,)),
-                   source_versions=record.source_versions + (() if item.source_ref in record.source_refs else ((item.source_ref, 1),)),
+                   source_versions=record.source_versions + (() if (item.source_ref, source_version) in record.source_versions else ((item.source_ref, source_version),)),
                    events=events)
 
 
