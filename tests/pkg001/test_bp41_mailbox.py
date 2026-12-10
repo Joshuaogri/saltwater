@@ -18,6 +18,7 @@ class BP41MailboxTests(unittest.TestCase):
             lambda ref: ref in {"person:1001", "person:1002"},
             lambda ref: ref == "person:1001",
             recipient_lister=lambda query: ({"person_ref":"person:1001","display_name":"Test Officer"},) if not query else (),
+            authorize=lambda actor, action, resource, purpose: True,
         )
 
     def test_postgres_directory_uses_only_active_non_player_police_personnel(self):
@@ -51,8 +52,8 @@ class BP41MailboxTests(unittest.TestCase):
     def test_send_and_sent_folder(self):
         item = self.mailbox.send("person:1001", "Shift update", "Please review the handover.")
         self.assertEqual(item.sender_ref, self.player)
-        self.assertEqual(self.mailbox.list_folder("sent"), (item,))
-        self.assertEqual(self.mailbox.list_folder("inbox"), ())
+        self.assertEqual(self.mailbox.list_folder("sent", actor_ref=self.player), (item,))
+        self.assertEqual(self.mailbox.list_folder("inbox", actor_ref=self.player), ())
 
     def test_npc_director_delivery(self):
         item = self.mailbox.receive_from_npc(
@@ -60,7 +61,7 @@ class BP41MailboxTests(unittest.TestCase):
             actor_ref="npc-director:main",
         )
         self.assertEqual(item.recipient_ref, self.player)
-        self.assertEqual(self.mailbox.list_folder("inbox"), (item,))
+        self.assertEqual(self.mailbox.list_folder("inbox", actor_ref=self.player), (item,))
 
     def test_completed_event_notification_is_durable_idempotent_and_separate(self):
         from types import SimpleNamespace
@@ -75,8 +76,8 @@ class BP41MailboxTests(unittest.TestCase):
             work, 12, actor_ref="npc-director:main"
         )
         self.assertEqual(first.message_id, second.message_id)
-        self.assertEqual(self.mailbox.list_folder("notifications"), (first,))
-        self.assertEqual(self.mailbox.list_folder("inbox"), ())
+        self.assertEqual(self.mailbox.list_folder("notifications", actor_ref=self.player), (first,))
+        self.assertEqual(self.mailbox.list_folder("inbox", actor_ref=self.player), ())
         self.assertEqual(len(self.store.list_records("bp41", "mail_message")), 1)
         with self.assertRaises(MailboxError):
             self.mailbox.notify_completed_event(
@@ -92,7 +93,7 @@ class BP41MailboxTests(unittest.TestCase):
             SimpleNamespace(event_id=99, event_code="UNREGISTERED_EVENT"),
             12, actor_ref="npc-director:main",
         ))
-        self.assertEqual(self.mailbox.list_folder("notifications"), ())
+        self.assertEqual(self.mailbox.list_folder("notifications", actor_ref=self.player), ())
 
     def test_unknown_recipient_and_untrusted_npc_are_rejected(self):
         with self.assertRaises(MailboxError):
@@ -108,30 +109,86 @@ class BP41MailboxTests(unittest.TestCase):
             "person:1001", "Update", "A new update.",
             actor_ref="npc-director:main",
         )
-        self.assertFalse(self.mailbox.mark_read(item.message_id).unread)
+        self.assertFalse(self.mailbox.mark_read(item.message_id, actor_ref=self.player).unread)
         self.tick[0] += 1
-        archived = self.mailbox.archive(item.message_id)
+        archived = self.mailbox.archive(item.message_id, actor_ref=self.player)
         self.assertTrue(archived.archived)
-        self.assertEqual(self.mailbox.list_folder("inbox"), ())
+        self.assertEqual(self.mailbox.list_folder("inbox", actor_ref=self.player), ())
         latest = self.store.list_records("bp41", "mail_message")[0]
         self.assertEqual(latest.version, 3)
         self.assertTrue(latest.payload()["archived"])
 
     def test_sender_can_open_sent_copy_without_changing_recipient_read_state(self):
         item = self.mailbox.send("person:1001", "Outbound", "Sent to another officer.")
-        opened = self.mailbox.open_message(item.message_id)
+        opened = self.mailbox.open_message(item.message_id, actor_ref=self.player)
         self.assertEqual(opened.message_id, item.message_id)
         self.assertTrue(opened.unread)
         with self.assertRaises(MailboxError):
-            self.mailbox.mark_read(item.message_id)
+            self.mailbox.mark_read(item.message_id, actor_ref=self.player)
 
     def test_only_recipient_can_read_or_archive(self):
         item = self.mailbox.send("person:1001", "Outbound", "Sent to another officer.")
         with self.assertRaises(MailboxError):
-            self.mailbox.mark_read(item.message_id)
+            self.mailbox.mark_read(item.message_id, actor_ref=self.player)
         with self.assertRaises(MailboxError):
-            self.mailbox.archive(item.message_id)
+            self.mailbox.archive(item.message_id, actor_ref=self.player)
 
+
+    def test_mailbox_reads_and_actions_require_bp42_authorization(self):
+        item = self.mailbox.receive_from_npc(
+            "person:1001", "Restricted", "Sensitive body.",
+            actor_ref="npc-director:main",
+        )
+        denied_calls = []
+        denied = BP41MailboxService(
+            self.store, self.player, lambda: self.tick[0],
+            lambda ref: True, lambda ref: True,
+            authorize=lambda actor, action, resource, purpose:
+                denied_calls.append((actor, action, resource, purpose)) or False,
+        )
+        with self.assertRaises(MailboxError):
+            denied.list_folder("inbox", actor_ref=self.player)
+        with self.assertRaises(MailboxError):
+            denied.open_message(item.message_id, actor_ref=self.player)
+        with self.assertRaises(MailboxError):
+            denied.mark_read(item.message_id, actor_ref=self.player)
+        with self.assertRaises(MailboxError):
+            denied.archive(item.message_id, actor_ref=self.player)
+        self.assertEqual(len(denied_calls), 4)
+        latest = self.store.list_records("bp41", "mail_message")[0].payload()
+        self.assertIsNone(latest["read_tick"])
+        self.assertFalse(latest["archived"])
+
+    def test_mailbox_fails_closed_without_bp42_provider_or_for_wrong_actor(self):
+        item = self.mailbox.receive_from_npc(
+            "person:1001", "Fail closed", "No bypass.",
+            actor_ref="npc-director:main",
+        )
+        unconfigured = BP41MailboxService(
+            self.store, self.player, lambda: self.tick[0],
+            lambda ref: True, lambda ref: True,
+        )
+        with self.assertRaises(MailboxError):
+            unconfigured.list_folder("inbox", actor_ref=self.player)
+        with self.assertRaises(MailboxError):
+            self.mailbox.open_message(item.message_id, actor_ref="npc-director:main")
+
+    def test_mailbox_authorizes_each_visible_message_independently(self):
+        first = self.mailbox.receive_from_npc(
+            "person:1001", "Allowed", "First.", actor_ref="npc-director:main")
+        second = self.mailbox.receive_from_npc(
+            "person:1002", "Denied", "Second.", actor_ref="npc-director:main")
+        calls = []
+        restricted = BP41MailboxService(
+            self.store, self.player, lambda: self.tick[0],
+            lambda ref: True, lambda ref: True,
+            authorize=lambda actor, action, resource, purpose:
+                calls.append(resource) or resource != "message:" + str(second.message_id),
+        )
+        with self.assertRaises(MailboxError):
+            restricted.list_folder("inbox", actor_ref=self.player)
+        self.assertIn("message:" + str(first.message_id), calls)
+        self.assertIn("message:" + str(second.message_id), calls)
 
 if __name__ == "__main__":
     unittest.main()
