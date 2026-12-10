@@ -19,7 +19,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
             "pause", "resume", "quit", "home", "workspaces", "workspace",
-            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "bingo",
+            "back", "where", "find", "inspect", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody", "bingo",
         }
         self.assertEqual(set(COMMAND_BY_TOKEN), expected)
         self.assertEqual(len(COMMAND_CATALOGUE), len(expected))
@@ -47,19 +47,19 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         second = [(x.token, x.command_id) for x in COMMAND_CATALOGUE]
         self.assertEqual(first, second)
         self.assertEqual(first[0], ("help", "player.help.v1"))
-        self.assertEqual(first[-9], ("investigation", "player.investigation.v1"))
-        self.assertEqual(first[-8], ("interview", "player.interview.v1"))
-        self.assertEqual(first[-7], ("surveillance", "player.surveillance.v1"))
-        self.assertEqual(first[-6], ("intelligence", "player.intelligence.v1"))
-        self.assertEqual(first[-5], ("scene", "player.scene.v1"))
-        self.assertEqual(first[-4], ("evidence", "player.evidence.v1"))
-        self.assertEqual(first[-3], ("forensics", "player.forensics.v1"))
+        self.assertEqual(first[-10], ("investigation", "player.investigation.v1"))
+        self.assertEqual(first[-9], ("interview", "player.interview.v1"))
+        self.assertEqual(first[-8], ("surveillance", "player.surveillance.v1"))
+        self.assertEqual(first[-7], ("intelligence", "player.intelligence.v1"))
+        self.assertEqual(first[-6], ("scene", "player.scene.v1"))
+        self.assertEqual(first[-5], ("evidence", "player.evidence.v1"))
+        self.assertEqual(first[-4], ("forensics", "player.forensics.v1"))
 
     def test_classification_distinguishes_all_reads_navigation_and_mutations(self):
         expected = {
             CommandClass.READ_ONLY: {"help", "status", "profile", "career", "workspaces", "where", "find", "inspect", "bingo"},
             CommandClass.PRESENTATION_STATE: {"home", "workspace", "back"},
-            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest"},
+            CommandClass.DOMAIN_MUTATION: {"recruit", "start", "pause", "resume", "quit", "dispatch", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody"},
         }
         for classification, tokens in expected.items():
             actual = {
@@ -78,7 +78,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
 
     def test_exact_forms_parse_and_preserve_workspace_identifier(self):
         for token in COMMAND_BY_TOKEN:
-            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest"}:
+            if token in {"workspace", "find", "inspect", "chief", "investigation", "interview", "surveillance", "intelligence", "scene", "evidence", "forensics", "arrest", "custody"}:
                 continue
             result = parse_player_command(token)
             self.assertTrue(result.ok, token)
@@ -91,6 +91,14 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertTrue(parse_player_command("investigation list").ok)
         self.assertTrue(parse_player_command("surveillance list").ok)
         self.assertTrue(parse_player_command("arrest list").ok)
+        self.assertTrue(parse_player_command("custody list").ok)
+        self.assertTrue(parse_player_command("custody intake CU-1 AR-1 FAC-1 CELL-1").ok)
+        self.assertTrue(parse_player_command('custody check CU-1 CHECK-1 COMPLETED "Routine check"').ok)
+        self.assertTrue(parse_player_command("custody contact CU-1 CONTACT-1 ALLOWED").ok)
+        self.assertTrue(parse_player_command('custody release CU-1 AUTH-1 "Approved release"').ok)
+        self.assertTrue(parse_player_command('custody transfer CU-1 FAC-2 AUTH-1 "Transfer"').ok)
+        self.assertTrue(parse_player_command('custody resolve CU-1 ACCEPTED FAC-2 CELL-2 AUTH-1 "Received"').ok)
+        self.assertFalse(parse_player_command("custody resolve CU-1 MAYBE - - AUTH-1 reason").ok)
         self.assertTrue(parse_player_command('arrest consider A1 C1 P1 SRC-1 AUTH-1 "Fictional grounds"').ok)
         self.assertTrue(parse_player_command('arrest decide A1 AUTHORISED DEC-1 "Approved"').ok)
         self.assertTrue(parse_player_command('arrest execute A1 COMPLETED "NPC carried out arrest"').ok)
