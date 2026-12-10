@@ -53,6 +53,51 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.kernel.close_bootstrap()
 
 
+    def test_bp21_intelligence_player_commands_receive_evaluate_link_and_disseminate(self):
+        self.assertTrue(self.interface.execute("start").ok)
+        received = self.interface.execute(
+            'intelligence receive ITEM-PLAY SOURCE-1 NPC_REPORT ORIGIN-1 RESTRICTED "A fictional witness report"'
+        )
+        self.assertTrue(received.ok, received.message)
+        source_grade = self.interface.execute(
+            'intelligence evaluate ITEM-PLAY EV-1 SOURCE_RELIABILITY C GAME-1 "Limited source history"'
+        )
+        self.assertTrue(source_grade.ok, source_grade.message)
+        information_grade = self.interface.execute(
+            'intelligence evaluate ITEM-PLAY EV-2 INFORMATION_CREDIBILITY UNKNOWN GAME-1 "Not independently checked"'
+        )
+        self.assertTrue(information_grade.ok, information_grade.message)
+        linked = self.interface.execute(
+            'intelligence link ITEM-PLAY BP20:OBS-1 "Related surveillance observation"'
+        )
+        self.assertTrue(linked.ok, linked.message)
+        product = self.interface.execute(
+            'intelligence product PROD-PLAY "Situation summary" "Case area" 3 ITEM-PLAY MODERATE "The report may be accurate" "No independent confirmation" "No second account" "Single-source information"'
+        )
+        self.assertTrue(product.ok, product.message)
+        shown = self.interface.execute("intelligence show ITEM-PLAY")
+        self.assertIn("SOURCE_RELIABILITY C", shown.message)
+        self.assertIn("INFORMATION_CREDIBILITY UNKNOWN", shown.message)
+        self.assertIn("BP20:OBS-1", shown.message)
+        product_shown = self.interface.execute("intelligence show PROD-PLAY")
+        self.assertIn("The report may be accurate", product_shown.message)
+        dissemination = self.interface.execute(
+            'intelligence disseminate PROD-PLAY DIST-PLAY UNIT-1 "Operational awareness" "Do not treat as established fact"'
+        )
+        self.assertTrue(dissemination.ok, dissemination.message)
+        self.assertIn("ITEM-PLAY", self.interface.execute("intelligence list").message)
+
+    def test_bp21_intelligence_items_can_be_withdrawn_without_erasing_history(self):
+        self.assertTrue(self.interface.execute("start").ok)
+        self.assertTrue(self.interface.execute(
+            'intelligence receive ITEM-WITHDRAW SOURCE-1 NPC_REPORT - INTERNAL "A fictional report"'
+        ).ok)
+        withdrawn = self.interface.execute('intelligence withdraw ITEM-WITHDRAW "Source retracted the report"')
+        self.assertTrue(withdrawn.ok, withdrawn.message)
+        shown = self.interface.execute("intelligence show ITEM-WITHDRAW")
+        self.assertIn("WITHDRAWN", shown.message)
+        self.assertIn("ITEM_WITHDRAWN", shown.message)
+
     def test_bp20_surveillance_player_commands_create_observe_and_assess_coverage(self):
         self.assertTrue(self.interface.execute("start").ok)
         self.assertTrue(self.interface.execute(
