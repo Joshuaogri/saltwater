@@ -32,6 +32,9 @@ from runtime.bp32_training import (TrainingError, Course, LearnerRecord, Trainin
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
 from runtime.bp32_academy_expansion import (academy_expansion_summary, list_skill_families, describe_skill, list_skill_scenarios, fitness_catalogue, university_timetable, academy_governance)
+from runtime import bp32_academy_programmes as _bp32_academy_programmes
+COURSES = _bp32_academy_programmes.COURSES
+COURSE_BY_REF = _bp32_academy_programmes.COURSE_BY_REF
 from runtime.bp32_recruit_school import (RecruitCohort, REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)
 from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, ACADEMY_NPC_LEARNERS, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, AcademyEligibility, register_academy_eligibility, eligibility_allows, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
@@ -1440,15 +1443,25 @@ class PlayerCommandInterface:
                 if spec.instructor_ref not in academy_staff_refs or not spec.facility_ref or not spec.equipment_refs:
                     return CommandResult(False, "Course delivery blocked: approved instructor, facility and equipment are required.")
                 if spec.level > 1:
-                    prior_level_passed = any(
-                        learner.person_ref == person_ref and learner.status == "QUALIFIED"
-                        and (prior_spec := COURSE_BY_REF.get(learner.course_ref)) is not None
-                        and prior_spec.school_ref == spec.school_ref
-                        and prior_spec.level >= spec.level - 1
-                        for learner in self._training_records.values()
-                    )
+                    if spec.course_ref.startswith("SKILL-"):
+                        skill_prefix = spec.course_ref.rsplit("-L", 1)[0]
+                        required_course = f"{skill_prefix}-L{spec.level - 1}"
+                        prior_level_passed = any(
+                            learner.person_ref == person_ref
+                            and learner.status == "QUALIFIED"
+                            and learner.course_ref == required_course
+                            for learner in self._training_records.values()
+                        )
+                    else:
+                        prior_level_passed = any(
+                            learner.person_ref == person_ref and learner.status == "QUALIFIED"
+                            and (prior_spec := COURSE_BY_REF.get(learner.course_ref)) is not None
+                            and prior_spec.school_ref == spec.school_ref
+                            and prior_spec.level >= spec.level - 1
+                            for learner in self._training_records.values()
+                        )
                     if not prior_level_passed:
-                        return CommandResult(False, f"Pathway prerequisite: complete and qualify at least one Level {spec.level - 1} {spec.school_ref} course first.")
+                        return CommandResult(False, f"Pathway prerequisite: complete and qualify at least one Level {spec.level - 1} course in this exact skill family first.")
                 if record_id in self._training_records:
                     return CommandResult(False, "That learner record ID already exists.")
                 class_size = sum(
