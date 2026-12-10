@@ -71,9 +71,9 @@ The workflow requires the exact course version, keeps absence separate from fail
 Focused verification run `48557408804` passed compilation and both BP32 domain/player-interface suites. Records remain in-session only; no Neon writes or durable restart persistence are claimed.
 
 
-## 2026-12-10 implementation update — Academy shell
+## Historical phase 2 checkpoint — Academy shell (superseded)
 
-**Phase 2: PARTIALLY IMPLEMENTED.** A compact read-only Academy shell now exposes the institutional catalogue through the player command interface:
+**Historical checkpoint status: PARTIALLY IMPLEMENTED.** A compact read-only Academy shell now exposes the institutional catalogue through the player command interface:
 
 - `academy` — Academy overview and institutional remit.
 - `academy schools` — all 14 schools/offices.
