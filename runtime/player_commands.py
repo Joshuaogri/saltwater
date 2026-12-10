@@ -168,7 +168,7 @@ def render_command_help() -> str:
                   " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
                   " [list|create|show|submit|decide|disclose|file]" if item.token == "legal" else
-                  " [schools|school|curriculum|courses|course|enrol|cadres|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
+                  " [schools|school|curriculum|courses|course|enrol|cadres|staff|timetable|npc-cycle|mandatory|practicals|exercise|calendar|obligations|obligation-book|obligation-result|credit|transcript|honours-refer|honours-assess|honours-issue|recruit-start|recruit-show|recruit-month|recruit-practical|recruit-graduate]" if item.token == "academy" else
                   " [list|receive|show|hearing|hear|material|verdict|order]" if item.token == "court" else "")
         lines.append(f"  {item.token}{suffix}  {item.purpose}")
     return "\n".join(lines)
@@ -1022,7 +1022,7 @@ def parse_player_command(
             "curriculum": (0, 0, "academy curriculum"),
             "courses": (0, 1, "academy courses [school-ref|category]"),
             "course": (1, 1, "academy course <course-ref>"),\n            "enrol": (3, 3, "academy enrol <record-id> <person-ref> <course-ref>"),
-            "cadres": (0, 0, "academy cadres"),
+            "cadres": (0, 0, "academy cadres"),\n            "staff": (0, 0, "academy staff"),\n            "timetable": (1, 1, "academy timetable <school-ref>"),\n            "npc-cycle": (1, 1, "academy npc-cycle <month>"),
             "mandatory": (0, 0, "academy mandatory"),
             "practicals": (0, 1, "academy practicals [RANGE_SIMULATOR|DRONE_SIMULATOR]"),
             "exercise": (4, 4, 'academy exercise <RANGE|DRONE> <exercise-ref> <score-0-100> "<notes>"'),
@@ -1074,6 +1074,11 @@ def parse_player_command(
         if action == "recruit-practical" and args[3] not in {str(x) for x in range(101)}:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Practical score must be a whole number from 0 to 100.",
+                supplied_token=supplied,
+            ))
+        if action == "npc-cycle" and (not args[1].isdigit() or int(args[1]) < 1):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "NPC cycle month must be a positive whole number.",
                 supplied_token=supplied,
             ))
         if action == "calendar" and (not args[1].isdigit() or int(args[1]) < 1):
