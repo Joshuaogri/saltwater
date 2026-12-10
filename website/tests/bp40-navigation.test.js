@@ -102,7 +102,7 @@ test("rendered blueprint and section pages contain working nested navigation tar
     home: () => "HOME"
   };
   const start = app.indexOf("function divisionPage(b){");
-  const end = app.indexOf("function relatedFor(id){", start);
+  const end = app.indexOf("function recordsPage(){", start);
   assert.ok(start >= 0 && end > start, "workspace render functions are present");
   vm.createContext(helpers);
   vm.runInContext(app.slice(start, end), helpers);
