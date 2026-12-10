@@ -137,8 +137,6 @@ class SimulationDirector:
         """Deliver a real NPC-authored message under BP42 Director authority."""
         if self.bp41_mailbox is None:
             raise SimulationDirectorError("BP41 mailbox is not connected")
-        if not self.bp41_mailbox.supports_completed_event(work):
-            return
         state = self.kernel.status()
         if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
             raise SimulationDirectorError("NPC message delivery is paused while the player is absent or runtime is stopped")
@@ -156,6 +154,8 @@ class SimulationDirector:
         """Persist an allow-listed event alert before its event work is committed."""
         if self.bp41_mailbox is None:
             raise SimulationDirectorError("BP41 mailbox is not connected")
+        if not self.bp41_mailbox.supports_completed_event(work):
+            return
         state = self.kernel.status()
         if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
             raise SimulationDirectorError("event notification is paused while the player is absent or runtime is stopped")
