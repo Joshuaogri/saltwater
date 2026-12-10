@@ -32,7 +32,7 @@ class BP32RecruitSchoolPlayerTests(unittest.TestCase):
         self.assertTrue(self.interface.execute("start").ok)
 
     def test_recruit_plan_requires_all_eight_passes_before_graduation(self):
-        started = self.interface.execute("academy recruit-start COHORT-1 PERSON-1")
+        self.assertTrue(self.interface.execute("academy eligibility PERSON-1 25 0 RECRUIT BP30-ACADEMY-BOARD").ok)\n        started = self.interface.execute("academy recruit-start COHORT-1 PERSON-1")
         self.assertTrue(started.ok, started.message)
         self.assertIn("0/24", started.message)
         self.assertIn("Month 01 | ACADEMY", started.message)
