@@ -51,3 +51,7 @@
 .skip-link{position:fixed;left:12px;top:10px;z-index:1000;padding:10px 14px;background:#e8f5f2;color:#10232b;border-radius:5px;font-weight:700;transform:translateY(-160%)}
 .skip-link:focus{transform:translateY(0)}
 .nav-link[aria-current="page"]{border-left:3px solid var(--teal);padding-left:9px}
+
+/* BP40 live player command results: complete text with bounded, readable scrolling. */
+.terminal-output{max-height:560px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;padding:14px;background:#07121b;border:1px solid var(--line);border-radius:8px;color:#c5d5dc;font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;min-width:0}
+.record-search-status[role="status"]{min-height:1.4em}
