@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Division:** BP-43 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — review/approval pending  
-**Implementation / test execution / verification:** COMPACT EVIDENCE-REGISTER BASELINE IMPLEMENTED; full programme and 143-criterion acceptance remain PARTIAL  
+**Implementation / test execution / verification:** COMPACT EVIDENCE-REGISTER BASELINE VERIFIED — compile, QA register and BP16/BP43 reconciliation passed in GitHub Actions run `48560103184`; full programme and 12-criterion acceptance remain PARTIAL  
 **Primary responsibility:** Test strategy, quality gates, test evidence, validation, benchmarking and release-readiness evidence.  
 **Write restriction:** This specification authorises no Neon write, migration, seed/import, bulk operation, upload, credential change or production deployment.
 
@@ -390,7 +390,7 @@ Focused regression coverage is in `tests/pkg001/test_bp43_quality_assurance.py`.
 
 **Operational boundary:** tests remain isolated from authoritative game state. No Neon connection, migration, schema write, seed/import, production data mutation or upload was performed.
 
-**BP43 compact baseline status:** IMPLEMENTED. The independent focused workflow `.github/workflows/bp43-focused.yml` compiles the evidence register and tests the register and BP16/BP43 reconciliation contract. Full BP43 programme, full criterion coverage and end-to-end verification remain PARTIAL.
+**BP43 compact baseline status:** VERIFIED in run `48560103184`. The independent focused workflow compiled the evidence register and passed the register and BP16/BP43 reconciliation contract. Full BP43 programme, full criterion coverage and end-to-end verification remain PARTIAL; specification/design approval is still pending.
 
 ## 24. Project completion-state rule
 
@@ -406,4 +406,4 @@ The formal sign-off catalogue for this division is now the consolidated [BP17–
 
 ## Focused compact-baseline verification
 
-The independent BP43 workflow compiles `runtime/bp43_quality_assurance.py` and runs `test_bp43_quality_assurance` plus `test_bp16_bp43_evidence_reconciliation`. It verifies that the QA register records only evidence-backed outcomes and that reconciliation distinguishes executed tests from unsupported completion claims. It does not execute every project test, reconcile every one of the 44 blueprints or replace the full BP43 programme.
+The independent BP43 workflow passed in run `48560103184`: it compiled `runtime/bp43_quality_assurance.py` and passed `test_bp43_quality_assurance` plus `test_bp16_bp43_evidence_reconciliation`. It verifies that the QA register records only evidence-backed outcomes and that reconciliation distinguishes executed tests from unsupported completion claims. It does not execute every project test, reconcile every one of the 44 blueprints or replace the full BP43 programme.
