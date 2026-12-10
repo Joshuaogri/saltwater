@@ -6,7 +6,8 @@ BP14 hidden truth, identify people automatically, or store audio/video.
 Durable persistence belongs to BP38/BP39.
 """
 from __future__ import annotations
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
+from hashlib import sha256
 
 METHODS = frozenset({"PHYSICAL", "FIXED_SOURCE", "MOBILE_SOURCE"})
 STATES = frozenset({"PLANNED", "AUTHORIZED", "ACTIVE", "PAUSED", "COMPLETED", "CANCELLED"})
@@ -256,6 +257,110 @@ def record_derivative(op: SurveillanceOperation, *, derivative_id: str,
     events = _event(op, event_id=event_id, kind="DERIVATIVE_RECORDED",
                     actor_ref=actor_ref, tick=tick, reason=reason)
     return replace(op, derivatives=op.derivatives + (item,), events=events)
+
+
+class PostgresSurveillanceStore:
+    """BP20 save/restore adapter using the existing BP38 canonical record store."""
+
+    OWNER_DOMAIN = "investigations"
+    RECORD_TYPE = "surveillance.operation"
+
+    def __init__(self, record_store):
+        required = ("create_record", "correct_record", "find_by_reference",
+                    "list_records", "get_record")
+        if any(not callable(getattr(record_store, name, None)) for name in required):
+            raise SurveillanceError("BP38 record store does not support surveillance persistence")
+        self._records = record_store
+
+    @staticmethod
+    def _reference(operation_id):
+        digest = sha256(operation_id.encode("utf-8")).hexdigest()[:32]
+        return f"bp20:surveillance:{digest}"
+
+    @staticmethod
+    def _decode(payload):
+        try:
+            return SurveillanceOperation(
+                operation_id=payload["operation_id"],
+                case_id=payload["case_id"],
+                investigation_id=payload["investigation_id"],
+                purpose=payload["purpose"],
+                authority_ref=payload["authority_ref"],
+                scope=payload["scope"],
+                start_tick=payload["start_tick"],
+                end_tick=payload["end_tick"],
+                status=payload["status"],
+                sources=tuple(SurveillanceSource(**item) for item in payload.get("sources", ())),
+                observations=tuple(Observation(**item) for item in payload.get("observations", ())),
+                events=tuple(SurveillanceEvent(**item) for item in payload.get("events", ())),
+                external_source_refs=tuple(payload.get("external_source_refs", ())),
+                derivatives=tuple(SurveillanceDerivative(
+                    **{**item, "source_observation_ids": tuple(item["source_observation_ids"])}
+                ) for item in payload.get("derivatives", ())),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise SurveillanceError("stored surveillance operation is invalid") from exc
+
+    @staticmethod
+    def _tick(operation):
+        values = [operation.start_tick]
+        values.extend(item.tick for item in operation.events)
+        values.extend(item.tick for item in operation.observations)
+        values.extend(item.tick for item in operation.derivatives)
+        return max(values)
+
+    def list(self):
+        return tuple(
+            self._decode(item.payload())
+            for item in self._records.list_records(self.OWNER_DOMAIN, self.RECORD_TYPE)
+        )
+
+    def get(self, operation_id):
+        reference = self._reference(operation_id)
+        matches = self._records.find_by_reference(reference)
+        if not matches:
+            return None
+        record = self._records.get_record(matches[-1].record_id)
+        operation = self._decode(record.payload())
+        if operation.operation_id != operation_id:
+            raise SurveillanceError("stored surveillance reference does not match its ID")
+        return operation
+
+    def save(self, operation):
+        if not isinstance(operation, SurveillanceOperation):
+            raise SurveillanceError("a valid surveillance operation is required")
+        reference = self._reference(operation.operation_id)
+        payload = asdict(operation)
+        tick = self._tick(operation)
+        matches = self._records.find_by_reference(reference)
+        if not matches:
+            self._records.create_record(
+                owner_domain=self.OWNER_DOMAIN,
+                record_type=self.RECORD_TYPE,
+                schema_version=1,
+                payload=payload,
+                references=(reference,),
+                source_ref=reference,
+                actor_ref="player",
+                recorded_tick=tick,
+                idempotency_key=f"bp20:create:{sha256(operation.operation_id.encode()).hexdigest()[:32]}",
+            )
+            return operation
+        latest = self._records.get_record(matches[-1].record_id)
+        self._records.correct_record(
+            latest.record_id,
+            payload=payload,
+            references=(reference,),
+            source_ref=reference,
+            actor_ref="player",
+            recorded_tick=tick,
+            reason=f"BP20 operation update: {operation.status}",
+            idempotency_key=(
+                f"bp20:save:{sha256(operation.operation_id.encode()).hexdigest()[:24]}:"
+                f"{latest.version + 1}"
+            ),
+        )
+        return operation
 
 
 @dataclass(frozen=True, slots=True)
