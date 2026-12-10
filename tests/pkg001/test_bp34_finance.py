@@ -1,7 +1,7 @@
 import unittest
 from runtime.bp34_finance import (
     FinanceError, JournalLine, post_journal, create_budget,
-    create_commitment, close_commitment,
+    create_commitment, close_commitment, prepare_journal_output, BP34AccessError,
 )
 
 
@@ -12,6 +12,58 @@ def budget():
 
 
 class BP34FinanceTests(unittest.TestCase):
+    def test_journal_disclosure_requires_bp42_record_source_authority_and_field_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        journal = post_journal(journal_ref="J1", currency="SWC", source_ref="INVOICE1",
+            authority_ref="AUTH1", tick=5,
+            lines=[JournalLine("EXPENSE", 2500, 0), JournalLine("PAYABLE", 0, 2500)],
+            actor_ref="npc-director:finance", reason="Approved invoice")
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "journal:J1", "finance_review"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:INVOICE1", "finance_review:source"),
+            GameGrant(GameActorKind.PLAYER, "finance.authority.read",
+                      "authority:AUTH1", "finance_review"),
+            GameGrant(GameActorKind.PLAYER, "finance.read_field",
+                      "journal:J1/field/currency", "finance_review"),
+        ), InMemoryGameAccessAudit(), "bp34-output-test")
+        visible = prepare_journal_output(
+            policy, actor=actor, journal=journal, action="read",
+            purpose="finance_review", fields=("currency",),
+        )
+        self.assertEqual(visible, {"currency": "SWC"})
+        with self.assertRaises(BP34AccessError):
+            prepare_journal_output(
+                policy, actor=actor, journal=journal, action="export",
+                purpose="finance_review", fields=("currency",),
+            )
+
+    def test_journal_disclosure_denies_when_source_or_authority_is_unavailable(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActor, GameActorKind, GameGrant,
+            InMemoryGameAccessAudit,
+        )
+        journal = post_journal(journal_ref="J1", currency="SWC", source_ref="INVOICE1",
+            authority_ref="AUTH1", tick=5,
+            lines=[JournalLine("EXPENSE", 2500, 0), JournalLine("PAYABLE", 0, 2500)],
+            actor_ref="npc-director:finance", reason="Approved invoice")
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "read", "journal:J1", "finance_review"),
+            GameGrant(GameActorKind.PLAYER, "finance.authority.read",
+                      "authority:AUTH1", "finance_review"),
+            GameGrant(GameActorKind.PLAYER, "finance.read_field",
+                      "journal:J1/field/currency", "finance_review"),
+        ), InMemoryGameAccessAudit(), "bp34-source-denial")
+        with self.assertRaises(BP34AccessError):
+            prepare_journal_output(
+                policy, actor=actor, journal=journal, action="read",
+                purpose="finance_review", fields=("currency",),
+            )
+
     def test_balanced_journal_posts_with_provenance(self):
         j = post_journal(journal_ref="J1", currency="SWC", source_ref="INVOICE1",
             authority_ref="AUTH1", tick=5,
