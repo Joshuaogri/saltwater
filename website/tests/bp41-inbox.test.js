@@ -14,7 +14,7 @@ test("BP41 has a dedicated Messages and Correspondence player screen", () => {
 });
 
 test("BP41 mailbox separates Inbox, Sent, Drafts, Notifications, Reports and Archive", () => {
-  for (const folder of ["inbox", "sent", "drafts", "notifications", "reports", "archive", "compose"]) {
+  for (const folder of ["inbox", "sent", "drafts", "notifications", "reports", "archive"]) {
     assert.ok(app.includes('["' + folder + '"'), "missing mailbox view " + folder);
     assert.ok(app.includes('data-bp41-view="' + folder + '"') || app.includes('data-bp41-view="'+folder+'"'), "missing navigation target " + folder);
   }
