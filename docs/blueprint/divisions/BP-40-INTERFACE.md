@@ -449,3 +449,12 @@ The browser workstation now provides a skip-to-main-content link, visible `:focu
 The player console now executes a deliberately bounded set of website-navigation commands: `help`, `where`, `home`, `map`, `records`, `property`, `businesses`, `organisations`, `academy`, `tests`, `workspace BP01–BP44` and `back`. It does not execute police/gameplay commands. Unsupported commands return an explicit not-connected response without changing game state. Nested blueprint and BP32 Academy routes retain their owning BP as the active sidebar selection.
 
 The focused workflow [48583074044](https://github.com/Joshuaogri/saltwater/actions/runs/48583074044) passed all 14 browser/catalogue/rendering tests, including local console command and nested-route coverage. The authoritative player/runtime bridge remains disconnected, so gameplay commands remain unavailable. BP40 remains PARTIAL.
+
+
+## 28. Existing authenticated runtime bridge and browser boundary
+
+The backend command path is not missing: PKG-005 already implements `PostgresPlayerCommandRuntime`, which resolves the verified player session and immutable player binding, then dispatches through the existing authorization gateway. PKG-006 already implements `TrustedPlayerHostAdapter`, which accepts trusted host context and forwards one allowlisted command to PKG-005 without exposing the credential.
+
+The browser workstation does not yet have a trusted host-session/credential provider or a deployed command transport. The BP40 console therefore continues to offer local navigation only and explicitly reports that boundary. No browser-supplied credential, public unauthenticated command endpoint or simulated gameplay response is introduced.
+
+The focused BP40 workflow now also compiles the existing runtime/host adapter and runs their unit suites alongside the browser tests. The runtime and adapter are reused rather than rebuilt. Production Neon remains untouched; no Vercel deployment is used. BP40 remains PARTIAL until a permitted trusted host transport is connected and verified end-to-end.
