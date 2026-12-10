@@ -3,8 +3,8 @@
 **Project:** Saltwater  
 **Blueprint:** BP40 — Interface  
 **Branch:** `main`  
-**Verification:** [GitHub Actions run 48649049226](https://github.com/Joshuaogri/saltwater/actions/runs/48647944991)  
-**Deployment:** [GitHub Pages run 48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48647945321)  
+**Verification:** [GitHub Actions run 48649049226](https://github.com/Joshuaogri/saltwater/actions/runs/48649049226)  
+**Deployment:** [GitHub Pages run 48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355)  
 **Verified commit:** `10d0a3d50f2ab7186028230105a3109bcf3bafd5`  
 **Result:** PASS — focused automated verification
 
@@ -14,7 +14,7 @@
 - Each group uses one shared read-only panel renderer and the existing authenticated `POST /api/player/command` bridge.
 - Panels call existing domain-owned list, status or profile commands. They do not seed sample records or create duplicate storage.
 - BP16 investigations, BP23 exhibits and BP24 forensic examinations have dedicated screens using their existing list commands.
-- BP04 property/address/business search displays stable IDs, available status/source fields, and an exact-ID inspection path. Detail views display provenance and uncertainty where the source records provide them.
+- BP04 property/address/business search displays stable IDs, available status/source fields, record time and uncertainty where the source records provide them, plus an exact-ID inspection path. Every result panel identifies its owner command and retrieval timestamp.
 - Every workspace offers a direct path to Player console for exact-ID `show` commands.
 - Consequential gameplay commands show the exact command in a confirmation prompt. Cancellation preserves the draft and sends no request.
 - Long responses are line-wrapped, keyboard-focusable and paginated in 40-line pages with previous/next controls and accessible page status.
@@ -33,9 +33,9 @@ The browser tests verify authenticated command dispatch, all workspace routes an
 
 ## Boundaries
 
-- This proves browser request wiring and mocked browser transport, not a live authenticated player session or a live Render response.
+- This proves browser request wiring and mocked browser transport, not a live authenticated player session or a live Render response. The BP40 criteria are complete at the exposed single-player interface boundary; unconnected BP41 notifications/reports remain explicitly unavailable.
 - BP41 notifications and issued reports remain unavailable because the BP41 service is not composed into the player runtime. The interface states this explicitly.
-- The UI provides owner list/status/profile commands and exact-ID paths; it is not universal cross-domain search.
+- The UI provides owner list/status/profile commands and exact-ID paths; it is not universal cross-domain search. This limitation is explicit and no unsupported search results are fabricated.
 - The result pagination is client-side over the complete owner response. It does not claim server-side pagination for every domain.
 - No production Neon write, migration, seed, import, Vercel operation or new database/service was introduced.
 
