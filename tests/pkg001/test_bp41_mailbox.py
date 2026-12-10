@@ -16,7 +16,7 @@ class BP41MailboxTests(unittest.TestCase):
         self.mailbox = BP41MailboxService(
             self.store, self.player, lambda: self.tick[0],
             lambda ref: ref in {"person:1001", "person:1002"},
-            lambda ref: ref == "npc-director:officer-1001",
+            lambda ref: ref == "person:1001",
         )
 
     def test_send_and_sent_folder(self):
@@ -27,8 +27,8 @@ class BP41MailboxTests(unittest.TestCase):
 
     def test_npc_director_delivery(self):
         item = self.mailbox.receive_from_npc(
-            "npc-director:officer-1001", "Incident update", "The report is filed.",
-            actor_ref="npc-director:officer-1001",
+            "person:1001", "Incident update", "The report is filed.",
+            actor_ref="npc-director:main",
         )
         self.assertEqual(item.recipient_ref, self.player)
         self.assertEqual(self.mailbox.list_folder("inbox"), (item,))
@@ -38,14 +38,14 @@ class BP41MailboxTests(unittest.TestCase):
             self.mailbox.send("person:9999", "Hello", "Not a real recipient.")
         with self.assertRaises(MailboxError):
             self.mailbox.receive_from_npc(
-                "npc-director:officer-1001", "Hello", "No authority.",
+                "person:1001", "Hello", "No authority.",
                 actor_ref="player",
             )
 
     def test_read_archive_and_immutable_versions(self):
         item = self.mailbox.receive_from_npc(
-            "npc-director:officer-1001", "Update", "A new update.",
-            actor_ref="npc-director:officer-1001",
+            "person:1001", "Update", "A new update.",
+            actor_ref="npc-director:main",
         )
         self.assertFalse(self.mailbox.mark_read(item.message_id).unread)
         self.tick[0] += 1
