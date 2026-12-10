@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional, text-first police simulation  
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PENDING — focused player-interface tests added; GitHub Actions run is queued
+**Automated verification:** PASSED — compile and `fast-courts-and-outcomes` job in GitHub Actions run [48554122904](https://github.com/Joshuaogri/saltwater/actions/runs/48554122904)
 
 ## Simple operating model
 
@@ -55,4 +55,4 @@ The existing BP28 runtime is connected to the text-first player interface throug
 
 NPC Director actors record court-clerk receipt and judge-controlled hearing outcomes, material treatment, verdicts and orders. Sentence orders require a guilty verdict. Court records retain references to BP27 filings and source material rather than copying or rewriting them. Records are in-session only; no durable persistence or Neon write is claimed.
 
-Focused coverage is in `tests/pkg001/test_bp28_courts_outcomes.py` and `tests/pkg001/test_bp28_player_interface.py`. The BP28 fast-feedback group runs both suites. **Do not mark BP28 complete until that group passes.**
+Focused coverage is in `tests/pkg001/test_bp28_courts_outcomes.py` and `tests/pkg001/test_bp28_player_interface.py`. Both suites passed in the `fast-courts-and-outcomes` job in GitHub Actions run [48554122904](https://github.com/Joshuaogri/saltwater/actions/runs/48554122904); the compile job also passed. The overall workflow failed in unrelated jobs, which does not invalidate the successful BP28 focused job.\n\n**Status: COMPLETE — compact single-player gameplay scope.** The player-facing court workflow, BP27 filing handoff, hearing, material treatment, verdict and order path are implemented and focused tests pass. Records remain in-session; durable persistence, Neon changes and broader shared-platform integrations are not claimed.
