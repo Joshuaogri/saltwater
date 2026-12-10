@@ -6,7 +6,8 @@ from runtime.bp15_case_management import (
     case_management_metrics, create_case, create_case_referral, initiate_case_handover,
     link_related_case, record_case_closure_outcome, record_case_review,
     register_case_document, register_case_party, schedule_case_review,
-    transition_case, update_case_management, update_case_referral, case_administration_payload,\n    prepare_case_output, BP15AccessError,
+    transition_case, update_case_management, update_case_referral, case_administration_payload,
+    prepare_case_output, BP15AccessError,
 )
 
 
