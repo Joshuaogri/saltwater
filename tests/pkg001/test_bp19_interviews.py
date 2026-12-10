@@ -261,6 +261,15 @@ class BP19InterviewTests(unittest.TestCase):
                                  tick=3, source_ref="public-observation-1",
                                  known_source_refs=invalid_sources)
 
+    def test_npc_turn_cannot_use_bp14_hidden_truth_even_if_listed_as_known(self):
+        with self.assertRaisesRegex(InterviewError, "hidden occurrence truth"):
+            add_npc_turn(
+                self.active(), turn_id="t-hidden", speaker_ref="npc:person-1",
+                kind="ANSWER", content="The hidden culprit is X.", tick=3,
+                source_ref="BP14:HIDDEN-TRUTH",
+                known_source_refs=("BP14:HIDDEN-TRUTH",),
+            )
+
     def test_dispute_appends_without_changing_original(self):
         r = add_turn(self.active(), turn_id="t1", speaker_ref="person-1",
                      kind="ANSWER", content="I arrived at noon.", tick=3)
