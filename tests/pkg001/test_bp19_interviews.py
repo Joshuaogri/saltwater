@@ -64,6 +64,17 @@ class BP19InterviewTests(unittest.TestCase):
                                   tick=4, event_id="evt-after-turn")
         self.assertEqual(completed.state, "COMPLETED")
 
+    def test_turn_cannot_precede_a_later_resume_event(self):
+        r = self.active()
+        r = change_state(r, state="PAUSED", actor="player", tick=3, event_id="evt-pause")
+        r = change_state(r, state="ACTIVE", actor="player", tick=4, event_id="evt-resume")
+        with self.assertRaises(InterviewError):
+            add_turn(r, turn_id="t-old", speaker_ref="person-1",
+                     kind="ANSWER", content="Out-of-order answer.", tick=3)
+        valid = add_turn(r, turn_id="t-valid", speaker_ref="person-1",
+                         kind="ANSWER", content="After resumption.", tick=5)
+        self.assertEqual(valid.turns[0].tick, 5)
+
     def test_closed_interview_cannot_receive_turns(self):
         r = change_state(self.active(), state="COMPLETED", actor="player",
                          tick=3, event_id="evt-3")
