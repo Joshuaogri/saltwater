@@ -2,7 +2,7 @@ import unittest
 from dataclasses import FrozenInstanceError
 from runtime.bp21_intelligence import (
     IntelligenceError, Hypothesis, receive_item, evaluate_item, link_item,
-    change_item_state, create_product, disseminate
+    change_item_state, create_product, disseminate, secure_disseminate
 )
 
 
@@ -93,6 +93,56 @@ class BP21IntelligenceTests(unittest.TestCase):
         with self.assertRaises(IntelligenceError):
             disseminate(self.product(), dissemination_id="d2", recipient_ref="",
                 purpose="x", restrictions="x", actor_ref="player", tick=5)
+
+    def test_secure_dissemination_requires_product_source_and_recipient_grants(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+        )
+        policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "intelligence.disseminate",
+                      "intelligence:product-1", "operational_awareness"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:intel-1",
+                      "operational_awareness:source"),
+            GameGrant(GameActorKind.PLAYER, "intelligence.receive",
+                      "recipient:unit-ref-1", "operational_awareness"),
+        ), InMemoryGameAccessAudit(), "bp21-dissemination-1")
+        item = secure_disseminate(
+            policy, self.product(), dissemination_id="secure-d1",
+            recipient_ref="unit-ref-1", purpose="operational_awareness",
+            restrictions="Restricted; retain uncertainty",
+            actor_ref="player", tick=5,
+        )
+        self.assertEqual(item.recipient_ref, "unit-ref-1")
+        self.assertEqual(item.purpose, "operational_awareness")
+
+    def test_secure_dissemination_fails_closed_without_recipient_or_source_authority(self):
+        from runtime.bp42_game_access import (
+            GameAccessPolicy, GameActorKind, GameGrant, InMemoryGameAccessAudit,
+        )
+        no_recipient = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "intelligence.disseminate",
+                      "intelligence:product-1", "operational_awareness"),
+            GameGrant(GameActorKind.PLAYER, "read", "source:intel-1",
+                      "operational_awareness:source"),
+        ), InMemoryGameAccessAudit(), "bp21-no-recipient")
+        with self.assertRaises(PermissionError):
+            secure_disseminate(
+                no_recipient, self.product(), dissemination_id="secure-d2",
+                recipient_ref="unit-ref-1", purpose="operational_awareness",
+                restrictions="Restricted", actor_ref="player", tick=5,
+            )
+        no_source = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "intelligence.disseminate",
+                      "intelligence:product-1", "operational_awareness"),
+            GameGrant(GameActorKind.PLAYER, "intelligence.receive",
+                      "recipient:unit-ref-1", "operational_awareness"),
+        ), InMemoryGameAccessAudit(), "bp21-no-source")
+        with self.assertRaises(PermissionError):
+            secure_disseminate(
+                no_source, self.product(), dissemination_id="secure-d3",
+                recipient_ref="unit-ref-1", purpose="operational_awareness",
+                restrictions="Restricted", actor_ref="player", tick=5,
+            )
 
     def test_actor_and_immutable_record(self):
         item = self.item()
