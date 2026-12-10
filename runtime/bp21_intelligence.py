@@ -214,3 +214,48 @@ def disseminate(product: IntelligenceProduct, *, dissemination_id: str,
         product.product_id, _required(recipient_ref, "recipient_ref"),
         _required(purpose, "purpose"), _required(restrictions, "restrictions"),
         actor, tick)
+
+
+
+def secure_disseminate(policy, product: IntelligenceProduct, *,
+                       dissemination_id: str, recipient_ref: str,
+                       purpose: str, restrictions: str,
+                       actor_ref: str, tick: int) -> Dissemination:
+    """Create a dissemination only after BP42 authorises product, sources and recipient."""
+    from runtime.bp42_game_access import (
+        GameAccessError, GameAccessPolicy, GameActor, GameActorKind,
+    )
+    if not isinstance(policy, GameAccessPolicy):
+        raise PermissionError("an authoritative BP42 policy is required")
+    if not isinstance(product, IntelligenceProduct):
+        raise IntelligenceError("a canonical intelligence product is required")
+    if actor_ref == "player":
+        actor = GameActor("player:primary", GameActorKind.PLAYER)
+    elif isinstance(actor_ref, str) and actor_ref.startswith("npc-director:"):
+        actor = GameActor(actor_ref, GameActorKind.NPC_DIRECTOR)
+    else:
+        raise PermissionError("actor must be the player or NPC Director")
+    recipient = _required(recipient_ref, "recipient_ref")
+    declared_purpose = _required(purpose, "purpose")
+    try:
+        policy.require(
+            actor, action="intelligence.disseminate",
+            resource=f"intelligence:{product.product_id}",
+            purpose=declared_purpose,
+        )
+        policy.require_sources(
+            actor, tuple(product.item_refs), action="read",
+            purpose=f"{declared_purpose}:source",
+        )
+        policy.require(
+            actor, action="intelligence.receive",
+            resource=f"recipient:{recipient}",
+            purpose=declared_purpose,
+        )
+    except GameAccessError as exc:
+        raise PermissionError("BP42 denied intelligence dissemination") from exc
+    return disseminate(
+        product, dissemination_id=dissemination_id,
+        recipient_ref=recipient, purpose=declared_purpose,
+        restrictions=restrictions, actor_ref=actor_ref, tick=tick,
+    )
