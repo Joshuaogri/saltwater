@@ -320,3 +320,11 @@ test("BP40 player workspaces expose live panels backed by existing runtime comma
   assert.ok(app.includes('runWorkspaceCommand(b.dataset.workspaceCommand,b.dataset.workspaceOutput)'));
   assert.ok(app.includes('body:JSON.stringify({command_text:command})'));
 });
+
+test("BP40 pins every operational workspace and preserves its owning blueprint context", () => {
+  const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+  for (const route of ["operations","cases","people","evidence-scenes","department","legal-custody","resources-finance","reports-notifications","system-status"]) {
+    assert.ok(app.includes('["'+route+'"'), "workspace is pinned: "+route);
+    assert.ok(app.includes(route+':"BP') || app.includes('"'+route+'":"BP'), "workspace has owning BP context: "+route);
+  }
+});
