@@ -172,7 +172,8 @@ qualification workflow rather than creating another training engine.
 - 200 populated skill families in 20 departments, with cadre, purpose, curriculum
   topics, practical focus and assessment method.
 - 1,000 versioned skill courses (five levels per family) registered in the existing
-  BP32 course catalogue and shared enrolment/assessment engine; the full catalogue
+  BP32 course catalogue and shared enrolment/assessment engine; each course has a
+  four-module syllabus, creating 4,000 detailed lesson blocks. The full catalogue
   now contains 1,210 courses including the original 210.
 - 2,000 staged skill scenarios (10 per family), plus the unchanged 100 range and
   100 drone exercises, for 2,200 practical scenarios in total.
