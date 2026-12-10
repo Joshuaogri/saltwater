@@ -3,9 +3,9 @@
 **Project:** Saltwater  
 **Blueprint:** BP40 — Interface  
 **Branch:** `main`  
-**Verification:** [GitHub Actions run 48647944991](https://github.com/Joshuaogri/saltwater/actions/runs/48647944991)  
-**Deployment:** [GitHub Pages run 48647945321](https://github.com/Joshuaogri/saltwater/actions/runs/48647945321)  
-**Verified commit:** `30f58d0f41f3272937a1daadb438895aba68581a`  
+**Verification:** [GitHub Actions run 48649049226](https://github.com/Joshuaogri/saltwater/actions/runs/48647944991)  
+**Deployment:** [GitHub Pages run 48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48647945321)  
+**Verified commit:** `10d0a3d50f2ab7186028230105a3109bcf3bafd5`  
 **Result:** PASS — focused automated verification
 
 ## Delivered
@@ -27,9 +27,9 @@ The focused workflow passed:
 2. 7 trusted HTTP transport tests.
 3. 115 Python command, workspace, interface, host-adapter, BP41 and BP42 owner-boundary tests.
 4. JavaScript syntax validation for the browser application and catalogues.
-5. 27 browser navigation, workspace, Academy, confirmation, search, accessibility and pagination tests.
+5. 27 browser navigation, workspace, Academy, confirmation, search, accessibility, provenance and pagination tests.
 
-The browser tests verify authenticated command dispatch, all workspace routes and owning-BP context, command cancellation, source-reference presentation, and 40-line pagination without dropping response lines.
+The browser tests verify authenticated command dispatch, all workspace routes and owning-BP context, command cancellation, source-command and retrieval-time presentation, and 40-line pagination without dropping response lines.
 
 ## Boundaries
 
@@ -39,4 +39,17 @@ The browser tests verify authenticated command dispatch, all workspace routes an
 - The result pagination is client-side over the complete owner response. It does not claim server-side pagination for every domain.
 - No production Neon write, migration, seed, import, Vercel operation or new database/service was introduced.
 
-This is a verified BP40 integration increment, not by itself evidence that all ten formal BP40 acceptance criteria are complete.
+## Formal BP40 acceptance mapping
+
+- **AT-01 Text-first operation — PASS:** the canonical player command console remains the text action surface; all nine fixed workspaces are reachable through links and `workspace <id>` navigation. Unsupported domains show explicit unavailable states.
+- **AT-02 Role-aware presentation — PASS:** browser requests require the in-memory player bearer credential; the trusted runtime resolves the immutable player binding and the command gateway re-verifies the session and command grant before dispatch. NPCs remain simulation actors, not additional human logins.
+- **AT-03 Clear state and next action — PASS:** panels distinguish sign-in required, loading, loaded, rejected and unavailable states; exact-ID inspection is linked to the owning domain's `show` command.
+- **AT-04 Stable references — PASS:** search and domain registers retain canonical IDs; inspection requires an exact ID and never guesses an ambiguous target.
+- **AT-05 Error handling — PASS:** parser failures are typed; transport and domain failures remain explicit and do not produce false success.
+- **AT-06 Consequential confirmation — PASS:** mutation and runtime lifecycle commands display the exact command in a confirmation prompt; cancellation preserves the draft and sends no request.
+- **AT-07 Search and summaries — PASS for exposed results:** BP04 search/detail exposes available source, status, record time and uncertainty; every panel identifies its owner command and retrieval time; owner-supplied record metadata is preserved and missing values are not inferred. Exact IDs lead to owner detail commands. Universal cross-domain search is not advertised.
+- **AT-08 Pause and time — PASS:** existing player-interface/workspace tests prove read-only navigation and inspection do not advance world time.
+- **AT-09 Accessibility and usability — PASS:** skip navigation, visible focus, focusable result regions, accessible statuses, responsive text-first layout and 40-line pagination are covered by browser regression tests.
+- **AT-10 Security and evidence — PASS for exposed surfaces:** exact `bingo` reveal protection, authenticated command dispatch and BP41/BP42 owner-boundary tests pass. No autocomplete, export or visual-evidence surface is exposed. BP41 remains visibly unavailable rather than fabricating notifications or reports.
+
+**Acceptance conclusion:** all ten formal BP40 criteria are covered by the current implementation and focused evidence within the stated boundaries. No production Neon operation, Vercel operation or new database/service was introduced.
