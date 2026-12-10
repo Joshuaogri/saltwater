@@ -3,7 +3,7 @@
 **Project:** Saltwater — fictional, text-first, single-player police simulation  
 **Blueprint:** BP32 — Training, Education, Professional Development, Honours and Decorations  
 **Design status:** APPROVED DESIGN BASELINE  
-**Implementation status:** COMPLETE — 10/10 official BP32-AT criteria passed; 55 focused tests passed in GitHub Actions run 48597112155.  
+**Implementation status:** COMPLETE — 10/10 official BP32-AT criteria passed; 55 focused tests passed in GitHub Actions run 48597753508.  
 **Player model:** One player-controlled officer. All other learners, instructors, assessors, commanders and institutional personnel are NPCs operated by the NPC Director.
 
 ---
@@ -651,7 +651,7 @@ Implemented and verified in the game runtime:
 - individual operation-linked honours referral, contribution/criteria assessment, authorised medal issue and individual Academy notification;
 - NPC staff, school timetables, monthly NPC Director cycles and 13 representative NPC learners progressing through the shared training engine, including failure and remedial retry.
 
-**Formal acceptance:** BP32-AT-01–BP32-AT-10 all pass. The dedicated scenario suite and existing BP32 regression suites completed **55/55 tests successfully** in GitHub Actions run [48597112155](https://github.com/Joshuaogri/saltwater/actions/runs/48597112155). Evidence is recorded in docs/implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md.
+**Formal acceptance:** BP32-AT-01–BP32-AT-10 all pass. The dedicated scenario suite and existing BP32 regression suites completed **55/55 tests successfully** in GitHub Actions run [48597753508](https://github.com/Joshuaogri/saltwater/actions/runs/48597753508). Evidence is recorded in docs/implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md.
 
 The Academy is an in-session game system. It does not create a second database or claim durable restart persistence. BP06 retains ownership of the personnel qualification register; BP07 retains promotion/career decisions; BP08 retains unit posting; BP37 owns simulation time; BP38/BP39 own durable records and recovery; BP41 owns department-wide notification delivery. BP32 provides exact qualification evidence, a BP07 handoff reference and an Academy-local award notification.
 
@@ -735,7 +735,7 @@ simulation months, so a player can progress without real-world waiting.
 
 - Formal acceptance: BP32-AT-01–BP32-AT-10 — 10/10 PASS.
 - Focused verification: 55/55 tests PASS.
-- Evidence: [GitHub Actions run 48597112155](https://github.com/Joshuaogri/saltwater/actions/runs/48597112155).
+- Evidence: [GitHub Actions run 48597753508](https://github.com/Joshuaogri/saltwater/actions/runs/48597753508).
 - Evidence record: docs/implementation/test-evidence/BP32-EXPANDED-ACADEMY-ACCEPTANCE-RUN-0001.md.
 
 The completed scope is the approved single-player Saltwater Academy simulation.
@@ -746,7 +746,7 @@ by the NPC Director. No production Neon write or Vercel operation was performed.
 ## 18. Final completion record
 
 **Status: COMPLETE**  
-**Acceptance evidence:** GitHub Actions run 48597112155.  
+**Acceptance evidence:** GitHub Actions run 48597753508.  
 **Formal acceptance:** BP32-AT-01–BP32-AT-10 — 10/10 PASS.  
 **Focused tests:** 55/55 PASS.
 
