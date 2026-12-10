@@ -216,3 +216,53 @@ def change_qualification_status(r: LearnerRecord, *, action: str,
         qualification_action_reason=f"{authority} | {evidence} | {reason}",
         events=events,
     )
+
+
+
+class BP32AccessError(PermissionError):
+    """Training or qualification information disclosure was denied."""
+
+
+def prepare_learner_output(policy, *, actor, record: LearnerRecord,
+                           action: str, purpose: str,
+                           fields: tuple[str, ...]) -> dict:
+    """Return only BP42-authorised learner, assessment and qualification fields."""
+    from dataclasses import asdict
+    from runtime.bp42_game_access import (
+        GameAccessError, GameAccessPolicy, GameActor,
+    )
+    if not isinstance(policy, GameAccessPolicy) or not isinstance(actor, GameActor):
+        raise BP32AccessError("canonical BP42 policy and actor are required")
+    if not isinstance(record, LearnerRecord):
+        raise BP32AccessError("a canonical BP32 learner record is required")
+    if action not in {"read", "export"}:
+        raise BP32AccessError("unsupported training output action")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise BP32AccessError("a declared training access purpose is required")
+    if not isinstance(fields, tuple) or not fields or len(set(fields)) != len(fields):
+        raise BP32AccessError("an explicit unique field projection is required")
+    payload = asdict(record)
+    if any(name not in payload for name in fields):
+        raise BP32AccessError("requested training field is not part of the record")
+    sources = tuple(dict.fromkeys(
+        value for value in (
+            record.person_ref, record.course_ref, record.assessment_ref,
+            record.qualification_award_ref, record.completion_authority_ref,
+            record.assessment_evidence_ref, record.assessor_ref,
+            record.qualification_authority_ref, record.qualification_issuer_ref,
+            record.qualification_action_ref,
+        ) if value
+    ))
+    try:
+        policy.require(actor, action=action,
+                       resource=f"training:{record.record_id}", purpose=purpose)
+        policy.require_sources(
+            actor, sources, action="read", purpose=f"{purpose}:source",
+        )
+        return policy.filter_fields(
+            actor, {name: payload[name] for name in fields},
+            action="training.read_field",
+            resource=f"training:{record.record_id}", purpose=purpose,
+        )
+    except GameAccessError as exc:
+        raise BP32AccessError("BP42 denied training record disclosure") from exc
