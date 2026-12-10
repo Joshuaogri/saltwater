@@ -1320,6 +1320,37 @@ def parse_player_command(
                     "CUSTODIAL requires a facility reference; COMMUNITY must use -.",
                     supplied_token=supplied,
                 ))
+    elif definition.token == "mail":
+        action = args[0] if args else "inbox"
+        if action in {"inbox", "sent", "archived"} and len(args) != 1:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT,
+                f"mail {action} accepts no additional arguments.",
+                supplied_token=supplied,
+            ))
+        if action == "directory" and len(" ".join(args[1:])) > 80:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Personnel directory search is limited to 80 characters.",
+                supplied_token=supplied,
+            ))
+        if action in {"open", "read", "archive"} and len(args) != 2:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT,
+                f"Use mail {action} <message-uuid>.",
+                supplied_token=supplied,
+            ))
+        if action == "send" and (len(args) != 4 or not args[1].strip() or not args[2].strip() or not args[3].strip()):
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT,
+                'Use mail send <person-ref> "subject" "message".',
+                supplied_token=supplied,
+            ))
+        if action not in {"inbox", "sent", "archived", "directory", "open", "read", "archive", "send"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE,
+                "Use mail directory|inbox|sent|archived|open|read|archive|send.",
+                supplied_token=supplied,
+            ))
     elif definition.token == "dispatch":
         valid_actions = {"assign", "arrive", "begin", "finish", "clear", "stand_down", "available", "issue", "acknowledge", "mobilise", "start", "complete", "cancel", "refuse", "reassign"}
         if args and (len(args) != 2 or args[0] not in valid_actions or not args[1].strip()):
