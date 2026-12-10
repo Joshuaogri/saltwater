@@ -197,7 +197,26 @@ challenge, confidence language, information governance and executive briefings.
 It is designed as advanced analytical education, not covert operational tradecraft.
 The original 100 range and 100 drone simulator exercises remain unchanged.
 
-The latest focused verification is pending at the time of this documentation update; check the BP32 focused workflow on `main` before treating the expansion as verified.
-Do not treat this expansion as newly verified until that run and any corrective
-run complete successfully. The original 10/10 BP32-AT completion evidence remains
-the prior accepted baseline. No production Neon operation or Vercel operation.
+The expanded Academy and instructor extension are verified by focused GitHub Actions run
+[48609783356](https://github.com/Joshuaogri/saltwater/actions/runs/48609783356):
+compilation passed and all 66 BP32 domain, player-interface, curriculum and
+acceptance tests passed (0.044 seconds). The original 10/10 BP32-AT completion
+evidence remains valid. No production Neon operation or Vercel operation.
+
+### Context-aware NPC instructors and graduation conversation summaries
+
+The new `runtime/bp32_academy_instructors.py` module adds a varied NPC instructor
+roster and compact knowledge topics for patrol, field exercises, classroom,
+driving, swimming, fitness/gym, rescue, intelligence, investigation, range and
+drone sessions. The player can use
+`academy instructor <person-ref> <activity> "<message>"` to start a contextual
+conversation. The instructor receives a concise profile built from the learner's
+existing BP32 training records, recruit cohort, practical results and fitness
+progress. Responses vary by instructor, subject and conversation turn.
+
+At graduation, the system retains only a short 3–6 sentence learning summary for
+the cohort and clears the in-session conversation transcript. The summary is
+available through `academy graduation-summary <cohort-id>`. Formal training
+results, assessments, qualifications and recruit records remain governed by
+their existing BP32 records. This is a local fictional NPC dialogue system, not
+a claim of a live external ChatGPT/LLM connection or a new student database.
