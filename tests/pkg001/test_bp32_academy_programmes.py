@@ -123,7 +123,7 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
         self.assertFalse(repeated.ok)
 
     def test_catalogue_course_uses_shared_training_engine_and_earns_credits(self):
-        blocked = self.interface.execute("academy enrol AVI-ADV-1 PERSON-1 AVIATION-004")
+        self.assertTrue(self.interface.execute("academy eligibility PERSON-1 28 4 AVIATION NPC-AVIATION-BOARD").ok)\n        blocked = self.interface.execute("academy enrol AVI-ADV-1 PERSON-1 AVIATION-004")
         self.assertFalse(blocked.ok)
         self.assertIn("Pathway prerequisite", blocked.message)
         enrolled = self.interface.execute("academy enrol AVI-REC-1 PERSON-1 AVIATION-003")
@@ -184,7 +184,7 @@ class BP32AcademyProgrammePlayerTests(unittest.TestCase):
             "academy staff", "academy timetable AVIATION", "academy pathway PERSON-1 AVIATION", "academy npc-cycle 3", "academy mandatory",
             "academy practicals", "academy practicals DRONE_SIMULATOR",
             'academy exercise RANGE RANGE-001 80 "Simulator attempt"',
-            "academy calendar 12", "academy obligations PERSON-1 CHIEF",
+            "academy calendar 12", "academy obligations PERSON-1 CHIEF",\n            "academy eligibility PERSON-1 28 4 AVIATION NPC-AVIATION-BOARD",
             "academy obligation-show PERSON-1", "academy obligation-book PERSON-1 M-LEGAL",
             "academy obligation-result PERSON-1 M-LEGAL PASS", "academy credit RECORD-1",
             "academy transcript PERSON-1", "academy notifications PERSON-1",
