@@ -1,0 +1,303 @@
+"""BP32 expanded Academy curriculum and practical exercise catalogue.
+
+Data-driven fictional game content. One shared training engine; no external
+platform, production database, or real-world operational instruction.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class CourseSpec:
+    course_ref: str
+    school_ref: str
+    category: str
+    title: str
+    level: int
+    cadre: str
+    mandatory: bool
+    duration_weeks: int
+    credits: int
+    delivery: str
+    assessment: str
+
+
+@dataclass(frozen=True, slots=True)
+class PracticalSpec:
+    exercise_ref: str
+    family: str
+    title: str
+    level: int
+    duration_minutes: int
+    assessed: bool = True
+
+
+# Course titles are deliberately varied and grouped by institutional school.
+_SCHOOL_COURSES = {
+    "RECRUIT": ("Police role and public service", "Ethics and professional conduct",
+        "Law, powers and rights", "Communication and de-escalation",
+        "Report writing and notebooks", "Radio and dispatch procedure",
+        "Patrol observation and awareness", "Traffic and road safety",
+        "Incident response and scene preservation", "Evidence awareness",
+        "Interviewing and safeguarding", "First-response awareness",
+        "Teamwork and resilience", "Public contact scenarios",
+        "Integrated recruit examination", "Supervised field placement"),
+    "GENERAL": ("Patrol practice", "Community engagement", "Incident management",
+        "Victim care and safeguarding", "Statement taking", "Court preparation",
+        "Custody awareness", "Digital records practice", "Conflict resolution",
+        "Operational briefing and debriefing", "Evidence continuity",
+        "Professional communication"),
+    "CPD": ("Annual law and policy update", "Professional standards refresher",
+        "Communication refresher", "First-response refresher",
+        "Evidence handling refresher", "Report quality workshop",
+        "Information handling refresher", "Officer safety decision-making",
+        "Equality and public service", "Safeguarding update",
+        "Ethics and integrity review", "Command accountability refresher"),
+    "SUPERVISORY": ("Transition to supervision", "Briefing and task allocation",
+        "Workload and case review", "Coaching and mentoring",
+        "Welfare conversations", "Performance development",
+        "Incident supervision", "Complaint awareness",
+        "Fair decision-making", "Shift handover leadership",
+        "Conflict and team leadership", "Supervisor assessment centre"),
+    "COMMAND": ("Command principles", "Strategic leadership",
+        "Critical incident leadership", "Resource prioritisation",
+        "Interagency coordination", "Public communication",
+        "Organisational culture", "Command decision games",
+        "Executive ethics", "Strategic planning",
+        "Chief officer development", "Executive command exercise"),
+    "INTELLIGENCE": ("Intelligence foundations", "Source evaluation",
+        "Information grading", "Analytical reasoning",
+        "Link and pattern analysis", "Threat assessment",
+        "Intelligence report writing", "Briefing decision-makers",
+        "Strategic intelligence", "Analytical leadership",
+        "Intelligence product quality", "Intelligence college capstone"),
+    "INVESTIGATIONS": ("Investigation foundations", "Investigation planning",
+        "Interview planning", "Witness care", "Suspect interview assessment",
+        "Evidence evaluation", "Case file preparation",
+        "Disclosure and court readiness", "Complex case coordination",
+        "Investigative supervision", "Cold case review",
+        "Major investigation command"),
+    "FORENSIC": ("Forensic awareness", "Scene preservation",
+        "Exhibit continuity", "Forensic submission quality",
+        "Scientific reasoning", "Laboratory report interpretation",
+        "Digital evidence awareness", "Forensic liaison",
+        "Complex exhibit review", "Expert evidence preparation",
+        "Forensic quality assurance", "Scientific leadership"),
+    "AVIATION": ("Aviation induction", "Aviation rules and safety",
+        "Flight theory", "Weather and decision awareness",
+        "Aircraft systems familiarisation", "Simulator handling",
+        "Navigation theory", "Crew resource management",
+        "Flight assessment preparation", "Advanced flight operations",
+        "Recurrent flight check", "Flight instructor development"),
+    "TRAFFIC": ("Traffic policing foundations", "Road safety engagement",
+        "Collision scene awareness", "Collision investigation",
+        "Vehicle examination awareness", "Traffic management",
+        "Road network risk assessment", "Commercial vehicle awareness",
+        "Traffic operations planning", "Advanced collision review",
+        "Traffic supervision", "Road safety leadership"),
+    "PUBLIC-ORDER": ("Public order foundations", "Crowd communication",
+        "Event planning", "Public safety coordination",
+        "Conflict reduction", "Major incident roles",
+        "Command and control exercise", "Emergency coordination",
+        "Post-incident review", "Event debrief",
+        "Public order leadership", "Major incident command college"),
+    "SPECIALIST-OPS": ("Specialist role induction", "Operational planning",
+        "Team coordination", "Search awareness", "Negotiation foundations",
+        "Marine and port policing awareness", "Critical infrastructure awareness",
+        "Protective operations awareness", "Specialist decision games",
+        "Specialist team leadership", "Interoperability exercise",
+        "Specialist instructor development"),
+    "EXCELLENCE": ("Advanced writing", "Research methods",
+        "Teaching and instruction", "Assessment and moderation",
+        "Mentoring practice", "Professional portfolio",
+        "Innovation in policing", "Peer learning seminar",
+        "Advanced electives studio", "Academic distinction project",
+        "Instructor qualification", "Academy leadership seminar"),
+    "HONOURS": ("Service recognition principles", "Evidence-based nominations",
+        "Writing a citation", "Contribution assessment",
+        "Honours panel practice", "Medal history and protocol"),
+}
+
+_SCHOOL_CADRES = {
+    "RECRUIT": "RECRUIT", "GENERAL": "ALL", "CPD": "ALL_RANKS",
+    "SUPERVISORY": "SUPERVISOR", "COMMAND": "SENIOR_COMMAND",
+    "INTELLIGENCE": "INTELLIGENCE", "INVESTIGATIONS": "INVESTIGATOR",
+    "FORENSIC": "FORENSIC", "AVIATION": "AVIATION", "TRAFFIC": "TRAFFIC",
+    "PUBLIC-ORDER": "PUBLIC_ORDER", "SPECIALIST-OPS": "SPECIALIST",
+    "EXCELLENCE": "ALL", "HONOURS": "HONOURS_STAFF",
+}
+
+_LEVEL_NAMES = {
+    1: "Foundation", 2: "Practitioner", 3: "Advanced",
+    4: "Specialist", 5: "Leadership",
+}
+_DELIVERY = ("CLASSROOM", "SEMINAR", "WORKSHOP", "SCENARIO", "FIELD_PRACTICAL", "SIMULATOR")
+_ASSESSMENT = ("KNOWLEDGE_TEST", "PRACTICAL", "SCENARIO_REVIEW", "PORTFOLIO", "ORAL_BOARD")
+
+
+def _build_courses() -> tuple[CourseSpec, ...]:
+    courses = []
+    for school_ref, titles in _SCHOOL_COURSES.items():
+        cadre = _SCHOOL_CADRES[school_ref]
+        for index, title in enumerate(titles, start=1):
+            level = min(5, 1 + (index - 1) // 3)
+            mandatory = school_ref in {"RECRUIT", "CPD"} or (
+                school_ref == "SUPERVISORY" and index <= 3
+            )
+            category = (
+                "MANDATORY_CORE" if mandatory and school_ref != "CPD" else
+                "MANDATORY_RECURRENT" if school_ref == "CPD" else
+                "LEADERSHIP" if school_ref in {"SUPERVISORY", "COMMAND"} else
+                "SPECIALIST" if school_ref in {"INTELLIGENCE", "INVESTIGATIONS", "FORENSIC", "AVIATION", "TRAFFIC", "PUBLIC-ORDER", "SPECIALIST-OPS"} else
+                "ELECTIVE"
+            )
+            courses.append(CourseSpec(
+                course_ref=f"{school_ref}-{index:03d}", school_ref=school_ref,
+                category=category, title=title, level=level, cadre=cadre,
+                mandatory=mandatory, duration_weeks=2 + (index % 5),
+                credits=1 + (level // 2), delivery=_DELIVERY[(index - 1) % len(_DELIVERY)],
+                assessment=_ASSESSMENT[(index - 1) % len(_ASSESSMENT)],
+            ))
+    return tuple(courses)
+
+
+COURSES = _build_courses()
+COURSE_BY_REF = {course.course_ref: course for course in COURSES}
+
+
+@dataclass(frozen=True, slots=True)
+class Cadre:
+    cadre_ref: str
+    name: str
+    description: str
+
+
+CADRES = (
+    Cadre("RECRUIT", "Recruit Cadre", "New entrants completing the twelve-month initial programme."),
+    Cadre("CONSTABLE", "Constable Cadre", "Uniformed and general service officers."),
+    Cadre("INVESTIGATOR", "Investigative Cadre", "Detectives and investigation staff."),
+    Cadre("INTELLIGENCE", "Intelligence Cadre", "Intelligence officers, analysts and leaders."),
+    Cadre("FORENSIC", "Forensic Cadre", "Forensic liaison and scientific specialists."),
+    Cadre("TRAFFIC", "Traffic Cadre", "Traffic and road policing officers."),
+    Cadre("AVIATION", "Aviation Cadre", "Flight students, pilots, instructors and examiners."),
+    Cadre("PUBLIC_ORDER", "Public Order Cadre", "Public safety and major incident personnel."),
+    Cadre("SPECIALIST", "Specialist Operations Cadre", "Officers in approved specialist pathways."),
+    Cadre("SUPERVISOR", "Supervisory Cadre", "Sergeants and equivalent first-line supervisors."),
+    Cadre("MIDDLE_COMMAND", "Middle Command Cadre", "Inspectors and equivalent managers."),
+    Cadre("SENIOR_COMMAND", "Senior Command Cadre", "Senior officers and executive leaders, including Chief."),
+    Cadre("INSTRUCTOR", "Instructor Cadre", "Academy teachers, mentors and practical instructors."),
+    Cadre("ASSESSOR", "Assessor Cadre", "Examiners and moderated assessment staff."),
+    Cadre("HONOURS_STAFF", "Honours Cadre", "Honours registrars and panel members."),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class MandatoryRequirement:
+    requirement_ref: str
+    title: str
+    audience: str
+    interval_months: int
+    assessment: str
+    renewal: str
+
+
+MANDATORY_REQUIREMENTS = (
+    MandatoryRequirement("M-LEGAL", "Law and policy update", "ALL_RANKS", 12, "KNOWLEDGE_TEST", "RENEW"),
+    MandatoryRequirement("M-ETHICS", "Ethics and professional standards", "ALL_RANKS", 12, "SCENARIO_REVIEW", "RENEW"),
+    MandatoryRequirement("M-COMMS", "Communication and de-escalation", "ALL_RANKS", 12, "PRACTICAL", "RENEW"),
+    MandatoryRequirement("M-FIRST", "First-response and emergency awareness", "ALL_RANKS", 12, "PRACTICAL", "RENEW"),
+    MandatoryRequirement("M-RECORDS", "Records and evidence integrity", "ALL_RANKS", 12, "KNOWLEDGE_TEST", "RENEW"),
+    MandatoryRequirement("M-SAFEGUARD", "Safeguarding and vulnerability", "ALL_RANKS", 12, "SCENARIO_REVIEW", "RENEW"),
+    MandatoryRequirement("M-INFO", "Information handling", "ALL_RANKS", 12, "KNOWLEDGE_TEST", "RENEW"),
+    MandatoryRequirement("M-LEAD", "Leadership accountability", "SUPERVISOR_AND_ABOVE", 18, "SCENARIO_REVIEW", "RENEW"),
+    MandatoryRequirement("M-CHIEF", "Executive command and governance", "CHIEF_AND_EXECUTIVE", 12, "ORAL_BOARD", "RENEW"),
+    MandatoryRequirement("M-FIT", "Role-specific practical recertification", "SPECIALIST_ROLES", 12, "PRACTICAL", "RENEW"),
+)
+
+
+def courses_for(*, school_ref: str | None = None, category: str | None = None,
+                cadre: str | None = None, mandatory: bool | None = None) -> tuple[CourseSpec, ...]:
+    rows = COURSES
+    if school_ref:
+        rows = tuple(x for x in rows if x.school_ref == school_ref.upper())
+    if category:
+        rows = tuple(x for x in rows if x.category == category.upper())
+    if cadre:
+        rows = tuple(x for x in rows if x.cadre == cadre.upper() or x.cadre == "ALL")
+    if mandatory is not None:
+        rows = tuple(x for x in rows if x.mandatory is mandatory)
+    return rows
+
+
+def describe_course(course_ref: str) -> str | None:
+    c = COURSE_BY_REF.get(course_ref.upper())
+    if c is None:
+        return None
+    return (f"{c.course_ref} | {c.title}\nSchool: {c.school_ref} | Category: {c.category}\n"
+            f"Level {c.level} — {_LEVEL_NAMES[c.level]} | Cadre: {c.cadre}\n"
+            f"{'MANDATORY' if c.mandatory else 'ELECTIVE'} | {c.duration_weeks} weeks | "
+            f"{c.credits} credits | Delivery: {c.delivery} | Assessment: {c.assessment}")
+
+
+# 100 range-training scenarios and 100 drone/sUAS simulation scenarios. Scores
+# represent fictional game performance; these are not real-world instructions.
+_RANGE_THEMES = (
+    "baseline accuracy", "consistency", "judgement under time pressure",
+    "target identification in a safe simulation", "decision discipline",
+    "low-light simulator", "moving-target simulator", "team communication",
+    "stress management", "qualification assessment",
+)
+_DRONE_THEMES = (
+    "pre-flight simulator checks", "navigation and orientation",
+    "weather judgement", "battery and endurance planning",
+    "camera observation and note quality", "mapping exercise",
+    "search-area coverage simulation", "lost-link response simulation",
+    "privacy and data handling", "post-flight review",
+)
+
+
+def _build_practicals(family: str, themes: tuple[str, ...], prefix: str) -> tuple[PracticalSpec, ...]:
+    return tuple(
+        PracticalSpec(f"{prefix}-{i:03d}", family,
+            f"{themes[(i - 1) % len(themes)].title()} — scenario {i:03d}",
+            min(5, 1 + (i - 1) // 20), 15 + (i % 6) * 5)
+        for i in range(1, 101)
+    )
+
+
+RANGE_EXERCISES = _build_practicals("RANGE_SIMULATOR", _RANGE_THEMES, "RANGE")
+DRONE_EXERCISES = _build_practicals("DRONE_SIMULATOR", _DRONE_THEMES, "DRONE")
+PRACTICALS = RANGE_EXERCISES + DRONE_EXERCISES
+
+
+def list_courses(school_ref: str | None = None, category: str | None = None) -> str:
+    rows = courses_for(school_ref=school_ref, category=category)
+    if not rows:
+        return "No courses match those filters."
+    return "\n".join(
+        f"{c.course_ref} | L{c.level} | {c.category} | {c.title} | "
+        f"{'MANDATORY' if c.mandatory else 'ELECTIVE'} | {c.cadre}"
+        for c in rows
+    )
+
+
+def list_practicals(family: str | None = None) -> str:
+    rows = PRACTICALS if not family else tuple(
+        x for x in PRACTICALS if x.family == family.upper()
+    )
+    if not rows:
+        return "No practical exercises match that family."
+    return "\n".join(f"{x.exercise_ref} | L{x.level} | {x.title}" for x in rows)
+
+
+def academy_catalogue_summary() -> str:
+    mandatory = sum(1 for c in COURSES if c.mandatory)
+    elective = len(COURSES) - mandatory
+    return (
+        f"Courses: {len(COURSES)} ({mandatory} mandatory/core/recurrent; {elective} elective/specialist). "
+        f"Cadres: {len(CADRES)}. Mandatory recurrent requirements: {len(MANDATORY_REQUIREMENTS)}. "
+        f"Range simulator exercises: {len(RANGE_EXERCISES)}. "
+        f"Drone simulator exercises: {len(DRONE_EXERCISES)}. "
+        f"Total practical scenarios: {len(PRACTICALS)}."
+    )
