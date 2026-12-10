@@ -4,6 +4,7 @@ from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp19_interviews import PostgresInterviewStore
+from runtime.bp20_surveillance import PostgresSurveillanceStore
 
 
 
@@ -51,6 +52,55 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.kernel.transition(Lifecycle.READY)
         self.kernel.close_bootstrap()
 
+
+    def test_bp20_surveillance_player_commands_create_observe_and_assess_coverage(self):
+        self.assertTrue(self.interface.execute("start").ok)
+        self.assertTrue(self.interface.execute(
+            'surveillance create OP-PLAY CASE-1 INV-1 AUTH-1 AREA-1 "Check a reported timeline"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'surveillance source OP-PLAY SRC-1 FIXED_SOURCE AREA-1 "Fictional fixed source" "Partial view"'
+        ).ok)
+        self.assertTrue(self.interface.execute("surveillance start OP-PLAY").ok)
+        observed = self.interface.execute(
+            'surveillance observe OP-PLAY OBS-1 SRC-1 uncertain "A vehicle passed" "Partial view"'
+        )
+        self.assertTrue(observed.ok, observed.message)
+        shown = self.interface.execute("surveillance show OP-PLAY")
+        self.assertIn("A vehicle passed", shown.message)
+        self.assertIn("AUTH-1", shown.message)
+        coverage = self.interface.execute("surveillance coverage OP-PLAY")
+        self.assertIn("OBSERVATIONS_WITHIN_LIMITED_COVERAGE", coverage.message)
+
+    def test_bp20_surveillance_commands_restore_from_bp38_store(self):
+        records = InMemoryRecordStore()
+        first = PlayerCommandInterface(
+            self.kernel, self.profile,
+            surveillance_store=PostgresSurveillanceStore(records),
+        )
+        self.assertTrue(first.execute("start").ok)
+        self.assertTrue(first.execute(
+            'surveillance create OP-DURABLE CASE-1 INV-1 AUTH-1 AREA-1 "Preserve observations"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'surveillance source OP-DURABLE SRC-1 FIXED_SOURCE AREA-1 "Fixed source" "Narrow view"'
+        ).ok)
+        self.assertTrue(first.execute("surveillance start OP-DURABLE").ok)
+        self.assertTrue(first.execute(
+            'surveillance observe OP-DURABLE OBS-1 SRC-1 uncertain "A vehicle passed" "Partial view"'
+        ).ok)
+        new_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        new_kernel.transition(Lifecycle.READY)
+        new_kernel.close_bootstrap()
+        second = PlayerCommandInterface(
+            new_kernel, self.profile,
+            surveillance_store=PostgresSurveillanceStore(records),
+        )
+        listing = second.execute("surveillance list")
+        self.assertIn("OP-DURABLE", listing.message)
+        restored = second.execute("surveillance show OP-DURABLE")
+        self.assertIn("A vehicle passed", restored.message)
+        self.assertIn("ACTIVE", restored.message)
 
     def test_bp19_interview_commands_create_record_turn_and_complete(self):
         self.assertTrue(self.interface.execute("start").ok)

@@ -25,6 +25,7 @@ from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp16_player_service import PostgresBP16PlayerService
 from runtime.bp38_record_store import PostgresRecordStore
 from runtime.bp19_interviews import PostgresInterviewStore
+from runtime.bp20_surveillance import PostgresSurveillanceStore
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
 from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16SpecialistWorkflowService
 from runtime.postgres_investigation_port import PostgresInvestigationPort
@@ -391,8 +392,10 @@ def create_postgres_player_application(
     recruitment = PostgresRecruitmentService(connect)
     sessions = PostgresSessionLifecycle(connect)
     activation = PostgresPlayerActivationService(connect, sessions)
+    bp38_records = PostgresRecordStore(connect)
     command_options = {
-        "interview_store": PostgresInterviewStore(PostgresRecordStore(connect)),
+        "interview_store": PostgresInterviewStore(bp38_records),
+        "surveillance_store": PostgresSurveillanceStore(bp38_records),
     }
     if hidden_truth_revealer is not None:
         command_options["hidden_truth_revealer"] = hidden_truth_revealer

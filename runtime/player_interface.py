@@ -16,6 +16,7 @@ from runtime.player_workspace import (WorkspaceNavigation, WORKSPACE_BY_ID, rend
 from runtime.player_commands import parse_player_command, render_command_help
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
 from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn, record_notice, assign_participant_role, record_derivative, record_dispute)
+from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_operation_state, record_observation, assess_coverage)
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,7 +60,8 @@ class PlayerCommandInterface:
                  chief_appointment: Any | None = None,
                  investigation_service: PostgresBP16PlayerService | None = None,
                  npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
-                 interview_store: Any | None = None):
+                 interview_store: Any | None = None,
+                 surveillance_store: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -73,6 +75,8 @@ class PlayerCommandInterface:
         self.investigation_service = investigation_service
         self.npc_interview_responder = npc_interview_responder
         self.interview_store = interview_store
+        self.surveillance_store = surveillance_store
+        self._surveillance: dict[str, Any] = {}
         self._interviews: dict[str, Any] = {}
         self.workspace_navigation = WorkspaceNavigation()
         self._commands: dict[str, Callable[[], CommandResult]] = {
@@ -111,6 +115,8 @@ class PlayerCommandInterface:
             return self._investigation(command.arguments)
         if command.token == "interview":
             return self._interview(command.arguments)
+        if command.token == "surveillance":
+            return self._surveillance_command(command.arguments)
         if command.token == "workspace":
             self.workspace_navigation = self.workspace_navigation.select(command.arguments[0])
             return CommandResult(True, f"Current workspace: {WORKSPACE_BY_ID[self.workspace_navigation.current].label}")
@@ -439,6 +445,114 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Investigation command unavailable.")
+
+
+    def _advance_surveillance_tick(self) -> int:
+        state = self.kernel.status()
+        if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
+            raise KernelError("Start active play before changing a surveillance operation.")
+        return self.kernel.advance_tick().world_tick
+
+    def _save_surveillance(self, operation) -> None:
+        if self.surveillance_store is not None:
+            self.surveillance_store.save(operation)
+        else:
+            self._surveillance[operation.operation_id] = operation
+
+    def _surveillance_command(self, arguments: tuple[str, ...]) -> CommandResult:
+        action = arguments[0]
+        try:
+            if action == "list":
+                records = self.surveillance_store.list() if self.surveillance_store is not None else tuple(self._surveillance.values())
+                if not records:
+                    return CommandResult(True, "No surveillance operations have been created.")
+                return CommandResult(True, "\\n".join(
+                    f"{item.operation_id} | case {item.case_id} | {item.status} | {item.purpose}"
+                    for item in records
+                ))
+            if action == "create":
+                _, operation_id, case_id, investigation_id, authority_ref, scope, purpose = arguments
+                existing = self.surveillance_store.get(operation_id) if self.surveillance_store is not None else self._surveillance.get(operation_id)
+                if existing is not None:
+                    return CommandResult(False, "That surveillance operation ID already exists.")
+                tick = self._advance_surveillance_tick()
+                operation = create_operation(
+                    operation_id=operation_id, case_id=case_id,
+                    investigation_id=investigation_id, authority_ref=authority_ref,
+                    scope=scope, purpose=purpose, actor_ref="player", tick=tick,
+                    event_id=f"{operation_id}:created",
+                )
+                self._save_surveillance(operation)
+                return CommandResult(True, f"Surveillance operation {operation_id} created. State: PLANNED.")
+            operation_id = arguments[1]
+            operation = self.surveillance_store.get(operation_id) if self.surveillance_store is not None else self._surveillance.get(operation_id)
+            if operation is None:
+                return CommandResult(False, "Surveillance operation not found.")
+            if action == "show":
+                lines = [
+                    f"Operation: {operation.operation_id}",
+                    f"Case / investigation: {operation.case_id} / {operation.investigation_id}",
+                    f"Purpose: {operation.purpose}",
+                    f"Authority: {operation.authority_ref}",
+                    f"Scope: {operation.scope}",
+                    f"State: {operation.status}",
+                    f"Sources: {len(operation.sources)} | Observations: {len(operation.observations)} | Summaries: {len(operation.derivatives)}",
+                ]
+                lines.extend(
+                    f"Source {item.source_id} | {item.source_type} | owner {item.owner_ref} | {item.status} | {item.limitations}"
+                    for item in operation.sources
+                )
+                lines.extend(
+                    f"Observation {item.observation_id} | {item.tick} | {item.description} | certainty {item.certainty} | limit {item.limitation}"
+                    for item in operation.observations
+                )
+                lines.extend(
+                    f"Summary {item.derivative_id} | sources {','.join(item.source_observation_ids)} | {item.content}"
+                    for item in operation.derivatives
+                )
+                return CommandResult(True, "\\n".join(lines))
+            if action == "coverage":
+                coverage = assess_coverage(operation)
+                return CommandResult(True, f"{coverage.coverage_state} | observations {coverage.observation_count} | {coverage.conclusion}")
+            tick = self._advance_surveillance_tick()
+            if action in {"authorize", "start", "pause", "resume", "complete", "cancel"}:
+                target = {
+                    "authorize": "AUTHORIZED", "start": "ACTIVE",
+                    "pause": "PAUSED", "resume": "ACTIVE",
+                    "complete": "COMPLETED", "cancel": "CANCELLED",
+                }[action]
+                updated = set_operation_state(
+                    operation, state=target, actor_ref="player", tick=tick,
+                    event_id=f"{operation_id}:{target.lower()}:{tick}",
+                    reason=f"Player selected {action}",
+                )
+                self._save_surveillance(updated)
+                return CommandResult(True, f"Surveillance operation {operation_id} is now {target}.")
+            if action == "source":
+                _, _, source_id, source_type, location_ref, description, limitations = arguments
+                updated = register_source(
+                    operation, source_id=source_id, source_type=source_type,
+                    location_ref=location_ref, description=description,
+                    limitations=limitations, actor_ref="player", tick=tick,
+                    event_id=f"{operation_id}:source:{tick}",
+                )
+                self._save_surveillance(updated)
+                return CommandResult(True, f"Source {source_id} registered.")
+            if action == "observe":
+                _, _, observation_id, source_id, certainty, description, limitation = arguments
+                updated = record_observation(
+                    operation, observation_id=observation_id, source_id=source_id,
+                    observer_ref="player", tick=tick, certainty=certainty,
+                    description=description, limitation=limitation,
+                    event_id=f"{operation_id}:observation:{tick}",
+                )
+                self._save_surveillance(updated)
+                return CommandResult(True, f"Observation {observation_id} recorded.")
+            return CommandResult(False, "Unsupported surveillance action.")
+        except (SurveillanceError, PermissionError, KernelError, ValueError) as exc:
+            return CommandResult(False, str(exc))
+        except Exception:
+            return CommandResult(False, "Surveillance command unavailable.")
 
     def _interview(self, arguments: tuple[str, ...]) -> CommandResult:
         """Player-facing BP19 commands backed by the injected BP38 record store."""

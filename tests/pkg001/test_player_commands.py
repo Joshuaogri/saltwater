@@ -148,6 +148,23 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertEqual(result.command.arguments, ("reports-notifications",))
         self.assertEqual(result.command.original_text, "workspace reports-notifications")
 
+    def test_surveillance_commands_parse_and_validate(self):
+        self.assertTrue(parse_player_command(
+            'surveillance create OP-1 CASE-1 INV-1 AUTH-1 AREA-1 "Check a timeline"'
+        ).ok)
+        self.assertTrue(parse_player_command(
+            'surveillance source OP-1 SRC-1 FIXED_SOURCE AREA-1 "Fixed source" "Limited view"'
+        ).ok)
+        self.assertTrue(parse_player_command(
+            'surveillance observe OP-1 OBS-1 SRC-1 uncertain "Vehicle passed" "Partial view"'
+        ).ok)
+        self.assertTrue(parse_player_command("surveillance coverage OP-1").ok)
+        self.assertFalse(parse_player_command("surveillance create OP-1").ok)
+        self.assertFalse(parse_player_command(
+            'surveillance source OP-1 SRC-1 CCTV AREA-1 "Camera" "Limited view"'
+        ).ok)
+        self.assertFalse(parse_player_command("surveillance unknown OP-1").ok)
+
     def test_distinct_typed_parse_errors(self):
         cases = (
             ("", ParseErrorCode.EMPTY_INPUT),
