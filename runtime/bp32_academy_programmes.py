@@ -348,10 +348,14 @@ def obligations_for_person(person_ref: str, cadre: str, start_month: int = 1) ->
 
 
 def obligation_status(record: ObligationRecord, current_month: int) -> str:
-    if record.status in {"RENEWED", "REMEDIAL_REQUIRED", "DEFERRED", "BOOKED"}:
-        if record.status == "BOOKED" and record.booked_month is not None and current_month > record.booked_month:
-            return "OVERDUE"
+    if record.status == "RENEWED":
+        return "OVERDUE" if current_month > record.due_month else "RENEWED"
+    if record.status in {"REMEDIAL_REQUIRED", "DEFERRED"}:
         return record.status
+    if record.status == "BOOKED":
+        if record.booked_month is not None and current_month > record.booked_month:
+            return "OVERDUE"
+        return "BOOKED"
     return "OVERDUE" if current_month > record.due_month else "DUE"
 
 
@@ -365,6 +369,8 @@ def book_obligation(record: ObligationRecord, current_month: int) -> ObligationR
 
 
 def assess_obligation(record: ObligationRecord, outcome: str, current_month: int) -> ObligationRecord:
+    if record.status not in {"BOOKED", "REMEDIAL_REQUIRED", "DEFERRED"}:
+        raise ValueError("mandatory training must be booked before assessment")
     outcome = outcome.upper()
     if outcome not in {"PASS", "FAIL", "DEFERRED"}:
         raise ValueError("outcome must be PASS, FAIL or DEFERRED")
