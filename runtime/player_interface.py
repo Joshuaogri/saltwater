@@ -31,7 +31,7 @@ from runtime.bp31_professional_standards import (StandardsError, create_matter, 
 from runtime.bp32_training import (TrainingError, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid)
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
 from runtime.bp32_recruit_school import (REQUIRED_RECRUIT_MODULES, create_recruit_cohort, graduate_recruit, show_recruit_cohort, advance_recruit_month, record_recruit_practical)
-from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
+from runtime.bp32_academy_programmes import (COURSES, COURSE_BY_REF, CADRES, ACADEMY_STAFF, ACADEMY_NPC_LEARNERS, MANDATORY_REQUIREMENTS, RANGE_EXERCISES, DRONE_EXERCISES, academy_catalogue_summary, list_courses, describe_course, list_practicals, academy_timetable, run_npc_academy_cycle, pathway_progress, obligations_for_person, obligation_status, book_obligation, assess_obligation, create_honours_referral, assess_honours_referral, issue_honours)
 from runtime.bp33_human_resources import (HRError, decide_leave, cancel_leave, leave_is_active, record_attendance as record_hr_attendance, attendance_available_for_payroll)
 from runtime.bp34_finance import (FinanceError, JournalLine, post_journal, create_budget, create_commitment, close_commitment)
 
@@ -120,7 +120,7 @@ class PlayerCommandInterface:
         self._academy_credit_records: set[str] = set()
         self._academy_notifications: dict[str, list[str]] = {}
         self._academy_calendar_month = 1
-        self._academy_npc_cycles: dict[int, Any] = {}
+        self._academy_npc_cycles: dict[int, Any] = {}\n        self._academy_npc_progress: dict[str, dict[str, int]] = {\n            person_ref: {"course_index": 0, "attempt": 1, "cycle": 1}\n            for person_ref, _, _ in ACADEMY_NPC_LEARNERS\n        }
         self._hr_leave_records: dict[str, Any] = {}
         self._hr_attendance_records: dict[str, Any] = {}
         self._finance_budgets: dict[str, Any] = {}
@@ -1445,17 +1445,21 @@ class PlayerCommandInterface:
                 return CommandResult(True, pathway_progress(arguments[1], arguments[2], self._training_records))
             if action == "npc-cycle":
                 month = int(arguments[1])
-                cycle = self._academy_npc_cycles.get(month)
-                if cycle is None:
+                entry = self._academy_npc_cycles.get(month)
+                if entry is None:
                     cycle = run_npc_academy_cycle(month)
-                    self._academy_npc_cycles[month] = cycle
+                    outcomes = self._run_academy_npc_cycle(month)
+                    self._academy_npc_cycles[month] = (cycle, outcomes)
+                else:
+                    cycle, outcomes = entry
                 return CommandResult(True, "\n".join((
                     f"NPC DIRECTOR ACADEMY CYCLE | MONTH {cycle.month}",
                     f"Classes run: {cycle.classes_run}",
-                    f"NPC learners active: {cycle.npc_learners_active}",
-                    f"Assessments passed: {cycle.assessments_passed}",
-                    f"Remedial / rebook: {cycle.remedial_required}",
+                    f"NPC learners active: {outcomes['active']}",
+                    f"Assessments passed: {outcomes['passed']}",
+                    f"Remedial / rebook: {outcomes['remedial']}",
                     f"Instructors active: {cycle.instructor_count}",
+                    f"NPC learner records advanced: {outcomes['records']}",
                     cycle.narrative,
                     "Cycle is idempotent for each month; repeat inspection does not duplicate NPC events.",
                 )))
@@ -1632,6 +1636,92 @@ class PlayerCommandInterface:
             return CommandResult(False, "Use academy, schools, school, curriculum, courses, course, cadres, mandatory, practicals, exercise, or recruit progression commands.")
         except (TrainingError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
+
+    def _run_academy_npc_cycle(self, month: int) -> dict[str, int]:
+        passed = 0
+        remedial = 0
+        records_advanced = 0
+        for index, (person_ref, school_ref, cadre) in enumerate(ACADEMY_NPC_LEARNERS):
+            progress = self._academy_npc_progress[person_ref]
+            rows = tuple(x for x in COURSES if x.school_ref == school_ref)
+            if progress["course_index"] >= len(rows):
+                progress["course_index"] = 0
+                progress["cycle"] += 1
+            spec = rows[progress["course_index"]]
+            key = (spec.course_ref, "1")
+            course = self._training_courses.get(key)
+            if course is None:
+                tick = self._advance_interview_tick()
+                course = register_course(
+                    course_ref=spec.course_ref, version="1", title=spec.title,
+                    approval_ref="BP30-ACADEMIC-BOARD-CATALOGUE",
+                    qualification_ref=f"QUAL-{spec.course_ref}",
+                    qualification_version="1",
+                    actor_ref="npc-director:academy-registrar", tick=tick,
+                    event_id=f"{spec.course_ref}:1:catalogue-approved",
+                    reason="NPC Director monthly Academy curriculum delivery",
+                )
+                self._training_courses[key] = course
+            record_id = (
+                f"{person_ref}-{spec.course_ref}-C{progress['cycle']}-A{progress['attempt']}"
+            )
+            if record_id in self._training_records:
+                continue
+            tick = self._advance_interview_tick()
+            learner = enrol(
+                record_id=record_id, person_ref=person_ref, course=course,
+                actor_ref="npc-director:academy-registrar", tick=tick,
+                event_id=f"{record_id}:enrolled",
+                reason=f"NPC Director assigned {cadre} learner to {school_ref} course",
+            )
+            tick = self._advance_interview_tick()
+            learner = record_attendance(
+                learner, session_ref=f"NPC-SESSION-{month}", attended=True,
+                actor_ref="npc-director:academy-instructor", tick=tick,
+                event_id=f"{record_id}:attendance",
+                reason="NPC learner attended scheduled Academy class",
+            )
+            tick = self._advance_interview_tick()
+            learner = complete_course(
+                learner, completion_authority_ref="NPC-ACADEMY-TRAINING-STAFF",
+                actor_ref="npc-director:academy-instructor", tick=tick,
+                event_id=f"{record_id}:completed",
+                reason="NPC instructor confirmed class and practical completion",
+            )
+            score = 60 if (month + index) % 7 == 0 else 75 + ((month * 3 + index * 5) % 26)
+            outcome = "PASS" if score >= 70 else "FAIL"
+            tick = self._advance_interview_tick()
+            learner = assess(
+                learner, assessment_ref=f"{record_id}:ASSESSMENT", outcome=outcome,
+                evidence_ref=f"NPC-SIM-EVIDENCE-{record_id}",
+                assessor_ref=f"npc-director:academy-assessor:{school_ref.lower()}",
+                actor_ref="npc-director:academy-assessor", tick=tick,
+                event_id=f"{record_id}:assessed",
+                reason=f"NPC Director assessment result {score}/100",
+            )
+            if outcome == "PASS":
+                tick = self._advance_interview_tick()
+                learner = award_qualification(
+                    learner, course=course, award_ref=f"{record_id}:QUALIFICATION",
+                    authority_ref="NPC-ACADEMIC-BOARD", issuer_ref="NPC-ACADEMY-REGISTRAR",
+                    valid_to_tick=None, actor_ref="npc-director:academy-registrar",
+                    tick=tick, event_id=f"{record_id}:awarded",
+                    reason="NPC learner passed the course assessment",
+                )
+                progress["course_index"] += 1
+                progress["attempt"] = 1
+                passed += 1
+            else:
+                progress["attempt"] += 1
+                remedial += 1
+            self._training_records[record_id] = learner
+            records_advanced += 1
+        return {
+            "active": len(ACADEMY_NPC_LEARNERS),
+            "passed": passed,
+            "remedial": remedial,
+            "records": records_advanced,
+        }
 
     def _academy_obligation_lines(self, person_ref: str) -> str:
         rows = [record for (person, _), record in self._academy_obligations.items() if person == person_ref]
