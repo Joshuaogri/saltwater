@@ -182,7 +182,7 @@ function relatedWorkspaceLinks(id){
  return '<div class="academy-link-list">'+links.map(x=>'<button data-go="'+x[0]+'"><span>'+esc(x[1])+'</span><b>'+esc(x[2])+'</b><small>Open existing game screen ↗</small></button>').join("")+'</div>';
 }
 function relatedFor(id){
- const m={"BP02":[["map","⌖","Master city map"]],"BP16":[["investigations","⌕","Investigation register"]],"BP04":[["property","▦","Property and premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"]],"BP32":[["training","✦","Training and qualifications"]],"BP38":[["records","⌕","Search records"]],"BP40":[["console","›_","Player command console"]],"BP43":[["tests","✓","Acceptance and evidence"]]};
+ const m={"BP02":[["map","⌖","Master city map"]],"BP16":[["investigations","⌕","Investigation register"]],"BP23":[["evidence","▣","Exhibit register"]],"BP04":[["property","▦","Property and premises"],["businesses","▤","Business directory"],["organisations","◎","Organisations"]],"BP32":[["training","✦","Training and qualifications"]],"BP38":[["records","⌕","Search records"]],"BP40":[["console","›_","Player command console"]],"BP43":[["tests","✓","Acceptance and evidence"]]};
  return m[id]||[["home","⌂","Command desk"]];
 }
 function recordsPage(){
@@ -213,6 +213,25 @@ async function runRecordSearch(event){
   results.textContent="No data was changed. Check your player session and try again.";
   if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null;
  }
+}
+function evidencePage(){
+ return pageHead("BP23 · EVIDENCE WORKSPACE","Exhibit register","Load exhibit and custody records from the existing BP23 game service. This screen is read-only.","RENDER PLAYER API")+
+ '<div class="record-search-controls"><button class="primary-btn" id="evidence-refresh" type="button">Load exhibits</button></div>'+
+ '<div id="evidence-status" class="record-search-status" role="status">Sign in through the player console, then load the exhibit register.</div>'+
+ '<pre id="evidence-results" class="terminal-output" aria-live="polite"></pre>'+
+ note("Connected capability","Uses the existing evidence list command. Registering exhibits and custody changes remain in the game command interface.")+
+ note("Session","Sign in through Player console first. The session credential is held in page memory.");
+}
+async function loadEvidence(){
+ const status=$("evidence-status"),results=$("evidence-results");
+ if(!playerCredential){status.textContent="Sign in through the player console first.";results.textContent="Open Player console, sign in, then return here.";return}
+ status.textContent="Loading exhibits from BP23…";results.textContent="";
+ try{
+  const response=await fetch(PLAYER_API+"/api/player/command",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":"Bearer "+playerCredential},body:JSON.stringify({command_text:"evidence list"})});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.message||"Evidence register unavailable.");
+  results.textContent=data.message||"No exhibit records returned.";status.textContent="Loaded from BP23 evidence service.";
+ }catch(error){status.textContent=error.message||"Evidence register could not be loaded.";results.textContent="No data was changed. Check your player session and try again.";if(error&&/401|session|sign in/i.test(error.message||""))playerCredential=null}
 }
 function investigationsPage(){
  return pageHead("BP16 · INVESTIGATION WORKSPACE","Investigation register","View investigations returned by the existing player investigation service. This is a read-only list; creating or progressing investigations remains under player command control.","RENDER PLAYER API")+
@@ -327,7 +346,7 @@ function render(){
  if(p==="home")out=home();
  else if(p==="map"){title="Master city map";out=mapPage()}
  else if(p==="records"){title="Search all available records";out=recordsPage()}
- else if(p==="investigations"){title="Investigation register";out=investigationsPage()}
+ else if(p==="investigations"){title="Investigation register";out=investigationsPage()}\n else if(p==="evidence"){title="Exhibit register";out=evidencePage()}
  else if(p==="property"){title="Property and premises";out=propertyPage()}
  else if(p==="businesses"){title="Business directory";out=businessPage()}
  else if(p==="organisations"){title="Organisations";out=organisationsPage()}
@@ -345,7 +364,7 @@ function render(){
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
  if(p==="map")setupMap();
  if(p==="records"){$("record-search-form").onsubmit=runRecordSearch}
- if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}
+ if(p==="investigations"){$("investigation-refresh").onclick=loadInvestigations}\n if(p==="evidence"){$("evidence-refresh").onclick=loadEvidence}
  if(p==="console"){$("player-signin-form").onsubmit=signInPlayer;$("player-command-form").onsubmit=runConsoleNavigation;}
 }
 function setupMap(){
