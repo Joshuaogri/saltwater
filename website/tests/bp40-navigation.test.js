@@ -161,6 +161,8 @@ test("keyboard users can skip navigation and identify the active workspace", () 
   const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
   assert.match(html, /class="skip-link" href="#view"/);
   assert.match(html, /id="view" class="view" tabindex="-1"/);
+  assert.match(html, /HOST BRIDGE NOT CONNECTED/);
+  assert.doesNotMatch(html, /RUNTIME NOT CONNECTED/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /\.skip-link:focus/);
   assert.match(app, /aria-current="page"/);
