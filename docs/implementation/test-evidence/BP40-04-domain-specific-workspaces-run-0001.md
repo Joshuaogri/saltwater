@@ -42,3 +42,16 @@ The BP40 focused workflow passed:
 - BP40 remains **PARTIAL**.
 
 No production Neon write, migration, seed, upload, Vercel deployment or public deployment was performed.
+
+
+## Follow-on increment — contextual links to existing screens
+
+**Verification:** [BP40 focused run 48582035136](https://github.com/Joshuaogri/saltwater/actions/runs/48582035136) — PASS.
+
+- Blueprint overview pages now display shortcuts to existing game screens where a corresponding screen is present.
+- Nested section detail pages display the same contextual shortcuts.
+- Verified mappings include BP02 → map; BP04 → property, businesses and organisations; BP32 → Academy/training; BP38 → record search; BP40 → player console; BP43 → acceptance/evidence.
+- The route tests check every mapped destination against the known website routes. No non-existent route is advertised.
+- All 11 browser/catalogue/rendering tests passed, including the new contextual-link tests.
+
+These are navigation integrations to existing screens. They do not imply that the destination screen supports every record family described by its blueprint.
