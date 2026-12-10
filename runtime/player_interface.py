@@ -1567,7 +1567,8 @@ class PlayerCommandInterface:
                     return CommandResult(False, "Remedial learner record ID already exists.")
                 course = self._training_courses[(old_record.course_ref, old_record.course_version)]
                 eligibility = self._academy_eligibility.get(old_record.person_ref)
-                if eligibility is None or not eligibility_allows(eligibility, course.course_ref.split("-")[0]):
+                course_spec = COURSE_BY_REF.get(course.course_ref)
+                if eligibility is None or course_spec is None or not eligibility_allows(eligibility, course_spec.cadre):
                     return CommandResult(False, "Remedial enrolment requires current Academy eligibility.")
                 tick = self._advance_interview_tick()
                 retry = enrol(
