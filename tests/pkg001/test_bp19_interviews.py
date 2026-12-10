@@ -351,8 +351,10 @@ class BP19InterviewTests(unittest.TestCase):
         self.assertEqual(restored, active)
         reference = PostgresInterviewStore._reference("persist-2")
         canonical = records.find_by_reference(reference)[0]
-        self.assertEqual([item.version for item in records.get_history(canonical.record_id)],
-                         [1, 2, 3])
+        self.assertEqual(canonical.version, 3)
+        self.assertEqual([item.version for item in records.get_history(
+            records.get_history(canonical.record_id)[0].record_id
+        )], [1, 2, 3])
         self.assertEqual(restored.turns[0].content, "Exact original wording.")
 
 
