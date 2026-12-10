@@ -293,6 +293,7 @@ def create_postgres_player_application(
     npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
     bp36_credential_for_player: Callable[[str], str | None] | None = None,
     bp36_credential_for_npc_director: Callable[[str], str | None] | None = None,
+    training_record_store=None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -397,6 +398,8 @@ def create_postgres_player_application(
         "interview_store": PostgresInterviewStore(bp38_records),
         "surveillance_store": PostgresSurveillanceStore(bp38_records),
     }
+    if training_record_store is not None:
+        command_options["training_record_store"] = training_record_store
     if hidden_truth_revealer is not None:
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
     if npc_interview_responder is not None:
